@@ -10,18 +10,20 @@ Pine Connect is a secure MCP gateway and registry platform. End users connect Pi
 
 Pine Connect does not host external MCPs in the first product. Each external MCP is hosted by the external company or developer. Pine Connect provides the secure gateway, registry, authentication orchestration, token vault, user permissions, auditing, logging, data masking, and routing.
 
+One provider company can register multiple MCP servers. For example, Swiggy can register separate MCP servers for Food, Instamart, and Dineout. Shopify can register separate MCP servers for Storefront and Checkout. Pine Connect treats the company, the MCP server, the MCP endpoint, and the tools as separate concepts.
+
 ## Product Boundary
 
 The first product focuses on proving the complete secure gateway loop:
 
 1. A user connects Pine Connect to ChatGPT or Claude once.
 2. Pine Connect authenticates the user.
-3. Pine Connect shows registered external company MCPs organized by category.
-4. The user selects an external MCP, such as Swiggy.
-5. Pine Connect opens that external MCP provider's authentication flow.
+3. Pine Connect shows registered external MCP servers organized by provider and category.
+4. The user selects an external MCP server, such as Swiggy Food or Swiggy Instamart.
+5. Pine Connect opens the required authentication flow for that provider or MCP server.
 6. The user completes the provider authentication flow.
 7. Pine Connect stores the provider credentials securely in its token vault.
-8. Pine Connect discovers or stores the provider MCP tool list.
+8. Pine Connect discovers or stores the selected MCP server's tool list.
 9. The user grants Pine Connect permission to use selected tools.
 10. ChatGPT or Claude can call only the tools that Pine Connect exposes for that user.
 11. Pine Connect checks auth, vault state, permissions, masking, logging, and audit before routing the request to the external MCP.
@@ -55,8 +57,9 @@ The user can directly visit the Pine Connect web app, for example `https://app.p
 The web app is the canonical management experience for:
 
 - Browsing providers by category.
+- Browsing MCP servers under a provider company.
 - Connecting external MCP accounts.
-- Reviewing tools exposed by a provider.
+- Reviewing tools exposed by an MCP server.
 - Granting and revoking tool permissions.
 - Disconnecting provider accounts.
 - Reviewing connected AI clients.
@@ -71,10 +74,54 @@ Pine Connect will not host third-party MCP runtime code in phase one. Pine Conne
 
 This means:
 
-- Swiggy MCP is hosted by Swiggy or the Swiggy MCP developer.
-- Zomato MCP is hosted by Zomato or the Zomato MCP developer.
+- Swiggy Food, Swiggy Instamart, and Swiggy Dineout MCP servers are hosted by Swiggy or the Swiggy MCP developers.
+- Zomato MCP servers are hosted by Zomato, its subsidiaries, or their MCP developers.
 - Local test MCPs may run locally for development.
 - Pine Connect owns the gateway, registry, management, auth orchestration, vault, and security controls.
+
+## Registry Hierarchy
+
+Pine Connect uses a four-level registry hierarchy.
+
+```text
+Provider company
+  -> MCP server / connector
+      -> MCP endpoint for this environment
+          -> MCP tools
+```
+
+Examples:
+
+```text
+Swiggy
+  -> Swiggy Food MCP
+  -> Swiggy Instamart MCP
+  -> Swiggy Dineout MCP
+
+Shopify
+  -> Shopify Storefront MCP
+  -> Shopify Checkout MCP
+```
+
+The provider company represents the brand or owning organization. The MCP server represents a specific connector surface under that company. The endpoint represents how Pine Connect reaches that MCP server in the current environment. The tool list represents the actions exposed by that MCP server.
+
+Provider authentication can be company-level or MCP-server-level.
+
+Company-level auth example:
+
+```text
+User connects Swiggy once.
+The same Swiggy token can be used for Food, Instamart, and Dineout tools when scopes allow it.
+```
+
+MCP-server-level auth example:
+
+```text
+User connects Shopify Storefront separately from Shopify Checkout.
+Each MCP server has its own auth configuration, token, scopes, and permission surface.
+```
+
+Pine Connect must support both models because provider organizations and subsidiaries can expose multiple MCPs with different auth boundaries.
 
 ## Primary Personas
 
@@ -109,9 +156,10 @@ As an end user, I want to see registered external company MCPs by category, so t
 
 Acceptance criteria:
 
-- External MCPs have categories such as food, grocery, commerce, travel, finance, productivity, and internal testing.
-- The user can see only MCPs that are available in the current environment and allowed for the user.
-- Each MCP listing shows display name, category, connection status, and available permission groups or tools.
+- External MCP servers have categories such as food, grocery, dining, commerce, travel, finance, productivity, and internal testing.
+- The user can browse by provider company, such as Swiggy, or by MCP server category, such as food or grocery.
+- The user can see only MCP servers that are available in the current environment and allowed for the user.
+- Each MCP server listing shows provider company, display name, category, connection status, and available permission groups or tools.
 
 ### Open Connector Management From Chat
 
@@ -127,12 +175,12 @@ Acceptance criteria:
 
 ### Connect External MCP Account
 
-As an end user, I want to connect an external provider such as Swiggy, so that Pine Connect can securely call Swiggy tools on my behalf.
+As an end user, I want to connect an external provider or specific MCP server such as Swiggy Food, so that Pine Connect can securely call approved tools on my behalf.
 
 Acceptance criteria:
 
-- The user can select a registered external MCP.
-- Pine Connect starts the provider auth flow.
+- The user can select a registered external MCP server.
+- Pine Connect starts the correct provider-level or MCP-server-level auth flow.
 - The provider auth challenge or OAuth URL opens for the user.
 - The user completes provider auth.
 - Pine Connect receives the auth callback or auth result.
@@ -145,7 +193,8 @@ As an end user, I want to choose which tools Pine Connect can use for my connect
 
 Acceptance criteria:
 
-- Pine Connect shows the tools exposed by the selected external MCP.
+- Pine Connect shows the tools exposed by the selected MCP server.
+- If one provider company owns multiple MCP servers, permissions are granted against the selected MCP server's tools.
 - The user can allow or deny individual tools.
 - Pine Connect stores the user's permission decisions.
 - Pine Connect checks these permissions before every tool call.
@@ -193,10 +242,12 @@ As Pine Connect management, I want to register an external MCP hosted by another
 Acceptance criteria:
 
 - Admin can create a provider registry entry.
-- Admin can set provider display name, description, category, environment, endpoint URL, auth type, and status.
+- Admin can create one or more MCP server entries under a provider company.
+- Admin can set provider company display name, MCP server display name, description, category, environment, endpoint URL, auth type, and status.
+- Admin can configure whether auth is shared at provider-company level or isolated at MCP-server level.
 - Admin can register local no-auth MCPs for local or development testing.
 - Admin cannot mark no-auth MCPs as production-ready without an explicit controlled exception.
-- Admin can disable a provider.
+- Admin can disable a provider company, a specific MCP server, or a specific tool.
 
 ### View MCP Tool List
 
@@ -204,8 +255,8 @@ As Pine Connect management, I want to see all tools exposed by a registered MCP,
 
 Acceptance criteria:
 
-- Pine Connect can fetch or store the tool list for a registered MCP.
-- Admin can view tool names, descriptions, schemas, risk level, auth requirement, and environment availability.
+- Pine Connect can fetch or store the tool list for a registered MCP server.
+- Admin can view MCP server name, tool names, descriptions, schemas, risk level, auth requirement, and environment availability.
 - Admin can refresh tool discovery when a provider changes its MCP.
 - Admin can hide or disable tools that should not be exposed.
 
@@ -251,10 +302,10 @@ As an external MCP developer, I want to provide my hosted MCP endpoint to Pine C
 
 Acceptance criteria:
 
-- Provider supplies MCP endpoint URL.
-- Provider supplies auth details or confirms no-auth lower-environment usage.
+- Provider supplies one or more hosted MCP server endpoint URLs.
+- Provider supplies auth details for company-level auth or MCP-server-level auth, or confirms no-auth lower-environment usage.
 - Provider supplies service metadata such as name, category, logo or display identity, and support contact.
-- Provider remains responsible for hosting and uptime of its MCP.
+- Provider remains responsible for hosting and uptime of its MCP servers.
 
 ### Validate Tool Discovery
 
@@ -262,7 +313,7 @@ As an external MCP developer, I want Pine Connect to validate my MCP tool list, 
 
 Acceptance criteria:
 
-- Pine Connect can call the provider MCP tool discovery endpoint.
+- Pine Connect can call the selected MCP server's tool discovery endpoint.
 - Pine Connect records the discovered tools.
 - Admin can review the discovered tools before user exposure.
 - Provider changes do not automatically become production-visible without admin review in phase one.

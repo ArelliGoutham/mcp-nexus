@@ -7,7 +7,7 @@
 
 ## Summary
 
-Pine Connect Phase 1 builds a secure MCP gateway and registry that lets an end user connect Pine Connect once from ChatGPT, Claude, or another MCP-capable client, then use approved tools from partner-hosted external MCPs such as Swiggy.
+Pine Connect Phase 1 builds a secure MCP gateway and registry that lets an end user connect Pine Connect once from ChatGPT, Claude, or another MCP-capable client, then use approved tools from partner-hosted external MCP servers such as Swiggy Food, Swiggy Instamart, or Swiggy Dineout.
 
 Pine Connect does not host third-party MCP servers in Phase 1. External providers host their own MCP endpoints. Pine Connect owns the remote MCP gateway, user auth, registry metadata, provider account connection flow, token vault, per-tool permissions, masking, logging, audit, and routing.
 
@@ -15,7 +15,9 @@ Pine Connect does not host third-party MCP servers in Phase 1. External provider
 
 - Pine Connect is the single remote MCP server the AI client connects to.
 - Registered external MCPs are partner-hosted only in Phase 1.
-- Pine Connect exposes external MCP tools only after checking user auth, provider connection state, provider token state, registry status, environment, and user-granted tool permissions.
+- One provider company can register multiple MCP servers.
+- Provider authentication can be company-level or MCP-server-level.
+- Pine Connect exposes external MCP tools only after checking user auth, connection state, provider token state, registry status, MCP server status, environment, and user-granted tool permissions.
 - Pine Connect has a public web app for connector management.
 - Users can enter connector management through three paths: AI client MCP setup, chat-triggered secure deep links, and direct Pine Connect web app access.
 - Chat can start a connector flow, but provider OAuth and permission grants complete in Pine Connect's web UI.
@@ -37,7 +39,9 @@ Phase 1 includes:
 - Pine Connect user auth for AI client connection.
 - Public Pine Connect web app for end-user connector management.
 - Admin-managed MCP registry.
-- Provider categories.
+- Provider company and MCP server categories.
+- Multiple MCP servers under one provider company.
+- Company-level and MCP-server-level auth configuration.
 - Partner-hosted MCP endpoint registration.
 - Local no-auth MCP registration for local/dev testing only.
 - Live Swiggy MCP registration.
@@ -79,7 +83,9 @@ Pine Connect Remote MCP Gateway
    +-- Audit Logger
    +-- MCP Proxy Router
           |
-          +-- Partner-hosted Swiggy MCP
+          +-- Partner-hosted Swiggy Food MCP
+          +-- Partner-hosted Swiggy Instamart MCP
+          +-- Partner-hosted Swiggy Dineout MCP
           +-- Local no-auth MCP for local/dev
           +-- Future partner-hosted MCPs
 
@@ -110,10 +116,10 @@ admin/
   Provider registration, environment settings, tool review, provider status.
 
 registry/
-  Provider records, endpoint records, category records, tool metadata.
+  Provider company records, MCP server records, endpoint records, category records, tool metadata.
 
 connections/
-  User-to-provider connection state and provider auth lifecycle.
+  User-to-provider or user-to-MCP-server connection state and provider auth lifecycle.
 
 vault/
   Provider token encryption, storage, refresh, revoke, deletion.
@@ -194,7 +200,7 @@ https://app.pineconnect.com
 
 The web app is the canonical surface for:
 
-- Browsing registered external MCPs by category.
+- Browsing registered external MCP servers by provider company or category.
 - Seeing connection status per provider.
 - Starting provider auth.
 - Reviewing provider tool lists.
@@ -213,17 +219,17 @@ This keeps Pine Connect portable across ChatGPT, Claude, and future MCP clients.
 4. User approves the AI client connection.
 5. User returns to the AI client.
 6. User asks "show available connectors" or visits app.pineconnect.com.
-7. Pine Connect shows providers by category.
-8. User selects Swiggy.
-9. Pine Connect starts the Swiggy auth flow.
+7. Pine Connect shows provider companies and MCP servers by category.
+8. User selects a Swiggy MCP server such as Swiggy Food.
+9. Pine Connect starts the required Swiggy company-level or Swiggy MCP-server-level auth flow.
 10. User completes Swiggy auth.
 11. Pine Connect stores Swiggy credentials in the vault.
-12. Pine Connect shows Swiggy tool permissions.
+12. Pine Connect shows tool permissions for the selected Swiggy MCP server.
 13. User grants selected tools.
 14. AI client lists tools exposed by Pine Connect for that user.
 15. User asks the AI client to use an approved Swiggy capability.
 16. Pine Connect validates auth, registry status, token state, and tool permission.
-17. Pine Connect routes the allowed call to the partner-hosted Swiggy MCP.
+17. Pine Connect routes the allowed call to the correct partner-hosted Swiggy MCP server.
 18. Pine Connect masks and returns the result to the AI client.
 ```
 
@@ -231,13 +237,14 @@ This keeps Pine Connect portable across ChatGPT, Claude, and future MCP clients.
 
 ```text
 1. Pine Connect admin logs into management dashboard.
-2. Admin creates provider registry entry.
-3. Admin sets provider display name, category, environment, endpoint URL, auth type, and status.
-4. Pine Connect discovers or imports the provider MCP tool list.
-5. Admin reviews tool names, descriptions, schemas, and auth requirements.
-6. Admin assigns risk level and default visibility to each tool.
-7. Admin approves provider and selected tools for the target environment.
-8. End users can discover the provider and grant permissions.
+2. Admin creates provider company registry entry.
+3. Admin creates one or more MCP server entries under the provider company.
+4. Admin sets MCP server display name, category, environment, endpoint URL, auth type, auth boundary, and status.
+5. Pine Connect discovers or imports the MCP server tool list.
+6. Admin reviews tool names, descriptions, schemas, and auth requirements.
+7. Admin assigns risk level and default visibility to each tool.
+8. Admin approves the MCP server and selected tools for the target environment.
+9. End users can discover the MCP server and grant permissions.
 ```
 
 Admin registration supports:
@@ -245,7 +252,9 @@ Admin registration supports:
 - `auth_type = none` for local/dev testing.
 - `auth_type = oauth2` for production-like provider integrations.
 - Environment-specific endpoints.
-- Provider disable and tool disable controls.
+- Provider-company-level auth shared by multiple MCP servers.
+- MCP-server-level auth isolated to one MCP server.
+- Provider company disable, MCP server disable, and tool disable controls.
 
 No-auth providers cannot be available in prod in Phase 1.
 
@@ -257,10 +266,11 @@ Every tool call from ChatGPT or Claude must pass through this sequence:
 MCP tools/call request
    -> Assign request ID
    -> Authenticate Pine Connect user
-   -> Resolve provider and tool from registry
-   -> Check provider enabled in current environment
+   -> Resolve provider company, MCP server, and tool from registry
+   -> Check provider company enabled in current environment
+   -> Check MCP server enabled in current environment
    -> Check tool enabled in current environment
-   -> Check user has connected provider account
+   -> Check user has connected the required provider-company or MCP-server account
    -> Load provider token from vault when required
    -> Check user granted this tool
    -> Mask request payload for logs and traces
@@ -278,10 +288,13 @@ Denial reasons include:
 - User not authenticated.
 - Provider not registered.
 - Provider disabled.
+- MCP server not registered.
+- MCP server disabled.
 - Provider unavailable in environment.
 - Tool not registered.
 - Tool disabled.
 - Provider account not connected.
+- MCP server account not connected where MCP-server-level auth is required.
 - Provider token expired and refresh failed.
 - Tool permission not granted.
 - Tool blocked by environment policy.
@@ -308,24 +321,27 @@ These tools return connector metadata and secure Pine Connect web app links. The
 
 These are tools derived from registered external MCPs and exposed only when:
 
-- Provider is active in the environment.
+- Provider company is active in the environment.
+- MCP server is active in the environment.
 - Tool is active in the environment.
-- User has connected the provider account where required.
+- User has connected the required provider-company or MCP-server account.
 - User granted permission for that tool.
 
 Tool names should be namespaced to avoid collisions:
 
 ```text
-swiggy.search_restaurants
-swiggy.get_order_history
+swiggy_food.search_restaurants
+swiggy_instamart.search_products
+swiggy_dineout.book_table
 local_test.echo
 ```
 
 Phase 1 uses double-underscore tool identifiers on the MCP wire to avoid client-specific issues with dotted tool names. Pine Connect still stores the provider and native tool name separately in the registry.
 
 ```text
-swiggy__search_restaurants
-swiggy__get_order_history
+swiggy_food__search_restaurants
+swiggy_instamart__search_products
+swiggy_dineout__book_table
 local_test__echo
 ```
 
@@ -359,37 +375,81 @@ revoked_at
 
 ### Provider
 
+Represents the company, brand, parent company, or owning organization.
+
 ```text
 id
 slug
 display_name
 description
-category_id
 status
 created_at
 updated_at
 ```
 
-### ProviderEnvironment
+Examples:
+
+```text
+swiggy
+shopify
+zomato
+```
+
+### McpServer
+
+Represents one registered MCP server under a provider company.
 
 ```text
 id
 provider_id
+slug
+display_name
+description
+category_id
+auth_boundary
+status
+created_at
+updated_at
+```
+
+Examples:
+
+```text
+swiggy_food
+swiggy_instamart
+swiggy_dineout
+shopify_storefront
+shopify_checkout
+```
+
+`auth_boundary` is either `provider` or `mcp_server`. If it is `provider`, one company-level connection can authorize tools across multiple MCP servers when scopes allow it. If it is `mcp_server`, the user must connect that MCP server separately.
+
+### McpEndpoint
+
+Represents how this Pine Connect deployment reaches a specific MCP server for an environment.
+
+```text
+id
+mcp_server_id
 environment
 endpoint_url
 transport
 auth_type
+auth_config_ref
 status
 created_at
 updated_at
 ```
 
-### ProviderTool
+### McpTool
+
+Represents one tool exposed by a specific MCP server.
 
 ```text
 id
-provider_id
+mcp_server_id
 name
+wire_name
 display_name
 description
 input_schema
@@ -401,12 +461,16 @@ created_at
 updated_at
 ```
 
-### UserProviderConnection
+### UserConnection
+
+Represents the user's authenticated connection to a provider company or one MCP server.
 
 ```text
 id
 user_id
 provider_id
+mcp_server_id
+auth_boundary
 environment
 external_account_ref
 status
@@ -416,11 +480,13 @@ updated_at
 revoked_at
 ```
 
+If `auth_boundary` is `provider`, `mcp_server_id` is empty and the connection can be reused by MCP servers under the provider when scopes allow it. If `auth_boundary` is `mcp_server`, `mcp_server_id` is set and the connection is valid only for that MCP server.
+
 ### VaultToken
 
 ```text
 id
-user_provider_connection_id
+user_connection_id
 token_type
 ciphertext
 key_version
@@ -435,7 +501,7 @@ rotated_at
 ```text
 id
 user_id
-provider_tool_id
+mcp_tool_id
 permission
 source
 created_at
@@ -451,7 +517,8 @@ request_id
 event_type
 user_id
 provider_id
-provider_tool_id
+mcp_server_id
+mcp_tool_id
 environment
 decision
 reason
@@ -530,7 +597,7 @@ Examples:
 - If the user has not granted a tool, return a message with a secure link to manage permissions.
 - If the provider is disabled, state that the connector is currently unavailable.
 - If provider auth expired and refresh fails, return a reconnect link.
-- If the provider MCP times out, return a safe temporary failure message and record the failure.
+- If the partner-hosted MCP server times out, return a safe temporary failure message and record the failure.
 
 Internal errors must include a request ID and must not expose secrets or raw provider responses.
 
@@ -540,11 +607,15 @@ Phase 1 verification should cover:
 
 - Pine Connect MCP auth flow.
 - `tools/list` returns management tools for authenticated users.
-- `tools/list` returns provider tools only after provider connection and permission grant.
+- `tools/list` returns MCP server tools only after the required provider-company or MCP-server connection and permission grant.
 - `tools/call` blocks missing permissions.
-- `tools/call` blocks missing provider connection.
+- `tools/call` blocks missing provider-company connection.
+- `tools/call` blocks missing MCP-server connection where MCP-server-level auth is required.
 - `tools/call` routes approved local no-auth MCP calls in local/dev.
 - `tools/call` routes approved Swiggy MCP calls in the target test environment.
+- One provider company can expose multiple MCP servers with separate tool lists.
+- Provider-level auth can be shared across multiple MCP servers when scopes allow it.
+- MCP-server-level auth can be isolated to one MCP server.
 - No-auth providers are blocked in prod.
 - Logs mask sensitive fields.
 - Audit events are written for allow and deny decisions.
@@ -557,8 +628,9 @@ Phase 1 is complete when:
 
 - A user can connect Pine Connect once from ChatGPT.
 - The user can open connector management through MCP setup, chat-triggered deep links, or direct dashboard URL.
-- The user can browse registered providers by category.
-- The user can connect Swiggy through Pine Connect.
+- The user can browse registered provider companies and MCP servers by category.
+- One provider company can expose multiple MCP servers.
+- The user can connect a Swiggy MCP server through Pine Connect.
 - Pine Connect stores Swiggy credentials in the vault.
 - The user can grant selected Swiggy tool permissions.
 - ChatGPT can call allowed Swiggy tools through Pine Connect.
