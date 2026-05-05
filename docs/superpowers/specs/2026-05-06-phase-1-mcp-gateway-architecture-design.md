@@ -23,6 +23,13 @@ Pine Connect does not host third-party MCP servers in Phase 1. External provider
 - Chat can start a connector flow, but provider OAuth and permission grants complete in Pine Connect's web UI.
 - New users can register during the Pine Connect OAuth flow or through the direct Pine Connect web app.
 - Local ChatGPT or Claude integration testing must use a public HTTPS tunnel and dev-auth mode so the full Pine Connect OAuth flow can be tested before dev or UAT deployment.
+- Pine Connect user auth uses Keycloak as the default OAuth/OIDC identity provider.
+- Runtime data access uses PostgreSQL with Kysely and explicit SQL-oriented migrations.
+- Redis is used for short-lived operational state, rate limiting, cache, deep-link sessions, and queue backing.
+- BullMQ is used for async jobs and horizontally scalable workers.
+- Zod is the preferred application validation library for config, DTOs, provider metadata, and tool payload boundaries. Fastify route validation can use compiled JSON Schema/AJV where lower overhead is needed.
+- Runtime behavior must be configuration-driven through validated environment variables rather than hardcoded values.
+- Code must follow modular LLD boundaries, SOLID principles, and documented exported interfaces.
 - ChatGPT is the first validation target, while the MCP gateway remains Claude-compatible.
 
 ## External References
@@ -32,6 +39,12 @@ Pine Connect does not host third-party MCP servers in Phase 1. External provider
 - OpenAI Developer Mode guide: `https://platform.openai.com/docs/guides/developer-mode`
 - Anthropic MCP connector docs: `https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector`
 - MCP authorization specification: `https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization`
+- Keycloak high availability docs: `https://www.keycloak.org/high-availability/introduction`
+- Fastify validation and serialization docs: `https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/`
+- Zod docs: `https://zod.dev/`
+- Kysely docs: `https://kysely.dev/`
+- BullMQ docs: `https://docs.bullmq.io/`
+- OpenTelemetry JavaScript docs: `https://opentelemetry.io/docs/languages/js/getting-started/`
 
 ## Phase 1 System Boundary
 
@@ -136,6 +149,223 @@ router/
 observability/
   Structured logs, audit events, masking, request IDs, environment policy.
 ```
+
+## Technical Stack
+
+Phase 1 uses this stack:
+
+```text
+Language:            TypeScript
+Runtime:             Node.js LTS
+Package manager:     pnpm workspaces
+API framework:       Fastify
+MCP protocol:        Official MCP TypeScript SDK
+Web dashboard:       Next.js
+User auth:           Keycloak OAuth/OIDC
+Database:            PostgreSQL
+Runtime DB access:   Kysely with node-postgres
+Migrations:          SQL-oriented migrations through Kysely migrator
+Cache/rate limit:    Redis
+Async jobs:          BullMQ on Redis
+Validation:          Zod for app-level schemas, Fastify JSON Schema/AJV where route hot paths need compiled validation
+Logging:             Pino with redaction
+Telemetry:           OpenTelemetry-ready instrumentation
+Deployment:          Kubernetes per environment
+Local:               Docker Compose plus public HTTPS tunnel for AI-client integration testing
+```
+
+### Stack Rationale
+
+Fastify is used for the API and MCP gateway because Pine Connect's hot path is mostly I/O-bound: token verification, registry lookup, permission check, token vault access, external MCP call, audit enqueue, and response. Fastify has low overhead, schema-driven validation, and a plugin model that maps well to `auth`, `registry`, `permissions`, `vault`, `router`, and `observability` modules.
+
+The official MCP TypeScript SDK is used so Pine Connect follows the protocol instead of hand-rolling MCP message handling.
+
+Next.js is used only for the user/admin web surfaces. The MCP gateway must not be implemented as Next.js API routes because the gateway is the high-throughput runtime path and should scale independently from UI rendering.
+
+PostgreSQL is the system of record for provider registry, MCP servers, tools, user connections, vault metadata, permissions, and audit records. Kysely is preferred over a heavy ORM for runtime access because Pine Connect needs predictable SQL, explicit query control, and low hidden abstraction in the request path.
+
+Redis is used only for short-lived operational state such as deep-link sessions, rate limits, registry cache, permission cache, JWKS cache metadata, and token-refresh locks. Redis must not store raw external provider tokens.
+
+BullMQ is used for work that should not block user-facing MCP calls, such as provider health checks, tool discovery refreshes, audit persistence fan-out, and scheduled token refresh attempts.
+
+Keycloak is the default identity provider because it gives Pine Connect production-grade OAuth/OIDC, local Docker support, and documented high-availability deployment options. Pine Connect must validate Keycloak-issued JWTs locally using cached JWKS in the hot path instead of calling Keycloak for every MCP request.
+
+Zod is the preferred validation library for TypeScript-facing schemas: environment config, DTOs, provider registry inputs, permission commands, and normalized MCP tool payloads. For high-throughput HTTP route validation, Fastify can use JSON Schema/AJV because Fastify compiles schemas into efficient validators and serializers. If Zod schemas are used for routes, they should be converted or integrated in a way that does not add avoidable overhead to hot paths.
+
+### High-Throughput Runtime Shape
+
+The normal MCP tool-call path should be:
+
+```text
+MCP request
+   -> verify JWT locally with cached JWKS
+   -> resolve registry and permissions from Redis cache where available
+   -> fall back to PostgreSQL on cache miss
+   -> check user connection and provider scopes
+   -> decrypt provider token only in backend runtime
+   -> call partner-hosted MCP with timeout and retry policy
+   -> enqueue or write audit according to durability policy
+   -> return response
+```
+
+Avoid in the hot path:
+
+- Calling Keycloak token introspection for every request.
+- Querying PostgreSQL repeatedly for static registry data.
+- Synchronously writing non-critical diagnostics before returning.
+- Performing provider tool discovery during a user tool call.
+- Storing raw provider tokens in Redis.
+- Passing raw provider tokens to browser JavaScript, ChatGPT, Claude, logs, traces, or audit metadata.
+
+## Configuration Strategy
+
+Runtime behavior must be driven by validated configuration. All environment variables are parsed once at startup through a typed config module using Zod.
+
+Required config categories:
+
+```text
+environment
+  PINE_ENV
+  NODE_ENV
+
+public URLs
+  APP_BASE_URL
+  MCP_PUBLIC_URL
+  WEB_PUBLIC_URL
+
+database
+  DATABASE_URL
+  DATABASE_POOL_MIN
+  DATABASE_POOL_MAX
+
+redis
+  REDIS_URL
+
+auth
+  AUTH_MODE
+  KEYCLOAK_ISSUER_URL
+  KEYCLOAK_REALM
+  KEYCLOAK_CLIENT_ID
+  KEYCLOAK_CLIENT_SECRET
+  JWKS_CACHE_TTL_SECONDS
+
+security
+  TOKEN_ENCRYPTION_MODE
+  TOKEN_ENCRYPTION_KEY_REF
+  DEEP_LINK_TTL_SECONDS
+  SESSION_COOKIE_SECRET
+
+observability
+  LOG_LEVEL
+  LOGGING_ENABLED
+  AUDIT_ENABLED
+  OTEL_EXPORTER_OTLP_ENDPOINT
+
+provider policy
+  ALLOW_NO_AUTH_MCP
+  PROVIDER_CALL_TIMEOUT_MS
+  PROVIDER_CALL_MAX_RETRIES
+```
+
+Config rules:
+
+- No hardcoded localhost URLs in OAuth, MCP, deep-link, or provider callback flows.
+- Local can use `AUTH_MODE=dev` and a public HTTPS tunnel.
+- Dev, UAT, and prod should use Keycloak-backed OIDC.
+- UAT and prod must reject startup if audit or masking is disabled.
+- Prod must reject startup if no-auth MCP exposure is enabled.
+- Secrets must not be logged during config parsing.
+
+## Validation Strategy
+
+Validation happens at explicit boundaries.
+
+Use Zod for:
+
+- Environment variable parsing.
+- Internal command DTOs.
+- Admin registry input.
+- Provider OAuth callback payload normalization.
+- Permission grant/revoke requests.
+- Deep-link creation requests.
+- MCP tool argument normalization before routing.
+
+Use Fastify JSON Schema/AJV for:
+
+- High-throughput HTTP route request validation when compiled schemas are beneficial.
+- Response serialization for stable API responses.
+
+Validation rules:
+
+- Validation must be synchronous and CPU-bound. Do not perform database or network calls inside validation schemas.
+- Authorization, existence checks, and provider availability checks belong in services or policy modules after validation.
+- Raw external MCP schemas are treated as untrusted input and must be stored/reviewed before exposure.
+- Validated DTO types should be inferred from schemas where practical to avoid duplicate runtime and compile-time definitions.
+
+## Engineering Standards
+
+Implementation must follow these standards.
+
+### Module Boundaries
+
+Business logic must not live inside route handlers. Route handlers should parse input, call an application service, and map the service result to HTTP or MCP output.
+
+Preferred structure:
+
+```text
+route/controller
+  -> application service
+      -> domain policy/service
+          -> repository or external adapter
+```
+
+No single file should own an entire feature. Each module should have focused files for routes, schemas, services, policies, repositories, and adapters where needed.
+
+### SOLID And LLD Patterns
+
+Use SOLID principles pragmatically:
+
+- Single Responsibility: separate auth, registry, permissions, vault, routing, masking, and audit.
+- Open/Closed: add provider auth modes and provider transports through interfaces and strategies, not switch-heavy route handlers.
+- Liskov Substitution: adapters for Keycloak, token vault, provider MCP client, cache, and queue must be replaceable in tests.
+- Interface Segregation: keep small ports such as `TokenVault`, `PermissionPolicy`, `RegistryRepository`, `McpRouter`, and `AuditWriter`.
+- Dependency Inversion: application services depend on ports/interfaces, not concrete infrastructure implementations.
+
+Recommended LLD patterns:
+
+- Adapter pattern for Keycloak, external MCP clients, KMS, Redis, and queue integrations.
+- Strategy pattern for provider auth boundaries: `provider` versus `mcp_server`.
+- Policy object for runtime tool-call decisions.
+- Repository pattern for registry, connections, permissions, and audit persistence.
+- Factory for creating provider MCP clients from endpoint metadata.
+- Middleware/decorator pattern for request IDs, auth, logging, and masking.
+
+### Documentation Standards
+
+Every exported function, class, interface, and type that crosses module boundaries must have TSDoc.
+
+Document:
+
+- What the function/class does.
+- Important security assumptions.
+- Whether tokens, secrets, or PII can pass through it.
+- Whether the operation is safe for the hot path.
+- Expected failure behavior where relevant.
+
+Do not add noisy comments for obvious local variables. Use comments for security-sensitive, concurrency-sensitive, or policy-heavy logic.
+
+### Testing Standards
+
+Each implementation slice should be test-driven where practical.
+
+Required test types:
+
+- Unit tests for policies, config parsing, validation, masking, permission decisions, and token lifecycle.
+- Integration tests for repositories and database migrations.
+- Contract-style tests for MCP tool list and tool call behavior.
+- End-to-end tests for dashboard flows after the web app exists.
+
+No implementation slice should be considered complete unless `test`, `typecheck`, and `lint` commands pass for that slice.
 
 ## End User Entry Points
 
