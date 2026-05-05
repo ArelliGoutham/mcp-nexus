@@ -21,6 +21,8 @@ Pine Connect does not host third-party MCP servers in Phase 1. External provider
 - Pine Connect has a public web app for connector management.
 - Users can enter connector management through three paths: AI client MCP setup, chat-triggered secure deep links, and direct Pine Connect web app access.
 - Chat can start a connector flow, but provider OAuth and permission grants complete in Pine Connect's web UI.
+- New users can register during the Pine Connect OAuth flow or through the direct Pine Connect web app.
+- Local ChatGPT or Claude integration testing must use a public HTTPS tunnel and dev-auth mode so the full Pine Connect OAuth flow can be tested before dev or UAT deployment.
 - ChatGPT is the first validation target, while the MCP gateway remains Claude-compatible.
 
 ## External References
@@ -152,6 +154,26 @@ User adds Pine Connect MCP in AI client
 ```
 
 After setup, Pine Connect may show a post-auth onboarding page with available providers. The user can skip this and return later through chat or direct dashboard access.
+
+### New User Registration During MCP Setup
+
+If the AI client opens Pine Connect OAuth and the user does not already have a Pine Connect account, Pine Connect must offer registration from the same OAuth screen.
+
+Flow:
+
+```text
+User adds Pine Connect MCP in AI client
+   -> AI client opens Pine Connect OAuth page
+   -> Pine Connect detects no active user session
+   -> User selects create account or continue with a supported identity provider
+   -> Pine Connect creates the user account
+   -> Pine Connect verifies the user when required
+   -> Pine Connect shows AI-client consent
+   -> User approves AI-client access
+   -> Pine Connect completes OAuth back to the AI client
+```
+
+Pine Connect uses one user identity across the web app, AI-client connections, provider-company connections, MCP-server connections, permissions, vault records, and audit events. There is no separate dashboard user and MCP user.
 
 ### Entry Point 2: Chat-Triggered Secure Deep Links
 
@@ -535,6 +557,26 @@ created_at
 - Logging can be disabled.
 - Audit writes to local store or console.
 - Fake provider auth is allowed for development.
+- Dev-auth mode is allowed and should support a seeded local user, console magic links, or a "continue as local test user" flow.
+- Local ChatGPT or Claude integration testing uses a public HTTPS tunnel to the local app because remote MCP clients must be able to reach the MCP server from the internet.
+- Local OAuth URLs and deep links must derive from `APP_BASE_URL`, not hardcoded localhost URLs.
+- Real provider OAuth can be tested locally only when the provider allows the tunneled callback URL.
+
+Example local integration configuration:
+
+```text
+PINE_ENV=local
+AUTH_MODE=dev
+APP_BASE_URL=https://pine-local.example-tunnel.dev
+MCP_PUBLIC_URL=https://pine-local.example-tunnel.dev/mcp
+LOGGING_ENABLED=false
+```
+
+Example local provider callback:
+
+```text
+https://pine-local.example-tunnel.dev/provider-auth/swiggy/callback
+```
 
 ### Dev
 
@@ -606,6 +648,8 @@ Internal errors must include a request ID and must not expose secrets or raw pro
 Phase 1 verification should cover:
 
 - Pine Connect MCP auth flow.
+- New user registration from the Pine Connect OAuth screen.
+- Local dev-auth flow through a public HTTPS tunnel.
 - `tools/list` returns management tools for authenticated users.
 - `tools/list` returns MCP server tools only after the required provider-company or MCP-server connection and permission grant.
 - `tools/call` blocks missing permissions.
@@ -627,6 +671,8 @@ Phase 1 verification should cover:
 Phase 1 is complete when:
 
 - A user can connect Pine Connect once from ChatGPT.
+- A new user can register during Pine Connect MCP OAuth setup.
+- A developer can test Pine Connect OAuth locally through a public HTTPS tunnel and dev-auth mode.
 - The user can open connector management through MCP setup, chat-triggered deep links, or direct dashboard URL.
 - The user can browse registered provider companies and MCP servers by category.
 - One provider company can expose multiple MCP servers.
