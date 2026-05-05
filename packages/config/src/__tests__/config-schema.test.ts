@@ -38,6 +38,24 @@ describe('loadConfigFromEnv', () => {
     ).toThrow(/MCP_PUBLIC_URL/);
   });
 
+  it('rejects invalid database URL schemes', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        DATABASE_URL: 'mysql://pine:pinedev@localhost:3306/pine_connect',
+      }),
+    ).toThrow(/DATABASE_URL/);
+  });
+
+  it('rejects invalid Redis URL schemes', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        REDIS_URL: 'http://localhost:6379',
+      }),
+    ).toThrow(/REDIS_URL/);
+  });
+
   it('requires Keycloak-backed auth outside local environment', () => {
     expect(() =>
       loadConfigFromEnv({

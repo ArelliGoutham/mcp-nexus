@@ -16,6 +16,30 @@ const httpUrlSchema = z
       message: 'URL must use http or https',
     },
   );
+const databaseUrlSchema = z
+  .string()
+  .url()
+  .refine(
+    (value) => {
+      const protocol = new URL(value).protocol;
+      return protocol === 'postgres:' || protocol === 'postgresql:';
+    },
+    {
+      message: 'URL must use postgres or postgresql',
+    },
+  );
+const redisUrlSchema = z
+  .string()
+  .url()
+  .refine(
+    (value) => {
+      const protocol = new URL(value).protocol;
+      return protocol === 'redis:' || protocol === 'rediss:';
+    },
+    {
+      message: 'URL must use redis or rediss',
+    },
+  );
 
 const rawConfigSchema = z
   .object({
@@ -25,8 +49,8 @@ const rawConfigSchema = z
     API_PORT: z.coerce.number().int().positive(),
     APP_BASE_URL: httpUrlSchema,
     MCP_PUBLIC_URL: httpUrlSchema,
-    DATABASE_URL: z.string().min(1),
-    REDIS_URL: z.string().min(1),
+    DATABASE_URL: databaseUrlSchema,
+    REDIS_URL: redisUrlSchema,
     KEYCLOAK_ISSUER_URL: httpUrlSchema,
     KEYCLOAK_CLIENT_ID: z.string().min(1),
     KEYCLOAK_CLIENT_SECRET: z.string().min(1),
