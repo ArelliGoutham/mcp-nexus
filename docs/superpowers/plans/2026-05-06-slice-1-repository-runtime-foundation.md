@@ -30,6 +30,22 @@ Slice 1 intentionally excludes:
 - Provider registry domain tables.
 - User connections, token vault, permissions, routing, audit events, and provider calls.
 
+## Required Repo Standards For Workers
+
+Before executing any task in this plan, every inline agent, background worker, and Superpowers subagent must read and follow `docs/engineering/agent-development-process.md`. That document is the Pine Connect engineering standard for implementation behavior, even when a Superpowers execution skill is also active.
+
+Required process points:
+
+- Use TDD for feature and bugfix work: write the failing test, run it, implement the smallest coherent change, and rerun the focused test.
+- Keep module boundaries clean: route/controller to application service to domain policy/service to repository or adapter.
+- Apply SOLID and low-level design patterns where they reduce coupling and keep modules split-ready.
+- Add TSDoc for exported functions, classes, interfaces, and cross-package types.
+- Run spec compliance review against the active product, phase tracker, architecture spec, and implementation plan.
+- Run audit and observability eligibility checks for every change.
+- Run code quality review before completion.
+- Run verification before making completion claims.
+- Commit focused changes and report files changed, behavior implemented, verification evidence, audit compliance, observability compliance, working tree state, and residual risk.
+
 ## Files To Create
 
 Root workspace:
@@ -1979,6 +1995,7 @@ Expected: commit succeeds.
 - [ ] Docker Compose starts PostgreSQL, Redis, and Keycloak.
 - [ ] The web app is an operational shell, not a marketing landing page.
 - [ ] TSDoc is required for exported functions and cross-package types.
+- [ ] Every worker has followed `docs/engineering/agent-development-process.md`.
 - [ ] Audit eligibility is recorded as not applicable for Slice 1 runtime foundation behavior.
 - [ ] Observability eligibility is recorded as applicable and covered by request IDs, safe health response, redacted logs, and environment-controlled logging.
 - [ ] The final execution report includes commands run, audit/observability compliance, working tree state, and residual risk.
@@ -1987,5 +2004,5 @@ Expected: commit succeeds.
 
 Plan complete and saved to `docs/superpowers/plans/2026-05-06-slice-1-repository-runtime-foundation.md`.
 
-1. Subagent-Driven: dispatch a fresh worker per task, review between tasks, and keep commits focused.
-2. Inline Execution: execute tasks in this session with checkpoints after each task group.
+1. Subagent-Driven: dispatch a fresh worker per task, require each worker to follow `docs/engineering/agent-development-process.md`, review between tasks, and keep commits focused.
+2. Inline Execution: execute tasks in this session while following `docs/engineering/agent-development-process.md`, with checkpoints after each task group.
