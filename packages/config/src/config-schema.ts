@@ -46,7 +46,7 @@ const rawConfigSchema = z
     PINE_ENV: environmentSchema,
     NODE_ENV: nodeEnvironmentSchema,
     API_HOST: z.string().min(1),
-    API_PORT: z.coerce.number().int().positive(),
+    API_PORT: z.coerce.number().int().min(1).max(65535),
     APP_BASE_URL: httpUrlSchema,
     MCP_PUBLIC_URL: httpUrlSchema,
     DATABASE_URL: databaseUrlSchema,
@@ -71,7 +71,14 @@ const rawConfigSchema = z
     }
   });
 
+/**
+ * Supported Pine Connect deployment environments.
+ */
 export type PineEnvironment = z.infer<typeof environmentSchema>;
+
+/**
+ * Supported authentication modes for Pine Connect startup configuration.
+ */
 export type AuthMode = z.infer<typeof authModeSchema>;
 
 /**

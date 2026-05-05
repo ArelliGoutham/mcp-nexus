@@ -38,6 +38,15 @@ describe('loadConfigFromEnv', () => {
     ).toThrow(/MCP_PUBLIC_URL/);
   });
 
+  it('rejects API ports outside the TCP port range', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        API_PORT: '65536',
+      }),
+    ).toThrow(/API_PORT/);
+  });
+
   it('rejects invalid database URL schemes', () => {
     expect(() =>
       loadConfigFromEnv({
