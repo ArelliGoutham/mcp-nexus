@@ -1,0 +1,66 @@
+{
+  "realm": "pine-connect",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "end_user",
+        "description": "Default Pine Connect end user"
+      },
+      {
+        "name": "pine_admin",
+        "description": "Registry management administrator"
+      },
+      {
+        "name": "pine_security_admin",
+        "description": "Security and audit administrator"
+      },
+      {
+        "name": "pine_readonly_admin",
+        "description": "Read-only administrator"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "pine-connect-web",
+      "name": "Pine Connect Web",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "local-secret",
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "pine-connect-api",
+      "name": "Pine Connect API",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "local-api-secret",
+      "redirectUris": [],
+      "webOrigins": [],
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "local-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "local-user@pineconnect.local",
+      "firstName": "Local",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["end_user"]
+    }
+  ]
+}
