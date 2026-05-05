@@ -30,6 +30,7 @@ Scope:
 - Per-user, per-provider, per-tool permissions.
 - Runtime permission checks before routing.
 - Keycloak-backed Pine Connect user auth.
+- Dashboard RBAC with Keycloak roles and Pine Connect server-side authorization policies.
 - Zod-based config and DTO validation with compiled Fastify validation on hot HTTP paths when useful.
 - PostgreSQL plus Kysely runtime data access.
 - Redis-backed cache, rate limit, deep-link sessions, and BullMQ jobs.
@@ -166,6 +167,7 @@ Success criteria:
 - Redis and BullMQ support cache, rate limiting, short-lived sessions, and async jobs.
 - Zod is the preferred app-level validation library; compiled Fastify JSON Schema/AJV can be used on hot HTTP paths.
 - Implementation must follow modular boundaries, SOLID principles, LLD patterns, and TSDoc documentation standards.
+- Implementation agents must follow the documented TDD, spec compliance, code review, verification, and final confirmation process.
 - New user registration happens through Pine Connect OAuth or direct dashboard signup.
 - Local integration testing uses dev-auth mode plus a public HTTPS tunnel.
 - First real integration target: Live Swiggy MCP.
@@ -188,6 +190,7 @@ Success criteria:
 - [x] Write Superpowers design spec.
 - [x] Review Phase 1 architecture spec.
 - [x] Create Phase 1 implementation roadmap.
+- [x] Define dashboard RBAC and agent development process.
 - [ ] Create Slice 1 detailed implementation plan.
 - [ ] Build phase 1 foundation.
 - [ ] Validate local no-auth MCP in local/dev.

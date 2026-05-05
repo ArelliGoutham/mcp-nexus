@@ -24,6 +24,7 @@ Pine Connect does not host third-party MCP servers in Phase 1. External provider
 - New users can register during the Pine Connect OAuth flow or through the direct Pine Connect web app.
 - Local ChatGPT or Claude integration testing must use a public HTTPS tunnel and dev-auth mode so the full Pine Connect OAuth flow can be tested before dev or UAT deployment.
 - Pine Connect user auth uses Keycloak as the default OAuth/OIDC identity provider.
+- Pine Connect dashboard authorization uses RBAC with Keycloak roles plus Pine Connect server-side policy checks.
 - Runtime data access uses PostgreSQL with Kysely and explicit SQL-oriented migrations.
 - Redis is used for short-lived operational state, rate limiting, cache, deep-link sessions, and queue backing.
 - BullMQ is used for async jobs and horizontally scalable workers.
@@ -40,6 +41,7 @@ Pine Connect does not host third-party MCP servers in Phase 1. External provider
 - Anthropic MCP connector docs: `https://docs.anthropic.com/en/docs/agents-and-tools/mcp-connector`
 - MCP authorization specification: `https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization`
 - Keycloak high availability docs: `https://www.keycloak.org/high-availability/introduction`
+- Keycloak authorization services docs: `https://www.keycloak.org/docs/latest/authorization_services/index.html`
 - Fastify validation and serialization docs: `https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/`
 - Zod docs: `https://zod.dev/`
 - Kysely docs: `https://kysely.dev/`
@@ -367,6 +369,8 @@ Required test types:
 
 No implementation slice should be considered complete unless `test`, `typecheck`, and `lint` commands pass for that slice.
 
+Implementation work must follow the agent workflow in `docs/engineering/agent-development-process.md`.
+
 ## End User Entry Points
 
 ### Entry Point 1: AI Client MCP Setup
@@ -608,6 +612,83 @@ VaultToken
 ```
 
 Pine Connect stores provider access tokens and refresh tokens only in the backend token vault. Raw provider tokens must never be exposed to ChatGPT, Claude, browser JavaScript, logs, traces, audit metadata, or tool responses.
+
+## Dashboard Authentication And RBAC
+
+The Next.js dashboard uses the same Pine Connect user identity as the MCP OAuth flow. Users authenticate through Keycloak-backed OIDC in dev, UAT, and prod. Local development can use dev-auth mode or local Keycloak depending on the test scenario.
+
+Dashboard authorization has two layers:
+
+```text
+Keycloak roles
+  coarse-grained identity and role assignment
+
+Pine Connect policy checks
+  resource-level authorization inside Pine Connect
+```
+
+Keycloak is responsible for login, session, token issuance, and coarse roles. Pine Connect is responsible for checking whether a user can access a specific provider company, MCP server, tool permission page, audit record, or admin action.
+
+### Initial Roles
+
+Phase 1 should support:
+
+```text
+end_user
+  Can manage their own AI-client connections, provider/MCP connections, and tool permissions.
+
+pine_admin
+  Can manage providers, MCP servers, endpoints, tools, categories, and environment-level status.
+
+pine_security_admin
+  Can view security/audit screens and manage emergency disable controls.
+
+pine_readonly_admin
+  Can view registry and operational status without making changes.
+```
+
+`end_user` is the default role for a new registered user. Admin roles must be assigned through Keycloak or controlled admin bootstrap, not self-service user signup.
+
+### Resource-Level Rules
+
+Pine Connect must enforce:
+
+- End users can view and modify only their own provider connections and tool permissions.
+- End users cannot access registry admin routes.
+- Admins cannot view raw provider tokens.
+- Read-only admins cannot create, update, approve, disable, or delete registry records.
+- Security admins can access masked audit views and emergency disable controls.
+- Provider company, MCP server, endpoint, and tool mutations require admin-level roles.
+- Every sensitive dashboard action must create an audit event.
+
+Dashboard authorization must be enforced server-side in API/application services. UI hiding is only a usability layer and is not a security boundary.
+
+### API Enforcement
+
+Each protected API route or server action should:
+
+```text
+1. Validate the session/JWT.
+2. Resolve the Pine Connect user.
+3. Resolve roles from verified token claims or server-side role lookup.
+4. Validate request input.
+5. Call an authorization policy.
+6. Execute the use case only if the policy allows it.
+7. Write audit events for sensitive actions.
+```
+
+Recommended policy names:
+
+```text
+DashboardAccessPolicy
+RegistryAdminPolicy
+ConnectionOwnershipPolicy
+PermissionManagementPolicy
+AuditAccessPolicy
+EmergencyDisablePolicy
+```
+
+Do not put RBAC checks directly in React components or route handlers as the only enforcement point.
 
 ## Provider Scopes And Pine Connect Tool Permissions
 

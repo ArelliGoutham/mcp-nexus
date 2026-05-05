@@ -32,6 +32,7 @@ Deliverables:
 - Health endpoint.
 - Test commands.
 - Engineering standards document covering module boundaries, SOLID/LLD expectations, and TSDoc requirements.
+- Agent development process document covering TDD, spec compliance, code quality review, verification, and final confirmation.
 
 Verification:
 
@@ -67,6 +68,7 @@ Deliverables:
 
 - `User` and `AiClientConnection` models.
 - Keycloak local realm/client setup.
+- Keycloak role model for `end_user`, `pine_admin`, `pine_security_admin`, and `pine_readonly_admin`.
 - Local dev-auth mode with "continue as local test user."
 - Keycloak adapter plus local dev-auth adapter behind a shared auth interface.
 - OAuth authorization screen that supports sign-in and create-account paths.
@@ -117,6 +119,7 @@ Deliverables:
 - Start-connection page for provider company or MCP server auth.
 - Permission management page.
 - Direct dashboard entry at web root.
+- Dashboard RBAC policy enforcement for end-user and admin pages.
 
 Verification:
 
@@ -217,11 +220,13 @@ Start with Slice 1. The Slice 1 plan should create the repo skeleton, configure 
 - Phase 1 architecture spec: `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
 - Product document: `docs/product/2026-05-05-pine-connect-product.md`
 - Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Agent development process: `docs/engineering/agent-development-process.md`
 - Official MCP TypeScript SDK: `https://github.com/modelcontextprotocol/typescript-sdk`
 - MCP SDK list: `https://modelcontextprotocol.io/docs/sdk`
 - Fastify TypeScript docs: `https://fastify.dev/docs/latest/Reference/TypeScript/`
 - Fastify validation and serialization docs: `https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/`
 - Keycloak high availability docs: `https://www.keycloak.org/high-availability/introduction`
+- Keycloak authorization services docs: `https://www.keycloak.org/docs/latest/authorization_services/index.html`
 - Kysely docs: `https://kysely.dev/`
 - Zod docs: `https://zod.dev/`
 - BullMQ docs: `https://docs.bullmq.io/`
