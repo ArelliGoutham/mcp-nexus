@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfigFromEnv } from '../config-schema.js';
+
+const validEnv = {
+  PINE_ENV: 'local',
+  NODE_ENV: 'development',
+  API_HOST: '127.0.0.1',
+  API_PORT: '4000',
+  APP_BASE_URL: 'http://localhost:3000',
+  MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
+  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
+  REDIS_URL: 'redis://localhost:6379',
+  KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/pine-connect',
+  KEYCLOAK_CLIENT_ID: 'pine-connect-web',
+  KEYCLOAK_CLIENT_SECRET: 'local-secret',
+  AUTH_MODE: 'dev',
+  LOG_LEVEL: 'debug',
+  LOGGING_ENABLED: 'false',
+};
+
+describe('loadConfigFromEnv', () => {
+  it('parses a complete local environment', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.environment).toBe('local');
+    expect(config.api.port).toBe(4000);
+    expect(config.auth.mode).toBe('dev');
+    expect(config.logging.enabled).toBe(false);
+    expect(config.urls.appBaseUrl).toBe('http://localhost:3000');
+  });
+
+  it('rejects invalid public MCP URL values', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_PUBLIC_URL: 'localhost:4000/mcp',
+      }),
+    ).toThrow(/MCP_PUBLIC_URL/);
+  });
+
+  it('requires Keycloak-backed auth outside local environment', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'dev',
+      }),
+    ).toThrow(/AUTH_MODE=dev is allowed only when PINE_ENV=local/);
+  });
+});
