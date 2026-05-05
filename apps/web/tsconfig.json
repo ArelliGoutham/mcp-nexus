@@ -15,10 +15,12 @@
   },
   "include": [
     "next-env.d.ts",
-    "vitest.config.ts",
-    "vitest.setup.ts",
+    "eslint.config.mjs",
+    "next.config.mjs",
     "src/**/*.ts",
     "src/**/*.tsx",
+    "vitest.config.ts",
+    "vitest.setup.ts",
     ".next/types/**/*.ts"
   ],
   "exclude": [
