@@ -26,6 +26,43 @@ The first product focuses on proving the complete secure gateway loop:
 10. ChatGPT or Claude can call only the tools that Pine Connect exposes for that user.
 11. Pine Connect checks auth, vault state, permissions, masking, logging, and audit before routing the request to the external MCP.
 
+## End User Entry Points
+
+Pine Connect supports three entry points for the end user in the first product.
+
+### Entry Point 1: AI Client MCP Setup
+
+The user starts inside ChatGPT, Claude, or another MCP-capable client and adds Pine Connect as a remote MCP server. The AI client opens Pine Connect's OAuth and consent page in a browser. The user logs into Pine Connect and approves the AI client connection.
+
+After this is complete, ChatGPT or Claude can call Pine Connect's MCP gateway for that user. Pine Connect can expose discovery and connection-start tools, but provider account authentication and permission grants still happen in Pine Connect's web UI.
+
+### Entry Point 2: Chat-Initiated Deep Links
+
+The user can ask ChatGPT or Claude to show available connectors, connect a provider, or manage permissions. Pine Connect responds through MCP with a secure deep link to the relevant Pine Connect web page.
+
+Example prompts:
+
+- "Show available connectors."
+- "Connect my Swiggy account."
+- "Manage my Swiggy permissions."
+
+The chat experience starts the flow, but the browser-based Pine Connect UI completes provider OAuth, consent, and permission management.
+
+### Entry Point 3: Direct Pine Connect Web App
+
+The user can directly visit the Pine Connect web app, for example `https://app.pineconnect.com`, to manage connectors at any time.
+
+The web app is the canonical management experience for:
+
+- Browsing providers by category.
+- Connecting external MCP accounts.
+- Reviewing tools exposed by a provider.
+- Granting and revoking tool permissions.
+- Disconnecting provider accounts.
+- Reviewing connected AI clients.
+
+This keeps Pine Connect portable across ChatGPT, Claude, and future MCP clients instead of depending on one chat client's UI behavior.
+
 ## Hosting Decision
 
 All registered external MCPs are partner-hosted in the first product.
@@ -75,6 +112,18 @@ Acceptance criteria:
 - External MCPs have categories such as food, grocery, commerce, travel, finance, productivity, and internal testing.
 - The user can see only MCPs that are available in the current environment and allowed for the user.
 - Each MCP listing shows display name, category, connection status, and available permission groups or tools.
+
+### Open Connector Management From Chat
+
+As an end user, I want to start connector management from ChatGPT or Claude, so that I can begin connecting services without remembering the Pine Connect dashboard URL.
+
+Acceptance criteria:
+
+- Pine Connect exposes chat-callable MCP tools for connector discovery and connection start.
+- Pine Connect can return secure deep links for provider connection and permission management.
+- Deep links are scoped to the authenticated Pine Connect user.
+- Deep links expire after a configured time.
+- Provider OAuth and permission grant screens open in Pine Connect's web UI.
 
 ### Connect External MCP Account
 

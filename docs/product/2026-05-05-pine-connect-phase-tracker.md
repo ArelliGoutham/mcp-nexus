@@ -11,6 +11,8 @@ Scope:
 
 - Pine Connect remote MCP gateway.
 - One-time Pine Connect user auth from AI client.
+- Public Pine Connect web app for connector management.
+- Chat-triggered secure deep links into the Pine Connect web app.
 - Private/admin-managed MCP registry.
 - Partner-hosted MCP endpoint registration.
 - Local no-auth MCP registration for local/dev testing.
@@ -29,6 +31,7 @@ Scope:
 Success criteria:
 
 - A user connects Pine Connect to ChatGPT or Claude once.
+- A user can open connector management through MCP setup, chat-triggered deep links, or direct dashboard URL.
 - The user connects Swiggy through Pine Connect.
 - Pine Connect stores the Swiggy token securely.
 - The user grants selected Swiggy tool permissions.
@@ -139,6 +142,8 @@ Success criteria:
 - First real integration target: Live Swiggy MCP.
 - First lower-environment test target: Local no-auth MCP.
 - First management model: Pine Connect admin-managed registry.
+- End user entry points: AI client MCP setup, chat-triggered secure deep links, and direct Pine Connect web app.
+- Canonical connector management surface: Pine Connect web app.
 - Self-serve provider onboarding: Deferred.
 - Same portal versus separate developer dashboard: Deferred.
 
@@ -146,8 +151,10 @@ Success criteria:
 
 - [x] Finalize first product boundary.
 - [x] Document user stories and phase tracker.
-- [ ] Finalize phase 1 architecture.
-- [ ] Write Superpowers design spec.
+- [x] Finalize end user entry point model.
+- [x] Finalize phase 1 architecture.
+- [x] Write Superpowers design spec.
+- [ ] Review Phase 1 architecture spec.
 - [ ] Create implementation plan.
 - [ ] Build phase 1 foundation.
 - [ ] Validate local no-auth MCP in local/dev.
