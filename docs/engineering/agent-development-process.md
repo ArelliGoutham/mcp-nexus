@@ -24,10 +24,11 @@ Implementation work follows this sequence:
 7. Run the test and confirm it passes.
 8. Run relevant broader tests.
 9. Check spec compliance.
-10. Check code quality and architecture boundaries.
-11. Run final verification.
-12. Commit with a focused message.
-13. Report what changed, what was verified, and any residual risk.
+10. Check audit and observability compliance eligibility.
+11. Check code quality and architecture boundaries.
+12. Run final verification.
+13. Commit with a focused message.
+14. Report what changed, what was verified, and any residual risk.
 ```
 
 ## TDD Requirements
@@ -72,6 +73,76 @@ The review must check:
 - Local testing requirements still work.
 - Environment-driven configuration is used instead of hardcoded values.
 - Error handling returns safe, user-actionable messages.
+
+## Audit And Observability Compliance Review
+
+Every change must include an audit and observability eligibility check. This does not mean every change must add audit events, logs, metrics, or traces. It means the agent must decide whether the change touches behavior that requires them.
+
+### Audit Eligibility
+
+A change is audit-eligible when it affects:
+
+- Authentication, signup, sign-in, sign-out, OAuth consent, or AI-client connection state.
+- Provider company, MCP server, endpoint, tool, category, or environment configuration.
+- User provider/MCP connections.
+- Provider token creation, refresh, rotation, revoke, reconnect, or deletion.
+- Tool permission grant, revoke, default permission, or risk classification.
+- Runtime tool-call allow/deny decisions.
+- Admin actions, security actions, emergency disables, or role-sensitive dashboard mutations.
+- Access to masked audit views or security-sensitive operational views.
+
+If audit-eligible, the agent must verify:
+
+- The correct audit event type exists or is added.
+- The audit event includes request ID, actor user ID when available, target resource IDs, environment, decision, and reason where applicable.
+- Audit metadata is masked and does not include raw provider tokens, refresh tokens, authorization codes, API keys, passwords, session tokens, or unmasked sensitive user data.
+- Tests cover the audit event for the changed behavior or the implementation notes explain why a direct test is not practical.
+
+If not audit-eligible, the agent must state:
+
+```text
+Audit eligibility: not applicable because <reason>.
+```
+
+### Observability Eligibility
+
+A change is observability-eligible when it affects:
+
+- Request handling, MCP tool calls, provider routing, or external provider calls.
+- Token refresh or reconnect flow.
+- Queue jobs, workers, retries, or scheduled tasks.
+- Cache, rate limit, database, or Redis behavior.
+- Error handling, timeout behavior, retry behavior, or degraded-mode behavior.
+- Security-sensitive allow/deny decisions.
+- Performance-sensitive hot paths.
+
+If observability-eligible, the agent must verify:
+
+- Logs include a request ID or correlation ID.
+- Logs are structured and redact sensitive fields.
+- Errors include safe diagnostic context without secrets.
+- Metrics or trace hooks are added when the behavior is long-running, external-call-heavy, or operationally important.
+- Timeouts and retry behavior are visible enough to debug production incidents.
+- Tests or local verification cover the expected log/audit/metric behavior where practical.
+
+If not observability-eligible, the agent must state:
+
+```text
+Observability eligibility: not applicable because <reason>.
+```
+
+### Compliance Gate
+
+Before final completion, the agent must report:
+
+```text
+Audit eligibility: applicable/not applicable
+Audit compliance: passed/not applicable
+Observability eligibility: applicable/not applicable
+Observability compliance: passed/not applicable
+```
+
+If either compliance check is applicable but not passed, the task is not complete.
 
 ## Code Quality Review
 
@@ -156,6 +227,8 @@ Final implementation reports must include:
 - Files changed.
 - Behavior implemented.
 - Tests and checks run.
+- Audit eligibility and compliance result.
+- Observability eligibility and compliance result.
 - Whether the working tree is clean.
 - Any residual risk or follow-up.
 
