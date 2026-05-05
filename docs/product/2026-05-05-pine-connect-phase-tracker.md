@@ -25,6 +25,8 @@ Scope:
 - Tool discovery or admin-managed tool import.
 - End-user provider connection flow.
 - External provider auth token storage in Pine Connect vault.
+- External provider token refresh and reconnect-required handling.
+- Runtime checks for provider OAuth scopes and Pine Connect tool permissions.
 - Per-user, per-provider, per-tool permissions.
 - Runtime permission checks before routing.
 - Structured logging with environment controls.
@@ -41,6 +43,8 @@ Success criteria:
 - The user can browse multiple MCP servers under one provider company.
 - The user connects a Swiggy MCP server through Pine Connect.
 - Pine Connect stores the Swiggy token securely.
+- Pine Connect refreshes Swiggy tokens when possible.
+- Pine Connect asks the user to reconnect Swiggy only when refresh is unavailable or fails.
 - The user grants selected Swiggy tool permissions.
 - ChatGPT or Claude can call allowed Swiggy tools through Pine Connect.
 - Pine Connect blocks tools that were not granted.
@@ -149,6 +153,9 @@ Success criteria:
 - Registry hierarchy: provider company, MCP server, MCP endpoint, MCP tools.
 - Provider companies can register multiple MCP servers.
 - Provider auth can be shared at company level or isolated at MCP-server level.
+- Provider OAuth scopes and Pine Connect tool permissions are separate runtime checks.
+- Expired provider access tokens are refreshed server-side when refresh tokens are available.
+- Existing Pine Connect tool permissions survive provider reconnect, but missing provider scopes still block tools.
 - New user registration happens through Pine Connect OAuth or direct dashboard signup.
 - Local integration testing uses dev-auth mode plus a public HTTPS tunnel.
 - First real integration target: Live Swiggy MCP.
@@ -166,6 +173,7 @@ Success criteria:
 - [x] Finalize end user entry point model.
 - [x] Finalize multi-MCP-per-provider model.
 - [x] Finalize local auth testing model.
+- [x] Finalize provider token lifecycle model.
 - [x] Finalize phase 1 architecture.
 - [x] Write Superpowers design spec.
 - [x] Review Phase 1 architecture spec.
