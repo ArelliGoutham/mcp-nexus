@@ -1,0 +1,156 @@
+# Pine Connect Phase Tracker
+
+**Status:** Draft  
+**Date:** 2026-05-05
+
+## Phase 1: Controlled Secure Gateway MVP
+
+Goal: Prove that one Pine Connect MCP connection can securely expose registered partner-hosted MCPs to an authenticated user through ChatGPT or Claude.
+
+Scope:
+
+- Pine Connect remote MCP gateway.
+- One-time Pine Connect user auth from AI client.
+- Private/admin-managed MCP registry.
+- Partner-hosted MCP endpoint registration.
+- Local no-auth MCP registration for local/dev testing.
+- Live Swiggy MCP registration.
+- Provider categories.
+- Tool discovery or admin-managed tool import.
+- End-user provider connection flow.
+- External provider auth token storage in Pine Connect vault.
+- Per-user, per-provider, per-tool permissions.
+- Runtime permission checks before routing.
+- Structured logging with environment controls.
+- Audit events for auth, connection, permission, and tool-call decisions.
+- Data masking before logs and operational views.
+- Local, dev, UAT, and prod environment separation.
+
+Success criteria:
+
+- A user connects Pine Connect to ChatGPT or Claude once.
+- The user connects Swiggy through Pine Connect.
+- Pine Connect stores the Swiggy token securely.
+- The user grants selected Swiggy tool permissions.
+- ChatGPT or Claude can call allowed Swiggy tools through Pine Connect.
+- Pine Connect blocks tools that were not granted.
+- Pine Connect records audit events for the flow.
+- A local no-auth MCP can be registered and tested in local/dev only.
+
+## Phase 2: Management Dashboard Hardening
+
+Goal: Make Pine Connect manageable by internal admins without direct database or config changes.
+
+Scope:
+
+- Admin login and role-based access.
+- Provider registry management UI.
+- Environment-specific endpoint management.
+- Tool list discovery and refresh.
+- Tool metadata editing.
+- Provider status controls.
+- Tool enable/disable controls.
+- Audit event viewer with masked sensitive data.
+- Safe operational logs viewer.
+- Provider health checks.
+- Manual promotion flow from dev to UAT to prod.
+
+Success criteria:
+
+- Pine Connect management can register and manage external MCPs from the dashboard.
+- Admins can see all tools exposed by a registered MCP.
+- Admins can classify tools before users grant permissions.
+- Admins can disable a provider or tool without deployment.
+
+## Phase 3: Production Security And Compliance Controls
+
+Goal: Make Pine Connect production-ready for sensitive user and provider integrations.
+
+Scope:
+
+- KMS-backed token encryption.
+- Refresh token rotation support.
+- Provider token revoke/delete handling.
+- Immutable audit storage.
+- Alerting for suspicious tool calls or provider failures.
+- Strict production block for no-auth MCPs.
+- Required masking policies for logs, traces, and audit views.
+- Provider risk review checklist.
+- High-risk tool confirmation design.
+- Rate limiting per user, provider, and tool.
+- Emergency kill switch per provider and per tool.
+
+Success criteria:
+
+- Production audit cannot be disabled.
+- No-auth MCPs cannot be promoted to production.
+- Sensitive tokens and PII do not appear in logs.
+- Admins can respond quickly to unsafe provider or tool behavior.
+
+## Phase 4: External Developer Onboarding
+
+Goal: Move from internal/admin-managed provider onboarding toward a controlled developer onboarding flow.
+
+Scope:
+
+- Decide whether self-serve onboarding belongs in the same management portal or a separate developer dashboard.
+- Developer account model.
+- Provider submission flow.
+- MCP endpoint validation.
+- Tool discovery preview.
+- Review and approval workflow.
+- Provider documentation.
+- Provider test environment.
+- Provider status and error visibility.
+
+Success criteria:
+
+- External developers can submit hosted MCPs without Pine Connect manually collecting all metadata.
+- Pine Connect management still controls production approval.
+- Providers can test their integrations before production exposure.
+
+## Phase 5: Marketplace And Commercialization
+
+Goal: Turn Pine Connect from a controlled registry into a broader marketplace platform.
+
+Scope:
+
+- Public provider listing.
+- User-facing marketplace experience.
+- Provider verification badges.
+- Usage analytics for providers.
+- Billing and revenue models.
+- Enterprise controls.
+- Organization-level permissions.
+- Policy templates for categories and tool risk.
+
+Success criteria:
+
+- Users can discover trusted external MCPs at scale.
+- Providers can measure and manage their integrations.
+- Pine Connect can support commercial marketplace operations.
+
+## Current Decisions
+
+- Product name: Pine Connect.
+- First product type: Secure MCP gateway and registry.
+- External MCP hosting model: Partner-hosted only.
+- Pine Connect role: Registry, gateway, auth orchestration, token vault, permissions, audit, logging, masking, and routing.
+- First real integration target: Live Swiggy MCP.
+- First lower-environment test target: Local no-auth MCP.
+- First management model: Pine Connect admin-managed registry.
+- Self-serve provider onboarding: Deferred.
+- Same portal versus separate developer dashboard: Deferred.
+
+## Active Tracker
+
+- [x] Finalize first product boundary.
+- [x] Document user stories and phase tracker.
+- [ ] Finalize phase 1 architecture.
+- [ ] Write Superpowers design spec.
+- [ ] Create implementation plan.
+- [ ] Build phase 1 foundation.
+- [ ] Validate local no-auth MCP in local/dev.
+- [ ] Validate live Swiggy MCP.
+- [ ] Prepare UAT flow.
+- [ ] Prepare production readiness checklist.
