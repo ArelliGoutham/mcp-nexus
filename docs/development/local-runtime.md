@@ -59,7 +59,7 @@ curl http://127.0.0.1:4000/health
 Expected response:
 
 ```json
-{"status":"ok","service":"pine-connect-api","environment":"local"}
+{ "status": "ok", "service": "pine-connect-api", "environment": "local" }
 ```
 
 ## Local Auth Note
