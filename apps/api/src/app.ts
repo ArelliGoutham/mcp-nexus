@@ -39,6 +39,9 @@ const REDACTED_LOG_PATHS = [
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
+const MAX_REQUEST_ID_LENGTH = 128;
+const PRINTABLE_ASCII_PATTERN = /^[\x20-\x7E]+$/;
+
 function buildLoggerOptions(config: PineConfig): LoggerOptions {
   if (!config.logging.enabled) {
     return false;
@@ -50,6 +53,19 @@ function buildLoggerOptions(config: PineConfig): LoggerOptions {
   };
 }
 
+function resolveRequestId(requestId: string | string[] | undefined): string {
+  if (
+    typeof requestId === 'string' &&
+    requestId.trim().length > 0 &&
+    requestId.length <= MAX_REQUEST_ID_LENGTH &&
+    PRINTABLE_ASCII_PATTERN.test(requestId)
+  ) {
+    return requestId;
+  }
+
+  return randomUUID();
+}
+
 /**
  * Builds the Fastify API app with security plugins, request IDs, logging, and routes registered.
  */
@@ -57,8 +73,7 @@ export async function buildApiApp(config: PineConfig): Promise<FastifyInstance> 
   const app = Fastify<Server>({
     logger: buildLoggerOptions(config),
     genReqId: (request) => {
-      const requestId = request.headers['x-request-id'];
-      return typeof requestId === 'string' ? requestId : randomUUID();
+      return resolveRequestId(request.headers['x-request-id']);
     },
   });
 

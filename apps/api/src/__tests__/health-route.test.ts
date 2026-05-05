@@ -60,4 +60,79 @@ describe('GET /health', () => {
 
     await app.close();
   });
+
+  it('preserves a valid incoming request ID', async () => {
+    const app = await buildApiApp(config);
+    const requestIds: string[] = [];
+
+    app.addHook('onRequest', (request, _reply, done) => {
+      requestIds.push(request.id);
+      done();
+    });
+
+    await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: {
+        'x-request-id': 'request-id-from-client',
+      },
+    });
+
+    expect(requestIds).toEqual(['request-id-from-client']);
+
+    await app.close();
+  });
+
+  it('replaces blank incoming request IDs', async () => {
+    const app = await buildApiApp(config);
+    const requestIds: string[] = [];
+
+    app.addHook('onRequest', (request, _reply, done) => {
+      requestIds.push(request.id);
+      done();
+    });
+
+    await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: {
+        'x-request-id': '   ',
+      },
+    });
+
+    expect(requestIds).toHaveLength(1);
+    expect(requestIds[0]).not.toBe('   ');
+    expect(requestIds[0]).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+
+    await app.close();
+  });
+
+  it('replaces overly long incoming request IDs', async () => {
+    const app = await buildApiApp(config);
+    const requestIds: string[] = [];
+    const overlyLongRequestId = 'a'.repeat(129);
+
+    app.addHook('onRequest', (request, _reply, done) => {
+      requestIds.push(request.id);
+      done();
+    });
+
+    await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: {
+        'x-request-id': overlyLongRequestId,
+      },
+    });
+
+    expect(requestIds).toHaveLength(1);
+    expect(requestIds[0]).not.toBe(overlyLongRequestId);
+    expect(requestIds[0]).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+
+    await app.close();
+  });
 });
