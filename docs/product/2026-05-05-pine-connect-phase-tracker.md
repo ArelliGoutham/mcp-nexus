@@ -191,7 +191,7 @@ Success criteria:
 - [x] Review Phase 1 architecture spec.
 - [x] Create Phase 1 implementation roadmap.
 - [x] Define dashboard RBAC and agent development process.
-- [ ] Create Slice 1 detailed implementation plan.
+- [x] Create Slice 1 detailed implementation plan.
 - [ ] Build phase 1 foundation.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.
