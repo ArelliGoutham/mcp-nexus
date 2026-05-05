@@ -50,6 +50,7 @@ Phase 1 includes:
 - MCP tool discovery or admin-managed tool import.
 - External provider auth flow orchestration.
 - Encrypted provider token vault.
+- Provider token expiry, refresh, reconnect-required, and revocation handling.
 - Per-user, per-provider, per-tool permissions.
 - Runtime permission enforcement.
 - Structured logs with environment controls.
@@ -321,6 +322,222 @@ Denial reasons include:
 - Tool permission not granted.
 - Tool blocked by environment policy.
 
+## Auth And Token Lifecycle
+
+Pine Connect has three separate auth layers. These layers must not be mixed.
+
+### Layer 1: Pine Connect User Auth
+
+This is the user's identity inside Pine Connect. A user can register or sign in through Pine Connect's OAuth screen during AI-client setup, or through the direct Pine Connect web app.
+
+This layer answers:
+
+```text
+Who is the Pine Connect user?
+```
+
+It creates or resolves:
+
+```text
+User
+```
+
+### Layer 2: AI Client To Pine Connect Auth
+
+This is the token ChatGPT, Claude, or another MCP-capable client uses to call Pine Connect's remote MCP gateway.
+
+This layer answers:
+
+```text
+Is this AI client allowed to call Pine Connect MCP for this Pine Connect user?
+```
+
+It creates or resolves:
+
+```text
+AiClientConnection
+```
+
+This token must never contain external provider tokens such as Swiggy access tokens or refresh tokens.
+
+### Layer 3: Pine Connect To External Provider Auth
+
+This is the provider auth completed when the user connects a provider company or MCP server, such as Swiggy Instamart.
+
+This layer answers:
+
+```text
+Can Pine Connect call this provider company or MCP server on behalf of this user?
+```
+
+It creates or updates:
+
+```text
+UserConnection
+VaultToken
+```
+
+Pine Connect stores provider access tokens and refresh tokens only in the backend token vault. Raw provider tokens must never be exposed to ChatGPT, Claude, browser JavaScript, logs, traces, audit metadata, or tool responses.
+
+## Provider Scopes And Pine Connect Tool Permissions
+
+Provider OAuth scopes and Pine Connect tool permissions are separate checks. Both must pass before Pine Connect routes a tool call.
+
+Provider scopes are granted by the external provider OAuth flow. Pine Connect tool permissions are granted by the user inside Pine Connect.
+
+Example allowed decision:
+
+```text
+Tool: swiggy_instamart__search_products
+Required provider scope: products.read
+Provider token scopes: products.read
+Pine Connect permission: allowed
+Decision: allow
+```
+
+Example blocked decision:
+
+```text
+Tool: swiggy_instamart__place_order
+Required provider scope: orders.write
+Provider token scopes: orders.write
+Pine Connect permission: denied
+Decision: block before calling Swiggy
+```
+
+Example missing-scope decision:
+
+```text
+Tool: swiggy_instamart__add_to_cart
+Required provider scope: cart.write
+Provider token scopes: products.read
+Pine Connect permission: allowed
+Decision: block because provider scope is missing
+```
+
+Pine Connect permissions are an extra safety layer above provider OAuth scopes. A provider token with a broad scope does not automatically allow every Pine Connect tool.
+
+## Default Tool Permission Policy
+
+MCP tools can have configurable default permission behavior.
+
+Recommended Phase 1 defaults:
+
+```text
+low-risk read tools
+  default_permission: allow_after_connection
+
+medium-risk tools
+  default_permission: ask_user
+
+high-risk write tools
+  default_permission: deny
+```
+
+Examples:
+
+```text
+search_products
+  risk_level: low
+  default_permission: allow_after_connection
+
+view_cart
+  risk_level: medium
+  default_permission: ask_user
+
+place_order
+  risk_level: high
+  default_permission: deny
+```
+
+Payment, purchase, cancellation, destructive, or irreversible tools should not be auto-enabled. Later phases can add per-action confirmation for high-risk tools.
+
+## Provider Token Expiry And Refresh
+
+Provider access tokens can expire. Pine Connect must handle expiry server-side.
+
+If the provider access token is still valid:
+
+```text
+1. Load encrypted token from vault.
+2. Decrypt token in backend runtime only.
+3. Route approved tool call to partner-hosted MCP server.
+```
+
+If the provider access token is expired and a refresh token is available:
+
+```text
+1. Detect expired access token.
+2. Use encrypted refresh token from vault.
+3. Call provider token refresh endpoint.
+4. Store new encrypted access token and refresh token if rotated.
+5. Update expires_at and scopes if changed.
+6. Continue the tool call.
+```
+
+The user does not need to reconnect when refresh succeeds.
+
+If refresh is missing, expired, revoked, or fails:
+
+```text
+1. Mark UserConnection as reconnect_required.
+2. Block the tool call.
+3. Write an audit event with decision = blocked and reason = provider_reconnect_required.
+4. Return a secure reconnect link to Pine Connect web UI.
+```
+
+Example user-facing response:
+
+```text
+Your Swiggy Instamart connection has expired. Reconnect it in Pine Connect:
+https://app.pineconnect.com/connectors/swiggy-instamart/reconnect?session=<opaque-token>
+```
+
+Pine Connect should preserve existing tool permissions after reconnect. Runtime still must check the newly granted provider scopes before each tool call.
+
+## Connection States
+
+`UserConnection.status` should support:
+
+```text
+active
+token_expired
+refresh_failed
+reconnect_required
+revoked_by_user
+revoked_by_provider
+disabled_by_admin
+```
+
+State behavior:
+
+- `active`: connection can be used if scopes and tool permissions pass.
+- `token_expired`: access token expired; refresh should be attempted before blocking.
+- `refresh_failed`: refresh attempt failed; connection should become `reconnect_required`.
+- `reconnect_required`: user must complete provider auth again.
+- `revoked_by_user`: user disconnected the provider or MCP server in Pine Connect.
+- `revoked_by_provider`: provider rejected token refresh or revocation was detected.
+- `disabled_by_admin`: Pine Connect admin disabled the connection, provider company, MCP server, or tool.
+
+## Reconnect Behavior
+
+Reconnect should replace provider tokens but should not erase Pine Connect tool permissions by default.
+
+Reconnect flow:
+
+```text
+1. User opens reconnect link.
+2. Pine Connect starts provider OAuth again.
+3. User completes provider auth.
+4. Pine Connect stores new provider tokens in vault.
+5. Pine Connect updates scopes and expires_at.
+6. Pine Connect sets connection status to active.
+7. Pine Connect keeps existing tool permissions.
+8. Runtime blocks any tools whose required provider scopes are missing from the new token.
+```
+
+If the provider auth boundary is company-level, reconnect updates the company-level `UserConnection`. If the provider auth boundary is MCP-server-level, reconnect updates only that MCP server's `UserConnection`.
+
 ## Tool Exposure Model
 
 Pine Connect should expose tools to the AI client based on the authenticated user.
@@ -476,7 +693,9 @@ display_name
 description
 input_schema
 output_schema
+required_scopes
 risk_level
+default_permission
 default_visibility
 status
 created_at
@@ -513,6 +732,7 @@ token_type
 ciphertext
 key_version
 expires_at
+scopes
 created_at
 updated_at
 rotated_at
@@ -650,6 +870,11 @@ Phase 1 verification should cover:
 - Pine Connect MCP auth flow.
 - New user registration from the Pine Connect OAuth screen.
 - Local dev-auth flow through a public HTTPS tunnel.
+- External provider token storage never exposes raw provider tokens outside the backend vault path.
+- Expired provider access token refresh succeeds without user reconnect when a valid refresh token exists.
+- Failed provider token refresh marks the connection as `reconnect_required`.
+- Existing Pine Connect tool permissions survive provider reconnect.
+- Missing provider OAuth scope blocks a tool even when Pine Connect permission is allowed.
 - `tools/list` returns management tools for authenticated users.
 - `tools/list` returns MCP server tools only after the required provider-company or MCP-server connection and permission grant.
 - `tools/call` blocks missing permissions.
@@ -678,6 +903,8 @@ Phase 1 is complete when:
 - One provider company can expose multiple MCP servers.
 - The user can connect a Swiggy MCP server through Pine Connect.
 - Pine Connect stores Swiggy credentials in the vault.
+- Pine Connect refreshes expired Swiggy tokens when possible.
+- Pine Connect returns a reconnect link when Swiggy refresh fails.
 - The user can grant selected Swiggy tool permissions.
 - ChatGPT can call allowed Swiggy tools through Pine Connect.
 - Pine Connect blocks ungranted tools before they reach Swiggy.
