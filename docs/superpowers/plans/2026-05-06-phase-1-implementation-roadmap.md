@@ -1,0 +1,217 @@
+# Phase 1 Implementation Roadmap
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build Pine Connect Phase 1 as a production-oriented MCP gateway, registry, auth, permission, vault, and routing foundation that can be tested locally through a public HTTPS tunnel and validated with a live Swiggy MCP.
+
+**Architecture:** Implement a modular monolith with clear internal boundaries: MCP gateway, auth, web, admin, registry, connections, vault, permissions, router, and observability. External MCPs are partner-hosted; Pine Connect stores metadata, user connections, tokens, and tool permissions, then routes approved calls to the correct MCP server endpoint.
+
+**Tech Stack:** TypeScript, Node.js, Fastify API, official MCP TypeScript SDK, Next.js web app, PostgreSQL, Prisma ORM, Vitest, Playwright, Pino structured logging, OpenTelemetry-ready request context.
+
+---
+
+## Scope Decision
+
+The Phase 1 architecture is too large for one code-change plan. Implement it as eight tracked implementation slices. Each slice should have its own detailed TDD plan before coding.
+
+## Implementation Slices
+
+### Slice 1: Repository And Runtime Foundation
+
+Goal: Create the deployable application skeleton and local runtime.
+
+Deliverables:
+
+- TypeScript workspace.
+- `apps/api` Fastify service.
+- `apps/web` Next.js web app.
+- `packages/config` environment config.
+- `packages/db` Prisma schema and client.
+- Local Docker Compose for PostgreSQL.
+- Local `.env.example`.
+- Health endpoint.
+- Test commands.
+
+Verification:
+
+- `pnpm test` passes.
+- `pnpm typecheck` passes.
+- `pnpm lint` passes.
+- API health endpoint works locally.
+- Web app loads locally.
+
+### Slice 2: Registry Domain Model
+
+Goal: Implement the provider-company, MCP-server, endpoint, and tool registry model.
+
+Deliverables:
+
+- Prisma models for `Provider`, `McpServer`, `McpEndpoint`, `McpTool`, and category records.
+- Registry repository functions.
+- Seed data for local no-auth MCP and Swiggy MCP server examples.
+- Tests for one provider company with multiple MCP servers.
+- Tests for provider-level auth and MCP-server-level auth metadata.
+
+Verification:
+
+- Database migration runs locally.
+- Registry tests prove Swiggy can own Food, Instamart, and Dineout MCP servers.
+- Registry tests prove each MCP server can have its own endpoint and tool list.
+
+### Slice 3: Pine Connect Auth And Local Dev Auth
+
+Goal: Implement Pine Connect user registration, sign-in, OAuth-facing user session, and local dev-auth mode.
+
+Deliverables:
+
+- `User` and `AiClientConnection` models.
+- Local dev-auth mode with "continue as local test user."
+- Email or external identity adapter interface for future production auth.
+- OAuth authorization screen that supports sign-in and create-account paths.
+- Config-driven `APP_BASE_URL` and `MCP_PUBLIC_URL`.
+- Local HTTPS tunnel setup documentation.
+
+Verification:
+
+- New user can register during Pine Connect OAuth.
+- Existing user can sign in during Pine Connect OAuth.
+- Local dev-auth works through a tunnel URL.
+- OAuth redirect URLs use `APP_BASE_URL`, not hardcoded localhost.
+
+### Slice 4: MCP Gateway Foundation
+
+Goal: Expose Pine Connect as a remote MCP server with user-aware tool discovery and tool calls.
+
+Deliverables:
+
+- `/mcp` endpoint using the official MCP TypeScript SDK.
+- MCP auth middleware.
+- Management helper tools:
+  - `list_connectors`
+  - `get_connector_details`
+  - `get_connected_connectors`
+  - `start_connector_connection`
+  - `manage_connector_permissions`
+- Tool naming convention using double-underscore wire names.
+- Tests for authenticated and unauthenticated MCP requests.
+
+Verification:
+
+- ChatGPT developer mode can connect to local Pine Connect through HTTPS tunnel.
+- `tools/list` returns management helper tools for authenticated users.
+- Unauthenticated MCP requests are rejected.
+
+### Slice 5: Connector Web App And Deep Links
+
+Goal: Build the user-facing connector management flow.
+
+Deliverables:
+
+- Connector catalog grouped by provider company and category.
+- MCP server detail page.
+- Secure deep-link session model.
+- Start-connection page for provider company or MCP server auth.
+- Permission management page.
+- Direct dashboard entry at web root.
+
+Verification:
+
+- User can open dashboard directly.
+- MCP helper tool can return a deep link.
+- Deep link is scoped to one user.
+- Deep link expires.
+- Expired or wrong-user deep links are rejected.
+
+### Slice 6: Connections, Vault, And Permissions
+
+Goal: Store provider/MCP connections, encrypted tokens, and per-tool permissions.
+
+Deliverables:
+
+- `UserConnection`, `VaultToken`, and `UserToolPermission` models.
+- Local encryption provider for development.
+- Production encryption adapter interface for KMS-backed storage.
+- Provider-level and MCP-server-level connection support.
+- Permission grant/revoke APIs.
+- Tests for shared provider auth across multiple MCP servers.
+- Tests for isolated MCP-server auth.
+
+Verification:
+
+- Tokens are never returned by public APIs.
+- Permissions are stored per user and MCP tool.
+- Revoking permission removes tool exposure.
+- Provider-level connection can authorize multiple MCP servers when configured.
+- MCP-server-level connection authorizes only one MCP server.
+
+### Slice 7: Router, Policy Enforcement, Audit, And Masking
+
+Goal: Enforce runtime policy before routing tool calls to partner-hosted MCP servers.
+
+Deliverables:
+
+- Registry resolver for provider company, MCP server, endpoint, and tool.
+- Permission enforcement pipeline.
+- MCP router client for partner-hosted endpoints.
+- Request ID propagation.
+- Audit event writer.
+- Pino log masking.
+- Denial reason mapping.
+- Environment policy checks for no-auth MCPs.
+
+Verification:
+
+- Ungranted tools are blocked before downstream MCP call.
+- Missing connection is blocked before downstream MCP call.
+- Disabled provider company, MCP server, or tool is blocked.
+- No-auth MCP is blocked in prod.
+- Audit events are written for allow and deny decisions.
+- Logs do not contain tokens, auth codes, or configured sensitive fields.
+
+### Slice 8: Local MCP And Swiggy Validation
+
+Goal: Prove the system end to end with a local no-auth MCP and the live Swiggy MCP.
+
+Deliverables:
+
+- Local no-auth MCP fixture server for development.
+- Registry seed for local no-auth MCP.
+- Swiggy MCP registration instructions.
+- Swiggy auth configuration instructions.
+- End-to-end test checklist.
+- UAT readiness checklist.
+
+Verification:
+
+- Local no-auth MCP can be registered and called in local/dev.
+- Local no-auth MCP cannot be exposed in prod.
+- Swiggy MCP tools can be discovered or imported.
+- User can connect Swiggy auth in the target environment.
+- User can grant Swiggy tool permissions.
+- ChatGPT can call an approved Swiggy tool through Pine Connect.
+- Pine Connect blocks an unapproved Swiggy tool.
+
+## Phase 1 Build Order
+
+- [ ] Slice 1: Repository And Runtime Foundation
+- [ ] Slice 2: Registry Domain Model
+- [ ] Slice 3: Pine Connect Auth And Local Dev Auth
+- [ ] Slice 4: MCP Gateway Foundation
+- [ ] Slice 5: Connector Web App And Deep Links
+- [ ] Slice 6: Connections, Vault, And Permissions
+- [ ] Slice 7: Router, Policy Enforcement, Audit, And Masking
+- [ ] Slice 8: Local MCP And Swiggy Validation
+
+## First Detailed Plan To Write
+
+Start with Slice 1. The Slice 1 plan should create the repo skeleton, configure package scripts, start PostgreSQL locally, add config loading, expose an API health endpoint, and render the web app shell. Slice 1 should not implement MCP, OAuth, registry, vault, or Swiggy behavior.
+
+## References
+
+- Phase 1 architecture spec: `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
+- Product document: `docs/product/2026-05-05-pine-connect-product.md`
+- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Official MCP TypeScript SDK: `https://github.com/modelcontextprotocol/typescript-sdk`
+- MCP SDK list: `https://modelcontextprotocol.io/docs/sdk`
+- Fastify TypeScript docs: `https://fastify.dev/docs/latest/Reference/TypeScript/`
+- Prisma PostgreSQL docs: `https://docs.prisma.io/docs/v6/orm/overview/databases/postgresql`

@@ -11,6 +11,8 @@ Scope:
 
 - Pine Connect remote MCP gateway.
 - One-time Pine Connect user auth from AI client.
+- New user registration during Pine Connect OAuth.
+- Local OAuth testing through public HTTPS tunnel and dev-auth mode.
 - Public Pine Connect web app for connector management.
 - Chat-triggered secure deep links into the Pine Connect web app.
 - Private/admin-managed MCP registry.
@@ -33,6 +35,8 @@ Scope:
 Success criteria:
 
 - A user connects Pine Connect to ChatGPT or Claude once.
+- A new user can register during the Pine Connect OAuth flow.
+- A developer can test Pine Connect OAuth locally through an HTTPS tunnel.
 - A user can open connector management through MCP setup, chat-triggered deep links, or direct dashboard URL.
 - The user can browse multiple MCP servers under one provider company.
 - The user connects a Swiggy MCP server through Pine Connect.
@@ -145,6 +149,8 @@ Success criteria:
 - Registry hierarchy: provider company, MCP server, MCP endpoint, MCP tools.
 - Provider companies can register multiple MCP servers.
 - Provider auth can be shared at company level or isolated at MCP-server level.
+- New user registration happens through Pine Connect OAuth or direct dashboard signup.
+- Local integration testing uses dev-auth mode plus a public HTTPS tunnel.
 - First real integration target: Live Swiggy MCP.
 - First lower-environment test target: Local no-auth MCP.
 - First management model: Pine Connect admin-managed registry.
@@ -159,10 +165,12 @@ Success criteria:
 - [x] Document user stories and phase tracker.
 - [x] Finalize end user entry point model.
 - [x] Finalize multi-MCP-per-provider model.
+- [x] Finalize local auth testing model.
 - [x] Finalize phase 1 architecture.
 - [x] Write Superpowers design spec.
-- [ ] Review Phase 1 architecture spec.
-- [ ] Create implementation plan.
+- [x] Review Phase 1 architecture spec.
+- [x] Create Phase 1 implementation roadmap.
+- [ ] Create Slice 1 detailed implementation plan.
 - [ ] Build phase 1 foundation.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.
