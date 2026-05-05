@@ -14,6 +14,8 @@ Scope:
 - Public Pine Connect web app for connector management.
 - Chat-triggered secure deep links into the Pine Connect web app.
 - Private/admin-managed MCP registry.
+- One provider company can register multiple MCP servers.
+- Provider auth can be company-level or MCP-server-level.
 - Partner-hosted MCP endpoint registration.
 - Local no-auth MCP registration for local/dev testing.
 - Live Swiggy MCP registration.
@@ -32,7 +34,8 @@ Success criteria:
 
 - A user connects Pine Connect to ChatGPT or Claude once.
 - A user can open connector management through MCP setup, chat-triggered deep links, or direct dashboard URL.
-- The user connects Swiggy through Pine Connect.
+- The user can browse multiple MCP servers under one provider company.
+- The user connects a Swiggy MCP server through Pine Connect.
 - Pine Connect stores the Swiggy token securely.
 - The user grants selected Swiggy tool permissions.
 - ChatGPT or Claude can call allowed Swiggy tools through Pine Connect.
@@ -139,6 +142,9 @@ Success criteria:
 - First product type: Secure MCP gateway and registry.
 - External MCP hosting model: Partner-hosted only.
 - Pine Connect role: Registry, gateway, auth orchestration, token vault, permissions, audit, logging, masking, and routing.
+- Registry hierarchy: provider company, MCP server, MCP endpoint, MCP tools.
+- Provider companies can register multiple MCP servers.
+- Provider auth can be shared at company level or isolated at MCP-server level.
 - First real integration target: Live Swiggy MCP.
 - First lower-environment test target: Local no-auth MCP.
 - First management model: Pine Connect admin-managed registry.
@@ -152,6 +158,7 @@ Success criteria:
 - [x] Finalize first product boundary.
 - [x] Document user stories and phase tracker.
 - [x] Finalize end user entry point model.
+- [x] Finalize multi-MCP-per-provider model.
 - [x] Finalize phase 1 architecture.
 - [x] Write Superpowers design spec.
 - [ ] Review Phase 1 architecture spec.
