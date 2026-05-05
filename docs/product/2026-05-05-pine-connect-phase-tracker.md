@@ -29,6 +29,11 @@ Scope:
 - Runtime checks for provider OAuth scopes and Pine Connect tool permissions.
 - Per-user, per-provider, per-tool permissions.
 - Runtime permission checks before routing.
+- Keycloak-backed Pine Connect user auth.
+- Zod-based config and DTO validation with compiled Fastify validation on hot HTTP paths when useful.
+- PostgreSQL plus Kysely runtime data access.
+- Redis-backed cache, rate limit, deep-link sessions, and BullMQ jobs.
+- Clean code implementation with SOLID, LLD patterns, module boundaries, and TSDoc for exported APIs.
 - Structured logging with environment controls.
 - Audit events for auth, connection, permission, and tool-call decisions.
 - Data masking before logs and operational views.
@@ -156,6 +161,11 @@ Success criteria:
 - Provider OAuth scopes and Pine Connect tool permissions are separate runtime checks.
 - Expired provider access tokens are refreshed server-side when refresh tokens are available.
 - Existing Pine Connect tool permissions survive provider reconnect, but missing provider scopes still block tools.
+- Keycloak is the default Pine Connect OAuth/OIDC identity provider.
+- Runtime data access uses PostgreSQL with Kysely.
+- Redis and BullMQ support cache, rate limiting, short-lived sessions, and async jobs.
+- Zod is the preferred app-level validation library; compiled Fastify JSON Schema/AJV can be used on hot HTTP paths.
+- Implementation must follow modular boundaries, SOLID principles, LLD patterns, and TSDoc documentation standards.
 - New user registration happens through Pine Connect OAuth or direct dashboard signup.
 - Local integration testing uses dev-auth mode plus a public HTTPS tunnel.
 - First real integration target: Live Swiggy MCP.

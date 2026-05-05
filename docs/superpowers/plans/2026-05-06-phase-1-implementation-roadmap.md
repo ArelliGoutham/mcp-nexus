@@ -6,7 +6,7 @@
 
 **Architecture:** Implement a modular monolith with clear internal boundaries: MCP gateway, auth, web, admin, registry, connections, vault, permissions, router, and observability. External MCPs are partner-hosted; Pine Connect stores metadata, user connections, tokens, and tool permissions, then routes approved calls to the correct MCP server endpoint.
 
-**Tech Stack:** TypeScript, Node.js, Fastify API, official MCP TypeScript SDK, Next.js web app, PostgreSQL, Prisma ORM, Vitest, Playwright, Pino structured logging, OpenTelemetry-ready request context.
+**Tech Stack:** TypeScript, Node.js, Fastify API, official MCP TypeScript SDK, Next.js web app, Keycloak OAuth/OIDC, PostgreSQL, Kysely, Redis, BullMQ, Zod, Vitest, Playwright, Pino structured logging, OpenTelemetry-ready request context.
 
 ---
 
@@ -26,11 +26,12 @@ Deliverables:
 - `apps/api` Fastify service.
 - `apps/web` Next.js web app.
 - `packages/config` environment config.
-- `packages/db` Prisma schema and client.
-- Local Docker Compose for PostgreSQL.
+- `packages/db` Kysely database access and migrations.
+- Local Docker Compose for PostgreSQL, Redis, and Keycloak.
 - Local `.env.example`.
 - Health endpoint.
 - Test commands.
+- Engineering standards document covering module boundaries, SOLID/LLD expectations, and TSDoc requirements.
 
 Verification:
 
@@ -46,7 +47,7 @@ Goal: Implement the provider-company, MCP-server, endpoint, and tool registry mo
 
 Deliverables:
 
-- Prisma models for `Provider`, `McpServer`, `McpEndpoint`, `McpTool`, and category records.
+- SQL migrations and Kysely table types for `Provider`, `McpServer`, `McpEndpoint`, `McpTool`, and category records.
 - Registry repository functions.
 - Seed data for local no-auth MCP and Swiggy MCP server examples.
 - Tests for one provider company with multiple MCP servers.
@@ -65,8 +66,9 @@ Goal: Implement Pine Connect user registration, sign-in, OAuth-facing user sessi
 Deliverables:
 
 - `User` and `AiClientConnection` models.
+- Keycloak local realm/client setup.
 - Local dev-auth mode with "continue as local test user."
-- Email or external identity adapter interface for future production auth.
+- Keycloak adapter plus local dev-auth adapter behind a shared auth interface.
 - OAuth authorization screen that supports sign-in and create-account paths.
 - Config-driven `APP_BASE_URL` and `MCP_PUBLIC_URL`.
 - Local HTTPS tunnel setup documentation.
@@ -76,6 +78,7 @@ Verification:
 - New user can register during Pine Connect OAuth.
 - Existing user can sign in during Pine Connect OAuth.
 - Local dev-auth works through a tunnel URL.
+- Keycloak-backed auth works in local Docker mode.
 - OAuth redirect URLs use `APP_BASE_URL`, not hardcoded localhost.
 
 ### Slice 4: MCP Gateway Foundation
@@ -110,6 +113,7 @@ Deliverables:
 - Connector catalog grouped by provider company and category.
 - MCP server detail page.
 - Secure deep-link session model.
+- Redis-backed deep-link session storage.
 - Start-connection page for provider company or MCP server auth.
 - Permission management page.
 - Direct dashboard entry at web root.
@@ -156,6 +160,8 @@ Deliverables:
 - Request ID propagation.
 - Audit event writer.
 - Pino log masking.
+- Redis-backed rate-limit and policy cache support.
+- BullMQ-backed async audit/job hooks where synchronous writes are not required.
 - Denial reason mapping.
 - Environment policy checks for no-auth MCPs.
 
@@ -214,4 +220,8 @@ Start with Slice 1. The Slice 1 plan should create the repo skeleton, configure 
 - Official MCP TypeScript SDK: `https://github.com/modelcontextprotocol/typescript-sdk`
 - MCP SDK list: `https://modelcontextprotocol.io/docs/sdk`
 - Fastify TypeScript docs: `https://fastify.dev/docs/latest/Reference/TypeScript/`
-- Prisma PostgreSQL docs: `https://docs.prisma.io/docs/v6/orm/overview/databases/postgresql`
+- Fastify validation and serialization docs: `https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/`
+- Keycloak high availability docs: `https://www.keycloak.org/high-availability/introduction`
+- Kysely docs: `https://kysely.dev/`
+- Zod docs: `https://zod.dev/`
+- BullMQ docs: `https://docs.bullmq.io/`
