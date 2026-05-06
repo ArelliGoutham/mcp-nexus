@@ -1356,6 +1356,32 @@ Before implementation is considered complete:
 - [ ] `pnpm verify`, `pnpm build`, and Docker-backed DB tests pass.
 - [ ] Documentation covers local dev-auth, Keycloak mode, and HTTPS tunnel testing.
 
+## Completion Notes
+
+Completed on 2026-05-06 after fresh verification from `.env.example` because no local `.env` file was present.
+
+Verification evidence:
+
+- `set -a; . ./.env.example; set +a; pnpm verify` exited 0; workspace tests, typecheck, and lint passed.
+- `set -a; . ./.env.example; set +a; pnpm build` exited 0; all workspace builds passed, including the Next.js production build.
+- `git diff --check` exited 0.
+- Standard Docker Compose ports 5432 and 6379 were occupied by unrelated `agenticorg-*` containers, so DB verification used isolated container `pine-connect-task8-postgres` on host port 55432.
+- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/pine_connect pnpm db:migrate` exited 0 and included `0004_create_auth_foundation: Success`.
+- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/pine_connect RUN_DB_TESTS=true pnpm --filter @pine-connect/db test` exited 0 with 9 test files and 25 tests passed.
+- Manual `POST /auth/dev/continue` returned HTTP 200, set `pine_connect_session`, and returned only authenticated local user fields without token values.
+- Manual web fetch of `/auth/pine-connect?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin` on alternate port 3001 showed Sign in, Create account, and Continue as local test user, with no visible token, cookie, authorization code, or raw state strings.
+
+Audit eligibility: applicable
+Audit compliance: passed because auth login/session/AI-client connection events are written through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`.
+Observability eligibility: applicable
+Observability compliance: passed because auth routes preserve request IDs, use structured Fastify logging with redaction, and return safe errors without raw OIDC/session data.
+
+Cleanup:
+
+- API dev server was stopped after the manual dev-auth route check.
+- Web dev server on port 3001 was stopped after the manual auth page check.
+- Isolated DB container `pine-connect-task8-postgres` was stopped and removed after verification.
+
 ## Execution Handoff
 
 Plan complete. Execute with subagent-driven development, one fresh worker per task, and a review checkpoint after each task. Each worker must edit only the files listed for its assigned task, follow `docs/engineering/agent-development-process.md`, and commit its own completed task.
