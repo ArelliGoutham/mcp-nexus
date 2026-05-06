@@ -11,7 +11,8 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-const sensitiveKeyPattern = /token|secret|password|cookie|authorization|auth[_-]?code|code|api[_-]?key/iu;
+const sensitiveKeyPattern =
+  /token|secret|password|cookie|authorization|auth[_-]?code|code|api[_-]?key|jwt|bearer|client[_-]?assertion|credentials?/iu;
 
 /**
  * Validates JSON-compatible values accepted in audit event metadata.
@@ -32,7 +33,10 @@ const isJsonObject = (value: JsonValue): value is { readonly [key: string]: Json
 
 const isJsonArray = (value: JsonValue): value is readonly JsonValue[] => Array.isArray(value);
 
-const formatMetadataPath = (path: readonly string[], key: string): string => [...path, key].join('.');
+const nulCharacter = '\u0000';
+
+const formatMetadataPath = (path: readonly string[], key: string): string =>
+  [...path, key.includes(nulCharacter) ? '<invalid-key>' : key].join('.');
 
 const addSensitiveMetadataKeyIssues = (
   value: JsonValue,
@@ -46,12 +50,32 @@ const addSensitiveMetadataKeyIssues = (
     return;
   }
 
+  if (typeof value === 'string') {
+    if (value.includes(nulCharacter)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['metadata', ...path],
+        message: `Audit metadata value at ${path.join('.')} contains a NUL character.`,
+      });
+    }
+
+    return;
+  }
+
   if (!isJsonObject(value)) {
     return;
   }
 
   for (const [key, nestedValue] of Object.entries(value)) {
     const metadataPath = formatMetadataPath(path, key);
+
+    if (key.includes(nulCharacter)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['metadata', ...path, key],
+        message: `Audit metadata key ${metadataPath} contains a NUL character.`,
+      });
+    }
 
     if (sensitiveKeyPattern.test(key)) {
       context.addIssue({

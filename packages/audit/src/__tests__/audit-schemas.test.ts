@@ -79,4 +79,68 @@ describe('auditEventSchema', () => {
       expect(result.error.issues[0]?.message).toMatch(new RegExp(`${key}.*sensitive`, 'iu'));
     }
   });
+
+  it.each(['jwt', 'bearer', 'client_assertion', 'credentials'])(
+    'rejects auth material audit metadata key %s',
+    (key) => {
+      const result = auditEventSchema.safeParse({
+        eventType: 'auth.login_succeeded',
+        actorUserId: null,
+        targetType: 'pine_user',
+        targetId: null,
+        requestId: 'req-123',
+        environment: 'local',
+        decision: 'allow',
+        reason: 'unsafe',
+        metadata: {
+          [key]: 'secret',
+        },
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]?.message).toMatch(new RegExp(`${key}.*sensitive`, 'iu'));
+      }
+    },
+  );
+
+  it('rejects nested NUL string metadata values with path context', () => {
+    expect(() =>
+      auditEventSchema.parse({
+        eventType: 'auth.login_succeeded',
+        actorUserId: null,
+        targetType: 'pine_user',
+        targetId: null,
+        requestId: 'req-123',
+        environment: 'local',
+        decision: 'allow',
+        reason: 'unsafe',
+        metadata: {
+          provider: {
+            displayName: 'bad\u0000value',
+          },
+        },
+      }),
+    ).toThrow(/provider\.displayName.*NUL/i);
+  });
+
+  it('rejects nested NUL metadata object keys with path context', () => {
+    expect(() =>
+      auditEventSchema.parse({
+        eventType: 'auth.login_succeeded',
+        actorUserId: null,
+        targetType: 'pine_user',
+        targetId: null,
+        requestId: 'req-123',
+        environment: 'local',
+        decision: 'allow',
+        reason: 'unsafe',
+        metadata: {
+          provider: {
+            ['display\u0000Name']: 'masked',
+          },
+        },
+      }),
+    ).toThrow(/provider\.<invalid-key>.*NUL/i);
+  });
 });
