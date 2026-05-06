@@ -8,6 +8,7 @@ type PineConnectAuthPageProps = {
 
 const DEFAULT_CLIENT_NAME = 'AI client';
 const DEFAULT_SCOPE = 'mcp:tools';
+const API_CLIENT_TYPES = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
 
 function firstValue(value: SearchParamValue): string | undefined {
   if (Array.isArray(value)) {
@@ -22,6 +23,18 @@ function resolveClientType(clientName: string, clientType: string | undefined): 
     return clientType;
   }
 
+  return inferClientType(clientName);
+}
+
+function resolveLocalDevClientType(clientName: string, clientType: string): string {
+  if (API_CLIENT_TYPES.has(clientType)) {
+    return clientType;
+  }
+
+  return inferClientType(clientName);
+}
+
+function inferClientType(clientName: string): string {
   const normalizedClientName = clientName.toLowerCase();
 
   if (normalizedClientName.includes('chatgpt') || normalizedClientName.includes('openai')) {
@@ -63,6 +76,7 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
   const redirectUri = firstValue(params.redirect_uri) ?? '';
   const scope = firstValue(params.scope) ?? DEFAULT_SCOPE;
   const clientType = resolveClientType(clientName, firstValue(params.client_type));
+  const localDevClientType = resolveLocalDevClientType(clientName, clientType);
   const preservedFields = {
     clientName,
     clientType,
@@ -100,7 +114,7 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
         <form className="dev-auth-form" action={`${apiBaseUrl}/auth/dev/continue`} method="post">
           <input type="hidden" name="redirectUri" value={redirectUri} />
           <input type="hidden" name="clientName" value={clientName} />
-          <input type="hidden" name="clientType" value={clientType} />
+          <input type="hidden" name="clientType" value={localDevClientType} />
           <input type="hidden" name="requestedScopes" value={scope} />
           <button type="submit">Continue as local test user</button>
         </form>

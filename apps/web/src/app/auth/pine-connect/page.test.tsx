@@ -79,7 +79,7 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="clientName"]')?.getAttribute('value')).toBe(
       'Claude Desktop',
     );
-    expect(form?.querySelector('input[name="clientType"]')?.getAttribute('value')).toBe('desktop');
+    expect(form?.querySelector('input[name="clientType"]')?.getAttribute('value')).toBe('claude');
     expect(form?.querySelector('input[name="requestedScopes"]')?.getAttribute('value')).toBe(
       'mcp:tools mcp:resources',
     );
@@ -87,5 +87,22 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="client_name"]')).toBeNull();
     expect(form?.querySelector('input[name="client_type"]')).toBeNull();
     expect(form?.querySelector('input[name="scope"]')).toBeNull();
+  });
+
+  it('submits valid explicit local dev-auth client types without changing them', async () => {
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'OpenAI connector',
+        client_type: 'chatgpt',
+      }),
+    });
+
+    render(element);
+
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(form?.querySelector('input[name="clientType"]')?.getAttribute('value')).toBe('chatgpt');
   });
 });
