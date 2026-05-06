@@ -79,12 +79,16 @@ export interface ConnectorCatalogItem {
  * Safe visible tool metadata for connector-details operations.
  */
 export interface ConnectorDetailTool {
+  /** Native tool name within the connector. */
+  readonly name: string;
   /** Gateway wire name exposed to MCP clients. */
   readonly wireName: string;
   /** Tool display name. */
   readonly displayName: string;
   /** Safe tool description. */
   readonly description: string | null;
+  /** Provider scopes required by the native connector tool. */
+  readonly requiredScopes: readonly string[];
   /** Tool risk classification. */
   readonly riskLevel: ToolRiskLevel;
   /** Default permission applied before user customization. */

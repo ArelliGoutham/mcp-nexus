@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   McpGatewayService,
   managementToolNames,
+  type GatewayToolDefinition,
+  type ManagementToolName,
   type ConnectorCatalogPort,
 } from '../index.js';
 
@@ -51,9 +53,11 @@ const catalog: ConnectorCatalogPort = {
       transport: 'streamable_http',
       tools: [
         {
+          name: 'search_products',
           wireName: 'swiggy_instamart__search_products',
           displayName: 'Search products',
           description: 'Search visible Instamart products.',
+          requiredScopes: ['products.read'],
           riskLevel: 'low',
           defaultPermission: 'ask_user',
         },
@@ -63,6 +67,17 @@ const catalog: ConnectorCatalogPort = {
 };
 
 describe('management tool service', () => {
+  it('types gateway tool definition names as management tool names', () => {
+    const service = new McpGatewayService({ catalog });
+    const definitions: readonly GatewayToolDefinition[] =
+      service.listToolDefinitions();
+    const names: readonly ManagementToolName[] = definitions.map(
+      (tool) => tool.name,
+    );
+
+    expect(names).toEqual(managementToolNames);
+  });
+
   it('lists management tool definitions in tool-name order', () => {
     const service = new McpGatewayService({ catalog });
 
@@ -164,9 +179,11 @@ describe('management tool service', () => {
       },
       tools: [
         {
+          name: 'search_products',
           wireName: 'swiggy_instamart__search_products',
           displayName: 'Search products',
           description: 'Search visible Instamart products.',
+          requiredScopes: ['products.read'],
           riskLevel: 'low',
           defaultPermission: 'ask_user',
         },
