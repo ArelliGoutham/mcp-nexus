@@ -133,11 +133,15 @@ The end user uses ChatGPT, Claude, or another MCP-capable AI client. The user sh
 
 The Pine Connect admin manages the platform. This includes MCP registration, environment configuration, provider status, tool visibility, approvals, observability, audit review, and operational controls.
 
+The admin dashboard is a separate management surface from the end-user connector portal. Both surfaces use the same Pine Connect identity system, but admin access requires admin roles and server-side authorization policies. Admin roles are not granted by self-service end-user signup.
+
 ### External MCP Developer / Provider
 
 The external provider owns and hosts its own MCP server. In the first product, provider onboarding can be manual or admin-managed. Self-serve provider onboarding is a later decision.
 
 ## End User Stories
+
+The end-user portal is the canonical user-facing surface for connector discovery, provider OAuth starts, provider reconnect flows, and tool permission management. It must not expose admin registry mutation screens to users with only the `end_user` role.
 
 ### One-Time Pine Connect MCP Auth
 

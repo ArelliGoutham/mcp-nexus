@@ -615,7 +615,7 @@ Pine Connect stores provider access tokens and refresh tokens only in the backen
 
 ## Dashboard Authentication And RBAC
 
-The Next.js dashboard uses the same Pine Connect user identity as the MCP OAuth flow. Users authenticate through Keycloak-backed OIDC in dev, UAT, and prod. Local development can use dev-auth mode or local Keycloak depending on the test scenario.
+Pine Connect has two web portal responsibilities: an end-user connector portal and an admin management portal. They can be deployed as separate Next.js apps or separate web surfaces, but they share the same Pine Connect identity system. Users authenticate through Keycloak-backed OIDC in dev, UAT, and prod. Local development can use dev-auth mode or local Keycloak depending on the test scenario.
 
 Dashboard authorization has two layers:
 
@@ -646,6 +646,8 @@ pine_security_admin
 pine_readonly_admin
   Can view registry and operational status without making changes.
 ```
+
+The end-user portal accepts users with the `end_user` role for their own connector, connection, and permission workflows. The admin portal requires one of `pine_admin`, `pine_security_admin`, or `pine_readonly_admin` before any admin route data is returned. The React UI may hide unavailable navigation, but the API and application services are the security boundary.
 
 `end_user` is the default role for a new registered user. Admin roles must be assigned through Keycloak or controlled admin bootstrap, not self-service user signup.
 
