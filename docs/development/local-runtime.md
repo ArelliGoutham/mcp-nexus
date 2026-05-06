@@ -31,6 +31,7 @@ Expected migration output:
 
 ```text
 0001_create_runtime_metadata: Success
+0002_create_registry: Success
 ```
 
 ## Seed Registry Fixtures
