@@ -29,6 +29,11 @@ const config = {
   logging: { level: 'silent', enabled: false },
 } as const satisfies PineConfig;
 
+const devConfig = {
+  ...config,
+  environment: 'dev',
+} as const satisfies PineConfig;
+
 const authService = {
   resolveSession: vi.fn((input: ResolveSessionInput): Promise<PineSessionWithUser> => {
     const { sessionCookieValue } = input;
@@ -100,5 +105,29 @@ describe('resolveMcpCurrentUser', () => {
         sessionCookieValue: undefined,
       }),
     ).resolves.toEqual({ authenticated: false });
+  });
+
+  it('ignores bearer session values outside local environments', async () => {
+    await expect(
+      resolveMcpCurrentUser({
+        config: devConfig,
+        authService,
+        requestId: 'req-mcp-auth',
+        authorizationHeader: 'Bearer signed-session-cookie-value',
+        sessionCookieValue: undefined,
+      }),
+    ).resolves.toEqual({ authenticated: false });
+  });
+
+  it('uses the Pine Connect session cookie outside local environments when bearer is invalid', async () => {
+    await expect(
+      resolveMcpCurrentUser({
+        config: devConfig,
+        authService,
+        requestId: 'req-mcp-auth',
+        authorizationHeader: 'Bearer invalid-secret',
+        sessionCookieValue: 'signed-session-cookie-value',
+      }),
+    ).resolves.toMatchObject({ authenticated: true });
   });
 });

@@ -26,7 +26,8 @@ export interface ResolveMcpCurrentUserInput {
 export async function resolveMcpCurrentUser(
   input: ResolveMcpCurrentUserInput,
 ): Promise<CurrentUser> {
-  const bearerSessionValue = parseBearerSessionValue(input.authorizationHeader);
+  const bearerSessionValue =
+    input.config.environment === 'local' ? parseBearerSessionValue(input.authorizationHeader) : null;
   return resolveCurrentUser({
     config: input.config,
     authService: input.authService,
