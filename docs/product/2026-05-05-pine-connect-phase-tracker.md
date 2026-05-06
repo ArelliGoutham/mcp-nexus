@@ -176,7 +176,9 @@ Success criteria:
 - End user entry points: AI client MCP setup, chat-triggered secure deep links, and direct Pine Connect web app.
 - Canonical connector management surface: Pine Connect web app.
 - Self-serve provider onboarding: Deferred.
-- Same portal versus separate developer dashboard: Deferred.
+- End-user connector management and Pine Connect admin management are separate portal responsibilities.
+- Initial deployment should use separate web surfaces for the user portal and admin portal while sharing the same Keycloak realm and Pine Connect API.
+- Same portal versus separate developer dashboard for external provider self-serve onboarding: Deferred.
 
 ## Active Tracker
 
