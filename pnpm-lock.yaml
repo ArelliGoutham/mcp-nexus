@@ -62,6 +62,12 @@ importers:
       '@pine-connect/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@pine-connect/mcp-gateway':
+        specifier: workspace:*
+        version: link:../../packages/mcp-gateway
+      '@pine-connect/registry':
+        specifier: workspace:*
+        version: link:../../packages/registry
       fastify:
         specifier: ^5.0.0
         version: 5.8.5
