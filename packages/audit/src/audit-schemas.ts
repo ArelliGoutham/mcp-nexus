@@ -13,7 +13,10 @@ export type JsonValue =
 
 const sensitiveKeyPattern = /token|secret|password|cookie|authorization|auth[_-]?code|code|api[_-]?key/iu;
 
-const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
+/**
+ * Validates JSON-compatible values accepted in audit event metadata.
+ */
+export const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([
     z.string(),
     z.number().finite(),
