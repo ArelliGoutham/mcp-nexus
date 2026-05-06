@@ -538,6 +538,47 @@ describe('McpGatewayService management tools', () => {
       ],
     });
   });
+
+  it('treats omitted optional arguments as empty input', async () => {
+    const service = new McpGatewayService({ catalog });
+
+    await expect(
+      service.callTool({ context, name: 'list_connectors', arguments: undefined }),
+    ).resolves.toMatchObject({
+      structuredContent: {
+        connectors: expect.any(Array),
+      },
+    });
+  });
+
+  it('forwards list filters and request context to the catalog port', async () => {
+    const listInputs: unknown[] = [];
+    const service = new McpGatewayService({
+      catalog: {
+        ...catalog,
+        listConnectors(input) {
+          listInputs.push(input);
+          return Promise.resolve([]);
+        },
+      },
+    });
+
+    await service.callTool({
+      context,
+      name: 'list_connectors',
+      arguments: { providerSlug: 'swiggy', categorySlug: 'quick_commerce' },
+    });
+
+    expect(listInputs).toEqual([
+      {
+        environment: 'local',
+        requestId: 'req-mcp-test',
+        user: context.user,
+        providerSlug: 'swiggy',
+        categorySlug: 'quick_commerce',
+      },
+    ]);
+  });
 });
 ```
 
@@ -759,33 +800,39 @@ export interface ConnectorDetailTool {
 }
 
 export interface ConnectorDetail {
-  readonly provider: {
-    readonly slug: string;
-    readonly displayName: string;
-    readonly description: string | null;
-    readonly status: ProviderStatus;
-  };
-  readonly server: {
-    readonly slug: string;
-    readonly displayName: string;
-    readonly description: string | null;
-    readonly authBoundary: AuthBoundary;
-    readonly status: ProviderStatus;
-  };
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly providerStatus: ProviderStatus;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly mcpServerStatus: ProviderStatus;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: AuthBoundary;
+  readonly authType: EndpointAuthType;
+  readonly transport: EndpointTransport;
   readonly tools: readonly ConnectorDetailTool[];
 }
 
 export interface ConnectorCatalogPort {
-  listConnectors(input: {
-    readonly environment: EndpointEnvironment;
-    readonly providerSlug?: string;
-    readonly categorySlug?: string;
-  }): Promise<readonly ConnectorCatalogItem[]>;
-  getConnectorDetails(input: {
-    readonly environment: EndpointEnvironment;
-    readonly providerSlug: string;
-    readonly mcpServerSlug: string;
-  }): Promise<ConnectorDetail | null>;
+  listConnectors(input: ConnectorCatalogListInput): Promise<readonly ConnectorCatalogItem[]>;
+  getConnectorDetails(input: ConnectorCatalogDetailInput): Promise<ConnectorDetail | null>;
+}
+
+export interface ConnectorCatalogListInput {
+  readonly environment: EndpointEnvironment;
+  readonly requestId: string;
+  readonly user: GatewayUserContext;
+  readonly providerSlug?: string;
+  readonly categorySlug?: string;
+}
+
+export interface ConnectorCatalogDetailInput {
+  readonly environment: EndpointEnvironment;
+  readonly requestId: string;
+  readonly user: GatewayUserContext;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
 }
 
 export interface GatewayToolCallInput {
@@ -851,6 +898,8 @@ export class McpGatewayService {
     const parsed = listConnectorsInputSchema.parse(input.arguments ?? {});
     const connectors = await this.catalog.listConnectors({
       environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
       ...parsed,
     });
 
@@ -864,6 +913,8 @@ export class McpGatewayService {
     const parsed = connectorRefInputSchema.parse(input.arguments ?? {});
     const detail = await this.catalog.getConnectorDetails({
       environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
       providerSlug: parsed.providerSlug,
       mcpServerSlug: parsed.mcpServerSlug,
     });
@@ -879,16 +930,16 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: `${detail.server.displayName} exposes ${detail.tools.length} visible tool(s).`,
+          text: `${detail.mcpServerDisplayName} exposes ${detail.tools.length} visible tool(s).`,
         },
       ],
       structuredContent: {
         connector: {
-          providerSlug: detail.provider.slug,
-          providerDisplayName: detail.provider.displayName,
-          mcpServerSlug: detail.server.slug,
-          mcpServerDisplayName: detail.server.displayName,
-          authBoundary: detail.server.authBoundary,
+          providerSlug: detail.providerSlug,
+          providerDisplayName: detail.providerDisplayName,
+          mcpServerSlug: detail.mcpServerSlug,
+          mcpServerDisplayName: detail.mcpServerDisplayName,
+          authBoundary: detail.authBoundary,
         },
         tools: detail.tools,
       },
@@ -963,7 +1014,9 @@ export {
 export { managementToolDefinitions, type GatewayToolDefinition } from './management-tools.js';
 export {
   McpGatewayService,
+  type ConnectorCatalogDetailInput,
   type ConnectorCatalogItem,
+  type ConnectorCatalogListInput,
   type ConnectorCatalogPort,
   type ConnectorDetail,
   type ConnectorDetailTool,
