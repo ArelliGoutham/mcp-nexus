@@ -15,5 +15,7 @@ describe('HomePage', () => {
       '/connections',
     );
     expect(screen.getByRole('link', { name: 'Admin' }).getAttribute('href')).toBe('/admin');
+    expect(screen.getByText('Auth')).toBeTruthy();
+    expect(screen.getByText('Configured')).toBeTruthy();
   });
 });

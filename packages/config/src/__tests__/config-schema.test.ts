@@ -6,6 +6,7 @@ const validEnv = {
   NODE_ENV: 'development',
   API_HOST: '127.0.0.1',
   API_PORT: '4000',
+  API_PUBLIC_URL: 'http://127.0.0.1:4000',
   APP_BASE_URL: 'http://localhost:3000',
   MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
   DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
@@ -14,6 +15,7 @@ const validEnv = {
   KEYCLOAK_CLIENT_ID: 'pine-connect-web',
   KEYCLOAK_CLIENT_SECRET: 'local-secret',
   AUTH_MODE: 'dev',
+  SESSION_SECRET: 'local-development-session-secret-change-me-0001',
   LOG_LEVEL: 'debug',
   LOGGING_ENABLED: 'false',
 };
@@ -27,6 +29,123 @@ describe('loadConfigFromEnv', () => {
     expect(config.auth.mode).toBe('dev');
     expect(config.logging.enabled).toBe(false);
     expect(config.urls.appBaseUrl).toBe('http://localhost:3000');
+  });
+
+  it('loads auth session and public API settings', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      API_PUBLIC_URL: 'http://127.0.0.1:4000',
+      SESSION_COOKIE_NAME: 'pine_connect_session',
+      SESSION_SECRET: 'a'.repeat(64),
+      SESSION_TTL_SECONDS: '3600',
+      SESSION_COOKIE_SECURE: 'false',
+      AUTH_STATE_TTL_SECONDS: '600',
+    });
+
+    expect(config.urls.apiPublicUrl).toBe('http://127.0.0.1:4000');
+    expect(config.session.cookieName).toBe('pine_connect_session');
+    expect(config.session.ttlSeconds).toBe(3600);
+    expect(config.session.cookieSecure).toBe(false);
+    expect(config.auth.stateTtlSeconds).toBe(600);
+  });
+
+  it('rejects weak session secrets', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        SESSION_SECRET: 'too-short',
+      }),
+    ).toThrow();
+  });
+
+  it('rejects auth TTL values below 60 seconds', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        SESSION_TTL_SECONDS: '59',
+      }),
+    ).toThrow(/SESSION_TTL_SECONDS/);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        AUTH_STATE_TTL_SECONDS: '59',
+      }),
+    ).toThrow(/AUTH_STATE_TTL_SECONDS/);
+  });
+
+  it('rejects auth TTL values above 30 days', () => {
+    const aboveThirtyDaysSeconds = String(60 * 60 * 24 * 30 + 1);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        SESSION_TTL_SECONDS: aboveThirtyDaysSeconds,
+      }),
+    ).toThrow(/SESSION_TTL_SECONDS/);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        AUTH_STATE_TTL_SECONDS: aboveThirtyDaysSeconds,
+      }),
+    ).toThrow(/AUTH_STATE_TTL_SECONDS/);
+  });
+
+  it('rejects secure session cookies on non-https app URLs outside local', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'uat',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'http://localhost:3000',
+        SESSION_COOKIE_SECURE: 'true',
+      }),
+    ).toThrow();
+  });
+
+  it('rejects secure session cookies on non-https API URLs outside local', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'uat',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'https://app.uat.pineconnect.example',
+        API_PUBLIC_URL: 'http://api.uat.pineconnect.example',
+        SESSION_COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/API_PUBLIC_URL/);
+  });
+
+  it('rejects insecure session cookies outside local with HTTPS app and API URLs', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        SESSION_COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local/);
+  });
+
+  it('accepts non-local secure session cookies with HTTPS app and API URLs', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PINE_ENV: 'dev',
+      AUTH_MODE: 'keycloak',
+      APP_BASE_URL: 'https://app.dev.pineconnect.example',
+      API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+      SESSION_COOKIE_SECURE: 'true',
+    });
+
+    expect(config.environment).toBe('dev');
+    expect(config.auth.mode).toBe('keycloak');
+    expect(config.session.cookieSecure).toBe(true);
+    expect(config.urls.appBaseUrl).toBe('https://app.dev.pineconnect.example');
+    expect(config.urls.apiPublicUrl).toBe('https://api.dev.pineconnect.example');
   });
 
   it('rejects invalid public MCP URL values', () => {
