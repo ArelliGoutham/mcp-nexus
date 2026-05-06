@@ -107,6 +107,7 @@ export interface McpServerCatalogRecord {
 export interface McpServerWithTools {
   readonly provider: ProviderRecord;
   readonly server: McpServerRecord;
+  readonly categorySlug: string | null;
   readonly endpoints: readonly McpEndpointRecord[];
   readonly tools: readonly McpToolRecord[];
 }

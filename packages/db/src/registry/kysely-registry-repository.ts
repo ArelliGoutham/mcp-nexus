@@ -288,7 +288,14 @@ export class KyselyRegistryRepository implements RegistryRepository {
       return null;
     }
 
-    const [endpoints, tools] = await Promise.all([
+    const [category, endpoints, tools] = await Promise.all([
+      server.category_id === null
+        ? Promise.resolve(null)
+        : this.db
+            .selectFrom('provider_categories')
+            .select('slug')
+            .where('id', '=', server.category_id)
+            .executeTakeFirst(),
       this.db
         .selectFrom('mcp_endpoints')
         .selectAll()
@@ -306,6 +313,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return {
       provider: mapProvider(provider),
       server: mapMcpServer(server),
+      categorySlug: category?.slug ?? null,
       endpoints: endpoints.map(mapMcpEndpoint),
       tools: tools.map(mapMcpTool),
     };
