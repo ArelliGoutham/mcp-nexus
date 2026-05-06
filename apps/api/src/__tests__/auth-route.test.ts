@@ -278,6 +278,33 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('returns a safe error when session lookup fails operationally with a cookie present', async () => {
+    const authService = createAuthService();
+    authService.resolveSession.mockRejectedValueOnce(
+      new Error('database unavailable postgres://pine:pinedev@localhost'),
+    );
+    const app = await buildApp(localDevConfig, authService);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/session',
+      cookies: {
+        pine_connect_session: 'signed-session-cookie-value',
+      },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'session_lookup_failed',
+      message: 'Session could not be checked. Please try again.',
+    });
+    expect(response.body).not.toContain('signed-session-cookie-value');
+    expect(response.body).not.toContain('database unavailable');
+    expect(response.body).not.toContain('postgres://');
+    expect(response.body).not.toContain('pinedev');
+
+    await app.close();
+  });
+
   it('clears the session cookie and revokes the current session on logout', async () => {
     const authService = createAuthService();
     const app = await buildApp(localDevConfig, authService);
