@@ -164,6 +164,158 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     ).rejects.toThrow();
   });
 
+  it('rejects MCP auth config refs for provider-boundary servers', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Swiggy Instamart',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    await expect(
+      repository.upsertMcpEndpoint({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'dev',
+        endpointUrl: 'https://mcp.swiggy.example/instamart',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'mcp-auth-config:instamart',
+        status: 'active',
+      }),
+    ).rejects.toThrow(
+      'Endpoint auth config ref does not match auth boundary: swiggy/instamart',
+    );
+  });
+
+  it('rejects provider auth config refs for mcp-server-boundary servers', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'dineout',
+      displayName: 'Swiggy Dineout',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'mcp_server',
+      status: 'active',
+    });
+
+    await expect(
+      repository.upsertMcpEndpoint({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'dineout',
+        environment: 'dev',
+        endpointUrl: 'https://mcp.swiggy.example/dineout',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      }),
+    ).rejects.toThrow(
+      'Endpoint auth config ref does not match auth boundary: swiggy/dineout',
+    );
+  });
+
+  it('rejects oauth2 endpoints without auth config refs at the database constraint', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    const server = await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Swiggy Instamart',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    await expect(
+      db
+        .insertInto('mcp_endpoints')
+        .values({
+          mcp_server_id: server.id,
+          environment: 'dev',
+          endpoint_url: 'https://mcp.swiggy.example/instamart',
+          transport: 'streamable_http',
+          auth_type: 'oauth2',
+          auth_config_ref: null,
+          status: 'active',
+        })
+        .executeTakeFirstOrThrow(),
+    ).rejects.toThrow();
+  });
+
+  it('rejects no-auth endpoints with auth config refs at the database constraint', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertProvider({
+      slug: 'local_test',
+      displayName: 'Local Test',
+      description: null,
+      status: 'active',
+    });
+    const server = await repository.upsertMcpServer({
+      providerSlug: 'local_test',
+      slug: 'echo',
+      displayName: 'Local Echo',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'mcp_server',
+      status: 'active',
+    });
+
+    await expect(
+      db
+        .insertInto('mcp_endpoints')
+        .values({
+          mcp_server_id: server.id,
+          environment: 'local',
+          endpoint_url: 'http://127.0.0.1:5050/mcp',
+          transport: 'streamable_http',
+          auth_type: 'none',
+          auth_config_ref: 'mcp-auth-config:echo',
+          status: 'active',
+        })
+        .executeTakeFirstOrThrow(),
+    ).rejects.toThrow();
+  });
+
   it('seeds local and Swiggy registry fixtures idempotently', async () => {
     const { KyselyRegistryRepository } = await import(
       '../registry/kysely-registry-repository.js'

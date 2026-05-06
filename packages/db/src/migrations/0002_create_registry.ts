@@ -62,6 +62,10 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         auth_config_ref is null
         or auth_config_ref ~ '^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$'
       ),
+      constraint mcp_endpoints_auth_config_ref_auth_type_check check (
+        (auth_type = 'oauth2' and auth_config_ref is not null)
+        or (auth_type = 'none' and auth_config_ref is null)
+      ),
       status text not null check (status in ('draft', 'active', 'disabled', 'archived')),
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now(),
@@ -84,6 +88,25 @@ export async function up(db: Kysely<unknown>): Promise<void> {
           check (
             auth_config_ref is null
             or auth_config_ref ~ '^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$'
+          );
+      end if;
+    end $$;
+  `.execute(db);
+
+  await sql`
+    do $$
+    begin
+      if not exists (
+        select 1
+        from pg_constraint
+        where conname = 'mcp_endpoints_auth_config_ref_auth_type_check'
+          and conrelid = 'mcp_endpoints'::regclass
+      ) then
+        alter table mcp_endpoints
+          add constraint mcp_endpoints_auth_config_ref_auth_type_check
+          check (
+            (auth_type = 'oauth2' and auth_config_ref is not null)
+            or (auth_type = 'none' and auth_config_ref is null)
           );
       end if;
     end $$;

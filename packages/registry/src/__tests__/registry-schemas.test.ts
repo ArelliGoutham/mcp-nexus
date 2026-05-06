@@ -140,6 +140,66 @@ describe('registry schemas', () => {
     }
   });
 
+  it('rejects oauth2 endpoints without auth config references', () => {
+    expect(() =>
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'dev',
+        endpointUrl: 'https://mcp.swiggy.example/instamart',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: null,
+        status: 'active',
+      }),
+    ).toThrow('OAuth endpoints require an auth config reference.');
+  });
+
+  it('rejects no-auth endpoints with auth config references', () => {
+    expect(() =>
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        environment: 'local',
+        endpointUrl: 'http://127.0.0.1:5050/mcp',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      }),
+    ).toThrow('No-auth endpoints cannot have an auth config reference.');
+  });
+
+  it('accepts oauth2 endpoints with provider auth config references', () => {
+    expect(
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'dev',
+        endpointUrl: 'https://mcp.swiggy.example/instamart',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      }).authConfigRef,
+    ).toBe('provider-auth-config:swiggy');
+  });
+
+  it('accepts local no-auth endpoints without auth config references', () => {
+    expect(
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        environment: 'local',
+        endpointUrl: 'http://127.0.0.1:5050/mcp',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: null,
+        status: 'active',
+      }).authConfigRef,
+    ).toBeNull();
+  });
+
   it('rejects unsafe auth config references', () => {
     for (const authConfigRef of [
       'https://secrets.example.invalid/oauth',
