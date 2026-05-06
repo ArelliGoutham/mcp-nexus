@@ -15,14 +15,11 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     db = createDatabase(databaseUrl);
     const result = await createMigrator(db).migrateToLatest();
     expect(result.error).toBeUndefined();
+    await clearRegistryTables(db);
   });
 
   afterEach(async () => {
-    await db.deleteFrom('mcp_tools').execute();
-    await db.deleteFrom('mcp_endpoints').execute();
-    await db.deleteFrom('mcp_servers').execute();
-    await db.deleteFrom('providers').execute();
-    await db.deleteFrom('provider_categories').execute();
+    await clearRegistryTables(db);
     await db.destroy();
   });
 
@@ -128,4 +125,40 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
       'swiggy_instamart__search_products',
     ]);
   });
+
+  it('seeds local and Swiggy registry fixtures idempotently', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    const { seedDefaultRegistry } = await import('../registry/registry-seed.js');
+
+    await seedDefaultRegistry(repository);
+    await seedDefaultRegistry(repository);
+
+    const swiggyServers = await repository.listProviderServers('swiggy');
+    const localServers = await repository.listProviderServers('local_test');
+
+    expect(swiggyServers.map((server) => server.serverSlug).sort()).toEqual([
+      'dineout',
+      'food',
+      'instamart',
+    ]);
+    expect(localServers).toEqual([
+      expect.objectContaining({
+        providerSlug: 'local_test',
+        serverSlug: 'echo',
+        authBoundary: 'mcp_server',
+      }),
+    ]);
+  });
 });
+
+async function clearRegistryTables(db: Kysely<PineDatabase>): Promise<void> {
+  await db.deleteFrom('mcp_tools').execute();
+  await db.deleteFrom('mcp_endpoints').execute();
+  await db.deleteFrom('mcp_servers').execute();
+  await db.deleteFrom('providers').execute();
+  await db.deleteFrom('provider_categories').execute();
+}
