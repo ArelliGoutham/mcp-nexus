@@ -106,6 +106,7 @@ class DisabledUserRepository extends InMemoryAuthRepository {
 const createService = (
   repository = new InMemoryAuthRepository(),
   auditWriter = new InMemoryAuditWriter(),
+  now = () => new Date('2026-05-06T00:00:00.000Z'),
 ) => ({
   repository,
   auditWriter,
@@ -114,7 +115,7 @@ const createService = (
     auditWriter,
     sessionCodec: new JoseSessionCodec('a'.repeat(64)),
     localDevAuthAdapter: new LocalDevAuthAdapter(),
-    now: () => new Date('2026-05-06T00:00:00.000Z'),
+    now,
     sessionTtlSeconds: 3600,
   }),
 });
@@ -190,6 +191,26 @@ describe('PineAuthService', () => {
     expect(parsed.expiresAt).toEqual(signIn.session.expiresAt);
   });
 
+  it('normalizes persisted and signed session expiry to whole-second precision', async () => {
+    const { service } = createService(
+      new InMemoryAuthRepository(),
+      new InMemoryAuditWriter(),
+      () => new Date('2026-05-06T00:00:00.123Z'),
+    );
+
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+    const parsed = await new JoseSessionCodec('a'.repeat(64)).verify(
+      signIn.sessionCookieValue,
+      { currentDate: new Date('2026-05-06T00:00:00.123Z') },
+    );
+
+    expect(signIn.session.expiresAt.toISOString()).toBe('2026-05-06T01:00:00.000Z');
+    expect(parsed.expiresAt).toEqual(signIn.session.expiresAt);
+  });
+
   it('does not write sensitive audit metadata during local sign-in', async () => {
     const { auditWriter, service } = createService();
 
@@ -237,6 +258,34 @@ describe('PineAuthService', () => {
     await expect(
       service.resolveSession({
         requestId: 'req-binding',
+        environment: 'local',
+        sessionCookieValue: signIn.sessionCookieValue,
+      }),
+    ).rejects.toThrow('Invalid Pine Connect session');
+
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.session_rejected',
+    );
+  });
+
+  it('rejects sessions when the stored expiry no longer matches token claims', async () => {
+    const { auditWriter, repository, service } = createService();
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+    const session = repository.sessions.get(signIn.session.id);
+    if (!session) {
+      throw new Error('Expected test session to exist.');
+    }
+    repository.sessions.set(signIn.session.id, {
+      ...session,
+      expiresAt: new Date('2026-05-06T02:00:00.000Z'),
+    });
+
+    await expect(
+      service.resolveSession({
+        requestId: 'req-expiry-mismatch',
         environment: 'local',
         sessionCookieValue: signIn.sessionCookieValue,
       }),

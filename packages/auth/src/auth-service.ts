@@ -128,7 +128,9 @@ export class PineAuthService {
       throw new Error(invalidSessionMessage);
     }
     const createdAt = this.now();
-    const expiresAt = new Date(createdAt.getTime() + this.sessionTtlSeconds * 1000);
+    const expiresAt = normalizeToWholeSecond(
+      new Date(createdAt.getTime() + this.sessionTtlSeconds * 1000),
+    );
     const sessionTokenId = randomUUID();
     const session = await this.repository.createSession({
       userId: user.id,
@@ -250,6 +252,9 @@ export class PineAuthService {
     if (session.sessionBinding !== claims.sessionBinding) {
       await reject('session_binding_mismatch');
     }
+    if (session.expiresAt.getTime() !== claims.expiresAt.getTime()) {
+      await reject('session_expiry_mismatch');
+    }
     if (session.expiresAt.getTime() <= this.now().getTime()) {
       await reject('session_expired');
     }
@@ -322,3 +327,6 @@ export class PineAuthService {
     });
   }
 }
+
+const normalizeToWholeSecond = (date: Date): Date =>
+  new Date(Math.floor(date.getTime() / 1000) * 1000);
