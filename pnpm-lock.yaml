@@ -99,6 +99,9 @@ importers:
       '@pine-connect/config':
         specifier: workspace:*
         version: link:../config
+      '@pine-connect/registry':
+        specifier: workspace:*
+        version: link:../registry
       kysely:
         specifier: ^0.27.0
         version: 0.27.6
