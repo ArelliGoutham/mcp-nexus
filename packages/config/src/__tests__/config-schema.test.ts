@@ -117,6 +117,37 @@ describe('loadConfigFromEnv', () => {
     ).toThrow(/API_PUBLIC_URL/);
   });
 
+  it('rejects insecure session cookies outside local with HTTPS app and API URLs', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        SESSION_COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local/);
+  });
+
+  it('accepts non-local secure session cookies with HTTPS app and API URLs', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PINE_ENV: 'dev',
+      AUTH_MODE: 'keycloak',
+      APP_BASE_URL: 'https://app.dev.pineconnect.example',
+      API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+      SESSION_COOKIE_SECURE: 'true',
+    });
+
+    expect(config.environment).toBe('dev');
+    expect(config.auth.mode).toBe('keycloak');
+    expect(config.session.cookieSecure).toBe(true);
+    expect(config.urls.appBaseUrl).toBe('https://app.dev.pineconnect.example');
+    expect(config.urls.apiPublicUrl).toBe('https://api.dev.pineconnect.example');
+  });
+
   it('rejects invalid public MCP URL values', () => {
     expect(() =>
       loadConfigFromEnv({

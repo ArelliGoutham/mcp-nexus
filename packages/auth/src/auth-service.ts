@@ -19,6 +19,7 @@ import type { LocalDevAuthAdapter } from './local-dev-auth-adapter.js';
 import { createSessionBinding, type SessionCodec } from './session-codec.js';
 
 const invalidSessionMessage = 'Invalid Pine Connect session';
+const localDevAuthUnavailableMessage = 'Local dev-auth is available only in the local environment.';
 
 /**
  * Clock function injected into auth services for deterministic tests.
@@ -114,6 +115,18 @@ export class PineAuthService {
    */
   async continueAsLocalUser(input: ContinueAsLocalUserInput): Promise<ContinueAsLocalUserResult> {
     const environment = authEnvironmentSchema.parse(input.environment);
+    if (environment !== 'local') {
+      await this.writeSessionRejectedAudit({
+        requestId: input.requestId,
+        environment,
+        reason: 'local_dev_auth_not_available',
+        actorUserId: null,
+        targetId: null,
+        targetType: 'pine_user',
+      });
+      throw new Error(localDevAuthUnavailableMessage);
+    }
+
     const identity = await this.localDevAuthAdapter.authenticateLocalUser();
     const user = await this.repository.upsertUser(identity);
     if (user.status !== 'active') {

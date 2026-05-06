@@ -176,6 +176,35 @@ describe('PineAuthService', () => {
     );
   });
 
+  it.each(['prod', 'dev', 'uat'] as const)(
+    'rejects local dev-auth in %s before creating user, session, or login audit',
+    async (environment) => {
+      const repository = new InMemoryAuthRepository();
+      const auditWriter = new InMemoryAuditWriter();
+      const { service } = createService(repository, auditWriter);
+
+      await expect(
+        service.continueAsLocalUser({
+          requestId: `req-local-auth-${environment}`,
+          environment,
+        }),
+      ).rejects.toThrow('Local dev-auth is available only in the local environment.');
+
+      expect(repository.users).toHaveLength(0);
+      expect(repository.sessions).toHaveLength(0);
+      expect(repository.aiClientConnections).toHaveLength(0);
+      expect(auditWriter.events.map((event) => event.eventType)).toContain(
+        'auth.session_rejected',
+      );
+      expect(auditWriter.events.map((event) => event.eventType)).not.toContain(
+        'auth.login_succeeded',
+      );
+      expect(JSON.stringify(auditWriter.events)).not.toMatch(
+        /token|cookie|secret|jwt|authorization|code/iu,
+      );
+    },
+  );
+
   it('signs the session token with the repository session expiry', async () => {
     const { service } = createService();
 
