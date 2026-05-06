@@ -1,5 +1,5 @@
 import type { PineConfig } from '@pine-connect/config';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 
 const localDevConfig = {
@@ -52,6 +52,24 @@ type TestAuthService = {
   readonly continueAsLocalUser: ReturnType<typeof vi.fn>;
   readonly resolveSession: ReturnType<typeof vi.fn>;
   readonly logout: ReturnType<typeof vi.fn>;
+};
+
+type TestKeycloakAuthAdapter = {
+  readonly buildAuthorizationUrl: Mock<
+    (input: {
+      readonly mode: 'login' | 'register';
+      readonly state: string;
+      readonly redirectUri: string;
+    }) => Promise<string>
+  >;
+  readonly handleCallback: Mock<
+    (input: {
+      readonly code: string;
+      readonly state: string;
+      readonly expectedState: string;
+      readonly redirectUri: string;
+    }) => Promise<unknown>
+  >;
 };
 
 type BuildApiAppWithAuthOverrides = (
@@ -127,28 +145,36 @@ function createAuthService(): TestAuthService {
   };
 }
 
-async function buildApp(config: PineConfig = localDevConfig, authService = createAuthService()) {
+function createKeycloakAuthAdapter(): TestKeycloakAuthAdapter {
+  return {
+    buildAuthorizationUrl: vi.fn(
+      (input: { readonly mode: 'login' | 'register'; readonly state: string; readonly redirectUri: string }) => {
+        const url = new URL('http://localhost:8080/realms/pine-connect/protocol/openid-connect/auth');
+        url.searchParams.set('mode', input.mode);
+        url.searchParams.set('state', input.state);
+        url.searchParams.set('redirect_uri', input.redirectUri);
+        return Promise.resolve(url.toString());
+      },
+    ),
+    handleCallback: vi.fn(() => Promise.resolve({
+      authProvider: 'keycloak',
+      authSubject: 'keycloak-user',
+      email: 'keycloak-user@example.com',
+      displayName: 'Keycloak User',
+      roles: ['end_user'],
+      status: 'active',
+    })),
+  };
+}
+
+async function buildApp(
+  config: PineConfig = localDevConfig,
+  authService = createAuthService(),
+  keycloakAuthAdapter = createKeycloakAuthAdapter(),
+) {
   return (buildApiApp as BuildApiAppWithAuthOverrides)(config, {
     authServiceFactory: () => authService,
-    keycloakAuthAdapter: {
-      buildAuthorizationUrl: vi.fn(
-        (input: { readonly mode: 'login' | 'register'; readonly state: string; readonly redirectUri: string }) => {
-          const url = new URL('http://localhost:8080/realms/pine-connect/protocol/openid-connect/auth');
-          url.searchParams.set('mode', input.mode);
-          url.searchParams.set('state', input.state);
-          url.searchParams.set('redirect_uri', input.redirectUri);
-          return Promise.resolve(url.toString());
-        },
-      ),
-      handleCallback: vi.fn(() => Promise.resolve({
-        authProvider: 'keycloak',
-        authSubject: 'keycloak-user',
-        email: 'keycloak-user@example.com',
-        displayName: 'Keycloak User',
-        roles: ['end_user'],
-        status: 'active',
-      })),
-    },
+    keycloakAuthAdapter,
   });
 }
 
@@ -175,6 +201,36 @@ describe('auth routes', () => {
     expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
     expect(response.json()).toMatchObject({ user: { email: 'local-user@pineconnect.local' } });
     expect(response.body).not.toContain('signed-session-cookie-value');
+
+    await app.close();
+  });
+
+  it('returns a safe error without setting a cookie when local dev-auth fails operationally', async () => {
+    const authService = createAuthService();
+    authService.continueAsLocalUser.mockRejectedValueOnce(
+      new Error('database unavailable postgres://pine:pinedev@localhost'),
+    );
+    const app = await buildApp(localDevConfig, authService);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/dev/continue',
+      payload: {
+        clientName: 'ChatGPT',
+        clientType: 'chatgpt',
+        redirectUri: 'https://chat.openai.com/aip/plugin',
+        requestedScopes: ['mcp:tools'],
+      },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'local_dev_auth_failed',
+      message: 'Local dev-auth could not be completed. Please try again.',
+    });
+    expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(false);
+    expect(response.body).not.toContain('database unavailable');
+    expect(response.body).not.toContain('postgres://pine:pinedev@localhost');
+    expect(response.body).not.toContain('pinedev');
 
     await app.close();
   });
@@ -353,6 +409,25 @@ describe('auth routes', () => {
     );
     expect(location).not.toContain('raw-secret');
     expect(location).not.toContain('raw-code');
+
+    await app.close();
+  });
+
+  it('returns a safe error when Keycloak start cannot build an authorization URL', async () => {
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    keycloakAuthAdapter.buildAuthorizationUrl.mockRejectedValueOnce(new Error('local-secret failed'));
+    const app = await buildApp(localDevConfig, createAuthService(), keycloakAuthAdapter);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login',
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'keycloak_start_failed',
+      message: 'Keycloak sign-in could not be started. Please try again.',
+    });
+    expect(response.body).not.toContain('local-secret');
 
     await app.close();
   });
