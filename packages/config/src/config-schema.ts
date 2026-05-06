@@ -90,6 +90,18 @@ const rawConfigSchema = z
         message: 'SESSION_COOKIE_SECURE=true requires an HTTPS APP_BASE_URL outside local',
       });
     }
+
+    if (
+      value.PINE_ENV !== 'local' &&
+      value.SESSION_COOKIE_SECURE &&
+      new URL(value.API_PUBLIC_URL).protocol !== 'https:'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['API_PUBLIC_URL'],
+        message: 'SESSION_COOKIE_SECURE=true requires an HTTPS API_PUBLIC_URL outside local',
+      });
+    }
   });
 
 /**

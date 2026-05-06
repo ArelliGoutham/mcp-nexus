@@ -104,6 +104,19 @@ describe('loadConfigFromEnv', () => {
     ).toThrow();
   });
 
+  it('rejects secure session cookies on non-https API URLs outside local', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'uat',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'https://app.uat.pineconnect.example',
+        API_PUBLIC_URL: 'http://api.uat.pineconnect.example',
+        SESSION_COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/API_PUBLIC_URL/);
+  });
+
   it('rejects invalid public MCP URL values', () => {
     expect(() =>
       loadConfigFromEnv({
