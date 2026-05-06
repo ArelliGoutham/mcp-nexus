@@ -2,7 +2,6 @@ import type { PineConfig } from '@pine-connect/config';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { ApiAuthService } from '../auth/auth-service-factory.js';
-import { resolveCurrentUser } from '../auth/current-user.js';
 import type { KeycloakAuthAdapter } from '../auth/keycloak-auth-adapter.js';
 
 const safeAuthorizeKeys = ['client_name', 'client_type', 'redirect_uri', 'scope'] as const;
@@ -129,13 +128,33 @@ export function registerAuthRoute(
     });
   });
 
-  app.get('/auth/session', async (request) => {
-    return resolveCurrentUser({
-      config,
-      authService: dependencies.authService,
-      requestId: request.id,
-      sessionCookieValue: readSessionCookie(request, config),
-    });
+  app.get('/auth/session', async (request, reply) => {
+    const sessionCookieValue = readSessionCookie(request, config);
+    if (!sessionCookieValue) {
+      return { authenticated: false };
+    }
+
+    try {
+      const session = await dependencies.authService.resolveSession({
+        requestId: request.id,
+        environment: config.environment,
+        sessionCookieValue,
+      });
+
+      return {
+        authenticated: true,
+        user: toSafeUser(session.user),
+      };
+    } catch (error) {
+      if (isInvalidSessionError(error)) {
+        return { authenticated: false };
+      }
+
+      return reply.code(503).send({
+        error: 'session_lookup_failed',
+        message: 'Session could not be checked. Please try again.',
+      });
+    }
   });
 
   app.post('/auth/logout', async (request, reply) => {
