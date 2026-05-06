@@ -309,10 +309,10 @@ Create `packages/registry/tsconfig.json`:
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": "src",
+    "rootDir": ".",
     "outDir": "dist"
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "vitest.config.ts"]
 }
 ```
 
@@ -321,7 +321,10 @@ Create `packages/registry/tsconfig.build.json`:
 ```json
 {
   "extends": "./tsconfig.json",
-  "exclude": ["src/**/*.test.ts", "src/**/__tests__/**"]
+  "compilerOptions": {
+    "rootDir": "src"
+  },
+  "exclude": ["src/**/*.test.ts", "src/**/__tests__/**", "vitest.config.ts"]
 }
 ```
 
