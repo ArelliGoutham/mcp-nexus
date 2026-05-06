@@ -60,6 +60,9 @@ pnpm dev:api
 In another terminal:
 
 ```bash
+set -a
+. ./.env
+set +a
 pnpm dev:web
 ```
 
