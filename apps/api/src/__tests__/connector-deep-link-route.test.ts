@@ -126,7 +126,10 @@ describe('connector deep-link consume route', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/connector-deep-links/consume',
-      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+      headers: {
+        cookie: `${config.session.cookieName}=signed-session-cookie-value`,
+        'x-request-id': 'req-deep-link-allow',
+      },
       payload: {
         session: validSession,
         action: 'connect_connector',
@@ -152,7 +155,22 @@ describe('connector deep-link consume route', () => {
       providerSlug: 'swiggy',
       mcpServerSlug: 'instamart',
     });
-    expect(auditWriter.write).toHaveBeenCalledWith(expect.objectContaining({ decision: 'allow' }));
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'deep_link.connect_connector',
+      actorUserId: '11111111-1111-4111-8111-111111111111',
+      targetType: 'mcp_server',
+      targetId: 'swiggy/instamart',
+      requestId: 'req-deep-link-allow',
+      environment: 'local',
+      decision: 'allow',
+      reason: 'deep_link_consumed',
+      metadata: {
+        action: 'connect_connector',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      },
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-session-token');
     expect(response.body).not.toContain('opaque-session-token');
     await app.close();
   });
@@ -173,7 +191,10 @@ describe('connector deep-link consume route', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/connector-deep-links/consume',
-      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+      headers: {
+        cookie: `${config.session.cookieName}=signed-session-cookie-value`,
+        'x-request-id': 'req-deep-link-deny',
+      },
       payload: {
         session: validSession,
         action: 'manage_permissions',
@@ -189,7 +210,22 @@ describe('connector deep-link consume route', () => {
       message:
         'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
     });
-    expect(auditWriter.write).toHaveBeenCalledWith(expect.objectContaining({ decision: 'deny' }));
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'deep_link.manage_permissions',
+      actorUserId: '11111111-1111-4111-8111-111111111111',
+      targetType: 'mcp_server',
+      targetId: 'swiggy/instamart',
+      requestId: 'req-deep-link-deny',
+      environment: 'local',
+      decision: 'deny',
+      reason: 'invalid_or_expired',
+      metadata: {
+        action: 'manage_permissions',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      },
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-session-token');
     expect(response.body).not.toContain('opaque-session-token');
     await app.close();
   });
@@ -218,14 +254,18 @@ describe('connector deep-link consume route', () => {
   });
 
   it('rejects authenticated users without the end_user role', async () => {
+    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
     const app = await buildApiApp(config, {
-      serviceFactory: () => createServices({ roles: ['pine_readonly_admin'] }),
+      serviceFactory: () => createServices({ roles: ['pine_readonly_admin'], auditWriter }),
     });
 
     const response = await app.inject({
       method: 'POST',
       url: '/connector-deep-links/consume',
-      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+      headers: {
+        cookie: `${config.session.cookieName}=signed-session-cookie-value`,
+        'x-request-id': 'req-deep-link-role-deny',
+      },
       payload: {
         session: validSession,
         action: 'connect_connector',
@@ -239,20 +279,42 @@ describe('connector deep-link consume route', () => {
       error: 'insufficient_role',
       message: 'Your Pine Connect account cannot access the user connector portal.',
     });
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'deep_link.connect_connector',
+      actorUserId: '11111111-1111-4111-8111-111111111111',
+      targetType: 'mcp_server',
+      targetId: 'swiggy/instamart',
+      requestId: 'req-deep-link-role-deny',
+      environment: 'local',
+      decision: 'deny',
+      reason: 'insufficient_role',
+      metadata: {
+        action: 'connect_connector',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      },
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-session-token');
     expect(response.body).not.toContain('opaque-session-token');
     await app.close();
   });
 
   it('returns a safe validation error for invalid consume requests', async () => {
-    const app = await buildApiApp(config, { serviceFactory: () => createServices() });
+    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices({ auditWriter }),
+    });
 
     const response = await app.inject({
       method: 'POST',
       url: '/connector-deep-links/consume',
-      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+      headers: {
+        cookie: `${config.session.cookieName}=signed-session-cookie-value`,
+        'x-request-id': 'req-deep-link-invalid-body',
+      },
       payload: {
-        session: 'bad',
-        action: 'connect_connector',
+        session: validSession,
+        action: 'connect-connector',
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
       },
@@ -263,7 +325,19 @@ describe('connector deep-link consume route', () => {
       error: 'invalid_deep_link_request',
       message: 'Pine Connect could not validate this connector link.',
     });
-    expect(response.body).not.toContain('bad');
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'deep_link.consume',
+      actorUserId: '11111111-1111-4111-8111-111111111111',
+      targetType: 'connector_deep_link',
+      targetId: null,
+      requestId: 'req-deep-link-invalid-body',
+      environment: 'local',
+      decision: 'deny',
+      reason: 'invalid_deep_link_request',
+      metadata: {},
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-session-token');
+    expect(response.body).not.toContain('opaque-session-token');
     await app.close();
   });
 });
