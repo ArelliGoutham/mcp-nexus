@@ -41,7 +41,11 @@ const redisUrlSchema = z
     },
   );
 const booleanStringSchema = z.enum(['true', 'false']).transform((value) => value === 'true');
-const positiveIntSecondsSchema = z.coerce.number().int().positive();
+const ttlSecondsSchema = z.coerce
+  .number()
+  .int()
+  .min(60)
+  .max(60 * 60 * 24 * 30);
 
 const rawConfigSchema = z
   .object({
@@ -60,9 +64,9 @@ const rawConfigSchema = z
     AUTH_MODE: authModeSchema,
     SESSION_COOKIE_NAME: z.string().min(1).default('pine_connect_session'),
     SESSION_SECRET: z.string().min(32),
-    SESSION_TTL_SECONDS: positiveIntSecondsSchema.default(3600),
+    SESSION_TTL_SECONDS: ttlSecondsSchema.default(3600),
     SESSION_COOKIE_SECURE: booleanStringSchema.default('false'),
-    AUTH_STATE_TTL_SECONDS: positiveIntSecondsSchema.default(600),
+    AUTH_STATE_TTL_SECONDS: ttlSecondsSchema.default(600),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
   })

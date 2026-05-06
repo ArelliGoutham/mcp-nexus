@@ -58,6 +58,40 @@ describe('loadConfigFromEnv', () => {
     ).toThrow();
   });
 
+  it('rejects auth TTL values below 60 seconds', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        SESSION_TTL_SECONDS: '59',
+      }),
+    ).toThrow(/SESSION_TTL_SECONDS/);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        AUTH_STATE_TTL_SECONDS: '59',
+      }),
+    ).toThrow(/AUTH_STATE_TTL_SECONDS/);
+  });
+
+  it('rejects auth TTL values above 30 days', () => {
+    const aboveThirtyDaysSeconds = String(60 * 60 * 24 * 30 + 1);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        SESSION_TTL_SECONDS: aboveThirtyDaysSeconds,
+      }),
+    ).toThrow(/SESSION_TTL_SECONDS/);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        AUTH_STATE_TTL_SECONDS: aboveThirtyDaysSeconds,
+      }),
+    ).toThrow(/AUTH_STATE_TTL_SECONDS/);
+  });
+
   it('rejects secure session cookies on non-https app URLs outside local', () => {
     expect(() =>
       loadConfigFromEnv({
