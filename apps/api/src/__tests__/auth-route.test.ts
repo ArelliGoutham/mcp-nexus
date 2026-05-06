@@ -248,6 +248,63 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('clears the session cookie on logout when the session cookie is invalid', async () => {
+    const authService = createAuthService();
+    const app = await buildApp(localDevConfig, authService);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      cookies: {
+        pine_connect_session: 'raw-invalid-cookie',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ authenticated: false });
+    expect(authService.logout).not.toHaveBeenCalled();
+    expect(response.cookies).toContainEqual(
+      expect.objectContaining({
+        name: 'pine_connect_session',
+        value: '',
+      }),
+    );
+    expect(response.body).not.toContain('raw-invalid-cookie');
+
+    await app.close();
+  });
+
+  it('does not clear the session cookie when logout preflight session resolution fails operationally', async () => {
+    const authService = createAuthService();
+    authService.resolveSession.mockRejectedValueOnce(
+      new Error('database unavailable for signed-session-cookie-value'),
+    );
+    const app = await buildApp(localDevConfig, authService);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      cookies: {
+        pine_connect_session: 'signed-session-cookie-value',
+      },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'logout_failed',
+      message: 'Logout could not be completed. Please try again.',
+    });
+    expect(authService.logout).not.toHaveBeenCalled();
+    expect(response.cookies).not.toContainEqual(
+      expect.objectContaining({
+        name: 'pine_connect_session',
+        value: '',
+      }),
+    );
+    expect(response.body).not.toContain('signed-session-cookie-value');
+    expect(response.body).not.toContain('database unavailable');
+
+    await app.close();
+  });
+
   it('does not clear the session cookie when logout revocation fails for a valid session', async () => {
     const authService = createAuthService();
     authService.logout.mockRejectedValueOnce(
