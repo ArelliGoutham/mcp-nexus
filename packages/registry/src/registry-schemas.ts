@@ -1,0 +1,120 @@
+import { z } from 'zod';
+
+export const providerStatuses = ['draft', 'active', 'disabled', 'archived'] as const;
+export const authBoundaries = ['provider', 'mcp_server'] as const;
+export const endpointEnvironments = ['local', 'dev', 'uat', 'prod'] as const;
+export const endpointTransports = ['streamable_http', 'sse'] as const;
+export const endpointAuthTypes = ['none', 'oauth2'] as const;
+export const toolRiskLevels = ['low', 'medium', 'high', 'restricted'] as const;
+export const toolDefaultPermissions = ['allow_after_connection', 'ask_user', 'deny'] as const;
+export const toolDefaultVisibilities = ['visible', 'hidden'] as const;
+
+export type ProviderStatus = (typeof providerStatuses)[number];
+export type AuthBoundary = (typeof authBoundaries)[number];
+export type EndpointEnvironment = (typeof endpointEnvironments)[number];
+export type EndpointTransport = (typeof endpointTransports)[number];
+export type EndpointAuthType = (typeof endpointAuthTypes)[number];
+export type ToolRiskLevel = (typeof toolRiskLevels)[number];
+export type ToolDefaultPermission = (typeof toolDefaultPermissions)[number];
+export type ToolDefaultVisibility = (typeof toolDefaultVisibilities)[number];
+
+export type JsonPrimitive = string | number | boolean | null;
+export type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
+export interface JsonObject {
+  readonly [key: string]: JsonValue;
+}
+
+const trimmedText = z.string().trim().min(1).max(240);
+const optionalDescription = z
+  .string()
+  .trim()
+  .max(2000)
+  .transform((value) => (value.length === 0 ? null : value))
+  .nullable()
+  .optional()
+  .default(null);
+
+export const slugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .regex(/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/u);
+
+export const wireNameSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(160)
+  .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
+
+export const jsonObjectSchema: z.ZodType<JsonObject, z.ZodTypeDef, unknown> = z
+  .record(z.string(), z.unknown())
+  .transform((value) => value as JsonObject);
+
+export const providerCategoryInputSchema = z.object({
+  slug: slugSchema,
+  displayName: trimmedText,
+  description: optionalDescription,
+  status: z.enum(providerStatuses).default('active'),
+});
+
+export const providerInputSchema = z.object({
+  slug: slugSchema,
+  displayName: trimmedText,
+  description: optionalDescription,
+  status: z.enum(providerStatuses).default('draft'),
+});
+
+export const mcpServerInputSchema = z.object({
+  providerSlug: slugSchema,
+  slug: slugSchema,
+  displayName: trimmedText,
+  description: optionalDescription,
+  categorySlug: slugSchema.nullable().optional().default(null),
+  authBoundary: z.enum(authBoundaries),
+  status: z.enum(providerStatuses).default('draft'),
+});
+
+export const mcpEndpointInputSchema = z
+  .object({
+    providerSlug: slugSchema,
+    mcpServerSlug: slugSchema,
+    environment: z.enum(endpointEnvironments),
+    endpointUrl: z.string().url().max(2048),
+    transport: z.enum(endpointTransports),
+    authType: z.enum(endpointAuthTypes),
+    authConfigRef: z.string().trim().min(1).max(240).nullable().optional().default(null),
+    status: z.enum(providerStatuses).default('draft'),
+  })
+  .superRefine((value, context) => {
+    if (value.environment === 'prod' && value.authType === 'none') {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['authType'],
+        message: 'No-auth MCP endpoints are not allowed in prod.',
+      });
+    }
+  });
+
+export const mcpToolInputSchema = z.object({
+  providerSlug: slugSchema,
+  mcpServerSlug: slugSchema,
+  name: slugSchema,
+  wireName: wireNameSchema,
+  displayName: trimmedText,
+  description: optionalDescription,
+  inputSchema: jsonObjectSchema.default({}),
+  outputSchema: jsonObjectSchema.default({}),
+  requiredScopes: z.array(z.string().trim().min(1).max(160)).default([]),
+  riskLevel: z.enum(toolRiskLevels),
+  defaultPermission: z.enum(toolDefaultPermissions),
+  defaultVisibility: z.enum(toolDefaultVisibilities).default('visible'),
+  status: z.enum(providerStatuses).default('draft'),
+});
+
+export type ProviderCategoryInput = z.infer<typeof providerCategoryInputSchema>;
+export type ProviderInput = z.infer<typeof providerInputSchema>;
+export type McpServerInput = z.infer<typeof mcpServerInputSchema>;
+export type McpEndpointInput = z.infer<typeof mcpEndpointInputSchema>;
+export type McpToolInput = z.infer<typeof mcpToolInputSchema>;

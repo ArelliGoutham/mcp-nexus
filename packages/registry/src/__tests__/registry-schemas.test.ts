@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import {
+  mcpEndpointInputSchema,
+  mcpServerInputSchema,
+  mcpToolInputSchema,
+  providerInputSchema,
+} from '../registry-schemas.js';
+
+describe('registry schemas', () => {
+  it('accepts provider-level and mcp-server-level auth boundaries', () => {
+    expect(
+      mcpServerInputSchema.parse({
+        providerSlug: 'swiggy',
+        slug: 'food',
+        displayName: 'Swiggy Food',
+        description: 'Food ordering MCP server.',
+        categorySlug: 'food_delivery',
+        authBoundary: 'provider',
+        status: 'active',
+      }).authBoundary,
+    ).toBe('provider');
+
+    expect(
+      mcpServerInputSchema.parse({
+        providerSlug: 'swiggy',
+        slug: 'dineout',
+        displayName: 'Swiggy Dineout',
+        description: 'Dining discovery MCP server.',
+        categorySlug: 'dining',
+        authBoundary: 'mcp_server',
+        status: 'active',
+      }).authBoundary,
+    ).toBe('mcp_server');
+  });
+
+  it('normalizes display inputs without accepting unsafe slugs', () => {
+    expect(
+      providerInputSchema.parse({
+        slug: 'swiggy',
+        displayName: '  Swiggy  ',
+        description: '  Consumer services  ',
+        status: 'active',
+      }),
+    ).toMatchObject({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: 'Consumer services',
+      status: 'active',
+    });
+
+    expect(() =>
+      providerInputSchema.parse({
+        slug: 'Swiggy Food',
+        displayName: 'Swiggy',
+        status: 'active',
+      }),
+    ).toThrow();
+  });
+
+  it('blocks no-auth production endpoints at registry validation', () => {
+    expect(() =>
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        environment: 'prod',
+        endpointUrl: 'https://local.example.invalid/mcp',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: null,
+        status: 'active',
+      }),
+    ).toThrow();
+  });
+
+  it('accepts tool schemas, required scopes, and permission defaults', () => {
+    const tool = mcpToolInputSchema.parse({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'search_products',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search products',
+      description: 'Searches grocery products.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string' },
+        },
+        required: ['query'],
+      },
+      outputSchema: { type: 'object' },
+      requiredScopes: ['products.read'],
+      riskLevel: 'low',
+      defaultPermission: 'allow_after_connection',
+      defaultVisibility: 'visible',
+      status: 'active',
+    });
+
+    expect(tool.requiredScopes).toEqual(['products.read']);
+    expect(tool.wireName).toBe('swiggy_instamart__search_products');
+  });
+});
