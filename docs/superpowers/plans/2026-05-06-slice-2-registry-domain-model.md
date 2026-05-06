@@ -1228,7 +1228,7 @@ Modify `packages/db/package.json` so dependencies include registry and scripts b
   "scripts": {
     "build": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsc -p tsconfig.build.json",
     "migrate": "tsx src/cli/migrate.ts",
-    "seed:registry": "pnpm --filter @pine-connect/registry build && tsx src/cli/seed-registry.ts",
+    "seed:registry": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsx src/cli/seed-registry.ts",
     "test": "pnpm --filter @pine-connect/registry build && vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsc -p tsconfig.json --noEmit",
@@ -1914,7 +1914,7 @@ export { seedDefaultRegistry } from './registry/registry-seed.js';
 In `packages/db/package.json`, ensure the script exists:
 
 ```json
-"seed:registry": "pnpm --filter @pine-connect/registry build && tsx src/cli/seed-registry.ts"
+"seed:registry": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsx src/cli/seed-registry.ts"
 ```
 
 In root `package.json`, add:
