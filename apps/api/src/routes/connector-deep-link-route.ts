@@ -188,7 +188,7 @@ async function writeInvalidDeepLinkRequestAuditEvent(input: {
   readonly actorUserId: string;
 }): Promise<void> {
   await input.services.auditWriter.write({
-    eventType: 'deep_link.consume',
+    eventType: 'deeplink.consume',
     actorUserId: input.actorUserId,
     targetType: 'connector_deep_link',
     targetId: null,

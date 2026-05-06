@@ -1,4 +1,5 @@
 import type { PineRole } from '@pine-connect/auth';
+import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
@@ -32,6 +33,17 @@ const config = {
 } as const satisfies PineConfig;
 
 const validSession = 'opaque-session-token_opaque-session-token';
+
+function createAuditWriter(): AuditEventWriter & {
+  readonly write: ReturnType<typeof vi.fn>;
+} {
+  return {
+    write: vi.fn((event) => {
+      auditEventSchema.parse(event);
+      return Promise.resolve();
+    }),
+  };
+}
 
 function createServices(
   overrides: {
@@ -96,9 +108,7 @@ function createServices(
         } as const),
       ),
     },
-    auditWriter: overrides.auditWriter ?? {
-      write: vi.fn(() => Promise.resolve()),
-    },
+    auditWriter: overrides.auditWriter ?? createAuditWriter(),
   } as ApiServiceBundle;
 }
 
@@ -118,7 +128,7 @@ describe('connector deep-link consume route', () => {
         } as const),
       ),
     };
-    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
+    const auditWriter = createAuditWriter();
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices({ deepLinkService, auditWriter }),
     });
@@ -156,7 +166,7 @@ describe('connector deep-link consume route', () => {
       mcpServerSlug: 'instamart',
     });
     expect(auditWriter.write).toHaveBeenCalledWith({
-      eventType: 'deep_link.connect_connector',
+      eventType: 'deeplink.connect_connector',
       actorUserId: '11111111-1111-4111-8111-111111111111',
       targetType: 'mcp_server',
       targetId: 'swiggy/instamart',
@@ -176,7 +186,7 @@ describe('connector deep-link consume route', () => {
   });
 
   it('returns a generic invalid response for expired, consumed, missing, or wrong-user links', async () => {
-    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
+    const auditWriter = createAuditWriter();
     const app = await buildApiApp(config, {
       serviceFactory: () =>
         createServices({
@@ -211,7 +221,7 @@ describe('connector deep-link consume route', () => {
         'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith({
-      eventType: 'deep_link.manage_permissions',
+      eventType: 'deeplink.manage_permissions',
       actorUserId: '11111111-1111-4111-8111-111111111111',
       targetType: 'mcp_server',
       targetId: 'swiggy/instamart',
@@ -254,7 +264,7 @@ describe('connector deep-link consume route', () => {
   });
 
   it('rejects authenticated users without the end_user role', async () => {
-    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
+    const auditWriter = createAuditWriter();
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices({ roles: ['pine_readonly_admin'], auditWriter }),
     });
@@ -280,7 +290,7 @@ describe('connector deep-link consume route', () => {
       message: 'Your Pine Connect account cannot access the user connector portal.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith({
-      eventType: 'deep_link.connect_connector',
+      eventType: 'deeplink.connect_connector',
       actorUserId: '11111111-1111-4111-8111-111111111111',
       targetType: 'mcp_server',
       targetId: 'swiggy/instamart',
@@ -300,7 +310,7 @@ describe('connector deep-link consume route', () => {
   });
 
   it('returns a safe validation error for invalid consume requests', async () => {
-    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
+    const auditWriter = createAuditWriter();
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices({ auditWriter }),
     });
@@ -326,7 +336,7 @@ describe('connector deep-link consume route', () => {
       message: 'Pine Connect could not validate this connector link.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith({
-      eventType: 'deep_link.consume',
+      eventType: 'deeplink.consume',
       actorUserId: '11111111-1111-4111-8111-111111111111',
       targetType: 'connector_deep_link',
       targetId: null,

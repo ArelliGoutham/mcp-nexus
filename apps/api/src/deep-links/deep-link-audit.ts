@@ -22,7 +22,7 @@ export interface DeepLinkAuditInput {
  */
 export async function writeDeepLinkAuditEvent(input: DeepLinkAuditInput): Promise<void> {
   await input.writer.write({
-    eventType: `deep_link.${input.action}`,
+    eventType: `deeplink.${input.action}`,
     actorUserId: input.actorUserId,
     targetType: 'mcp_server',
     targetId: `${input.providerSlug}/${input.mcpServerSlug}`,
@@ -59,7 +59,7 @@ export async function writeConnectorCatalogAuditEvent(
   input: ConnectorCatalogAuditInput,
 ): Promise<void> {
   await input.writer.write({
-    eventType: 'connector_catalog.access',
+    eventType: 'connectorcatalog.access',
     actorUserId: input.actorUserId,
     targetType: input.mcpServerSlug ? 'mcp_server' : 'connector_catalog',
     targetId:
