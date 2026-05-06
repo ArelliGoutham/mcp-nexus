@@ -817,7 +817,18 @@ Create `packages/registry/src/__tests__/registry-seed-fixtures.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { localRegistrySeed, swiggyRegistrySeed } from '../registry-seed-fixtures.js';
+import {
+  defaultRegistrySeeds,
+  localRegistrySeed,
+  swiggyRegistrySeed,
+} from '../registry-seed-fixtures.js';
+import {
+  mcpEndpointInputSchema,
+  mcpServerInputSchema,
+  mcpToolInputSchema,
+  providerCategoryInputSchema,
+  providerInputSchema,
+} from '../registry-schemas.js';
 
 describe('registry seed fixtures', () => {
   it('models Swiggy as one provider with three MCP servers', () => {
@@ -851,8 +862,35 @@ describe('registry seed fixtures', () => {
     ]);
   });
 
+  it('parses every default seed fixture through registry input schemas', () => {
+    for (const seed of defaultRegistrySeeds) {
+      for (const category of seed.categories) {
+        providerCategoryInputSchema.parse(category);
+      }
+
+      providerInputSchema.parse(seed.provider);
+
+      for (const server of seed.servers) {
+        mcpServerInputSchema.parse(server);
+      }
+
+      for (const endpoint of seed.endpoints) {
+        mcpEndpointInputSchema.parse(endpoint);
+      }
+
+      for (const tool of seed.tools) {
+        mcpToolInputSchema.parse(tool);
+      }
+    }
+  });
+
   it('defines deterministic tool wire names', () => {
-    expect(swiggyRegistrySeed.tools.map((tool) => tool.wireName).sort()).toEqual([
+    expect(
+      [...localRegistrySeed.tools, ...swiggyRegistrySeed.tools]
+        .map((tool) => tool.wireName)
+        .sort(),
+    ).toEqual([
+      'local_test_echo__echo',
       'swiggy_dineout__search_restaurants',
       'swiggy_food__search_restaurants',
       'swiggy_instamart__search_products',
@@ -870,6 +908,8 @@ pnpm --filter @pine-connect/registry test -- registry-seed-fixtures
 ```
 
 Expected: FAIL because `registry-seed-fixtures.ts` does not exist.
+
+Review hardening update: after Task 3 implementation exists, rerunning this focused test may pass immediately. In that case the schema-parse loop is a characterization/safety test proving all exported default categories, providers, servers, endpoints, and tools continue to satisfy the registry input schemas, including hardened schema refinements. The deterministic wire-name assertion covers the local fixture wire name `local_test_echo__echo` plus the three Swiggy wire names.
 
 - [ ] **Step 3: Implement fixtures**
 

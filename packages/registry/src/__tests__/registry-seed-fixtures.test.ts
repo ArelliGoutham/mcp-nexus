@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { localRegistrySeed, swiggyRegistrySeed } from '../registry-seed-fixtures.js';
+import {
+  defaultRegistrySeeds,
+  localRegistrySeed,
+  swiggyRegistrySeed,
+} from '../registry-seed-fixtures.js';
+import {
+  mcpEndpointInputSchema,
+  mcpServerInputSchema,
+  mcpToolInputSchema,
+  providerCategoryInputSchema,
+  providerInputSchema,
+} from '../registry-schemas.js';
 
 describe('registry seed fixtures', () => {
   it('models Swiggy as one provider with three MCP servers', () => {
@@ -33,8 +44,35 @@ describe('registry seed fixtures', () => {
     ]);
   });
 
+  it('parses every default seed fixture through registry input schemas', () => {
+    for (const seed of defaultRegistrySeeds) {
+      for (const category of seed.categories) {
+        providerCategoryInputSchema.parse(category);
+      }
+
+      providerInputSchema.parse(seed.provider);
+
+      for (const server of seed.servers) {
+        mcpServerInputSchema.parse(server);
+      }
+
+      for (const endpoint of seed.endpoints) {
+        mcpEndpointInputSchema.parse(endpoint);
+      }
+
+      for (const tool of seed.tools) {
+        mcpToolInputSchema.parse(tool);
+      }
+    }
+  });
+
   it('defines deterministic tool wire names', () => {
-    expect(swiggyRegistrySeed.tools.map((tool) => tool.wireName).sort()).toEqual([
+    expect(
+      [...localRegistrySeed.tools, ...swiggyRegistrySeed.tools]
+        .map((tool) => tool.wireName)
+        .sort(),
+    ).toEqual([
+      'local_test_echo__echo',
       'swiggy_dineout__search_restaurants',
       'swiggy_food__search_restaurants',
       'swiggy_instamart__search_products',
