@@ -79,6 +79,14 @@ const rawConfigSchema = z
       });
     }
 
+    if (value.PINE_ENV !== 'local' && !value.SESSION_COOKIE_SECURE) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SESSION_COOKIE_SECURE'],
+        message: 'SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local',
+      });
+    }
+
     if (
       value.PINE_ENV !== 'local' &&
       value.SESSION_COOKIE_SECURE &&
