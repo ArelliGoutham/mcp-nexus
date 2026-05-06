@@ -11,7 +11,7 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-const sensitiveKeyPattern = /token|secret|password|cookie|authorization|authCode|code|apiKey/iu;
+const sensitiveKeyPattern = /token|secret|password|cookie|authorization|auth[_-]?code|code|api[_-]?key/iu;
 
 const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([
@@ -23,6 +23,44 @@ const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
     z.record(z.string(), jsonValueSchema),
   ]),
 );
+
+const isJsonObject = (value: JsonValue): value is { readonly [key: string]: JsonValue } =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isJsonArray = (value: JsonValue): value is readonly JsonValue[] => Array.isArray(value);
+
+const formatMetadataPath = (path: readonly string[], key: string): string => [...path, key].join('.');
+
+const addSensitiveMetadataKeyIssues = (
+  value: JsonValue,
+  context: z.RefinementCtx,
+  path: readonly string[] = [],
+): void => {
+  if (isJsonArray(value)) {
+    value.forEach((item, index) => {
+      addSensitiveMetadataKeyIssues(item, context, [...path, `[${index}]`]);
+    });
+    return;
+  }
+
+  if (!isJsonObject(value)) {
+    return;
+  }
+
+  for (const [key, nestedValue] of Object.entries(value)) {
+    const metadataPath = formatMetadataPath(path, key);
+
+    if (sensitiveKeyPattern.test(key)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['metadata', ...path, key],
+        message: `Audit metadata key ${metadataPath} is sensitive.`,
+      });
+    }
+
+    addSensitiveMetadataKeyIssues(nestedValue, context, [...path, key]);
+  }
+};
 
 /**
  * Allowed outcome classifications for Pine Connect audit events.
@@ -45,15 +83,7 @@ export const auditEventSchema = z
     metadata: z.record(z.string(), jsonValueSchema).default({}),
   })
   .superRefine((value, context) => {
-    for (const key of Object.keys(value.metadata)) {
-      if (sensitiveKeyPattern.test(key)) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['metadata', key],
-          message: `Audit metadata key is sensitive: ${key}`,
-        });
-      }
-    }
+    addSensitiveMetadataKeyIssues(value.metadata, context);
   });
 
 /**
