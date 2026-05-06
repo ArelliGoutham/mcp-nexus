@@ -18,13 +18,17 @@ function firstValue(value: SearchParamValue): string | undefined {
 }
 
 function resolveClientType(clientName: string, clientType: string | undefined): string {
-  const combinedClientValue = `${clientType ?? ''} ${clientName}`.toLowerCase();
+  if (clientType) {
+    return clientType;
+  }
 
-  if (combinedClientValue.includes('chatgpt') || combinedClientValue.includes('openai')) {
+  const normalizedClientName = clientName.toLowerCase();
+
+  if (normalizedClientName.includes('chatgpt') || normalizedClientName.includes('openai')) {
     return 'chatgpt';
   }
 
-  if (combinedClientValue.includes('claude') || combinedClientValue.includes('anthropic')) {
+  if (normalizedClientName.includes('claude') || normalizedClientName.includes('anthropic')) {
     return 'claude';
   }
 
@@ -94,10 +98,10 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
         </section>
 
         <form className="dev-auth-form" action={`${apiBaseUrl}/auth/dev/continue`} method="post">
-          <input type="hidden" name="redirect_uri" value={redirectUri} />
-          <input type="hidden" name="client_name" value={clientName} />
-          <input type="hidden" name="client_type" value={clientType} />
-          <input type="hidden" name="scope" value={scope} />
+          <input type="hidden" name="redirectUri" value={redirectUri} />
+          <input type="hidden" name="clientName" value={clientName} />
+          <input type="hidden" name="clientType" value={clientType} />
+          <input type="hidden" name="requestedScopes" value={scope} />
           <button type="submit">Continue as local test user</button>
         </form>
       </section>

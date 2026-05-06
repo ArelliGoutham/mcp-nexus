@@ -47,7 +47,7 @@ describe('PineConnectAuthPage', () => {
     expect(screen.queryByText('raw-token-value')).toBeNull();
   });
 
-  it('preserves OAuth request fields in links and the local dev-auth form', async () => {
+  it('preserves OAuth request fields in links and posts API contract field names', async () => {
     const element = await PineConnectAuthPage({
       searchParams: Promise.resolve({
         client_name: 'Claude Desktop',
@@ -68,14 +68,24 @@ describe('PineConnectAuthPage', () => {
 
     expect(signInHref).toContain('redirect_uri=https%3A%2F%2Fclaude.ai%2Foauth%2Fcallback');
     expect(signInHref).toContain('client_name=Claude+Desktop');
-    expect(signInHref).toContain('client_type=claude');
+    expect(signInHref).toContain('client_type=desktop');
     expect(signInHref).toContain('scope=mcp%3Atools+mcp%3Aresources');
-    expect(createHref).toContain('client_type=claude');
+    expect(createHref).toContain('client_type=desktop');
     expect(form?.getAttribute('method')).toBe('post');
     expect(form?.getAttribute('action')).toBe('http://127.0.0.1:4000/auth/dev/continue');
-    expect(screen.getByDisplayValue('https://claude.ai/oauth/callback')).toBeTruthy();
-    expect(screen.getByDisplayValue('Claude Desktop')).toBeTruthy();
-    expect(screen.getByDisplayValue('claude')).toBeTruthy();
-    expect(screen.getByDisplayValue('mcp:tools mcp:resources')).toBeTruthy();
+    expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe(
+      'https://claude.ai/oauth/callback',
+    );
+    expect(form?.querySelector('input[name="clientName"]')?.getAttribute('value')).toBe(
+      'Claude Desktop',
+    );
+    expect(form?.querySelector('input[name="clientType"]')?.getAttribute('value')).toBe('desktop');
+    expect(form?.querySelector('input[name="requestedScopes"]')?.getAttribute('value')).toBe(
+      'mcp:tools mcp:resources',
+    );
+    expect(form?.querySelector('input[name="redirect_uri"]')).toBeNull();
+    expect(form?.querySelector('input[name="client_name"]')).toBeNull();
+    expect(form?.querySelector('input[name="client_type"]')).toBeNull();
+    expect(form?.querySelector('input[name="scope"]')).toBeNull();
   });
 });
