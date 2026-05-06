@@ -62,11 +62,19 @@ export function registerAuthRoute(
       });
     }
 
-    const result = await dependencies.authService.continueAsLocalUser({
-      requestId: request.id,
-      environment: config.environment,
-      ...(parsed.aiClient ? { aiClient: parsed.aiClient } : {}),
-    });
+    let result: Awaited<ReturnType<ApiAuthService['continueAsLocalUser']>>;
+    try {
+      result = await dependencies.authService.continueAsLocalUser({
+        requestId: request.id,
+        environment: config.environment,
+        ...(parsed.aiClient ? { aiClient: parsed.aiClient } : {}),
+      });
+    } catch {
+      return reply.code(503).send({
+        error: 'local_dev_auth_failed',
+        message: 'Local dev-auth could not be completed. Please try again.',
+      });
+    }
     setSessionCookie(reply, config, result.sessionCookieValue);
 
     if (isFormRequest(request)) {
@@ -89,11 +97,19 @@ export function registerAuthRoute(
     }
 
     const redirectUri = new URL('/auth/keycloak/callback', config.urls.apiPublicUrl).toString();
-    const authorizationUrl = await dependencies.keycloakAuthAdapter.buildAuthorizationUrl({
-      mode,
-      state: randomUUID(),
-      redirectUri,
-    });
+    let authorizationUrl: string;
+    try {
+      authorizationUrl = await dependencies.keycloakAuthAdapter.buildAuthorizationUrl({
+        mode,
+        state: randomUUID(),
+        redirectUri,
+      });
+    } catch {
+      return reply.code(503).send({
+        error: 'keycloak_start_failed',
+        message: 'Keycloak sign-in could not be started. Please try again.',
+      });
+    }
 
     return reply.redirect(authorizationUrl);
   });
