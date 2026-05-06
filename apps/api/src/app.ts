@@ -58,6 +58,21 @@ type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
 const MAX_REQUEST_ID_LENGTH = 128;
 const PRINTABLE_ASCII_PATTERN = /^[\x20-\x7E]+$/;
+const REQUIRED_AUTH_SERVICE_METHODS = [
+  'continueAsLocalUser',
+  'resolveSession',
+  'logout',
+] as const satisfies readonly (keyof ApiAuthService)[];
+const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
+  'upsertCategory',
+  'upsertProvider',
+  'upsertMcpServer',
+  'upsertMcpEndpoint',
+  'upsertMcpTool',
+  'listProviderServers',
+  'getMcpServerWithTools',
+  'listMcpServerCatalog',
+] as const satisfies readonly (keyof ApiServiceBundle['registryRepository'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -136,7 +151,12 @@ export async function buildApiApp(
 }
 
 async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiServiceBundle> {
-  return factory();
+  const result = await factory();
+  if (!isApiServiceBundle(result)) {
+    throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+  }
+
+  return result;
 }
 
 async function normalizeAuthServiceFactory(
@@ -156,6 +176,9 @@ async function normalizeAuthServiceFactory(
       registryRepository: createUnsupportedRegistryRepository(),
     };
   }
+  if (!isApiAuthService(result)) {
+    throw new Error('Pine Connect API auth service factory returned an invalid auth service.');
+  }
 
   return {
     authService: result,
@@ -167,7 +190,7 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
   return (
     isAuthServiceFactoryResult(value) &&
     'registryRepository' in value &&
-    typeof (value as { readonly registryRepository?: unknown }).registryRepository === 'object'
+    isRegistryRepository((value as { readonly registryRepository?: unknown }).registryRepository)
   );
 }
 
@@ -176,8 +199,31 @@ function isAuthServiceFactoryResult(value: unknown): value is ApiAuthServiceFact
     value !== null &&
     typeof value === 'object' &&
     'authService' in value &&
-    typeof (value as { readonly authService?: unknown }).authService === 'object'
+    isApiAuthService((value as { readonly authService?: unknown }).authService) &&
+    isOptionalCloseHook((value as { readonly close?: unknown }).close)
   );
+}
+
+function isApiAuthService(value: unknown): value is ApiAuthService {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_AUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isRegistryRepository(value: unknown): value is ApiServiceBundle['registryRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_REGISTRY_REPOSITORY_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
+  return value === undefined || typeof value === 'function';
 }
 
 function createUnsupportedRegistryRepository(): ApiServiceBundle['registryRepository'] {
