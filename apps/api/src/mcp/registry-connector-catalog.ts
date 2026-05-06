@@ -48,7 +48,7 @@ export class RegistryConnectorCatalog implements ConnectorCatalogPort {
       mcpServerDisplayName: record.server.displayName,
       mcpServerStatus: record.server.status,
       description: record.server.description,
-      categorySlug: null,
+      categorySlug: record.categorySlug,
       authBoundary: record.server.authBoundary,
       authType: activeEndpoint.authType,
       transport: activeEndpoint.transport,

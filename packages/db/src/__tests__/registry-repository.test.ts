@@ -74,6 +74,12 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     );
     const repository = new KyselyRegistryRepository(db);
 
+    await repository.upsertCategory({
+      slug: 'quick_commerce',
+      displayName: 'Quick Commerce',
+      description: null,
+      status: 'active',
+    });
     await repository.upsertProvider({
       slug: 'swiggy',
       displayName: 'Swiggy',
@@ -85,7 +91,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
       slug: 'instamart',
       displayName: 'Swiggy Instamart',
       description: null,
-      categorySlug: null,
+      categorySlug: 'quick_commerce',
       authBoundary: 'provider',
       status: 'active',
     });
@@ -119,6 +125,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
 
     expect(server?.provider.slug).toBe('swiggy');
     expect(server?.server.slug).toBe('instamart');
+    expect(server?.categorySlug).toBe('quick_commerce');
     expect(server?.endpoints).toHaveLength(1);
     expect(server?.endpoints[0]?.authConfigRef).toBe('provider-auth-config:swiggy');
     expect(server?.tools.map((tool) => tool.wireName)).toEqual([

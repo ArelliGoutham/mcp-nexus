@@ -68,13 +68,14 @@ describe('RegistryConnectorCatalog', () => {
         server: {
           id: 'server-id',
           providerId: 'provider-id',
-          categoryId: null,
+          categoryId: 'category-id',
           slug: 'instamart',
           displayName: 'Swiggy Instamart',
           description: null,
           authBoundary: 'provider',
           status: 'active',
         },
+        categorySlug: 'quick_commerce',
         endpoints: [
           {
             id: 'endpoint-local',
@@ -138,6 +139,21 @@ describe('RegistryConnectorCatalog', () => {
             defaultVisibility: 'hidden',
             status: 'active',
           },
+          {
+            id: 'tool-3',
+            mcpServerId: 'server-id',
+            name: 'sync_catalog',
+            wireName: 'swiggy_instamart__sync_catalog',
+            displayName: 'Sync catalog',
+            description: null,
+            inputSchema: {},
+            outputSchema: {},
+            requiredScopes: ['catalog.write'],
+            riskLevel: 'medium',
+            defaultPermission: 'ask_user',
+            defaultVisibility: 'visible',
+            status: 'draft',
+          },
         ],
       }),
     );
@@ -163,7 +179,7 @@ describe('RegistryConnectorCatalog', () => {
       mcpServerDisplayName: 'Swiggy Instamart',
       mcpServerStatus: 'active',
       description: null,
-      categorySlug: null,
+      categorySlug: 'quick_commerce',
       authBoundary: 'provider',
       authType: 'none',
       transport: 'streamable_http',
@@ -247,6 +263,21 @@ describe('RegistryConnectorCatalog', () => {
       }),
     ).resolves.toBeNull();
   });
+
+  it('returns null when the requested environment endpoint is draft', async () => {
+    const repository = createDetailsRepository({ endpointStatus: 'draft' });
+    const catalog = new RegistryConnectorCatalog(repository);
+
+    await expect(
+      catalog.getConnectorDetails({
+        environment: 'local',
+        requestId: 'req-catalog',
+        user: { id: 'user-1', roles: ['end_user'] },
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      }),
+    ).resolves.toBeNull();
+  });
 });
 
 function createDetailsRepository({
@@ -274,13 +305,14 @@ function createDetailsRepository({
         server: {
           id: 'server-id',
           providerId: 'provider-id',
-          categoryId: null,
+          categoryId: 'category-id',
           slug: 'instamart',
           displayName: 'Swiggy Instamart',
           description: null,
           authBoundary: 'provider',
           status: serverStatus,
         },
+        categorySlug: 'quick_commerce',
         endpoints: [
           {
             id: 'endpoint-id',
