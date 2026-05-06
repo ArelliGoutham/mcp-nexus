@@ -31,6 +31,7 @@ export interface KeycloakAuthAdapter {
   handleCallback(input: {
     readonly code: string;
     readonly state: string;
+    readonly expectedState: string;
     readonly redirectUri: string;
   }): Promise<AuthenticatedIdentity>;
 }
@@ -72,15 +73,21 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
   async handleCallback(input: {
     readonly code: string;
     readonly state: string;
+    readonly expectedState: string;
     readonly redirectUri: string;
   }): Promise<AuthenticatedIdentity> {
+    assertExpectedState({
+      state: input.state,
+      expectedState: input.expectedState,
+    });
+
     const configuration = await this.getConfiguration();
     const currentUrl = new URL(input.redirectUri);
     currentUrl.searchParams.set('code', input.code);
     currentUrl.searchParams.set('state', input.state);
 
     const tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
-      expectedState: input.state,
+      expectedState: input.expectedState,
     });
     const claims = tokenResponse.claims();
     const subject = readStringClaim(claims, 'sub');
@@ -132,6 +139,20 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
  */
 export function createKeycloakAuthAdapter(config: PineConfig): KeycloakAuthAdapter {
   return new OpenIdClientKeycloakAuthAdapter(config);
+}
+
+/**
+ * Verifies that the callback state matches server-side state before OIDC exchange.
+ */
+export function assertExpectedState(input: {
+  /** State received from the Keycloak callback. */
+  readonly state: string;
+  /** State previously generated and stored by Pine Connect. */
+  readonly expectedState: string;
+}): void {
+  if (input.state !== input.expectedState) {
+    throw new Error('Invalid Keycloak callback state.');
+  }
 }
 
 function mapKeycloakRoles(
