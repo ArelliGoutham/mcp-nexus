@@ -143,6 +143,22 @@ export const mcpEndpointInputSchema = z
         message: 'No-auth MCP endpoints are not allowed in prod.',
       });
     }
+
+    if (value.authType === 'oauth2' && value.authConfigRef === null) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['authConfigRef'],
+        message: 'OAuth endpoints require an auth config reference.',
+      });
+    }
+
+    if (value.authType === 'none' && value.authConfigRef !== null) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['authConfigRef'],
+        message: 'No-auth endpoints cannot have an auth config reference.',
+      });
+    }
   });
 
 export const mcpToolInputSchema = z.object({

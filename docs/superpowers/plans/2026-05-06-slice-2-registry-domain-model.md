@@ -1746,7 +1746,7 @@ Implementation requirements:
 - `getMcpServerWithTools('swiggy', 'instamart')` must return provider, server, endpoints sorted by environment, and tools sorted by wire name.
 - Throw `Error('Provider not found: <slug>')` when a required provider is missing.
 - Throw `Error('MCP server not found: <providerSlug>/<serverSlug>')` when a required server is missing.
-- Do not return raw auth secrets. `authConfigRef` is constrained reference metadata only, using `provider-auth-config:<slug>` or `mcp-auth-config:<slug>`.
+- Do not return raw auth secrets. `authConfigRef` is constrained reference metadata only, using `provider-auth-config:<slug>` for provider-boundary servers or `mcp-auth-config:<slug>` for MCP-server-boundary servers. OAuth endpoints require a reference, and no-auth endpoints require `authConfigRef: null`.
 
 - [ ] **Step 4: Export repository adapter**
 
@@ -2055,7 +2055,7 @@ Review this slice against `docs/engineering/agent-development-process.md`:
 
 - Registry configuration is audit-eligible when exposed through authenticated admin APIs. Slice 2 repository and seed writes have no actor, request, or session boundary, so they do not emit audit events yet; future admin mutation paths must audit registry changes.
 - Logging remains limited to the seed CLI success/error messages and must not include secrets, raw OAuth tokens, auth codes, API keys, or provider credentials.
-- `authConfigRef` stores only constrained reference metadata with `provider-auth-config` or `mcp-auth-config` prefixes, not a secret value, raw URL, bearer/JWT-like value, or API key.
+- `authConfigRef` stores only constrained reference metadata with the prefix matching the MCP server auth boundary, not a secret value, raw URL, bearer/JWT-like value, or API key. OAuth endpoints require a reference, and no-auth endpoints require `authConfigRef: null`.
 - No-auth production endpoint validation is enforced at registry input validation.
 
 Record these points in the final implementation summary.
@@ -2090,6 +2090,6 @@ Use `superpowers:finishing-a-development-branch` after all reviews and verificat
 - Spec coverage: Slice 2 deliverables are covered by Tasks 2 through 7. The accepted portal split clarification is covered by Task 1.
 - TDD coverage: Each implementation task starts with a failing or skipped test before implementation.
 - Type consistency: Domain inputs use camelCase. Database tables use snake_case. Repository records return camelCase.
-- Security scope: No raw provider secrets are stored. `authConfigRef` is constrained metadata only in `<prefix>:<slug>` form, where the allowed prefixes are `provider-auth-config` and `mcp-auth-config`.
+- Security scope: No raw provider secrets are stored. `authConfigRef` is constrained metadata only in `<prefix>:<slug>` form, where the prefix must match the MCP server auth boundary and the value must be null for no-auth endpoints.
 - Environment policy: `authType: 'none'` with `environment: 'prod'` is rejected by Zod validation.
 - Local testing: PostgreSQL integration is gated by `RUN_DB_TESTS=true` and uses the existing Docker Compose runtime.

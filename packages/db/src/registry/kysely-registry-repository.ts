@@ -124,6 +124,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
   async upsertMcpEndpoint(input: unknown): Promise<McpEndpointRecord> {
     const endpoint = mcpEndpointInputSchema.parse(input);
     const server = await this.requireMcpServer(endpoint.providerSlug, endpoint.mcpServerSlug);
+    this.validateEndpointAuthConfigBoundary(endpoint, server);
 
     const row = await this.db
       .insertInto('mcp_endpoints')
@@ -282,6 +283,24 @@ export class KyselyRegistryRepository implements RegistryRepository {
     }
 
     return server;
+  }
+
+  private validateEndpointAuthConfigBoundary(
+    endpoint: ReturnType<typeof mcpEndpointInputSchema.parse>,
+    server: McpServerRow,
+  ): void {
+    if (endpoint.authType === 'none') {
+      return;
+    }
+
+    const expectedPrefix =
+      server.auth_boundary === 'provider' ? 'provider-auth-config:' : 'mcp-auth-config:';
+
+    if (!endpoint.authConfigRef?.startsWith(expectedPrefix)) {
+      throw new Error(
+        `Endpoint auth config ref does not match auth boundary: ${endpoint.providerSlug}/${endpoint.mcpServerSlug}`,
+      );
+    }
   }
 
   private async findProvider(slug: string): Promise<ProviderRow | undefined> {
