@@ -1,0 +1,204 @@
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
+import { describe, expect, it } from 'vitest';
+import { PineAuthService } from '../auth-service.js';
+import type {
+  AuthRepository,
+  CreateAiClientConnectionInput,
+  CreateSessionInput,
+  UpsertUserInput,
+} from '../auth-ports.js';
+import type { AiClientConnection, PineSession, PineSessionWithUser, PineUser } from '../auth-schemas.js';
+import { LocalDevAuthAdapter } from '../local-dev-auth-adapter.js';
+import { JoseSessionCodec } from '../session-codec.js';
+
+class InMemoryAuthRepository implements AuthRepository {
+  readonly users = new Map<string, PineUser>();
+  readonly sessions = new Map<string, PineSession>();
+  readonly aiClientConnections: AiClientConnection[] = [];
+
+  upsertUser(input: UpsertUserInput): Promise<PineUser> {
+    const existing = [...this.users.values()].find(
+      (user) =>
+        user.authProvider === input.authProvider && user.authSubject === input.authSubject,
+    );
+    const user: PineUser = {
+      id: existing?.id ?? '018f3a1a-0000-7000-9000-000000000001',
+      ...input,
+    };
+    this.users.set(user.id, user);
+    return Promise.resolve(user);
+  }
+
+  createSession(input: CreateSessionInput): Promise<PineSession> {
+    const session: PineSession = {
+      id: '018f3a1a-0000-7000-9000-000000000010',
+      revokedAt: null,
+      userId: input.userId,
+      sessionBinding: input.sessionBinding,
+      roles: [...input.roles],
+      createdAt: input.createdAt,
+      expiresAt: input.expiresAt,
+    };
+    this.sessions.set(session.id, session);
+    return Promise.resolve(session);
+  }
+
+  revokeSession(sessionId: string): Promise<void> {
+    const session = this.sessions.get(sessionId);
+    if (session) {
+      this.sessions.set(sessionId, { ...session, revokedAt: new Date('2026-05-06T00:30:00.000Z') });
+    }
+    return Promise.resolve();
+  }
+
+  createOrUpdateAiClientConnection(
+    input: CreateAiClientConnectionInput,
+  ): Promise<AiClientConnection> {
+    const connection: AiClientConnection = {
+      id: '018f3a1a-0000-7000-9000-000000000020',
+      userId: input.userId,
+      clientName: input.clientName,
+      clientType: input.clientType,
+      externalClientId: input.externalClientId,
+      redirectUri: input.redirectUri,
+      requestedScopes: [...input.requestedScopes],
+      grantedScopes: [...input.grantedScopes],
+      status: input.status,
+    };
+    this.aiClientConnections.push(connection);
+    return Promise.resolve(connection);
+  }
+
+  findSessionById(sessionId: string): Promise<PineSessionWithUser | null> {
+    const session = this.sessions.get(sessionId);
+    if (!session) {
+      return Promise.resolve(null);
+    }
+    const user = this.users.get(session.userId);
+    if (!user) {
+      return Promise.resolve(null);
+    }
+    return Promise.resolve({ ...session, user });
+  }
+}
+
+class InMemoryAuditWriter implements AuditEventWriter {
+  readonly events: AuditEvent[] = [];
+
+  write(event: AuditEvent): Promise<void> {
+    this.events.push(auditEventSchema.parse(event));
+    return Promise.resolve();
+  }
+}
+
+const createService = (repository = new InMemoryAuthRepository(), auditWriter = new InMemoryAuditWriter()) => ({
+  repository,
+  auditWriter,
+  service: new PineAuthService({
+    repository,
+    auditWriter,
+    sessionCodec: new JoseSessionCodec('a'.repeat(64)),
+    localDevAuthAdapter: new LocalDevAuthAdapter(),
+    now: () => new Date('2026-05-06T00:00:00.000Z'),
+    sessionTtlSeconds: 3600,
+  }),
+});
+
+describe('PineAuthService', () => {
+  it('creates local user session and AI-client connection', async () => {
+    const repository = new InMemoryAuthRepository();
+    const auditWriter = new InMemoryAuditWriter();
+    const service = new PineAuthService({
+      repository,
+      auditWriter,
+      sessionCodec: new JoseSessionCodec('a'.repeat(64)),
+      localDevAuthAdapter: new LocalDevAuthAdapter(),
+      now: () => new Date('2026-05-06T00:00:00.000Z'),
+      sessionTtlSeconds: 3600,
+    });
+
+    const result = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+      aiClient: {
+        clientName: 'ChatGPT',
+        clientType: 'chatgpt',
+        redirectUri: 'https://chat.openai.com/aip/plugin',
+        requestedScopes: ['mcp:tools'],
+      },
+    });
+
+    expect(result.user.email).toBe('local-user@pineconnect.local');
+    expect(result.sessionCookieValue).toMatch(/\./u);
+    expect(repository.aiClientConnections).toHaveLength(1);
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.login_succeeded',
+    );
+  });
+
+  it('does not write sensitive audit metadata during local sign-in', async () => {
+    const { auditWriter, service } = createService();
+
+    await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+
+    expect(JSON.stringify(auditWriter.events)).not.toMatch(
+      /token|cookie|secret|jwt|authorization|code/iu,
+    );
+  });
+
+  it('resolves a valid session', async () => {
+    const { service } = createService();
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+
+    const resolved = await service.resolveSession({
+      requestId: 'req-456',
+      environment: 'local',
+      sessionCookieValue: signIn.sessionCookieValue,
+    });
+
+    expect(resolved.user.email).toBe('local-user@pineconnect.local');
+  });
+
+  it('rejects missing sessions with an audit event', async () => {
+    const { auditWriter, service } = createService();
+
+    await expect(
+      service.resolveSession({
+        requestId: 'req-456',
+        environment: 'local',
+        sessionCookieValue: null,
+      }),
+    ).rejects.toThrow('Invalid Pine Connect session');
+
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.session_rejected',
+    );
+  });
+
+  it('logs out by revoking the session and writing an audit event', async () => {
+    const { auditWriter, repository, service } = createService();
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+
+    await service.logout({
+      requestId: 'req-logout',
+      environment: 'local',
+      sessionCookieValue: signIn.sessionCookieValue,
+    });
+
+    expect(repository.sessions.get('018f3a1a-0000-7000-9000-000000000010')?.revokedAt).toBeInstanceOf(
+      Date,
+    );
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.logout_succeeded',
+    );
+  });
+});
