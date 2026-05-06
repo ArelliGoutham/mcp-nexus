@@ -49,6 +49,15 @@ describe('loadConfigFromEnv', () => {
     expect(config.auth.stateTtlSeconds).toBe(600);
   });
 
+  it('loads deep-link TTL settings', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      DEEP_LINK_TTL_SECONDS: '900',
+    });
+
+    expect(config.deepLinks.ttlSeconds).toBe(900);
+  });
+
   it('rejects weak session secrets', () => {
     expect(() =>
       loadConfigFromEnv({
@@ -72,6 +81,15 @@ describe('loadConfigFromEnv', () => {
         AUTH_STATE_TTL_SECONDS: '59',
       }),
     ).toThrow(/AUTH_STATE_TTL_SECONDS/);
+  });
+
+  it('rejects deep-link TTL values below 60 seconds', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        DEEP_LINK_TTL_SECONDS: '59',
+      }),
+    ).toThrow(/DEEP_LINK_TTL_SECONDS/);
   });
 
   it('rejects auth TTL values above 30 days', () => {
