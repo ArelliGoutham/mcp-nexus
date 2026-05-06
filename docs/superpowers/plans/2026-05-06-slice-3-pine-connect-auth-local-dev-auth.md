@@ -72,7 +72,7 @@ Out of scope:
 - Modify: `packages/config/src/config-schema.ts`
 - Modify: `.env.example`
 
-- [ ] **Step 1: Write failing config tests**
+- [x] **Step 1: Write failing config tests**
 
 Add tests that prove session config, public API URL config, and local-only dev-auth validation.
 
@@ -117,7 +117,7 @@ it('rejects secure session cookies on non-https app URLs outside local', () => {
 });
 ```
 
-- [ ] **Step 2: Run focused config tests and confirm failure**
+- [x] **Step 2: Run focused config tests and confirm failure**
 
 Run:
 
@@ -127,7 +127,7 @@ pnpm --filter @pine-connect/config test
 
 Expected: FAIL because the new config keys are not parsed yet.
 
-- [ ] **Step 3: Implement config schema updates**
+- [x] **Step 3: Implement config schema updates**
 
 Update `PineConfig` and `loadConfigFromEnv` with:
 
@@ -185,7 +185,7 @@ readonly auth: {
 };
 ```
 
-- [ ] **Step 4: Update `.env.example`**
+- [x] **Step 4: Update `.env.example`**
 
 Add:
 
@@ -199,7 +199,7 @@ AUTH_STATE_TTL_SECONDS=600
 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000
 ```
 
-- [ ] **Step 5: Verify and commit**
+- [x] **Step 5: Verify and commit**
 
 Run:
 
@@ -231,7 +231,7 @@ git commit -m "feat: add auth session config"
 - Create: `packages/audit/src/__tests__/audit-schemas.test.ts`
 - Modify: `pnpm-lock.yaml`
 
-- [ ] **Step 1: Add package metadata**
+- [x] **Step 1: Add package metadata**
 
 Create `packages/audit/package.json`:
 
@@ -259,7 +259,7 @@ Create `packages/audit/package.json`:
 }
 ```
 
-- [ ] **Step 2: Write failing audit schema tests**
+- [x] **Step 2: Write failing audit schema tests**
 
 Create `packages/audit/src/__tests__/audit-schemas.test.ts`:
 
@@ -307,7 +307,7 @@ describe('auditEventSchema', () => {
 });
 ```
 
-- [ ] **Step 3: Run focused audit tests and confirm failure**
+- [x] **Step 3: Run focused audit tests and confirm failure**
 
 Run:
 
@@ -317,7 +317,7 @@ pnpm --filter @pine-connect/audit test
 
 Expected: FAIL because the package and schemas do not exist yet.
 
-- [ ] **Step 4: Implement audit schemas and port**
+- [x] **Step 4: Implement audit schemas and port**
 
 Create `packages/audit/src/audit-schemas.ts`:
 
@@ -383,7 +383,7 @@ export interface AuditEventWriter {
 
 Export both files from `packages/audit/src/index.ts`.
 
-- [ ] **Step 5: Verify and commit**
+- [x] **Step 5: Verify and commit**
 
 Run:
 
@@ -422,7 +422,7 @@ git commit -m "feat: add audit event domain"
 - Create: `packages/auth/src/__tests__/auth-service.test.ts`
 - Modify: `pnpm-lock.yaml`
 
-- [ ] **Step 1: Create package metadata**
+- [x] **Step 1: Create package metadata**
 
 Use dependencies:
 
@@ -436,7 +436,7 @@ Use dependencies:
 }
 ```
 
-- [ ] **Step 2: Write failing auth schema tests**
+- [x] **Step 2: Write failing auth schema tests**
 
 Add tests proving role parsing, user validation, session validation, and AI-client connection validation.
 
@@ -465,7 +465,7 @@ it('rejects users without roles', () => {
 });
 ```
 
-- [ ] **Step 3: Write failing local dev adapter tests**
+- [x] **Step 3: Write failing local dev adapter tests**
 
 ```ts
 it('creates the deterministic local test identity', async () => {
@@ -478,7 +478,7 @@ it('creates the deterministic local test identity', async () => {
 });
 ```
 
-- [ ] **Step 4: Write failing session codec tests**
+- [x] **Step 4: Write failing session codec tests**
 
 ```ts
 it('round trips a signed session token', async () => {
@@ -502,7 +502,7 @@ it('rejects tampered session tokens', async () => {
 });
 ```
 
-- [ ] **Step 5: Write failing auth service tests**
+- [x] **Step 5: Write failing auth service tests**
 
 Use in-memory repository and audit writer fakes. Test that local sign-in upserts the user, creates a session, records the AI-client connection when requested, and writes an audit event without sensitive metadata.
 
@@ -537,7 +537,7 @@ it('creates local user session and AI-client connection', async () => {
 });
 ```
 
-- [ ] **Step 6: Run focused auth tests and confirm failure**
+- [x] **Step 6: Run focused auth tests and confirm failure**
 
 Run:
 
@@ -547,7 +547,7 @@ pnpm --filter @pine-connect/auth test
 
 Expected: FAIL because the auth package does not exist yet.
 
-- [ ] **Step 7: Implement auth schemas, ports, local adapter, codec, and service**
+- [x] **Step 7: Implement auth schemas, ports, local adapter, codec, and service**
 
 Core exported types:
 
@@ -605,7 +605,7 @@ The service writes:
 - `auth.session_rejected` when a session is missing, expired, revoked, or invalid.
 - `auth.ai_client_connection_recorded` when an AI-client connection record is created or refreshed.
 
-- [ ] **Step 8: Verify and commit**
+- [x] **Step 8: Verify and commit**
 
 Run:
 
@@ -640,7 +640,7 @@ git commit -m "feat: add pine auth domain"
 - Create: `packages/db/src/__tests__/audit-event-writer.test.ts`
 - Modify: `packages/db/package.json`
 
-- [ ] **Step 1: Add auth and audit dependencies to DB package**
+- [x] **Step 1: Add auth and audit dependencies to DB package**
 
 Add:
 
@@ -649,7 +649,7 @@ Add:
 "@pine-connect/audit": "workspace:*"
 ```
 
-- [ ] **Step 2: Write failing migration provider tests**
+- [x] **Step 2: Write failing migration provider tests**
 
 ```ts
 it('exposes the auth foundation migration', async () => {
@@ -662,7 +662,7 @@ it('exposes the auth foundation migration', async () => {
 });
 ```
 
-- [ ] **Step 3: Write failing DB repository tests**
+- [x] **Step 3: Write failing DB repository tests**
 
 In `auth-repository.test.ts`, use `describe.skipIf(process.env.RUN_DB_TESTS !== 'true')`. Cover:
 
@@ -697,7 +697,7 @@ it('upserts users and resolves active sessions with roles', async () => {
 
 In `audit-event-writer.test.ts`, cover sensitive metadata rejection before persistence.
 
-- [ ] **Step 4: Run focused DB tests and confirm failure**
+- [x] **Step 4: Run focused DB tests and confirm failure**
 
 Run:
 
@@ -707,7 +707,7 @@ pnpm --filter @pine-connect/db test
 
 Expected: FAIL because migration and repositories do not exist yet.
 
-- [ ] **Step 5: Implement migration**
+- [x] **Step 5: Implement migration**
 
 Create tables:
 
@@ -777,7 +777,7 @@ create index if not exists audit_events_actor_user_id_idx on audit_events(actor_
 create index if not exists audit_events_created_at_idx on audit_events(created_at);
 ```
 
-- [ ] **Step 6: Implement DB table types and repositories**
+- [x] **Step 6: Implement DB table types and repositories**
 
 Add Kysely table interfaces for `PineUserTable`, `PineSessionTable`, `AiClientConnectionTable`, and `AuditEventTable`.
 
@@ -794,7 +794,7 @@ Add Kysely table interfaces for `PineUserTable`, `PineSessionTable`, `AiClientCo
 - Store only parsed metadata.
 - Not log raw event payloads.
 
-- [ ] **Step 7: Verify with and without Docker DB**
+- [x] **Step 7: Verify with and without Docker DB**
 
 Run:
 
@@ -811,7 +811,7 @@ Expected:
 - Default tests pass with DB tests skipped.
 - Docker DB tests pass with auth/audit tables.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add packages/db
@@ -834,7 +834,7 @@ git commit -m "feat: persist pine auth state"
 - Modify: `apps/api/src/__tests__/server.test.ts`
 - Modify: `pnpm-lock.yaml`
 
-- [ ] **Step 1: Add API dependencies**
+- [x] **Step 1: Add API dependencies**
 
 Add:
 
@@ -847,7 +847,7 @@ Add:
 "openid-client": "^6.8.4"
 ```
 
-- [ ] **Step 2: Write failing route tests**
+- [x] **Step 2: Write failing route tests**
 
 Cover local dev-auth and production rejection:
 
@@ -902,7 +902,7 @@ it('returns the current user from a valid Pine Connect session cookie', async ()
 });
 ```
 
-- [ ] **Step 3: Run API auth tests and confirm failure**
+- [x] **Step 3: Run API auth tests and confirm failure**
 
 Run:
 
@@ -912,7 +912,7 @@ pnpm --filter @pine-connect/api test
 
 Expected: FAIL because auth routes are not registered.
 
-- [ ] **Step 4: Register cookie support**
+- [x] **Step 4: Register cookie support**
 
 In `apps/api/src/app.ts`:
 
@@ -926,7 +926,7 @@ await app.register(cookie, {
 await app.register(formBody);
 ```
 
-- [ ] **Step 5: Implement route contract**
+- [x] **Step 5: Implement route contract**
 
 Routes:
 
@@ -963,7 +963,7 @@ interface AuthenticatedSessionResponse {
 }
 ```
 
-- [ ] **Step 6: Implement Keycloak adapter behind a port**
+- [x] **Step 6: Implement Keycloak start adapter behind a port**
 
 Create an adapter called by `PineAuthService`:
 
@@ -974,17 +974,12 @@ export interface KeycloakAuthAdapter {
     state: string;
     redirectUri: string;
   }): Promise<string>;
-  handleCallback(input: {
-    code: string;
-    state: string;
-    redirectUri: string;
-  }): Promise<AuthenticatedIdentity>;
 }
 ```
 
-Implementation uses `openid-client` discovery and authorization code exchange. It maps realm roles to Pine Connect roles and ignores unrecognized roles. Missing roles maps to `['end_user']` only when Keycloak subject is valid and the account is enabled.
+Implemented scope uses `openid-client` discovery to generate safe Keycloak login and registration authorization URLs. `/auth/keycloak/callback` remains a safe `501 keycloak_callback_not_available` placeholder in Slice 3. Full callback handling, including authorization-code exchange, Keycloak user mapping, user upsert, role mapping, and session creation, is intentionally deferred and must not be treated as completed by this plan.
 
-- [ ] **Step 7: Verify and commit**
+- [x] **Step 7: Verify and commit**
 
 Run:
 
@@ -1015,7 +1010,7 @@ git commit -m "feat: expose pine auth api routes"
 - Modify: `apps/web/src/app/page.test.tsx`
 - Modify: `apps/web/src/app/globals.css`
 
-- [ ] **Step 1: Write failing web tests**
+- [x] **Step 1: Write failing web tests**
 
 ```ts
 it('renders login, create-account, and local-dev auth actions', async () => {
@@ -1035,7 +1030,7 @@ it('renders login, create-account, and local-dev auth actions', async () => {
 });
 ```
 
-- [ ] **Step 2: Run focused web tests and confirm failure**
+- [x] **Step 2: Run focused web tests and confirm failure**
 
 Run:
 
@@ -1045,7 +1040,7 @@ pnpm --filter @pine-connect/web test
 
 Expected: FAIL because the auth page does not exist.
 
-- [ ] **Step 3: Implement public runtime config**
+- [x] **Step 3: Implement public runtime config**
 
 Create `apps/web/src/lib/public-runtime-config.ts`:
 
@@ -1064,7 +1059,7 @@ export function getPublicApiBaseUrl(): string {
 }
 ```
 
-- [ ] **Step 4: Implement the auth page**
+- [x] **Step 4: Implement the auth page**
 
 The page must:
 
@@ -1091,7 +1086,7 @@ const clientName = readSearchParam(searchParams, 'client_name') ?? 'AI client';
 </form>
 ```
 
-- [ ] **Step 5: Update dashboard shell status**
+- [x] **Step 5: Update dashboard shell status**
 
 Change the home page status from `Auth mode: Dev` hardcoded text to neutral text:
 
@@ -1101,7 +1096,7 @@ Change the home page status from `Auth mode: Dev` hardcoded text to neutral text
 
 Slice 5 can replace this with server-backed auth state.
 
-- [ ] **Step 6: Verify and commit**
+- [x] **Step 6: Verify and commit**
 
 Run:
 
@@ -1129,7 +1124,7 @@ git commit -m "feat: add pine connect auth web screen"
 - Modify: `docs/development/local-runtime.md`
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 
-- [ ] **Step 1: Write JSON validation check command**
+- [x] **Step 1: Write JSON validation check command**
 
 Run before editing:
 
@@ -1139,7 +1134,7 @@ node -e "JSON.parse(require('node:fs').readFileSync('infra/keycloak/pine-connect
 
 Expected: `valid`.
 
-- [ ] **Step 2: Update realm JSON**
+- [x] **Step 2: Update realm JSON**
 
 Apply these changes:
 
@@ -1165,7 +1160,7 @@ local-security-password
 local-readonly-password
 ```
 
-- [ ] **Step 3: Document local dev-auth flow**
+- [x] **Step 3: Document local dev-auth flow**
 
 Create `docs/development/auth-local-testing.md` with:
 
@@ -1197,21 +1192,21 @@ Create `docs/development/auth-local-testing.md` with:
 Set both `APP_BASE_URL` and Keycloak valid redirect URIs to the tunnel host. Set `MCP_PUBLIC_URL` to the tunnel MCP URL. Provider OAuth works locally only when the provider allows the tunnel callback URL.
 ```
 
-- [ ] **Step 4: Update local runtime docs**
+- [x] **Step 4: Update local runtime docs**
 
 Link to `docs/development/auth-local-testing.md` from `docs/development/local-runtime.md` under "Local Auth Note".
 
-- [ ] **Step 5: Update product tracker active item**
+- [x] **Step 5: Update product tracker active item**
 
-Add an active tracker item:
+Record the completed tracker item:
 
 ```markdown
-- [ ] Implement Pine Connect auth and local dev-auth.
+- [x] Implement Pine Connect auth and local dev-auth.
 ```
 
-Do not mark it complete until Slice 3 implementation is verified and merged.
+This item was marked complete after Slice 3 implementation was verified and merged.
 
-- [ ] **Step 6: Verify and commit**
+- [x] **Step 6: Verify and commit**
 
 Run:
 
@@ -1320,13 +1315,7 @@ Observability compliance: passed for implemented local dev-auth, logout, session
 
 - [x] **Step 6: Mark Slice 3 complete in roadmap**
 
-In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, change:
-
-```markdown
-- [ ] Slice 3: Pine Connect Auth And Local Dev Auth
-```
-
-to:
+In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, confirm:
 
 ```markdown
 - [x] Slice 3: Pine Connect Auth And Local Dev Auth
