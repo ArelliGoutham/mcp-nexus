@@ -9,17 +9,16 @@ import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 
 import {
-  createAuthServiceFactory,
-  type ApiAuthService,
-  type ApiAuthServiceFactory,
-  type ApiAuthServiceFactoryResult,
-} from './auth/auth-service-factory.js';
-import {
   createKeycloakAuthAdapter,
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
 import { registerAuthRoute } from './routes/auth-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
+import {
+  createApiServiceFactory,
+  type ApiServiceBundle,
+  type ApiServiceFactory,
+} from './runtime/api-service-factory.js';
 
 const REDACTED_LOG_PATHS = [
   'req.headers.authorization',
@@ -56,11 +55,13 @@ const MAX_REQUEST_ID_LENGTH = 128;
 const PRINTABLE_ASCII_PATTERN = /^[\x20-\x7E]+$/;
 
 /**
- * Optional auth overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
+ * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
  */
 export interface ApiAppOverrides {
-  /** Factory for a test or production auth service bundle. */
-  readonly authServiceFactory?: ApiAuthServiceFactory | (() => Promise<ApiAuthService> | ApiAuthService);
+  /** Factory for test or production API service dependencies. */
+  readonly serviceFactory?: ApiServiceFactory;
+  /** Deprecated compatibility override for auth-only tests. */
+  readonly authServiceFactory?: ApiServiceFactory;
   /** Keycloak adapter used by auth routes. */
   readonly keycloakAuthAdapter?: KeycloakAuthAdapter;
 }
@@ -102,8 +103,8 @@ export async function buildApiApp(
       return resolveRequestId(request.headers['x-request-id']);
     },
   });
-  const authBundle = await normalizeAuthFactory(
-    overrides.authServiceFactory ?? createAuthServiceFactory(config),
+  const serviceBundle = await normalizeServiceFactory(
+    overrides.serviceFactory ?? overrides.authServiceFactory ?? createApiServiceFactory(config),
   );
 
   await app.register(helmet);
@@ -116,39 +117,19 @@ export async function buildApiApp(
   await app.register(formbody);
   await registerHealthRoute(app, config);
   await registerAuthRoute(app, config, {
-    authService: authBundle.authService,
+    authService: serviceBundle.authService,
     keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
   });
 
-  if (authBundle.close) {
+  if (serviceBundle.close) {
     app.addHook('onClose', async () => {
-      await authBundle.close?.();
+      await serviceBundle.close?.();
     });
   }
 
   return app;
 }
 
-async function normalizeAuthFactory(
-  factory: ApiAppOverrides['authServiceFactory'],
-): Promise<ApiAuthServiceFactoryResult> {
-  if (!factory) {
-    throw new Error('Pine Connect auth service factory is required.');
-  }
-
-  const result = await factory();
-  if (isAuthServiceFactoryResult(result)) {
-    return result;
-  }
-
-  return { authService: result };
-}
-
-function isAuthServiceFactoryResult(value: unknown): value is ApiAuthServiceFactoryResult {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    'authService' in value &&
-    typeof (value as { readonly authService?: unknown }).authService === 'object'
-  );
+async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiServiceBundle> {
+  return factory();
 }

@@ -75,7 +75,10 @@ type TestKeycloakAuthAdapter = {
 type BuildApiAppWithAuthOverrides = (
   config: PineConfig,
   overrides: {
-    readonly authServiceFactory: () => Promise<TestAuthService> | TestAuthService;
+    readonly serviceFactory: () => {
+      readonly authService: TestAuthService;
+      readonly registryRepository: ReturnType<typeof createRegistryRepository>;
+    };
     readonly keycloakAuthAdapter?: {
       readonly buildAuthorizationUrl: (input: {
         readonly mode: 'login' | 'register';
@@ -167,13 +170,29 @@ function createKeycloakAuthAdapter(): TestKeycloakAuthAdapter {
   };
 }
 
+function createRegistryRepository() {
+  return {
+    upsertCategory: vi.fn(),
+    upsertProvider: vi.fn(),
+    upsertMcpServer: vi.fn(),
+    upsertMcpEndpoint: vi.fn(),
+    upsertMcpTool: vi.fn(),
+    listProviderServers: vi.fn(),
+    getMcpServerWithTools: vi.fn(),
+    listMcpServerCatalog: vi.fn(),
+  };
+}
+
 async function buildApp(
   config: PineConfig = localDevConfig,
   authService = createAuthService(),
   keycloakAuthAdapter = createKeycloakAuthAdapter(),
 ) {
   return (buildApiApp as BuildApiAppWithAuthOverrides)(config, {
-    authServiceFactory: () => authService,
+    serviceFactory: () => ({
+      authService,
+      registryRepository: createRegistryRepository(),
+    }),
     keycloakAuthAdapter,
   });
 }
