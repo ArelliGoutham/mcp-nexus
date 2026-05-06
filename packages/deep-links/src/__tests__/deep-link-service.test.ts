@@ -167,6 +167,43 @@ describe('DeepLinkService', () => {
     expect(consumedAgain).toEqual({ status: 'invalid_or_expired' });
   });
 
+  it('expired link returns safe invalid_or_expired without token exposure', async () => {
+    const store = new FakeDeepLinkStore();
+    let currentTime = new Date('2026-05-07T00:00:00.000Z');
+    const service = new DeepLinkService({
+      store,
+      targetResolver: availableResolver,
+      ttlSeconds: 600,
+      now: () => currentTime,
+    });
+
+    const created = await service.create({
+      userId,
+      action: 'connect_connector',
+      environment: 'local',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'food',
+    });
+    expect(created.status).toBe('created');
+    if (created.status !== 'created') {
+      return;
+    }
+
+    currentTime = new Date('2026-05-07T00:10:01.000Z');
+
+    const consumed = await service.consume({
+      token: created.token,
+      userId,
+      action: 'connect_connector',
+      environment: 'local',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'food',
+    });
+
+    expect(consumed).toEqual({ status: 'invalid_or_expired' });
+    expect(JSON.stringify(consumed)).not.toContain(created.token);
+  });
+
   it('wrong user returns safe invalid_or_expired without token exposure', async () => {
     const store = new FakeDeepLinkStore();
     const service = new DeepLinkService({
