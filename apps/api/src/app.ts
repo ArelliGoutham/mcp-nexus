@@ -161,7 +161,9 @@ export async function buildApiApp(
     auditWriter: serviceBundle.auditWriter,
   });
   await registerMcpRoute(app, config, {
+    auditWriter: serviceBundle.auditWriter,
     authService: serviceBundle.authService,
+    deepLinkService: serviceBundle.deepLinkService,
     registryRepository: serviceBundle.registryRepository,
   });
 

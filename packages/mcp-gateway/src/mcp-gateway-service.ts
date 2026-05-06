@@ -183,6 +183,54 @@ export interface ConnectorCatalogDetailInput {
 }
 
 /**
+ * Input supplied to a management-link provider for connector web actions.
+ */
+export interface ManagementLinkInput {
+  /** Web action requested by the MCP management tool. */
+  readonly action: 'connect_connector' | 'manage_permissions';
+  /** Registry environment used to validate the target connector. */
+  readonly environment: EndpointEnvironment;
+  /** Request or correlation ID for downstream audit and observability hooks. */
+  readonly requestId: string;
+  /** Authenticated user requesting the link. */
+  readonly user: GatewayUserContext;
+  /** Provider slug that owns the MCP server. */
+  readonly providerSlug: string;
+  /** MCP server slug within the provider. */
+  readonly mcpServerSlug: string;
+}
+
+/**
+ * Result returned by a management-link provider.
+ */
+export type ManagementLinkResult =
+  | {
+      /** Whether a link could be created for the requested action. */
+      readonly available: true;
+      /** Safe web URL returned to the MCP client. */
+      readonly url: string;
+      /** Expiry timestamp for the returned URL. */
+      readonly expiresAt: Date;
+    }
+  | {
+      /** Whether a link could be created for the requested action. */
+      readonly available: false;
+    };
+
+/**
+ * Port used by the MCP gateway service to create connector management links.
+ */
+export interface ManagementLinkPort {
+  /**
+   * Creates a short-lived connector management link.
+   *
+   * @param input - Action, request context, user, and connector reference.
+   * @returns Link details when available, otherwise a safe unavailable result.
+   */
+  createLink(input: ManagementLinkInput): Promise<ManagementLinkResult>;
+}
+
+/**
  * Input accepted by the gateway tool dispatcher.
  */
 export interface GatewayToolCallInput {
@@ -212,6 +260,8 @@ export interface GatewayToolCallResult {
 export interface McpGatewayServiceOptions {
   /** Catalog port used to read connector metadata. */
   readonly catalog: ConnectorCatalogPort;
+  /** Optional port used to create connector web management links. */
+  readonly managementLinks?: ManagementLinkPort;
 }
 
 /**
@@ -219,6 +269,7 @@ export interface McpGatewayServiceOptions {
  */
 export class McpGatewayService {
   private readonly catalog: ConnectorCatalogPort;
+  private readonly managementLinks: ManagementLinkPort | undefined;
 
   /**
    * Creates a management-tool gateway service.
@@ -227,6 +278,7 @@ export class McpGatewayService {
    */
   constructor(options: McpGatewayServiceOptions) {
     this.catalog = options.catalog;
+    this.managementLinks = options.managementLinks;
   }
 
   /**
@@ -326,15 +378,7 @@ export class McpGatewayService {
     });
 
     if (connector === null) {
-      return {
-        isError: true,
-        content: [
-          {
-            type: 'text',
-            text: 'Pine Connect could not find that connector.',
-          },
-        ],
-      };
+      return connectorNotFoundResult();
     }
 
     return {
@@ -380,13 +424,52 @@ export class McpGatewayService {
     };
   }
 
-  private startConnectorConnection(
+  private async startConnectorConnection(
     input: GatewayToolCallInput,
-  ): GatewayToolCallResult {
+  ): Promise<GatewayToolCallResult> {
     const parsed = parseConnectorRef(input.arguments);
 
     if (!parsed.success) {
       return invalidArgumentsResult();
+    }
+
+    const connector = await this.catalog.getConnectorDetails({
+      environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
+      providerSlug: parsed.data.providerSlug,
+      mcpServerSlug: parsed.data.mcpServerSlug,
+    });
+
+    if (connector === null) {
+      return connectorNotFoundResult();
+    }
+
+    const link = await this.managementLinks?.createLink({
+      action: 'connect_connector',
+      environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
+      providerSlug: parsed.data.providerSlug,
+      mcpServerSlug: parsed.data.mcpServerSlug,
+    });
+
+    if (link?.available === true) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Open the Pine Connect link to connect ${connector.providerDisplayName} ${connector.mcpServerDisplayName}.`,
+          },
+        ],
+        structuredContent: {
+          providerSlug: parsed.data.providerSlug,
+          mcpServerSlug: parsed.data.mcpServerSlug,
+          connectionFlowAvailable: true,
+          connectionUrl: link.url,
+          expiresAt: link.expiresAt.toISOString(),
+        },
+      };
     }
 
     return {
@@ -405,13 +488,52 @@ export class McpGatewayService {
     };
   }
 
-  private manageConnectorPermissions(
+  private async manageConnectorPermissions(
     input: GatewayToolCallInput,
-  ): GatewayToolCallResult {
+  ): Promise<GatewayToolCallResult> {
     const parsed = parseConnectorRef(input.arguments);
 
     if (!parsed.success) {
       return invalidArgumentsResult();
+    }
+
+    const connector = await this.catalog.getConnectorDetails({
+      environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
+      providerSlug: parsed.data.providerSlug,
+      mcpServerSlug: parsed.data.mcpServerSlug,
+    });
+
+    if (connector === null) {
+      return connectorNotFoundResult();
+    }
+
+    const link = await this.managementLinks?.createLink({
+      action: 'manage_permissions',
+      environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
+      providerSlug: parsed.data.providerSlug,
+      mcpServerSlug: parsed.data.mcpServerSlug,
+    });
+
+    if (link?.available === true) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Open the Pine Connect link to manage permissions for ${connector.providerDisplayName} ${connector.mcpServerDisplayName}.`,
+          },
+        ],
+        structuredContent: {
+          providerSlug: parsed.data.providerSlug,
+          mcpServerSlug: parsed.data.mcpServerSlug,
+          permissionManagementAvailable: true,
+          permissionsUrl: link.url,
+          expiresAt: link.expiresAt.toISOString(),
+        },
+      };
     }
 
     return {
@@ -465,6 +587,18 @@ function invalidArgumentsResult(): GatewayToolCallResult {
       {
         type: 'text',
         text: 'Pine Connect received invalid tool arguments.',
+      },
+    ],
+  };
+}
+
+function connectorNotFoundResult(): GatewayToolCallResult {
+  return {
+    isError: true,
+    content: [
+      {
+        type: 'text',
+        text: 'Pine Connect could not find that connector.',
       },
     ],
   };

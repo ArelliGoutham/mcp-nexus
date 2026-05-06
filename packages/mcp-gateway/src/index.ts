@@ -15,6 +15,9 @@ export {
   type GatewayToolCallResult,
   type GatewayToolContext,
   type GatewayUserContext,
+  type ManagementLinkInput,
+  type ManagementLinkPort,
+  type ManagementLinkResult,
   type McpGatewayServiceOptions,
 } from './mcp-gateway-service.js';
 export * from './tool-names.js';
