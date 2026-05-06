@@ -40,6 +40,12 @@ const redisUrlSchema = z
       message: 'URL must use redis or rediss',
     },
   );
+const booleanStringSchema = z.enum(['true', 'false']).transform((value) => value === 'true');
+const ttlSecondsSchema = z.coerce
+  .number()
+  .int()
+  .min(60)
+  .max(60 * 60 * 24 * 30);
 
 const rawConfigSchema = z
   .object({
@@ -47,6 +53,7 @@ const rawConfigSchema = z
     NODE_ENV: nodeEnvironmentSchema,
     API_HOST: z.string().min(1),
     API_PORT: z.coerce.number().int().min(1).max(65535),
+    API_PUBLIC_URL: httpUrlSchema,
     APP_BASE_URL: httpUrlSchema,
     MCP_PUBLIC_URL: httpUrlSchema,
     DATABASE_URL: databaseUrlSchema,
@@ -55,11 +62,13 @@ const rawConfigSchema = z
     KEYCLOAK_CLIENT_ID: z.string().min(1),
     KEYCLOAK_CLIENT_SECRET: z.string().min(1),
     AUTH_MODE: authModeSchema,
+    SESSION_COOKIE_NAME: z.string().min(1).default('pine_connect_session'),
+    SESSION_SECRET: z.string().min(32),
+    SESSION_TTL_SECONDS: ttlSecondsSchema.default(3600),
+    SESSION_COOKIE_SECURE: booleanStringSchema.default('false'),
+    AUTH_STATE_TTL_SECONDS: ttlSecondsSchema.default(600),
     LOG_LEVEL: logLevelSchema.default('info'),
-    LOGGING_ENABLED: z
-      .enum(['true', 'false'])
-      .default('true')
-      .transform((value) => value === 'true'),
+    LOGGING_ENABLED: booleanStringSchema.default('true'),
   })
   .superRefine((value, ctx) => {
     if (value.PINE_ENV !== 'local' && value.AUTH_MODE === 'dev') {
@@ -67,6 +76,38 @@ const rawConfigSchema = z
         code: z.ZodIssueCode.custom,
         path: ['AUTH_MODE'],
         message: 'AUTH_MODE=dev is allowed only when PINE_ENV=local',
+      });
+    }
+
+    if (value.PINE_ENV !== 'local' && !value.SESSION_COOKIE_SECURE) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SESSION_COOKIE_SECURE'],
+        message: 'SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local',
+      });
+    }
+
+    if (
+      value.PINE_ENV !== 'local' &&
+      value.SESSION_COOKIE_SECURE &&
+      new URL(value.APP_BASE_URL).protocol !== 'https:'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SESSION_COOKIE_SECURE'],
+        message: 'SESSION_COOKIE_SECURE=true requires an HTTPS APP_BASE_URL outside local',
+      });
+    }
+
+    if (
+      value.PINE_ENV !== 'local' &&
+      value.SESSION_COOKIE_SECURE &&
+      new URL(value.API_PUBLIC_URL).protocol !== 'https:'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['API_PUBLIC_URL'],
+        message: 'SESSION_COOKIE_SECURE=true requires an HTTPS API_PUBLIC_URL outside local',
       });
     }
   });
@@ -93,6 +134,7 @@ export interface PineConfig {
   };
   readonly urls: {
     readonly appBaseUrl: string;
+    readonly apiPublicUrl: string;
     readonly mcpPublicUrl: string;
   };
   readonly database: {
@@ -108,6 +150,13 @@ export interface PineConfig {
   };
   readonly auth: {
     readonly mode: AuthMode;
+    readonly stateTtlSeconds: number;
+  };
+  readonly session: {
+    readonly cookieName: string;
+    readonly secret: string;
+    readonly ttlSeconds: number;
+    readonly cookieSecure: boolean;
   };
   readonly logging: {
     readonly level: z.infer<typeof logLevelSchema>;
@@ -130,6 +179,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     },
     urls: {
       appBaseUrl: parsed.APP_BASE_URL,
+      apiPublicUrl: parsed.API_PUBLIC_URL,
       mcpPublicUrl: parsed.MCP_PUBLIC_URL,
     },
     database: {
@@ -145,6 +195,13 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     },
     auth: {
       mode: parsed.AUTH_MODE,
+      stateTtlSeconds: parsed.AUTH_STATE_TTL_SECONDS,
+    },
+    session: {
+      cookieName: parsed.SESSION_COOKIE_NAME,
+      secret: parsed.SESSION_SECRET,
+      ttlSeconds: parsed.SESSION_TTL_SECONDS,
+      cookieSecure: parsed.SESSION_COOKIE_SECURE,
     },
     logging: {
       level: parsed.LOG_LEVEL,

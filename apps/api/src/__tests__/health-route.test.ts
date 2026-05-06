@@ -10,6 +10,7 @@ const config = {
   },
   urls: {
     appBaseUrl: 'http://localhost:3000',
+    apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
   database: {
@@ -25,6 +26,13 @@ const config = {
   },
   auth: {
     mode: 'dev',
+    stateTtlSeconds: 600,
+  },
+  session: {
+    cookieName: 'pine_connect_session',
+    secret: 'local-development-session-secret-change-me-0001',
+    ttlSeconds: 3600,
+    cookieSecure: false,
   },
   logging: {
     level: 'silent',

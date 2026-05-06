@@ -1,4 +1,6 @@
+import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
+import formbody from '@fastify/formbody';
 import helmet from '@fastify/helmet';
 import type { PineConfig } from '@pine-connect/config';
 import Fastify from 'fastify';
@@ -6,6 +8,17 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 
+import {
+  createAuthServiceFactory,
+  type ApiAuthService,
+  type ApiAuthServiceFactory,
+  type ApiAuthServiceFactoryResult,
+} from './auth/auth-service-factory.js';
+import {
+  createKeycloakAuthAdapter,
+  type KeycloakAuthAdapter,
+} from './auth/keycloak-auth-adapter.js';
+import { registerAuthRoute } from './routes/auth-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
 
 const REDACTED_LOG_PATHS = [
@@ -42,6 +55,16 @@ type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 const MAX_REQUEST_ID_LENGTH = 128;
 const PRINTABLE_ASCII_PATTERN = /^[\x20-\x7E]+$/;
 
+/**
+ * Optional auth overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
+ */
+export interface ApiAppOverrides {
+  /** Factory for a test or production auth service bundle. */
+  readonly authServiceFactory?: ApiAuthServiceFactory | (() => Promise<ApiAuthService> | ApiAuthService);
+  /** Keycloak adapter used by auth routes. */
+  readonly keycloakAuthAdapter?: KeycloakAuthAdapter;
+}
+
 function buildLoggerOptions(config: PineConfig): LoggerOptions {
   if (!config.logging.enabled) {
     return false;
@@ -69,19 +92,63 @@ function resolveRequestId(requestId: string | string[] | undefined): string {
 /**
  * Builds the Fastify API app with security plugins, request IDs, logging, and routes registered.
  */
-export async function buildApiApp(config: PineConfig): Promise<FastifyInstance> {
+export async function buildApiApp(
+  config: PineConfig,
+  overrides: ApiAppOverrides = {},
+): Promise<FastifyInstance> {
   const app = Fastify<Server>({
     logger: buildLoggerOptions(config),
     genReqId: (request) => {
       return resolveRequestId(request.headers['x-request-id']);
     },
   });
+  const authBundle = await normalizeAuthFactory(
+    overrides.authServiceFactory ?? createAuthServiceFactory(config),
+  );
 
   await app.register(helmet);
   await app.register(cors, {
     origin: config.urls.appBaseUrl,
   });
+  await app.register(cookie, {
+    secret: config.session.secret,
+  });
+  await app.register(formbody);
   await registerHealthRoute(app, config);
+  await registerAuthRoute(app, config, {
+    authService: authBundle.authService,
+    keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
+  });
+
+  if (authBundle.close) {
+    app.addHook('onClose', async () => {
+      await authBundle.close?.();
+    });
+  }
 
   return app;
+}
+
+async function normalizeAuthFactory(
+  factory: ApiAppOverrides['authServiceFactory'],
+): Promise<ApiAuthServiceFactoryResult> {
+  if (!factory) {
+    throw new Error('Pine Connect auth service factory is required.');
+  }
+
+  const result = await factory();
+  if (isAuthServiceFactoryResult(result)) {
+    return result;
+  }
+
+  return { authService: result };
+}
+
+function isAuthServiceFactoryResult(value: unknown): value is ApiAuthServiceFactoryResult {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'authService' in value &&
+    typeof (value as { readonly authService?: unknown }).authService === 'object'
+  );
 }

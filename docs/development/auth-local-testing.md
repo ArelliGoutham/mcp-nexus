@@ -1,0 +1,60 @@
+# Auth Local Testing
+
+## Modes
+
+Pine Connect supports two local auth modes:
+
+- `AUTH_MODE=dev` is a local-only mode that uses the deterministic local dev-auth path.
+- `AUTH_MODE=keycloak` uses the local Keycloak realm imported by Docker Compose.
+
+`AUTH_MODE=dev` is valid only when `PINE_ENV=local`.
+
+## Local Dev-Auth
+
+Use this mode when testing Pine Connect locally without completing a browser OIDC login.
+
+1. Set `PINE_ENV=local`.
+2. Set `AUTH_MODE=dev`.
+3. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
+4. Set `API_PUBLIC_URL` to the API URL, for example `http://127.0.0.1:4000`.
+5. Set `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://127.0.0.1:4000`.
+6. Start the API and web apps.
+7. Open `${APP_BASE_URL}/auth/pine-connect`.
+8. Use `Continue as local test user`.
+
+## Keycloak Mode
+
+Use this mode when testing the local Keycloak realm, local sign-in, or local registration start flow.
+
+1. Run `pnpm docker:up`.
+2. Set `PINE_ENV=local`.
+3. Set `AUTH_MODE=keycloak`.
+4. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
+5. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://127.0.0.1:4000`.
+6. Start the API and web apps.
+7. Open `${APP_BASE_URL}/auth/pine-connect`.
+8. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
+
+The current API slice exposes a safe placeholder for `/auth/keycloak/callback` until callback persistence is implemented. The Keycloak start URL, hosted login screen, and registration screen can be tested now; full Keycloak login completion may be finished in a later slice.
+
+## HTTPS Tunnel Testing
+
+Remote AI-client MCP testing requires a public HTTPS URL.
+
+1. Set `APP_BASE_URL` to the tunnel web host.
+2. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the tunnel API host when the API is exposed through the tunnel.
+3. Set `MCP_PUBLIC_URL` to the tunnel MCP URL, for example `https://your-tunnel-host/mcp`.
+4. Add the tunnel host to the Keycloak client valid redirect URIs when the host is not covered by the local realm defaults.
+
+The local realm includes common tunnel URI patterns for ngrok, Cloudflare Tunnel, and localtunnel. Real provider OAuth can be tested locally only when the provider callback allow-list includes the tunnel callback URL.
+
+## Local Keycloak Users
+
+These deterministic credentials are local-only and must not be used outside the local Keycloak realm.
+
+| Username               | Password                  | Realm role            |
+| ---------------------- | ------------------------- | --------------------- |
+| `local-user`           | `local-password`          | `end_user`            |
+| `local-admin`          | `local-admin-password`    | `pine_admin`          |
+| `local-security-admin` | `local-security-password` | `pine_security_admin` |
+| `local-readonly-admin` | `local-readonly-password` | `pine_readonly_admin` |
