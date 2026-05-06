@@ -6,6 +6,7 @@ describe('JoseSessionCodec', () => {
     const codec = new JoseSessionCodec('a'.repeat(64));
     const token = await codec.sign({
       sessionId: '018f3a1a-0000-7000-9000-000000000010',
+      sessionTokenId: '018f3a1a-0000-7000-9000-000000000099',
       userId: '018f3a1a-0000-7000-9000-000000000001',
       roles: ['end_user'],
       expiresAt: new Date(Date.now() + 60_000),
@@ -28,6 +29,7 @@ describe('JoseSessionCodec', () => {
     const codec = new JoseSessionCodec('a'.repeat(64));
     const token = await codec.sign({
       sessionId: '018f3a1a-0000-7000-9000-000000000010',
+      sessionTokenId: '018f3a1a-0000-7000-9000-000000000099',
       userId: '018f3a1a-0000-7000-9000-000000000001',
       roles: ['end_user'],
       expiresAt: new Date(Date.now() - 60_000),

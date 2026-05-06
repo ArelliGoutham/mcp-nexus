@@ -1,5 +1,5 @@
 import type { AuditEventWriter } from '@pine-connect/audit';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type {
   AuthRepository,
   CreateAiClientConnectionInput,
@@ -16,7 +16,7 @@ import {
   type PineUser,
 } from './auth-schemas.js';
 import type { LocalDevAuthAdapter } from './local-dev-auth-adapter.js';
-import type { SessionCodec } from './session-codec.js';
+import { createSessionBinding, type SessionCodec } from './session-codec.js';
 
 const invalidSessionMessage = 'Invalid Pine Connect session';
 
@@ -116,20 +116,33 @@ export class PineAuthService {
     const environment = authEnvironmentSchema.parse(input.environment);
     const identity = await this.localDevAuthAdapter.authenticateLocalUser();
     const user = await this.repository.upsertUser(identity);
+    if (user.status !== 'active') {
+      await this.writeSessionRejectedAudit({
+        requestId: input.requestId,
+        environment,
+        reason: 'user_disabled',
+        actorUserId: user.id,
+        targetId: user.id,
+        targetType: 'pine_user',
+      });
+      throw new Error(invalidSessionMessage);
+    }
     const createdAt = this.now();
     const expiresAt = new Date(createdAt.getTime() + this.sessionTtlSeconds * 1000);
+    const sessionTokenId = randomUUID();
     const session = await this.repository.createSession({
       userId: user.id,
-      sessionBinding: createSessionBinding(user.id, createdAt),
+      sessionBinding: createSessionBinding(sessionTokenId),
       roles: user.roles,
       createdAt,
       expiresAt,
     });
     const sessionCookieValue = await this.sessionCodec.sign({
       sessionId: session.id,
+      sessionTokenId,
       userId: user.id,
       roles: session.roles,
-      expiresAt: laterDate(expiresAt, new Date(Date.now() + this.sessionTtlSeconds * 1000)),
+      expiresAt,
     });
     const aiClientConnection = input.aiClient
       ? await this.recordAiClientConnection(user.id, input.aiClient)
@@ -190,13 +203,16 @@ export class PineAuthService {
         reason: 'missing_session',
         actorUserId: null,
         targetId: null,
+        targetType: 'pine_session',
       });
       throw new Error(invalidSessionMessage);
     }
 
     let claims: Awaited<ReturnType<SessionCodec['verify']>>;
     try {
-      claims = await this.sessionCodec.verify(input.sessionCookieValue);
+      claims = await this.sessionCodec.verify(input.sessionCookieValue, {
+        currentDate: this.now(),
+      });
     } catch {
       await this.writeSessionRejectedAudit({
         requestId: input.requestId,
@@ -204,6 +220,7 @@ export class PineAuthService {
         reason: 'invalid_session',
         actorUserId: null,
         targetId: null,
+        targetType: 'pine_session',
       });
       throw new Error(invalidSessionMessage);
     }
@@ -216,6 +233,7 @@ export class PineAuthService {
         reason,
         actorUserId,
         targetId: claims.sessionId,
+        targetType: 'pine_session',
       });
       throw new Error(invalidSessionMessage);
     };
@@ -228,6 +246,9 @@ export class PineAuthService {
     }
     if (session.revokedAt) {
       await reject('session_revoked');
+    }
+    if (session.sessionBinding !== claims.sessionBinding) {
+      await reject('session_binding_mismatch');
     }
     if (session.expiresAt.getTime() <= this.now().getTime()) {
       await reject('session_expired');
@@ -284,11 +305,12 @@ export class PineAuthService {
     readonly reason: string;
     readonly actorUserId: string | null;
     readonly targetId: string | null;
+    readonly targetType: string;
   }): Promise<void> {
     await this.auditWriter.write({
       eventType: 'auth.session_rejected',
       actorUserId: input.actorUserId,
-      targetType: 'pine_session',
+      targetType: input.targetType,
       targetId: input.targetId,
       requestId: input.requestId,
       environment: input.environment,
@@ -300,18 +322,3 @@ export class PineAuthService {
     });
   }
 }
-
-const createSessionBinding = (userId: string, createdAt: Date): string => {
-  const nonce = randomUUID();
-  const digest = createHash('sha256')
-    .update(userId)
-    .update('\n')
-    .update(createdAt.toISOString())
-    .update('\n')
-    .update(nonce)
-    .digest('hex');
-  return `sha256:${digest}`;
-};
-
-const laterDate = (left: Date, right: Date): Date =>
-  left.getTime() >= right.getTime() ? left : right;
