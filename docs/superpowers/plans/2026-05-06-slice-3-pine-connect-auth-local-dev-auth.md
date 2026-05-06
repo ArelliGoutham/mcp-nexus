@@ -1236,7 +1236,7 @@ git commit -m "docs: document pine auth local testing"
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: `docs/superpowers/plans/2026-05-06-slice-3-pine-connect-auth-local-dev-auth.md`
 
-- [ ] **Step 1: Run full verification**
+- [x] **Step 1: Run full verification**
 
 Run:
 
@@ -1248,7 +1248,7 @@ git diff --check
 
 Expected: all pass.
 
-- [ ] **Step 2: Run Docker-backed migration and DB tests**
+- [x] **Step 2: Run Docker-backed migration and DB tests**
 
 Run:
 
@@ -1265,7 +1265,7 @@ Expected:
 - DB tests pass with auth and audit tests enabled.
 - Docker Compose has no running services after `pnpm docker:down`.
 
-- [ ] **Step 3: Verify local dev-auth route manually**
+- [x] **Step 3: Verify local dev-auth route manually**
 
 Start API:
 
@@ -1288,7 +1288,7 @@ Expected:
 - `set-cookie` includes the configured session cookie name.
 - Response body includes authenticated local user fields and no token values.
 
-- [ ] **Step 4: Verify web auth page manually**
+- [x] **Step 4: Verify web auth page manually**
 
 Start web:
 
@@ -1307,7 +1307,7 @@ Expected:
 - Page shows Sign in, Create account, and Continue as local test user actions.
 - No token, cookie, authorization code, or raw state appears on screen.
 
-- [ ] **Step 5: Complete compliance review**
+- [x] **Step 5: Complete compliance review**
 
 Record the review result in this plan under a "Completion Notes" section:
 
@@ -1318,7 +1318,7 @@ Observability eligibility: applicable
 Observability compliance: passed because auth routes preserve request IDs, use structured Fastify logging, and return safe errors without raw OIDC/session data.
 ```
 
-- [ ] **Step 6: Mark Slice 3 complete in roadmap**
+- [x] **Step 6: Mark Slice 3 complete in roadmap**
 
 In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, change:
 
@@ -1332,7 +1332,7 @@ to:
 - [x] Slice 3: Pine Connect Auth And Local Dev Auth
 ```
 
-- [ ] **Step 7: Final commit**
+- [x] **Step 7: Final commit**
 
 ```bash
 git add docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/superpowers/plans/2026-05-06-slice-3-pine-connect-auth-local-dev-auth.md
@@ -1345,16 +1345,16 @@ git commit -m "docs: mark slice 3 auth complete"
 
 Before implementation is considered complete:
 
-- [ ] Auth package exports only domain/service APIs and no Fastify/Next.js code.
-- [ ] API route handlers do not own auth business decisions.
-- [ ] DB repositories do not return secrets or session hashes to routes.
-- [ ] Keycloak raw tokens and authorization codes are not persisted.
-- [ ] Session cookie is HTTP-only and signed.
-- [ ] Local dev-auth is impossible outside `PINE_ENV=local`.
-- [ ] Auth events are audited with masked metadata.
-- [ ] Auth errors include request ID and safe diagnostic reason.
-- [ ] `pnpm verify`, `pnpm build`, and Docker-backed DB tests pass.
-- [ ] Documentation covers local dev-auth, Keycloak mode, and HTTPS tunnel testing.
+- [x] Auth package exports only domain/service APIs and no Fastify/Next.js code.
+- [x] API route handlers do not own auth business decisions.
+- [x] DB repositories do not return secrets or session hashes to routes.
+- [x] Keycloak raw tokens and authorization codes are not persisted.
+- [x] Session cookie is HTTP-only and signed.
+- [x] Local dev-auth is impossible outside `PINE_ENV=local`.
+- [x] Auth events are audited with masked metadata.
+- [x] Auth errors include request ID and safe diagnostic reason.
+- [x] `pnpm verify`, `pnpm build`, and Docker-backed DB tests pass.
+- [x] Documentation covers local dev-auth, Keycloak mode, and HTTPS tunnel testing.
 
 ## Completion Notes
 
@@ -1372,7 +1372,7 @@ Verification evidence:
 - Manual web fetch of `/auth/pine-connect?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin` on alternate port 3001 showed Sign in, Create account, and Continue as local test user, with no visible token, cookie, authorization code, or raw state strings.
 
 Audit eligibility: applicable
-Audit compliance: passed because auth login/session/AI-client connection events are written through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`.
+Audit compliance: passed because auth login/logout/session/AI-client connection events are written through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`.
 Observability eligibility: applicable
 Observability compliance: passed because auth routes preserve request IDs, use structured Fastify logging with redaction, and return safe errors without raw OIDC/session data.
 
