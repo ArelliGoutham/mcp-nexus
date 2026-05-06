@@ -19,7 +19,18 @@ pnpm install
 pnpm docker:up
 set -a; . ./.env; set +a; pnpm db:migrate
 set -a; . ./.env; set +a; pnpm db:seed:registry
+```
+
+Run the API in one terminal:
+
+```bash
 set -a; . ./.env; set +a; pnpm dev:api
+```
+
+Run the web app in another terminal:
+
+```bash
+pnpm dev:web
 ```
 
 ## Get A Local Session
