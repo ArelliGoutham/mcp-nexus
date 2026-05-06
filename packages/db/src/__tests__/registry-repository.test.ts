@@ -152,6 +152,18 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
         authBoundary: 'mcp_server',
       }),
     ]);
+
+    const swiggyInstamart = await repository.getMcpServerWithTools('swiggy', 'instamart');
+    const localEcho = await repository.getMcpServerWithTools('local_test', 'echo');
+
+    expect(swiggyInstamart?.endpoints).toHaveLength(1);
+    expect(swiggyInstamart?.tools.map((tool) => tool.wireName)).toEqual([
+      'swiggy_instamart__search_products',
+    ]);
+    expect(localEcho?.endpoints).toHaveLength(1);
+    expect(localEcho?.tools.map((tool) => tool.wireName)).toEqual([
+      'local_test_echo__echo',
+    ]);
   });
 });
 
