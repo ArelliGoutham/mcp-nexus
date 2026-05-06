@@ -7,7 +7,7 @@ const navigation = [
 const statusItems = [
   { label: 'Runtime', value: 'Local' },
   { label: 'Registry', value: 'Not configured' },
-  { label: 'Auth mode', value: 'Dev' },
+  { label: 'Auth', value: 'Configured' },
 ] as const;
 
 export default function HomePage() {

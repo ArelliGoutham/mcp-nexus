@@ -1,0 +1,106 @@
+import { getPublicApiBaseUrl } from '../../../lib/public-runtime-config.js';
+
+type SearchParamValue = string | string[] | undefined;
+
+type PineConnectAuthPageProps = {
+  searchParams: Promise<Record<string, SearchParamValue>> | Record<string, SearchParamValue>;
+};
+
+const DEFAULT_CLIENT_NAME = 'AI client';
+const DEFAULT_SCOPE = 'mcp:tools';
+
+function firstValue(value: SearchParamValue): string | undefined {
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+
+  return value;
+}
+
+function resolveClientType(clientName: string, clientType: string | undefined): string {
+  const combinedClientValue = `${clientType ?? ''} ${clientName}`.toLowerCase();
+
+  if (combinedClientValue.includes('chatgpt') || combinedClientValue.includes('openai')) {
+    return 'chatgpt';
+  }
+
+  if (combinedClientValue.includes('claude') || combinedClientValue.includes('anthropic')) {
+    return 'claude';
+  }
+
+  return 'unknown';
+}
+
+function buildKeycloakStartUrl(
+  apiBaseUrl: string,
+  mode: 'login' | 'register',
+  fields: {
+    clientName: string;
+    clientType: string;
+    redirectUri: string;
+    scope: string;
+  },
+): string {
+  const params = new URLSearchParams({
+    mode,
+    redirect_uri: fields.redirectUri,
+    client_name: fields.clientName,
+    client_type: fields.clientType,
+    scope: fields.scope,
+  });
+
+  return `${apiBaseUrl}/auth/keycloak/start?${params.toString()}`;
+}
+
+export default async function PineConnectAuthPage({ searchParams }: PineConnectAuthPageProps) {
+  const params = await searchParams;
+  const apiBaseUrl = getPublicApiBaseUrl();
+  const clientName = firstValue(params.client_name) ?? DEFAULT_CLIENT_NAME;
+  const redirectUri = firstValue(params.redirect_uri) ?? '';
+  const scope = firstValue(params.scope) ?? DEFAULT_SCOPE;
+  const clientType = resolveClientType(clientName, firstValue(params.client_type));
+  const preservedFields = {
+    clientName,
+    clientType,
+    redirectUri,
+    scope,
+  };
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-workspace" aria-label="Pine Connect authorization">
+        <header className="auth-header">
+          <p className="eyebrow">Authorization</p>
+          <h1>Connect Pine Connect</h1>
+          <p>
+            Continue with Pine Connect to let <strong>{clientName}</strong> request access to
+            available MCP tools.
+          </p>
+        </header>
+
+        <section className="auth-actions" aria-label="Account actions">
+          <a
+            className="auth-primary-action"
+            href={buildKeycloakStartUrl(apiBaseUrl, 'login', preservedFields)}
+          >
+            Sign in
+          </a>
+          <a
+            className="auth-secondary-action"
+            href={buildKeycloakStartUrl(apiBaseUrl, 'register', preservedFields)}
+          >
+            Create account
+          </a>
+        </section>
+
+        <form className="dev-auth-form" action={`${apiBaseUrl}/auth/dev/continue`} method="post">
+          <input type="hidden" name="redirect_uri" value={redirectUri} />
+          <input type="hidden" name="client_name" value={clientName} />
+          <input type="hidden" name="client_type" value={clientType} />
+          <input type="hidden" name="scope" value={scope} />
+          <button type="submit">Continue as local test user</button>
+        </form>
+      </section>
+    </main>
+  );
+}

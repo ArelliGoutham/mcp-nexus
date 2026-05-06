@@ -1,0 +1,81 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import PineConnectAuthPage from './page.js';
+
+describe('PineConnectAuthPage', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('renders OAuth entry actions for a provided AI client', async () => {
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: 'https://chat.openai.com/aip/plugin',
+      }),
+    });
+
+    render(element);
+
+    expect(screen.getByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
+    expect(screen.getByText('ChatGPT')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(
+      '/auth/keycloak/start?mode=login',
+    );
+    expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toContain(
+      '/auth/keycloak/start?mode=register',
+    );
+    expect(screen.getByRole('button', { name: 'Continue as local test user' })).toBeTruthy();
+  });
+
+  it('uses safe defaults and does not expose sensitive OAuth values', async () => {
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        code: 'raw-auth-code',
+        state: 'raw-state-value',
+        token: 'raw-token-value',
+      }),
+    });
+
+    render(element);
+
+    expect(screen.getByText('AI client')).toBeTruthy();
+    expect(screen.getByDisplayValue('mcp:tools')).toBeTruthy();
+    expect(screen.getByDisplayValue('unknown')).toBeTruthy();
+    expect(screen.queryByText('raw-auth-code')).toBeNull();
+    expect(screen.queryByText('raw-state-value')).toBeNull();
+    expect(screen.queryByText('raw-token-value')).toBeNull();
+  });
+
+  it('preserves OAuth request fields in links and the local dev-auth form', async () => {
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'Claude Desktop',
+        client_type: 'desktop',
+        redirect_uri: 'https://claude.ai/oauth/callback',
+        scope: 'mcp:tools mcp:resources',
+      }),
+    });
+
+    render(element);
+
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+    const createHref =
+      screen.getByRole('link', { name: 'Create account' }).getAttribute('href') ?? '';
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(signInHref).toContain('redirect_uri=https%3A%2F%2Fclaude.ai%2Foauth%2Fcallback');
+    expect(signInHref).toContain('client_name=Claude+Desktop');
+    expect(signInHref).toContain('client_type=claude');
+    expect(signInHref).toContain('scope=mcp%3Atools+mcp%3Aresources');
+    expect(createHref).toContain('client_type=claude');
+    expect(form?.getAttribute('method')).toBe('post');
+    expect(form?.getAttribute('action')).toBe('http://127.0.0.1:4000/auth/dev/continue');
+    expect(screen.getByDisplayValue('https://claude.ai/oauth/callback')).toBeTruthy();
+    expect(screen.getByDisplayValue('Claude Desktop')).toBeTruthy();
+    expect(screen.getByDisplayValue('claude')).toBeTruthy();
+    expect(screen.getByDisplayValue('mcp:tools mcp:resources')).toBeTruthy();
+  });
+});
