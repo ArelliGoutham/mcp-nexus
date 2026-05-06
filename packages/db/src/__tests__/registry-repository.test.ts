@@ -1,0 +1,131 @@
+import type { Kysely } from 'kysely';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createDatabase } from '../database.js';
+import { createMigrator } from '../migrator.js';
+import type { PineDatabase } from '../database.js';
+
+const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
+const databaseUrl =
+  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+
+describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
+  let db: Kysely<PineDatabase>;
+
+  beforeEach(async () => {
+    db = createDatabase(databaseUrl);
+    const result = await createMigrator(db).migrateToLatest();
+    expect(result.error).toBeUndefined();
+  });
+
+  afterEach(async () => {
+    await db.deleteFrom('mcp_tools').execute();
+    await db.deleteFrom('mcp_endpoints').execute();
+    await db.deleteFrom('mcp_servers').execute();
+    await db.deleteFrom('providers').execute();
+    await db.deleteFrom('provider_categories').execute();
+    await db.destroy();
+  });
+
+  it('stores one provider with multiple MCP servers and auth boundaries', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertCategory({
+      slug: 'quick_commerce',
+      displayName: 'Quick Commerce',
+      description: null,
+      status: 'active',
+    });
+    await repository.upsertProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'food',
+      displayName: 'Swiggy Food',
+      description: null,
+      categorySlug: 'quick_commerce',
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'dineout',
+      displayName: 'Swiggy Dineout',
+      description: null,
+      categorySlug: 'quick_commerce',
+      authBoundary: 'mcp_server',
+      status: 'active',
+    });
+
+    const servers = await repository.listProviderServers('swiggy');
+
+    expect(servers.map((server) => [server.serverSlug, server.authBoundary])).toEqual([
+      ['dineout', 'mcp_server'],
+      ['food', 'provider'],
+    ]);
+  });
+
+  it('stores endpoint and tool metadata for one MCP server', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Swiggy Instamart',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'dev',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+    await repository.upsertMcpTool({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'search_products',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search products',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: ['products.read'],
+      riskLevel: 'low',
+      defaultPermission: 'allow_after_connection',
+      defaultVisibility: 'visible',
+      status: 'active',
+    });
+
+    const server = await repository.getMcpServerWithTools('swiggy', 'instamart');
+
+    expect(server?.provider.slug).toBe('swiggy');
+    expect(server?.server.slug).toBe('instamart');
+    expect(server?.endpoints).toHaveLength(1);
+    expect(server?.endpoints[0]?.authConfigRef).toBe('provider-auth-config:swiggy');
+    expect(server?.tools.map((tool) => tool.wireName)).toEqual([
+      'swiggy_instamart__search_products',
+    ]);
+  });
+});
