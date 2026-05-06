@@ -266,6 +266,21 @@ describe('registry schemas', () => {
     ).toThrow();
   });
 
+  it('accepts local http endpoint URLs for local registry validation', () => {
+    expect(
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        environment: 'local',
+        endpointUrl: 'http://127.0.0.1:5050/mcp',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: null,
+        status: 'active',
+      }).endpointUrl,
+    ).toBe('http://127.0.0.1:5050/mcp');
+  });
+
   it('rejects non-http endpoint URL schemes', () => {
     for (const endpointUrl of ['ftp://example.com/mcp', 'mailto:test@example.com']) {
       expect(() =>
@@ -281,6 +296,21 @@ describe('registry schemas', () => {
         }),
       ).toThrow();
     }
+  });
+
+  it('rejects endpoint URLs that embed credentials', () => {
+    expect(() =>
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'dev',
+        endpointUrl: 'https://user:pass@example.com/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'swiggy-oauth',
+        status: 'active',
+      }),
+    ).toThrow();
   });
 
   it('accepts tool schemas, required scopes, and permission defaults', () => {
@@ -342,6 +372,41 @@ describe('registry schemas', () => {
         inputSchema: {
           type: 'object',
           validate: () => true,
+        },
+        outputSchema: { type: 'object' },
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+      }),
+    ).toThrow();
+  });
+
+  it('rejects built-in object instances inside tool schemas', () => {
+    expect(() =>
+      mcpToolInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: 'Searches grocery products.',
+        inputSchema: /not-json/u,
+        outputSchema: { type: 'object' },
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+      }),
+    ).toThrow();
+
+    expect(() =>
+      mcpToolInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: 'Searches grocery products.',
+        inputSchema: {
+          type: 'object',
+          generatedAt: new Date('2026-05-06T00:00:00.000Z'),
         },
         outputSchema: { type: 'object' },
         riskLevel: 'low',
@@ -486,6 +551,15 @@ export const wireNameSchema = z
   .max(160)
   .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const prototype: object | null = Reflect.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
 const jsonValueSchema: z.ZodType<JsonValue, z.ZodTypeDef, unknown> = z.lazy(() =>
   z.union([
     z.string(),
@@ -493,14 +567,15 @@ const jsonValueSchema: z.ZodType<JsonValue, z.ZodTypeDef, unknown> = z.lazy(() =
     z.boolean(),
     z.null(),
     z.array(jsonValueSchema),
-    z.record(z.string(), jsonValueSchema),
+    z
+      .custom<Record<string, unknown>>(isPlainObject, { message: 'JSON objects must be plain objects.' })
+      .pipe(z.record(z.string(), jsonValueSchema)),
   ]),
 );
 
-export const jsonObjectSchema: z.ZodType<JsonObject, z.ZodTypeDef, unknown> = z.record(
-  z.string(),
-  jsonValueSchema,
-);
+export const jsonObjectSchema: z.ZodType<JsonObject, z.ZodTypeDef, unknown> = z
+  .custom<Record<string, unknown>>(isPlainObject, { message: 'JSON objects must be plain objects.' })
+  .pipe(z.record(z.string(), jsonValueSchema));
 
 const httpEndpointUrlSchema = z
   .string()
@@ -509,13 +584,17 @@ const httpEndpointUrlSchema = z
   .refine(
     (value) => {
       try {
-        const protocol = new URL(value).protocol;
-        return protocol === 'http:' || protocol === 'https:';
+        const url = new URL(value);
+        return (
+          (url.protocol === 'http:' || url.protocol === 'https:') &&
+          url.username.length === 0 &&
+          url.password.length === 0
+        );
       } catch {
         return false;
       }
     },
-    { message: 'Endpoint URL must use http or https.' },
+    { message: 'Endpoint URL must use http or https and must not include credentials.' },
   );
 
 export const providerCategoryInputSchema = z.object({
@@ -711,7 +790,7 @@ pnpm install --frozen-lockfile
 pnpm --filter @pine-connect/registry test
 ```
 
-Expected: PASS with 7 registry schema tests.
+Expected: PASS with 10 registry schema tests, including local HTTP endpoint acceptance, credential-bearing endpoint URL rejection, and built-in object instance rejection for JSON schemas.
 
 - [ ] **Step 8: Commit**
 
