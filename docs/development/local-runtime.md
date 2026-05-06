@@ -33,6 +33,7 @@ Expected migration output:
 0001_create_runtime_metadata: Success
 0002_create_registry: Success
 0003_constrain_registry_auth_config_refs: Success
+0004_create_auth_foundation: Success
 ```
 
 ## Seed Registry Fixtures
@@ -76,7 +77,7 @@ Expected response:
 
 ## Local Auth Note
 
-`AUTH_MODE=dev` is valid only with `PINE_ENV=local`. Keycloak is available locally so Slice 3 can add real OIDC behavior without changing the local runtime shape.
+`AUTH_MODE=dev` is valid only with `PINE_ENV=local`. `AUTH_MODE=keycloak` uses the local Keycloak realm. See [Auth Local Testing](auth-local-testing.md) for local dev-auth, Keycloak, and HTTPS tunnel auth steps.
 
 ## Public Tunnel Note
 
@@ -84,7 +85,9 @@ ChatGPT and Claude remote MCP testing requires a public HTTPS URL. When tunnel t
 
 ```dotenv
 APP_BASE_URL=https://your-tunnel-host
+API_PUBLIC_URL=https://your-tunnel-host
+NEXT_PUBLIC_API_BASE_URL=https://your-tunnel-host
 MCP_PUBLIC_URL=https://your-tunnel-host/mcp
 ```
 
-Real provider OAuth works locally only when the provider allows the tunnel callback URL.
+Keycloak valid redirect URIs must include the tunnel host. Real provider OAuth works locally only when the provider allows the tunnel callback URL.

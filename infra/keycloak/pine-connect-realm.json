@@ -1,6 +1,7 @@
 {
   "realm": "pine-connect",
   "enabled": true,
+  "registrationAllowed": true,
   "roles": {
     "realm": [
       {
@@ -28,8 +29,24 @@
       "enabled": true,
       "publicClient": false,
       "secret": "local-secret",
-      "redirectUris": ["http://localhost:3000/*"],
-      "webOrigins": ["http://localhost:3000"],
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*",
+        "http://localhost:4000/auth/keycloak/callback",
+        "http://127.0.0.1:4000/auth/keycloak/callback",
+        "https://*.ngrok-free.app/*",
+        "https://*.ngrok.app/*",
+        "https://*.trycloudflare.com/*",
+        "https://*.loca.lt/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://*.ngrok-free.app",
+        "https://*.ngrok.app",
+        "https://*.trycloudflare.com",
+        "https://*.loca.lt"
+      ],
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false
     },
@@ -61,6 +78,54 @@
         }
       ],
       "realmRoles": ["end_user"]
+    },
+    {
+      "username": "local-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "local-admin@pineconnect.local",
+      "firstName": "Local",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-admin-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["pine_admin"]
+    },
+    {
+      "username": "local-security-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "local-security-admin@pineconnect.local",
+      "firstName": "Local",
+      "lastName": "Security Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-security-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["pine_security_admin"]
+    },
+    {
+      "username": "local-readonly-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "local-readonly-admin@pineconnect.local",
+      "firstName": "Local",
+      "lastName": "Readonly Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-readonly-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["pine_readonly_admin"]
     }
   ]
 }
