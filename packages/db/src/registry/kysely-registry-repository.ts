@@ -4,6 +4,8 @@ import {
   mcpToolInputSchema,
   providerCategoryInputSchema,
   providerInputSchema,
+  type McpServerCatalogQuery,
+  type McpServerCatalogRecord,
   type McpEndpointRecord,
   type McpServerRecord,
   type McpServerWithTools,
@@ -215,6 +217,63 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return rows;
   }
 
+  async listMcpServerCatalog(
+    query: McpServerCatalogQuery,
+  ): Promise<readonly McpServerCatalogRecord[]> {
+    const rows = await this.db
+      .selectFrom('mcp_servers')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .innerJoin('mcp_endpoints', 'mcp_endpoints.mcp_server_id', 'mcp_servers.id')
+      .leftJoin('provider_categories', 'provider_categories.id', 'mcp_servers.category_id')
+      .leftJoin('mcp_tools', (join) =>
+        join
+          .onRef('mcp_tools.mcp_server_id', '=', 'mcp_servers.id')
+          .on('mcp_tools.status', '=', 'active')
+          .on('mcp_tools.default_visibility', '=', 'visible'),
+      )
+      .select((eb) => [
+        'providers.slug as providerSlug',
+        'providers.display_name as providerDisplayName',
+        'mcp_servers.slug as mcpServerSlug',
+        'mcp_servers.display_name as mcpServerDisplayName',
+        'mcp_servers.description as description',
+        'provider_categories.slug as categorySlug',
+        'mcp_servers.auth_boundary as authBoundary',
+        'mcp_endpoints.auth_type as authType',
+        'mcp_endpoints.transport as transport',
+        eb.fn.count<string>('mcp_tools.id').as('toolCount'),
+      ])
+      .where('providers.status', '=', 'active')
+      .where('mcp_servers.status', '=', 'active')
+      .where('mcp_endpoints.status', '=', 'active')
+      .where('mcp_endpoints.environment', '=', query.environment)
+      .$if(query.providerSlug !== undefined, (qb) =>
+        qb.where('providers.slug', '=', query.providerSlug ?? ''),
+      )
+      .$if(query.categorySlug !== undefined, (qb) =>
+        qb.where('provider_categories.slug', '=', query.categorySlug ?? ''),
+      )
+      .groupBy([
+        'providers.slug',
+        'providers.display_name',
+        'mcp_servers.slug',
+        'mcp_servers.display_name',
+        'mcp_servers.description',
+        'provider_categories.slug',
+        'mcp_servers.auth_boundary',
+        'mcp_endpoints.auth_type',
+        'mcp_endpoints.transport',
+      ])
+      .orderBy('providers.slug', 'asc')
+      .orderBy('mcp_servers.slug', 'asc')
+      .execute();
+
+    return rows.map((row) => ({
+      ...row,
+      toolCount: Number(row.toolCount),
+    }));
+  }
+
   async getMcpServerWithTools(
     providerSlug: string,
     mcpServerSlug: string,
@@ -229,7 +288,14 @@ export class KyselyRegistryRepository implements RegistryRepository {
       return null;
     }
 
-    const [endpoints, tools] = await Promise.all([
+    const [category, endpoints, tools] = await Promise.all([
+      server.category_id === null
+        ? Promise.resolve(null)
+        : this.db
+            .selectFrom('provider_categories')
+            .select('slug')
+            .where('id', '=', server.category_id)
+            .executeTakeFirst(),
       this.db
         .selectFrom('mcp_endpoints')
         .selectAll()
@@ -247,6 +313,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return {
       provider: mapProvider(provider),
       server: mapMcpServer(server),
+      categorySlug: category?.slug ?? null,
       endpoints: endpoints.map(mapMcpEndpoint),
       tools: tools.map(mapMcpTool),
     };
