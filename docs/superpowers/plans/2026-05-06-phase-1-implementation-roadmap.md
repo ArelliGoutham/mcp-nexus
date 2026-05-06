@@ -205,7 +205,7 @@ Verification:
 - [x] Slice 1: Repository And Runtime Foundation
 - [x] Slice 2: Registry Domain Model
 - [x] Slice 3: Pine Connect Auth And Local Dev Auth
-- [ ] Slice 4: MCP Gateway Foundation
+- [x] Slice 4: MCP Gateway Foundation
 - [ ] Slice 5: Connector Web App And Deep Links
 - [ ] Slice 6: Connections, Vault, And Permissions
 - [ ] Slice 7: Router, Policy Enforcement, Audit, And Masking
