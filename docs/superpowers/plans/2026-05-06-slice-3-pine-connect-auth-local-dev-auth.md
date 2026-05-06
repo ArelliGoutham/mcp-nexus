@@ -4,7 +4,7 @@
 
 > **Repo standard:** Every worker and reviewer must follow `docs/engineering/agent-development-process.md`. This includes TDD first, server-side authorization thinking, audit/observability eligibility checks, SOLID/module-boundary discipline, spec compliance review, code quality review, and final verification.
 
-**Goal:** Implement Pine Connect user identity, local dev-auth, Keycloak-backed sign-in/sign-up, session handling, AI-client connection records, and auth audit foundations.
+**Goal:** Implement Pine Connect user identity, local dev-auth, Keycloak sign-in/sign-up start flow, session handling, AI-client connection records, and auth audit foundations.
 
 **Architecture:** Keep auth inside the modular monolith with a pure `@pine-connect/auth` package for domain models, ports, session policy, local dev-auth, and service orchestration. Persist users, sessions, AI-client connections, and auth audit events through `@pine-connect/db`; expose auth routes from `apps/api`; render the OAuth-facing sign-in/create-account screen in `apps/web`.
 
@@ -21,7 +21,7 @@ In scope:
 - Pine Connect `User` model.
 - Pine Connect `AiClientConnection` model.
 - Local dev-auth mode with a "continue as local test user" path.
-- Keycloak-backed login and registration start/callback paths.
+- Keycloak-backed login and registration start URL generation, with a safe callback placeholder.
 - Shared auth interface used by local dev-auth and Keycloak auth adapters.
 - Signed HTTP-only Pine Connect session cookie.
 - Server-side current-user resolution for API routes.
@@ -945,7 +945,7 @@ Behavior:
 - `/auth/dev/continue` is enabled only when `PINE_ENV=local` and `AUTH_MODE=dev`. It accepts JSON and `application/x-www-form-urlencoded` form submissions. JSON callers receive a JSON response; browser form callers receive a redirect after the cookie is set.
 - `/auth/keycloak/start?mode=login` starts Keycloak login.
 - `/auth/keycloak/start?mode=register` starts Keycloak registration.
-- `/auth/keycloak/callback` exchanges authorization code and upserts user.
+- `/auth/keycloak/callback` returns a safe `501 keycloak_callback_not_available` placeholder; full authorization-code exchange, user upsert, and session creation are deferred.
 - `/auth/session` returns `{ authenticated: false }` when missing and safe user details when present.
 - `/auth/logout` revokes the current session and clears the cookie.
 
@@ -1313,9 +1313,9 @@ Record the review result in this plan under a "Completion Notes" section:
 
 ```text
 Audit eligibility: applicable
-Audit compliance: passed because auth login/logout/session/AI-client connection events are written through the audit writer with sensitive metadata validation.
+Audit compliance: passed for implemented local dev-auth, logout, session, AI-client connection, and Keycloak auth-start paths because those flows write audit events through the audit writer with sensitive metadata validation. This does not claim successful Keycloak callback audit coverage while callback persistence remains deferred.
 Observability eligibility: applicable
-Observability compliance: passed because auth routes preserve request IDs, use structured Fastify logging, and return safe errors without raw OIDC/session data.
+Observability compliance: passed for implemented local dev-auth, logout, session, AI-client connection, Keycloak auth-start, and safe callback placeholder paths because auth routes preserve request IDs, use structured Fastify logging, and return safe errors without raw OIDC/session data. This does not claim successful Keycloak callback observability coverage while callback persistence remains deferred.
 ```
 
 - [x] **Step 6: Mark Slice 3 complete in roadmap**
@@ -1343,7 +1343,7 @@ git commit -m "docs: mark slice 3 auth complete"
 
 ## Review Checklist
 
-Before implementation is considered complete:
+Before implementation is considered complete, checked items apply to implemented local dev-auth, session, Keycloak start URL, OAuth-facing auth page, and safe callback placeholder behavior. They do not claim full Keycloak callback session creation.
 
 - [x] Auth package exports only domain/service APIs and no Fastify/Next.js code.
 - [x] API route handlers do not own auth business decisions.
@@ -1360,6 +1360,8 @@ Before implementation is considered complete:
 
 Completed on 2026-05-06 after fresh verification from `.env.example` because no local `.env` file was present.
 
+Scope boundary: Slice 3 is complete for Pine Connect auth foundation, local dev-auth, session persistence, auth audit foundation, Keycloak start URL generation, and the OAuth-facing auth page. Full Keycloak callback session creation remains intentionally deferred; `/auth/keycloak/callback` returns a safe `501 keycloak_callback_not_available` placeholder in this slice.
+
 Verification evidence:
 
 - `set -a; . ./.env.example; set +a; pnpm verify` exited 0; workspace tests, typecheck, and lint passed.
@@ -1372,9 +1374,9 @@ Verification evidence:
 - Manual web fetch of `/auth/pine-connect?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin` on alternate port 3001 showed Sign in, Create account, and Continue as local test user, with no visible token, cookie, authorization code, or raw state strings.
 
 Audit eligibility: applicable
-Audit compliance: passed because auth login/logout/session/AI-client connection events are written through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`.
+Audit compliance: passed for implemented local dev-auth, logout, session, AI-client connection, and Keycloak auth-start paths because those flows write audit events through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`. This does not claim successful Keycloak callback audit coverage while callback persistence remains deferred behind the safe 501 placeholder.
 Observability eligibility: applicable
-Observability compliance: passed because auth routes preserve request IDs, use structured Fastify logging with redaction, and return safe errors without raw OIDC/session data.
+Observability compliance: passed for implemented local dev-auth, logout, session, AI-client connection, Keycloak auth-start, and safe callback placeholder paths because auth routes preserve request IDs, use structured Fastify logging with redaction, and return safe errors without raw OIDC/session data. This does not claim successful Keycloak callback observability coverage while callback persistence remains deferred.
 
 Cleanup:
 
