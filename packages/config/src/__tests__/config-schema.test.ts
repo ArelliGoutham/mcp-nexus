@@ -6,6 +6,7 @@ const validEnv = {
   NODE_ENV: 'development',
   API_HOST: '127.0.0.1',
   API_PORT: '4000',
+  API_PUBLIC_URL: 'http://127.0.0.1:4000',
   APP_BASE_URL: 'http://localhost:3000',
   MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
   DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
@@ -14,6 +15,7 @@ const validEnv = {
   KEYCLOAK_CLIENT_ID: 'pine-connect-web',
   KEYCLOAK_CLIENT_SECRET: 'local-secret',
   AUTH_MODE: 'dev',
+  SESSION_SECRET: 'local-development-session-secret-change-me-0001',
   LOG_LEVEL: 'debug',
   LOGGING_ENABLED: 'false',
 };
@@ -27,6 +29,45 @@ describe('loadConfigFromEnv', () => {
     expect(config.auth.mode).toBe('dev');
     expect(config.logging.enabled).toBe(false);
     expect(config.urls.appBaseUrl).toBe('http://localhost:3000');
+  });
+
+  it('loads auth session and public API settings', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      API_PUBLIC_URL: 'http://127.0.0.1:4000',
+      SESSION_COOKIE_NAME: 'pine_connect_session',
+      SESSION_SECRET: 'a'.repeat(64),
+      SESSION_TTL_SECONDS: '3600',
+      SESSION_COOKIE_SECURE: 'false',
+      AUTH_STATE_TTL_SECONDS: '600',
+    });
+
+    expect(config.urls.apiPublicUrl).toBe('http://127.0.0.1:4000');
+    expect(config.session.cookieName).toBe('pine_connect_session');
+    expect(config.session.ttlSeconds).toBe(3600);
+    expect(config.session.cookieSecure).toBe(false);
+    expect(config.auth.stateTtlSeconds).toBe(600);
+  });
+
+  it('rejects weak session secrets', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        SESSION_SECRET: 'too-short',
+      }),
+    ).toThrow();
+  });
+
+  it('rejects secure session cookies on non-https app URLs outside local', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'uat',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'http://localhost:3000',
+        SESSION_COOKIE_SECURE: 'true',
+      }),
+    ).toThrow();
   });
 
   it('rejects invalid public MCP URL values', () => {
