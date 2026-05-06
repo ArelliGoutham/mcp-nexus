@@ -122,6 +122,12 @@ importers:
 
   packages/db:
     dependencies:
+      '@pine-connect/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@pine-connect/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@pine-connect/config':
         specifier: workspace:*
         version: link:../config

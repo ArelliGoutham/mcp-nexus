@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { createMigrationProvider } from '../migrator.js';
+
+describe('auth migrations', () => {
+  it('exposes the auth foundation migration after registry migrations', async () => {
+    const migrations = await createMigrationProvider().getMigrations();
+
+    expect(Object.keys(migrations)).toEqual([
+      '0001_create_runtime_metadata',
+      '0002_create_registry',
+      '0003_constrain_registry_auth_config_refs',
+      '0004_create_auth_foundation',
+    ]);
+    expect(typeof migrations['0004_create_auth_foundation']?.up).toBe('function');
+    expect(typeof migrations['0004_create_auth_foundation']?.down).toBe('function');
+  });
+});

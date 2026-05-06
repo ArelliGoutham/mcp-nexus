@@ -1,6 +1,13 @@
 import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
 import type {
+  AiClientConnection,
+  AuthEnvironment,
+  PineRole,
+  PineUser,
+} from '@pine-connect/auth';
+import type { AuditDecision } from '@pine-connect/audit';
+import type {
   AuthBoundary,
   EndpointAuthType,
   EndpointEnvironment,
@@ -19,6 +26,11 @@ export type StringArrayColumn = ColumnType<
   readonly string[],
   readonly string[] | undefined,
   readonly string[]
+>;
+type NullableTimestampColumn = ColumnType<
+  Date | null,
+  Date | null | undefined,
+  Date | null | undefined
 >;
 
 /**
@@ -110,6 +122,70 @@ export interface McpToolTable {
 }
 
 /**
+ * Row shape for Pine Connect users resolved from dev or external identity providers.
+ */
+export interface PineUserTable {
+  readonly id: Generated<string>;
+  readonly auth_provider: PineUser['authProvider'];
+  readonly auth_subject: string;
+  readonly email: string;
+  readonly display_name: string;
+  readonly roles: ColumnType<readonly PineRole[], readonly PineRole[], readonly PineRole[]>;
+  readonly status: PineUser['status'];
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly last_login_at: NullableTimestampColumn;
+}
+
+/**
+ * Row shape for server-side Pine Connect sessions storing only hashed session bindings.
+ */
+export interface PineSessionTable {
+  readonly id: Generated<string>;
+  readonly user_id: string;
+  readonly session_hash: string;
+  readonly roles: ColumnType<readonly PineRole[], readonly PineRole[], readonly PineRole[]>;
+  readonly expires_at: TimestampColumn;
+  readonly revoked_at: NullableTimestampColumn;
+  readonly created_at: TimestampColumn;
+}
+
+/**
+ * Row shape for AI-client connection state owned by Pine Connect users.
+ */
+export interface AiClientConnectionTable {
+  readonly id: Generated<string>;
+  readonly user_id: string;
+  readonly client_name: string;
+  readonly client_type: AiClientConnection['clientType'];
+  readonly external_client_id: string | null;
+  readonly redirect_uri: string | null;
+  readonly requested_scopes: StringArrayColumn;
+  readonly granted_scopes: StringArrayColumn;
+  readonly status: AiClientConnection['status'];
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly last_used_at: NullableTimestampColumn;
+}
+
+/**
+ * Row shape for masked audit events written by auth and security-sensitive workflows.
+ */
+export interface AuditEventTable {
+  readonly id: Generated<string>;
+  readonly event_type: string;
+  readonly actor_user_id: string | null;
+  readonly target_type: string;
+  readonly target_id: string | null;
+  readonly request_id: string;
+  readonly environment: AuthEnvironment;
+  readonly decision: AuditDecision;
+  readonly reason: string;
+  readonly metadata: JsonObjectColumn;
+  readonly created_at: TimestampColumn;
+}
+
+/**
  * Database schema known to the Pine Connect database package.
  */
 export interface PineDatabase {
@@ -119,6 +195,10 @@ export interface PineDatabase {
   readonly mcp_servers: McpServerTable;
   readonly mcp_endpoints: McpEndpointTable;
   readonly mcp_tools: McpToolTable;
+  readonly pine_users: PineUserTable;
+  readonly pine_sessions: PineSessionTable;
+  readonly ai_client_connections: AiClientConnectionTable;
+  readonly audit_events: AuditEventTable;
 }
 
 /**
