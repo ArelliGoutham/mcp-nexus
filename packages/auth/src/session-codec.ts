@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { pineRoleSchema, type PineRole } from './auth-schemas.js';
 
@@ -7,6 +8,7 @@ const invalidSessionMessage = 'Invalid Pine Connect session';
 const sessionClaimsSchema = z.object({
   sid: z.uuid(),
   sub: z.uuid(),
+  jti: z.uuid(),
   roles: z.array(pineRoleSchema).min(1),
 });
 
@@ -16,6 +18,8 @@ const sessionClaimsSchema = z.object({
 export interface SignSessionInput {
   /** Server-side session ID to include in signed claims. */
   readonly sessionId: string;
+  /** Opaque token identifier used to bind the cookie to the server session. */
+  readonly sessionTokenId: string;
   /** Pine Connect user ID to include as the token subject. */
   readonly userId: string;
   /** Roles to include in signed claims. */
@@ -30,6 +34,8 @@ export interface SignSessionInput {
 export interface VerifiedSessionClaims {
   /** Verified server-side session ID. */
   readonly sessionId: string;
+  /** SHA-256 binding derived from the verified opaque token identifier. */
+  readonly sessionBinding: string;
   /** Verified Pine Connect user ID. */
   readonly userId: string;
   /** Verified roles from the signed token. */
@@ -39,13 +45,21 @@ export interface VerifiedSessionClaims {
 }
 
 /**
+ * Options used while verifying Pine Connect session tokens.
+ */
+export interface VerifySessionOptions {
+  /** Clock value used for expiration checks. */
+  readonly currentDate?: Date;
+}
+
+/**
  * Signs and verifies Pine Connect session cookie values.
  */
 export interface SessionCodec {
   /** Signs Pine Connect session claims into a cookie-safe value. */
   sign(input: SignSessionInput): Promise<string>;
   /** Verifies a Pine Connect session cookie value and returns safe claims. */
-  verify(token: string): Promise<VerifiedSessionClaims>;
+  verify(token: string, options?: VerifySessionOptions): Promise<VerifiedSessionClaims>;
 }
 
 /**
@@ -70,6 +84,7 @@ export class JoseSessionCodec implements SessionCodec {
   async sign(input: SignSessionInput): Promise<string> {
     return new SignJWT({
       sid: input.sessionId,
+      jti: input.sessionTokenId,
       roles: [...input.roles],
     })
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -81,11 +96,16 @@ export class JoseSessionCodec implements SessionCodec {
   /**
    * Verifies a Pine Connect session token and returns parsed claims.
    */
-  async verify(token: string): Promise<VerifiedSessionClaims> {
+  async verify(
+    token: string,
+    options: VerifySessionOptions = {},
+  ): Promise<VerifiedSessionClaims> {
     try {
-      const result = await jwtVerify(token, this.secret, {
+      const verifyOptions = {
         algorithms: ['HS256'],
-      });
+        ...(options.currentDate ? { currentDate: options.currentDate } : {}),
+      };
+      const result = await jwtVerify(token, this.secret, verifyOptions);
       const claims = sessionClaimsSchema.parse(result.payload);
       if (typeof result.payload.exp !== 'number') {
         throw new Error(invalidSessionMessage);
@@ -93,6 +113,7 @@ export class JoseSessionCodec implements SessionCodec {
 
       return {
         sessionId: claims.sid,
+        sessionBinding: createSessionBinding(claims.jti),
         userId: claims.sub,
         roles: claims.roles,
         expiresAt: new Date(result.payload.exp * 1000),
@@ -102,3 +123,9 @@ export class JoseSessionCodec implements SessionCodec {
     }
   }
 }
+
+/**
+ * Derives the stored one-way session binding from an opaque signed token identifier.
+ */
+export const createSessionBinding = (sessionTokenId: string): string =>
+  `sha256:${createHash('sha256').update(sessionTokenId).digest('hex')}`;

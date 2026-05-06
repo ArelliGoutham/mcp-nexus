@@ -91,7 +91,22 @@ class InMemoryAuditWriter implements AuditEventWriter {
   }
 }
 
-const createService = (repository = new InMemoryAuthRepository(), auditWriter = new InMemoryAuditWriter()) => ({
+class DisabledUserRepository extends InMemoryAuthRepository {
+  override upsertUser(input: UpsertUserInput): Promise<PineUser> {
+    const user: PineUser = {
+      id: '018f3a1a-0000-7000-9000-000000000001',
+      ...input,
+      status: 'disabled',
+    };
+    this.users.set(user.id, user);
+    return Promise.resolve(user);
+  }
+}
+
+const createService = (
+  repository = new InMemoryAuthRepository(),
+  auditWriter = new InMemoryAuditWriter(),
+) => ({
   repository,
   auditWriter,
   service: new PineAuthService({
@@ -136,6 +151,45 @@ describe('PineAuthService', () => {
     );
   });
 
+  it('rejects disabled users during local sign-in before creating a session', async () => {
+    const repository = new DisabledUserRepository();
+    const auditWriter = new InMemoryAuditWriter();
+    const { service } = createService(repository, auditWriter);
+
+    await expect(
+      service.continueAsLocalUser({
+        requestId: 'req-disabled',
+        environment: 'local',
+      }),
+    ).rejects.toThrow('Invalid Pine Connect session');
+
+    expect(repository.sessions).toHaveLength(0);
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.session_rejected',
+    );
+    expect(auditWriter.events.map((event) => event.eventType)).not.toContain(
+      'auth.login_succeeded',
+    );
+    expect(JSON.stringify(auditWriter.events)).not.toMatch(
+      /token|cookie|secret|jwt|authorization|code/iu,
+    );
+  });
+
+  it('signs the session token with the repository session expiry', async () => {
+    const { service } = createService();
+
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+    const parsed = await new JoseSessionCodec('a'.repeat(64)).verify(
+      signIn.sessionCookieValue,
+      { currentDate: new Date('2026-05-06T00:00:00.000Z') },
+    );
+
+    expect(parsed.expiresAt).toEqual(signIn.session.expiresAt);
+  });
+
   it('does not write sensitive audit metadata during local sign-in', async () => {
     const { auditWriter, service } = createService();
 
@@ -165,6 +219,34 @@ describe('PineAuthService', () => {
     expect(resolved.user.email).toBe('local-user@pineconnect.local');
   });
 
+  it('rejects sessions when the stored binding no longer matches token claims', async () => {
+    const { auditWriter, repository, service } = createService();
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+    const session = repository.sessions.get(signIn.session.id);
+    if (!session) {
+      throw new Error('Expected test session to exist.');
+    }
+    repository.sessions.set(signIn.session.id, {
+      ...session,
+      sessionBinding: 'sha256:tampered-session-binding',
+    });
+
+    await expect(
+      service.resolveSession({
+        requestId: 'req-binding',
+        environment: 'local',
+        sessionCookieValue: signIn.sessionCookieValue,
+      }),
+    ).rejects.toThrow('Invalid Pine Connect session');
+
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.session_rejected',
+    );
+  });
+
   it('rejects missing sessions with an audit event', async () => {
     const { auditWriter, service } = createService();
 
@@ -173,6 +255,34 @@ describe('PineAuthService', () => {
         requestId: 'req-456',
         environment: 'local',
         sessionCookieValue: null,
+      }),
+    ).rejects.toThrow('Invalid Pine Connect session');
+
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.session_rejected',
+    );
+  });
+
+  it('rejects expired repository sessions with an audit event', async () => {
+    const { auditWriter, repository, service } = createService();
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+    const session = repository.sessions.get(signIn.session.id);
+    if (!session) {
+      throw new Error('Expected test session to exist.');
+    }
+    repository.sessions.set(signIn.session.id, {
+      ...session,
+      expiresAt: new Date('2026-05-05T23:59:59.000Z'),
+    });
+
+    await expect(
+      service.resolveSession({
+        requestId: 'req-expired',
+        environment: 'local',
+        sessionCookieValue: signIn.sessionCookieValue,
       }),
     ).rejects.toThrow('Invalid Pine Connect session');
 
@@ -199,6 +309,32 @@ describe('PineAuthService', () => {
     );
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
       'auth.logout_succeeded',
+    );
+  });
+
+  it('rejects revoked repository sessions with an audit event', async () => {
+    const { auditWriter, service } = createService();
+    const signIn = await service.continueAsLocalUser({
+      requestId: 'req-123',
+      environment: 'local',
+    });
+
+    await service.logout({
+      requestId: 'req-logout',
+      environment: 'local',
+      sessionCookieValue: signIn.sessionCookieValue,
+    });
+
+    await expect(
+      service.resolveSession({
+        requestId: 'req-revoked',
+        environment: 'local',
+        sessionCookieValue: signIn.sessionCookieValue,
+      }),
+    ).rejects.toThrow('Invalid Pine Connect session');
+
+    expect(auditWriter.events.map((event) => event.eventType)).toContain(
+      'auth.session_rejected',
     );
   });
 });
