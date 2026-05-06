@@ -131,11 +131,9 @@ export interface ConnectorCatalogPort {
    * @param input - Environment and optional connector filters.
    * @returns Safe catalog rows suitable for MCP structured content.
    */
-  listConnectors(input: {
-    readonly environment: EndpointEnvironment;
-    readonly providerSlug?: string;
-    readonly categorySlug?: string;
-  }): Promise<readonly ConnectorCatalogItem[]>;
+  listConnectors(
+    input: ConnectorCatalogListInput,
+  ): Promise<readonly ConnectorCatalogItem[]>;
 
   /**
    * Gets safe details for one connector.
@@ -143,11 +141,41 @@ export interface ConnectorCatalogPort {
    * @param input - Environment and connector reference.
    * @returns Connector details, or null when the connector is not found.
    */
-  getConnectorDetails(input: {
-    readonly environment: EndpointEnvironment;
-    readonly providerSlug: string;
-    readonly mcpServerSlug: string;
-  }): Promise<ConnectorDetail | null>;
+  getConnectorDetails(
+    input: ConnectorCatalogDetailInput,
+  ): Promise<ConnectorDetail | null>;
+}
+
+/**
+ * Input used to list safe connector catalog rows.
+ */
+export interface ConnectorCatalogListInput {
+  /** Registry environment used to filter connector endpoints. */
+  readonly environment: EndpointEnvironment;
+  /** Request or correlation ID for downstream audit and observability hooks. */
+  readonly requestId: string;
+  /** Authenticated user for future user-scoped connector visibility. */
+  readonly user: GatewayUserContext;
+  /** Optional provider slug filter. */
+  readonly providerSlug?: string;
+  /** Optional category slug filter. */
+  readonly categorySlug?: string;
+}
+
+/**
+ * Input used to fetch safe details for one connector.
+ */
+export interface ConnectorCatalogDetailInput {
+  /** Registry environment used to filter connector endpoints. */
+  readonly environment: EndpointEnvironment;
+  /** Request or correlation ID for downstream audit and observability hooks. */
+  readonly requestId: string;
+  /** Authenticated user for future user-scoped connector visibility. */
+  readonly user: GatewayUserContext;
+  /** Provider slug that owns the MCP server. */
+  readonly providerSlug: string;
+  /** MCP server slug within the provider. */
+  readonly mcpServerSlug: string;
 }
 
 /**
@@ -245,10 +273,14 @@ export class McpGatewayService {
 
     const listInput: {
       readonly environment: EndpointEnvironment;
+      readonly requestId: string;
+      readonly user: GatewayUserContext;
       providerSlug?: string;
       categorySlug?: string;
     } = {
       environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
     };
 
     if (parsed.data.providerSlug !== undefined) {
@@ -283,6 +315,8 @@ export class McpGatewayService {
 
     const connector = await this.catalog.getConnectorDetails({
       environment: input.context.environment,
+      requestId: input.context.requestId,
+      user: input.context.user,
       providerSlug: parsed.data.providerSlug,
       mcpServerSlug: parsed.data.mcpServerSlug,
     });
@@ -406,7 +440,7 @@ function parseToolArguments<T>(
   value: unknown,
 ): { readonly success: true; readonly data: T } | { readonly success: false } {
   try {
-    return { success: true, data: schema.parse(value) };
+    return { success: true, data: schema.parse(value ?? {}) };
   } catch (error) {
     if (error instanceof ZodError) {
       return { success: false };

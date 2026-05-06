@@ -102,6 +102,49 @@ describe('management tool service', () => {
     expect(JSON.stringify(result).toLowerCase()).not.toMatch(/token|cookie/u);
   });
 
+  it('treats omitted list connector arguments as empty input', async () => {
+    const service = new McpGatewayService({ catalog });
+
+    const result = await service.callTool({
+      name: 'list_connectors',
+      arguments: undefined,
+      context,
+    });
+
+    expect(result.content).toEqual([
+      { type: 'text', text: 'Pine Connect found 1 connector(s).' },
+    ]);
+  });
+
+  it('forwards list filters and request context to the catalog port', async () => {
+    const listInputs: unknown[] = [];
+    const service = new McpGatewayService({
+      catalog: {
+        ...catalog,
+        listConnectors(input) {
+          listInputs.push(input);
+          return Promise.resolve([]);
+        },
+      },
+    });
+
+    await service.callTool({
+      name: 'list_connectors',
+      arguments: { providerSlug: 'swiggy', categorySlug: 'food' },
+      context,
+    });
+
+    expect(listInputs).toEqual([
+      {
+        environment: 'local',
+        providerSlug: 'swiggy',
+        categorySlug: 'food',
+        requestId: 'req-mcp-test',
+        user: context.user,
+      },
+    ]);
+  });
+
   it('returns connector details with visible tool metadata', async () => {
     const service = new McpGatewayService({ catalog });
 
@@ -131,6 +174,55 @@ describe('management tool service', () => {
     });
   });
 
+  it('forwards request context to the connector details catalog port', async () => {
+    const detailInputs: unknown[] = [];
+    const service = new McpGatewayService({
+      catalog: {
+        ...catalog,
+        getConnectorDetails(input) {
+          detailInputs.push(input);
+          return catalog.getConnectorDetails(input);
+        },
+      },
+    });
+
+    await service.callTool({
+      name: 'get_connector_details',
+      arguments: { providerSlug: 'swiggy', mcpServerSlug: 'instamart' },
+      context,
+    });
+
+    expect(detailInputs).toEqual([
+      {
+        environment: 'local',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        requestId: 'req-mcp-test',
+        user: context.user,
+      },
+    ]);
+  });
+
+  it('returns a safe not-found error for missing connector details', async () => {
+    const service = new McpGatewayService({ catalog });
+
+    await expect(
+      service.callTool({
+        name: 'get_connector_details',
+        arguments: { providerSlug: 'swiggy', mcpServerSlug: 'dineout' },
+        context,
+      }),
+    ).resolves.toEqual({
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: 'Pine Connect could not find that connector.',
+        },
+      ],
+    });
+  });
+
   it('returns a safe disconnected placeholder', async () => {
     const service = new McpGatewayService({ catalog });
 
@@ -151,6 +243,21 @@ describe('management tool service', () => {
         connectionStateAvailable: false,
         connections: [],
       },
+    });
+  });
+
+  it('treats omitted connected connector arguments as empty input', async () => {
+    const service = new McpGatewayService({ catalog });
+
+    const result = await service.callTool({
+      name: 'get_connected_connectors',
+      arguments: undefined,
+      context,
+    });
+
+    expect(result.structuredContent).toEqual({
+      connectionStateAvailable: false,
+      connections: [],
     });
   });
 
@@ -243,5 +350,49 @@ describe('management tool service', () => {
     });
     expect(JSON.stringify(result)).not.toContain('TokenSecret');
     expect(JSON.stringify(result)).not.toContain('cookie=session-secret');
+  });
+
+  it('rejects extra connector argument properties safely', async () => {
+    const service = new McpGatewayService({ catalog });
+
+    await expect(
+      service.callTool({
+        name: 'start_connector_connection',
+        arguments: {
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          extra: 'value',
+        },
+        context,
+      }),
+    ).resolves.toEqual({
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: 'Pine Connect received invalid tool arguments.',
+        },
+      ],
+    });
+  });
+
+  it('rejects missing connector reference arguments safely', async () => {
+    const service = new McpGatewayService({ catalog });
+
+    await expect(
+      service.callTool({
+        name: 'start_connector_connection',
+        arguments: undefined,
+        context,
+      }),
+    ).resolves.toEqual({
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: 'Pine Connect received invalid tool arguments.',
+        },
+      ],
+    });
   });
 });
