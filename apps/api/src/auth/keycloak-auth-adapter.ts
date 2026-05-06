@@ -1,0 +1,180 @@
+import type { AuthenticatedIdentity, PineRole } from '@pine-connect/auth';
+import type { PineConfig } from '@pine-connect/config';
+import {
+  authorizationCodeGrant,
+  buildAuthorizationUrl,
+  ClientSecretPost,
+  discovery,
+  fetchUserInfo,
+  type Configuration,
+  type IDToken,
+} from 'openid-client';
+
+const knownRoles = new Set<PineRole>([
+  'end_user',
+  'pine_admin',
+  'pine_security_admin',
+  'pine_readonly_admin',
+]);
+
+/**
+ * Keycloak adapter used by API auth routes.
+ */
+export interface KeycloakAuthAdapter {
+  /** Builds a Keycloak authorization URL for login or registration. */
+  buildAuthorizationUrl(input: {
+    readonly mode: 'login' | 'register';
+    readonly state: string;
+    readonly redirectUri: string;
+  }): Promise<string>;
+  /** Exchanges a Keycloak callback authorization code for a safe Pine Connect identity. */
+  handleCallback(input: {
+    readonly code: string;
+    readonly state: string;
+    readonly redirectUri: string;
+  }): Promise<AuthenticatedIdentity>;
+}
+
+/**
+ * OpenID Connect-backed Keycloak auth adapter.
+ */
+export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
+  private configurationPromise: Promise<Configuration> | null = null;
+
+  /**
+   * Creates a Keycloak adapter from Pine Connect runtime configuration.
+   */
+  constructor(private readonly config: PineConfig) {}
+
+  /**
+   * Builds a Keycloak authorization URL without logging or returning client secrets.
+   */
+  async buildAuthorizationUrl(input: {
+    readonly mode: 'login' | 'register';
+    readonly state: string;
+    readonly redirectUri: string;
+  }): Promise<string> {
+    const configuration = await this.getConfiguration();
+    const authorizationUrl = buildAuthorizationUrl(configuration, {
+      redirect_uri: input.redirectUri,
+      scope: 'openid email profile',
+      state: input.state,
+      response_type: 'code',
+      ...(input.mode === 'register' ? { kc_action: 'register' } : {}),
+    });
+
+    return authorizationUrl.toString();
+  }
+
+  /**
+   * Exchanges an authorization code and maps Keycloak claims to a safe authenticated identity.
+   */
+  async handleCallback(input: {
+    readonly code: string;
+    readonly state: string;
+    readonly redirectUri: string;
+  }): Promise<AuthenticatedIdentity> {
+    const configuration = await this.getConfiguration();
+    const currentUrl = new URL(input.redirectUri);
+    currentUrl.searchParams.set('code', input.code);
+    currentUrl.searchParams.set('state', input.state);
+
+    const tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
+      expectedState: input.state,
+    });
+    const claims = tokenResponse.claims();
+    const subject = readStringClaim(claims, 'sub');
+    if (!subject) {
+      throw new Error('Invalid Keycloak identity.');
+    }
+
+    const userInfo =
+      typeof tokenResponse.access_token === 'string'
+        ? await fetchUserInfo(configuration, tokenResponse.access_token, subject)
+        : undefined;
+    const email = readStringClaim(claims, 'email') ?? readStringClaim(userInfo, 'email');
+    const displayName =
+      readStringClaim(claims, 'name') ??
+      readStringClaim(userInfo, 'name') ??
+      readStringClaim(claims, 'preferred_username') ??
+      readStringClaim(userInfo, 'preferred_username') ??
+      email;
+    const enabled = readBooleanClaim(claims, 'enabled') ?? readBooleanClaim(userInfo, 'enabled') ?? true;
+
+    if (!email || !displayName || !enabled) {
+      throw new Error('Invalid Keycloak identity.');
+    }
+
+    return {
+      authProvider: 'keycloak',
+      authSubject: subject,
+      email,
+      displayName,
+      roles: [...mapKeycloakRoles(claims, userInfo)],
+      status: 'active',
+    };
+  }
+
+  private getConfiguration(): Promise<Configuration> {
+    this.configurationPromise ??= discovery(
+      new URL(this.config.keycloak.issuerUrl),
+      this.config.keycloak.clientId,
+      undefined,
+      ClientSecretPost(this.config.keycloak.clientSecret),
+    );
+
+    return this.configurationPromise;
+  }
+}
+
+/**
+ * Creates the default Keycloak auth adapter for the API app.
+ */
+export function createKeycloakAuthAdapter(config: PineConfig): KeycloakAuthAdapter {
+  return new OpenIdClientKeycloakAuthAdapter(config);
+}
+
+function mapKeycloakRoles(
+  claims: IDToken | undefined,
+  userInfo: Record<string, unknown> | undefined,
+): readonly PineRole[] {
+  const candidateRoles = [
+    ...readRealmRoles(claims),
+    ...readRealmRoles(userInfo),
+    ...readStringArrayClaim(claims, 'roles'),
+    ...readStringArrayClaim(userInfo, 'roles'),
+  ].filter((role): role is PineRole => knownRoles.has(role as PineRole));
+
+  return candidateRoles.length > 0 ? [...new Set(candidateRoles)] : ['end_user'];
+}
+
+function readRealmRoles(source: Record<string, unknown> | undefined): readonly string[] {
+  const realmAccess = source?.realm_access;
+  if (!realmAccess || typeof realmAccess !== 'object' || !('roles' in realmAccess)) {
+    return [];
+  }
+
+  const roles = (realmAccess as { readonly roles?: unknown }).roles;
+  return Array.isArray(roles) ? roles.filter((role): role is string => typeof role === 'string') : [];
+}
+
+function readStringArrayClaim(
+  source: Record<string, unknown> | undefined,
+  claimName: string,
+): readonly string[] {
+  const value = source?.[claimName];
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+}
+
+function readStringClaim(source: Record<string, unknown> | undefined, claimName: string): string | null {
+  const value = source?.[claimName];
+  return typeof value === 'string' && value.trim().length > 0 ? value : null;
+}
+
+function readBooleanClaim(
+  source: Record<string, unknown> | undefined,
+  claimName: string,
+): boolean | null {
+  const value = source?.[claimName];
+  return typeof value === 'boolean' ? value : null;
+}
