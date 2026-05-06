@@ -34,6 +34,15 @@ const optionalDescription = z
   .optional()
   .default(null);
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const prototype: object | null = Reflect.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
 export const slugSchema = z
   .string()
   .trim()
@@ -55,14 +64,15 @@ const jsonValueSchema: z.ZodType<JsonValue, z.ZodTypeDef, unknown> = z.lazy(() =
     z.boolean(),
     z.null(),
     z.array(jsonValueSchema),
-    z.record(z.string(), jsonValueSchema),
+    z
+      .custom<Record<string, unknown>>(isPlainObject, { message: 'JSON objects must be plain objects.' })
+      .pipe(z.record(z.string(), jsonValueSchema)),
   ]),
 );
 
-export const jsonObjectSchema: z.ZodType<JsonObject, z.ZodTypeDef, unknown> = z.record(
-  z.string(),
-  jsonValueSchema,
-);
+export const jsonObjectSchema: z.ZodType<JsonObject, z.ZodTypeDef, unknown> = z
+  .custom<Record<string, unknown>>(isPlainObject, { message: 'JSON objects must be plain objects.' })
+  .pipe(z.record(z.string(), jsonValueSchema));
 
 const httpEndpointUrlSchema = z
   .string()
@@ -71,13 +81,17 @@ const httpEndpointUrlSchema = z
   .refine(
     (value) => {
       try {
-        const protocol = new URL(value).protocol;
-        return protocol === 'http:' || protocol === 'https:';
+        const url = new URL(value);
+        return (
+          (url.protocol === 'http:' || url.protocol === 'https:') &&
+          url.username.length === 0 &&
+          url.password.length === 0
+        );
       } catch {
         return false;
       }
     },
-    { message: 'Endpoint URL must use http or https.' },
+    { message: 'Endpoint URL must use http or https and must not include credentials.' },
   );
 
 export const providerCategoryInputSchema = z.object({

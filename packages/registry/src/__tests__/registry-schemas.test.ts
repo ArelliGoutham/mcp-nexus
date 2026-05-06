@@ -105,6 +105,21 @@ describe('registry schemas', () => {
     ).toThrow();
   });
 
+  it('accepts local http endpoint URLs for local registry validation', () => {
+    expect(
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        environment: 'local',
+        endpointUrl: 'http://127.0.0.1:5050/mcp',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: null,
+        status: 'active',
+      }).endpointUrl,
+    ).toBe('http://127.0.0.1:5050/mcp');
+  });
+
   it('rejects non-http endpoint URL schemes', () => {
     for (const endpointUrl of ['ftp://example.com/mcp', 'mailto:test@example.com']) {
       expect(() =>
@@ -120,6 +135,21 @@ describe('registry schemas', () => {
         }),
       ).toThrow();
     }
+  });
+
+  it('rejects endpoint URLs that embed credentials', () => {
+    expect(() =>
+      mcpEndpointInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'dev',
+        endpointUrl: 'https://user:pass@example.com/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'swiggy-oauth',
+        status: 'active',
+      }),
+    ).toThrow();
   });
 
   it('accepts tool schemas, required scopes, and permission defaults', () => {
@@ -181,6 +211,41 @@ describe('registry schemas', () => {
         inputSchema: {
           type: 'object',
           validate: () => true,
+        },
+        outputSchema: { type: 'object' },
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+      }),
+    ).toThrow();
+  });
+
+  it('rejects built-in object instances inside tool schemas', () => {
+    expect(() =>
+      mcpToolInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: 'Searches grocery products.',
+        inputSchema: /not-json/u,
+        outputSchema: { type: 'object' },
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+      }),
+    ).toThrow();
+
+    expect(() =>
+      mcpToolInputSchema.parse({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: 'Searches grocery products.',
+        inputSchema: {
+          type: 'object',
+          generatedAt: new Date('2026-05-06T00:00:00.000Z'),
         },
         outputSchema: { type: 'object' },
         riskLevel: 'low',
