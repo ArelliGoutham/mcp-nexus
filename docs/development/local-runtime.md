@@ -90,4 +90,6 @@ NEXT_PUBLIC_API_BASE_URL=https://your-tunnel-host
 MCP_PUBLIC_URL=https://your-tunnel-host/mcp
 ```
 
+See [MCP Local Testing](mcp-local-testing.md) for authenticated `/mcp` curl checks and local HTTPS tunnel validation.
+
 Keycloak valid redirect URIs must include the tunnel host. Real provider OAuth works locally only when the provider allows the tunnel callback URL.
