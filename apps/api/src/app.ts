@@ -9,6 +9,11 @@ import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 
 import {
+  type ApiAuthService,
+  type ApiAuthServiceFactory,
+  type ApiAuthServiceFactoryResult,
+} from './auth/auth-service-factory.js';
+import {
   createKeycloakAuthAdapter,
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
@@ -61,7 +66,7 @@ export interface ApiAppOverrides {
   /** Factory for test or production API service dependencies. */
   readonly serviceFactory?: ApiServiceFactory;
   /** Deprecated compatibility override for auth-only tests. */
-  readonly authServiceFactory?: ApiServiceFactory;
+  readonly authServiceFactory?: ApiAuthServiceFactory | (() => Promise<ApiAuthService> | ApiAuthService);
   /** Keycloak adapter used by auth routes. */
   readonly keycloakAuthAdapter?: KeycloakAuthAdapter;
 }
@@ -103,9 +108,9 @@ export async function buildApiApp(
       return resolveRequestId(request.headers['x-request-id']);
     },
   });
-  const serviceBundle = await normalizeServiceFactory(
-    overrides.serviceFactory ?? overrides.authServiceFactory ?? createApiServiceFactory(config),
-  );
+  const serviceBundle = overrides.serviceFactory
+    ? await normalizeServiceFactory(overrides.serviceFactory)
+    : await normalizeAuthServiceFactory(overrides.authServiceFactory ?? createApiServiceFactory(config));
 
   await app.register(helmet);
   await app.register(cors, {
@@ -132,4 +137,62 @@ export async function buildApiApp(
 
 async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiServiceBundle> {
   return factory();
+}
+
+async function normalizeAuthServiceFactory(
+  factory: ApiAppOverrides['authServiceFactory'],
+): Promise<ApiServiceBundle> {
+  if (!factory) {
+    throw new Error('Pine Connect auth service factory is required.');
+  }
+
+  const result = await factory();
+  if (isApiServiceBundle(result)) {
+    return result;
+  }
+  if (isAuthServiceFactoryResult(result)) {
+    return {
+      ...result,
+      registryRepository: createUnsupportedRegistryRepository(),
+    };
+  }
+
+  return {
+    authService: result,
+    registryRepository: createUnsupportedRegistryRepository(),
+  };
+}
+
+function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
+  return (
+    isAuthServiceFactoryResult(value) &&
+    'registryRepository' in value &&
+    typeof (value as { readonly registryRepository?: unknown }).registryRepository === 'object'
+  );
+}
+
+function isAuthServiceFactoryResult(value: unknown): value is ApiAuthServiceFactoryResult {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'authService' in value &&
+    typeof (value as { readonly authService?: unknown }).authService === 'object'
+  );
+}
+
+function createUnsupportedRegistryRepository(): ApiServiceBundle['registryRepository'] {
+  const fail = () => {
+    throw new Error('Registry repository is unavailable for deprecated authServiceFactory overrides.');
+  };
+
+  return {
+    upsertCategory: fail,
+    upsertProvider: fail,
+    upsertMcpServer: fail,
+    upsertMcpEndpoint: fail,
+    upsertMcpTool: fail,
+    listProviderServers: fail,
+    getMcpServerWithTools: fail,
+    listMcpServerCatalog: fail,
+  };
 }
