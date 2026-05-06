@@ -30,7 +30,7 @@ set -a; . ./.env; set +a; pnpm dev:api
 Run the web app in another terminal:
 
 ```bash
-pnpm dev:web
+set -a; . ./.env; set +a; pnpm dev:web
 ```
 
 ## Get A Local Session
