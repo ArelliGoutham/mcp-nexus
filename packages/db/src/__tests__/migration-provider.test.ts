@@ -12,4 +12,15 @@ describe('createMigrationProvider', () => {
     expect(typeof runtimeMetadataMigration?.up).toBe('function');
     expect(typeof runtimeMetadataMigration?.down).toBe('function');
   });
+
+  it('exposes the auth foundation migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const authFoundationMigration = migrations['0004_create_auth_foundation'];
+
+    expect(Object.keys(migrations)).toContain('0004_create_auth_foundation');
+    expect(authFoundationMigration).toBeDefined();
+    expect(typeof authFoundationMigration?.up).toBe('function');
+    expect(typeof authFoundationMigration?.down).toBe('function');
+  });
 });

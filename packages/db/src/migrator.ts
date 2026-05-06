@@ -4,6 +4,7 @@ import type { PineDatabase } from './database.js';
 import * as runtimeMetadataMigration from './migrations/0001_create_runtime_metadata.js';
 import * as registryMigration from './migrations/0002_create_registry.js';
 import * as registryAuthConfigRefConstraintMigration from './migrations/0003_constrain_registry_auth_config_refs.js';
+import * as authFoundationMigration from './migrations/0004_create_auth_foundation.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -16,6 +17,7 @@ export function createMigrationProvider(): MigrationProvider {
         '0002_create_registry': registryMigration,
         '0003_constrain_registry_auth_config_refs':
           registryAuthConfigRefConstraintMigration,
+        '0004_create_auth_foundation': authFoundationMigration,
       });
     },
   };
