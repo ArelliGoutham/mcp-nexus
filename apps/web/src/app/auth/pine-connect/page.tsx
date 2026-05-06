@@ -3,7 +3,7 @@ import { getPublicApiBaseUrl } from '../../../lib/public-runtime-config.js';
 type SearchParamValue = string | string[] | undefined;
 
 type PineConnectAuthPageProps = {
-  searchParams: Promise<Record<string, SearchParamValue>> | Record<string, SearchParamValue>;
+  searchParams: Promise<Record<string, SearchParamValue>>;
 };
 
 const DEFAULT_CLIENT_NAME = 'AI client';
