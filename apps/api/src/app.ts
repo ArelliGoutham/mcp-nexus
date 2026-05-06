@@ -19,6 +19,7 @@ import {
 } from './auth/keycloak-auth-adapter.js';
 import { registerAuthRoute } from './routes/auth-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
+import { registerMcpRoute } from './routes/mcp-route.js';
 import {
   createApiServiceFactory,
   type ApiServiceBundle,
@@ -139,6 +140,10 @@ export async function buildApiApp(
   await registerAuthRoute(app, config, {
     authService: serviceBundle.authService,
     keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
+  });
+  await registerMcpRoute(app, config, {
+    authService: serviceBundle.authService,
+    registryRepository: serviceBundle.registryRepository,
   });
 
   if (serviceBundle.close) {
