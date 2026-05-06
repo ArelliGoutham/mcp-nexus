@@ -19,10 +19,24 @@ describe('formatSeedRegistryError', () => {
 
     const formatted = formatSeedRegistryError(error);
 
-    expect(formatted).toContain('Registry seed failed');
-    expect(formatted).toContain('ZodError');
+    expect(formatted).toBe(
+      'Registry seed failed. See previous safe diagnostics and retry after fixing configuration or database availability.',
+    );
     expect(formatted).not.toContain('postgres://user:pass@example.com/db');
     expect(formatted).not.toContain('pass');
     expect(formatted).not.toContain('secret-token');
+  });
+
+  it('does not echo arbitrary error names or messages', () => {
+    const message = formatSeedRegistryError({
+      name: 'secret-token',
+      message: 'postgres://user:pass@example/db',
+    });
+
+    expect(message).not.toContain('secret-token');
+    expect(message).not.toContain('postgres://user:pass@example/db');
+    expect(message).toBe(
+      'Registry seed failed. See previous safe diagnostics and retry after fixing configuration or database availability.',
+    );
   });
 });
