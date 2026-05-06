@@ -1313,7 +1313,7 @@ Record the review result in this plan under a "Completion Notes" section:
 
 ```text
 Audit eligibility: applicable
-Audit compliance: passed for implemented local dev-auth, logout, session, AI-client connection, and Keycloak auth-start paths because those flows write audit events through the audit writer with sensitive metadata validation. This does not claim successful Keycloak callback audit coverage while callback persistence remains deferred.
+Audit compliance: passed for implemented local dev-auth, logout, session/session rejection, and AI-client connection events because those flows write audit events through the audit writer with sensitive metadata validation. Keycloak auth-start generates safe redirect/start behavior but does not write audit events. This does not claim successful Keycloak callback audit coverage while callback persistence remains deferred.
 Observability eligibility: applicable
 Observability compliance: passed for implemented local dev-auth, logout, session, AI-client connection, Keycloak auth-start, and safe callback placeholder paths because auth routes preserve request IDs, use structured Fastify logging, and return safe errors without raw OIDC/session data. This does not claim successful Keycloak callback observability coverage while callback persistence remains deferred.
 ```
@@ -1374,7 +1374,7 @@ Verification evidence:
 - Manual web fetch of `/auth/pine-connect?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin` on alternate port 3001 showed Sign in, Create account, and Continue as local test user, with no visible token, cookie, authorization code, or raw state strings.
 
 Audit eligibility: applicable
-Audit compliance: passed for implemented local dev-auth, logout, session, AI-client connection, and Keycloak auth-start paths because those flows write audit events through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`. This does not claim successful Keycloak callback audit coverage while callback persistence remains deferred behind the safe 501 placeholder.
+Audit compliance: passed for implemented local dev-auth, logout, session/session rejection, and AI-client connection events because those flows write audit events through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`. Keycloak auth-start generates safe redirect/start behavior but does not write audit events. This does not claim successful Keycloak callback audit coverage while callback persistence remains deferred behind the safe 501 placeholder.
 Observability eligibility: applicable
 Observability compliance: passed for implemented local dev-auth, logout, session, AI-client connection, Keycloak auth-start, and safe callback placeholder paths because auth routes preserve request IDs, use structured Fastify logging with redaction, and return safe errors without raw OIDC/session data. This does not claim successful Keycloak callback observability coverage while callback persistence remains deferred.
 
