@@ -129,15 +129,22 @@ export function registerAuthRoute(
       return reply.send({ authenticated: false });
     }
 
-    const currentUser = await resolveCurrentUser({
-      config,
-      authService: dependencies.authService,
-      requestId: request.id,
-      sessionCookieValue,
-    });
-    if (!currentUser.authenticated) {
-      clearSessionCookie(reply, config);
-      return reply.send({ authenticated: false });
+    try {
+      await dependencies.authService.resolveSession({
+        requestId: request.id,
+        environment: config.environment,
+        sessionCookieValue,
+      });
+    } catch (error) {
+      if (isInvalidSessionError(error)) {
+        clearSessionCookie(reply, config);
+        return reply.send({ authenticated: false });
+      }
+
+      return reply.code(503).send({
+        error: 'logout_failed',
+        message: 'Logout could not be completed. Please try again.',
+      });
     }
 
     try {
@@ -157,6 +164,10 @@ export function registerAuthRoute(
     return reply.send({ authenticated: false });
   });
   return Promise.resolve();
+}
+
+function isInvalidSessionError(error: unknown): boolean {
+  return error instanceof Error && error.message === 'Invalid Pine Connect session';
 }
 
 function isLocalDevAuthAvailable(config: PineConfig): boolean {
