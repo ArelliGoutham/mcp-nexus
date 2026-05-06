@@ -48,9 +48,37 @@ export const wireNameSchema = z
   .max(160)
   .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
 
-export const jsonObjectSchema: z.ZodType<JsonObject, z.ZodTypeDef, unknown> = z
-  .record(z.string(), z.unknown())
-  .transform((value) => value as JsonObject);
+const jsonValueSchema: z.ZodType<JsonValue, z.ZodTypeDef, unknown> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number().finite(),
+    z.boolean(),
+    z.null(),
+    z.array(jsonValueSchema),
+    z.record(z.string(), jsonValueSchema),
+  ]),
+);
+
+export const jsonObjectSchema: z.ZodType<JsonObject, z.ZodTypeDef, unknown> = z.record(
+  z.string(),
+  jsonValueSchema,
+);
+
+const httpEndpointUrlSchema = z
+  .string()
+  .url()
+  .max(2048)
+  .refine(
+    (value) => {
+      try {
+        const protocol = new URL(value).protocol;
+        return protocol === 'http:' || protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Endpoint URL must use http or https.' },
+  );
 
 export const providerCategoryInputSchema = z.object({
   slug: slugSchema,
@@ -81,7 +109,7 @@ export const mcpEndpointInputSchema = z
     providerSlug: slugSchema,
     mcpServerSlug: slugSchema,
     environment: z.enum(endpointEnvironments),
-    endpointUrl: z.string().url().max(2048),
+    endpointUrl: httpEndpointUrlSchema,
     transport: z.enum(endpointTransports),
     authType: z.enum(endpointAuthTypes),
     authConfigRef: z.string().trim().min(1).max(240).nullable().optional().default(null),
