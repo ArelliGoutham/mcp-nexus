@@ -1,4 +1,5 @@
 import type { PineRole } from '@pine-connect/auth';
+import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
@@ -30,6 +31,17 @@ const config = {
   logging: { level: 'silent', enabled: false },
   deepLinks: { ttlSeconds: 600 },
 } as const satisfies PineConfig;
+
+function createAuditWriter(): AuditEventWriter & {
+  readonly write: ReturnType<typeof vi.fn>;
+} {
+  return {
+    write: vi.fn((event) => {
+      auditEventSchema.parse(event);
+      return Promise.resolve();
+    }),
+  };
+}
 
 function createServices(
   overrides: {
@@ -154,9 +166,7 @@ function createServices(
       create: vi.fn(),
       consume: vi.fn(),
     },
-    auditWriter: overrides.auditWriter ?? {
-      write: vi.fn(() => Promise.resolve()),
-    },
+    auditWriter: overrides.auditWriter ?? createAuditWriter(),
   } as ApiServiceBundle;
 }
 
@@ -194,7 +204,7 @@ describe('connector routes', () => {
   });
 
   it('returns safe grouped catalog data for authenticated end users', async () => {
-    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
+    const auditWriter = createAuditWriter();
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices({ auditWriter }),
     });
@@ -236,7 +246,7 @@ describe('connector routes', () => {
     expect(response.body).not.toMatch(/authConfigRef|token|secret|cookie/iu);
     expect(auditWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: 'connector_catalog.access',
+        eventType: 'connectorcatalog.access',
         actorUserId: '11111111-1111-4111-8111-111111111111',
         decision: 'allow',
       }),
@@ -276,7 +286,7 @@ describe('connector routes', () => {
   });
 
   it('audits denied connector detail lookups without exposing internals', async () => {
-    const auditWriter = { write: vi.fn(() => Promise.resolve()) };
+    const auditWriter = createAuditWriter();
     const app = await buildApiApp(config, {
       serviceFactory: () =>
         createServices({
@@ -298,7 +308,7 @@ describe('connector routes', () => {
     });
     expect(auditWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: 'connector_catalog.access',
+        eventType: 'connectorcatalog.access',
         actorUserId: '11111111-1111-4111-8111-111111111111',
         decision: 'deny',
         reason: 'connector_not_found',
