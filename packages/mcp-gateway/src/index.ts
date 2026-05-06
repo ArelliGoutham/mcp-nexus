@@ -5,7 +5,9 @@ export {
 } from './management-tools.js';
 export {
   McpGatewayService,
+  type ConnectorCatalogDetailInput,
   type ConnectorCatalogItem,
+  type ConnectorCatalogListInput,
   type ConnectorCatalogPort,
   type ConnectorDetail,
   type ConnectorDetailTool,
