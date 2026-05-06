@@ -57,6 +57,12 @@ export const wireNameSchema = z
   .max(160)
   .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
 
+export const authConfigRefSchema = z
+  .string()
+  .min(1)
+  .max(240)
+  .regex(/^(?:provider-auth-config|mcp-auth-config):[a-z0-9]+(?:[_-][a-z0-9]+)*$/u);
+
 const jsonValueSchema: z.ZodType<JsonValue, z.ZodTypeDef, unknown> = z.lazy(() =>
   z.union([
     z.string(),
@@ -126,7 +132,7 @@ export const mcpEndpointInputSchema = z
     endpointUrl: httpEndpointUrlSchema,
     transport: z.enum(endpointTransports),
     authType: z.enum(endpointAuthTypes),
-    authConfigRef: z.string().trim().min(1).max(240).nullable().optional().default(null),
+    authConfigRef: authConfigRefSchema.nullable().optional().default(null),
     status: z.enum(providerStatuses).default('draft'),
   })
   .superRefine((value, context) => {

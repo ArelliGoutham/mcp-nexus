@@ -126,6 +126,44 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     ]);
   });
 
+  it('rejects raw URL auth config refs at the database constraint', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    const server = await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Swiggy Instamart',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    await expect(
+      db
+        .insertInto('mcp_endpoints')
+        .values({
+          mcp_server_id: server.id,
+          environment: 'dev',
+          endpoint_url: 'https://mcp.swiggy.example/instamart',
+          transport: 'streamable_http',
+          auth_type: 'oauth2',
+          auth_config_ref: 'https://secrets.example.invalid/oauth',
+          status: 'active',
+        })
+        .executeTakeFirstOrThrow(),
+    ).rejects.toThrow();
+  });
+
   it('seeds local and Swiggy registry fixtures idempotently', async () => {
     const { KyselyRegistryRepository } = await import(
       '../registry/kysely-registry-repository.js'

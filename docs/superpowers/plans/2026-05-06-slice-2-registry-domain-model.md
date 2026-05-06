@@ -18,7 +18,7 @@ Implement in this slice:
 
 - Registry domain enums and Zod validation.
 - Provider category, provider, MCP server, MCP endpoint, and MCP tool table types.
-- PostgreSQL migration `0002_create_registry`.
+- PostgreSQL migration `0002_create_registry`, plus a retrofit constraint migration for existing local databases that already applied Slice 2.
 - Kysely registry repository functions.
 - Seed data and a seed CLI for local no-auth MCP and Swiggy example MCP servers.
 - Tests proving one company can own multiple MCP servers and that auth can be provider-level or MCP-server-level.
@@ -48,6 +48,7 @@ Create:
 - `packages/registry/src/__tests__/registry-schemas.test.ts` - validation tests.
 - `packages/registry/src/__tests__/registry-seed-fixtures.test.ts` - fixture behavior tests.
 - `packages/db/src/migrations/0002_create_registry.ts` - PostgreSQL registry schema migration.
+- `packages/db/src/migrations/0003_constrain_registry_auth_config_refs.ts` - retrofit auth config reference check constraint for databases that already applied the original registry migration.
 - `packages/db/src/registry/kysely-registry-repository.ts` - Kysely implementation of the registry repository.
 - `packages/db/src/registry/registry-seed.ts` - seed orchestration using the repository.
 - `packages/db/src/cli/seed-registry.ts` - local registry seed CLI.
@@ -57,7 +58,7 @@ Create:
 Modify:
 
 - `packages/db/src/database.ts` - add registry table types.
-- `packages/db/src/migrator.ts` - register migration `0002_create_registry`.
+- `packages/db/src/migrator.ts` - register migration `0002_create_registry` and `0003_constrain_registry_auth_config_refs`.
 - `packages/db/src/index.ts` - export registry adapter and seed functions.
 - `packages/db/package.json` - add registry dependency and scripts.
 - `package.json` - add root `db:seed:registry` script.
@@ -291,7 +292,7 @@ describe('registry schemas', () => {
           endpointUrl,
           transport: 'streamable_http',
           authType: 'oauth2',
-          authConfigRef: 'swiggy-oauth',
+          authConfigRef: 'provider-auth-config:swiggy',
           status: 'active',
         }),
       ).toThrow();
@@ -307,7 +308,7 @@ describe('registry schemas', () => {
         endpointUrl: 'https://user:pass@example.com/mcp',
         transport: 'streamable_http',
         authType: 'oauth2',
-        authConfigRef: 'swiggy-oauth',
+        authConfigRef: 'provider-auth-config:swiggy',
         status: 'active',
       }),
     ).toThrow();
@@ -551,6 +552,12 @@ export const wireNameSchema = z
   .max(160)
   .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
 
+export const authConfigRefSchema = z
+  .string()
+  .min(1)
+  .max(240)
+  .regex(/^(?:provider-auth-config|mcp-auth-config):[a-z0-9]+(?:[_-][a-z0-9]+)*$/u);
+
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
@@ -629,7 +636,7 @@ export const mcpEndpointInputSchema = z
     endpointUrl: httpEndpointUrlSchema,
     transport: z.enum(endpointTransports),
     authType: z.enum(endpointAuthTypes),
-    authConfigRef: z.string().trim().min(1).max(240).nullable().optional().default(null),
+    authConfigRef: authConfigRefSchema.nullable().optional().default(null),
     status: z.enum(providerStatuses).default('draft'),
   })
   .superRefine((value, context) => {
@@ -1176,6 +1183,7 @@ git commit -m "feat: add registry seed fixtures"
 **Files:**
 
 - Create: `packages/db/src/migrations/0002_create_registry.ts`
+- Create: `packages/db/src/migrations/0003_constrain_registry_auth_config_refs.ts`
 - Create: `packages/db/src/__tests__/registry-migration-provider.test.ts`
 - Modify: `packages/db/src/database.ts`
 - Modify: `packages/db/src/migrator.ts`
@@ -1196,9 +1204,12 @@ describe('registry migrations', () => {
     expect(Object.keys(migrations)).toEqual([
       '0001_create_runtime_metadata',
       '0002_create_registry',
+      '0003_constrain_registry_auth_config_refs',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
+    expect(typeof migrations['0003_constrain_registry_auth_config_refs']?.up).toBe('function');
+    expect(typeof migrations['0003_constrain_registry_auth_config_refs']?.down).toBe('function');
   });
 });
 ```
@@ -1211,7 +1222,7 @@ Run:
 pnpm --filter @pine-connect/db test -- registry-migration-provider
 ```
 
-Expected: FAIL because migration `0002_create_registry` is not registered.
+Expected: FAIL because migration `0002_create_registry` and the follow-up auth config reference constraint migration are not registered.
 
 - [ ] **Step 3: Add registry dependency and script order**
 
@@ -1429,12 +1440,34 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       endpoint_url text not null,
       transport text not null check (transport in ('streamable_http', 'sse')),
       auth_type text not null check (auth_type in ('none', 'oauth2')),
-      auth_config_ref text,
+      auth_config_ref text constraint mcp_endpoints_auth_config_ref_check check (
+        auth_config_ref is null
+        or auth_config_ref ~ '^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$'
+      ),
       status text not null check (status in ('draft', 'active', 'disabled', 'archived')),
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now(),
       unique (mcp_server_id, environment)
     )
+  `.execute(db);
+
+  await sql`
+    do $$
+    begin
+      if not exists (
+        select 1
+        from pg_constraint
+        where conname = 'mcp_endpoints_auth_config_ref_check'
+          and conrelid = 'mcp_endpoints'::regclass
+      ) then
+        alter table mcp_endpoints
+          add constraint mcp_endpoints_auth_config_ref_check
+          check (
+            auth_config_ref is null
+            or auth_config_ref ~ '^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$'
+          );
+      end if;
+    end $$;
   `.execute(db);
 
   await sql`
@@ -1491,6 +1524,7 @@ import type { Kysely, Migration, MigrationProvider } from 'kysely';
 import type { PineDatabase } from './database.js';
 import * as runtimeMetadataMigration from './migrations/0001_create_runtime_metadata.js';
 import * as registryMigration from './migrations/0002_create_registry.js';
+import * as registryAuthConfigRefConstraintMigration from './migrations/0003_constrain_registry_auth_config_refs.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -1501,6 +1535,7 @@ export function createMigrationProvider(): MigrationProvider {
       return Promise.resolve({
         '0001_create_runtime_metadata': runtimeMetadataMigration,
         '0002_create_registry': registryMigration,
+        '0003_constrain_registry_auth_config_refs': registryAuthConfigRefConstraintMigration,
       });
     },
   };
@@ -1711,7 +1746,7 @@ Implementation requirements:
 - `getMcpServerWithTools('swiggy', 'instamart')` must return provider, server, endpoints sorted by environment, and tools sorted by wire name.
 - Throw `Error('Provider not found: <slug>')` when a required provider is missing.
 - Throw `Error('MCP server not found: <providerSlug>/<serverSlug>')` when a required server is missing.
-- Do not return raw auth secrets. `authConfigRef` is a reference string only.
+- Do not return raw auth secrets. `authConfigRef` is constrained reference metadata only, using `provider-auth-config:<slug>` or `mcp-auth-config:<slug>`.
 
 - [ ] **Step 4: Export repository adapter**
 
@@ -2018,9 +2053,9 @@ Expected: migrations run, seed completes, DB tests pass, and containers stop cle
 
 Review this slice against `docs/engineering/agent-development-process.md`:
 
-- Audit events are not required because Slice 2 adds registry data models and seed commands, not authenticated dashboard mutations or runtime tool-call decisions.
+- Registry configuration is audit-eligible when exposed through authenticated admin APIs. Slice 2 repository and seed writes have no actor, request, or session boundary, so they do not emit audit events yet; future admin mutation paths must audit registry changes.
 - Logging remains limited to the seed CLI success/error messages and must not include secrets, raw OAuth tokens, auth codes, API keys, or provider credentials.
-- `authConfigRef` stores only a reference string, not a secret value.
+- `authConfigRef` stores only constrained reference metadata with `provider-auth-config` or `mcp-auth-config` prefixes, not a secret value, raw URL, bearer/JWT-like value, or API key.
 - No-auth production endpoint validation is enforced at registry input validation.
 
 Record these points in the final implementation summary.
@@ -2055,6 +2090,6 @@ Use `superpowers:finishing-a-development-branch` after all reviews and verificat
 - Spec coverage: Slice 2 deliverables are covered by Tasks 2 through 7. The accepted portal split clarification is covered by Task 1.
 - TDD coverage: Each implementation task starts with a failing or skipped test before implementation.
 - Type consistency: Domain inputs use camelCase. Database tables use snake_case. Repository records return camelCase.
-- Security scope: No raw provider secrets are stored. `authConfigRef` is metadata only.
+- Security scope: No raw provider secrets are stored. `authConfigRef` is constrained metadata only in `<prefix>:<slug>` form, where the allowed prefixes are `provider-auth-config` and `mcp-auth-config`.
 - Environment policy: `authType: 'none'` with `environment: 'prod'` is rejected by Zod validation.
 - Local testing: PostgreSQL integration is gated by `RUN_DB_TESTS=true` and uses the existing Docker Compose runtime.

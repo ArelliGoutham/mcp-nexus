@@ -8,8 +8,15 @@ describe('registry migrations', () => {
     expect(Object.keys(migrations)).toEqual([
       '0001_create_runtime_metadata',
       '0002_create_registry',
+      '0003_constrain_registry_auth_config_refs',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
+    expect(typeof migrations['0003_constrain_registry_auth_config_refs']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0003_constrain_registry_auth_config_refs']?.down).toBe(
+      'function',
+    );
   });
 });
