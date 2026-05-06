@@ -62,7 +62,7 @@ Verification:
 
 ### Slice 3: Pine Connect Auth And Local Dev Auth
 
-Goal: Implement Pine Connect user registration, sign-in, OAuth-facing user session, and local dev-auth mode.
+Goal: Implement Pine Connect auth foundation, OAuth-facing user session, local dev-auth mode, and Keycloak registration/sign-in start flow.
 
 Deliverables:
 
@@ -70,17 +70,17 @@ Deliverables:
 - Keycloak local realm/client setup.
 - Keycloak role model for `end_user`, `pine_admin`, `pine_security_admin`, and `pine_readonly_admin`.
 - Local dev-auth mode with "continue as local test user."
-- Keycloak adapter plus local dev-auth adapter behind a shared auth interface.
+- Keycloak start URL adapter plus local dev-auth adapter behind a shared auth interface.
 - OAuth authorization screen that supports sign-in and create-account paths.
 - Config-driven `APP_BASE_URL` and `MCP_PUBLIC_URL`.
 - Local HTTPS tunnel setup documentation.
 
 Verification:
 
-- New user can register during Pine Connect OAuth.
-- Existing user can sign in during Pine Connect OAuth.
+- New user can start registration during Pine Connect OAuth.
+- Existing user can start sign-in during Pine Connect OAuth.
 - Local dev-auth works through a tunnel URL.
-- Keycloak-backed auth works in local Docker mode.
+- Keycloak-backed start URLs work in local Docker mode; full Keycloak callback session creation remains deferred.
 - OAuth redirect URLs use `APP_BASE_URL`, not hardcoded localhost.
 
 ### Slice 4: MCP Gateway Foundation
@@ -210,6 +210,8 @@ Verification:
 - [ ] Slice 6: Connections, Vault, And Permissions
 - [ ] Slice 7: Router, Policy Enforcement, Audit, And Masking
 - [ ] Slice 8: Local MCP And Swiggy Validation
+
+Slice 3 completion covers the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. It excludes full Keycloak callback completion; `/auth/keycloak/callback` remains a safe `501 keycloak_callback_not_available` placeholder for follow-up work.
 
 ## First Detailed Plan To Write
 
