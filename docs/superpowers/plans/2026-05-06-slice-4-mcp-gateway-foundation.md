@@ -354,6 +354,8 @@ git commit -m "feat: add mcp gateway package foundation"
 - Create: `packages/mcp-gateway/src/mcp-gateway-service.ts`
 - Create: `packages/mcp-gateway/src/__tests__/management-tools.test.ts`
 - Modify: `packages/mcp-gateway/src/index.ts`
+- Modify: `packages/mcp-gateway/tsconfig.json`
+- Modify: `packages/mcp-gateway/tsconfig.build.json`
 
 - [ ] **Step 1: Write failing management tool tests**
 
@@ -982,7 +984,39 @@ export {
 } from './tool-names.js';
 ```
 
-- [ ] **Step 7: Run focused package tests**
+- [ ] **Step 7: Adjust package TypeScript config for registry type imports**
+
+The gateway service imports public registry types from `@pine-connect/registry`.
+Keep local typecheck on source paths, but point build-time package references at the registry declarations.
+
+Modify `packages/mcp-gateway/tsconfig.json`:
+
+```json
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist"
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"]
+}
+```
+
+Modify `packages/mcp-gateway/tsconfig.build.json`:
+
+```json
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "paths": {
+      "@pine-connect/registry": ["packages/registry/dist/index.d.ts"]
+    }
+  },
+  "exclude": ["src/**/*.test.ts", "src/**/__tests__/**", "vitest.config.ts"]
+}
+```
+
+- [ ] **Step 8: Run focused package tests**
 
 Run:
 
@@ -993,7 +1027,7 @@ pnpm --filter @pine-connect/mcp-gateway typecheck
 
 Expected: PASS.
 
-- [ ] **Step 8: Commit management tool service**
+- [ ] **Step 9: Commit management tool service**
 
 ```bash
 git add packages/mcp-gateway
