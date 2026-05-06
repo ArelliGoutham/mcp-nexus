@@ -1353,6 +1353,9 @@ git commit -m "feat: add registry connector catalog query"
 - Create: `apps/api/src/mcp/registry-connector-catalog.ts`
 - Create: `apps/api/src/__tests__/registry-connector-catalog.test.ts`
 - Modify: `apps/api/package.json`
+- Modify: `packages/registry/src/registry-repository.ts`
+- Modify: `packages/db/src/registry/kysely-registry-repository.ts`
+- Modify: `packages/db/src/__tests__/registry-repository.test.ts`
 
 - [ ] **Step 1: Write failing adapter tests**
 
@@ -1417,13 +1420,14 @@ describe('RegistryConnectorCatalog', () => {
           server: {
             id: 'server-id',
             providerId: 'provider-id',
-            categoryId: null,
+            categoryId: 'category-id',
             slug: 'instamart',
             displayName: 'Swiggy Instamart',
             description: null,
             authBoundary: 'provider',
             status: 'active',
           },
+          categorySlug: 'quick_commerce',
           endpoints: [
             {
               id: 'endpoint-id',
@@ -1480,8 +1484,9 @@ describe('RegistryConnectorCatalog', () => {
         mcpServerSlug: 'instamart',
       }),
     ).resolves.toMatchObject({
-      provider: { slug: 'swiggy' },
-      server: { slug: 'instamart' },
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      categorySlug: 'quick_commerce',
       tools: [
         {
           wireName: 'swiggy_instamart__search_products',
@@ -1522,11 +1527,17 @@ Also update API scripts so the gateway package is built before API tests, typech
 
 - [ ] **Step 4: Implement registry catalog adapter**
 
+First extend registry details so connector details can preserve category metadata:
+
+- Add `readonly categorySlug: string | null` to `McpServerWithTools`.
+- Populate it in `KyselyRegistryRepository.getMcpServerWithTools`.
+- Add or update a DB repository assertion showing categorized server details return the category slug.
+
 Create `apps/api/src/mcp/registry-connector-catalog.ts`:
 
 ```ts
 import type { ConnectorCatalogPort, ConnectorDetail } from '@pine-connect/mcp-gateway';
-import type { EndpointEnvironment, RegistryRepository } from '@pine-connect/registry';
+import type { RegistryRepository } from '@pine-connect/registry';
 
 /**
  * Adapts registry persistence records to the MCP gateway connector catalog port.
@@ -1535,14 +1546,16 @@ export class RegistryConnectorCatalog implements ConnectorCatalogPort {
   constructor(private readonly repository: RegistryRepository) {}
 
   async listConnectors(input: Parameters<ConnectorCatalogPort['listConnectors']>[0]) {
-    return this.repository.listMcpServerCatalog(input);
+    return this.repository.listMcpServerCatalog({
+      environment: input.environment,
+      ...(input.providerSlug ? { providerSlug: input.providerSlug } : {}),
+      ...(input.categorySlug ? { categorySlug: input.categorySlug } : {}),
+    });
   }
 
-  async getConnectorDetails(input: {
-    readonly environment: EndpointEnvironment;
-    readonly providerSlug: string;
-    readonly mcpServerSlug: string;
-  }): Promise<ConnectorDetail | null> {
+  async getConnectorDetails(
+    input: Parameters<ConnectorCatalogPort['getConnectorDetails']>[0],
+  ): Promise<ConnectorDetail | null> {
     const record = await this.repository.getMcpServerWithTools(
       input.providerSlug,
       input.mcpServerSlug,
@@ -1553,27 +1566,25 @@ export class RegistryConnectorCatalog implements ConnectorCatalogPort {
     if (record.provider.status !== 'active' || record.server.status !== 'active') {
       return null;
     }
-    const hasActiveEndpoint = record.endpoints.some(
+    const activeEndpoint = record.endpoints.find(
       (endpoint) => endpoint.environment === input.environment && endpoint.status === 'active',
     );
-    if (!hasActiveEndpoint) {
+    if (!activeEndpoint) {
       return null;
     }
 
     return {
-      provider: {
-        slug: record.provider.slug,
-        displayName: record.provider.displayName,
-        description: record.provider.description,
-        status: record.provider.status,
-      },
-      server: {
-        slug: record.server.slug,
-        displayName: record.server.displayName,
-        description: record.server.description,
-        authBoundary: record.server.authBoundary,
-        status: record.server.status,
-      },
+      providerSlug: record.provider.slug,
+      providerDisplayName: record.provider.displayName,
+      providerStatus: record.provider.status,
+      mcpServerSlug: record.server.slug,
+      mcpServerDisplayName: record.server.displayName,
+      mcpServerStatus: record.server.status,
+      description: record.server.description,
+      categorySlug: record.categorySlug,
+      authBoundary: record.server.authBoundary,
+      authType: activeEndpoint.authType,
+      transport: activeEndpoint.transport,
       tools: record.tools
         .filter((tool) => tool.status === 'active' && tool.defaultVisibility === 'visible')
         .map((tool) => ({
