@@ -33,6 +33,16 @@ Expected migration output:
 0001_create_runtime_metadata: Success
 ```
 
+## Seed Registry Fixtures
+
+After migrations, seed deterministic local registry fixtures:
+
+```bash
+set -a; . ./.env; set +a; pnpm db:seed:registry
+```
+
+The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. Swiggy endpoint URLs are non-secret example metadata and must be replaced through admin-managed registry configuration before live validation.
+
 ## Run Apps
 
 In one terminal:
