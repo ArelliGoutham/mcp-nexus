@@ -1,7 +1,7 @@
 import type { PineSessionWithUser, ResolveSessionInput } from '@pine-connect/auth';
 import type { PineConfig } from '@pine-connect/config';
 import { describe, expect, it, vi } from 'vitest';
-import { resolveCurrentUser } from '../auth/current-user.js';
+import { CurrentUserResolutionError, resolveCurrentUser } from '../auth/current-user.js';
 
 const config = {
   environment: 'local',
@@ -46,7 +46,7 @@ const service = {
   resolveSession: vi.fn((input: ResolveSessionInput): Promise<PineSessionWithUser> => {
     const { sessionCookieValue } = input;
     if (sessionCookieValue !== 'valid-cookie') {
-      throw new Error(`Invalid Pine Connect session: ${sessionCookieValue}`);
+      throw new Error('Invalid Pine Connect session');
     }
 
     return Promise.resolve({
@@ -113,5 +113,44 @@ describe('resolveCurrentUser', () => {
 
     expect(currentUser).toEqual({ authenticated: false });
     expect(JSON.stringify(currentUser)).not.toContain('raw-invalid-cookie');
+  });
+
+  it('rejects operational session resolution failures with a safe error', async () => {
+    const failingService = {
+      resolveSession: vi.fn(() => {
+        throw new Error('database unavailable postgres://pine:pinedev@localhost');
+      }),
+    };
+
+    await expect(
+      resolveCurrentUser({
+        config,
+        authService: failingService,
+        requestId: 'req-current-user',
+        sessionCookieValue: 'valid-cookie',
+      }),
+    ).rejects.toThrow(CurrentUserResolutionError);
+    await expect(
+      resolveCurrentUser({
+        config,
+        authService: failingService,
+        requestId: 'req-current-user',
+        sessionCookieValue: 'valid-cookie',
+      }),
+    ).rejects.toThrow('Current user could not be resolved.');
+
+    try {
+      await resolveCurrentUser({
+        config,
+        authService: failingService,
+        requestId: 'req-current-user',
+        sessionCookieValue: 'valid-cookie',
+      });
+    } catch (error) {
+      expect(error).toBeInstanceOf(CurrentUserResolutionError);
+      expect(error).toMatchObject({ message: 'Current user could not be resolved.' });
+      expect(String(error)).not.toContain('postgres://');
+      expect(String(error)).not.toContain('pinedev');
+    }
   });
 });
