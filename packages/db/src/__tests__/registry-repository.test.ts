@@ -74,6 +74,12 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     );
     const repository = new KyselyRegistryRepository(db);
 
+    await repository.upsertCategory({
+      slug: 'quick_commerce',
+      displayName: 'Quick Commerce',
+      description: null,
+      status: 'active',
+    });
     await repository.upsertProvider({
       slug: 'swiggy',
       displayName: 'Swiggy',
@@ -85,7 +91,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
       slug: 'instamart',
       displayName: 'Swiggy Instamart',
       description: null,
-      categorySlug: null,
+      categorySlug: 'quick_commerce',
       authBoundary: 'provider',
       status: 'active',
     });
@@ -119,10 +125,107 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
 
     expect(server?.provider.slug).toBe('swiggy');
     expect(server?.server.slug).toBe('instamart');
+    expect(server?.categorySlug).toBe('quick_commerce');
     expect(server?.endpoints).toHaveLength(1);
     expect(server?.endpoints[0]?.authConfigRef).toBe('provider-auth-config:swiggy');
     expect(server?.tools.map((tool) => tool.wireName)).toEqual([
       'swiggy_instamart__search_products',
+    ]);
+  });
+
+  it('lists active connector catalog rows for one environment only', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertCategory({
+      slug: 'quick_commerce',
+      displayName: 'Quick Commerce',
+      description: null,
+      status: 'active',
+    });
+    await repository.upsertProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.upsertMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Swiggy Instamart',
+      description: 'Groceries and household items',
+      categorySlug: 'quick_commerce',
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'local',
+      endpointUrl: 'http://127.0.0.1:9001/mcp',
+      transport: 'streamable_http',
+      authType: 'none',
+      authConfigRef: null,
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+    await repository.upsertMcpTool({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'search_products',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search products',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: ['products.read'],
+      riskLevel: 'low',
+      defaultPermission: 'allow_after_connection',
+      defaultVisibility: 'visible',
+      status: 'active',
+    });
+    await repository.upsertMcpTool({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'internal_reprice',
+      wireName: 'swiggy_instamart__internal_reprice',
+      displayName: 'Internal reprice',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: ['pricing.write'],
+      riskLevel: 'restricted',
+      defaultPermission: 'deny',
+      defaultVisibility: 'hidden',
+      status: 'active',
+    });
+
+    const catalog = await repository.listMcpServerCatalog({ environment: 'local' });
+
+    expect(catalog).toEqual([
+      {
+        providerSlug: 'swiggy',
+        providerDisplayName: 'Swiggy',
+        mcpServerSlug: 'instamart',
+        mcpServerDisplayName: 'Swiggy Instamart',
+        description: 'Groceries and household items',
+        categorySlug: 'quick_commerce',
+        authBoundary: 'provider',
+        authType: 'none',
+        transport: 'streamable_http',
+        toolCount: 1,
+      },
     ]);
   });
 

@@ -1,0 +1,20 @@
+export * from './management-tool-schemas.js';
+export {
+  managementToolDefinitions,
+  type GatewayToolDefinition,
+} from './management-tools.js';
+export {
+  McpGatewayService,
+  type ConnectorCatalogDetailInput,
+  type ConnectorCatalogItem,
+  type ConnectorCatalogListInput,
+  type ConnectorCatalogPort,
+  type ConnectorDetail,
+  type ConnectorDetailTool,
+  type GatewayToolCallInput,
+  type GatewayToolCallResult,
+  type GatewayToolContext,
+  type GatewayUserContext,
+  type McpGatewayServiceOptions,
+} from './mcp-gateway-service.js';
+export * from './tool-names.js';

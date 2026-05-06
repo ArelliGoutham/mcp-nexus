@@ -9,7 +9,6 @@ import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 
 import {
-  createAuthServiceFactory,
   type ApiAuthService,
   type ApiAuthServiceFactory,
   type ApiAuthServiceFactoryResult,
@@ -20,6 +19,12 @@ import {
 } from './auth/keycloak-auth-adapter.js';
 import { registerAuthRoute } from './routes/auth-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
+import { registerMcpRoute } from './routes/mcp-route.js';
+import {
+  createApiServiceFactory,
+  type ApiServiceBundle,
+  type ApiServiceFactory,
+} from './runtime/api-service-factory.js';
 
 const REDACTED_LOG_PATHS = [
   'req.headers.authorization',
@@ -54,12 +59,29 @@ type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
 const MAX_REQUEST_ID_LENGTH = 128;
 const PRINTABLE_ASCII_PATTERN = /^[\x20-\x7E]+$/;
+const REQUIRED_AUTH_SERVICE_METHODS = [
+  'continueAsLocalUser',
+  'resolveSession',
+  'logout',
+] as const satisfies readonly (keyof ApiAuthService)[];
+const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
+  'upsertCategory',
+  'upsertProvider',
+  'upsertMcpServer',
+  'upsertMcpEndpoint',
+  'upsertMcpTool',
+  'listProviderServers',
+  'getMcpServerWithTools',
+  'listMcpServerCatalog',
+] as const satisfies readonly (keyof ApiServiceBundle['registryRepository'])[];
 
 /**
- * Optional auth overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
+ * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
  */
 export interface ApiAppOverrides {
-  /** Factory for a test or production auth service bundle. */
+  /** Factory for test or production API service dependencies. */
+  readonly serviceFactory?: ApiServiceFactory;
+  /** Deprecated compatibility override for auth-only tests. */
   readonly authServiceFactory?: ApiAuthServiceFactory | (() => Promise<ApiAuthService> | ApiAuthService);
   /** Keycloak adapter used by auth routes. */
   readonly keycloakAuthAdapter?: KeycloakAuthAdapter;
@@ -102,9 +124,9 @@ export async function buildApiApp(
       return resolveRequestId(request.headers['x-request-id']);
     },
   });
-  const authBundle = await normalizeAuthFactory(
-    overrides.authServiceFactory ?? createAuthServiceFactory(config),
-  );
+  const serviceBundle = overrides.serviceFactory
+    ? await normalizeServiceFactory(overrides.serviceFactory)
+    : await normalizeAuthServiceFactory(overrides.authServiceFactory ?? createApiServiceFactory(config));
 
   await app.register(helmet);
   await app.register(cors, {
@@ -116,32 +138,65 @@ export async function buildApiApp(
   await app.register(formbody);
   await registerHealthRoute(app, config);
   await registerAuthRoute(app, config, {
-    authService: authBundle.authService,
+    authService: serviceBundle.authService,
     keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
   });
+  await registerMcpRoute(app, config, {
+    authService: serviceBundle.authService,
+    registryRepository: serviceBundle.registryRepository,
+  });
 
-  if (authBundle.close) {
+  if (serviceBundle.close) {
     app.addHook('onClose', async () => {
-      await authBundle.close?.();
+      await serviceBundle.close?.();
     });
   }
 
   return app;
 }
 
-async function normalizeAuthFactory(
+async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiServiceBundle> {
+  const result = await factory();
+  if (!isApiServiceBundle(result)) {
+    throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+  }
+
+  return result;
+}
+
+async function normalizeAuthServiceFactory(
   factory: ApiAppOverrides['authServiceFactory'],
-): Promise<ApiAuthServiceFactoryResult> {
+): Promise<ApiServiceBundle> {
   if (!factory) {
     throw new Error('Pine Connect auth service factory is required.');
   }
 
   const result = await factory();
-  if (isAuthServiceFactoryResult(result)) {
+  if (isApiServiceBundle(result)) {
     return result;
   }
+  if (isAuthServiceFactoryResult(result)) {
+    return {
+      ...result,
+      registryRepository: createUnsupportedRegistryRepository(),
+    };
+  }
+  if (!isApiAuthService(result)) {
+    throw new Error('Pine Connect API auth service factory returned an invalid auth service.');
+  }
 
-  return { authService: result };
+  return {
+    authService: result,
+    registryRepository: createUnsupportedRegistryRepository(),
+  };
+}
+
+function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
+  return (
+    isAuthServiceFactoryResult(value) &&
+    'registryRepository' in value &&
+    isRegistryRepository((value as { readonly registryRepository?: unknown }).registryRepository)
+  );
 }
 
 function isAuthServiceFactoryResult(value: unknown): value is ApiAuthServiceFactoryResult {
@@ -149,6 +204,46 @@ function isAuthServiceFactoryResult(value: unknown): value is ApiAuthServiceFact
     value !== null &&
     typeof value === 'object' &&
     'authService' in value &&
-    typeof (value as { readonly authService?: unknown }).authService === 'object'
+    isApiAuthService((value as { readonly authService?: unknown }).authService) &&
+    isOptionalCloseHook((value as { readonly close?: unknown }).close)
   );
+}
+
+function isApiAuthService(value: unknown): value is ApiAuthService {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_AUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isRegistryRepository(value: unknown): value is ApiServiceBundle['registryRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_REGISTRY_REPOSITORY_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
+  return value === undefined || typeof value === 'function';
+}
+
+function createUnsupportedRegistryRepository(): ApiServiceBundle['registryRepository'] {
+  const fail = () => {
+    throw new Error('Registry repository is unavailable for deprecated authServiceFactory overrides.');
+  };
+
+  return {
+    upsertCategory: fail,
+    upsertProvider: fail,
+    upsertMcpServer: fail,
+    upsertMcpEndpoint: fail,
+    upsertMcpTool: fail,
+    listProviderServers: fail,
+    getMcpServerWithTools: fail,
+    listMcpServerCatalog: fail,
+  };
 }

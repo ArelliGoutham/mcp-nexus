@@ -1,0 +1,135 @@
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
+import type { PineConfig } from '@pine-connect/config';
+import { McpGatewayService } from '@pine-connect/mcp-gateway';
+import type { FastifyInstance } from 'fastify';
+import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';
+import { createPineMcpServer } from '../mcp/mcp-server-factory.js';
+import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
+import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
+
+interface JsonRpcRequestShape {
+  readonly id?: string | number | null;
+}
+
+/**
+ * Registers the authenticated stateless MCP Streamable HTTP route.
+ *
+ * @param app - Fastify application receiving MCP requests.
+ * @param config - Runtime configuration used for auth and request context.
+ * @param services - API services required by the MCP gateway route.
+ */
+export function registerMcpRoute(
+  app: FastifyInstance,
+  config: PineConfig,
+  services: Pick<ApiServiceBundle, 'authService' | 'registryRepository'>,
+): Promise<void> {
+  app.post('/mcp', async (request, reply) => {
+    request.log.info({ requestId: request.id }, 'mcp_request_start');
+
+    let currentUser: Awaited<ReturnType<typeof resolveMcpCurrentUser>>;
+    try {
+      currentUser = await resolveMcpCurrentUser({
+        config,
+        authService: services.authService,
+        requestId: request.id,
+        authorizationHeader: request.headers.authorization,
+        sessionCookieValue: request.cookies[config.session.cookieName],
+      });
+    } catch (error) {
+      request.log.error({ err: error, requestId: request.id }, 'mcp_auth_lookup_failed');
+      return reply
+        .code(503)
+        .send(
+          jsonRpcError(
+            request.body,
+            -32002,
+            'Pine Connect MCP authentication could not be checked.',
+          ),
+        );
+    }
+
+    if (!currentUser.authenticated) {
+      request.log.info({ requestId: request.id }, 'mcp_auth_denied');
+      return reply
+        .code(401)
+        .send(jsonRpcError(request.body, -32001, 'Pine Connect MCP authentication is required.'));
+    }
+
+    const gateway = new McpGatewayService({
+      catalog: new RegistryConnectorCatalog(services.registryRepository),
+    });
+    const server = createPineMcpServer({
+      gateway,
+      context: {
+        requestId: request.id,
+        environment: config.environment,
+        appBaseUrl: config.urls.appBaseUrl,
+        user: {
+          id: currentUser.user.id,
+          roles: currentUser.user.roles,
+        },
+      },
+    });
+    const transport = new StreamableHTTPServerTransport(createStatelessTransportOptions());
+
+    reply.hijack();
+    try {
+      // The SDK transport instance is structurally compatible here, but its package types model
+      // optional fields differently under exactOptionalPropertyTypes than the shared Transport type.
+      await server.connect(transport as unknown as Transport);
+      await transport.handleRequest(request.raw, reply.raw, request.body);
+      request.log.info({ requestId: request.id }, 'mcp_request_end');
+    } catch (error) {
+      request.log.error({ err: error, requestId: request.id }, 'mcp_request_failed');
+      if (!reply.raw.headersSent) {
+        reply.raw.writeHead(500, { 'content-type': 'application/json' });
+        reply.raw.end(JSON.stringify(jsonRpcError(request.body, -32603, 'Internal server error')));
+      }
+    } finally {
+      await transport.close();
+      await server.close();
+    }
+  });
+
+  app.get('/mcp', async (request, reply) => {
+    request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');
+    return reply.code(405).send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
+  });
+  app.delete('/mcp', async (request, reply) => {
+    request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');
+    return reply.code(405).send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
+  });
+
+  return Promise.resolve();
+}
+
+function jsonRpcError(body: unknown, code: number, message: string) {
+  return {
+    jsonrpc: '2.0',
+    id: readJsonRpcId(body),
+    error: { code, message },
+  };
+}
+
+function readJsonRpcId(body: unknown): JsonRpcRequestShape['id'] {
+  if (body !== null && typeof body === 'object' && 'id' in body) {
+    const id = (body as JsonRpcRequestShape).id;
+    if (typeof id === 'string' || typeof id === 'number' || id === null) {
+      return id;
+    }
+  }
+
+  return null;
+}
+
+function createStatelessTransportOptions(): ConstructorParameters<
+  typeof StreamableHTTPServerTransport
+>[0] {
+  // The SDK constructor options type has the same exactOptionalPropertyTypes mismatch as Transport;
+  // these concrete stateless options are the runtime-supported shape the SDK expects.
+  return {
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  } as unknown as ConstructorParameters<typeof StreamableHTTPServerTransport>[0];
+}
