@@ -18,6 +18,8 @@ import {
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
 import { registerAuthRoute } from './routes/auth-route.js';
+import { registerConnectorDeepLinkRoute } from './routes/connector-deep-link-route.js';
+import { registerConnectorRoute } from './routes/connector-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
 import { registerMcpRoute } from './routes/mcp-route.js';
 import {
@@ -147,6 +149,16 @@ export async function buildApiApp(
   await registerAuthRoute(app, config, {
     authService: serviceBundle.authService,
     keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
+  });
+  await registerConnectorRoute(app, config, {
+    authService: serviceBundle.authService,
+    registryRepository: serviceBundle.registryRepository,
+    auditWriter: serviceBundle.auditWriter,
+  });
+  await registerConnectorDeepLinkRoute(app, config, {
+    authService: serviceBundle.authService,
+    deepLinkService: serviceBundle.deepLinkService,
+    auditWriter: serviceBundle.auditWriter,
   });
   await registerMcpRoute(app, config, {
     authService: serviceBundle.authService,
