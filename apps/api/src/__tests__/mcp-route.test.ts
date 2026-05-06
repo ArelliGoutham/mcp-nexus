@@ -11,9 +11,19 @@ interface ToolsListResponse {
 
 interface ListConnectorsCallResponse {
   readonly result: {
+    readonly isError?: boolean;
+    readonly content?: readonly { readonly type: string; readonly text?: string }[];
     readonly structuredContent: {
       readonly connectors: readonly unknown[];
     };
+  };
+}
+
+interface ToolErrorCallResponse {
+  readonly result: {
+    readonly isError: true;
+    readonly content: readonly { readonly type: string; readonly text: string }[];
+    readonly structuredContent?: unknown;
   };
 }
 
@@ -43,12 +53,18 @@ const config = {
   logging: { level: 'silent', enabled: false },
 } as const satisfies PineConfig;
 
-function createServices(): ApiServiceBundle {
+function createServices(
+  overrides: {
+    readonly resolveSession?: ApiServiceBundle['authService']['resolveSession'];
+    readonly listMcpServerCatalog?: ApiServiceBundle['registryRepository']['listMcpServerCatalog'];
+  } = {},
+): ApiServiceBundle {
   return {
     authService: {
       continueAsLocalUser: vi.fn(),
-      resolveSession: vi.fn(
-        ({ sessionCookieValue }: { readonly sessionCookieValue?: string | null | undefined }) => {
+      resolveSession:
+        overrides.resolveSession ??
+        vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null | undefined }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {
             throw new Error('Invalid Pine Connect session');
           }
@@ -72,8 +88,7 @@ function createServices(): ApiServiceBundle {
               status: 'active' as const,
             },
           });
-        },
-      ),
+        }),
       logout: vi.fn(),
     },
     registryRepository: {
@@ -84,22 +99,24 @@ function createServices(): ApiServiceBundle {
       upsertMcpTool: vi.fn(),
       listProviderServers: vi.fn(),
       getMcpServerWithTools: vi.fn(),
-      listMcpServerCatalog: vi.fn(() =>
-        Promise.resolve([
-          {
-            providerSlug: 'swiggy',
-            providerDisplayName: 'Swiggy',
-            mcpServerSlug: 'instamart',
-            mcpServerDisplayName: 'Swiggy Instamart',
-            description: null,
-            categorySlug: 'quick_commerce',
-            authBoundary: 'provider' as const,
-            authType: 'oauth2' as const,
-            transport: 'streamable_http' as const,
-            toolCount: 1,
-          },
-        ]),
-      ),
+      listMcpServerCatalog:
+        overrides.listMcpServerCatalog ??
+        vi.fn(() =>
+          Promise.resolve([
+            {
+              providerSlug: 'swiggy',
+              providerDisplayName: 'Swiggy',
+              mcpServerSlug: 'instamart',
+              mcpServerDisplayName: 'Swiggy Instamart',
+              description: null,
+              categorySlug: 'quick_commerce',
+              authBoundary: 'provider' as const,
+              authType: 'oauth2' as const,
+              transport: 'streamable_http' as const,
+              toolCount: 1,
+            },
+          ]),
+        ),
     },
   };
 }
@@ -130,6 +147,94 @@ describe('/mcp route', () => {
     await app.close();
   });
 
+  it('rejects invalid bearer and cookie MCP auth without echoing credentials', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices(),
+    });
+
+    const invalidBearer = 'invalid-bearer-session-secret';
+    const bearerResponse = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: `Bearer ${invalidBearer}`,
+        accept: 'application/json, text/event-stream',
+      },
+      payload: { jsonrpc: '2.0', id: 'bad-bearer', method: 'tools/list', params: {} },
+    });
+
+    expect(bearerResponse.statusCode).toBe(401);
+    expect(bearerResponse.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 'bad-bearer',
+      error: {
+        code: -32001,
+        message: 'Pine Connect MCP authentication is required.',
+      },
+    });
+    expect(bearerResponse.body).not.toContain(invalidBearer);
+
+    const invalidCookie = 'invalid-cookie-session-secret';
+    const cookieResponse = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        cookie: `${config.session.cookieName}=${invalidCookie}`,
+        accept: 'application/json, text/event-stream',
+      },
+      payload: { jsonrpc: '2.0', id: 'bad-cookie', method: 'tools/list', params: {} },
+    });
+
+    expect(cookieResponse.statusCode).toBe(401);
+    expect(cookieResponse.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 'bad-cookie',
+      error: {
+        code: -32001,
+        message: 'Pine Connect MCP authentication is required.',
+      },
+    });
+    expect(cookieResponse.body).not.toContain(invalidCookie);
+
+    await app.close();
+  });
+
+  it('returns a safe auth lookup error when session resolution fails operationally', async () => {
+    const rawFailureMessage = 'postgres://pine:pinedev@db auth-header-secret';
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          resolveSession: vi.fn(() => {
+            throw new Error(rawFailureMessage);
+          }),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-session-cookie-value',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: { jsonrpc: '2.0', id: 'auth-operational-failure', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 'auth-operational-failure',
+      error: {
+        code: -32002,
+        message: 'Pine Connect MCP authentication could not be checked.',
+      },
+    });
+    expect(response.body).not.toContain('postgres://pine:pinedev@db');
+    expect(response.body).not.toContain('auth-header-secret');
+
+    await app.close();
+  });
+
   it('returns management tools for authenticated MCP tools/list', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices(),
@@ -154,6 +259,28 @@ describe('/mcp route', () => {
       'start_connector_connection',
       'manage_connector_permissions',
     ]);
+
+    await app.close();
+  });
+
+  it('authenticates MCP requests with the Pine Connect session cookie', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices(),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        cookie: `${config.session.cookieName}=signed-session-cookie-value`,
+        accept: 'application/json, text/event-stream',
+      },
+      payload: { jsonrpc: '2.0', id: 'cookie-auth', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json<ToolsListResponse>();
+    expect(body.result.tools.map((tool) => tool.name)).toContain('list_connectors');
 
     await app.close();
   });
@@ -189,6 +316,77 @@ describe('/mcp route', () => {
         mcpServerSlug: 'instamart',
       }),
     ]);
+
+    await app.close();
+  });
+
+  it('returns a generic safe MCP tool error when the gateway fails', async () => {
+    const rawFailureMessage = 'postgres://pine:pinedev@db provider-token-secret';
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          listMcpServerCatalog: vi.fn(() => {
+            throw new Error(rawFailureMessage);
+          }),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-session-cookie-value',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: {
+        jsonrpc: '2.0',
+        id: 'tool-failure',
+        method: 'tools/call',
+        params: {
+          name: 'list_connectors',
+          arguments: {},
+        },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json<ToolErrorCallResponse>();
+    expect(body.result).toEqual({
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: 'Pine Connect could not complete the requested tool call.',
+        },
+      ],
+    });
+    expect(response.body).not.toContain('postgres://pine:pinedev@db');
+    expect(response.body).not.toContain('provider-token-secret');
+    expect(response.body).not.toContain(rawFailureMessage);
+
+    await app.close();
+  });
+
+  it('returns method-not-allowed JSON-RPC errors for GET requests', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices(),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/mcp',
+      payload: { jsonrpc: '2.0', id: 'get-request', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(405);
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: null,
+      error: {
+        code: -32000,
+        message: 'Method not allowed.',
+      },
+    });
 
     await app.close();
   });

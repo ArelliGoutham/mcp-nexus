@@ -75,6 +75,8 @@ export function registerMcpRoute(
 
     reply.hijack();
     try {
+      // The SDK transport instance is structurally compatible here, but its package types model
+      // optional fields differently under exactOptionalPropertyTypes than the shared Transport type.
       await server.connect(transport as unknown as Transport);
       await transport.handleRequest(request.raw, reply.raw, request.body);
       request.log.info({ requestId: request.id }, 'mcp_request_end');
@@ -124,6 +126,8 @@ function readJsonRpcId(body: unknown): JsonRpcRequestShape['id'] {
 function createStatelessTransportOptions(): ConstructorParameters<
   typeof StreamableHTTPServerTransport
 >[0] {
+  // The SDK constructor options type has the same exactOptionalPropertyTypes mismatch as Transport;
+  // these concrete stateless options are the runtime-supported shape the SDK expects.
   return {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
