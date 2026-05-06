@@ -9,6 +9,8 @@ import * as z from 'zod/v4';
 
 type SdkInputSchema = Record<string, z.ZodType>;
 
+const genericToolFailureMessage = 'Pine Connect could not complete the requested tool call.';
+
 const slugSchema = z
   .string()
   .min(2)
@@ -62,11 +64,19 @@ export function createPineMcpServer(input: CreatePineMcpServerInput): McpServer 
         inputSchema: inputSchemasByToolName[tool.name],
       },
       async (args: Record<string, unknown>): Promise<CallToolResult> => {
-        const result = await input.gateway.callTool({
-          context: input.context,
-          name: tool.name,
-          arguments: args,
-        });
+        let result: Awaited<ReturnType<McpGatewayService['callTool']>>;
+        try {
+          result = await input.gateway.callTool({
+            context: input.context,
+            name: tool.name,
+            arguments: args,
+          });
+        } catch {
+          return {
+            isError: true,
+            content: [{ type: 'text', text: genericToolFailureMessage }],
+          };
+        }
 
         return {
           ...result,
