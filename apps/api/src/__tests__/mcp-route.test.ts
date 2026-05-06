@@ -51,6 +51,7 @@ const config = {
     cookieSecure: false,
   },
   logging: { level: 'silent', enabled: false },
+  deepLinks: { ttlSeconds: 600 },
 } as const satisfies PineConfig;
 
 function createServices(
@@ -117,6 +118,13 @@ function createServices(
             },
           ]),
         ),
+    },
+    deepLinkService: {
+      create: vi.fn(),
+      consume: vi.fn(),
+    },
+    auditWriter: {
+      write: vi.fn(() => Promise.resolve()),
     },
   };
 }

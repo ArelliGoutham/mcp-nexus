@@ -31,6 +31,7 @@ const config = {
     cookieSecure: false,
   },
   logging: { level: 'silent', enabled: false },
+  deepLinks: { ttlSeconds: 600 },
 } as const satisfies PineConfig;
 
 const legacyAuthServiceFactoryResult: ApiAuthServiceFactoryResult = {
@@ -61,6 +62,19 @@ function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
     listProviderServers: vi.fn(),
     getMcpServerWithTools: vi.fn(),
     listMcpServerCatalog: vi.fn(),
+  };
+}
+
+function createDeepLinkService(): ApiServiceBundle['deepLinkService'] {
+  return {
+    create: vi.fn(),
+    consume: vi.fn(),
+  };
+}
+
+function createAuditWriter(): ApiServiceBundle['auditWriter'] {
+  return {
+    write: vi.fn(() => Promise.resolve()),
   };
 }
 
@@ -138,6 +152,8 @@ describe('buildApiApp service bundle wiring', () => {
       serviceFactory: () => ({
         authService: createAuthService(),
         registryRepository: createRegistryRepository(),
+        deepLinkService: createDeepLinkService(),
+        auditWriter: createAuditWriter(),
         close,
       }),
     });
@@ -149,15 +165,57 @@ describe('buildApiApp service bundle wiring', () => {
 
   it.each([
     ['null result', null],
-    ['missing auth service', { registryRepository: createRegistryRepository() }],
+    [
+      'missing auth service',
+      {
+        registryRepository: createRegistryRepository(),
+        deepLinkService: createDeepLinkService(),
+        auditWriter: createAuditWriter(),
+      },
+    ],
     [
       'invalid auth service',
-      { authService: { continueAsLocalUser: vi.fn() }, registryRepository: createRegistryRepository() },
+      {
+        authService: { continueAsLocalUser: vi.fn() },
+        registryRepository: createRegistryRepository(),
+        deepLinkService: createDeepLinkService(),
+        auditWriter: createAuditWriter(),
+      },
     ],
-    ['null registry repository', { authService: createAuthService(), registryRepository: null }],
+    [
+      'null registry repository',
+      {
+        authService: createAuthService(),
+        registryRepository: null,
+        deepLinkService: createDeepLinkService(),
+        auditWriter: createAuditWriter(),
+      },
+    ],
     [
       'invalid registry repository',
-      { authService: createAuthService(), registryRepository: { upsertCategory: vi.fn() } },
+      {
+        authService: createAuthService(),
+        registryRepository: { upsertCategory: vi.fn() },
+        deepLinkService: createDeepLinkService(),
+        auditWriter: createAuditWriter(),
+      },
+    ],
+    [
+      'missing deep-link service',
+      {
+        authService: createAuthService(),
+        registryRepository: createRegistryRepository(),
+        auditWriter: createAuditWriter(),
+      },
+    ],
+    [
+      'invalid audit writer',
+      {
+        authService: createAuthService(),
+        registryRepository: createRegistryRepository(),
+        deepLinkService: createDeepLinkService(),
+        auditWriter: {},
+      },
     ],
   ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {
     await expect(
