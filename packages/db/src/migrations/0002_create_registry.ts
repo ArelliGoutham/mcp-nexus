@@ -58,13 +58,35 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       ),
       transport text not null check (transport in ('streamable_http', 'sse')),
       auth_type text not null check (auth_type in ('none', 'oauth2')),
-      auth_config_ref text,
+      auth_config_ref text constraint mcp_endpoints_auth_config_ref_check check (
+        auth_config_ref is null
+        or auth_config_ref ~ '^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$'
+      ),
       status text not null check (status in ('draft', 'active', 'disabled', 'archived')),
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now(),
       unique (mcp_server_id, environment),
       check (environment <> 'prod' or auth_type <> 'none')
     )
+  `.execute(db);
+
+  await sql`
+    do $$
+    begin
+      if not exists (
+        select 1
+        from pg_constraint
+        where conname = 'mcp_endpoints_auth_config_ref_check'
+          and conrelid = 'mcp_endpoints'::regclass
+      ) then
+        alter table mcp_endpoints
+          add constraint mcp_endpoints_auth_config_ref_check
+          check (
+            auth_config_ref is null
+            or auth_config_ref ~ '^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$'
+          );
+      end if;
+    end $$;
   `.execute(db);
 
   await sql`

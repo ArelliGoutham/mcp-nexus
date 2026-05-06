@@ -120,6 +120,52 @@ describe('registry schemas', () => {
     ).toBe('http://127.0.0.1:5050/mcp');
   });
 
+  it('accepts provider and MCP auth config reference metadata', () => {
+    for (const authConfigRef of [
+      'provider-auth-config:swiggy',
+      'mcp-auth-config:swiggy-dineout',
+    ]) {
+      expect(
+        mcpEndpointInputSchema.parse({
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          environment: 'dev',
+          endpointUrl: 'https://mcp.swiggy.example/instamart',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          authConfigRef,
+          status: 'active',
+        }).authConfigRef,
+      ).toBe(authConfigRef);
+    }
+  });
+
+  it('rejects unsafe auth config references', () => {
+    for (const authConfigRef of [
+      'https://secrets.example.invalid/oauth',
+      'abc.def.ghi',
+      'FAKE_STRIPE_TEST_KEY_abc123',
+      'provider-auth-config:Swiggy',
+      ' provider-auth-config:swiggy',
+      'provider-auth-config:swiggy ',
+      'provider-auth-config:swiggy dineout',
+      'vault-auth-config:swiggy',
+    ]) {
+      expect(() =>
+        mcpEndpointInputSchema.parse({
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          environment: 'dev',
+          endpointUrl: 'https://mcp.swiggy.example/instamart',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          authConfigRef,
+          status: 'active',
+        }),
+      ).toThrow();
+    }
+  });
+
   it('rejects non-http endpoint URL schemes', () => {
     for (const endpointUrl of ['ftp://example.com/mcp', 'mailto:test@example.com']) {
       expect(() =>
@@ -130,7 +176,7 @@ describe('registry schemas', () => {
           endpointUrl,
           transport: 'streamable_http',
           authType: 'oauth2',
-          authConfigRef: 'swiggy-oauth',
+          authConfigRef: 'provider-auth-config:swiggy',
           status: 'active',
         }),
       ).toThrow();
@@ -146,7 +192,7 @@ describe('registry schemas', () => {
         endpointUrl: 'https://user:pass@example.com/mcp',
         transport: 'streamable_http',
         authType: 'oauth2',
-        authConfigRef: 'swiggy-oauth',
+        authConfigRef: 'provider-auth-config:swiggy',
         status: 'active',
       }),
     ).toThrow();
