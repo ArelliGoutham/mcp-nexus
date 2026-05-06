@@ -44,7 +44,8 @@ export interface ExternalToolWireNameParts {
 
 /**
  * Builds a gateway-safe external MCP tool wire name from connector and native
- * tool identifiers.
+ * tool identifiers, validating both individual parts and the final full wire
+ * name length after the double underscore separator is added.
  *
  * @param connectorSlug - Lowercase connector slug using underscores between words.
  * @param nativeToolName - Lowercase native tool name using underscores between words.
