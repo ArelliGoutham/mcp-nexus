@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { auditEventSchema } from '../audit-schemas.js';
+
+describe('auditEventSchema', () => {
+  it('accepts masked auth audit metadata', () => {
+    const parsed = auditEventSchema.parse({
+      eventType: 'auth.login_succeeded',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'pine_user',
+      targetId: '018f3a1a-0000-7000-9000-000000000001',
+      requestId: 'req-123',
+      environment: 'local',
+      decision: 'allow',
+      reason: 'local_dev_auth',
+      metadata: {
+        authProvider: 'dev',
+        roles: ['end_user'],
+      },
+    });
+
+    expect(parsed.eventType).toBe('auth.login_succeeded');
+  });
+
+  it('rejects sensitive audit metadata keys', () => {
+    expect(() =>
+      auditEventSchema.parse({
+        eventType: 'auth.login_succeeded',
+        actorUserId: null,
+        targetType: 'pine_user',
+        targetId: null,
+        requestId: 'req-123',
+        environment: 'local',
+        decision: 'allow',
+        reason: 'unsafe',
+        metadata: {
+          accessToken: 'secret',
+        },
+      }),
+    ).toThrow(/sensitive/i);
+  });
+});
