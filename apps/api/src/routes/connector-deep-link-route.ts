@@ -38,16 +38,40 @@ export function registerConnectorDeepLinkRoute(
   services: ConnectorDeepLinkRouteServices,
 ): Promise<void> {
   app.post('/connector-deep-links/consume', async (request, reply) => {
-    const currentUser = await requireEndUser(request, config, services);
+    const currentUser = await requireAuthenticatedUser(request, config, services);
     if (!currentUser.authenticated) {
       return reply.code(currentUser.statusCode).send(currentUser.body);
     }
 
     const parsed = consumeBodySchema.safeParse(request.body);
     if (!parsed.success) {
+      await writeInvalidDeepLinkRequestAuditEvent({
+        services,
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+      });
       return reply.code(400).send({
         error: 'invalid_deep_link_request',
         message: 'Pine Connect could not validate this connector link.',
+      });
+    }
+
+    if (!currentUser.user.roles.includes('end_user')) {
+      await writeDeepLinkAuditEvent({
+        writer: services.auditWriter,
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+        action: parsed.data.action,
+        providerSlug: parsed.data.providerSlug,
+        mcpServerSlug: parsed.data.mcpServerSlug,
+        decision: 'deny',
+        reason: 'insufficient_role',
+      });
+      return reply.code(403).send({
+        error: 'insufficient_role',
+        message: 'Your Pine Connect account cannot access the user connector portal.',
       });
     }
 
@@ -116,7 +140,7 @@ export function registerConnectorDeepLinkRoute(
   return Promise.resolve();
 }
 
-async function requireEndUser(
+async function requireAuthenticatedUser(
   request: FastifyRequest,
   config: PineConfig,
   services: Pick<ApiServiceBundle, 'authService'>,
@@ -140,17 +164,6 @@ async function requireEndUser(
       };
     }
 
-    if (!currentUser.user.roles.includes('end_user')) {
-      return {
-        authenticated: false,
-        statusCode: 403,
-        body: {
-          error: 'insufficient_role',
-          message: 'Your Pine Connect account cannot access the user connector portal.',
-        },
-      };
-    }
-
     return currentUser;
   } catch (error) {
     if (error instanceof CurrentUserResolutionError) {
@@ -166,4 +179,23 @@ async function requireEndUser(
 
     throw error;
   }
+}
+
+async function writeInvalidDeepLinkRequestAuditEvent(input: {
+  readonly services: Pick<ApiServiceBundle, 'auditWriter'>;
+  readonly requestId: string;
+  readonly environment: PineConfig['environment'];
+  readonly actorUserId: string;
+}): Promise<void> {
+  await input.services.auditWriter.write({
+    eventType: 'deep_link.consume',
+    actorUserId: input.actorUserId,
+    targetType: 'connector_deep_link',
+    targetId: null,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'deny',
+    reason: 'invalid_deep_link_request',
+    metadata: {},
+  });
 }
