@@ -53,6 +53,19 @@ export interface ResolveCurrentUserInput {
 }
 
 /**
+ * Safe error thrown when current-user resolution fails for operational reasons.
+ */
+export class CurrentUserResolutionError extends Error {
+  /**
+   * Creates a safe current-user resolution error without preserving raw auth failure details.
+   */
+  constructor() {
+    super('Current user could not be resolved.');
+    this.name = 'CurrentUserResolutionError';
+  }
+}
+
+/**
  * Resolves a safe current-user shape from a Pine Connect session cookie.
  */
 export async function resolveCurrentUser(input: ResolveCurrentUserInput): Promise<CurrentUser> {
@@ -76,7 +89,15 @@ export async function resolveCurrentUser(input: ResolveCurrentUserInput): Promis
         roles: session.user.roles,
       },
     };
-  } catch {
-    return { authenticated: false };
+  } catch (error) {
+    if (isInvalidSessionError(error)) {
+      return { authenticated: false };
+    }
+
+    throw new CurrentUserResolutionError();
   }
+}
+
+function isInvalidSessionError(error: unknown): boolean {
+  return error instanceof Error && error.message === 'Invalid Pine Connect session';
 }
