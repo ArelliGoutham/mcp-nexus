@@ -5,6 +5,7 @@ import type {
   ApiAuthService,
   ApiAuthServiceFactoryResult,
 } from '../auth/auth-service-factory.js';
+import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const config = {
   environment: 'local',
@@ -42,6 +43,27 @@ const legacyAuthServiceFactoryResult: ApiAuthServiceFactoryResult = {
 
 void legacyAuthServiceFactoryResult;
 
+function createAuthService(): ApiAuthService {
+  return {
+    continueAsLocalUser: vi.fn(),
+    resolveSession: vi.fn(),
+    logout: vi.fn(),
+  };
+}
+
+function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
+  return {
+    upsertCategory: vi.fn(),
+    upsertProvider: vi.fn(),
+    upsertMcpServer: vi.fn(),
+    upsertMcpEndpoint: vi.fn(),
+    upsertMcpTool: vi.fn(),
+    listProviderServers: vi.fn(),
+    getMcpServerWithTools: vi.fn(),
+    listMcpServerCatalog: vi.fn(),
+  };
+}
+
 describe('buildApiApp service bundle wiring', () => {
   it('supports deprecated auth-only service factory overrides', async () => {
     const localUserResult: Awaited<ReturnType<ApiAuthService['continueAsLocalUser']>> = {
@@ -68,9 +90,8 @@ describe('buildApiApp service bundle wiring', () => {
     };
     const continueAsLocalUser = vi.fn(() => Promise.resolve(localUserResult));
     const authService: ApiAuthService = {
+      ...createAuthService(),
       continueAsLocalUser,
-      resolveSession: vi.fn(),
-      logout: vi.fn(),
     };
     const app = await buildApiApp(config, {
       authServiceFactory: () => authService,
@@ -97,25 +118,11 @@ describe('buildApiApp service bundle wiring', () => {
     await app.close();
   });
 
-  it('closes shared API service resources when the app closes', async () => {
+  it('closes deprecated auth-only service bundle resources when the app closes', async () => {
     const close = vi.fn(() => Promise.resolve());
     const app = await buildApiApp(config, {
-      serviceFactory: () => ({
-        authService: {
-          continueAsLocalUser: vi.fn(),
-          resolveSession: vi.fn(),
-          logout: vi.fn(),
-        },
-        registryRepository: {
-          upsertCategory: vi.fn(),
-          upsertProvider: vi.fn(),
-          upsertMcpServer: vi.fn(),
-          upsertMcpEndpoint: vi.fn(),
-          upsertMcpTool: vi.fn(),
-          listProviderServers: vi.fn(),
-          getMcpServerWithTools: vi.fn(),
-          listMcpServerCatalog: vi.fn(),
-        },
+      authServiceFactory: () => ({
+        authService: createAuthService(),
         close,
       }),
     });
@@ -123,5 +130,53 @@ describe('buildApiApp service bundle wiring', () => {
     await app.close();
 
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('closes shared API service resources when the app closes', async () => {
+    const close = vi.fn(() => Promise.resolve());
+    const app = await buildApiApp(config, {
+      serviceFactory: () => ({
+        authService: createAuthService(),
+        registryRepository: createRegistryRepository(),
+        close,
+      }),
+    });
+
+    await app.close();
+
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['null result', null],
+    ['missing auth service', { registryRepository: createRegistryRepository() }],
+    [
+      'invalid auth service',
+      { authService: { continueAsLocalUser: vi.fn() }, registryRepository: createRegistryRepository() },
+    ],
+    ['null registry repository', { authService: createAuthService(), registryRepository: null }],
+    [
+      'invalid registry repository',
+      { authService: createAuthService(), registryRepository: { upsertCategory: vi.fn() } },
+    ],
+  ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {
+    await expect(
+      buildApiApp(config, {
+        serviceFactory: () => serviceBundle as ApiServiceBundle,
+      }),
+    ).rejects.toThrow('Pine Connect API service factory returned an invalid service bundle.');
+  });
+
+  it.each([
+    ['null result', null],
+    ['unrelated object', {}],
+    ['null auth service bundle', { authService: null }],
+    ['missing auth method', { authService: { continueAsLocalUser: vi.fn() } }],
+  ])('rejects invalid deprecated auth service factory output: %s', async (_name, authResult) => {
+    await expect(
+      buildApiApp(config, {
+        authServiceFactory: () => authResult as ApiAuthService,
+      }),
+    ).rejects.toThrow('Pine Connect API auth service factory returned an invalid auth service.');
   });
 });
