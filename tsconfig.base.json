@@ -19,6 +19,7 @@
       "@pine-connect/audit": ["packages/audit/src/index.ts"],
       "@pine-connect/auth": ["packages/auth/src/index.ts"],
       "@pine-connect/config": ["packages/config/src/index.ts"],
+      "@pine-connect/deep-links": ["packages/deep-links/src/index.ts"],
       "@pine-connect/db": ["packages/db/src/index.ts"],
       "@pine-connect/mcp-gateway": ["packages/mcp-gateway/src/index.ts"],
       "@pine-connect/registry": ["packages/registry/src/index.ts"]

@@ -175,6 +175,15 @@ importers:
         specifier: ^8.11.0
         version: 8.20.0
 
+  packages/deep-links:
+    dependencies:
+      '@pine-connect/registry':
+        specifier: workspace:*
+        version: link:../registry
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
   packages/mcp-gateway:
     dependencies:
       '@pine-connect/registry':
