@@ -195,6 +195,7 @@ Success criteria:
 - [x] Define dashboard RBAC and agent development process.
 - [x] Create Slice 1 detailed implementation plan.
 - [x] Build phase 1 foundation.
+- [ ] Implement Pine Connect auth and local dev-auth.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.
 - [ ] Prepare UAT flow.
