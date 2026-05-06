@@ -27,6 +27,7 @@ const config = {
     cookieSecure: false,
   },
   logging: { level: 'silent', enabled: false },
+  deepLinks: { ttlSeconds: 600 },
 } as const satisfies PineConfig;
 
 const devConfig = {
