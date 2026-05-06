@@ -67,6 +67,7 @@ type BuildApiAppWithAuthOverrides = (
       readonly handleCallback: (input: {
         readonly code: string;
         readonly state: string;
+        readonly expectedState: string;
         readonly redirectUri: string;
       }) => Promise<unknown>;
     };
@@ -243,6 +244,40 @@ describe('auth routes', () => {
         value: '',
       }),
     );
+
+    await app.close();
+  });
+
+  it('does not clear the session cookie when logout revocation fails for a valid session', async () => {
+    const authService = createAuthService();
+    authService.logout.mockRejectedValueOnce(
+      new Error('database failed for signed-session-cookie-value raw-refresh-token'),
+    );
+    const app = await buildApp(localDevConfig, authService);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      cookies: {
+        pine_connect_session: 'signed-session-cookie-value',
+      },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'logout_failed',
+      message: 'Logout could not be completed. Please try again.',
+    });
+    expect(authService.logout).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionCookieValue: 'signed-session-cookie-value' }),
+    );
+    expect(response.cookies).not.toContainEqual(
+      expect.objectContaining({
+        name: 'pine_connect_session',
+        value: '',
+      }),
+    );
+    expect(response.body).not.toContain('signed-session-cookie-value');
+    expect(response.body).not.toContain('raw-refresh-token');
 
     await app.close();
   });
