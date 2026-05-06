@@ -79,6 +79,31 @@ export interface ProviderServerSummary {
   readonly status: ProviderStatus;
 }
 
+/**
+ * Filters for reading the active MCP server catalog available in one endpoint environment.
+ */
+export interface McpServerCatalogQuery {
+  readonly environment: EndpointEnvironment;
+  readonly providerSlug?: string;
+  readonly categorySlug?: string;
+}
+
+/**
+ * Active MCP server catalog row with environment-specific endpoint metadata.
+ */
+export interface McpServerCatalogRecord {
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: AuthBoundary;
+  readonly authType: EndpointAuthType;
+  readonly transport: EndpointTransport;
+  readonly toolCount: number;
+}
+
 export interface McpServerWithTools {
   readonly provider: ProviderRecord;
   readonly server: McpServerRecord;
@@ -93,6 +118,9 @@ export interface RegistryRepository {
   upsertMcpEndpoint(input: McpEndpointInput): Promise<McpEndpointRecord>;
   upsertMcpTool(input: McpToolInput): Promise<McpToolRecord>;
   listProviderServers(providerSlug: string): Promise<readonly ProviderServerSummary[]>;
+  listMcpServerCatalog(
+    query: McpServerCatalogQuery,
+  ): Promise<readonly McpServerCatalogRecord[]>;
   getMcpServerWithTools(
     providerSlug: string,
     mcpServerSlug: string,
