@@ -19,14 +19,31 @@ Every implementation agent must read and follow:
 - `docs/product/2026-05-05-pine-connect-product.md`
 - `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 
+The process file is mandatory repo policy, not background reading. Before any subagent or inline worker starts a task, it must explicitly confirm that it has read `docs/engineering/agent-development-process.md` and must follow its workflow for TDD, spec compliance, audit compliance, observability compliance, code quality review, verification, commit hygiene, and completion reporting.
+
+If dedicated audit, observability, security, or code-quality helper tools are available in the active agent environment, the implementation agent must use them when the change is eligible. If a dedicated helper tool is not available, the agent must perform the equivalent manual check described in `docs/engineering/agent-development-process.md` and record the result in the task completion notes.
+
 Required gates for each task:
 
 - TDD red/green/refactor.
 - Focused tests before broad tests.
 - Audit eligibility check.
 - Observability eligibility check.
+- Audit compliance check when audit eligibility is applicable.
+- Observability compliance check when observability eligibility is applicable.
 - Code quality and module-boundary check.
 - Focused commit at the end of each completed task.
+
+Each task completion report must include this exact compliance block:
+
+```text
+Audit eligibility: applicable/not applicable
+Audit compliance: passed/not applicable
+Observability eligibility: applicable/not applicable
+Observability compliance: passed/not applicable
+```
+
+If either eligibility result is `applicable` and the corresponding compliance result is not `passed`, the task is not complete and must not be merged or marked done.
 
 ## Slice Boundaries
 
