@@ -2054,7 +2054,7 @@ Expected: migrations run, seed completes, DB tests pass, and containers stop cle
 Review this slice against `docs/engineering/agent-development-process.md`:
 
 - Registry configuration is audit-eligible when exposed through authenticated admin APIs. Slice 2 repository and seed writes have no actor, request, or session boundary, so they do not emit audit events yet; future admin mutation paths must audit registry changes.
-- Logging remains limited to the seed CLI success/error messages and must not include secrets, raw OAuth tokens, auth codes, API keys, or provider credentials.
+- Logging remains limited to migration and seed CLI success/error messages and must not include secrets, raw OAuth tokens, auth codes, API keys, raw database URLs, provider credentials, or arbitrary error payloads.
 - `authConfigRef` stores only constrained reference metadata with the prefix matching the MCP server auth boundary, not a secret value, raw URL, bearer/JWT-like value, or API key. OAuth endpoints require a reference, and no-auth endpoints require `authConfigRef: null`.
 - No-auth production endpoint validation is enforced at registry input validation.
 
