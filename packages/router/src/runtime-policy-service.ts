@@ -1,0 +1,303 @@
+import type { UserConnection, UserConnectionRepository } from '@pine-connect/connections';
+import type { PermissionService } from '@pine-connect/permissions';
+import type {
+  AuthBoundary,
+  McpEndpointRecord,
+  McpServerRecord,
+  McpToolRecord,
+  ProviderRecord,
+  RegistryRepository,
+} from '@pine-connect/registry';
+
+import type { RuntimeDenialReason } from './router-schemas.js';
+
+/**
+ * Runtime policy configuration used for environment-specific tool-call decisions.
+ */
+export interface RuntimePolicyConfig {
+  /** Pine Connect runtime environment used to select active MCP endpoints and connections. */
+  readonly environment: 'local' | 'dev' | 'uat' | 'prod';
+  /** Allows unauthenticated MCP endpoints when true, intended for local controlled fixtures. */
+  readonly allowNoAuthMcp: boolean;
+}
+
+/**
+ * Authenticated request context for one external MCP tool call.
+ */
+export interface RuntimeToolCallContext {
+  /** Request correlation ID propagated from the inbound gateway request. */
+  readonly requestId: string;
+  /** Authenticated Pine Connect user making the tool call. */
+  readonly user: { readonly id: string; readonly roles: readonly string[] };
+  /** External MCP tool wire name requested by the client. */
+  readonly toolName: string;
+}
+
+/**
+ * Safe target metadata that can be attached to denied runtime policy decisions.
+ */
+export interface RuntimeSafeTarget {
+  /** Provider registry ID when resolved. */
+  readonly providerId?: string;
+  /** Provider registry slug when resolved. */
+  readonly providerSlug?: string;
+  /** MCP server registry ID when resolved. */
+  readonly mcpServerId?: string;
+  /** MCP server registry slug when resolved. */
+  readonly mcpServerSlug?: string;
+  /** MCP endpoint registry ID when selected. */
+  readonly endpointId?: string;
+  /** Requested or resolved external MCP tool wire name. */
+  readonly toolWireName: string;
+  /** Registry auth boundary used for connection and permission lookup when resolved. */
+  readonly authBoundary?: AuthBoundary;
+  /** Provider scopes required by the resolved tool, never token material. */
+  readonly requiredScopes?: readonly string[];
+}
+
+/**
+ * Fully resolved runtime target for an allowed external MCP tool call.
+ */
+export interface RuntimeResolvedTarget {
+  /** Active provider registry record that owns the MCP server. */
+  readonly provider: ProviderRecord;
+  /** Active MCP server registry record that owns the tool. */
+  readonly server: McpServerRecord;
+  /** Active endpoint selected for the configured runtime environment. */
+  readonly activeEndpoint: McpEndpointRecord;
+  /** Active visible MCP tool resolved by wire name. */
+  readonly tool: McpToolRecord;
+  /** Current active user connection for the selected auth boundary. */
+  readonly connection: UserConnection;
+  /** Auth boundary selected by the registry MCP server. */
+  readonly authBoundary: AuthBoundary;
+  /** Provider scopes required by the resolved tool. */
+  readonly requiredScopes: readonly string[];
+}
+
+/**
+ * Runtime policy allow or deny decision for one external MCP tool call.
+ */
+export type RuntimePolicyDecision =
+  | {
+      readonly allowed: true;
+      readonly reason: 'runtime_policy_allowed';
+      readonly target: RuntimeResolvedTarget;
+    }
+  | {
+      readonly allowed: false;
+      readonly reason: RuntimeDenialReason;
+      readonly safeTarget?: RuntimeSafeTarget;
+    };
+
+/**
+ * Dependencies required by RuntimePolicyService.
+ */
+export interface RuntimePolicyServiceOptions {
+  /** Static runtime policy configuration. */
+  readonly config: RuntimePolicyConfig;
+  /** Registry repository used to resolve provider, MCP server, endpoint, and tool metadata. */
+  readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'>;
+  /** Connection repository used to resolve the user's current provider or MCP-server connection. */
+  readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
+  /** Permission service used to resolve the effective per-tool runtime permission. */
+  readonly permissionService: Pick<PermissionService, 'resolveToolPermission'>;
+}
+
+type ResolvedRegistryRecord = NonNullable<
+  Awaited<ReturnType<RegistryRepository['getMcpServerWithTools']>>
+>;
+
+/**
+ * Resolves and enforces runtime policy before an external MCP tool call is routed.
+ */
+export class RuntimePolicyService {
+  private readonly config: RuntimePolicyConfig;
+  private readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'>;
+  private readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
+  private readonly permissionService: Pick<PermissionService, 'resolveToolPermission'>;
+
+  constructor(options: RuntimePolicyServiceOptions) {
+    this.config = options.config;
+    this.registryRepository = options.registryRepository;
+    this.connectionRepository = options.connectionRepository;
+    this.permissionService = options.permissionService;
+  }
+
+  /**
+   * Decides whether an external MCP tool call can be routed for the authenticated user.
+   *
+   * @param context - Runtime request and tool-call context.
+   * @returns A safe allow or deny decision with deterministic reason codes.
+   */
+  async decide(context: RuntimeToolCallContext): Promise<RuntimePolicyDecision> {
+    const parsedToolName = parseRuntimeToolName(context.toolName);
+
+    if (parsedToolName === null) {
+      return deny('unknown_tool', { toolWireName: context.toolName });
+    }
+
+    const registryRecord = await this.resolveRegistryRecord(parsedToolName.connectorSlug);
+
+    if (registryRecord === null) {
+      return deny('unknown_tool', { toolWireName: context.toolName });
+    }
+
+    const safeTarget = toSafeTarget(registryRecord, context.toolName);
+
+    if (registryRecord.provider.status !== 'active') {
+      return deny('provider_disabled', safeTarget);
+    }
+
+    if (registryRecord.server.status !== 'active') {
+      return deny('mcp_server_disabled', safeTarget);
+    }
+
+    const activeEndpoint = registryRecord.endpoints.find(
+      (endpoint) =>
+        endpoint.environment === this.config.environment && endpoint.status === 'active',
+    );
+
+    if (activeEndpoint === undefined) {
+      return deny('endpoint_unavailable', safeTarget);
+    }
+
+    const tool = registryRecord.tools.find(
+      (candidate) =>
+        candidate.wireName === context.toolName &&
+        candidate.status === 'active' &&
+        candidate.defaultVisibility === 'visible',
+    );
+
+    if (tool === undefined) {
+      const disabledTool = registryRecord.tools.find(
+        (candidate) => candidate.wireName === context.toolName,
+      );
+
+      return deny(disabledTool === undefined ? 'tool_not_registered' : 'tool_disabled', {
+        ...safeTarget,
+        endpointId: activeEndpoint.id,
+      });
+    }
+
+    const resolvedSafeTarget = {
+      ...safeTarget,
+      endpointId: activeEndpoint.id,
+      requiredScopes: tool.requiredScopes,
+    };
+
+    if (activeEndpoint.authType === 'none' && !this.config.allowNoAuthMcp) {
+      return deny('no_auth_mcp_blocked', resolvedSafeTarget);
+    }
+
+    const authBoundary = registryRecord.server.authBoundary;
+    const connection = await this.connectionRepository.findCurrentConnection({
+      userId: context.user.id,
+      providerId: registryRecord.provider.id,
+      mcpServerId: authBoundary === 'provider' ? null : registryRecord.server.id,
+      authBoundary,
+      environment: this.config.environment,
+    });
+
+    if (connection === null) {
+      return deny('missing_connection', resolvedSafeTarget);
+    }
+
+    if (connection.status !== 'active') {
+      return deny('inactive_connection', resolvedSafeTarget);
+    }
+
+    const permission = await this.permissionService.resolveToolPermission({
+      requestId: context.requestId,
+      environment: this.config.environment,
+      actorUserId: context.user.id,
+      userId: context.user.id,
+      providerId: registryRecord.provider.id,
+      providerSlug: registryRecord.provider.slug,
+      mcpServerId: registryRecord.server.id,
+      mcpServerSlug: registryRecord.server.slug,
+      authBoundary,
+      mcpToolId: tool.id,
+      defaultPermission: tool.defaultPermission,
+      requiredScopes: tool.requiredScopes,
+    });
+
+    if (permission.permission !== 'allow') {
+      return deny(
+        permission.source === 'missing_required_scope'
+          ? 'missing_required_scope'
+          : 'permission_not_granted',
+        resolvedSafeTarget,
+      );
+    }
+
+    return {
+      allowed: true,
+      reason: 'runtime_policy_allowed',
+      target: {
+        provider: registryRecord.provider,
+        server: registryRecord.server,
+        activeEndpoint,
+        tool,
+        connection,
+        authBoundary,
+        requiredScopes: tool.requiredScopes,
+      },
+    };
+  }
+
+  private async resolveRegistryRecord(connectorSlug: string): Promise<ResolvedRegistryRecord | null> {
+    const slugParts = connectorSlug.split('_');
+
+    for (let providerPartCount = slugParts.length - 1; providerPartCount >= 1; providerPartCount -= 1) {
+      const providerSlug = slugParts.slice(0, providerPartCount).join('_');
+      const mcpServerSlug = slugParts.slice(providerPartCount).join('_');
+      const record = await this.registryRepository.getMcpServerWithTools(providerSlug, mcpServerSlug);
+
+      if (record !== null) {
+        return record;
+      }
+    }
+
+    return null;
+  }
+}
+
+const runtimeToolNamePattern = /^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u;
+
+const parseRuntimeToolName = (
+  toolName: string,
+): { readonly connectorSlug: string; readonly nativeToolName: string } | null => {
+  if (!runtimeToolNamePattern.test(toolName)) {
+    return null;
+  }
+
+  const [connectorSlug, nativeToolName] = toolName.split('__');
+
+  if (connectorSlug === undefined || nativeToolName === undefined) {
+    return null;
+  }
+
+  return { connectorSlug, nativeToolName };
+};
+
+const toSafeTarget = (
+  record: ResolvedRegistryRecord,
+  toolWireName: string,
+): RuntimeSafeTarget => ({
+  providerId: record.provider.id,
+  providerSlug: record.provider.slug,
+  mcpServerId: record.server.id,
+  mcpServerSlug: record.server.slug,
+  toolWireName,
+  authBoundary: record.server.authBoundary,
+});
+
+const deny = (
+  reason: RuntimeDenialReason,
+  safeTarget?: RuntimeSafeTarget,
+): RuntimePolicyDecision => ({
+  allowed: false,
+  reason,
+  ...(safeTarget === undefined ? {} : { safeTarget }),
+});
