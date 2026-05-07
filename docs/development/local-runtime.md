@@ -44,7 +44,7 @@ After migrations, seed deterministic local registry fixtures:
 set -a; . ./.env; set +a; pnpm db:seed:registry
 ```
 
-The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. Swiggy endpoint URLs are non-secret example metadata and must be replaced through admin-managed registry configuration before live validation.
+The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. In the default `PINE_ENV=local` runtime, only the active `local_test/echo` endpoint appears in the local connector catalog and MCP management tool tests. Swiggy endpoint URLs are non-secret example metadata; those endpoints are seeded as `environment: dev` and `status: draft`, so Swiggy appears locally only after an active endpoint exists for the current environment through admin-managed registry configuration.
 
 ## Run Apps
 
@@ -99,6 +99,16 @@ API session check: http://127.0.0.1:4000/auth/session
 ```
 
 Redis is required for deep-link creation and consumption in the local runtime. The API stores short-lived deep-link operational state in Redis while the web app consumes opaque `session` links through authenticated API calls.
+
+Default local smoke should use the active `local_test/echo` connector:
+
+```text
+Connector detail: http://localhost:3000/connectors/local_test/echo
+Connect route: http://localhost:3000/connectors/local_test/echo/connect
+Permissions route: http://localhost:3000/connectors/local_test/echo/permissions
+```
+
+Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata and do not appear in the default local catalog because their endpoints are `environment: dev` and `status: draft`.
 
 ## Local Auth Note
 

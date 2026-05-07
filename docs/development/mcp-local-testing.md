@@ -86,7 +86,9 @@ curl -s http://127.0.0.1:4000/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_connectors","arguments":{}}}' | jq
 ```
 
-Expected result: a `structuredContent.connectors` array containing active registry connectors for `PINE_ENV`.
+Expected result: a `structuredContent.connectors` array containing active registry connectors for `PINE_ENV`. In the default local runtime, this includes `local_test/echo`.
+
+Swiggy seed records are example metadata for Food, Instamart, and Dineout. They do not appear in the default `PINE_ENV=local` catalog or MCP management tool tests because their seeded endpoints are `environment: dev` and `status: draft`. Use Swiggy targets only after an active endpoint exists for the current environment.
 
 ## Call Deep-Link Management Tools
 
@@ -102,7 +104,7 @@ curl -s http://127.0.0.1:4000/mcp \
   -H "authorization: Bearer ${SESSION_VALUE}" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"start_connector_connection","arguments":{"providerSlug":"swiggy","mcpServerSlug":"instamart"}}}' | jq
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"start_connector_connection","arguments":{"providerSlug":"local_test","mcpServerSlug":"echo"}}}' | jq
 ```
 
 Example permissions-link request:
@@ -112,7 +114,7 @@ curl -s http://127.0.0.1:4000/mcp \
   -H "authorization: Bearer ${SESSION_VALUE}" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"manage_connector_permissions","arguments":{"providerSlug":"swiggy","mcpServerSlug":"instamart"}}}' | jq
+  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"manage_connector_permissions","arguments":{"providerSlug":"local_test","mcpServerSlug":"echo"}}}' | jq
 ```
 
 The returned URL contains a `session` query value. Treat that value as a credential: do not copy it into shared logs, tickets, chat messages, or screenshots. Deep links expire according to `DEEP_LINK_TTL_SECONDS` and are consumed once by the authenticated user they were created for.
