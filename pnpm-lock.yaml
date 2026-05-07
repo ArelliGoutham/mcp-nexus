@@ -80,6 +80,9 @@ importers:
       '@pine-connect/registry':
         specifier: workspace:*
         version: link:../../packages/registry
+      '@pine-connect/router':
+        specifier: workspace:*
+        version: link:../../packages/router
       '@pine-connect/vault':
         specifier: workspace:*
         version: link:../../packages/vault

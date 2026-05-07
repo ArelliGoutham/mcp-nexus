@@ -7,11 +7,11 @@
   "types": "./dist/app.d.ts",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && tsc -p tsconfig.build.json",
+    "build": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && pnpm --filter @pine-connect/router build && tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
-    "test": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && vitest run",
+    "test": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && pnpm --filter @pine-connect/router build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && pnpm --filter @pine-connect/router build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
@@ -29,6 +29,7 @@
     "@pine-connect/mcp-gateway": "workspace:*",
     "@pine-connect/permissions": "workspace:*",
     "@pine-connect/registry": "workspace:*",
+    "@pine-connect/router": "workspace:*",
     "@pine-connect/vault": "workspace:*",
     "fastify": "^5.0.0",
     "ioredis": "^5.10.1",
