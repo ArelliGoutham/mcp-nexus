@@ -18,8 +18,12 @@ export interface StoreEncryptedVaultTokenInput {
   readonly tokenType: VaultTokenType;
   /** Ciphertext and key metadata produced by a vault cipher port. */
   readonly encryptedToken: EncryptedTokenValue;
+  /** Provider scopes represented by this encrypted token. */
+  readonly scopes: readonly string[];
   /** Optional upstream token expiry timestamp. */
   readonly expiresAt: Date | null;
+  /** Optional timestamp when this token value was rotated from an older value. */
+  readonly rotatedAt?: Date | null;
   /** Optional deterministic creation timestamp for tests and imports. */
   readonly createdAt?: Date;
 }
@@ -48,10 +52,14 @@ export interface StoredVaultToken {
   readonly encryptedToken: EncryptedTokenValue;
   /** Optional upstream token expiry timestamp. */
   readonly expiresAt: Date | null;
+  /** Provider scopes represented by this encrypted token. */
+  readonly scopes: readonly string[];
   /** Persistence creation timestamp. */
   readonly createdAt: Date;
   /** Persistence update timestamp. */
   readonly updatedAt: Date;
+  /** Token rotation timestamp, or null when not recorded. */
+  readonly rotatedAt: Date | null;
   /** Revocation timestamp, or null while current. */
   readonly revokedAt: Date | null;
 }
@@ -91,6 +99,8 @@ export class KyselyVaultTokenRepository {
             ciphertext: encryptedToken.ciphertext,
             key_version: encryptedToken.keyVersion,
             expires_at: input.expiresAt,
+            scopes: sql`${JSON.stringify(input.scopes)}::jsonb`,
+            rotated_at: input.rotatedAt ?? null,
             created_at: input.createdAt,
           })
           .returningAll()
@@ -143,8 +153,10 @@ function mapVaultToken(row: VaultTokenRow): StoredVaultToken {
       keyVersion: row.key_version,
     },
     expiresAt: row.expires_at,
+    scopes: [...row.scopes],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    rotatedAt: row.rotated_at,
     revokedAt: row.revoked_at,
   };
 }
