@@ -4,7 +4,7 @@ import { ConnectorActionView } from '../connector-action-view.js';
 
 describe('ConnectorActionView', () => {
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://127.0.0.1:4000';
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
   });
 
   afterEach(() => {
@@ -49,7 +49,7 @@ describe('ConnectorActionView', () => {
     expect(screen.queryByText('opaque-token')).toBeNull();
     await waitFor(() => {
       expect(fetch).toHaveBeenLastCalledWith(
-        'http://127.0.0.1:4000/connector-deep-links/consume',
+        'http://localhost:4000/connector-deep-links/consume',
         expect.objectContaining({ credentials: 'include' }),
       );
     });
@@ -125,7 +125,7 @@ describe('ConnectorActionView', () => {
     const consumeCall = fetchMock.mock.calls[1];
     const consumeInit = consumeCall?.[1] as RequestInit | undefined;
     const consumeBody = consumeInit?.body;
-    expect(consumeCall?.[0]).toBe('http://127.0.0.1:4000/connector-deep-links/consume');
+    expect(consumeCall?.[0]).toBe('http://localhost:4000/connector-deep-links/consume');
     expect(typeof consumeBody).toBe('string');
     if (typeof consumeBody !== 'string') {
       throw new Error('Expected consume request body to be serialized JSON');

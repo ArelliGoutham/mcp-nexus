@@ -1,8 +1,12 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import PineConnectAuthPage from './page.js';
 
 describe('PineConnectAuthPage', () => {
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
+  });
+
   afterEach(() => {
     cleanup();
   });
@@ -72,7 +76,7 @@ describe('PineConnectAuthPage', () => {
     expect(signInHref).toContain('scope=mcp%3Atools+mcp%3Aresources');
     expect(createHref).toContain('client_type=desktop');
     expect(form?.getAttribute('method')).toBe('post');
-    expect(form?.getAttribute('action')).toBe('http://127.0.0.1:4000/auth/dev/continue');
+    expect(form?.getAttribute('action')).toBe('http://localhost:4000/auth/dev/continue');
     expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe(
       'https://claude.ai/oauth/callback',
     );
