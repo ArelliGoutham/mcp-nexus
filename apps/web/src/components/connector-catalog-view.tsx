@@ -102,7 +102,7 @@ export function ConnectorCatalogView() {
                       <strong>{connector.mcpServerDisplayName}</strong>
                       <span>{connector.description ?? 'No description available'}</span>
                       <small>
-                        {connector.toolCount} tool(s) - {connector.authType}
+                        {connector.toolCount ?? 0} tool(s) - {connector.authType}
                       </small>
                     </a>
                   ))}
