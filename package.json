@@ -17,6 +17,7 @@
     "dev:web": "pnpm --filter @pine-connect/web dev",
     "db:migrate": "pnpm --filter @pine-connect/db migrate",
     "db:seed:registry": "pnpm --filter @pine-connect/db seed:registry",
+    "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "verify": "pnpm test && pnpm typecheck && pnpm lint"
