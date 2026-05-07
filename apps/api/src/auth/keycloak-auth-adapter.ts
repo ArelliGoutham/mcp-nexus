@@ -4,6 +4,7 @@ import {
   authorizationCodeGrant,
   buildAuthorizationUrl,
   ClientSecretPost,
+  allowInsecureRequests,
   discovery,
   fetchUserInfo,
   type Configuration,
@@ -128,6 +129,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       this.config.keycloak.clientId,
       undefined,
       ClientSecretPost(this.config.keycloak.clientSecret),
+      this.config.environment === 'local' ? { execute: [allowInsecureRequests] } : undefined,
     );
 
     return this.configurationPromise;
