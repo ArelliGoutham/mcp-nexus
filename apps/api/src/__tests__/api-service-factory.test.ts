@@ -32,6 +32,10 @@ const config = {
   },
   logging: { level: 'silent', enabled: false },
   deepLinks: { ttlSeconds: 600 },
+  mcpOAuth: {
+    authCodeTtlSeconds: 300,
+    accessTokenTtlSeconds: 3600,
+  },
 } as const satisfies PineConfig;
 
 const legacyAuthServiceFactoryResult: ApiAuthServiceFactoryResult = {
@@ -75,6 +79,15 @@ function createDeepLinkService(): ApiServiceBundle['deepLinkService'] {
 function createAuditWriter(): ApiServiceBundle['auditWriter'] {
   return {
     write: vi.fn(() => Promise.resolve()),
+  };
+}
+
+function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
+  return {
+    registerClient: vi.fn(),
+    createAuthorizationCode: vi.fn(),
+    exchangeAuthorizationCode: vi.fn(),
+    verifyAccessToken: vi.fn(),
   };
 }
 
@@ -154,6 +167,7 @@ describe('buildApiApp service bundle wiring', () => {
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
         auditWriter: createAuditWriter(),
+        mcpOAuthService: createMcpOAuthService(),
         close,
       }),
     });
@@ -171,6 +185,7 @@ describe('buildApiApp service bundle wiring', () => {
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
         auditWriter: createAuditWriter(),
+        mcpOAuthService: createMcpOAuthService(),
       },
     ],
     [
@@ -180,6 +195,7 @@ describe('buildApiApp service bundle wiring', () => {
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
         auditWriter: createAuditWriter(),
+        mcpOAuthService: createMcpOAuthService(),
       },
     ],
     [
@@ -189,6 +205,7 @@ describe('buildApiApp service bundle wiring', () => {
         registryRepository: null,
         deepLinkService: createDeepLinkService(),
         auditWriter: createAuditWriter(),
+        mcpOAuthService: createMcpOAuthService(),
       },
     ],
     [
@@ -198,6 +215,7 @@ describe('buildApiApp service bundle wiring', () => {
         registryRepository: { upsertCategory: vi.fn() },
         deepLinkService: createDeepLinkService(),
         auditWriter: createAuditWriter(),
+        mcpOAuthService: createMcpOAuthService(),
       },
     ],
     [
@@ -206,6 +224,7 @@ describe('buildApiApp service bundle wiring', () => {
         authService: createAuthService(),
         registryRepository: createRegistryRepository(),
         auditWriter: createAuditWriter(),
+        mcpOAuthService: createMcpOAuthService(),
       },
     ],
     [
@@ -215,6 +234,17 @@ describe('buildApiApp service bundle wiring', () => {
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
         auditWriter: {},
+        mcpOAuthService: createMcpOAuthService(),
+      },
+    ],
+    [
+      'invalid MCP OAuth service',
+      {
+        authService: createAuthService(),
+        registryRepository: createRegistryRepository(),
+        deepLinkService: createDeepLinkService(),
+        auditWriter: createAuditWriter(),
+        mcpOAuthService: { registerClient: vi.fn() },
       },
     ],
   ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {

@@ -41,6 +41,10 @@ const config = {
   deepLinks: {
     ttlSeconds: 600,
   },
+  mcpOAuth: {
+    authCodeTtlSeconds: 300,
+    accessTokenTtlSeconds: 3600,
+  },
 } as const;
 
 describe('GET /health', () => {
