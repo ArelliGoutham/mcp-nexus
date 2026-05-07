@@ -1,0 +1,91 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConnectorActionView } from '../connector-action-view.js';
+
+describe('ConnectorActionView', () => {
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://127.0.0.1:4000';
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('validates connect deep links without exposing the session token', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              valid: true,
+              action: 'connect_connector',
+              providerSlug: 'swiggy',
+              mcpServerSlug: 'instamart',
+              connectionPersistenceAvailable: false,
+              message:
+                'Connector authorization can start here. Provider token storage arrives in Slice 6.',
+            }),
+        }),
+    );
+
+    render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+        sessionToken="opaque-token"
+      />,
+    );
+
+    expect(await screen.findByText(/Provider token storage arrives in Slice 6/u)).toBeTruthy();
+    expect(screen.queryByText('opaque-token')).toBeNull();
+    await waitFor(() => {
+      expect(fetch).toHaveBeenLastCalledWith(
+        'http://127.0.0.1:4000/connector-deep-links/consume',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+    });
+  });
+
+  it('shows a safe restart message for invalid links', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          json: () =>
+            Promise.resolve({
+              valid: false,
+              error: 'deep_link_unavailable',
+              message:
+                'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+            }),
+        }),
+    );
+
+    render(
+      <ConnectorActionView
+        action="manage_permissions"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+        sessionToken="expired-token"
+      />,
+    );
+
+    expect(await screen.findByText(/no longer available/u)).toBeTruthy();
+    expect(screen.queryByText('expired-token')).toBeNull();
+  });
+});
