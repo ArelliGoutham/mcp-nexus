@@ -255,6 +255,29 @@ export interface GatewayToolCallResult {
 }
 
 /**
+ * Port used by the MCP gateway service to expose runtime external tools.
+ */
+export interface ExternalToolProviderPort {
+  /**
+   * Lists external tool definitions visible to the current gateway caller.
+   *
+   * @param context - Request context for user-scoped runtime visibility.
+   * @returns External MCP tool definitions safe for the caller.
+   */
+  listExternalTools(
+    context: GatewayToolContext,
+  ): Promise<readonly GatewayToolDefinition[]>;
+
+  /**
+   * Calls one external MCP tool through the runtime provider.
+   *
+   * @param input - Tool name, raw arguments, and request context.
+   * @returns Safe MCP tool call result from the runtime provider.
+   */
+  callExternalTool(input: GatewayToolCallInput): Promise<GatewayToolCallResult>;
+}
+
+/**
  * Constructor options for McpGatewayService.
  */
 export interface McpGatewayServiceOptions {
@@ -262,6 +285,8 @@ export interface McpGatewayServiceOptions {
   readonly catalog: ConnectorCatalogPort;
   /** Optional port used to create connector web management links. */
   readonly managementLinks?: ManagementLinkPort;
+  /** Optional port used to expose and call runtime external MCP tools. */
+  readonly externalTools?: ExternalToolProviderPort;
 }
 
 /**
@@ -270,6 +295,7 @@ export interface McpGatewayServiceOptions {
 export class McpGatewayService {
   private readonly catalog: ConnectorCatalogPort;
   private readonly managementLinks: ManagementLinkPort | undefined;
+  private readonly externalTools: ExternalToolProviderPort | undefined;
 
   /**
    * Creates a management-tool gateway service.
@@ -279,15 +305,26 @@ export class McpGatewayService {
   constructor(options: McpGatewayServiceOptions) {
     this.catalog = options.catalog;
     this.managementLinks = options.managementLinks;
+    this.externalTools = options.externalTools;
   }
 
   /**
-   * Lists the management tool definitions exposed by the gateway.
+   * Lists management tool definitions first, followed by visible external
+   * runtime tool definitions when an external provider is configured.
    *
-   * @returns Management tool definitions in MCP tool-name order.
+   * @param context - Request context for user-scoped external tool visibility.
+   * @returns Gateway tool definitions in MCP tool-name order.
    */
-  listToolDefinitions(): readonly GatewayToolDefinition[] {
-    return managementToolDefinitions;
+  async listToolDefinitions(
+    context: GatewayToolContext,
+  ): Promise<readonly GatewayToolDefinition[]> {
+    const externalToolDefinitions =
+      await this.externalTools?.listExternalTools(context);
+
+    return [
+      ...managementToolDefinitions,
+      ...(externalToolDefinitions ?? []),
+    ];
   }
 
   /**
@@ -298,7 +335,7 @@ export class McpGatewayService {
    */
   async callTool(input: GatewayToolCallInput): Promise<GatewayToolCallResult> {
     if (!isManagementToolName(input.name)) {
-      return unknownToolResult();
+      return this.externalTools?.callExternalTool(input) ?? unknownToolResult();
     }
 
     switch (input.name) {

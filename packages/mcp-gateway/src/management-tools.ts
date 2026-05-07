@@ -1,7 +1,4 @@
-import {
-  managementToolNames,
-  type ManagementToolName,
-} from './tool-names.js';
+import { managementToolNames } from './tool-names.js';
 
 type JsonSchemaObject = Readonly<Record<string, unknown>>;
 
@@ -42,7 +39,7 @@ const listConnectorsInputJsonSchema: JsonSchemaObject = {
  */
 export interface GatewayToolDefinition {
   /** Stable MCP tool name used by AI clients. */
-  readonly name: ManagementToolName;
+  readonly name: string;
   /** Human-readable title for the tool. */
   readonly title: string;
   /** Safe user-facing description of what the tool does. */

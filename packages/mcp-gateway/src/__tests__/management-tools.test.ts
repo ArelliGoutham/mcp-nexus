@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   McpGatewayService,
   managementToolNames,
   type GatewayToolDefinition,
-  type ManagementToolName,
   type ConnectorCatalogPort,
+  type ExternalToolProviderPort,
 } from '../index.js';
 
 const context = {
@@ -67,23 +67,118 @@ const catalog: ConnectorCatalogPort = {
 };
 
 describe('management tool service', () => {
-  it('types gateway tool definition names as management tool names', () => {
+  it('lists management tool definitions first in tool-name order', async () => {
     const service = new McpGatewayService({ catalog });
     const definitions: readonly GatewayToolDefinition[] =
-      service.listToolDefinitions();
-    const names: readonly ManagementToolName[] = definitions.map(
-      (tool) => tool.name,
-    );
+      await service.listToolDefinitions(context);
+    const managementNames = definitions
+      .slice(0, managementToolNames.length)
+      .map((tool) => tool.name);
 
-    expect(names).toEqual(managementToolNames);
+    expect(managementNames).toEqual(managementToolNames);
   });
 
-  it('lists management tool definitions in tool-name order', () => {
+  it('lists only management tool definitions when external tools are not configured', async () => {
     const service = new McpGatewayService({ catalog });
 
-    expect(service.listToolDefinitions().map((tool) => tool.name)).toEqual(
-      managementToolNames,
-    );
+    await expect(
+      service.listToolDefinitions(context).then((tools) =>
+        tools.map((tool) => tool.name),
+      ),
+    ).resolves.toEqual(managementToolNames);
+  });
+
+  it('lists external tool definitions after management tool definitions', async () => {
+    const listExternalTools = vi.fn().mockResolvedValue([
+      {
+        name: 'swiggy_instamart__search_products',
+        title: 'Search products',
+        description: 'Search visible Instamart products.',
+        inputSchema: {
+          type: 'object',
+          additionalProperties: true,
+          properties: {},
+        },
+      },
+    ]);
+    const externalTools: ExternalToolProviderPort = {
+      listExternalTools,
+      callExternalTool: vi.fn(),
+    };
+    const service = new McpGatewayService({ catalog, externalTools });
+
+    const tools = await service.listToolDefinitions(context);
+
+    expect(tools.map((tool) => tool.name)).toEqual([
+      ...managementToolNames,
+      'swiggy_instamart__search_products',
+    ]);
+    expect(listExternalTools).toHaveBeenCalledWith(context);
+  });
+
+  it('delegates external tool calls to the configured provider', async () => {
+    const callExternalTool = vi.fn().mockResolvedValue({
+      content: [{ type: 'text', text: 'Found 2 product(s).' }],
+      structuredContent: { ok: true },
+    });
+    const externalTools: ExternalToolProviderPort = {
+      listExternalTools: vi.fn().mockResolvedValue([]),
+      callExternalTool,
+    };
+    const service = new McpGatewayService({ catalog, externalTools });
+
+    const result = await service.callTool({
+      name: 'swiggy_instamart__search_products',
+      arguments: { q: 'milk' },
+      context,
+    });
+
+    expect(callExternalTool).toHaveBeenCalledWith({
+      name: 'swiggy_instamart__search_products',
+      arguments: { q: 'milk' },
+      context,
+    });
+    expect(result).toEqual({
+      content: [{ type: 'text', text: 'Found 2 product(s).' }],
+      structuredContent: { ok: true },
+    });
+  });
+
+  it('does not delegate management tool calls to external tool providers', async () => {
+    const callExternalTool = vi.fn();
+    const externalTools: ExternalToolProviderPort = {
+      listExternalTools: vi.fn().mockResolvedValue([]),
+      callExternalTool,
+    };
+    const service = new McpGatewayService({ catalog, externalTools });
+
+    await service.callTool({
+      name: 'list_connectors',
+      arguments: {},
+      context,
+    });
+
+    expect(callExternalTool).not.toHaveBeenCalled();
+  });
+
+  it('returns unknown-tool errors for external tool calls when no provider is configured', async () => {
+    const service = new McpGatewayService({ catalog });
+
+    await expect(
+      service.callTool({
+        name: 'swiggy_instamart__search_products',
+        arguments: { q: 'milk' },
+        context,
+      }),
+    ).resolves.toEqual({
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: 'Pine Connect does not expose the requested tool.',
+        },
+      ],
+    });
   });
 
   it('lists catalog connectors without exposing raw credential words', async () => {
