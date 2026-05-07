@@ -56,6 +56,30 @@ describe('ConnectorCatalogView', () => {
     expect(document.body.textContent).not.toContain('postgres://');
   });
 
+  it('does not render arbitrary non-OK API messages', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 503,
+          json: () =>
+            Promise.resolve({
+              message: 'postgres://secret-db token=leak',
+            }),
+        }),
+      ),
+    );
+
+    render(<ConnectorCatalogView />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain('postgres://secret-db');
+    expect(document.body.textContent).not.toContain('token=leak');
+  });
+
   it('renders grouped connectors for authenticated end users', async () => {
     vi.stubGlobal(
       'fetch',

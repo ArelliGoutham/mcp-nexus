@@ -71,6 +71,14 @@ export function ConnectorCatalogView() {
     );
   }
 
+  if (catalog === null) {
+    return (
+      <UserPortalShell>
+        <p className="muted">Loading connectors</p>
+      </UserPortalShell>
+    );
+  }
+
   return (
     <UserPortalShell>
       <header className="workspace-header">
@@ -78,7 +86,7 @@ export function ConnectorCatalogView() {
         <h2>Connectors</h2>
       </header>
       <div className="connector-groups">
-        {(catalog?.categories ?? []).map((category) => (
+        {catalog.categories.map((category) => (
           <section className="connector-section" key={category.categorySlug}>
             <h3>{category.categorySlug.replaceAll('_', ' ')}</h3>
             {category.providers.map((provider) => (
