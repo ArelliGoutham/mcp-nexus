@@ -5,13 +5,17 @@ import PineConnectAuthPage from './page.js';
 describe('PineConnectAuthPage', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
+    delete process.env.NEXT_PUBLIC_AUTH_MODE;
   });
 
   afterEach(() => {
     cleanup();
+    delete process.env.NEXT_PUBLIC_AUTH_MODE;
   });
 
   it('renders OAuth entry actions for a provided AI client', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+
     const element = await PineConnectAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
@@ -29,10 +33,50 @@ describe('PineConnectAuthPage', () => {
     expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toContain(
       '/auth/keycloak/start?mode=register',
     );
+    expect(screen.queryByRole('button', { name: 'Continue as local test user' })).toBeNull();
+  });
+
+  it('renders local dev-auth as the primary account action when public auth mode is dev', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: 'https://chat.openai.com/aip/plugin',
+      }),
+    });
+
+    render(element);
+
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Create account' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Continue as local test user' })).toBeTruthy();
   });
 
+  it('renders Keycloak actions without local dev-auth when public auth mode is keycloak', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: 'https://chat.openai.com/aip/plugin',
+      }),
+    });
+
+    render(element);
+
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(
+      '/auth/keycloak/start?mode=login',
+    );
+    expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toContain(
+      '/auth/keycloak/start?mode=register',
+    );
+    expect(screen.queryByRole('button', { name: 'Continue as local test user' })).toBeNull();
+  });
+
   it('uses safe defaults and does not expose sensitive OAuth values', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
     const element = await PineConnectAuthPage({
       searchParams: Promise.resolve({
         code: 'raw-auth-code',
@@ -52,7 +96,9 @@ describe('PineConnectAuthPage', () => {
   });
 
   it('preserves OAuth request fields in links and posts API contract field names', async () => {
-    const element = await PineConnectAuthPage({
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+
+    const keycloakElement = await PineConnectAuthPage({
       searchParams: Promise.resolve({
         client_name: 'Claude Desktop',
         client_type: 'desktop',
@@ -61,20 +107,36 @@ describe('PineConnectAuthPage', () => {
       }),
     });
 
-    render(element);
+    render(keycloakElement);
 
     const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
     const createHref =
       screen.getByRole('link', { name: 'Create account' }).getAttribute('href') ?? '';
-    const form = screen
-      .getByRole('button', { name: 'Continue as local test user' })
-      .closest('form');
 
     expect(signInHref).toContain('redirect_uri=https%3A%2F%2Fclaude.ai%2Foauth%2Fcallback');
     expect(signInHref).toContain('client_name=Claude+Desktop');
     expect(signInHref).toContain('client_type=desktop');
     expect(signInHref).toContain('scope=mcp%3Atools+mcp%3Aresources');
     expect(createHref).toContain('client_type=desktop');
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'Claude Desktop',
+        client_type: 'desktop',
+        redirect_uri: 'https://claude.ai/oauth/callback',
+        scope: 'mcp:tools mcp:resources',
+      }),
+    });
+
+    render(devElement);
+
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
     expect(form?.getAttribute('method')).toBe('post');
     expect(form?.getAttribute('action')).toBe('http://localhost:4000/auth/dev/continue');
     expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe(
@@ -94,6 +156,8 @@ describe('PineConnectAuthPage', () => {
   });
 
   it('submits valid explicit local dev-auth client types without changing them', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
     const element = await PineConnectAuthPage({
       searchParams: Promise.resolve({
         client_name: 'OpenAI connector',
