@@ -2,7 +2,7 @@ import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-
 import type { UserConnection, UserConnectionRepository, UserConnectionTarget } from '@pine-connect/connections';
 import { describe, expect, it } from 'vitest';
 import type { UserToolPermission, UserToolPermissionRepository } from '../permission-ports.js';
-import { PermissionService, resolveEffectiveToolPermission } from '../permission-service.js';
+import { PermissionService, PermissionServiceError, resolveEffectiveToolPermission } from '../permission-service.js';
 import type { ExplicitToolPermission } from '../permission-schemas.js';
 
 const baseInput = {
@@ -81,6 +81,12 @@ class InMemoryPermissionRepository implements UserToolPermissionRepository {
     readonly userId: string;
     readonly mcpToolId: string;
     readonly permission: ExplicitToolPermission;
+    readonly grantedAt: Date;
+  }> = [];
+  readonly revokeInputs: Array<{
+    readonly userId: string;
+    readonly mcpToolId: string;
+    readonly revokedAt: Date;
   }> = [];
   private activePermission: UserToolPermission | null = null;
 
@@ -100,25 +106,31 @@ class InMemoryPermissionRepository implements UserToolPermissionRepository {
     readonly userId: string;
     readonly mcpToolId: string;
     readonly permission: ExplicitToolPermission;
+    readonly grantedAt: Date;
   }): Promise<UserToolPermission> {
     this.setInputs.push(input);
     this.activePermission = {
       id: '77777777-7777-4777-8777-777777777777',
       ...input,
-      grantedAt: now,
+      grantedAt: input.grantedAt,
       revokedAt: null,
     };
 
     return Promise.resolve(this.activePermission);
   }
 
-  revokePermission(input: { readonly userId: string; readonly mcpToolId: string }): Promise<UserToolPermission | null> {
+  revokePermission(input: {
+    readonly userId: string;
+    readonly mcpToolId: string;
+    readonly revokedAt: Date;
+  }): Promise<UserToolPermission | null> {
+    this.revokeInputs.push(input);
     const permission = this.activePermission;
     if (!permission || permission.userId !== input.userId || permission.mcpToolId !== input.mcpToolId) {
       return Promise.resolve(null);
     }
 
-    const revoked: UserToolPermission = { ...permission, revokedAt: now };
+    const revoked: UserToolPermission = { ...permission, revokedAt: input.revokedAt };
     this.activePermission = null;
     return Promise.resolve(revoked);
   }
@@ -215,7 +227,7 @@ describe('PermissionService', () => {
       permission,
     });
 
-    expect(permissionRepository.setInputs).toEqual([{ userId, mcpToolId, permission }]);
+    expect(permissionRepository.setInputs).toEqual([{ userId, mcpToolId, permission, grantedAt: now }]);
     expect(result.explicitPermission).toMatchObject({ userId, mcpToolId, permission, revokedAt: null });
     expect(auditWriter.events).toContainEqual(
       expect.objectContaining({
@@ -231,7 +243,7 @@ describe('PermissionService', () => {
   });
 
   it('revoke clears the explicit decision and returns the effective default', async () => {
-    const { connectionRepository, service } = createPermissionService();
+    const { connectionRepository, permissionRepository, service } = createPermissionService();
     connectionRepository.connections.push(
       activeConnection({
         id: '88888888-8888-4888-8888-888888888888',
@@ -247,6 +259,7 @@ describe('PermissionService', () => {
 
     const result = await service.revokePermission(toolContext);
 
+    expect(permissionRepository.revokeInputs).toEqual([{ userId, mcpToolId, revokedAt: now }]);
     expect(result.revokedPermission).toMatchObject({ permission: 'deny', revokedAt: now });
     expect(result.effectivePermission).toEqual({
       permission: 'allow',
@@ -301,5 +314,75 @@ describe('PermissionService', () => {
         mcpServerSlug: 'dineout',
       }),
     ).resolves.toEqual({ permission: 'deny', source: 'inactive_connection' });
+  });
+
+  it('wraps permission repository failures in typed safe service errors', async () => {
+    const unsafeRepositoryError = new Error(`permission lookup failed for ${userId} ${mcpToolId}`);
+    const permissionRepository: UserToolPermissionRepository = {
+      findActivePermission: () => Promise.reject(unsafeRepositoryError),
+      setPermission: () => Promise.reject(new Error('not used')),
+      revokePermission: () => Promise.reject(new Error('not used')),
+    };
+    const connectionRepository = new InMemoryConnectionRepository();
+    const auditWriter = new InMemoryAuditWriter();
+    const service = new PermissionService({
+      permissionRepository,
+      connectionRepository,
+      auditWriter,
+      now: () => now,
+    });
+
+    let thrown: unknown;
+    try {
+      await service.resolveToolPermission(toolContext);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(PermissionServiceError);
+    expect(thrown).toMatchObject({
+      name: 'PermissionServiceError',
+      code: 'PERMISSION_REPOSITORY_FAILURE',
+      operation: 'resolve_tool_permission',
+      publicMessage: 'Permission operation failed.',
+    });
+    expect((thrown as Error).message).not.toContain(userId);
+    expect((thrown as Error).message).not.toContain(mcpToolId);
+    expect('cause' in (thrown as object)).toBe(false);
+  });
+
+  it('wraps connection lookup failures in typed safe service errors', async () => {
+    const permissionRepository = new InMemoryPermissionRepository();
+    const unsafeConnectionError = new Error(`connection lookup failed for ${userId} ${providerId}`);
+    const connectionRepository: UserConnectionRepository = {
+      createConnection: () => Promise.reject(new Error('not used')),
+      findCurrentConnection: () => Promise.reject(unsafeConnectionError),
+      updateConnectionStatus: () => Promise.reject(new Error('not used')),
+    };
+    const auditWriter = new InMemoryAuditWriter();
+    const service = new PermissionService({
+      permissionRepository,
+      connectionRepository,
+      auditWriter,
+      now: () => now,
+    });
+
+    let thrown: unknown;
+    try {
+      await service.resolveToolPermission(toolContext);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(PermissionServiceError);
+    expect(thrown).toMatchObject({
+      name: 'PermissionServiceError',
+      code: 'PERMISSION_CONNECTION_LOOKUP_FAILURE',
+      operation: 'resolve_connection_status',
+      publicMessage: 'Permission operation failed.',
+    });
+    expect((thrown as Error).message).not.toContain(userId);
+    expect((thrown as Error).message).not.toContain(providerId);
+    expect('cause' in (thrown as object)).toBe(false);
   });
 });

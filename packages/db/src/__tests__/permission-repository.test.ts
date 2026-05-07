@@ -31,11 +31,15 @@ describe.skipIf(!runDatabaseTests)('KyselyPermissionRepository', () => {
     );
     const fixtures = await seedPermissionFixtures(db);
     const repository = new KyselyPermissionRepository(db);
+    const grantedAt = new Date('2026-05-07T12:00:00.000Z');
+    const updatedGrantAt = new Date('2026-05-07T12:05:00.000Z');
+    const revokedAt = new Date('2026-05-07T12:10:00.000Z');
 
     const allowed = await repository.setPermission({
       userId: fixtures.userId,
       mcpToolId: fixtures.mcpToolId,
       permission: 'allow',
+      grantedAt,
     });
     const activeAllow = await repository.findActivePermission({
       userId: fixtures.userId,
@@ -45,6 +49,7 @@ describe.skipIf(!runDatabaseTests)('KyselyPermissionRepository', () => {
       userId: fixtures.userId,
       mcpToolId: fixtures.mcpToolId,
       permission: 'deny',
+      grantedAt: updatedGrantAt,
     });
     const sourceRow = await db
       .selectFrom('user_tool_permissions')
@@ -54,6 +59,7 @@ describe.skipIf(!runDatabaseTests)('KyselyPermissionRepository', () => {
     const revoked = await repository.revokePermission({
       userId: fixtures.userId,
       mcpToolId: fixtures.mcpToolId,
+      revokedAt,
     });
     const activeAfterRevoke = await repository.findActivePermission({
       userId: fixtures.userId,
@@ -64,17 +70,19 @@ describe.skipIf(!runDatabaseTests)('KyselyPermissionRepository', () => {
       userId: fixtures.userId,
       mcpToolId: fixtures.mcpToolId,
       permission: 'allow',
+      grantedAt,
       revokedAt: null,
     });
     expect(activeAllow).toEqual(allowed);
     expect(denied.id).toBe(allowed.id);
     expect(denied.permission).toBe('deny');
+    expect(denied.grantedAt).toEqual(updatedGrantAt);
     expect(sourceRow.source).toBe('user');
     expect(revoked).toMatchObject({
       id: allowed.id,
       permission: 'deny',
+      revokedAt,
     });
-    expect(revoked?.revokedAt).toBeInstanceOf(Date);
     expect(activeAfterRevoke).toBeNull();
   });
 });
