@@ -140,7 +140,7 @@ Modify:
 - Test: `packages/config/src/__tests__/config-schema.test.ts`
 - Modify: `.env.example`
 
-- [ ] **Step 1: Write failing config tests**
+- [x] **Step 1: Write failing config tests**
 
 Add these assertions to `packages/config/src/__tests__/config-schema.test.ts`:
 
@@ -164,7 +164,7 @@ it('rejects deep-link TTL values below 60 seconds', () => {
 });
 ```
 
-- [ ] **Step 2: Run config tests and verify red**
+- [x] **Step 2: Run config tests and verify red**
 
 Run:
 
@@ -174,7 +174,7 @@ pnpm --filter @pine-connect/config test -- --runInBand
 
 Expected: fail because `config.deepLinks` does not exist or `DEEP_LINK_TTL_SECONDS` is not parsed.
 
-- [ ] **Step 3: Implement config parsing**
+- [x] **Step 3: Implement config parsing**
 
 In `packages/config/src/config-schema.ts`, add `DEEP_LINK_TTL_SECONDS` to `rawConfigSchema`:
 
@@ -204,7 +204,7 @@ Add this line to `.env.example`:
 DEEP_LINK_TTL_SECONDS=600
 ```
 
-- [ ] **Step 4: Run config tests and verify green**
+- [x] **Step 4: Run config tests and verify green**
 
 Run:
 
@@ -214,7 +214,7 @@ pnpm --filter @pine-connect/config test -- --runInBand
 
 Expected: pass.
 
-- [ ] **Step 5: Scaffold the deep-links package**
+- [x] **Step 5: Scaffold the deep-links package**
 
 Create `packages/deep-links/package.json`:
 
@@ -294,7 +294,7 @@ Add this path to `tsconfig.base.json`:
 "@pine-connect/deep-links": ["packages/deep-links/src/index.ts"]
 ```
 
-- [ ] **Step 6: Write failing deep-link domain tests**
+- [x] **Step 6: Write failing deep-link domain tests**
 
 Create `packages/deep-links/src/__tests__/deep-link-service.test.ts`:
 
@@ -475,7 +475,7 @@ describe('DeepLinkService', () => {
 });
 ```
 
-- [ ] **Step 7: Run deep-link tests and verify red**
+- [x] **Step 7: Run deep-link tests and verify red**
 
 Run:
 
@@ -485,7 +485,7 @@ pnpm --filter @pine-connect/deep-links test -- --runInBand
 
 Expected: fail because package exports and service do not exist yet.
 
-- [ ] **Step 8: Implement deep-link schemas**
+- [x] **Step 8: Implement deep-link schemas**
 
 Create `packages/deep-links/src/deep-link-schemas.ts`:
 
@@ -519,7 +519,7 @@ export type CreateDeepLinkInput = z.infer<typeof createDeepLinkInputSchema>;
 export type ConsumeDeepLinkInput = z.infer<typeof consumeDeepLinkInputSchema>;
 ```
 
-- [ ] **Step 9: Implement deep-link service**
+- [x] **Step 9: Implement deep-link service**
 
 Create `packages/deep-links/src/deep-link-service.ts`:
 
@@ -647,7 +647,7 @@ export function hashDeepLinkToken(token: string): string {
 }
 ```
 
-- [ ] **Step 10: Export package API**
+- [x] **Step 10: Export package API**
 
 Create `packages/deep-links/src/index.ts`:
 
@@ -656,7 +656,7 @@ export * from './deep-link-schemas.js';
 export * from './deep-link-service.js';
 ```
 
-- [ ] **Step 11: Run package checks**
+- [x] **Step 11: Run package checks**
 
 Run:
 
@@ -668,7 +668,7 @@ pnpm --filter @pine-connect/deep-links lint
 
 Expected: all pass.
 
-- [ ] **Step 12: Commit domain package**
+- [x] **Step 12: Commit domain package**
 
 Run:
 
@@ -691,7 +691,7 @@ git commit -m "feat: add deep-link domain package"
 - Modify: `apps/api/src/app.ts`
 - Test: `apps/api/src/__tests__/api-service-factory.test.ts`
 
-- [ ] **Step 1: Add dependencies**
+- [x] **Step 1: Add dependencies**
 
 Run:
 
@@ -701,7 +701,7 @@ pnpm add @pine-connect/deep-links@workspace:* ioredis --filter @pine-connect/api
 
 Expected: `apps/api/package.json` and `pnpm-lock.yaml` update.
 
-- [ ] **Step 2: Write failing Redis store tests**
+- [x] **Step 2: Write failing Redis store tests**
 
 Create `apps/api/src/__tests__/redis-deep-link-store.test.ts`:
 
@@ -788,7 +788,7 @@ describe('RedisDeepLinkStore', () => {
 });
 ```
 
-- [ ] **Step 3: Run Redis store tests and verify red**
+- [x] **Step 3: Run Redis store tests and verify red**
 
 Run:
 
@@ -798,7 +798,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/redis-deep-link-store.test
 
 Expected: fail because `RedisDeepLinkStore` does not exist.
 
-- [ ] **Step 4: Implement in-memory store**
+- [x] **Step 4: Implement in-memory store**
 
 Create `apps/api/src/deep-links/in-memory-deep-link-store.ts`:
 
@@ -838,7 +838,7 @@ export class InMemoryDeepLinkStore implements DeepLinkStore {
 }
 ```
 
-- [ ] **Step 5: Implement Redis store**
+- [x] **Step 5: Implement Redis store**
 
 Create `apps/api/src/deep-links/redis-deep-link-store.ts`:
 
@@ -951,7 +951,7 @@ return cjson.encode(record)
 `;
 ```
 
-- [ ] **Step 6: Run Redis store tests and verify green**
+- [x] **Step 6: Run Redis store tests and verify green**
 
 Run:
 
@@ -961,7 +961,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/redis-deep-link-store.test
 
 Expected: pass.
 
-- [ ] **Step 7: Write failing service factory tests**
+- [x] **Step 7: Write failing service factory tests**
 
 Update `apps/api/src/__tests__/api-service-factory.test.ts`:
 
@@ -994,7 +994,7 @@ Add invalid validation cases:
 ['invalid audit writer', { authService: createAuthService(), registryRepository: createRegistryRepository(), deepLinkService: createDeepLinkService(), auditWriter: {} }],
 ```
 
-- [ ] **Step 8: Run service factory tests and verify red**
+- [x] **Step 8: Run service factory tests and verify red**
 
 Run:
 
@@ -1004,7 +1004,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.t
 
 Expected: fail because `ApiServiceBundle` does not expose `deepLinkService` or `auditWriter`.
 
-- [ ] **Step 9: Implement target resolver and audit helpers**
+- [x] **Step 9: Implement target resolver and audit helpers**
 
 Create `apps/api/src/deep-links/registry-connector-target-resolver.ts`:
 
@@ -1101,7 +1101,7 @@ export async function writeConnectorCatalogAuditEvent(input: {
 }
 ```
 
-- [ ] **Step 10: Update service factory wiring**
+- [x] **Step 10: Update service factory wiring**
 
 In `apps/api/src/runtime/api-service-factory.ts`, import:
 
@@ -1154,7 +1154,7 @@ close: async () => {
 },
 ```
 
-- [ ] **Step 11: Update app service bundle validation**
+- [x] **Step 11: Update app service bundle validation**
 
 In `apps/api/src/app.ts`, add required method checks:
 
@@ -1178,7 +1178,7 @@ Each unsupported method must throw a safe internal error string, for example:
 throw new Error('Deep-link service is unavailable for deprecated authServiceFactory overrides.');
 ```
 
-- [ ] **Step 12: Run service factory tests and API checks**
+- [x] **Step 12: Run service factory tests and API checks**
 
 Run:
 
@@ -1190,7 +1190,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: all pass.
 
-- [ ] **Step 13: Compliance check**
+- [x] **Step 13: Compliance check**
 
 Audit eligibility: applicable because this task adds audit writer dependencies and deep-link lifecycle support.
 
@@ -1200,7 +1200,7 @@ Observability eligibility: applicable because this task adds Redis behavior and 
 
 Observability compliance: pass only if errors remain safe and no code logs raw tokens or Redis payloads.
 
-- [ ] **Step 14: Commit API infrastructure**
+- [x] **Step 14: Commit API infrastructure**
 
 Run:
 
@@ -1219,7 +1219,7 @@ git commit -m "feat: wire api deep-link infrastructure"
 - Test: `apps/api/src/__tests__/connector-deep-link-route.test.ts`
 - Modify: `apps/api/src/app.ts`
 
-- [ ] **Step 1: Write failing connector route tests**
+- [x] **Step 1: Write failing connector route tests**
 
 Create `apps/api/src/__tests__/connector-route.test.ts` with a fake service bundle that includes `authService`, `registryRepository`, `deepLinkService`, and `auditWriter`. Cover these cases:
 
@@ -1333,7 +1333,7 @@ it('returns safe connector details with visible tools', async () => {
 });
 ```
 
-- [ ] **Step 2: Run connector route tests and verify red**
+- [x] **Step 2: Run connector route tests and verify red**
 
 Run:
 
@@ -1343,7 +1343,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/connector-route.test.ts --
 
 Expected: fail because connector routes are not registered.
 
-- [ ] **Step 3: Implement connector route**
+- [x] **Step 3: Implement connector route**
 
 Create `apps/api/src/routes/connector-route.ts` with:
 
@@ -1473,7 +1473,7 @@ function groupConnectorCatalog(connectors: Awaited<ReturnType<RegistryConnectorC
 
 Keep route handlers thin. If TypeScript gets awkward, move `groupConnectorCatalog` to `apps/api/src/routes/connector-response-mapper.ts` and test it through route behavior.
 
-- [ ] **Step 4: Register connector route**
+- [x] **Step 4: Register connector route**
 
 In `apps/api/src/app.ts`, import and register:
 
@@ -1491,7 +1491,7 @@ await registerConnectorRoute(app, config, {
 });
 ```
 
-- [ ] **Step 5: Run connector route tests and verify green**
+- [x] **Step 5: Run connector route tests and verify green**
 
 Run:
 
@@ -1501,7 +1501,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/connector-route.test.ts --
 
 Expected: pass.
 
-- [ ] **Step 6: Write failing deep-link consume route tests**
+- [x] **Step 6: Write failing deep-link consume route tests**
 
 Create `apps/api/src/__tests__/connector-deep-link-route.test.ts` with cases:
 
@@ -1593,7 +1593,7 @@ it('returns a generic invalid response for expired, consumed, missing, or wrong-
 });
 ```
 
-- [ ] **Step 7: Run consume route tests and verify red**
+- [x] **Step 7: Run consume route tests and verify red**
 
 Run:
 
@@ -1603,7 +1603,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/connector-deep-link-route.
 
 Expected: fail because consume route is not registered.
 
-- [ ] **Step 8: Implement consume route**
+- [x] **Step 8: Implement consume route**
 
 Create `apps/api/src/routes/connector-deep-link-route.ts`:
 
@@ -1712,7 +1712,7 @@ export function registerConnectorDeepLinkRoute(
 
 Remove unused imports after implementation. If `z` is unused, do not keep it.
 
-- [ ] **Step 9: Register consume route**
+- [x] **Step 9: Register consume route**
 
 In `apps/api/src/app.ts`, import and register:
 
@@ -1730,7 +1730,7 @@ await registerConnectorDeepLinkRoute(app, config, {
 });
 ```
 
-- [ ] **Step 10: Run route tests and API checks**
+- [x] **Step 10: Run route tests and API checks**
 
 Run:
 
@@ -1742,7 +1742,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: all pass.
 
-- [ ] **Step 11: Compliance check**
+- [x] **Step 11: Compliance check**
 
 Audit eligibility: applicable because authenticated catalog access and deep-link consume decisions are security-sensitive.
 
@@ -1752,7 +1752,7 @@ Observability eligibility: applicable because these are request handlers and sec
 
 Observability compliance: pass only if route logs remain request-ID based through Fastify and no raw `session`, cookie, or bearer value is logged.
 
-- [ ] **Step 12: Commit connector API routes**
+- [x] **Step 12: Commit connector API routes**
 
 Run:
 
@@ -1771,7 +1771,7 @@ git commit -m "feat: add authenticated connector api routes"
 - Modify: `apps/api/src/routes/mcp-route.ts`
 - Test: `apps/api/src/__tests__/mcp-route.test.ts`
 
-- [ ] **Step 1: Write failing MCP gateway service tests**
+- [x] **Step 1: Write failing MCP gateway service tests**
 
 Update `packages/mcp-gateway/src/__tests__/management-tools.test.ts`:
 
@@ -1839,7 +1839,7 @@ it('returns a real permissions deep link when a management link provider is conf
 });
 ```
 
-- [ ] **Step 2: Run gateway tests and verify red**
+- [x] **Step 2: Run gateway tests and verify red**
 
 Run:
 
@@ -1849,7 +1849,7 @@ pnpm --filter @pine-connect/mcp-gateway test -- src/__tests__/management-tools.t
 
 Expected: fail because `managementLinks` is not supported.
 
-- [ ] **Step 3: Add the management-link port to MCP gateway**
+- [x] **Step 3: Add the management-link port to MCP gateway**
 
 In `packages/mcp-gateway/src/mcp-gateway-service.ts`, add:
 
@@ -1886,7 +1886,7 @@ private readonly managementLinks: ManagementLinkPort | undefined;
 
 Make `startConnectorConnection` and `manageConnectorPermissions` async, fetch connector details first to produce a friendly name, and call `managementLinks.createLink`. Keep the existing safe deferred-state response when no link provider is configured or the provider returns unavailable.
 
-- [ ] **Step 4: Run gateway tests and package checks**
+- [x] **Step 4: Run gateway tests and package checks**
 
 Run:
 
@@ -1898,7 +1898,7 @@ pnpm --filter @pine-connect/mcp-gateway lint
 
 Expected: all pass.
 
-- [ ] **Step 5: Write failing MCP route integration tests**
+- [x] **Step 5: Write failing MCP route integration tests**
 
 Update `apps/api/src/__tests__/mcp-route.test.ts`:
 
@@ -1955,7 +1955,7 @@ Add the same shape for `manage_connector_permissions` expecting:
 permissionsUrl: 'http://localhost:3000/connectors/swiggy/instamart/permissions?session=opaque-deep-link-token'
 ```
 
-- [ ] **Step 6: Run MCP route tests and verify red**
+- [x] **Step 6: Run MCP route tests and verify red**
 
 Run:
 
@@ -1965,7 +1965,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts --runInB
 
 Expected: fail because `/mcp` does not wire a management-link provider.
 
-- [ ] **Step 7: Implement API management-link provider**
+- [x] **Step 7: Implement API management-link provider**
 
 Create `apps/api/src/deep-links/management-link-provider.ts`:
 
@@ -2028,7 +2028,7 @@ export class ApiManagementLinkProvider implements ManagementLinkPort {
 }
 ```
 
-- [ ] **Step 8: Wire MCP route**
+- [x] **Step 8: Wire MCP route**
 
 In `apps/api/src/routes/mcp-route.ts`, update the service pick:
 
@@ -2050,7 +2050,7 @@ const gateway = new McpGatewayService({
 
 Update `buildApiApp` MCP route registration to pass `deepLinkService` and `auditWriter`.
 
-- [ ] **Step 9: Run MCP tests and API checks**
+- [x] **Step 9: Run MCP tests and API checks**
 
 Run:
 
@@ -2063,7 +2063,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: all pass.
 
-- [ ] **Step 10: Compliance check**
+- [x] **Step 10: Compliance check**
 
 Audit eligibility: applicable because this task creates deep-link sessions from MCP tool calls.
 
@@ -2073,7 +2073,7 @@ Observability eligibility: applicable because MCP tool calls are request handlin
 
 Observability compliance: pass only if existing Fastify request IDs are preserved and raw bearer/cookie/deep-link token values are not logged.
 
-- [ ] **Step 11: Commit MCP deep-link integration**
+- [x] **Step 11: Commit MCP deep-link integration**
 
 Run:
 
@@ -2102,7 +2102,7 @@ git commit -m "feat: return connector deep links from mcp tools"
 - Modify: `apps/web/src/app/page.test.tsx`
 - Modify: `apps/web/src/app/globals.css`
 
-- [ ] **Step 1: Write failing connector API client tests through UI components**
+- [x] **Step 1: Write failing connector API client tests through UI components**
 
 Create `apps/web/src/components/__tests__/connector-catalog-view.test.tsx`:
 
@@ -2202,7 +2202,7 @@ describe('ConnectorCatalogView', () => {
 });
 ```
 
-- [ ] **Step 2: Run catalog component tests and verify red**
+- [x] **Step 2: Run catalog component tests and verify red**
 
 Run:
 
@@ -2212,7 +2212,7 @@ pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-catal
 
 Expected: fail because components and API client do not exist.
 
-- [ ] **Step 3: Implement browser API client**
+- [x] **Step 3: Implement browser API client**
 
 Create `apps/web/src/lib/connector-api-client.ts`:
 
@@ -2320,7 +2320,7 @@ async function fetchJson<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 ```
 
-- [ ] **Step 4: Implement portal shell and catalog view**
+- [x] **Step 4: Implement portal shell and catalog view**
 
 Create `apps/web/src/components/user-portal-shell.tsx`:
 
@@ -2431,7 +2431,7 @@ export function ConnectorCatalogView() {
 }
 ```
 
-- [ ] **Step 5: Wire home and catalog pages**
+- [x] **Step 5: Wire home and catalog pages**
 
 Modify `apps/web/src/app/page.tsx`:
 
@@ -2453,7 +2453,7 @@ export default function ConnectorsPage() {
 }
 ```
 
-- [ ] **Step 6: Run catalog tests and verify green**
+- [x] **Step 6: Run catalog tests and verify green**
 
 Run:
 
@@ -2463,7 +2463,7 @@ pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-catal
 
 Expected: pass.
 
-- [ ] **Step 7: Write failing detail and action component tests**
+- [x] **Step 7: Write failing detail and action component tests**
 
 Create `apps/web/src/components/__tests__/connector-detail-view.test.tsx`:
 
@@ -2630,7 +2630,7 @@ describe('ConnectorActionView', () => {
 });
 ```
 
-- [ ] **Step 8: Run detail/action tests and verify red**
+- [x] **Step 8: Run detail/action tests and verify red**
 
 Run:
 
@@ -2640,7 +2640,7 @@ pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-detai
 
 Expected: fail because detail and action components do not exist.
 
-- [ ] **Step 9: Implement detail and action components**
+- [x] **Step 9: Implement detail and action components**
 
 Create `apps/web/src/components/connector-detail-view.tsx`:
 
@@ -2806,7 +2806,7 @@ export function ConnectorActionView(props: {
 }
 ```
 
-- [ ] **Step 10: Wire dynamic pages**
+- [x] **Step 10: Wire dynamic pages**
 
 Create `apps/web/src/app/connectors/[providerSlug]/[mcpServerSlug]/page.tsx`:
 
@@ -2873,7 +2873,7 @@ export default async function ConnectorPermissionsPage({
 }
 ```
 
-- [ ] **Step 11: Update CSS**
+- [x] **Step 11: Update CSS**
 
 Extend `apps/web/src/app/globals.css` with dense portal styling:
 
@@ -2927,7 +2927,7 @@ Extend `apps/web/src/app/globals.css` with dense portal styling:
 }
 ```
 
-- [ ] **Step 12: Run web tests and checks**
+- [x] **Step 12: Run web tests and checks**
 
 Run:
 
@@ -2939,7 +2939,7 @@ pnpm --filter @pine-connect/web lint
 
 Expected: all pass.
 
-- [ ] **Step 13: Compliance check**
+- [x] **Step 13: Compliance check**
 
 Audit eligibility: not applicable in the web component code because audit events are emitted by authenticated API routes.
 
@@ -2949,7 +2949,7 @@ Observability eligibility: applicable because browser fetch failures affect user
 
 Observability compliance: pass only if UI presents safe user-actionable status text and never renders raw `session` query values.
 
-- [ ] **Step 14: Commit user portal**
+- [x] **Step 14: Commit user portal**
 
 Run:
 
@@ -2967,7 +2967,7 @@ git commit -m "feat: add user connector portal"
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-07-slice-5-connector-web-deep-links.md`
 
-- [ ] **Step 1: Update local runtime docs**
+- [x] **Step 1: Update local runtime docs**
 
 In `docs/development/local-runtime.md`, add a section named `Connector Portal And Deep Links` with these commands:
 
@@ -2989,7 +2989,7 @@ API session check: http://127.0.0.1:4000/auth/session
 
 State that Redis is required for deep-link creation and consumption in local runtime.
 
-- [ ] **Step 2: Update MCP local testing docs**
+- [x] **Step 2: Update MCP local testing docs**
 
 In `docs/development/mcp-local-testing.md`, document that:
 
@@ -2998,7 +2998,7 @@ In `docs/development/mcp-local-testing.md`, document that:
 - Deep-link query values are credentials and must not be copied into logs or screenshots intended for sharing.
 - The link expires based on `DEEP_LINK_TTL_SECONDS`.
 
-- [ ] **Step 3: Update phase tracker**
+- [x] **Step 3: Update phase tracker**
 
 In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, mark Slice 5 as complete only after all verification commands below pass. Add a short note:
 
@@ -3071,7 +3071,7 @@ The report must mention:
 - Raw deep-link tokens are not stored, logged, audited, or rendered.
 - Fastify request IDs remain available for API and MCP routes.
 
-- [ ] **Step 8: Commit docs and tracker**
+- [x] **Step 8: Commit docs and tracker**
 
 Run:
 

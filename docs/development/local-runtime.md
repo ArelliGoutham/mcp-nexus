@@ -78,6 +78,28 @@ Expected response:
 { "status": "ok", "service": "pine-connect-api", "environment": "local" }
 ```
 
+## Connector Portal And Deep Links
+
+Use the example local environment to run the connector portal and deep-link flow:
+
+```bash
+set -a; . ./.env.example; set +a; pnpm docker:up
+set -a; . ./.env.example; set +a; pnpm db:migrate
+set -a; . ./.env.example; set +a; pnpm db:seed:registry
+set -a; . ./.env.example; set +a; pnpm dev:api
+set -a; . ./.env.example; set +a; pnpm dev:web
+```
+
+Local URLs:
+
+```text
+Web portal: http://localhost:3000/connectors
+Local auth: http://localhost:3000/auth/pine-connect
+API session check: http://127.0.0.1:4000/auth/session
+```
+
+Redis is required for deep-link creation and consumption in the local runtime. The API stores short-lived deep-link operational state in Redis while the web app consumes opaque `session` links through authenticated API calls.
+
 ## Local Auth Note
 
 `AUTH_MODE=dev` is valid only with `PINE_ENV=local`. `AUTH_MODE=keycloak` uses the local Keycloak realm. See [Auth Local Testing](auth-local-testing.md) for local dev-auth, Keycloak, and HTTPS tunnel auth steps.
