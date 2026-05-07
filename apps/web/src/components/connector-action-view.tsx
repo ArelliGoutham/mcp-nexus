@@ -14,6 +14,10 @@ import { UserPortalShell } from './user-portal-shell.js';
 
 const missingLinkMessage =
   'Start the connector action again from your AI client or Pine Connect dashboard.';
+const connectSuccessMessage =
+  'Connector authorization can start here. Provider token storage arrives in Slice 6.';
+const permissionsSuccessMessage =
+  'Tool permissions can be reviewed here. Permission persistence arrives in Slice 6.';
 
 export function ConnectorActionView(props: {
   readonly action: 'connect_connector' | 'manage_permissions';
@@ -68,7 +72,8 @@ export function ConnectorActionView(props: {
   }, [props.action, props.providerSlug, props.mcpServerSlug, props.sessionToken]);
 
   const title = props.action === 'connect_connector' ? 'Connect connector' : 'Manage permissions';
-  const statusMessage = errorMessage ?? result?.message ?? getPendingMessage(props.sessionToken);
+  const statusMessage =
+    errorMessage ?? getConsumeStatusMessage(result, props.sessionToken);
 
   if (session === null && errorMessage === null) {
     return (
@@ -134,4 +139,23 @@ function getPendingMessage(sessionToken: string | undefined): string {
   }
 
   return 'Validating Pine Connect link';
+}
+
+function getConsumeStatusMessage(
+  result: ConsumeDeepLinkResponse | null,
+  sessionToken: string | undefined,
+): string {
+  if (result === null) {
+    return getPendingMessage(sessionToken);
+  }
+
+  if (result.valid && result.action === 'connect_connector') {
+    return connectSuccessMessage;
+  }
+
+  if (result.valid && result.action === 'manage_permissions') {
+    return permissionsSuccessMessage;
+  }
+
+  return getConnectorApiErrorMessage(null);
 }

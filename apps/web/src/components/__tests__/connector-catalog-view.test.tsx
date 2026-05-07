@@ -107,6 +107,25 @@ describe('ConnectorCatalogView', () => {
     expect(screen.queryByRole('heading', { name: 'Connectors' })).toBeNull();
   });
 
+  it('shows a safe unavailable message when an OK session response has the wrong shape', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ user: { roles: ['end_user'] } }),
+        }),
+      ),
+    );
+
+    render(<ConnectorCatalogView />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Connect Pine Connect' })).toBeNull();
+  });
+
   it('renders grouped connectors for authenticated end users', async () => {
     vi.stubGlobal(
       'fetch',

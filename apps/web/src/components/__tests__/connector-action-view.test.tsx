@@ -30,8 +30,7 @@ describe('ConnectorActionView', () => {
               providerSlug: 'swiggy',
               mcpServerSlug: 'instamart',
               connectionPersistenceAvailable: false,
-              message:
-                'Connector authorization can start here. Provider token storage arrives in Slice 6.',
+              message: 'token=secret',
             }),
         }),
     );
@@ -46,6 +45,7 @@ describe('ConnectorActionView', () => {
     );
 
     expect(await screen.findByText(/Provider token storage arrives in Slice 6/u)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('token=secret');
     expect(screen.queryByText('opaque-token')).toBeNull();
     await waitFor(() => {
       expect(fetch).toHaveBeenLastCalledWith(
@@ -53,6 +53,36 @@ describe('ConnectorActionView', () => {
         expect.objectContaining({ credentials: 'include' }),
       );
     });
+  });
+
+  it('shows a safe error when a successful consume response is missing action metadata', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ valid: true }),
+        }),
+    );
+
+    render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+        sessionToken="opaque-token"
+      />,
+    );
+
+    expect(
+      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Validating Pine Connect link')).toBeNull();
   });
 
   it('shows a safe restart message for invalid links', async () => {
