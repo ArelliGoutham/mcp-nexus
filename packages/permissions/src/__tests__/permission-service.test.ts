@@ -1,8 +1,16 @@
 import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
-import type { UserConnection, UserConnectionRepository, UserConnectionTarget } from '@pine-connect/connections';
+import type {
+  UserConnection,
+  UserConnectionRepository,
+  UserConnectionTarget,
+} from '@pine-connect/connections';
 import { describe, expect, it } from 'vitest';
 import type { UserToolPermission, UserToolPermissionRepository } from '../permission-ports.js';
-import { PermissionService, PermissionServiceError, resolveEffectiveToolPermission } from '../permission-service.js';
+import {
+  PermissionService,
+  PermissionServiceError,
+  resolveEffectiveToolPermission,
+} from '../permission-service.js';
 import type { ExplicitToolPermission } from '../permission-schemas.js';
 
 const baseInput = {
@@ -90,7 +98,10 @@ class InMemoryPermissionRepository implements UserToolPermissionRepository {
   }> = [];
   private activePermission: UserToolPermission | null = null;
 
-  findActivePermission(input: { readonly userId: string; readonly mcpToolId: string }): Promise<UserToolPermission | null> {
+  findActivePermission(input: {
+    readonly userId: string;
+    readonly mcpToolId: string;
+  }): Promise<UserToolPermission | null> {
     if (
       this.activePermission?.userId === input.userId &&
       this.activePermission.mcpToolId === input.mcpToolId &&
@@ -126,7 +137,11 @@ class InMemoryPermissionRepository implements UserToolPermissionRepository {
   }): Promise<UserToolPermission | null> {
     this.revokeInputs.push(input);
     const permission = this.activePermission;
-    if (!permission || permission.userId !== input.userId || permission.mcpToolId !== input.mcpToolId) {
+    if (
+      !permission ||
+      permission.userId !== input.userId ||
+      permission.mcpToolId !== input.mcpToolId
+    ) {
       return Promise.resolve(null);
     }
 
@@ -258,7 +273,14 @@ describe('PermissionService', () => {
   });
 
   it('setToolPermission stores explicit decisions and returns effective state', async () => {
-    const { service } = createPermissionService();
+    const { connectionRepository, service } = createPermissionService();
+    connectionRepository.connections.push(
+      activeConnection({
+        id: '88888888-8888-4888-8888-888888888888',
+        mcpServerId: null,
+        authBoundary: 'provider',
+      }),
+    );
 
     await expect(
       service.setToolPermission({
@@ -270,6 +292,50 @@ describe('PermissionService', () => {
       permission: 'deny',
       source: 'explicit_deny',
     });
+  });
+
+  it('setToolPermission stores allow but returns deny when connection is missing', async () => {
+    const { permissionRepository, service } = createPermissionService();
+
+    await expect(
+      service.setToolPermission({
+        ...toolContext,
+        permission: 'allow',
+      }),
+    ).resolves.toEqual({
+      toolId: mcpToolId,
+      permission: 'deny',
+      source: 'inactive_connection',
+    });
+    expect(permissionRepository.setInputs).toEqual([
+      { userId, mcpToolId, permission: 'allow', grantedAt: now },
+    ]);
+  });
+
+  it('setToolPermission stores allow but returns deny when connection is revoked', async () => {
+    const { connectionRepository, permissionRepository, service } = createPermissionService();
+    connectionRepository.connections.push({
+      ...activeConnection({
+        id: '88888888-8888-4888-8888-888888888888',
+        mcpServerId: null,
+        authBoundary: 'provider',
+      }),
+      status: 'revoked_by_user',
+    });
+
+    await expect(
+      service.setToolPermission({
+        ...toolContext,
+        permission: 'allow',
+      }),
+    ).resolves.toEqual({
+      toolId: mcpToolId,
+      permission: 'deny',
+      source: 'inactive_connection',
+    });
+    expect(permissionRepository.setInputs).toEqual([
+      { userId, mcpToolId, permission: 'allow', grantedAt: now },
+    ]);
   });
 
   it('revokeToolPermission clears explicit decisions and returns effective state', async () => {
@@ -293,31 +359,42 @@ describe('PermissionService', () => {
     });
   });
 
-  it.each(['allow', 'deny'] as const)('permission grant writes %s decisions and audits the grant', async (permission) => {
-    const { auditWriter, permissionRepository, service } = createPermissionService();
+  it.each(['allow', 'deny'] as const)(
+    'permission grant writes %s decisions and audits the grant',
+    async (permission) => {
+      const { auditWriter, permissionRepository, service } = createPermissionService();
 
-    const result = await service.grantPermission({
-      ...toolContext,
-      permission,
-    });
+      const result = await service.grantPermission({
+        ...toolContext,
+        permission,
+      });
 
-    expect(permissionRepository.setInputs).toEqual([{ userId, mcpToolId, permission, grantedAt: now }]);
-    expect(result.explicitPermission).toMatchObject({ userId, mcpToolId, permission, revokedAt: null });
-    expect(auditWriter.events).toContainEqual(
-      expect.objectContaining({
-        eventType: 'permission.granted',
-        actorUserId: userId,
-        targetType: 'mcp_tool',
-        targetId: mcpToolId,
-        requestId: 'req-permission',
-        environment: 'local',
-        decision: permission,
-      }),
-    );
-  });
+      expect(permissionRepository.setInputs).toEqual([
+        { userId, mcpToolId, permission, grantedAt: now },
+      ]);
+      expect(result.explicitPermission).toMatchObject({
+        userId,
+        mcpToolId,
+        permission,
+        revokedAt: null,
+      });
+      expect(auditWriter.events).toContainEqual(
+        expect.objectContaining({
+          eventType: 'permission.granted',
+          actorUserId: userId,
+          targetType: 'mcp_tool',
+          targetId: mcpToolId,
+          requestId: 'req-permission',
+          environment: 'local',
+          decision: permission,
+        }),
+      );
+    },
+  );
 
-  it('revoke clears the explicit decision and returns the effective default', async () => {
-    const { connectionRepository, permissionRepository, service } = createPermissionService();
+  it('revoke clears the explicit decision and audits an allow decision when the effective default allows', async () => {
+    const { auditWriter, connectionRepository, permissionRepository, service } =
+      createPermissionService();
     connectionRepository.connections.push(
       activeConnection({
         id: '88888888-8888-4888-8888-888888888888',
@@ -339,6 +416,40 @@ describe('PermissionService', () => {
       permission: 'allow',
       source: 'default_allow_after_connection',
     });
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'permission.revoked',
+        decision: 'allow',
+        reason: 'user_permission_revoked',
+      }),
+    );
+  });
+
+  it('revoke audits a deny decision when the effective state is denied', async () => {
+    const { auditWriter, permissionRepository, service } = createPermissionService();
+
+    await service.grantPermission({
+      ...toolContext,
+      permission: 'allow',
+    });
+
+    const result = await service.revokePermission({
+      ...toolContext,
+      defaultPermission: 'ask_user',
+    });
+
+    expect(permissionRepository.revokeInputs).toEqual([{ userId, mcpToolId, revokedAt: now }]);
+    expect(result.effectivePermission).toEqual({
+      permission: 'deny',
+      source: 'inactive_connection',
+    });
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'permission.revoked',
+        decision: 'deny',
+        reason: 'user_permission_revoked',
+      }),
+    );
   });
 
   it('provider-level active connection makes allow-after-connection effective for sibling MCP servers', async () => {

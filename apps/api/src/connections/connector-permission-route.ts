@@ -7,6 +7,10 @@ import {
   resolveCurrentUser,
   type CurrentUserDetails,
 } from '../auth/current-user.js';
+import {
+  resolveRegistryConnectorDetails,
+  type ResolvedRegistryConnector,
+} from '../mcp/registry-connector-resolution.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const connectorParamsSchema = z.object({
@@ -50,7 +54,7 @@ export function registerConnectorPermissionRoute(
       return reply.code(currentUser.statusCode).send(currentUser.body);
     }
 
-    const context = await resolveConnectorRequestContext(request, services);
+    const context = await resolveConnectorRequestContext(request, config, services);
     if (!context.ok) {
       return reply.code(context.statusCode).send(context.body);
     }
@@ -85,90 +89,95 @@ export function registerConnectorPermissionRoute(
     }
   });
 
-  app.put('/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId', async (request, reply) => {
-    const currentUser = await requireEndUser(request, config, services);
-    if (!currentUser.authenticated) {
-      return reply.code(currentUser.statusCode).send(currentUser.body);
-    }
+  app.put(
+    '/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId',
+    async (request, reply) => {
+      const currentUser = await requireEndUser(request, config, services);
+      if (!currentUser.authenticated) {
+        return reply.code(currentUser.statusCode).send(currentUser.body);
+      }
 
-    const parsedBody = setPermissionBodySchema.safeParse(request.body);
-    if (!parsedBody.success) {
-      return reply.code(400).send({
-        error: 'invalid_permission_request',
-        message: 'Pine Connect could not validate that permission request.',
-      });
-    }
+      const parsedBody = setPermissionBodySchema.safeParse(request.body);
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'invalid_permission_request',
+          message: 'Pine Connect could not validate that permission request.',
+        });
+      }
 
-    const context = await resolveToolRequestContext(request, services);
-    if (!context.ok) {
-      return reply.code(context.statusCode).send(context.body);
-    }
+      const context = await resolveToolRequestContext(request, config, services);
+      if (!context.ok) {
+        return reply.code(context.statusCode).send(context.body);
+      }
 
-    try {
-      const result = await services.permissionService.setToolPermission({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userId: currentUser.user.id,
-        providerId: context.connector.provider.id,
-        providerSlug: context.params.providerSlug,
-        mcpServerId: context.connector.server.id,
-        mcpServerSlug: context.params.mcpServerSlug,
-        mcpToolId: context.tool.id,
-        defaultPermission: context.tool.defaultPermission,
-        permission: parsedBody.data.permission,
-      });
+      try {
+        const result = await services.permissionService.setToolPermission({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userId: currentUser.user.id,
+          providerId: context.connector.provider.id,
+          providerSlug: context.params.providerSlug,
+          mcpServerId: context.connector.server.id,
+          mcpServerSlug: context.params.mcpServerSlug,
+          mcpToolId: context.tool.id,
+          defaultPermission: context.tool.defaultPermission,
+          permission: parsedBody.data.permission,
+        });
 
-      return reply.send(result);
-    } catch (error) {
-      return sendPermissionServiceError(error, reply);
-    }
-  });
+        return reply.send(result);
+      } catch (error) {
+        return sendPermissionServiceError(error, reply);
+      }
+    },
+  );
 
-  app.delete('/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId', async (request, reply) => {
-    const currentUser = await requireEndUser(request, config, services);
-    if (!currentUser.authenticated) {
-      return reply.code(currentUser.statusCode).send(currentUser.body);
-    }
+  app.delete(
+    '/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId',
+    async (request, reply) => {
+      const currentUser = await requireEndUser(request, config, services);
+      if (!currentUser.authenticated) {
+        return reply.code(currentUser.statusCode).send(currentUser.body);
+      }
 
-    const context = await resolveToolRequestContext(request, services);
-    if (!context.ok) {
-      return reply.code(context.statusCode).send(context.body);
-    }
+      const context = await resolveToolRequestContext(request, config, services);
+      if (!context.ok) {
+        return reply.code(context.statusCode).send(context.body);
+      }
 
-    try {
-      const result = await services.permissionService.revokeToolPermission({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userId: currentUser.user.id,
-        providerId: context.connector.provider.id,
-        providerSlug: context.params.providerSlug,
-        mcpServerId: context.connector.server.id,
-        mcpServerSlug: context.params.mcpServerSlug,
-        mcpToolId: context.tool.id,
-        defaultPermission: context.tool.defaultPermission,
-      });
+      try {
+        const result = await services.permissionService.revokeToolPermission({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userId: currentUser.user.id,
+          providerId: context.connector.provider.id,
+          providerSlug: context.params.providerSlug,
+          mcpServerId: context.connector.server.id,
+          mcpServerSlug: context.params.mcpServerSlug,
+          mcpToolId: context.tool.id,
+          defaultPermission: context.tool.defaultPermission,
+        });
 
-      return reply.send(result);
-    } catch (error) {
-      return sendPermissionServiceError(error, reply);
-    }
-  });
+        return reply.send(result);
+      } catch (error) {
+        return sendPermissionServiceError(error, reply);
+      }
+    },
+  );
 
   return Promise.resolve();
 }
 
 async function resolveConnectorRequestContext(
   request: FastifyRequest,
+  config: PineConfig,
   services: Pick<ApiServiceBundle, 'registryRepository'>,
 ): Promise<
   | {
       readonly ok: true;
       readonly params: z.infer<typeof connectorParamsSchema>;
-      readonly connector: NonNullable<
-        Awaited<ReturnType<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>>
-      >;
+      readonly connector: ResolvedRegistryConnector;
     }
   | {
       readonly ok: false;
@@ -188,11 +197,12 @@ async function resolveConnectorRequestContext(
     };
   }
 
-  const connector = await services.registryRepository.getMcpServerWithTools(
-    parsed.data.providerSlug,
-    parsed.data.mcpServerSlug,
-  );
-  if (!connector) {
+  const connector = await resolveRegistryConnectorDetails(services.registryRepository, {
+    providerSlug: parsed.data.providerSlug,
+    mcpServerSlug: parsed.data.mcpServerSlug,
+    environment: config.environment,
+  });
+  if (connector === null) {
     return {
       ok: false,
       statusCode: 404,
@@ -208,17 +218,14 @@ async function resolveConnectorRequestContext(
 
 async function resolveToolRequestContext(
   request: FastifyRequest,
+  config: PineConfig,
   services: Pick<ApiServiceBundle, 'registryRepository'>,
 ): Promise<
   | {
       readonly ok: true;
       readonly params: z.infer<typeof toolParamsSchema>;
-      readonly connector: NonNullable<
-        Awaited<ReturnType<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>>
-      >;
-      readonly tool: NonNullable<
-        Awaited<ReturnType<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>>
-      >['tools'][number];
+      readonly connector: ResolvedRegistryConnector;
+      readonly tool: ResolvedRegistryConnector['tools'][number];
     }
   | {
       readonly ok: false;
@@ -238,11 +245,12 @@ async function resolveToolRequestContext(
     };
   }
 
-  const connector = await services.registryRepository.getMcpServerWithTools(
-    parsed.data.providerSlug,
-    parsed.data.mcpServerSlug,
-  );
-  if (!connector) {
+  const connector = await resolveRegistryConnectorDetails(services.registryRepository, {
+    providerSlug: parsed.data.providerSlug,
+    mcpServerSlug: parsed.data.mcpServerSlug,
+    environment: config.environment,
+  });
+  if (connector === null) {
     return {
       ok: false,
       statusCode: 404,
@@ -254,7 +262,8 @@ async function resolveToolRequestContext(
   }
 
   const tool = connector.tools.find(
-    (candidate) => candidate.id === parsed.data.toolId && candidate.mcpServerId === connector.server.id,
+    (candidate) =>
+      candidate.id === parsed.data.toolId && candidate.mcpServerId === connector.server.id,
   );
   if (!tool) {
     return {
