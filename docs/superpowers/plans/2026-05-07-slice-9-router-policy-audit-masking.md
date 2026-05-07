@@ -257,7 +257,7 @@ Observability eligibility: applicable because runtime denial diagnostics need st
 - Test: `packages/vault/src/__tests__/vault-token-service.test.ts`
 - Modify: `packages/vault/src/index.ts` if exports are missing
 
-- [ ] **Step 1: Write failing token-read tests**
+- [x] **Step 1: Write failing token-read tests**
 
 Add tests that prove:
 
@@ -283,7 +283,7 @@ pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test
 
 Expected: FAIL because `readAccessToken` does not exist.
 
-- [ ] **Step 2: Implement backend-only read method**
+- [x] **Step 2: Implement backend-only read method**
 
 Add:
 
@@ -305,7 +305,7 @@ export type ReadVaultAccessTokenResult =
 - decrypt with the same cipher context;
 - not write audit directly because runtime router writes the tool-call decision audit with full context.
 
-- [ ] **Step 3: Verify focused package checks**
+- [x] **Step 3: Verify focused package checks**
 
 Run:
 
@@ -317,7 +317,7 @@ pnpm --filter @pine-connect/vault lint
 
 Expected: PASS.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add packages/vault
