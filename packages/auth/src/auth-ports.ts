@@ -75,3 +75,72 @@ export interface PineIdentityProvider {
   /** Stable provider identifier for the identity source. */
   readonly provider: 'dev' | 'keycloak';
 }
+
+/**
+ * Dynamic public MCP OAuth client registered with Pine Connect.
+ */
+export interface RegisteredMcpOAuthClient {
+  /** Stable public OAuth client identifier. */
+  readonly clientId: string;
+  /** Human-readable client name. */
+  readonly clientName: string;
+  /** Exact redirect URIs registered by the MCP client. */
+  readonly redirectUris: readonly string[];
+  /** Scopes registered for this MCP client. */
+  readonly scope: readonly string[];
+  /** Client registration timestamp. */
+  readonly createdAt: Date;
+}
+
+/**
+ * Authorization-code record accepted by MCP OAuth persistence.
+ */
+export interface CreateMcpAuthorizationCodeInput {
+  /** One-way hash of the raw authorization code. */
+  readonly codeHash: string;
+  /** Registered public OAuth client identifier. */
+  readonly clientId: string;
+  /** Pine Connect user ID that approved the authorization request. */
+  readonly userId: string;
+  /** Roles captured for MCP access-token issuance. */
+  readonly roles: readonly PineRole[];
+  /** Exact redirect URI bound to the code. */
+  readonly redirectUri: string;
+  /** MCP resource URI bound to the code. */
+  readonly resource: string;
+  /** Scopes granted for the code. */
+  readonly scopes: readonly string[];
+  /** S256 PKCE code challenge bound to the code. */
+  readonly codeChallenge: string;
+  /** Authorization-code expiry timestamp. */
+  readonly expiresAt: Date;
+  /** Authorization-code creation timestamp. */
+  readonly createdAt: Date;
+}
+
+/**
+ * Stored authorization-code record returned by MCP OAuth persistence.
+ */
+export interface StoredMcpAuthorizationCode extends CreateMcpAuthorizationCodeInput {
+  /** Timestamp when the code was consumed, or null when still unused. */
+  readonly consumedAt: Date | null;
+}
+
+/**
+ * Persistence port for MCP OAuth clients and authorization codes.
+ */
+export interface McpOAuthRepository {
+  /** Creates a dynamic public MCP OAuth client. */
+  createClient(
+    input: Omit<RegisteredMcpOAuthClient, 'createdAt'> & { readonly createdAt: Date },
+  ): Promise<RegisteredMcpOAuthClient>;
+  /** Finds a dynamic MCP OAuth client by ID. */
+  findClient(clientId: string): Promise<RegisteredMcpOAuthClient | null>;
+  /** Persists a short-lived MCP OAuth authorization code. */
+  createAuthorizationCode(input: CreateMcpAuthorizationCodeInput): Promise<void>;
+  /** Atomically consumes an unexpired authorization code by hash. */
+  consumeAuthorizationCode(input: {
+    readonly codeHash: string;
+    readonly now: Date;
+  }): Promise<StoredMcpAuthorizationCode | null>;
+}
