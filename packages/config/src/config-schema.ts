@@ -4,6 +4,7 @@ const environmentSchema = z.enum(['local', 'dev', 'uat', 'prod']);
 const nodeEnvironmentSchema = z.enum(['development', 'test', 'production']).default('development');
 const authModeSchema = z.enum(['dev', 'keycloak']);
 const logLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
+const tokenEncryptionModeSchema = z.enum(['local', 'kms']);
 const httpUrlSchema = z
   .string()
   .url()
@@ -70,6 +71,9 @@ const rawConfigSchema = z
     DEEP_LINK_TTL_SECONDS: ttlSecondsSchema.default(600),
     MCP_OAUTH_AUTH_CODE_TTL_SECONDS: ttlSecondsSchema.default(300),
     MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS: ttlSecondsSchema.default(3600),
+    TOKEN_ENCRYPTION_MODE: tokenEncryptionModeSchema,
+    TOKEN_ENCRYPTION_LOCAL_SECRET: z.string().optional(),
+    TOKEN_ENCRYPTION_KEY_VERSION: z.string().min(1),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
   })
@@ -79,6 +83,42 @@ const rawConfigSchema = z
         code: z.ZodIssueCode.custom,
         path: ['AUTH_MODE'],
         message: 'AUTH_MODE=dev is allowed only when PINE_ENV=local',
+      });
+    }
+
+    if (
+      value.TOKEN_ENCRYPTION_MODE === 'local' &&
+      value.PINE_ENV !== 'local' &&
+      value.PINE_ENV !== 'dev'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TOKEN_ENCRYPTION_MODE'],
+        message: 'TOKEN_ENCRYPTION_MODE=local is allowed only when PINE_ENV is local or dev',
+      });
+    }
+
+    if (
+      (value.PINE_ENV === 'uat' || value.PINE_ENV === 'prod') &&
+      value.TOKEN_ENCRYPTION_MODE !== 'kms'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TOKEN_ENCRYPTION_MODE'],
+        message: 'TOKEN_ENCRYPTION_MODE=kms is required when PINE_ENV is uat or prod',
+      });
+    }
+
+    if (
+      value.TOKEN_ENCRYPTION_MODE === 'local' &&
+      (value.TOKEN_ENCRYPTION_LOCAL_SECRET === undefined ||
+        value.TOKEN_ENCRYPTION_LOCAL_SECRET.length < 32)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TOKEN_ENCRYPTION_LOCAL_SECRET'],
+        message:
+          'TOKEN_ENCRYPTION_LOCAL_SECRET must be at least 32 characters when TOKEN_ENCRYPTION_MODE=local',
       });
     }
 
@@ -181,6 +221,11 @@ export interface PineConfig {
     readonly authCodeTtlSeconds: number;
     readonly accessTokenTtlSeconds: number;
   };
+  readonly vault: {
+    readonly encryptionMode: 'local' | 'kms';
+    readonly localSecret: string | null;
+    readonly keyVersion: string;
+  };
   readonly session: {
     readonly cookieName: string;
     readonly secret: string;
@@ -232,6 +277,12 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     mcpOAuth: {
       authCodeTtlSeconds: parsed.MCP_OAUTH_AUTH_CODE_TTL_SECONDS,
       accessTokenTtlSeconds: parsed.MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS,
+    },
+    vault: {
+      encryptionMode: parsed.TOKEN_ENCRYPTION_MODE,
+      localSecret:
+        parsed.TOKEN_ENCRYPTION_MODE === 'local' ? parsed.TOKEN_ENCRYPTION_LOCAL_SECRET ?? null : null,
+      keyVersion: parsed.TOKEN_ENCRYPTION_KEY_VERSION,
     },
     session: {
       cookieName: parsed.SESSION_COOKIE_NAME,

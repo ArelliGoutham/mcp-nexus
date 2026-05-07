@@ -16,6 +16,9 @@ const validEnv = {
   KEYCLOAK_CLIENT_SECRET: 'local-secret',
   AUTH_MODE: 'dev',
   SESSION_SECRET: 'local-development-session-secret-change-me-0001',
+  TOKEN_ENCRYPTION_MODE: 'local',
+  TOKEN_ENCRYPTION_LOCAL_SECRET: 'local-development-vault-secret-change-me-0001',
+  TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
   LOG_LEVEL: 'debug',
   LOGGING_ENABLED: 'false',
 };
@@ -67,6 +70,83 @@ describe('loadConfigFromEnv', () => {
 
     expect(config.mcpOAuth.authCodeTtlSeconds).toBe(180);
     expect(config.mcpOAuth.accessTokenTtlSeconds).toBe(900);
+  });
+
+  it('loads local vault encryption settings and returns config.vault exactly', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      TOKEN_ENCRYPTION_MODE: 'local',
+      TOKEN_ENCRYPTION_LOCAL_SECRET: 'local-development-vault-secret-change-me-0001',
+      TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
+    });
+
+    expect(config.vault).toEqual({
+      encryptionMode: 'local',
+      localSecret: 'local-development-vault-secret-change-me-0001',
+      keyVersion: 'local-v1',
+    });
+  });
+
+  it('rejects local vault encryption outside local and dev', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        TOKEN_ENCRYPTION_MODE: 'local',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: 'local-development-vault-secret-change-me-0001',
+        TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
+      }),
+    ).toThrow(/TOKEN_ENCRYPTION_MODE=local/);
+  });
+
+  it('does not include a too-short local vault secret in parse errors', () => {
+    const providedSecret = 'short-local-secret';
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        TOKEN_ENCRYPTION_MODE: 'local',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: providedSecret,
+        TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
+      }),
+    ).toThrow(/TOKEN_ENCRYPTION_LOCAL_SECRET/);
+
+    try {
+      loadConfigFromEnv({
+        ...validEnv,
+        TOKEN_ENCRYPTION_MODE: 'local',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: providedSecret,
+        TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
+      });
+    } catch (error) {
+      expect(String(error)).not.toContain(providedSecret);
+    }
+  });
+
+  it('loads kms vault encryption settings in prod with no local secret', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PINE_ENV: 'prod',
+      NODE_ENV: 'production',
+      AUTH_MODE: 'keycloak',
+      SESSION_COOKIE_SECURE: 'true',
+      APP_BASE_URL: 'https://app.pineconnect.example',
+      API_PUBLIC_URL: 'https://api.pineconnect.example',
+      TOKEN_ENCRYPTION_MODE: 'kms',
+      TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+      TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
+    });
+
+    expect(config.vault).toEqual({
+      encryptionMode: 'kms',
+      localSecret: null,
+      keyVersion: 'prod-v1',
+    });
   });
 
   it('rejects weak session secrets', () => {
