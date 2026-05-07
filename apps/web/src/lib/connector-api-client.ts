@@ -2,6 +2,15 @@ import { getPublicApiBaseUrl } from './public-runtime-config.js';
 
 const genericConnectorApiErrorMessage = 'Pine Connect could not load this data. Please try again.';
 
+const safeConnectorApiErrorMessages = new Set([
+  'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+  'Sign in to Pine Connect to continue.',
+  'Sign in to Pine Connect to manage connectors.',
+  'Your Pine Connect account cannot access the user connector portal.',
+  'Pine Connect could not validate this connector link.',
+  'Pine Connect could not find that connector.',
+]);
+
 type JsonObject = Record<string, unknown>;
 
 export interface SessionResponse {
@@ -144,7 +153,10 @@ async function parseJsonBody(response: Response): Promise<unknown> {
 
 function getSafeResponseMessage(body: unknown): string {
   if (isJsonObject(body) && typeof body.message === 'string' && body.message.trim().length > 0) {
-    return body.message;
+    const message = body.message.trim();
+    if (safeConnectorApiErrorMessages.has(message)) {
+      return message;
+    }
   }
 
   return genericConnectorApiErrorMessage;
