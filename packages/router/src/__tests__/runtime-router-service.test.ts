@@ -218,21 +218,48 @@ describe('RuntimeRouterService', () => {
     );
   });
 
-  it('audits missing or expired vault tokens as deny decisions and does not call the provider', async () => {
+  it('audits missing vault tokens as one deny decision and does not call the provider', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.vaultResult = { available: false, reason: 'missing_provider_token' };
+
+    const result = await harness.call();
+
+    const decisionEvents = harness.auditWriter.events.filter(
+      (event) => event.eventType === 'mcp.tool_call_decision',
+    );
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'missing_provider_token',
+          reason: 'missing_provider_token',
+        },
+      },
+    });
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    expect(decisionEvents).toHaveLength(1);
+    expect(decisionEvents[0]).toMatchObject({
+      decision: 'deny',
+      reason: 'missing_provider_token',
+    });
+  });
+
+  it('audits expired vault tokens as one deny decision and does not call the provider', async () => {
     const harness = new RuntimeRouterHarness();
     harness.vaultResult = { available: false, reason: 'provider_token_expired' };
 
     const result = await harness.call();
 
+    const decisionEvents = harness.auditWriter.events.filter(
+      (event) => event.eventType === 'mcp.tool_call_decision',
+    );
     expect(result).toMatchObject({ isError: true });
     expect(harness.providerCallToolMock).not.toHaveBeenCalled();
-    expect(harness.auditWriter.events).toContainEqual(
-      expect.objectContaining({
-        eventType: 'mcp.tool_call_decision',
-        decision: 'deny',
-        reason: 'provider_token_expired',
-      }),
-    );
+    expect(decisionEvents).toHaveLength(1);
+    expect(decisionEvents[0]).toMatchObject({
+      decision: 'deny',
+      reason: 'provider_token_expired',
+    });
   });
 
   it('writes completed audit events for provider success', async () => {
