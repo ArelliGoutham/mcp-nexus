@@ -13,6 +13,26 @@ describe('maskSensitiveValue', () => {
   it('returns primitive values unchanged', () => {
     expect(maskSensitiveValue('plain text')).toBe('plain text');
   });
+
+  it('marks cyclic object references without throwing', () => {
+    const value: { name: string; self?: unknown } = { name: 'root' };
+    value.self = value;
+
+    expect(maskSensitiveValue(value)).toEqual({
+      name: 'root',
+      self: '[Circular]',
+    });
+  });
+
+  it('bounds deeply nested objects without throwing', () => {
+    let value: Record<string, unknown> = { leaf: 'safe' };
+
+    for (let index = 0; index < 80; index += 1) {
+      value = { child: value };
+    }
+
+    expect(JSON.stringify(maskSensitiveValue(value))).toContain('[MaxDepth]');
+  });
 });
 
 describe('summarizeMaskedPayload', () => {
@@ -25,6 +45,18 @@ describe('summarizeMaskedPayload', () => {
     expect(summarizeMaskedPayload(value)).toEqual({
       kind: expectedKind,
       masked: maskSensitiveValue(value),
+    });
+  });
+
+  it('summarizes cyclic payloads with a stable cycle marker', () => {
+    const value: { items: unknown[] } = { items: [] };
+    value.items.push(value);
+
+    expect(summarizeMaskedPayload(value)).toEqual({
+      kind: 'object',
+      masked: {
+        items: ['[Circular]'],
+      },
     });
   });
 });
