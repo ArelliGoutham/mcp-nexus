@@ -69,7 +69,7 @@ pnpm dev:web
 ## Verify Health
 
 ```bash
-curl http://127.0.0.1:4000/health
+curl http://localhost:4000/health
 ```
 
 Expected response:
@@ -95,7 +95,7 @@ Local URLs:
 ```text
 Web portal: http://localhost:3000/connectors
 Local auth: http://localhost:3000/auth/pine-connect
-API session check: http://127.0.0.1:4000/auth/session
+API session check: http://localhost:4000/auth/session
 ```
 
 Redis is required for deep-link creation and consumption in the local runtime. The API stores short-lived deep-link operational state in Redis while the web app consumes opaque `session` links through authenticated API calls.
@@ -113,6 +113,8 @@ Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active en
 ## Local Auth Note
 
 `AUTH_MODE=dev` is valid only with `PINE_ENV=local`. `AUTH_MODE=keycloak` uses the local Keycloak realm. See [Auth Local Testing](auth-local-testing.md) for local dev-auth, Keycloak, and HTTPS tunnel auth steps.
+
+For local browser auth, use the same loopback hostname for the web and API URLs. If the portal is opened on `localhost`, set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to `http://localhost:4000`; do not mix that with `127.0.0.1`.
 
 ## Public Tunnel Note
 
