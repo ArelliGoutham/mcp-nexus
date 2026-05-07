@@ -1,4 +1,7 @@
-import { managementToolNames } from './tool-names.js';
+import {
+  managementToolNames,
+  type ManagementToolName,
+} from './tool-names.js';
 
 type JsonSchemaObject = Readonly<Record<string, unknown>>;
 
@@ -49,9 +52,17 @@ export interface GatewayToolDefinition {
 }
 
 /**
+ * MCP tool definition for gateway-owned management tools.
+ */
+export interface ManagementGatewayToolDefinition extends GatewayToolDefinition {
+  /** Stable MCP management tool name used by first-party API callers. */
+  readonly name: ManagementToolName;
+}
+
+/**
  * Pure management tool definitions exposed directly by the MCP gateway.
  */
-export const managementToolDefinitions: readonly GatewayToolDefinition[] = [
+export const managementToolDefinitions: readonly ManagementGatewayToolDefinition[] = [
   {
     name: 'list_connectors',
     title: 'List Connectors',

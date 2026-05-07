@@ -67,6 +67,15 @@ const catalog: ConnectorCatalogPort = {
 };
 
 describe('management tool service', () => {
+  it('lists management tool definitions synchronously without context', () => {
+    const service = new McpGatewayService({ catalog });
+
+    const definitions = service.listToolDefinitions();
+
+    expect(Array.isArray(definitions)).toBe(true);
+    expect(definitions.map((tool) => tool.name)).toEqual(managementToolNames);
+  });
+
   it('lists management tool definitions first in tool-name order', async () => {
     const service = new McpGatewayService({ catalog });
     const definitions: readonly GatewayToolDefinition[] =
