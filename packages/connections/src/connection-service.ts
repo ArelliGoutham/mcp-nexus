@@ -74,6 +74,32 @@ export interface ConnectionServiceResult {
 }
 
 /**
+ * Typed, route-safe connection service failure codes.
+ */
+export type ConnectionServiceErrorCode = 'CONNECTION_REPOSITORY_FAILURE';
+
+/**
+ * Connection service operation names safe for route-level error mapping.
+ */
+export type ConnectionServiceOperation = 'complete_local_connection' | 'disconnect';
+
+/**
+ * Error raised by ConnectionService for request-path failures.
+ */
+export class ConnectionServiceError extends Error {
+  readonly code: ConnectionServiceErrorCode;
+  readonly operation: ConnectionServiceOperation;
+  readonly publicMessage = 'Connection operation failed.';
+
+  constructor(code: ConnectionServiceErrorCode, operation: ConnectionServiceOperation) {
+    super('Connection operation failed.');
+    this.name = 'ConnectionServiceError';
+    this.code = code;
+    this.operation = operation;
+  }
+}
+
+/**
  * Application service for tokenless user connection lifecycle mutations.
  */
 export class ConnectionService {
@@ -95,17 +121,25 @@ export class ConnectionService {
    */
   async completeLocalConnection(input: CompleteLocalConnectionInput): Promise<ConnectionServiceResult> {
     const connectedAt = this.now();
-    const connection = await this.repository.createConnection({
-      userId: input.userId,
-      providerId: input.providerId,
-      mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
-      authBoundary: input.authBoundary,
-      environment: input.environment,
-      externalAccountRef: input.externalAccountRef,
-      status: 'active',
-      scopes: [...input.scopes],
-      connectedAt,
-    });
+    let connection: UserConnection;
+    try {
+      connection = await this.repository.createConnection({
+        userId: input.userId,
+        providerId: input.providerId,
+        mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
+        authBoundary: input.authBoundary,
+        environment: input.environment,
+        externalAccountRef: input.externalAccountRef,
+        status: 'active',
+        scopes: [...input.scopes],
+        connectedAt,
+      });
+    } catch {
+      throw new ConnectionServiceError(
+        'CONNECTION_REPOSITORY_FAILURE',
+        'complete_local_connection',
+      );
+    }
 
     await this.auditWriter.write({
       eventType: 'connection.local_completed',
@@ -131,11 +165,16 @@ export class ConnectionService {
    */
   async disconnect(input: DisconnectConnectionInput): Promise<ConnectionServiceResult> {
     const revokedAt = this.now();
-    const connection = await this.repository.updateConnectionStatus({
-      id: input.userConnectionId,
-      status: 'revoked_by_user',
-      revokedAt,
-    });
+    let connection: UserConnection;
+    try {
+      connection = await this.repository.updateConnectionStatus({
+        id: input.userConnectionId,
+        status: 'revoked_by_user',
+        revokedAt,
+      });
+    } catch {
+      throw new ConnectionServiceError('CONNECTION_REPOSITORY_FAILURE', 'disconnect');
+    }
 
     await this.auditWriter.write({
       eventType: 'connection.disconnected',

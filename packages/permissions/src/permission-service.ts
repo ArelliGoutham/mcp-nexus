@@ -126,6 +126,38 @@ export interface RevokeToolPermissionResult {
 }
 
 /**
+ * Typed, route-safe permission service failure codes.
+ */
+export type PermissionServiceErrorCode =
+  | 'PERMISSION_REPOSITORY_FAILURE'
+  | 'PERMISSION_CONNECTION_LOOKUP_FAILURE';
+
+/**
+ * Permission service operation names safe for route-level error mapping.
+ */
+export type PermissionServiceOperation =
+  | 'grant_permission'
+  | 'revoke_permission'
+  | 'resolve_tool_permission'
+  | 'resolve_connection_status';
+
+/**
+ * Error raised by PermissionService for request-path failures.
+ */
+export class PermissionServiceError extends Error {
+  readonly code: PermissionServiceErrorCode;
+  readonly operation: PermissionServiceOperation;
+  readonly publicMessage = 'Permission operation failed.';
+
+  constructor(code: PermissionServiceErrorCode, operation: PermissionServiceOperation) {
+    super('Permission operation failed.');
+    this.name = 'PermissionServiceError';
+    this.code = code;
+    this.operation = operation;
+  }
+}
+
+/**
  * Application service for explicit grants and runtime effective permission resolution.
  */
 export class PermissionService {
@@ -148,12 +180,18 @@ export class PermissionService {
    * Stores an explicit allow or deny decision for one user tool permission.
    */
   async grantPermission(input: GrantToolPermissionInput): Promise<GrantToolPermissionResult> {
-    this.now();
-    const explicitPermission = await this.permissionRepository.setPermission({
-      userId: input.userId,
-      mcpToolId: input.mcpToolId,
-      permission: input.permission,
-    });
+    const grantedAt = this.now();
+    let explicitPermission: UserToolPermission;
+    try {
+      explicitPermission = await this.permissionRepository.setPermission({
+        userId: input.userId,
+        mcpToolId: input.mcpToolId,
+        permission: input.permission,
+        grantedAt,
+      });
+    } catch {
+      throw new PermissionServiceError('PERMISSION_REPOSITORY_FAILURE', 'grant_permission');
+    }
 
     await this.auditWriter.write({
       eventType: 'permission.granted',
@@ -179,11 +217,17 @@ export class PermissionService {
    * Revokes an explicit decision and returns the effective default after revocation.
    */
   async revokePermission(input: ResolveToolPermissionInput): Promise<RevokeToolPermissionResult> {
-    this.now();
-    const revokedPermission = await this.permissionRepository.revokePermission({
-      userId: input.userId,
-      mcpToolId: input.mcpToolId,
-    });
+    const revokedAt = this.now();
+    let revokedPermission: UserToolPermission | null;
+    try {
+      revokedPermission = await this.permissionRepository.revokePermission({
+        userId: input.userId,
+        mcpToolId: input.mcpToolId,
+        revokedAt,
+      });
+    } catch {
+      throw new PermissionServiceError('PERMISSION_REPOSITORY_FAILURE', 'revoke_permission');
+    }
     const effectivePermission = await this.resolveToolPermission(input);
 
     await this.auditWriter.write({
@@ -210,10 +254,18 @@ export class PermissionService {
    * Resolves the effective permission after considering explicit decisions and connection scope.
    */
   async resolveToolPermission(input: ResolveToolPermissionInput): Promise<EffectiveToolPermission> {
-    const explicitPermission = await this.permissionRepository.findActivePermission({
-      userId: input.userId,
-      mcpToolId: input.mcpToolId,
-    });
+    let explicitPermission: UserToolPermission | null;
+    try {
+      explicitPermission = await this.permissionRepository.findActivePermission({
+        userId: input.userId,
+        mcpToolId: input.mcpToolId,
+      });
+    } catch {
+      throw new PermissionServiceError(
+        'PERMISSION_REPOSITORY_FAILURE',
+        'resolve_tool_permission',
+      );
+    }
     const connectionStatus = await this.resolveConnectionStatus(input);
 
     return resolveEffectiveToolPermission({
@@ -224,26 +276,33 @@ export class PermissionService {
   }
 
   private async resolveConnectionStatus(input: ResolveToolPermissionInput): Promise<string> {
-    const providerConnection = await this.connectionRepository.findCurrentConnection({
-      userId: input.userId,
-      providerId: input.providerId,
-      mcpServerId: null,
-      authBoundary: 'provider',
-      environment: input.environment,
-    });
+    try {
+      const providerConnection = await this.connectionRepository.findCurrentConnection({
+        userId: input.userId,
+        providerId: input.providerId,
+        mcpServerId: null,
+        authBoundary: 'provider',
+        environment: input.environment,
+      });
 
-    if (providerConnection?.status === 'active') {
-      return providerConnection.status;
+      if (providerConnection?.status === 'active') {
+        return providerConnection.status;
+      }
+
+      const mcpServerConnection = await this.connectionRepository.findCurrentConnection({
+        userId: input.userId,
+        providerId: input.providerId,
+        mcpServerId: input.mcpServerId,
+        authBoundary: 'mcp_server',
+        environment: input.environment,
+      });
+
+      return mcpServerConnection?.status ?? 'missing_connection';
+    } catch {
+      throw new PermissionServiceError(
+        'PERMISSION_CONNECTION_LOOKUP_FAILURE',
+        'resolve_connection_status',
+      );
     }
-
-    const mcpServerConnection = await this.connectionRepository.findCurrentConnection({
-      userId: input.userId,
-      providerId: input.providerId,
-      mcpServerId: input.mcpServerId,
-      authBoundary: 'mcp_server',
-      environment: input.environment,
-    });
-
-    return mcpServerConnection?.status ?? 'missing_connection';
   }
 }

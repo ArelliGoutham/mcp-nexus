@@ -2,7 +2,7 @@ import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-
 import { describe, expect, it } from 'vitest';
 import type { CreateUserConnectionInput, UserConnectionRepository } from '../connection-ports.js';
 import type { UserConnection } from '../connection-schemas.js';
-import { ConnectionService } from '../connection-service.js';
+import { ConnectionService, ConnectionServiceError } from '../connection-service.js';
 
 const now = new Date('2026-05-07T12:00:00.000Z');
 const userId = '22222222-2222-4222-8222-222222222222';
@@ -200,5 +200,51 @@ describe('ConnectionService', () => {
         decision: 'allow',
       }),
     );
+  });
+
+  it('wraps repository failures in typed safe service errors', async () => {
+    const unsafeRepositoryError = new Error(`database failed for ${userId} ${providerId} ${mcpServerId}`);
+    const repository: UserConnectionRepository = {
+      createConnection: () => Promise.reject(unsafeRepositoryError),
+      findCurrentConnection: () => Promise.resolve(null),
+      updateConnectionStatus: () => Promise.reject(new Error('not used')),
+    };
+    const auditWriter = new InMemoryAuditWriter();
+    const service = new ConnectionService({
+      repository,
+      auditWriter,
+      now: () => now,
+    });
+
+    let thrown: unknown;
+    try {
+      await service.completeLocalConnection({
+        requestId: 'req-repository-failure',
+        environment: 'local',
+        actorUserId: userId,
+        userId,
+        providerId,
+        providerSlug: 'swiggy',
+        mcpServerId,
+        mcpServerSlug: 'instamart',
+        authBoundary: 'mcp_server',
+        externalAccountRef: 'acct-local-server',
+        scopes: ['cart:write'],
+      });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(ConnectionServiceError);
+    expect(thrown).toMatchObject({
+      name: 'ConnectionServiceError',
+      code: 'CONNECTION_REPOSITORY_FAILURE',
+      operation: 'complete_local_connection',
+      publicMessage: 'Connection operation failed.',
+    });
+    expect((thrown as Error).message).not.toContain(userId);
+    expect((thrown as Error).message).not.toContain(providerId);
+    expect((thrown as Error).message).not.toContain(mcpServerId);
+    expect('cause' in (thrown as object)).toBe(false);
   });
 });

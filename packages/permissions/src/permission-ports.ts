@@ -19,6 +19,32 @@ export interface UserToolPermission {
 }
 
 /**
+ * Input accepted by permission repositories when storing an explicit user decision.
+ */
+export interface SetUserToolPermissionInput {
+  /** Pine Connect user ID that owns the permission. */
+  readonly userId: string;
+  /** Registry tool ID the decision applies to. */
+  readonly mcpToolId: string;
+  /** Explicit allow or deny decision. */
+  readonly permission: ExplicitToolPermission;
+  /** Deterministic grant timestamp supplied by the service clock. */
+  readonly grantedAt: Date;
+}
+
+/**
+ * Input accepted by permission repositories when revoking an explicit user decision.
+ */
+export interface RevokeUserToolPermissionInput {
+  /** Pine Connect user ID that owns the permission. */
+  readonly userId: string;
+  /** Registry tool ID the decision applies to. */
+  readonly mcpToolId: string;
+  /** Deterministic revocation timestamp supplied by the service clock. */
+  readonly revokedAt: Date;
+}
+
+/**
  * Persistence port for explicit user tool permissions.
  */
 export interface UserToolPermissionRepository {
@@ -28,11 +54,7 @@ export interface UserToolPermissionRepository {
     readonly mcpToolId: string;
   }): Promise<UserToolPermission | null>;
   /** Stores an explicit allow or deny decision. */
-  setPermission(input: {
-    readonly userId: string;
-    readonly mcpToolId: string;
-    readonly permission: ExplicitToolPermission;
-  }): Promise<UserToolPermission>;
+  setPermission(input: SetUserToolPermissionInput): Promise<UserToolPermission>;
   /** Revokes an explicit permission decision and returns the revoked record, or null when none was active. */
-  revokePermission(input: { readonly userId: string; readonly mcpToolId: string }): Promise<UserToolPermission | null>;
+  revokePermission(input: RevokeUserToolPermissionInput): Promise<UserToolPermission | null>;
 }

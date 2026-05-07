@@ -2,7 +2,7 @@ import {
   type UserToolPermission,
   type UserToolPermissionRepository,
 } from '@pine-connect/permissions';
-import { sql, type Kysely, type Selectable } from 'kysely';
+import { type Kysely, type Selectable } from 'kysely';
 import type {
   McpToolTable,
   PineDatabase,
@@ -42,6 +42,7 @@ export class KyselyPermissionRepository implements UserToolPermissionRepository 
     readonly userId: string;
     readonly mcpToolId: string;
     readonly permission: UserToolPermission['permission'];
+    readonly grantedAt: Date;
   }): Promise<UserToolPermission> {
     await this.requireUser(input.userId);
     await this.requireTool(input.mcpToolId);
@@ -51,8 +52,8 @@ export class KyselyPermissionRepository implements UserToolPermissionRepository 
       .set({
         permission: input.permission,
         source: 'user',
-        granted_at: sql<Date>`now()`,
-        updated_at: sql<Date>`now()`,
+        granted_at: input.grantedAt,
+        updated_at: input.grantedAt,
       })
       .where('user_id', '=', input.userId)
       .where('mcp_tool_id', '=', input.mcpToolId)
@@ -71,6 +72,8 @@ export class KyselyPermissionRepository implements UserToolPermissionRepository 
         mcp_tool_id: input.mcpToolId,
         permission: input.permission,
         source: 'user',
+        granted_at: input.grantedAt,
+        updated_at: input.grantedAt,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -81,12 +84,13 @@ export class KyselyPermissionRepository implements UserToolPermissionRepository 
   async revokePermission(input: {
     readonly userId: string;
     readonly mcpToolId: string;
+    readonly revokedAt: Date;
   }): Promise<UserToolPermission | null> {
     const row = await this.db
       .updateTable('user_tool_permissions')
       .set({
-        revoked_at: sql<Date>`now()`,
-        updated_at: sql<Date>`now()`,
+        revoked_at: input.revokedAt,
+        updated_at: input.revokedAt,
       })
       .where('user_id', '=', input.userId)
       .where('mcp_tool_id', '=', input.mcpToolId)
