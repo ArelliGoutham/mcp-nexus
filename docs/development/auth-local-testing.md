@@ -20,12 +20,13 @@ Use this mode when testing Pine Connect locally without completing a browser OID
 
 1. Set `PINE_ENV=local`.
 2. Set `AUTH_MODE=dev`.
-3. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
-4. Set `API_PUBLIC_URL` to the API URL, for example `http://localhost:4000`.
-5. Set `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
-6. Start the API and web apps.
-7. Open `${APP_BASE_URL}/auth/pine-connect`.
-8. Use `Continue as local test user`.
+3. Set `NEXT_PUBLIC_AUTH_MODE=dev`.
+4. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
+5. Set `API_PUBLIC_URL` to the API URL, for example `http://localhost:4000`.
+6. Set `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
+7. Start the API and web apps.
+8. Open `${APP_BASE_URL}/auth/pine-connect`.
+9. Use `Continue as local test user`.
 
 ## Keycloak Mode
 
@@ -34,11 +35,12 @@ Use this mode when testing the local Keycloak realm, local sign-in, or local reg
 1. Run `pnpm docker:up`.
 2. Set `PINE_ENV=local`.
 3. Set `AUTH_MODE=keycloak`.
-4. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
-5. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
-6. Start the API and web apps.
-7. Open `${APP_BASE_URL}/auth/pine-connect`.
-8. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
+4. Set `NEXT_PUBLIC_AUTH_MODE=keycloak`.
+5. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
+6. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
+7. Start the API and web apps.
+8. Open `${APP_BASE_URL}/auth/pine-connect`.
+9. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
 
 The current API slice exposes a safe placeholder for `/auth/keycloak/callback` until callback persistence is implemented. The Keycloak start URL, hosted login screen, and registration screen can be tested now; full Keycloak login completion may be finished in a later slice.
 
