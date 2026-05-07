@@ -551,7 +551,7 @@ Observability eligibility: applicable because gateway tool list is a runtime hot
 - Test: `apps/api/src/__tests__/api-service-factory.test.ts`
 - Test: `apps/api/src/__tests__/mcp-route.test.ts`
 
-- [ ] **Step 1: Write failing config tests**
+- [x] **Step 1: Write failing config tests**
 
 Assert:
 
@@ -571,7 +571,7 @@ pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
 
 Expected: FAIL because provider config does not exist.
 
-- [ ] **Step 2: Add validated config**
+- [x] **Step 2: Add validated config**
 
 Add to `PineConfig`:
 
@@ -592,7 +592,7 @@ Rules:
 - timeout range: `100..30000`.
 - retries range: `0..3`.
 
-- [ ] **Step 3: Write failing API route tests**
+- [x] **Step 3: Write failing API route tests**
 
 Add tests for `/mcp`:
 
@@ -622,7 +622,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts src/__te
 
 Expected: FAIL because API does not wire router services.
 
-- [ ] **Step 4: Wire API services**
+- [x] **Step 4: Wire API services**
 
 Update `ApiServiceBundle` with:
 
@@ -639,7 +639,7 @@ readonly runtimeRouterService: Pick<RuntimeRouterService, 'listExternalTools' | 
 
 Update app service validation and unsupported service fallback.
 
-- [ ] **Step 5: Update MCP server factory**
+- [x] **Step 5: Update MCP server factory**
 
 `createPineMcpServer` must become async:
 
@@ -657,7 +657,7 @@ inputSchema: z.record(z.string(), z.unknown()).optional()
 
 or an equivalent `z.object({}).passthrough()` schema that preserves arbitrary provider arguments.
 
-- [ ] **Step 6: Verify focused package checks**
+- [x] **Step 6: Verify focused package checks**
 
 Run:
 
@@ -670,7 +670,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add packages/config apps/api .env.example
