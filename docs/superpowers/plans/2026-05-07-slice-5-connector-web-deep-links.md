@@ -3045,12 +3045,14 @@ Smoke sequence:
 1. Open http://localhost:3000/auth/pine-connect.
 2. Continue as local test user.
 3. Open http://localhost:3000/connectors.
-4. Confirm Swiggy Instamart appears after seeded registry data exists.
-5. Use an authenticated MCP request to call start_connector_connection.
+4. Confirm Local Echo MCP appears from the active local_test/echo endpoint.
+5. Use an authenticated MCP request to call start_connector_connection with providerSlug=local_test and mcpServerSlug=echo.
 6. Open the returned connectionUrl.
 7. Confirm the page validates the link once and does not render the raw session query value.
 8. Refresh the same URL and confirm the link is no longer available.
 ```
+
+Use Swiggy Instamart for this smoke sequence only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata; their endpoints are `environment: dev` and `status: draft`, so they do not appear in the default local connector catalog or MCP management tool tests.
 
 - [ ] **Step 7: Final compliance report**
 
