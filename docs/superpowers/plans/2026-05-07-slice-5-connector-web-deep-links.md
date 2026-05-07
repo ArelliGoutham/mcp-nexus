@@ -3006,7 +3006,7 @@ In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, mark Slice 5 as comp
 Slice 5 completed the user connector portal, authenticated catalog/detail APIs, Redis-backed deep links, MCP management tool links, and safe deferred states for provider OAuth/token-vault work in Slice 6.
 ```
 
-- [ ] **Step 4: Run focused package verification**
+- [x] **Step 4: Run focused package verification**
 
 Run:
 
@@ -3019,7 +3019,7 @@ pnpm --filter @pine-connect/web test
 
 Expected: all pass.
 
-- [ ] **Step 5: Run full verification**
+- [x] **Step 5: Run full verification**
 
 Run:
 
@@ -3030,7 +3030,7 @@ set -a; . ./.env.example; set +a; pnpm build
 
 Expected: both pass.
 
-- [ ] **Step 6: Manual local smoke test**
+- [x] **Step 6: Manual local smoke test**
 
 Run the API and web in separate terminals:
 
@@ -3054,7 +3054,7 @@ Smoke sequence:
 
 Use Swiggy Instamart for this smoke sequence only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata; their endpoints are `environment: dev` and `status: draft`, so they do not appear in the default local connector catalog or MCP management tool tests.
 
-- [ ] **Step 7: Final compliance report**
+- [x] **Step 7: Final compliance report**
 
 Record this in the implementation completion message:
 
