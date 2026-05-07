@@ -342,12 +342,18 @@ export class McpGatewayService {
   private async listContextualToolDefinitions(
     context: GatewayToolContext,
   ): Promise<readonly GatewayToolDefinition[]> {
-    const externalToolDefinitions =
-      await this.externalTools?.listExternalTools(context);
+    let externalToolDefinitions: readonly GatewayToolDefinition[];
+
+    try {
+      externalToolDefinitions =
+        (await this.externalTools?.listExternalTools(context)) ?? [];
+    } catch {
+      externalToolDefinitions = [];
+    }
 
     return [
       ...managementToolDefinitions,
-      ...(externalToolDefinitions ?? []),
+      ...externalToolDefinitions,
     ];
   }
 
