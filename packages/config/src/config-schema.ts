@@ -68,6 +68,8 @@ const rawConfigSchema = z
     SESSION_COOKIE_SECURE: booleanStringSchema.default('false'),
     AUTH_STATE_TTL_SECONDS: ttlSecondsSchema.default(600),
     DEEP_LINK_TTL_SECONDS: ttlSecondsSchema.default(600),
+    MCP_OAUTH_AUTH_CODE_TTL_SECONDS: ttlSecondsSchema.default(300),
+    MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS: ttlSecondsSchema.default(3600),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
   })
@@ -175,6 +177,10 @@ export interface PineConfig {
   readonly deepLinks: {
     readonly ttlSeconds: number;
   };
+  readonly mcpOAuth: {
+    readonly authCodeTtlSeconds: number;
+    readonly accessTokenTtlSeconds: number;
+  };
   readonly session: {
     readonly cookieName: string;
     readonly secret: string;
@@ -222,6 +228,10 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     },
     deepLinks: {
       ttlSeconds: parsed.DEEP_LINK_TTL_SECONDS,
+    },
+    mcpOAuth: {
+      authCodeTtlSeconds: parsed.MCP_OAUTH_AUTH_CODE_TTL_SECONDS,
+      accessTokenTtlSeconds: parsed.MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS,
     },
     session: {
       cookieName: parsed.SESSION_COOKIE_NAME,
