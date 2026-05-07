@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectorActionView } from '../connector-action-view.js';
 
@@ -12,28 +12,38 @@ describe('ConnectorActionView', () => {
     vi.restoreAllMocks();
   });
 
-  it('validates connect deep links without exposing the session token', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              valid: true,
-              action: 'connect_connector',
-              providerSlug: 'swiggy',
-              mcpServerSlug: 'instamart',
-              connectionPersistenceAvailable: false,
-              message: 'token=secret',
-            }),
-        }),
-    );
+  it('completes local connection after a valid connect deep link without rendering secrets', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            valid: true,
+            action: 'connect_connector',
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            connectionPersistenceAvailable: true,
+            message: 'token=secret',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            connected: true,
+            status: 'active',
+            authBoundary: 'mcp_server',
+            scopes: ['products.read'],
+            connectedAt: '2026-05-07T12:00:00.000Z',
+            ciphertext: 'encrypted-token-value',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
 
     render(
       <ConnectorActionView
@@ -44,73 +54,61 @@ describe('ConnectorActionView', () => {
       />,
     );
 
-    expect(
-      await screen.findByText(
-        'Connector authorization can start here. Provider token storage is not enabled in this local demo.',
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText('Connected')).toBeTruthy();
     expect(screen.queryByText(/Slice 6/u)).toBeNull();
     expect(document.body.textContent).not.toContain('token=secret');
+    expect(document.body.textContent).not.toContain('encrypted-token-value');
     expect(screen.queryByText('opaque-token')).toBeNull();
     await waitFor(() => {
-      expect(fetch).toHaveBeenLastCalledWith(
-        'http://localhost:4000/connector-deep-links/consume',
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart/connection/local-complete',
         expect.objectContaining({ credentials: 'include' }),
       );
     });
   });
 
-  it('validates permissions deep links with local deferred copy', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              valid: true,
-              action: 'manage_permissions',
-              providerSlug: 'swiggy',
-              mcpServerSlug: 'instamart',
-              connectionPersistenceAvailable: false,
-              message: 'token=secret',
-            }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              connector: {
-                providerSlug: 'swiggy',
-                providerDisplayName: 'Swiggy',
-                mcpServerSlug: 'instamart',
-                mcpServerDisplayName: 'Instamart',
-                description: 'Search grocery products.',
-                categorySlug: 'quick_commerce',
-                authBoundary: 'mcp_server',
-                authType: 'oauth2',
-                transport: 'streamable_http',
-                toolCount: 1,
+  it('loads persisted permissions after a valid permissions link and renders allow deny revoke controls', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            valid: true,
+            action: 'manage_permissions',
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            connectionPersistenceAvailable: true,
+            message: 'token=secret',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            tools: [
+              {
+                toolId: '44444444-4444-4444-8444-444444444444',
+                name: 'search',
+                wireName: 'swiggy.search',
+                displayName: 'Search',
+                riskLevel: 'low',
+                defaultPermission: 'deny',
+                permission: 'deny',
+                source: 'default_deny',
+                secret: 'unexpected-secret',
               },
-              tools: [
-                {
-                  name: 'search',
-                  wireName: 'swiggy.search',
-                  displayName: 'Search',
-                  description: 'Search grocery products.',
-                  requiredScopes: [],
-                  riskLevel: 'low',
-                  defaultPermission: 'deny',
-                },
-              ],
-            }),
-        }),
-    );
+            ],
+            refreshToken: 'refresh-token-value',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
 
     render(
       <ConnectorActionView
@@ -121,14 +119,130 @@ describe('ConnectorActionView', () => {
       />,
     );
 
-    expect(
-      await screen.findByText(
-        'Tool permissions can be reviewed here. Permission persistence is not enabled in this local demo.',
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText('Permissions loaded')).toBeTruthy();
+    expect(screen.getByText('Search')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Allow Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Deny Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Revoke Search' })).toBeTruthy();
     expect(screen.queryByText(/Slice 6/u)).toBeNull();
     expect(document.body.textContent).not.toContain('token=secret');
+    expect(document.body.textContent).not.toContain('unexpected-secret');
+    expect(document.body.textContent).not.toContain('refresh-token-value');
     expect(screen.queryByText('opaque-token')).toBeNull();
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart/permissions',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+    });
+  });
+
+  it('calls allow deny and revoke permission endpoints from permission controls', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            valid: true,
+            action: 'manage_permissions',
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            connectionPersistenceAvailable: true,
+            message: 'Tool permissions can be managed in this local demo.',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            tools: [
+              {
+                toolId: '44444444-4444-4444-8444-444444444444',
+                name: 'search',
+                wireName: 'swiggy.search',
+                displayName: 'Search',
+                riskLevel: 'low',
+                defaultPermission: 'ask_user',
+                permission: 'deny',
+                source: 'default_ask_user',
+              },
+            ],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            toolId: '44444444-4444-4444-8444-444444444444',
+            permission: 'allow',
+            source: 'explicit_allow',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            toolId: '44444444-4444-4444-8444-444444444444',
+            permission: 'deny',
+            source: 'explicit_deny',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            toolId: '44444444-4444-4444-8444-444444444444',
+            permission: 'deny',
+            source: 'default_ask_user',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="manage_permissions"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+        sessionToken="opaque-token"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow Search' }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart/permissions/44444444-4444-4444-8444-444444444444',
+        expect.objectContaining({
+          body: JSON.stringify({ permission: 'allow' }),
+          method: 'PUT',
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deny Search' }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart/permissions/44444444-4444-4444-8444-444444444444',
+        expect.objectContaining({
+          body: JSON.stringify({ permission: 'deny' }),
+          method: 'PUT',
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke Search' }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart/permissions/44444444-4444-4444-8444-444444444444',
+        expect.objectContaining({ method: 'DELETE' }),
+      );
+    });
   });
 
   it('shows a safe error when a successful consume response is missing action metadata', async () => {

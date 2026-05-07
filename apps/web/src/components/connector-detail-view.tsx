@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import {
+  disconnectConnector,
   getConnectorApiErrorMessage,
+  getConnectionStatus,
   getConnectorDetails,
   getSession,
+  type ConnectorConnectionStatusResponse,
   type ConnectorDetailResponse,
   type SessionResponse,
 } from '../lib/connector-api-client.js';
@@ -16,6 +19,8 @@ export function ConnectorDetailView(props: {
 }) {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [details, setDetails] = useState<ConnectorDetailResponse | null>(null);
+  const [connectionStatus, setConnectionStatus] =
+    useState<ConnectorConnectionStatusResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,8 +32,14 @@ export function ConnectorDetailView(props: {
         setSession(nextSession);
         if (nextSession.authenticated) {
           void getConnectorDetails(props.providerSlug, props.mcpServerSlug)
-            .then((nextDetails) => {
-              if (!cancelled) setDetails(nextDetails);
+            .then(async (nextDetails) => {
+              const nextConnectionStatus = await getConnectionStatus(
+                props.providerSlug,
+                props.mcpServerSlug,
+              );
+              if (cancelled) return;
+              setDetails(nextDetails);
+              setConnectionStatus(nextConnectionStatus);
             })
             .catch((error: unknown) => {
               if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
@@ -52,7 +63,10 @@ export function ConnectorDetailView(props: {
     );
   }
 
-  if (session === null || (session.authenticated && details === null)) {
+  if (
+    session === null ||
+    (session.authenticated && (details === null || connectionStatus === null))
+  ) {
     return (
       <UserPortalShell>
         <p className="muted">Loading connector</p>
@@ -75,7 +89,8 @@ export function ConnectorDetailView(props: {
   }
 
   const detailResponse = details;
-  if (detailResponse === null) {
+  const currentConnectionStatus = connectionStatus;
+  if (detailResponse === null || currentConnectionStatus === null) {
     return (
       <UserPortalShell>
         <p className="muted">{getConnectorApiErrorMessage(null)}</p>
@@ -84,6 +99,16 @@ export function ConnectorDetailView(props: {
   }
 
   const connector = detailResponse.connector;
+  const connectionLabel = getConnectionStatusLabel(currentConnectionStatus);
+
+  async function handleDisconnect(): Promise<void> {
+    setErrorMessage(null);
+    try {
+      setConnectionStatus(await disconnectConnector(props.providerSlug, props.mcpServerSlug));
+    } catch (error) {
+      setErrorMessage(getConnectorApiErrorMessage(error));
+    }
+  }
 
   return (
     <UserPortalShell>
@@ -105,8 +130,21 @@ export function ConnectorDetailView(props: {
         >
           Permissions
         </a>
+        {currentConnectionStatus.connected ? (
+          <button
+            className="auth-secondary-action"
+            type="button"
+            onClick={() => void handleDisconnect()}
+          >
+            Disconnect
+          </button>
+        ) : null}
       </section>
       <section className="status-grid" aria-label="Connector metadata">
+        <div className="status-panel">
+          <span>Connection</span>
+          <strong>{connectionLabel}</strong>
+        </div>
         <div className="status-panel">
           <span>Auth boundary</span>
           <strong>{connector.authBoundary}</strong>
@@ -134,4 +172,16 @@ export function ConnectorDetailView(props: {
       </section>
     </UserPortalShell>
   );
+}
+
+function getConnectionStatusLabel(status: ConnectorConnectionStatusResponse): string {
+  if (status.connected && status.status === 'active') {
+    return 'Connected';
+  }
+
+  if (status.status !== undefined) {
+    return 'Reconnect required';
+  }
+
+  return 'Not connected';
 }
