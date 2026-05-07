@@ -62,7 +62,7 @@ pnpm verify
 - Test: `packages/router/src/__tests__/router-schemas.test.ts`
 - Test: `packages/router/src/__tests__/masking.test.ts`
 
-- [ ] **Step 1: Write failing router schema and masking tests**
+- [x] **Step 1: Write failing router schema and masking tests**
 
 Create tests that assert these concrete behaviors:
 
@@ -84,7 +84,7 @@ pnpm --filter @pine-connect/router test -- src/__tests__/router-schemas.test.ts 
 
 Expected: FAIL because `@pine-connect/router` does not exist.
 
-- [ ] **Step 2: Create the package skeleton**
+- [x] **Step 2: Create the package skeleton**
 
 Use the same scripts and compiler settings as `packages/permissions`, with these dependencies:
 
@@ -101,7 +101,7 @@ Use the same scripts and compiler settings as `packages/permissions`, with these
 }
 ```
 
-- [ ] **Step 3: Implement schemas and masking**
+- [x] **Step 3: Implement schemas and masking**
 
 `router-schemas.ts` must export:
 
@@ -138,7 +138,7 @@ export function summarizeMaskedPayload(value: unknown): {
 
 Sensitive key matching must cover `token`, `secret`, `password`, `cookie`, `authorization`, `authCode`, `apiKey`, `jwt`, `bearer`, `ciphertext`, and `credential`.
 
-- [ ] **Step 4: Verify focused package checks**
+- [x] **Step 4: Verify focused package checks**
 
 Run:
 
@@ -150,7 +150,7 @@ pnpm --filter @pine-connect/router lint
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/router
@@ -772,4 +772,3 @@ Residual risks to report:
 - Full Keycloak callback persistence is still unchecked in the phase tracker.
 - Production KMS adapter remains Phase 3.
 - Redis policy cache and BullMQ audit fan-out are represented by ports/config and remain hardening work unless implemented during this slice.
-
