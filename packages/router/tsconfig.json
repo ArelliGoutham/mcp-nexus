@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "paths": {
+      "@pine-connect/audit": ["packages/audit/dist/index.d.ts"],
+      "@pine-connect/connections": ["packages/connections/dist/index.d.ts"],
+      "@pine-connect/permissions": ["packages/permissions/dist/index.d.ts"],
+      "@pine-connect/registry": ["packages/registry/dist/index.d.ts"],
+      "@pine-connect/vault": ["packages/vault/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"]
+}
