@@ -10,6 +10,11 @@ const safeConnectorApiErrorMessages = new Set([
   'Your Pine Connect account cannot access the user connector portal.',
   'Pine Connect could not validate this connector link.',
   'Pine Connect could not find that connector.',
+  'Local connector completion is available only in local dev-auth mode.',
+  'Pine Connect could not update connector connection state. Try again shortly.',
+  'Pine Connect could not validate that permission request.',
+  'Pine Connect could not find that tool for this connector.',
+  'Pine Connect could not update connector permissions. Try again shortly.',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -78,6 +83,44 @@ export interface ConsumeDeepLinkResponse {
   readonly error?: string;
 }
 
+/** User-facing connector connection lifecycle state returned by the API. */
+export interface ConnectorConnectionStatusResponse {
+  readonly connected: boolean;
+  readonly status?: string;
+  readonly authBoundary?: string;
+  readonly scopes?: readonly string[];
+  readonly connectedAt?: string;
+}
+
+/** Explicit or effective tool permission value that the portal can set. */
+export type ConnectorToolPermission = 'allow' | 'deny';
+
+/** Persisted tool permission state for one visible connector tool. */
+export interface ConnectorPermissionTool {
+  readonly toolId: string;
+  readonly name: string;
+  readonly wireName: string;
+  readonly displayName: string;
+  readonly riskLevel: string;
+  readonly defaultPermission: string;
+  readonly permission: ConnectorToolPermission;
+  readonly source: string;
+}
+
+/** Persisted permission state for visible tools on one connector. */
+export interface ConnectorPermissionsResponse {
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly tools: readonly ConnectorPermissionTool[];
+}
+
+/** Result returned after changing or revoking one persisted tool permission. */
+export interface ConnectorPermissionMutationResponse {
+  readonly toolId: string;
+  readonly permission: ConnectorToolPermission;
+  readonly source: string;
+}
+
 /**
  * Error thrown for non-OK connector API responses after sensitive response
  * fields have been discarded.
@@ -119,11 +162,13 @@ export async function getConnectorDetails(
   providerSlug: string,
   mcpServerSlug: string,
 ): Promise<ConnectorDetailResponse> {
-  return fetchJson(
+  const details = await fetchJson(
     `/connectors/${providerSlug}/${mcpServerSlug}`,
     {},
     isConnectorDetailResponse,
   );
+
+  return sanitizeConnectorDetailResponse(details);
 }
 
 export async function consumeDeepLink(input: {
@@ -137,6 +182,97 @@ export async function consumeDeepLink(input: {
     headers: { 'content-type': 'application/json' },
     method: 'POST',
   }, isConsumeDeepLinkResponse);
+}
+
+/** Loads the current persisted connection status for one connector. */
+export async function getConnectionStatus(
+  providerSlug: string,
+  mcpServerSlug: string,
+): Promise<ConnectorConnectionStatusResponse> {
+  const status = await fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}/connection`,
+    {},
+    isConnectorConnectionStatusResponse,
+  );
+
+  return sanitizeConnectorConnectionStatusResponse(status);
+}
+
+/** Completes a local-dev connector connection after a valid deep link has been consumed. */
+export async function completeLocalConnection(
+  providerSlug: string,
+  mcpServerSlug: string,
+): Promise<ConnectorConnectionStatusResponse> {
+  const status = await fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}/connection/local-complete`,
+    { method: 'POST' },
+    isConnectorConnectionStatusResponse,
+  );
+
+  return sanitizeConnectorConnectionStatusResponse(status);
+}
+
+/** Disconnects the current user from one connector and returns the persisted status. */
+export async function disconnectConnector(
+  providerSlug: string,
+  mcpServerSlug: string,
+): Promise<ConnectorConnectionStatusResponse> {
+  const status = await fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}/disconnect`,
+    { method: 'POST' },
+    isConnectorConnectionStatusResponse,
+  );
+
+  return sanitizeConnectorConnectionStatusResponse(status);
+}
+
+/** Loads persisted effective permission rows for visible tools on one connector. */
+export async function getConnectorPermissions(
+  providerSlug: string,
+  mcpServerSlug: string,
+): Promise<ConnectorPermissionsResponse> {
+  const permissions = await fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}/permissions`,
+    {},
+    isConnectorPermissionsResponse,
+  );
+
+  return sanitizeConnectorPermissionsResponse(permissions);
+}
+
+/** Persists an explicit allow or deny decision for one connector tool. */
+export async function setConnectorToolPermission(
+  providerSlug: string,
+  mcpServerSlug: string,
+  toolId: string,
+  permission: ConnectorToolPermission,
+): Promise<ConnectorPermissionMutationResponse> {
+  const result = await fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}/permissions/${toolId}`,
+    {
+      body: JSON.stringify({ permission }),
+      headers: { 'content-type': 'application/json' },
+      method: 'PUT',
+    },
+    isConnectorPermissionMutationResponse,
+  );
+
+  return sanitizeConnectorPermissionMutationResponse(result);
+}
+
+/** Revokes an explicit permission decision for one connector tool. */
+export async function revokeConnectorToolPermission(
+  providerSlug: string,
+  mcpServerSlug: string,
+  toolId: string,
+): Promise<ConnectorPermissionMutationResponse> {
+  const result = await fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}/permissions/${toolId}`,
+    { method: 'DELETE' },
+    isConnectorPermissionMutationResponse,
+  );
+
+  return sanitizeConnectorPermissionMutationResponse(result);
 }
 
 export async function fetchJson<T>(
@@ -182,6 +318,77 @@ function getSafeResponseMessage(body: unknown): string {
   }
 
   return genericConnectorApiErrorMessage;
+}
+
+function sanitizeConnectorDetailResponse(
+  details: ConnectorDetailResponse,
+): ConnectorDetailResponse {
+  return {
+    connector: {
+      providerSlug: details.connector.providerSlug,
+      providerDisplayName: details.connector.providerDisplayName,
+      mcpServerSlug: details.connector.mcpServerSlug,
+      mcpServerDisplayName: details.connector.mcpServerDisplayName,
+      description: details.connector.description,
+      categorySlug: details.connector.categorySlug,
+      authBoundary: details.connector.authBoundary,
+      authType: details.connector.authType,
+      transport: details.connector.transport,
+      ...(details.connector.toolCount === undefined
+        ? {}
+        : { toolCount: details.connector.toolCount }),
+    },
+    tools: details.tools.map((tool) => ({
+      name: tool.name,
+      wireName: tool.wireName,
+      displayName: tool.displayName,
+      description: tool.description,
+      requiredScopes: [...tool.requiredScopes],
+      riskLevel: tool.riskLevel,
+      defaultPermission: tool.defaultPermission,
+    })),
+  };
+}
+
+function sanitizeConnectorConnectionStatusResponse(
+  status: ConnectorConnectionStatusResponse,
+): ConnectorConnectionStatusResponse {
+  return {
+    connected: status.connected,
+    ...(status.status === undefined ? {} : { status: status.status }),
+    ...(status.authBoundary === undefined ? {} : { authBoundary: status.authBoundary }),
+    ...(status.scopes === undefined ? {} : { scopes: [...status.scopes] }),
+    ...(status.connectedAt === undefined ? {} : { connectedAt: status.connectedAt }),
+  };
+}
+
+function sanitizeConnectorPermissionsResponse(
+  permissions: ConnectorPermissionsResponse,
+): ConnectorPermissionsResponse {
+  return {
+    providerSlug: permissions.providerSlug,
+    mcpServerSlug: permissions.mcpServerSlug,
+    tools: permissions.tools.map((tool) => ({
+      toolId: tool.toolId,
+      name: tool.name,
+      wireName: tool.wireName,
+      displayName: tool.displayName,
+      riskLevel: tool.riskLevel,
+      defaultPermission: tool.defaultPermission,
+      permission: tool.permission,
+      source: tool.source,
+    })),
+  };
+}
+
+function sanitizeConnectorPermissionMutationResponse(
+  result: ConnectorPermissionMutationResponse,
+): ConnectorPermissionMutationResponse {
+  return {
+    toolId: result.toolId,
+    permission: result.permission,
+    source: result.source,
+  };
 }
 
 function isJsonObject(value: unknown): value is JsonObject {
@@ -295,6 +502,58 @@ function isConsumeDeepLinkResponse(value: unknown): value is ConsumeDeepLinkResp
 
 function isDeepLinkAction(value: unknown): value is ConsumeDeepLinkResponse['action'] {
   return value === 'connect_connector' || value === 'manage_permissions';
+}
+
+function isConnectorConnectionStatusResponse(
+  value: unknown,
+): value is ConnectorConnectionStatusResponse {
+  return (
+    isJsonObject(value) &&
+    typeof value.connected === 'boolean' &&
+    isOptionalString(value.status) &&
+    isOptionalString(value.authBoundary) &&
+    (value.scopes === undefined || isStringArray(value.scopes)) &&
+    isOptionalString(value.connectedAt)
+  );
+}
+
+function isConnectorPermissionsResponse(value: unknown): value is ConnectorPermissionsResponse {
+  return (
+    isJsonObject(value) &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    Array.isArray(value.tools) &&
+    value.tools.every(isConnectorPermissionTool)
+  );
+}
+
+function isConnectorPermissionTool(value: unknown): value is ConnectorPermissionTool {
+  return (
+    isJsonObject(value) &&
+    typeof value.toolId === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.wireName === 'string' &&
+    typeof value.displayName === 'string' &&
+    typeof value.riskLevel === 'string' &&
+    typeof value.defaultPermission === 'string' &&
+    isConnectorToolPermission(value.permission) &&
+    typeof value.source === 'string'
+  );
+}
+
+function isConnectorPermissionMutationResponse(
+  value: unknown,
+): value is ConnectorPermissionMutationResponse {
+  return (
+    isJsonObject(value) &&
+    typeof value.toolId === 'string' &&
+    isConnectorToolPermission(value.permission) &&
+    typeof value.source === 'string'
+  );
+}
+
+function isConnectorToolPermission(value: unknown): value is ConnectorToolPermission {
+  return value === 'allow' || value === 'deny';
 }
 
 function isNullableString(value: unknown): value is string | null {
