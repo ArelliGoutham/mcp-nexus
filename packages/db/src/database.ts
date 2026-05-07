@@ -228,8 +228,10 @@ export interface VaultTokenTable {
   readonly ciphertext: string;
   readonly key_version: string;
   readonly expires_at: NullableTimestampColumn;
+  readonly scopes: StringArrayColumn;
   readonly created_at: TimestampColumn;
   readonly updated_at: TimestampColumn;
+  readonly rotated_at: NullableTimestampColumn;
   readonly revoked_at: NullableTimestampColumn;
 }
 

@@ -47,6 +47,7 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
       connectedAt: new Date('2026-05-07T00:00:00.000Z'),
     });
     const plaintext = 'plain-access-token-secret';
+    const rotatedAt = new Date('2026-05-07T00:30:00.000Z');
     const encryptedToken = {
       ciphertext: 'local:v1:YWNjZXNz:bm9uY2U:Y2lwaGVydGV4dA',
       keyVersion: 'local-test-v1',
@@ -56,12 +57,14 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
       userConnectionId: connection.id,
       tokenType: 'access_token',
       encryptedToken,
+      scopes: ['orders.read', 'profile.read'],
       expiresAt: new Date('2026-05-07T01:00:00.000Z'),
+      rotatedAt,
       createdAt: new Date('2026-05-07T00:00:00.000Z'),
     });
     const row = await db
       .selectFrom('vault_tokens')
-      .select(['ciphertext', 'key_version'])
+      .select(['ciphertext', 'key_version', 'scopes', 'rotated_at'])
       .where('id', '=', stored.id)
       .executeTakeFirstOrThrow();
     const found = await vaultRepository.findCurrentToken({
@@ -72,7 +75,11 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
     expect(row).toEqual({
       ciphertext: encryptedToken.ciphertext,
       key_version: encryptedToken.keyVersion,
+      scopes: ['orders.read', 'profile.read'],
+      rotated_at: rotatedAt,
     });
+    expect(stored.scopes).toEqual(['orders.read', 'profile.read']);
+    expect(stored.rotatedAt).toEqual(rotatedAt);
     expect(found).toEqual(stored);
     expect(JSON.stringify(stored)).not.toContain(plaintext);
     expect(JSON.stringify(found)).not.toContain(plaintext);

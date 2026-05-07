@@ -47,8 +47,10 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       ciphertext text not null check (ciphertext <> ''),
       key_version text not null check (key_version <> ''),
       expires_at timestamptz,
+      scopes jsonb not null default '[]'::jsonb check (jsonb_typeof(scopes) = 'array'),
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now(),
+      rotated_at timestamptz,
       revoked_at timestamptz
     )
   `.execute(db);
@@ -110,7 +112,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       on user_tool_permissions(mcp_tool_id)
   `.execute(db);
   await sql`
-    create unique index if not exists user_tool_permissions_current_tool_idx
+    create unique index if not exists user_tool_permissions_current_idx
       on user_tool_permissions(user_id, mcp_tool_id)
       where revoked_at is null
   `.execute(db);
@@ -120,7 +122,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
  * Removes user connection, encrypted vault token, and explicit tool permission persistence tables.
  */
 export async function down(db: Kysely<unknown>): Promise<void> {
-  await sql`drop index if exists user_tool_permissions_current_tool_idx`.execute(db);
+  await sql`drop index if exists user_tool_permissions_current_idx`.execute(db);
   await sql`drop index if exists user_tool_permissions_mcp_tool_id_idx`.execute(db);
   await sql`drop index if exists user_tool_permissions_user_id_idx`.execute(db);
   await sql`drop index if exists vault_tokens_current_token_idx`.execute(db);
