@@ -3,13 +3,14 @@ import {
   resolveScopedEffectiveToolPermission,
   type UserToolPermissionRepository,
 } from '@pine-connect/permissions';
-import type {
-  AuthBoundary,
-  McpEndpointRecord,
-  McpServerRecord,
-  McpToolRecord,
-  ProviderRecord,
-  RegistryRepository,
+import {
+  type AuthBoundary,
+  type McpEndpointRecord,
+  type McpServerRecord,
+  type McpToolRecord,
+  type ProviderRecord,
+  type RegistryRepository,
+  wireNameSchema,
 } from '@pine-connect/registry';
 
 import type { RuntimeDenialReason } from './router-schemas.js';
@@ -297,20 +298,23 @@ export class RuntimePolicyService {
   }
 }
 
-const runtimeToolNamePattern = /^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u;
-
 const parseRuntimeToolName = (
   toolName: string,
 ): { readonly connectorSlug: string; readonly nativeToolName: string } | null => {
-  if (!runtimeToolNamePattern.test(toolName)) {
+  const parsedWireName = wireNameSchema.safeParse(toolName);
+
+  if (!parsedWireName.success || parsedWireName.data !== toolName) {
     return null;
   }
 
-  const [connectorSlug, nativeToolName] = toolName.split('__');
+  const separatorIndex = toolName.indexOf('__');
 
-  if (connectorSlug === undefined || nativeToolName === undefined) {
+  if (separatorIndex < 1) {
     return null;
   }
+
+  const connectorSlug = toolName.slice(0, separatorIndex);
+  const nativeToolName = toolName.slice(separatorIndex + 2);
 
   return { connectorSlug, nativeToolName };
 };
@@ -319,6 +323,11 @@ const connectorSlugCandidates = (
   connectorSlug: string,
 ): readonly ConnectorSlugCandidate[] | null => {
   const slugParts = connectorSlug.split('_');
+
+  if (connectorSlugCandidateCountExceedsLimit(slugParts.length)) {
+    return null;
+  }
+
   const candidates: ConnectorSlugCandidate[] = [];
   const seenCandidates = new Set<string>();
 
@@ -349,6 +358,40 @@ const connectorSlugCandidates = (
   }
 
   return candidates;
+};
+
+const connectorSlugCandidateCountExceedsLimit = (slugPartCount: number): boolean => {
+  let candidateCount = 0;
+
+  for (
+    let providerPartCount = slugPartCount - 1;
+    providerPartCount >= 1;
+    providerPartCount -= 1
+  ) {
+    const providerSlugVariantCount = countSlugVariants(providerPartCount);
+    const mcpServerSlugVariantCount = countSlugVariants(slugPartCount - providerPartCount);
+    candidateCount += providerSlugVariantCount * mcpServerSlugVariantCount;
+
+    if (candidateCount > maxConnectorSlugCandidates) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+const countSlugVariants = (slugPartCount: number): number => {
+  let variantCount = 1;
+
+  for (let index = 1; index < slugPartCount; index += 1) {
+    variantCount *= 2;
+
+    if (variantCount > maxConnectorSlugCandidates) {
+      return variantCount;
+    }
+  }
+
+  return variantCount;
 };
 
 const slugVariants = (slugParts: readonly string[]): readonly string[] => {

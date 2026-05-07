@@ -86,13 +86,17 @@ class RuntimePolicyHarness {
   record: McpServerWithTools | null = { provider, server, categorySlug: null, endpoints: [endpoint], tools: [tool] };
   connection: UserConnection | null = { ...connection };
   activePermission: UserToolPermission | null = null;
+  registryLookupCount = 0;
   connectionLookupCount = 0;
 
   readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
-    getMcpServerWithTools: (providerSlug, mcpServerSlug) =>
-      Promise.resolve(
+    getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
+      this.registryLookupCount += 1;
+
+      return Promise.resolve(
         providerSlug === provider.slug && mcpServerSlug === server.slug ? this.record : null,
-      ),
+      );
+    },
   };
 
   readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'> = {
@@ -124,6 +128,24 @@ describe('RuntimePolicyService', () => {
     const decision = await harness.createService().decide({ ...context, toolName: 'unknown_tool__missing' });
 
     expect(decision).toMatchObject({ allowed: false, reason: 'unknown_tool' });
+  });
+
+  it('denies overlong underscore-heavy wire tools before registry lookup', async () => {
+    const harness = new RuntimePolicyHarness();
+    const connectorSlug = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'].join('_');
+    const nativeToolName = Array.from({ length: 40 }, (_, index) => `lookup${index}`).join('_');
+    const toolName = `${connectorSlug}__${nativeToolName}`;
+
+    const decision = await harness.createService().decide({ ...context, toolName });
+
+    expect(decision).toEqual({
+      allowed: false,
+      reason: 'unknown_tool',
+      safeTarget: { toolWireName: toolName },
+    });
+    expect(harness.registryLookupCount).toBe(0);
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(JSON.stringify(decision)).not.toMatch(/token|secret|accessToken|refreshToken|ciphertext/i);
   });
 
   it('denies when no active endpoint exists for the configured environment', async () => {
@@ -344,13 +366,17 @@ describe('RuntimePolicyService', () => {
     };
     const harness = new RuntimePolicyHarness();
     harness.connection = { ...connection, providerId: hyphenatedProvider.id };
+    const registryLookups: string[] = [];
     const registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
-      getMcpServerWithTools: (providerSlug, mcpServerSlug) =>
-        Promise.resolve(
+      getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
+        registryLookups.push(`${providerSlug}/${mcpServerSlug}`);
+
+        return Promise.resolve(
           providerSlug === hyphenatedProvider.slug && mcpServerSlug === hyphenatedServer.slug
             ? hyphenatedRecord
             : null,
-        ),
+        );
+      },
     };
     const service = new RuntimePolicyService({
       config: { environment: 'dev', allowNoAuthMcp: true },
@@ -373,6 +399,7 @@ describe('RuntimePolicyService', () => {
         tool: hyphenatedTool,
       },
     });
+    expect(registryLookups).toContain('quick-commerce/same-day-shop');
   });
 
   it('chooses the a/b_c record that owns an ambiguous a_b_c wire name', async () => {
@@ -431,8 +458,11 @@ describe('RuntimePolicyService', () => {
     };
     const harness = new RuntimePolicyHarness();
     harness.connection = { ...connection, providerId: correctProvider.id };
+    const registryLookups: string[] = [];
     const registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
       getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
+        registryLookups.push(`${providerSlug}/${mcpServerSlug}`);
+
         if (providerSlug === wrongProvider.slug && mcpServerSlug === wrongServer.slug) {
           return Promise.resolve(wrongRecord);
         }
@@ -465,6 +495,8 @@ describe('RuntimePolicyService', () => {
         tool: requestedTool,
       },
     });
+    expect(registryLookups).toContain('a_b/c');
+    expect(registryLookups).toContain('a/b_c');
   });
 
   it('fails closed when multiple registry records own one wire name', async () => {
