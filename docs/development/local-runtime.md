@@ -51,6 +51,9 @@ set -a; . ./.env; set +a; pnpm smoke:local
 ```
 
 The expected local connector for this smoke path is `local_test/echo`.
+The smoke completes the local-only connection flow, verifies the persisted
+connection becomes active, reads the tool permission list, and exercises allow,
+deny, and revoke for one listed tool.
 
 ## Run Database Migrations
 
@@ -69,7 +72,13 @@ Expected migration output:
 0003_constrain_registry_auth_config_refs: Success
 0004_create_auth_foundation: Success
 0005_create_mcp_oauth: Success
+0006_create_connections_vault_permissions: Success
 ```
+
+Migration `0006_create_connections_vault_permissions` adds the local
+connection, vault token metadata, and per-tool permission tables used by the
+connector portal and local smoke. Run it before testing local completion or
+permission mutations.
 
 ## Seed Registry Fixtures
 
@@ -149,6 +158,19 @@ API session check: http://localhost:4000/auth/session
 
 Redis is required for deep-link creation and consumption in the local runtime. The API stores short-lived deep-link operational state in Redis while the web app consumes opaque `session` links through authenticated API calls.
 
+In `PINE_ENV=local` with `AUTH_MODE=dev`, consuming a valid
+`connect_connector` deep link enables a local completion call at
+`POST /connectors/local_test/echo/connection/local-complete`. This stores a
+local demo connection and local vault token metadata so
+`GET /connectors/local_test/echo/connection` returns an active connection.
+This is a local-only stand-in for provider OAuth.
+
+After consuming a `manage_permissions` deep link, the local permission APIs
+return effective tool permissions for the connector. The local smoke verifies
+`GET /connectors/local_test/echo/permissions`, then grants allow, grants deny,
+and revokes the explicit permission for one tool through the authenticated
+permission endpoints.
+
 Default local smoke should use the active `local_test/echo` connector:
 
 ```text
@@ -158,6 +180,11 @@ Permissions route: http://localhost:3000/connectors/local_test/echo/permissions
 ```
 
 Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata and do not appear in the default local catalog because their endpoints are `environment: dev` and `status: draft`.
+
+Real provider OAuth callbacks, provider token exchange/refresh, and downstream
+provider MCP routing are still deferred. The local completion path proves Pine
+Connect persistence, vault boundaries, deep-link handling, and permission
+mutation behavior without calling a real provider.
 
 ## Local Auth Note
 
