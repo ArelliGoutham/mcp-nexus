@@ -9,6 +9,11 @@ Pine Connect supports two local auth modes:
 
 `AUTH_MODE=dev` is valid only when `PINE_ENV=local`.
 
+When `NEXT_PUBLIC_AUTH_MODE=dev`, the web auth page shows the local test-user path
+and does not start Keycloak. When `NEXT_PUBLIC_AUTH_MODE=keycloak`, the web auth
+page shows Keycloak sign-in and create-account links and does not show local
+dev-auth.
+
 ## Local Dev-Auth
 
 Use this mode when testing Pine Connect locally without completing a browser OIDC login.

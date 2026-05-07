@@ -37,6 +37,11 @@ Run the web app in another terminal:
 set -a; . ./.env; set +a; pnpm dev:web
 ```
 
+For a quick local verification before manual MCP OAuth testing, run `pnpm smoke:local`.
+The smoke command covers local dev-auth, authenticated catalog access, MCP
+`tools/list`, management deep-link creation, and deep-link consumption for
+`local_test/echo`.
+
 ## Get A Local Session
 
 For browser testing, open:
