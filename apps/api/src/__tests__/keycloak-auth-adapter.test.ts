@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApiTestConfig } from './api-test-config.js';
 
 const openIdClient = vi.hoisted(() => ({
   discovery: vi.fn(() => Promise.resolve({})),
@@ -22,51 +22,12 @@ import {
   OpenIdClientKeycloakAuthAdapter,
 } from '../auth/keycloak-auth-adapter.js';
 
-const baseConfig = {
-  environment: 'local',
-  nodeEnvironment: 'test',
-  api: {
-    host: '127.0.0.1',
-    port: 4000,
-  },
+const baseConfig = createApiTestConfig({
   urls: {
     appBaseUrl: 'http://localhost:3001',
-    apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://127.0.0.1:4000/mcp',
   },
-  database: {
-    url: 'postgres://pine:pinedev@localhost:5432/pine_connect',
-  },
-  redis: {
-    url: 'redis://localhost:6379',
-  },
-  keycloak: {
-    issuerUrl: 'http://localhost:8080/realms/pine-connect',
-    clientId: 'pine-connect-web',
-    clientSecret: 'local-secret',
-  },
-  auth: {
-    mode: 'dev',
-    stateTtlSeconds: 600,
-  },
-  session: {
-    cookieName: 'pine_connect_session',
-    secret: 'local-development-session-secret-change-me-0001',
-    ttlSeconds: 3600,
-    cookieSecure: false,
-  },
-  logging: {
-    level: 'silent',
-    enabled: false,
-  },
-  deepLinks: {
-    ttlSeconds: 600,
-  },
-  mcpOAuth: {
-    authCodeTtlSeconds: 300,
-    accessTokenTtlSeconds: 3600,
-  },
-} as const satisfies PineConfig;
+});
 
 beforeEach(() => {
   openIdClient.discovery.mockClear();
