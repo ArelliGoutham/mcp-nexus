@@ -10,6 +10,7 @@ import {
   authEnvironmentSchema,
   type AiClientConnection,
   type AiClientConnectionInput,
+  type AuthenticatedIdentity,
   type AuthEnvironment,
   type PineSession,
   type PineSessionWithUser,
@@ -52,6 +53,22 @@ export interface ContinueAsLocalUserInput {
   readonly requestId: string;
   /** Pine Connect runtime environment. */
   readonly environment: AuthEnvironment;
+  /** Optional AI-client connection details to record during sign-in. */
+  readonly aiClient?: AiClientConnectionInput;
+}
+
+/**
+ * Input for continuing auth after any trusted Pine Connect identity provider returns an identity.
+ */
+export interface ContinueWithIdentityInput {
+  /** Request correlation ID for audit events. */
+  readonly requestId: string;
+  /** Pine Connect runtime environment. */
+  readonly environment: AuthEnvironment;
+  /** Trusted identity returned by a local or external identity provider. */
+  readonly identity: AuthenticatedIdentity;
+  /** Audit reason that explains which auth path created the session. */
+  readonly reason: 'identity_provider_auth' | 'local_dev_auth';
   /** Optional AI-client connection details to record during sign-in. */
   readonly aiClient?: AiClientConnectionInput;
 }
@@ -128,7 +145,21 @@ export class PineAuthService {
     }
 
     const identity = await this.localDevAuthAdapter.authenticateLocalUser();
-    const user = await this.repository.upsertUser(identity);
+    return this.continueWithIdentity({
+      requestId: input.requestId,
+      environment,
+      identity,
+      reason: 'local_dev_auth',
+      ...(input.aiClient ? { aiClient: input.aiClient } : {}),
+    });
+  }
+
+  /**
+   * Creates or refreshes a Pine user, creates a server session, and records safe audit events.
+   */
+  async continueWithIdentity(input: ContinueWithIdentityInput): Promise<ContinueAsLocalUserResult> {
+    const environment = authEnvironmentSchema.parse(input.environment);
+    const user = await this.repository.upsertUser(input.identity);
     if (user.status !== 'active') {
       await this.writeSessionRejectedAudit({
         requestId: input.requestId,
@@ -171,9 +202,9 @@ export class PineAuthService {
       requestId: input.requestId,
       environment,
       decision: 'allow',
-      reason: this.localDevAuthAdapter.provider === 'dev' ? 'local_dev_auth' : 'identity_provider_auth',
+      reason: input.reason,
       metadata: {
-        provider: identity.authProvider,
+        provider: input.identity.authProvider,
         roles: user.roles,
       },
     });

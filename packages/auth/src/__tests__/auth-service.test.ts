@@ -152,6 +152,106 @@ describe('PineAuthService', () => {
     );
   });
 
+  it('continues with a Keycloak identity and writes safe auth audit events', async () => {
+    const repository = new InMemoryAuthRepository();
+    const auditWriter = new InMemoryAuditWriter();
+    const { service } = createService(repository, auditWriter);
+
+    const result = await service.continueWithIdentity({
+      requestId: 'req-keycloak-login',
+      environment: 'local',
+      identity: {
+        authProvider: 'keycloak',
+        authSubject: 'kc-user-123',
+        email: 'keycloak-user@example.com',
+        displayName: 'Keycloak User',
+        roles: ['end_user'],
+        status: 'active',
+      },
+      reason: 'identity_provider_auth',
+      aiClient: {
+        clientName: 'ChatGPT',
+        clientType: 'chatgpt',
+        externalClientId: null,
+        redirectUri: 'https://chat.openai.com/aip/plugin',
+        requestedScopes: ['mcp:tools.read'],
+      },
+    });
+
+    expect(result.user.authProvider).toBe('keycloak');
+    expect(result.sessionCookieValue).toMatch(/\./u);
+    expect(repository.aiClientConnections).toHaveLength(1);
+    const loginEvent = auditWriter.events.find(
+      (event) => event.eventType === 'auth.login_succeeded',
+    );
+    expect(loginEvent).toMatchObject({
+      actorUserId: result.user.id,
+      reason: 'identity_provider_auth',
+      metadata: {
+        provider: 'keycloak',
+      },
+    });
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'auth.ai_client_connection_recorded',
+        decision: 'allow',
+      }),
+    );
+    expect(JSON.stringify(auditWriter.events)).not.toMatch(
+      /signed-session|cookie|secret|jwt|authorization|raw-code|access_token|refresh_token/iu,
+    );
+  });
+
+  it('continues local dev-auth through the shared identity path', async () => {
+    const repository = new InMemoryAuthRepository();
+    const auditWriter = new InMemoryAuditWriter();
+    const { service } = createService(repository, auditWriter);
+
+    const result = await service.continueAsLocalUser({
+      requestId: 'req-local-shared-path',
+      environment: 'local',
+    });
+
+    expect(result.user.authProvider).toBe('dev');
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'auth.login_succeeded',
+        reason: 'local_dev_auth',
+      }),
+    );
+  });
+
+  it('rejects disabled users during Keycloak sign-in before creating a session', async () => {
+    const repository = new DisabledUserRepository();
+    const auditWriter = new InMemoryAuditWriter();
+    const { service } = createService(repository, auditWriter);
+
+    await expect(
+      service.continueWithIdentity({
+        requestId: 'req-disabled-keycloak',
+        environment: 'local',
+        identity: {
+          authProvider: 'keycloak',
+          authSubject: 'kc-disabled',
+          email: 'disabled@example.com',
+          displayName: 'Disabled User',
+          roles: ['end_user'],
+          status: 'active',
+        },
+        reason: 'identity_provider_auth',
+      }),
+    ).rejects.toThrow('Invalid Pine Connect session');
+
+    expect(repository.sessions).toHaveLength(0);
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'auth.session_rejected',
+        reason: 'user_disabled',
+        decision: 'deny',
+      }),
+    );
+  });
+
   it('rejects disabled users during local sign-in before creating a session', async () => {
     const repository = new DisabledUserRepository();
     const auditWriter = new InMemoryAuditWriter();
