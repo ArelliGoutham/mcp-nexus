@@ -11,6 +11,7 @@ export {
   type ConnectorCatalogPort,
   type ConnectorDetail,
   type ConnectorDetailTool,
+  type ExternalToolProviderPort,
   type GatewayToolCallInput,
   type GatewayToolCallResult,
   type GatewayToolContext,
