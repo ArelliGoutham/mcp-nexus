@@ -56,10 +56,9 @@ describe('ConnectorActionView', () => {
   });
 
   it('shows a safe restart message for invalid links', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
+    const sessionToken = 'expired-token';
+    const fetchMock = vi
+      .fn()
         .mockResolvedValueOnce({
           ok: true,
           json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
@@ -73,19 +72,35 @@ describe('ConnectorActionView', () => {
               message:
                 'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
             }),
-        }),
-    );
+        });
+    vi.stubGlobal('fetch', fetchMock);
 
     render(
       <ConnectorActionView
         action="manage_permissions"
         providerSlug="swiggy"
         mcpServerSlug="instamart"
-        sessionToken="expired-token"
+        sessionToken={sessionToken}
       />,
     );
 
     expect(await screen.findByText(/no longer available/u)).toBeTruthy();
-    expect(screen.queryByText('expired-token')).toBeNull();
+    expect(screen.queryByText(sessionToken)).toBeNull();
+    expect(document.body.textContent).not.toContain(sessionToken);
+    expect(document.body.innerHTML).not.toContain(sessionToken);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    const consumeCall = fetchMock.mock.calls[1];
+    const consumeInit = consumeCall?.[1] as RequestInit | undefined;
+    const consumeBody = consumeInit?.body;
+    expect(consumeCall?.[0]).toBe('http://127.0.0.1:4000/connector-deep-links/consume');
+    expect(typeof consumeBody).toBe('string');
+    if (typeof consumeBody !== 'string') {
+      throw new Error('Expected consume request body to be serialized JSON');
+    }
+    expect(JSON.parse(consumeBody)).toMatchObject({ session: sessionToken });
+    expect(JSON.stringify(fetchMock.mock.calls[0])).not.toContain(sessionToken);
   });
 });

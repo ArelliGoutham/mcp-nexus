@@ -1,5 +1,9 @@
 import { getPublicApiBaseUrl } from './public-runtime-config.js';
 
+const genericConnectorApiErrorMessage = 'Pine Connect could not load this data. Please try again.';
+
+type JsonObject = Record<string, unknown>;
+
 export interface SessionResponse {
   readonly authenticated: boolean;
   readonly user?: {
@@ -63,6 +67,31 @@ export interface ConsumeDeepLinkResponse {
   readonly error?: string;
 }
 
+/**
+ * Error thrown for non-OK connector API responses after sensitive response
+ * fields have been discarded.
+ */
+export class ConnectorApiError extends Error {
+  readonly userMessage: string;
+
+  constructor(userMessage: string) {
+    super(userMessage);
+    this.name = 'ConnectorApiError';
+    this.userMessage = userMessage;
+  }
+}
+
+/**
+ * Returns the safe user-facing connector API message for UI error states.
+ */
+export function getConnectorApiErrorMessage(error: unknown): string {
+  if (error instanceof ConnectorApiError) {
+    return error.userMessage;
+  }
+
+  return genericConnectorApiErrorMessage;
+}
+
 export async function getSession(): Promise<SessionResponse> {
   return fetchJson('/auth/session');
 }
@@ -96,6 +125,31 @@ export async function fetchJson<T>(path: string, init: RequestInit = {}): Promis
     ...init,
     credentials: 'include',
   });
+  const body = await parseJsonBody(response);
 
-  return (await response.json()) as T;
+  if (!response.ok) {
+    throw new ConnectorApiError(getSafeResponseMessage(body));
+  }
+
+  return body as T;
+}
+
+async function parseJsonBody(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+function getSafeResponseMessage(body: unknown): string {
+  if (isJsonObject(body) && typeof body.message === 'string' && body.message.trim().length > 0) {
+    return body.message;
+  }
+
+  return genericConnectorApiErrorMessage;
+}
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

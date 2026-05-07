@@ -31,6 +31,31 @@ describe('ConnectorCatalogView', () => {
     );
   });
 
+  it('shows a safe unavailable message when the session API fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 503,
+          json: () =>
+            Promise.resolve({
+              message: 'Pine Connect could not load this data. Please try again.',
+              internal: 'postgres://user:password@localhost/pine_connect',
+            }),
+        }),
+      ),
+    );
+
+    render(<ConnectorCatalogView />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Connect Pine Connect' })).toBeNull();
+    expect(document.body.textContent).not.toContain('postgres://');
+  });
+
   it('renders grouped connectors for authenticated end users', async () => {
     vi.stubGlobal(
       'fetch',
