@@ -544,7 +544,7 @@ describe('auth routes', () => {
     });
 
     expect(response.statusCode).toBe(302);
-    expect(response.headers.location).toBe('http://localhost:3000');
+    expect(response.headers.location).toBe('http://localhost:3000/connectors');
     expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
     expect(response.body).not.toContain('signed-session-cookie-value');
 

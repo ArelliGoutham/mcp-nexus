@@ -77,7 +77,7 @@ export function registerAuthRoute(
     setSessionCookie(reply, config, result.sessionCookieValue);
 
     if (isFormRequest(request)) {
-      return reply.redirect(config.urls.appBaseUrl);
+      return reply.redirect(new URL('/connectors', config.urls.appBaseUrl).toString());
     }
 
     return reply.send({
