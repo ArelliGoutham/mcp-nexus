@@ -20,6 +20,7 @@ export const effectiveToolPermissionSourceSchema = z.enum([
   'default_ask_user',
   'default_deny',
   'inactive_connection',
+  'missing_required_scope',
 ]);
 
 /**

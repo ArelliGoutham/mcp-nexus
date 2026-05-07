@@ -69,6 +69,7 @@ export function registerConnectorPermissionRoute(
         providerSlug: context.params.providerSlug,
         mcpServerId: context.connector.server.id,
         mcpServerSlug: context.params.mcpServerSlug,
+        authBoundary: context.connector.server.authBoundary,
         tools: context.connector.tools.map((tool) => ({
           mcpToolId: tool.id,
           name: tool.name,
@@ -76,6 +77,7 @@ export function registerConnectorPermissionRoute(
           displayName: tool.displayName,
           riskLevel: tool.riskLevel,
           defaultPermission: tool.defaultPermission,
+          requiredScopes: tool.requiredScopes,
         })),
       });
 
@@ -120,8 +122,10 @@ export function registerConnectorPermissionRoute(
           providerSlug: context.params.providerSlug,
           mcpServerId: context.connector.server.id,
           mcpServerSlug: context.params.mcpServerSlug,
+          authBoundary: context.connector.server.authBoundary,
           mcpToolId: context.tool.id,
           defaultPermission: context.tool.defaultPermission,
+          requiredScopes: context.tool.requiredScopes,
           permission: parsedBody.data.permission,
         });
 
@@ -155,8 +159,10 @@ export function registerConnectorPermissionRoute(
           providerSlug: context.params.providerSlug,
           mcpServerId: context.connector.server.id,
           mcpServerSlug: context.params.mcpServerSlug,
+          authBoundary: context.connector.server.authBoundary,
           mcpToolId: context.tool.id,
           defaultPermission: context.tool.defaultPermission,
+          requiredScopes: context.tool.requiredScopes,
         });
 
         return reply.send(result);

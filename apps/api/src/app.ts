@@ -483,9 +483,12 @@ function createUnsupportedPermissionService(): ApiServiceBundle['permissionServi
 }
 
 function createUnsupportedVaultTokenService(): ApiServiceBundle['vaultTokenService'] {
+  const fail = () => {
+    throw new Error('Vault token service is unavailable for deprecated service overrides.');
+  };
+
   return {
-    storeToken: () => {
-      throw new Error('Vault token service is unavailable for deprecated service overrides.');
-    },
+    storeToken: fail,
+    revokeTokensForConnection: fail,
   };
 }

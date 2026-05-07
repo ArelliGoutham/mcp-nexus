@@ -1,5 +1,10 @@
 import type { AuditEventWriter } from '@pine-connect/audit';
-import type { ConnectionEnvironment, UserConnectionRepository } from '@pine-connect/connections';
+import type {
+  ConnectionAuthBoundary,
+  ConnectionEnvironment,
+  UserConnection,
+  UserConnectionRepository,
+} from '@pine-connect/connections';
 import type { UserToolPermission, UserToolPermissionRepository } from './permission-ports.js';
 import type {
   EffectiveToolPermission,
@@ -93,10 +98,14 @@ export interface ResolveToolPermissionInput extends PermissionRequestContext {
   readonly mcpServerId: string;
   /** MCP server registry slug for safe audit metadata. */
   readonly mcpServerSlug: string;
+  /** Connector auth boundary selected by the registry MCP server. */
+  readonly authBoundary: ConnectionAuthBoundary;
   /** MCP tool registry ID being resolved. */
   readonly mcpToolId: string;
   /** Default registry policy for this tool. */
   readonly defaultPermission: ToolDefaultPermission;
+  /** Provider scopes required by this tool before an allow decision can be effective. */
+  readonly requiredScopes: readonly string[];
 }
 
 /**
@@ -123,6 +132,8 @@ export interface PermissionToolContext {
   readonly riskLevel: string;
   /** Default registry policy for this tool. */
   readonly defaultPermission: ToolDefaultPermission;
+  /** Provider scopes required by this tool before an allow decision can be effective. */
+  readonly requiredScopes: readonly string[];
 }
 
 /**
@@ -139,6 +150,8 @@ export interface ListToolPermissionsInput extends PermissionRequestContext {
   readonly mcpServerId: string;
   /** MCP server registry slug for safe audit metadata. */
   readonly mcpServerSlug: string;
+  /** Connector auth boundary selected by the registry MCP server. */
+  readonly authBoundary: ConnectionAuthBoundary;
   /** Registry tools selected for permission state resolution. */
   readonly tools: readonly PermissionToolContext[];
 }
@@ -291,8 +304,10 @@ export class PermissionService {
         providerSlug: input.providerSlug,
         mcpServerId: input.mcpServerId,
         mcpServerSlug: input.mcpServerSlug,
+        authBoundary: input.authBoundary,
         mcpToolId: tool.mcpToolId,
         defaultPermission: tool.defaultPermission,
+        requiredScopes: tool.requiredScopes,
       });
 
       results.push({
@@ -384,38 +399,33 @@ export class PermissionService {
     } catch {
       throw new PermissionServiceError('PERMISSION_REPOSITORY_FAILURE', 'resolve_tool_permission');
     }
-    const connectionStatus = await this.resolveConnectionStatus(input);
-
-    return resolveEffectiveToolPermission({
+    const connection = await this.resolveConnection(input);
+    const connectionStatus = connection?.status ?? 'missing_connection';
+    const effectivePermission = resolveEffectiveToolPermission({
       connectionStatus,
       defaultPermission: input.defaultPermission,
       explicitPermission: explicitPermission?.permission ?? null,
     });
+
+    if (
+      effectivePermission.permission === 'allow' &&
+      !hasRequiredScopes(connection?.scopes ?? [], input.requiredScopes)
+    ) {
+      return { permission: 'deny', source: 'missing_required_scope' };
+    }
+
+    return effectivePermission;
   }
 
-  private async resolveConnectionStatus(input: ResolveToolPermissionInput): Promise<string> {
+  private async resolveConnection(input: ResolveToolPermissionInput): Promise<UserConnection | null> {
     try {
-      const providerConnection = await this.connectionRepository.findCurrentConnection({
+      return await this.connectionRepository.findCurrentConnection({
         userId: input.userId,
         providerId: input.providerId,
-        mcpServerId: null,
-        authBoundary: 'provider',
+        mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
+        authBoundary: input.authBoundary,
         environment: input.environment,
       });
-
-      if (providerConnection?.status === 'active') {
-        return providerConnection.status;
-      }
-
-      const mcpServerConnection = await this.connectionRepository.findCurrentConnection({
-        userId: input.userId,
-        providerId: input.providerId,
-        mcpServerId: input.mcpServerId,
-        authBoundary: 'mcp_server',
-        environment: input.environment,
-      });
-
-      return mcpServerConnection?.status ?? 'missing_connection';
     } catch {
       throw new PermissionServiceError(
         'PERMISSION_CONNECTION_LOOKUP_FAILURE',
@@ -424,3 +434,12 @@ export class PermissionService {
     }
   }
 }
+
+const hasRequiredScopes = (
+  connectionScopes: readonly string[],
+  requiredScopes: readonly string[],
+): boolean => {
+  const grantedScopes = new Set(connectionScopes);
+
+  return requiredScopes.every((scope) => grantedScopes.has(scope));
+};

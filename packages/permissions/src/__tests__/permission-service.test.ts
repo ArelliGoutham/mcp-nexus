@@ -190,6 +190,7 @@ const activeConnection = (input: {
   readonly id: string;
   readonly mcpServerId: string | null;
   readonly authBoundary: UserConnection['authBoundary'];
+  readonly scopes?: readonly string[];
 }): UserConnection => ({
   id: input.id,
   userId,
@@ -199,7 +200,7 @@ const activeConnection = (input: {
   environment: 'local',
   externalAccountRef: 'acct-permission-test',
   status: 'active',
-  scopes: ['orders:read'],
+  scopes: [...(input.scopes ?? ['orders:read'])],
   connectedAt: now,
   createdAt: now,
   updatedAt: now,
@@ -229,8 +230,10 @@ const toolContext = {
   providerSlug: 'swiggy',
   mcpServerId: firstMcpServerId,
   mcpServerSlug: 'instamart',
+  authBoundary: 'provider',
   mcpToolId,
   defaultPermission: 'allow_after_connection',
+  requiredScopes: ['orders:read'],
 } as const;
 
 describe('PermissionService', () => {
@@ -255,6 +258,7 @@ describe('PermissionService', () => {
             displayName: 'Search products',
             riskLevel: 'low',
             defaultPermission: 'allow_after_connection',
+            requiredScopes: ['orders:read'],
           },
         ],
       }),
@@ -478,7 +482,25 @@ describe('PermissionService', () => {
     });
   });
 
-  it('MCP-server-level active connection does not authorize sibling MCP servers', async () => {
+  it('provider-level active connection does not authorize MCP-server-boundary connectors', async () => {
+    const { connectionRepository, service } = createPermissionService();
+    connectionRepository.connections.push(
+      activeConnection({
+        id: '88888888-8888-4888-8888-888888888888',
+        mcpServerId: null,
+        authBoundary: 'provider',
+      }),
+    );
+
+    await expect(
+      service.resolveToolPermission({
+        ...toolContext,
+        authBoundary: 'mcp_server',
+      }),
+    ).resolves.toEqual({ permission: 'deny', source: 'inactive_connection' });
+  });
+
+  it('MCP-server-level active connection does not authorize provider-boundary connectors', async () => {
     const { connectionRepository, service } = createPermissionService();
     connectionRepository.connections.push(
       activeConnection({
@@ -489,16 +511,56 @@ describe('PermissionService', () => {
     );
 
     await expect(service.resolveToolPermission(toolContext)).resolves.toEqual({
+      permission: 'deny',
+      source: 'inactive_connection',
+    });
+  });
+
+  it('MCP-server-level active connection does not authorize sibling MCP servers', async () => {
+    const { connectionRepository, service } = createPermissionService();
+    connectionRepository.connections.push(
+      activeConnection({
+        id: '99999999-9999-4999-8999-999999999999',
+        mcpServerId: firstMcpServerId,
+        authBoundary: 'mcp_server',
+      }),
+    );
+
+    const mcpServerToolContext = {
+      ...toolContext,
+      authBoundary: 'mcp_server',
+    } as const;
+
+    await expect(service.resolveToolPermission(mcpServerToolContext)).resolves.toEqual({
       permission: 'allow',
       source: 'default_allow_after_connection',
     });
     await expect(
       service.resolveToolPermission({
-        ...toolContext,
+        ...mcpServerToolContext,
         mcpServerId: secondMcpServerId,
         mcpServerSlug: 'dineout',
       }),
     ).resolves.toEqual({ permission: 'deny', source: 'inactive_connection' });
+  });
+
+  it('denies active connections that are missing required tool scopes', async () => {
+    const { connectionRepository, service } = createPermissionService();
+    connectionRepository.connections.push(
+      activeConnection({
+        id: '88888888-8888-4888-8888-888888888888',
+        mcpServerId: null,
+        authBoundary: 'provider',
+        scopes: ['orders:read'],
+      }),
+    );
+
+    await expect(
+      service.resolveToolPermission({
+        ...toolContext,
+        requiredScopes: ['orders:read', 'orders:write'],
+      }),
+    ).resolves.toEqual({ permission: 'deny', source: 'missing_required_scope' });
   });
 
   it('wraps permission repository failures in typed safe service errors', async () => {

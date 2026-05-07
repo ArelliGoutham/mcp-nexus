@@ -62,7 +62,10 @@ export type ApiPermissionService = Pick<
 /**
  * Vault token service surface used by local connection completion route handlers.
  */
-export type ApiVaultTokenService = Pick<VaultTokenService, 'storeToken'>;
+export type ApiVaultTokenService = Pick<
+  VaultTokenService,
+  'storeToken' | 'revokeTokensForConnection'
+>;
 
 /**
  * Shared API dependency bundle used by route handlers.
@@ -181,6 +184,11 @@ function createVaultTokenService(input: {
     return {
       storeToken: () => {
         throw new Error('Vault token storage is unavailable until the KMS adapter is configured.');
+      },
+      revokeTokensForConnection: () => {
+        throw new Error(
+          'Vault token revocation is unavailable until the KMS adapter is configured.',
+        );
       },
     };
   }

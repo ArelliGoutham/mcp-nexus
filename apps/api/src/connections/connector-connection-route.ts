@@ -173,6 +173,12 @@ export function registerConnectorConnectionRoute(
         providerSlug: context.params.providerSlug,
         mcpServerSlug: context.params.mcpServerSlug,
       });
+      await services.vaultTokenService.revokeTokensForConnection({
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+        userConnectionId: status.connection.id,
+      });
 
       return reply.send({
         connected: false,

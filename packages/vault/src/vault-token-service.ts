@@ -50,6 +50,14 @@ export interface StoreVaultTokenInput extends VaultRequestContext {
 }
 
 /**
+ * Input for revoking current encrypted token records for one user connection.
+ */
+export interface RevokeVaultTokensForConnectionInput extends VaultRequestContext {
+  /** User connection ID whose current encrypted token records should be revoked. */
+  readonly userConnectionId: string;
+}
+
+/**
  * Public vault token metadata that excludes raw token and ciphertext values.
  */
 export interface VaultTokenMetadata {
@@ -81,6 +89,14 @@ export interface VaultTokenMetadata {
 export interface VaultTokenServiceResult {
   /** Public vault token metadata with no raw token or ciphertext. */
   readonly token: VaultTokenMetadata;
+}
+
+/**
+ * Safe vault token revocation result with counts only.
+ */
+export interface VaultTokenRevocationResult {
+  /** Number of current vault token records marked revoked. */
+  readonly revokedCount: number;
 }
 
 /**
@@ -136,6 +152,34 @@ export class VaultTokenService {
     });
 
     return { token: toVaultTokenMetadata(record) };
+  }
+
+  /**
+   * Revokes all current encrypted token records for one user connection.
+   */
+  async revokeTokensForConnection(
+    input: RevokeVaultTokensForConnectionInput,
+  ): Promise<VaultTokenRevocationResult> {
+    const revokedCount = await this.repository.revokeTokensForConnection({
+      userConnectionId: input.userConnectionId,
+      revokedAt: this.now(),
+    });
+
+    await this.auditWriter.write({
+      eventType: 'vault.tokens_revoked',
+      actorUserId: input.actorUserId,
+      targetType: 'user_connection',
+      targetId: input.userConnectionId,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: 'vault_values_revoked',
+      metadata: {
+        revokedCount,
+      },
+    });
+
+    return { revokedCount };
   }
 }
 
