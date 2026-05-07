@@ -6,6 +6,7 @@ const safeConnectorApiErrorMessages = new Set([
   'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
   'Sign in to Pine Connect to continue.',
   'Sign in to Pine Connect to manage connectors.',
+  'Pine Connect could not verify your session. Try again shortly.',
   'Your Pine Connect account cannot access the user connector portal.',
   'Pine Connect could not validate this connector link.',
   'Pine Connect could not find that connector.',
@@ -48,7 +49,7 @@ export interface ConnectorCatalogItem {
   readonly authBoundary: string;
   readonly authType: string;
   readonly transport: string;
-  readonly toolCount: number;
+  readonly toolCount?: number;
 }
 
 export interface ConnectorDetailResponse {
@@ -138,6 +139,10 @@ export async function fetchJson<T>(path: string, init: RequestInit = {}): Promis
 
   if (!response.ok) {
     throw new ConnectorApiError(getSafeResponseMessage(body));
+  }
+
+  if (body === null) {
+    throw new ConnectorApiError(genericConnectorApiErrorMessage);
   }
 
   return body as T;

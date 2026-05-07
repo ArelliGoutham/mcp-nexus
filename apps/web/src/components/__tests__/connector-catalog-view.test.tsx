@@ -80,6 +80,33 @@ describe('ConnectorCatalogView', () => {
     expect(document.body.textContent).not.toContain('token=leak');
   });
 
+  it('shows a safe unavailable message when an OK catalog response is not JSON', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: { id: 'u1', email: 'user@example.com', displayName: 'User', roles: ['end_user'] },
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.reject(new Error('not-json')),
+        }),
+    );
+
+    render(<ConnectorCatalogView />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Connectors' })).toBeNull();
+  });
+
   it('renders grouped connectors for authenticated end users', async () => {
     vi.stubGlobal(
       'fetch',
