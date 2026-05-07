@@ -654,7 +654,7 @@ git commit -m "feat: persist MCP OAuth clients and codes"
 - Modify: `apps/api/src/app.ts`
 - Modify: `apps/api/src/runtime/api-service-factory.ts`
 
-- [ ] **Step 1: Write route tests**
+- [x] **Step 1: Write route tests**
 
 Add tests proving:
 
@@ -667,7 +667,7 @@ Add tests proving:
 - `POST /oauth/token` exchanges code + verifier for a bearer access token.
 - responses never contain raw session cookie values.
 
-- [ ] **Step 2: Register metadata routes**
+- [x] **Step 2: Register metadata routes**
 
 Return protected resource metadata:
 
@@ -709,7 +709,7 @@ Return JWKS diagnostics:
 
 This is intentional while access tokens are signed with the local symmetric secret. Do not expose symmetric key material.
 
-- [ ] **Step 3: Implement dynamic client registration**
+- [x] **Step 3: Implement dynamic client registration**
 
 `POST /oauth/register` parses `clientRegistrationRequestSchema`, calls `mcpOAuthService.registerClient`, writes audit, and returns:
 
@@ -725,7 +725,7 @@ This is intentional while access tokens are signed with the local symmetric secr
 }
 ```
 
-- [ ] **Step 4: Implement local-compatible authorize**
+- [x] **Step 4: Implement local-compatible authorize**
 
 For `GET /oauth/authorize`:
 
@@ -738,7 +738,7 @@ For `GET /oauth/authorize`:
 - set Pine session cookie when local dev mode created one.
 - redirect to exact `redirect_uri` with `code` and optional `state`.
 
-- [ ] **Step 5: Implement token exchange**
+- [x] **Step 5: Implement token exchange**
 
 `POST /oauth/token` parses form body, exchanges code, writes audit, and returns:
 
@@ -753,7 +753,7 @@ For `GET /oauth/authorize`:
 
 Do not issue refresh tokens in this slice.
 
-- [ ] **Step 6: Wire services**
+- [x] **Step 6: Wire services**
 
 Add `mcpOAuthService` to `ApiServiceBundle`, instantiate it with:
 
@@ -763,7 +763,7 @@ Add `mcpOAuthService` to `ApiServiceBundle`, instantiate it with:
 - audience/resource `config.urls.mcpPublicUrl`
 - TTL values from `config.mcpOAuth`
 
-- [ ] **Step 7: Verify**
+- [x] **Step 7: Verify**
 
 Run:
 
@@ -773,7 +773,7 @@ pnpm --filter @pine-connect/api typecheck
 pnpm --filter @pine-connect/api lint
 ```
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/api/src packages/auth/src packages/db/src

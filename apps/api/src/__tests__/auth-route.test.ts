@@ -42,6 +42,10 @@ const localDevConfig = {
   deepLinks: {
     ttlSeconds: 600,
   },
+  mcpOAuth: {
+    authCodeTtlSeconds: 300,
+    accessTokenTtlSeconds: 3600,
+  },
 } as const satisfies PineConfig;
 
 type SafeUser = {
@@ -83,6 +87,7 @@ type BuildApiAppWithAuthOverrides = (
       readonly registryRepository: ReturnType<typeof createRegistryRepository>;
       readonly deepLinkService: ReturnType<typeof createDeepLinkService>;
       readonly auditWriter: ReturnType<typeof createAuditWriter>;
+      readonly mcpOAuthService: ReturnType<typeof createMcpOAuthService>;
     };
     readonly keycloakAuthAdapter?: {
       readonly buildAuthorizationUrl: (input: {
@@ -201,6 +206,15 @@ function createAuditWriter() {
   };
 }
 
+function createMcpOAuthService() {
+  return {
+    registerClient: vi.fn(),
+    createAuthorizationCode: vi.fn(),
+    exchangeAuthorizationCode: vi.fn(),
+    verifyAccessToken: vi.fn(),
+  };
+}
+
 async function buildApp(
   config: PineConfig = localDevConfig,
   authService = createAuthService(),
@@ -212,6 +226,7 @@ async function buildApp(
       registryRepository: createRegistryRepository(),
       deepLinkService: createDeepLinkService(),
       auditWriter: createAuditWriter(),
+      mcpOAuthService: createMcpOAuthService(),
     }),
     keycloakAuthAdapter,
   });

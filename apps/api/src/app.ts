@@ -22,6 +22,7 @@ import { registerConnectorDeepLinkRoute } from './routes/connector-deep-link-rou
 import { registerConnectorRoute } from './routes/connector-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
 import { registerMcpRoute } from './routes/mcp-route.js';
+import { registerMcpOAuthRoute } from './oauth/mcp-oauth-route.js';
 import {
   createApiServiceFactory,
   type ApiServiceBundle,
@@ -83,6 +84,12 @@ const REQUIRED_DEEP_LINK_SERVICE_METHODS = [
 const REQUIRED_AUDIT_WRITER_METHODS = [
   'write',
 ] as const satisfies readonly (keyof ApiServiceBundle['auditWriter'])[];
+const REQUIRED_MCP_OAUTH_SERVICE_METHODS = [
+  'registerClient',
+  'createAuthorizationCode',
+  'exchangeAuthorizationCode',
+  'verifyAccessToken',
+] as const satisfies readonly (keyof ApiServiceBundle['mcpOAuthService'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -161,6 +168,11 @@ export async function buildApiApp(
     deepLinkService: serviceBundle.deepLinkService,
     auditWriter: serviceBundle.auditWriter,
   });
+  await registerMcpOAuthRoute(app, config, {
+    authService: serviceBundle.authService,
+    mcpOAuthService: serviceBundle.mcpOAuthService,
+    auditWriter: serviceBundle.auditWriter,
+  });
   await registerMcpRoute(app, config, {
     auditWriter: serviceBundle.auditWriter,
     authService: serviceBundle.authService,
@@ -203,6 +215,7 @@ async function normalizeAuthServiceFactory(
       registryRepository: createUnsupportedRegistryRepository(),
       deepLinkService: createUnsupportedDeepLinkService(),
       auditWriter: createUnsupportedAuditWriter(),
+      mcpOAuthService: createUnsupportedMcpOAuthService(),
     };
   }
   if (!isApiAuthService(result)) {
@@ -214,6 +227,7 @@ async function normalizeAuthServiceFactory(
     registryRepository: createUnsupportedRegistryRepository(),
     deepLinkService: createUnsupportedDeepLinkService(),
     auditWriter: createUnsupportedAuditWriter(),
+    mcpOAuthService: createUnsupportedMcpOAuthService(),
   };
 }
 
@@ -225,7 +239,9 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
     'deepLinkService' in value &&
     isDeepLinkService((value as { readonly deepLinkService?: unknown }).deepLinkService) &&
     'auditWriter' in value &&
-    isAuditWriter((value as { readonly auditWriter?: unknown }).auditWriter)
+    isAuditWriter((value as { readonly auditWriter?: unknown }).auditWriter) &&
+    'mcpOAuthService' in value &&
+    isMcpOAuthService((value as { readonly mcpOAuthService?: unknown }).mcpOAuthService)
   );
 }
 
@@ -275,6 +291,15 @@ function isAuditWriter(value: unknown): value is ApiServiceBundle['auditWriter']
   return REQUIRED_AUDIT_WRITER_METHODS.every((method) => typeof candidate[method] === 'function');
 }
 
+function isMcpOAuthService(value: unknown): value is ApiServiceBundle['mcpOAuthService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_MCP_OAUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -312,5 +337,18 @@ function createUnsupportedAuditWriter(): ApiServiceBundle['auditWriter'] {
     write: () => {
       throw new Error('Audit writer is unavailable for deprecated authServiceFactory overrides.');
     },
+  };
+}
+
+function createUnsupportedMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
+  const fail = () => {
+    throw new Error('MCP OAuth service is unavailable for deprecated authServiceFactory overrides.');
+  };
+
+  return {
+    registerClient: fail,
+    createAuthorizationCode: fail,
+    exchangeAuthorizationCode: fail,
+    verifyAccessToken: fail,
   };
 }

@@ -58,6 +58,10 @@ const config = {
   },
   logging: { level: 'silent', enabled: false },
   deepLinks: { ttlSeconds: 600 },
+  mcpOAuth: {
+    authCodeTtlSeconds: 300,
+    accessTokenTtlSeconds: 3600,
+  },
 } as const satisfies PineConfig;
 
 function createServices(
@@ -172,6 +176,16 @@ function createServices(
     auditWriter: overrides.auditWriter ?? {
       write: vi.fn(() => Promise.resolve()),
     },
+    mcpOAuthService: createMcpOAuthService(),
+  };
+}
+
+function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
+  return {
+    registerClient: vi.fn(),
+    createAuthorizationCode: vi.fn(),
+    exchangeAuthorizationCode: vi.fn(),
+    verifyAccessToken: vi.fn(),
   };
 }
 

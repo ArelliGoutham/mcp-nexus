@@ -30,6 +30,10 @@ const config = {
   },
   logging: { level: 'silent', enabled: false },
   deepLinks: { ttlSeconds: 600 },
+  mcpOAuth: {
+    authCodeTtlSeconds: 300,
+    accessTokenTtlSeconds: 3600,
+  },
 } as const satisfies PineConfig;
 
 const validSession = 'opaque-session-token_opaque-session-token';
@@ -109,7 +113,17 @@ function createServices(
       ),
     },
     auditWriter: overrides.auditWriter ?? createAuditWriter(),
+    mcpOAuthService: createMcpOAuthService(),
   } as ApiServiceBundle;
+}
+
+function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
+  return {
+    registerClient: vi.fn(),
+    createAuthorizationCode: vi.fn(),
+    exchangeAuthorizationCode: vi.fn(),
+    verifyAccessToken: vi.fn(),
+  };
 }
 
 describe('connector deep-link consume route', () => {
