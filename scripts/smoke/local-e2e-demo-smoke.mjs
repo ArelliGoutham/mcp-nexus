@@ -1,10 +1,24 @@
-const apiBaseUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:4000';
-const mcpUrl = process.env.MCP_PUBLIC_URL ?? `${apiBaseUrl.replace(/\/$/u, '')}/mcp`;
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-async function main() {
-  await expectJson(`${apiBaseUrl}/health`, undefined, (body) => body.status === 'ok');
+const expectedManagementTools = [
+  'list_connectors',
+  'get_connector_details',
+  'get_connected_connectors',
+  'start_connector_connection',
+  'manage_connector_permissions',
+];
 
-  const authResponse = await fetch(`${apiBaseUrl}/auth/dev/continue`, {
+export async function runLocalE2eSmoke(options = {}) {
+  const fetchImpl = options.fetch ?? globalThis.fetch;
+  const env = options.env ?? process.env;
+  const logger = options.logger ?? console;
+  const apiBaseUrl = env.API_PUBLIC_URL ?? 'http://localhost:4000';
+  const mcpUrl = env.MCP_PUBLIC_URL ?? `${apiBaseUrl.replace(/\/$/u, '')}/mcp`;
+
+  await expectJson(fetchImpl, `${apiBaseUrl}/health`, undefined, (body) => body.status === 'ok');
+
+  const authResponse = await fetchImpl(`${apiBaseUrl}/auth/dev/continue`, {
     body: JSON.stringify({
       clientName: 'Local E2E Smoke',
       clientType: 'local_test',
@@ -18,12 +32,14 @@ async function main() {
   assert(sessionCookie.length > 0, 'local dev-auth should set a session cookie');
 
   await expectJson(
+    fetchImpl,
     `${apiBaseUrl}/auth/session`,
     { headers: { cookie: `pine_connect_session=${sessionCookie}` } },
     (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
   );
 
   await expectJson(
+    fetchImpl,
     `${apiBaseUrl}/connectors/catalog`,
     { headers: { cookie: `pine_connect_session=${sessionCookie}` } },
     (body) =>
@@ -38,41 +54,118 @@ async function main() {
       ),
   );
 
-  await expectMcp(sessionCookie, {
-    jsonrpc: '2.0',
-    id: 1,
-    method: 'tools/list',
-    params: {},
-  }, (body) =>
-    Array.isArray(body.result?.tools) &&
-    body.result.tools.some((tool) => tool.name === 'list_connectors'),
+  await expectMcp(
+    fetchImpl,
+    mcpUrl,
+    sessionCookie,
+    {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+      params: {},
+    },
+    (body) =>
+      Array.isArray(body.result?.tools) &&
+      hasExactToolNames(
+        body.result.tools.map((tool) => tool.name),
+        expectedManagementTools,
+      ),
+    'management tool list should expose the expected tool names',
   );
 
-  const linkResponse = await expectMcp(sessionCookie, {
-    jsonrpc: '2.0',
-    id: 2,
-    method: 'tools/call',
-    params: {
-      name: 'start_connector_connection',
-      arguments: {
-        providerSlug: 'local_test',
-        mcpServerSlug: 'echo',
+  await expectMcp(
+    fetchImpl,
+    mcpUrl,
+    sessionCookie,
+    {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: {
+        name: 'list_connectors',
+        arguments: {},
       },
     },
-  }, (body) => typeof body.result?.structuredContent?.connectionUrl === 'string');
+    (body) =>
+      Array.isArray(body.result?.structuredContent?.connectors) &&
+      body.result.structuredContent.connectors.some(isLocalEchoConnector),
+    'list_connectors should return local_test/echo',
+  );
 
-  const connectionUrl = new URL(linkResponse.result.structuredContent.connectionUrl);
-  const deepLinkSession = connectionUrl.searchParams.get('session');
-  assert(deepLinkSession, 'connection deep link should contain a session token');
+  await expectMcp(
+    fetchImpl,
+    mcpUrl,
+    sessionCookie,
+    {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: {
+        name: 'get_connector_details',
+        arguments: {
+          providerSlug: 'local_test',
+          mcpServerSlug: 'echo',
+        },
+      },
+    },
+    (body) => isLocalEchoConnector(body.result?.structuredContent?.connector),
+    'get_connector_details should return local_test/echo details',
+  );
+
+  await expectMcp(
+    fetchImpl,
+    mcpUrl,
+    sessionCookie,
+    {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: {
+        name: 'get_connected_connectors',
+        arguments: {},
+      },
+    },
+    (body) =>
+      body.result?.structuredContent?.connectionStateAvailable === false &&
+      Array.isArray(body.result.structuredContent.connections) &&
+      body.result.structuredContent.connections.length === 0,
+    'get_connected_connectors should return the current empty placeholder',
+  );
+
+  const linkResponse = await expectMcp(
+    fetchImpl,
+    mcpUrl,
+    sessionCookie,
+    {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: {
+        name: 'start_connector_connection',
+        arguments: {
+          providerSlug: 'local_test',
+          mcpServerSlug: 'echo',
+        },
+      },
+    },
+    (body) => typeof body.result?.structuredContent?.connectionUrl === 'string',
+    'start_connector_connection should return a connection deep link',
+  );
+
+  const connectionSession = readDeepLinkSession(
+    linkResponse.result.structuredContent.connectionUrl,
+    'connection deep link should contain a session token',
+  );
 
   await expectJson(
+    fetchImpl,
     `${apiBaseUrl}/connector-deep-links/consume`,
     {
       body: JSON.stringify({
         action: 'connect_connector',
         providerSlug: 'local_test',
         mcpServerSlug: 'echo',
-        session: deepLinkSession,
+        session: connectionSession,
       }),
       headers: {
         'content-type': 'application/json',
@@ -83,19 +176,64 @@ async function main() {
     (body) => body.valid === true && body.action === 'connect_connector',
   );
 
-  console.log('Pine Connect local E2E smoke passed');
+  const permissionsResponse = await expectMcp(
+    fetchImpl,
+    mcpUrl,
+    sessionCookie,
+    {
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/call',
+      params: {
+        name: 'manage_connector_permissions',
+        arguments: {
+          providerSlug: 'local_test',
+          mcpServerSlug: 'echo',
+        },
+      },
+    },
+    (body) => typeof body.result?.structuredContent?.permissionsUrl === 'string',
+    'manage_connector_permissions should return a permissions deep link',
+  );
+
+  const permissionsSession = readDeepLinkSession(
+    permissionsResponse.result.structuredContent.permissionsUrl,
+    'permissions deep link should contain a session token',
+  );
+
+  await expectJson(
+    fetchImpl,
+    `${apiBaseUrl}/connector-deep-links/consume`,
+    {
+      body: JSON.stringify({
+        action: 'manage_permissions',
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        session: permissionsSession,
+      }),
+      headers: {
+        'content-type': 'application/json',
+        cookie: `pine_connect_session=${sessionCookie}`,
+      },
+      method: 'POST',
+    },
+    (body) => body.valid === true && body.action === 'manage_permissions',
+  );
+
+  logger.log('Pine Connect local E2E smoke passed');
 }
 
-async function expectJson(url, init, predicate) {
-  const response = await fetch(url, init);
+async function expectJson(fetchImpl, url, init, predicate, message) {
+  const response = await fetchImpl(url, init);
   const body = await response.json();
   assert(response.ok, `${url} should return 2xx`);
-  assert(predicate(body), `${url} response did not match expected shape`);
+  assert(predicate(body), message ?? `${url} response did not match expected shape`);
   return body;
 }
 
-async function expectMcp(sessionCookie, payload, predicate) {
+async function expectMcp(fetchImpl, mcpUrl, sessionCookie, payload, predicate, message) {
   return expectJson(
+    fetchImpl,
     mcpUrl,
     {
       body: JSON.stringify(payload),
@@ -107,7 +245,26 @@ async function expectMcp(sessionCookie, payload, predicate) {
       method: 'POST',
     },
     predicate,
+    message,
   );
+}
+
+function hasExactToolNames(actual, expected) {
+  return (
+    actual.length === expected.length &&
+    expected.every((expectedName, index) => actual[index] === expectedName)
+  );
+}
+
+function isLocalEchoConnector(value) {
+  return value?.providerSlug === 'local_test' && value?.mcpServerSlug === 'echo';
+}
+
+function readDeepLinkSession(url, message) {
+  const deepLinkUrl = new URL(url);
+  const session = deepLinkUrl.searchParams.get('session');
+  assert(session, message);
+  return session;
 }
 
 function readSessionCookie(response) {
@@ -122,7 +279,16 @@ function assert(condition, message) {
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+function isCliEntrypoint() {
+  return (
+    process.argv[1] !== undefined &&
+    fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
+  );
+}
+
+if (isCliEntrypoint()) {
+  runLocalE2eSmoke().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}
