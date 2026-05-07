@@ -167,7 +167,7 @@ Observability eligibility: applicable because masking affects logs and runtime d
 - Test: `packages/router/src/__tests__/runtime-policy-service.test.ts`
 - Modify: `packages/router/src/index.ts`
 
-- [ ] **Step 1: Write failing policy tests**
+- [x] **Step 1: Write failing policy tests**
 
 Cover these decisions:
 
@@ -189,7 +189,7 @@ pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.
 
 Expected: FAIL because `RuntimePolicyService` does not exist.
 
-- [ ] **Step 2: Implement policy ports and result types**
+- [x] **Step 2: Implement policy ports and result types**
 
 Export these interfaces:
 
@@ -212,7 +212,7 @@ export type RuntimePolicyDecision =
 
 `RuntimeResolvedTarget` must include provider, server, active endpoint, tool, connection, auth boundary, and required scopes. It must not include provider token material.
 
-- [ ] **Step 3: Implement registry and permission checks**
+- [x] **Step 3: Implement registry and permission checks**
 
 Use `RegistryRepository.getMcpServerWithTools`, `UserConnectionRepository.findCurrentConnection`, and `PermissionService.resolveToolPermission`.
 
@@ -228,7 +228,7 @@ Rules:
 - Permission service `deny/missing_required_scope` maps to `missing_required_scope`.
 - Permission service other deny maps to `permission_not_granted`.
 
-- [ ] **Step 4: Verify focused package checks**
+- [x] **Step 4: Verify focused package checks**
 
 Run:
 
@@ -240,7 +240,7 @@ pnpm --filter @pine-connect/router lint
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/router
