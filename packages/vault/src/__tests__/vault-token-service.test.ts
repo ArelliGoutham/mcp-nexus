@@ -33,6 +33,10 @@ class RecordingTokenCipher implements TokenCipher {
 
 class InMemoryVaultTokenRepository implements VaultTokenRepository {
   readonly storedInputs: StoreEncryptedVaultTokenInput[] = [];
+  readonly revokeInputs: Array<{
+    readonly userConnectionId: string;
+    readonly revokedAt: Date;
+  }> = [];
 
   storeEncryptedToken(input: StoreEncryptedVaultTokenInput): Promise<VaultTokenRecord> {
     this.storedInputs.push(input);
@@ -54,8 +58,12 @@ class InMemoryVaultTokenRepository implements VaultTokenRepository {
     return Promise.resolve(null);
   }
 
-  revokeTokensForConnection(): Promise<number> {
-    return Promise.resolve(0);
+  revokeTokensForConnection(input: {
+    readonly userConnectionId: string;
+    readonly revokedAt: Date;
+  }): Promise<number> {
+    this.revokeInputs.push(input);
+    return Promise.resolve(2);
   }
 }
 
@@ -153,6 +161,38 @@ describe('VaultTokenService', () => {
     );
     expect(Object.keys(auditWriter.events[0]?.metadata ?? {})).not.toEqual(
       expect.arrayContaining([expect.stringMatching(/token|ciphertext|secret/iu)]),
+    );
+  });
+
+  it('revokes current connection tokens with deterministic audit metadata', async () => {
+    const { auditWriter, repository, service } = createService();
+
+    const result = await service.revokeTokensForConnection({
+      requestId: 'req-revoke-token',
+      environment: 'local',
+      actorUserId: '33333333-3333-4333-8333-333333333333',
+      userConnectionId,
+    });
+
+    expect(repository.revokeInputs).toEqual([{ userConnectionId, revokedAt: now }]);
+    expect(result).toEqual({ revokedCount: 2 });
+    expect(auditWriter.events).toEqual([
+      expect.objectContaining({
+        eventType: 'vault.tokens_revoked',
+        actorUserId: '33333333-3333-4333-8333-333333333333',
+        targetType: 'user_connection',
+        targetId: userConnectionId,
+        requestId: 'req-revoke-token',
+        environment: 'local',
+        decision: 'allow',
+        reason: 'vault_values_revoked',
+        metadata: {
+          revokedCount: 2,
+        },
+      }),
+    ]);
+    expect(Object.keys(auditWriter.events[0]?.metadata ?? {})).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/token|ciphertext|secret|key/iu)]),
     );
   });
 });

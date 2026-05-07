@@ -165,6 +165,7 @@ function createServices(
 interface RegistryConnectorOverrides {
   readonly providerStatus?: RegistryConnectorRecord['provider']['status'];
   readonly serverStatus?: RegistryConnectorRecord['server']['status'];
+  readonly authBoundary?: RegistryConnectorRecord['server']['authBoundary'];
   readonly endpointEnvironment?: RegistryConnectorRecord['endpoints'][number]['environment'];
   readonly endpointStatus?: RegistryConnectorRecord['endpoints'][number]['status'];
 }
@@ -202,7 +203,7 @@ function createRegistryConnector(
       slug: 'echo',
       displayName: 'Echo',
       description: 'Local echo MCP server.',
-      authBoundary: 'mcp_server' as const,
+      authBoundary: overrides.authBoundary ?? ('mcp_server' as const),
       status: overrides.serverStatus ?? 'active',
     },
     categorySlug: 'local_testing',
@@ -339,14 +340,17 @@ describe('connector permission routes', () => {
       providerSlug: 'local_test',
       mcpServerId,
       mcpServerSlug: 'echo',
+      authBoundary: 'mcp_server',
       tools: [
         {
           mcpToolId: echoToolId,
           defaultPermission: 'ask_user',
+          requiredScopes: ['echo.read'],
         },
         {
           mcpToolId: '99999999-9999-4999-8999-999999999999',
           defaultPermission: 'allow_after_connection',
+          requiredScopes: ['echo.read'],
         },
       ],
     });
@@ -411,8 +415,10 @@ describe('connector permission routes', () => {
         providerSlug: 'local_test',
         mcpServerId,
         mcpServerSlug: 'echo',
+        authBoundary: 'mcp_server',
         mcpToolId: echoToolId,
         defaultPermission: 'ask_user',
+        requiredScopes: ['echo.read'],
         permission,
       });
       expect(typeof setInput?.requestId).toBe('string');
@@ -466,8 +472,10 @@ describe('connector permission routes', () => {
       providerSlug: 'local_test',
       mcpServerId,
       mcpServerSlug: 'echo',
+      authBoundary: 'mcp_server',
       mcpToolId: echoToolId,
       defaultPermission: 'ask_user',
+      requiredScopes: ['echo.read'],
     });
     expect(typeof revokeInput?.requestId).toBe('string');
     expect(auditWriter.write).toHaveBeenCalledWith({
@@ -488,6 +496,42 @@ describe('connector permission routes', () => {
     });
     expectNoSensitiveFields(response.json());
     expectNoSensitiveFields(auditWriter.write.mock.calls);
+    await app.close();
+  });
+
+  it('passes provider-boundary connector metadata and tool scopes to permission service', async () => {
+    const services = createServices({ registry: { authBoundary: 'provider' } });
+    services.permissionService.setToolPermission.mockImplementationOnce((input) =>
+      Promise.resolve({
+        toolId: input.mcpToolId,
+        permission: 'deny',
+        source: 'missing_required_scope',
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/connectors/local_test/echo/permissions/${echoToolId}`,
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+      payload: { permission: 'allow' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      toolId: echoToolId,
+      permission: 'deny',
+      source: 'missing_required_scope',
+    });
+    expect(services.permissionService.setToolPermission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authBoundary: 'provider',
+        requiredScopes: ['echo.read'],
+      }),
+    );
+    expectNoSensitiveFields(response.json());
     await app.close();
   });
 

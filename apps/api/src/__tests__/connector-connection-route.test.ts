@@ -29,6 +29,9 @@ type ConnectionServiceMock = {
 
 type VaultTokenServiceMock = {
   readonly storeToken: Mock<ApiServiceBundle['vaultTokenService']['storeToken']>;
+  readonly revokeTokensForConnection: Mock<
+    ApiServiceBundle['vaultTokenService']['revokeTokensForConnection']
+  >;
 };
 
 interface ConnectionRouteServiceBundle {
@@ -156,6 +159,25 @@ function createServices(
         };
       },
     ),
+    revokeTokensForConnection: vi.fn<
+      ApiServiceBundle['vaultTokenService']['revokeTokensForConnection']
+    >(async (input) => {
+      await auditWriter.write({
+        eventType: 'vault.tokens_revoked',
+        actorUserId: input.actorUserId,
+        targetType: 'user_connection',
+        targetId: input.userConnectionId,
+        requestId: input.requestId,
+        environment: input.environment,
+        decision: 'allow',
+        reason: 'vault_values_revoked',
+        metadata: {
+          revokedCount: 1,
+        },
+      });
+
+      return { revokedCount: 1 };
+    }),
   };
 
   return {
@@ -454,7 +476,7 @@ describe('connector connection routes', () => {
     await app.close();
   });
 
-  it('disconnect marks the active connection revoked', async () => {
+  it('disconnect marks the active connection revoked and revokes local vault tokens', async () => {
     const services = createServices({ connection: createConnection() });
     const app = await buildApiApp(config, {
       serviceFactory: () => services,
@@ -480,6 +502,12 @@ describe('connector connection routes', () => {
       mcpServerSlug: 'echo',
     });
     expect(typeof disconnectInput?.requestId).toBe('string');
+    expect(services.vaultTokenService.revokeTokensForConnection).toHaveBeenCalledWith({
+      requestId: disconnectInput?.requestId,
+      environment: 'local',
+      actorUserId: userId,
+      userConnectionId: connectionId,
+    });
     expectNoSensitiveFields(response.json());
     await app.close();
   });
