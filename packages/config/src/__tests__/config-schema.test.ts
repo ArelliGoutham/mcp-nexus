@@ -58,6 +58,17 @@ describe('loadConfigFromEnv', () => {
     expect(config.deepLinks.ttlSeconds).toBe(900);
   });
 
+  it('loads MCP OAuth TTL settings', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      MCP_OAUTH_AUTH_CODE_TTL_SECONDS: '180',
+      MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS: '900',
+    });
+
+    expect(config.mcpOAuth.authCodeTtlSeconds).toBe(180);
+    expect(config.mcpOAuth.accessTokenTtlSeconds).toBe(900);
+  });
+
   it('rejects weak session secrets', () => {
     expect(() =>
       loadConfigFromEnv({
@@ -90,6 +101,15 @@ describe('loadConfigFromEnv', () => {
         DEEP_LINK_TTL_SECONDS: '59',
       }),
     ).toThrow(/DEEP_LINK_TTL_SECONDS/);
+  });
+
+  it('rejects MCP OAuth access-token TTL values below 60 seconds', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS: '59',
+      }),
+    ).toThrow(/MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS/);
   });
 
   it('rejects auth TTL values above 30 days', () => {

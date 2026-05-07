@@ -190,6 +190,8 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
 });
 
 async function clearAuthTables(db: Kysely<PineDatabase>): Promise<void> {
+  await db.deleteFrom('mcp_oauth_authorization_codes').execute();
+  await db.deleteFrom('mcp_oauth_clients').execute();
   await db.deleteFrom('audit_events').execute();
   await db.deleteFrom('ai_client_connections').execute();
   await db.deleteFrom('pine_sessions').execute();

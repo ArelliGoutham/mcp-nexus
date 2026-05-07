@@ -2,14 +2,18 @@
 
 ## Purpose
 
-Slice 4 exposes Pine Connect as a remote MCP server at `/mcp`.
+Slice 6 exposes Pine Connect as a remote MCP server at `/mcp` with OAuth metadata,
+dynamic client registration, PKCE authorization-code exchange, and bearer access-token
+validation.
 
-The local authentication bridge accepts either:
+The local runtime accepts:
 
+- A Pine Connect MCP OAuth access token issued by `/oauth/token`.
 - The `pine_connect_session` HTTP-only cookie set by local dev-auth.
-- A bearer value containing the same signed Pine Connect session value for CLI and tunnel testing.
+- A local-only bearer value containing the same signed Pine Connect session value for CLI testing.
 
-The bearer-session bridge is local development support. Production MCP OAuth access-token issuance is a separate slice.
+The bearer-session bridge is local development support. Use the OAuth flow below for
+ChatGPT-style remote MCP registration demos.
 
 ## Start Local Runtime
 
@@ -53,6 +57,101 @@ curl -i \
 ```
 
 Copy only the cookie value from the `set-cookie` header for local bearer testing.
+
+## OAuth Discovery And Registration Smoke
+
+For local curl testing, use loopback URLs:
+
+```bash
+export API_PUBLIC_URL=http://127.0.0.1:4000
+export MCP_PUBLIC_URL=http://localhost:4000/mcp
+```
+
+For ChatGPT, Claude, or another remote client, expose the API and web app through one
+public HTTPS tunnel host and set:
+
+```dotenv
+APP_BASE_URL=https://your-tunnel-host
+API_PUBLIC_URL=https://your-tunnel-host
+NEXT_PUBLIC_API_BASE_URL=https://your-tunnel-host
+MCP_PUBLIC_URL=https://your-tunnel-host/mcp
+```
+
+Discovery endpoints:
+
+```bash
+curl -s "$API_PUBLIC_URL/.well-known/oauth-protected-resource" | jq
+curl -s "$API_PUBLIC_URL/.well-known/oauth-authorization-server" | jq
+```
+
+Register a public MCP OAuth client. Use a localhost redirect for curl/MCP Inspector
+testing; use the AI client's redirect URI when registering from ChatGPT or Claude.
+
+```bash
+export REDIRECT_URI=http://localhost:8787/oauth/callback
+
+CLIENT_JSON=$(curl -s "$API_PUBLIC_URL/oauth/register" \
+  -H 'content-type: application/json' \
+  -d "{\"client_name\":\"Local MCP OAuth Smoke\",\"redirect_uris\":[\"$REDIRECT_URI\"],\"scope\":\"mcp:tools.read mcp:tools.call\"}")
+
+export CLIENT_ID=$(echo "$CLIENT_JSON" | jq -r .client_id)
+echo "$CLIENT_JSON" | jq
+```
+
+Create a PKCE verifier and challenge:
+
+```bash
+export CODE_VERIFIER=$(node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")
+export CODE_CHALLENGE=$(node -e "const crypto=require('node:crypto'); console.log(crypto.createHash('sha256').update(process.env.CODE_VERIFIER).digest('base64url'))")
+```
+
+Start authorization. In local dev mode, Pine Connect uses the deterministic local
+test user and redirects directly back to the registered redirect URI.
+
+```bash
+AUTH_LOCATION=$(curl -s -i -G "$API_PUBLIC_URL/oauth/authorize" \
+  --data-urlencode response_type=code \
+  --data-urlencode client_id="$CLIENT_ID" \
+  --data-urlencode redirect_uri="$REDIRECT_URI" \
+  --data-urlencode code_challenge="$CODE_CHALLENGE" \
+  --data-urlencode code_challenge_method=S256 \
+  --data-urlencode resource="$MCP_PUBLIC_URL" \
+  --data-urlencode scope='mcp:tools.read mcp:tools.call' \
+  --data-urlencode state=local-smoke \
+  | awk 'tolower($1)=="location:" {print $2}' | tr -d '\r')
+
+export AUTH_CODE=$(node -e "console.log(new URL(process.argv[1]).searchParams.get('code'))" "$AUTH_LOCATION")
+echo "$AUTH_LOCATION"
+```
+
+Exchange the code for a Pine Connect MCP access token:
+
+```bash
+TOKEN_JSON=$(curl -s "$API_PUBLIC_URL/oauth/token" \
+  -H 'content-type: application/x-www-form-urlencoded' \
+  --data-urlencode grant_type=authorization_code \
+  --data-urlencode code="$AUTH_CODE" \
+  --data-urlencode client_id="$CLIENT_ID" \
+  --data-urlencode redirect_uri="$REDIRECT_URI" \
+  --data-urlencode code_verifier="$CODE_VERIFIER" \
+  --data-urlencode resource="$MCP_PUBLIC_URL")
+
+export MCP_ACCESS_TOKEN=$(echo "$TOKEN_JSON" | jq -r .access_token)
+echo "$TOKEN_JSON" | jq '{token_type, expires_in, scope}'
+```
+
+Call `/mcp` with the returned access token:
+
+```bash
+curl -s "$MCP_PUBLIC_URL" \
+  -H "authorization: Bearer ${MCP_ACCESS_TOKEN}" \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | jq
+```
+
+Expected: the management tools list includes `_meta.securitySchemes` with Pine Connect
+OAuth authorization and token endpoints.
 
 ## Call tools/list
 
@@ -130,4 +229,6 @@ NEXT_PUBLIC_API_BASE_URL=https://your-tunnel-host
 MCP_PUBLIC_URL=https://your-tunnel-host/mcp
 ```
 
-Then restart the API and web app. Use the tunnel `/mcp` URL with the same local bearer-session bridge only for development validation.
+Then restart the API and web app. Prefer the OAuth smoke flow above for remote MCP
+registration demos. The local bearer-session bridge remains available only for
+development validation.

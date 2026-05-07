@@ -196,6 +196,7 @@ Success criteria:
 - [x] Create Slice 1 detailed implementation plan.
 - [x] Build phase 1 foundation.
 - [x] Complete Slice 5 connector portal and deep links. Slice 5 completed the user connector portal, authenticated catalog/detail APIs, Redis-backed deep links, MCP management tool links, and safe deferred states for provider OAuth/token-vault work in Slice 6.
+- [x] Add remote MCP OAuth registration foundation for ChatGPT-style clients. Slice 6 added OAuth metadata, dynamic client registration, PKCE authorization-code exchange, Pine Connect MCP access tokens, `/mcp` bearer validation, and tool security metadata. External provider OAuth, token vault, durable provider connections, and per-tool grants remain the next implementation area.
 - [ ] Implement Pine Connect auth and local dev-auth.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.

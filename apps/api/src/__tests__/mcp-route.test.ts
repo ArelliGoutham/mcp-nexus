@@ -5,7 +5,12 @@ import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 interface ToolsListResponse {
   readonly result: {
-    readonly tools: readonly { readonly name: string }[];
+    readonly tools: readonly {
+      readonly name: string;
+      readonly _meta?: {
+        readonly securitySchemes?: readonly unknown[];
+      };
+    }[];
   };
 }
 
@@ -58,6 +63,10 @@ const config = {
   },
   logging: { level: 'silent', enabled: false },
   deepLinks: { ttlSeconds: 600 },
+  mcpOAuth: {
+    authCodeTtlSeconds: 300,
+    accessTokenTtlSeconds: 3600,
+  },
 } as const satisfies PineConfig;
 
 function createServices(
@@ -67,6 +76,7 @@ function createServices(
     readonly getMcpServerWithTools?: ApiServiceBundle['registryRepository']['getMcpServerWithTools'];
     readonly deepLinkService?: ApiServiceBundle['deepLinkService'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
+    readonly mcpOAuthService?: ApiServiceBundle['mcpOAuthService'];
   } = {},
 ): ApiServiceBundle {
   return {
@@ -172,6 +182,16 @@ function createServices(
     auditWriter: overrides.auditWriter ?? {
       write: vi.fn(() => Promise.resolve()),
     },
+    mcpOAuthService: overrides.mcpOAuthService ?? createMcpOAuthService(),
+  };
+}
+
+function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
+  return {
+    registerClient: vi.fn(),
+    createAuthorizationCode: vi.fn(),
+    exchangeAuthorizationCode: vi.fn(),
+    verifyAccessToken: vi.fn(() => Promise.reject(new Error('Invalid MCP access token'))),
   };
 }
 
@@ -197,6 +217,9 @@ describe('/mcp route', () => {
       },
     });
     expect(response.body).not.toContain('signed-session-cookie-value');
+    expect(response.headers['www-authenticate']).toBe(
+      'Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource"',
+    );
 
     await app.close();
   });
@@ -227,6 +250,9 @@ describe('/mcp route', () => {
       },
     });
     expect(bearerResponse.body).not.toContain(invalidBearer);
+    expect(bearerResponse.headers['www-authenticate']).toBe(
+      'Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource"',
+    );
 
     const invalidCookie = 'invalid-cookie-session-secret';
     const cookieResponse = await app.inject({
@@ -249,6 +275,53 @@ describe('/mcp route', () => {
       },
     });
     expect(cookieResponse.body).not.toContain(invalidCookie);
+    expect(cookieResponse.headers['www-authenticate']).toBe(
+      'Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource"',
+    );
+
+    await app.close();
+  });
+
+  it('authenticates MCP requests with Pine Connect MCP OAuth bearer tokens', async () => {
+    const verifyAccessToken = vi.fn(() =>
+      Promise.resolve({
+        userId: '99999999-9999-4999-8999-999999999999',
+        clientId: 'pc_client_test',
+        roles: ['end_user' as const],
+        scope: ['mcp:tools.read'],
+        expiresAt: new Date('2026-05-07T01:00:00.000Z'),
+      }),
+    );
+    const resolveSession = vi.fn(() => {
+      throw new Error('Invalid Pine Connect session');
+    });
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          resolveSession,
+          mcpOAuthService: {
+            ...createMcpOAuthService(),
+            verifyAccessToken,
+          },
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-mcp-access-token',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: { jsonrpc: '2.0', id: 'oauth-token', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(verifyAccessToken).toHaveBeenCalledWith({
+      token: 'signed-mcp-access-token',
+      audience: 'http://localhost:4000/mcp',
+    });
+    expect(resolveSession).not.toHaveBeenCalled();
 
     await app.close();
   });
@@ -313,6 +386,17 @@ describe('/mcp route', () => {
       'start_connector_connection',
       'manage_connector_permissions',
     ]);
+    for (const tool of body.result.tools) {
+      expect(tool._meta?.securitySchemes).toEqual([
+        {
+          type: 'oauth2',
+          authorizationUrl: 'http://127.0.0.1:4000/oauth/authorize',
+          tokenUrl: 'http://127.0.0.1:4000/oauth/token',
+          resource: 'http://localhost:4000/mcp',
+          scopes: ['mcp:tools.read', 'mcp:tools.call'],
+        },
+      ]);
+    }
 
     await app.close();
   });
