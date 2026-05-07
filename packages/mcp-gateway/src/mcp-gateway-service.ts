@@ -17,6 +17,7 @@ import {
 import {
   managementToolDefinitions,
   type GatewayToolDefinition,
+  type ManagementGatewayToolDefinition,
 } from './management-tools.js';
 import { isManagementToolName } from './tool-names.js';
 
@@ -309,13 +310,36 @@ export class McpGatewayService {
   }
 
   /**
+   * Lists static management tool definitions synchronously.
+   *
+   * @returns Management tool definitions in MCP tool-name order.
+   */
+  listToolDefinitions(): readonly ManagementGatewayToolDefinition[];
+
+  /**
    * Lists management tool definitions first, followed by visible external
    * runtime tool definitions when an external provider is configured.
    *
    * @param context - Request context for user-scoped external tool visibility.
    * @returns Gateway tool definitions in MCP tool-name order.
    */
-  async listToolDefinitions(
+  listToolDefinitions(
+    context: GatewayToolContext,
+  ): Promise<readonly GatewayToolDefinition[]>;
+
+  listToolDefinitions(
+    context?: GatewayToolContext,
+  ):
+    | readonly ManagementGatewayToolDefinition[]
+    | Promise<readonly GatewayToolDefinition[]> {
+    if (context === undefined) {
+      return managementToolDefinitions;
+    }
+
+    return this.listContextualToolDefinitions(context);
+  }
+
+  private async listContextualToolDefinitions(
     context: GatewayToolContext,
   ): Promise<readonly GatewayToolDefinition[]> {
     const externalToolDefinitions =

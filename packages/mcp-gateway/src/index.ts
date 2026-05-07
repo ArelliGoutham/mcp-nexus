@@ -2,6 +2,7 @@ export * from './management-tool-schemas.js';
 export {
   managementToolDefinitions,
   type GatewayToolDefinition,
+  type ManagementGatewayToolDefinition,
 } from './management-tools.js';
 export {
   McpGatewayService,
