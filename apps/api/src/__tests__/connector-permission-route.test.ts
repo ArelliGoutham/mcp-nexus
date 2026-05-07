@@ -1,9 +1,8 @@
 import type { PineRole } from '@pine-connect/auth';
 import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { UserConnection } from '@pine-connect/connections';
-import type { ExplicitToolPermission } from '@pine-connect/permissions';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
+import { writeConnectionPermissionAuditEvent } from '../connections/connection-audit.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
@@ -68,12 +67,16 @@ function createServices(
     ),
     setToolPermission: vi.fn<ApiServiceBundle['permissionService']['setToolPermission']>(
       async (input) => {
-        await writePermissionAudit({
-          auditWriter,
-          input,
+        await writeConnectionPermissionAuditEvent({
+          writer: auditWriter,
           eventType: 'permission.granted',
-          decision: input.permission,
-          reason: 'user_permission_granted',
+          actorUserId: input.actorUserId,
+          mcpToolId: input.mcpToolId,
+          requestId: input.requestId,
+          environment: input.environment,
+          providerSlug: input.providerSlug,
+          mcpServerSlug: input.mcpServerSlug,
+          permission: input.permission,
         });
 
         return {
@@ -85,12 +88,20 @@ function createServices(
     ),
     revokeToolPermission: vi.fn<ApiServiceBundle['permissionService']['revokeToolPermission']>(
       async (input) => {
-        await writePermissionAudit({
-          auditWriter,
-          input,
+        await writeConnectionPermissionAuditEvent({
+          writer: auditWriter,
           eventType: 'permission.revoked',
-          decision: 'allow',
+          actorUserId: input.actorUserId,
+          mcpToolId: input.mcpToolId,
+          requestId: input.requestId,
+          environment: input.environment,
+          providerSlug: input.providerSlug,
+          mcpServerSlug: input.mcpServerSlug,
           reason: 'user_permission_revoked',
+          effectivePermission: {
+            permission: 'deny',
+            source: 'default_ask_user',
+          },
         });
 
         return {
@@ -140,38 +151,6 @@ function createServices(
     mcpOAuthService: createMcpOAuthService(),
     permissionService,
   } as unknown as PermissionRouteServiceBundle;
-}
-
-function writePermissionAudit(input: {
-  readonly auditWriter: AuditEventWriter;
-  readonly input: {
-    readonly actorUserId: string;
-    readonly mcpToolId: string;
-    readonly requestId: string;
-    readonly environment: string;
-    readonly providerSlug: string;
-    readonly mcpServerSlug: string;
-    readonly permission?: ExplicitToolPermission;
-  };
-  readonly eventType: 'permission.granted' | 'permission.revoked';
-  readonly decision: 'allow' | 'deny';
-  readonly reason: string;
-}): Promise<void> {
-  return input.auditWriter.write({
-    eventType: input.eventType,
-    actorUserId: input.input.actorUserId,
-    targetType: 'mcp_tool',
-    targetId: input.input.mcpToolId,
-    requestId: input.input.requestId,
-    environment: input.input.environment as UserConnection['environment'],
-    decision: input.decision,
-    reason: input.reason,
-    metadata: {
-      providerSlug: input.input.providerSlug,
-      mcpServerSlug: input.input.mcpServerSlug,
-      ...(input.input.permission ? { permission: input.input.permission } : {}),
-    },
-  });
 }
 
 function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
@@ -264,7 +243,7 @@ function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
 function expectNoSensitiveFields(value: unknown): void {
   const serialized = JSON.stringify(value);
 
-  expect(serialized).not.toMatch(/ciphertext|refresh|secret|access[_-]?token|raw[_-]?token/iu);
+  expect(serialized).not.toMatch(/token|ciphertext|refresh|secret|access[_-]?token|raw[_-]?token/iu);
 }
 
 describe('connector permission routes', () => {
@@ -323,7 +302,8 @@ describe('connector permission routes', () => {
   });
 
   it.each(['allow', 'deny'] as const)('sets %s as an explicit tool permission', async (permission) => {
-    const services = createServices();
+    const auditWriter = createAuditWriter();
+    const services = createServices({ auditWriter });
     const app = await buildApiApp(config, {
       serviceFactory: () => services,
     });
@@ -355,12 +335,30 @@ describe('connector permission routes', () => {
       permission,
     });
     expect(typeof setInput?.requestId).toBe('string');
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'permission.granted',
+      actorUserId: userId,
+      targetType: 'mcp_tool',
+      targetId: echoToolId,
+      requestId: setInput?.requestId,
+      environment: 'local',
+      decision: permission,
+      reason: 'user_permission_granted',
+      metadata: {
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        permission,
+        source: 'user',
+      },
+    });
     expectNoSensitiveFields(response.json());
+    expectNoSensitiveFields(auditWriter.write.mock.calls);
     await app.close();
   });
 
   it('revokes an explicit tool permission', async () => {
-    const services = createServices();
+    const auditWriter = createAuditWriter();
+    const services = createServices({ auditWriter });
     const app = await buildApiApp(config, {
       serviceFactory: () => services,
     });
@@ -390,7 +388,24 @@ describe('connector permission routes', () => {
       defaultPermission: 'ask_user',
     });
     expect(typeof revokeInput?.requestId).toBe('string');
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'permission.revoked',
+      actorUserId: userId,
+      targetType: 'mcp_tool',
+      targetId: echoToolId,
+      requestId: revokeInput?.requestId,
+      environment: 'local',
+      decision: 'allow',
+      reason: 'user_permission_revoked',
+      metadata: {
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        permission: 'deny',
+        source: 'default_ask_user',
+      },
+    });
     expectNoSensitiveFields(response.json());
+    expectNoSensitiveFields(auditWriter.write.mock.calls);
     await app.close();
   });
 
