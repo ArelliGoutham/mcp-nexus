@@ -173,9 +173,18 @@ importers:
       '@pine-connect/config':
         specifier: workspace:*
         version: link:../config
+      '@pine-connect/connections':
+        specifier: workspace:*
+        version: link:../connections
+      '@pine-connect/permissions':
+        specifier: workspace:*
+        version: link:../permissions
       '@pine-connect/registry':
         specifier: workspace:*
         version: link:../registry
+      '@pine-connect/vault':
+        specifier: workspace:*
+        version: link:../vault
       kysely:
         specifier: ^0.27.0
         version: 0.27.6
