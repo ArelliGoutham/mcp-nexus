@@ -1,5 +1,5 @@
 import type { UserConnection, UserConnectionRepository } from '@pine-connect/connections';
-import type { EffectiveToolPermission, PermissionService } from '@pine-connect/permissions';
+import type { UserToolPermission, UserToolPermissionRepository } from '@pine-connect/permissions';
 import type {
   McpEndpointRecord,
   McpServerRecord,
@@ -85,7 +85,8 @@ const context = {
 class RuntimePolicyHarness {
   record: McpServerWithTools | null = { provider, server, categorySlug: null, endpoints: [endpoint], tools: [tool] };
   connection: UserConnection | null = { ...connection };
-  permission: EffectiveToolPermission = { permission: 'allow', source: 'default_allow_after_connection' };
+  activePermission: UserToolPermission | null = null;
+  connectionLookupCount = 0;
 
   readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
     getMcpServerWithTools: (providerSlug, mcpServerSlug) =>
@@ -95,11 +96,15 @@ class RuntimePolicyHarness {
   };
 
   readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'> = {
-    findCurrentConnection: () => Promise.resolve(this.connection),
+    findCurrentConnection: () => {
+      this.connectionLookupCount += 1;
+
+      return Promise.resolve(this.connection);
+    },
   };
 
-  readonly permissionService: Pick<PermissionService, 'resolveToolPermission'> = {
-    resolveToolPermission: () => Promise.resolve(this.permission),
+  readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'> = {
+    findActivePermission: () => Promise.resolve(this.activePermission),
   };
 
   createService() {
@@ -107,7 +112,7 @@ class RuntimePolicyHarness {
       config: { environment: 'dev', allowNoAuthMcp: true },
       registryRepository: this.registryRepository,
       connectionRepository: this.connectionRepository,
-      permissionService: this.permissionService,
+      permissionRepository: this.permissionRepository,
     });
   }
 }
@@ -150,7 +155,7 @@ describe('RuntimePolicyService', () => {
       config: { environment: 'dev', allowNoAuthMcp: false },
       registryRepository: harness.registryRepository,
       connectionRepository: harness.connectionRepository,
-      permissionService: harness.permissionService,
+      permissionRepository: harness.permissionRepository,
     });
 
     const decision = await service.decide(context);
@@ -178,7 +183,7 @@ describe('RuntimePolicyService', () => {
 
   it('maps missing required scope permission denials', async () => {
     const harness = new RuntimePolicyHarness();
-    harness.permission = { permission: 'deny', source: 'missing_required_scope' };
+    harness.connection = { ...connection, scopes: [] };
 
     const decision = await harness.createService().decide(context);
 
@@ -187,7 +192,13 @@ describe('RuntimePolicyService', () => {
 
   it('maps other permission denials to permission_not_granted', async () => {
     const harness = new RuntimePolicyHarness();
-    harness.permission = { permission: 'deny', source: 'default_ask_user' };
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [endpoint],
+      tools: [{ ...tool, defaultPermission: 'ask_user' }],
+    };
 
     const decision = await harness.createService().decide(context);
 
@@ -210,6 +221,96 @@ describe('RuntimePolicyService', () => {
         connection,
         authBoundary: 'provider',
         requiredScopes: ['products.read'],
+      },
+    });
+  });
+
+  it('uses the already-resolved connection for allowed permission decisions', async () => {
+    const harness = new RuntimePolicyHarness();
+
+    const decision = await harness.createService().decide(context);
+
+    expect(decision).toMatchObject({ allowed: true, reason: 'runtime_policy_allowed' });
+    expect(harness.connectionLookupCount).toBe(1);
+  });
+
+  it('continues ambiguous connector slug candidates until the record owns the wire name', async () => {
+    const wrongProvider: ProviderRecord = {
+      ...provider,
+      id: '77777777-7777-4777-8777-777777777777',
+      slug: 'swiggy_food',
+      displayName: 'Swiggy Food',
+    };
+    const wrongServer: McpServerRecord = {
+      ...server,
+      id: '88888888-8888-4888-8888-888888888888',
+      providerId: wrongProvider.id,
+      slug: 'store',
+      displayName: 'Store',
+    };
+    const correctProvider: ProviderRecord = {
+      ...provider,
+      slug: 'swiggy',
+    };
+    const correctServer: McpServerRecord = {
+      ...server,
+      slug: 'food_store',
+      displayName: 'Food Store',
+    };
+    const requestedTool: McpToolRecord = {
+      ...tool,
+      wireName: 'swiggy_food_store__search_products',
+      mcpServerId: correctServer.id,
+    };
+    const wrongRecord: McpServerWithTools = {
+      provider: wrongProvider,
+      server: wrongServer,
+      categorySlug: null,
+      endpoints: [{ ...endpoint, mcpServerId: wrongServer.id }],
+      tools: [{ ...tool, wireName: 'swiggy_food_store__wrong_tool', mcpServerId: wrongServer.id }],
+    };
+    const correctRecord: McpServerWithTools = {
+      provider: correctProvider,
+      server: correctServer,
+      categorySlug: null,
+      endpoints: [{ ...endpoint, mcpServerId: correctServer.id }],
+      tools: [requestedTool],
+    };
+
+    const harness = new RuntimePolicyHarness();
+    harness.connection = { ...connection, providerId: correctProvider.id };
+    const registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
+      getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
+        if (providerSlug === 'swiggy_food' && mcpServerSlug === 'store') {
+          return Promise.resolve(wrongRecord);
+        }
+
+        if (providerSlug === 'swiggy' && mcpServerSlug === 'food_store') {
+          return Promise.resolve(correctRecord);
+        }
+
+        return Promise.resolve(null);
+      },
+    };
+    const service = new RuntimePolicyService({
+      config: { environment: 'dev', allowNoAuthMcp: true },
+      registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+    });
+
+    const decision = await service.decide({
+      ...context,
+      toolName: requestedTool.wireName,
+    });
+
+    expect(decision).toMatchObject({
+      allowed: true,
+      reason: 'runtime_policy_allowed',
+      target: {
+        provider: correctProvider,
+        server: correctServer,
+        tool: requestedTool,
       },
     });
   });

@@ -1,5 +1,8 @@
 import type { UserConnection, UserConnectionRepository } from '@pine-connect/connections';
-import type { PermissionService } from '@pine-connect/permissions';
+import {
+  resolveEffectiveToolPermission,
+  type UserToolPermissionRepository,
+} from '@pine-connect/permissions';
 import type {
   AuthBoundary,
   McpEndpointRecord,
@@ -100,8 +103,8 @@ export interface RuntimePolicyServiceOptions {
   readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'>;
   /** Connection repository used to resolve the user's current provider or MCP-server connection. */
   readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
-  /** Permission service used to resolve the effective per-tool runtime permission. */
-  readonly permissionService: Pick<PermissionService, 'resolveToolPermission'>;
+  /** Permission repository used to resolve active explicit per-tool runtime permission. */
+  readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'>;
 }
 
 type ResolvedRegistryRecord = NonNullable<
@@ -115,13 +118,13 @@ export class RuntimePolicyService {
   private readonly config: RuntimePolicyConfig;
   private readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'>;
   private readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
-  private readonly permissionService: Pick<PermissionService, 'resolveToolPermission'>;
+  private readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'>;
 
   constructor(options: RuntimePolicyServiceOptions) {
     this.config = options.config;
     this.registryRepository = options.registryRepository;
     this.connectionRepository = options.connectionRepository;
-    this.permissionService = options.permissionService;
+    this.permissionRepository = options.permissionRepository;
   }
 
   /**
@@ -137,7 +140,10 @@ export class RuntimePolicyService {
       return deny('unknown_tool', { toolWireName: context.toolName });
     }
 
-    const registryRecord = await this.resolveRegistryRecord(parsedToolName.connectorSlug);
+    const registryRecord = await this.resolveRegistryRecord(
+      parsedToolName.connectorSlug,
+      context.toolName,
+    );
 
     if (registryRecord === null) {
       return deny('unknown_tool', { toolWireName: context.toolName });
@@ -207,28 +213,25 @@ export class RuntimePolicyService {
       return deny('inactive_connection', resolvedSafeTarget);
     }
 
-    const permission = await this.permissionService.resolveToolPermission({
-      requestId: context.requestId,
-      environment: this.config.environment,
-      actorUserId: context.user.id,
+    const explicitPermission = await this.permissionRepository.findActivePermission({
       userId: context.user.id,
-      providerId: registryRecord.provider.id,
-      providerSlug: registryRecord.provider.slug,
-      mcpServerId: registryRecord.server.id,
-      mcpServerSlug: registryRecord.server.slug,
-      authBoundary,
       mcpToolId: tool.id,
+    });
+    const permission = resolveEffectiveToolPermission({
+      connectionStatus: connection.status,
       defaultPermission: tool.defaultPermission,
-      requiredScopes: tool.requiredScopes,
+      explicitPermission: explicitPermission?.permission ?? null,
     });
 
+    if (
+      permission.permission === 'allow' &&
+      !hasRequiredScopes(connection.scopes, tool.requiredScopes)
+    ) {
+      return deny('missing_required_scope', resolvedSafeTarget);
+    }
+
     if (permission.permission !== 'allow') {
-      return deny(
-        permission.source === 'missing_required_scope'
-          ? 'missing_required_scope'
-          : 'permission_not_granted',
-        resolvedSafeTarget,
-      );
+      return deny('permission_not_granted', resolvedSafeTarget);
     }
 
     return {
@@ -246,8 +249,12 @@ export class RuntimePolicyService {
     };
   }
 
-  private async resolveRegistryRecord(connectorSlug: string): Promise<ResolvedRegistryRecord | null> {
+  private async resolveRegistryRecord(
+    connectorSlug: string,
+    toolWireName: string,
+  ): Promise<ResolvedRegistryRecord | null> {
     const slugParts = connectorSlug.split('_');
+    let fallbackRecord: ResolvedRegistryRecord | null = null;
 
     for (let providerPartCount = slugParts.length - 1; providerPartCount >= 1; providerPartCount -= 1) {
       const providerSlug = slugParts.slice(0, providerPartCount).join('_');
@@ -255,11 +262,15 @@ export class RuntimePolicyService {
       const record = await this.registryRepository.getMcpServerWithTools(providerSlug, mcpServerSlug);
 
       if (record !== null) {
-        return record;
+        fallbackRecord ??= record;
+
+        if (record.tools.some((tool) => tool.wireName === toolWireName)) {
+          return record;
+        }
       }
     }
 
-    return null;
+    return fallbackRecord;
   }
 }
 
@@ -292,6 +303,15 @@ const toSafeTarget = (
   toolWireName,
   authBoundary: record.server.authBoundary,
 });
+
+const hasRequiredScopes = (
+  connectionScopes: readonly string[],
+  requiredScopes: readonly string[],
+): boolean => {
+  const grantedScopes = new Set(connectionScopes);
+
+  return requiredScopes.every((scope) => grantedScopes.has(scope));
+};
 
 const deny = (
   reason: RuntimeDenialReason,
