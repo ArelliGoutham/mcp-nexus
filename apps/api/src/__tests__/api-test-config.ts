@@ -1,0 +1,122 @@
+import type { PineConfig } from '@pine-connect/config';
+
+type ApiTestConfigOverrides = {
+  readonly environment?: PineConfig['environment'];
+  readonly nodeEnvironment?: PineConfig['nodeEnvironment'];
+  readonly api?: Partial<PineConfig['api']>;
+  readonly urls?: Partial<PineConfig['urls']>;
+  readonly database?: Partial<PineConfig['database']>;
+  readonly redis?: Partial<PineConfig['redis']>;
+  readonly keycloak?: Partial<PineConfig['keycloak']>;
+  readonly auth?: Partial<PineConfig['auth']>;
+  readonly session?: Partial<PineConfig['session']>;
+  readonly logging?: Partial<PineConfig['logging']>;
+  readonly deepLinks?: Partial<PineConfig['deepLinks']>;
+  readonly mcpOAuth?: Partial<PineConfig['mcpOAuth']>;
+  readonly vault?: Partial<PineConfig['vault']>;
+};
+
+const baseApiTestConfig: PineConfig = {
+  environment: 'local',
+  nodeEnvironment: 'test',
+  api: {
+    host: '127.0.0.1',
+    port: 4000,
+  },
+  urls: {
+    appBaseUrl: 'http://localhost:3000',
+    apiPublicUrl: 'http://127.0.0.1:4000',
+    mcpPublicUrl: 'http://localhost:4000/mcp',
+  },
+  database: {
+    url: 'postgres://pine:pinedev@localhost:5432/pine_connect',
+  },
+  redis: {
+    url: 'redis://localhost:6379',
+  },
+  keycloak: {
+    issuerUrl: 'http://localhost:8080/realms/pine-connect',
+    clientId: 'pine-connect-web',
+    clientSecret: 'local-secret',
+  },
+  auth: {
+    mode: 'dev',
+    stateTtlSeconds: 600,
+  },
+  session: {
+    cookieName: 'pine_connect_session',
+    secret: 'local-development-session-secret-change-me-0001',
+    ttlSeconds: 3600,
+    cookieSecure: false,
+  },
+  logging: {
+    level: 'silent',
+    enabled: false,
+  },
+  deepLinks: {
+    ttlSeconds: 600,
+  },
+  mcpOAuth: {
+    authCodeTtlSeconds: 300,
+    accessTokenTtlSeconds: 3600,
+  },
+  vault: {
+    encryptionMode: 'local',
+    localSecret: 'local-development-vault-secret-change-me-0001',
+    keyVersion: 'local-v1',
+  },
+};
+
+/**
+ * Creates a complete PineConfig fixture for API tests with local vault defaults.
+ */
+export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): PineConfig {
+  return {
+    ...baseApiTestConfig,
+    ...overrides,
+    api: {
+      ...baseApiTestConfig.api,
+      ...overrides.api,
+    },
+    urls: {
+      ...baseApiTestConfig.urls,
+      ...overrides.urls,
+    },
+    database: {
+      ...baseApiTestConfig.database,
+      ...overrides.database,
+    },
+    redis: {
+      ...baseApiTestConfig.redis,
+      ...overrides.redis,
+    },
+    keycloak: {
+      ...baseApiTestConfig.keycloak,
+      ...overrides.keycloak,
+    },
+    auth: {
+      ...baseApiTestConfig.auth,
+      ...overrides.auth,
+    },
+    session: {
+      ...baseApiTestConfig.session,
+      ...overrides.session,
+    },
+    logging: {
+      ...baseApiTestConfig.logging,
+      ...overrides.logging,
+    },
+    deepLinks: {
+      ...baseApiTestConfig.deepLinks,
+      ...overrides.deepLinks,
+    },
+    mcpOAuth: {
+      ...baseApiTestConfig.mcpOAuth,
+      ...overrides.mcpOAuth,
+    },
+    vault: {
+      ...baseApiTestConfig.vault,
+      ...overrides.vault,
+    },
+  };
+}
