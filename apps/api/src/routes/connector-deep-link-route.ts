@@ -122,8 +122,8 @@ export function registerConnectorDeepLinkRoute(
         action: parsed.data.action,
         providerSlug: parsed.data.providerSlug,
         mcpServerSlug: parsed.data.mcpServerSlug,
-        connectionPersistenceAvailable: false,
-        message: 'Connector authorization can start here. Provider token storage arrives in Slice 6.',
+        connectionPersistenceAvailable: true,
+        message: 'Connector authorization can be completed in this local demo.',
       });
     }
 
@@ -132,8 +132,8 @@ export function registerConnectorDeepLinkRoute(
       action: parsed.data.action,
       providerSlug: parsed.data.providerSlug,
       mcpServerSlug: parsed.data.mcpServerSlug,
-      permissionPersistenceAvailable: false,
-      message: 'Tool permissions can be reviewed here. Permission persistence arrives in Slice 6.',
+      permissionPersistenceAvailable: true,
+      message: 'Tool permissions can be managed in this local demo.',
     });
   });
 
