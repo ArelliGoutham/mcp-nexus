@@ -315,6 +315,248 @@ describe('RuntimePolicyService', () => {
     });
   });
 
+  it('allows hyphenated registry slugs encoded with underscores in wire names', async () => {
+    const hyphenatedProvider: ProviderRecord = {
+      ...provider,
+      id: '77777777-7777-4777-8777-777777777777',
+      slug: 'quick-commerce',
+      displayName: 'Quick Commerce',
+    };
+    const hyphenatedServer: McpServerRecord = {
+      ...server,
+      id: '88888888-8888-4888-8888-888888888888',
+      providerId: hyphenatedProvider.id,
+      slug: 'same-day-shop',
+      displayName: 'Same Day Shop',
+    };
+    const hyphenatedTool: McpToolRecord = {
+      ...tool,
+      id: '99999999-9999-4999-8999-999999999999',
+      mcpServerId: hyphenatedServer.id,
+      wireName: 'quick_commerce_same_day_shop__search_products',
+    };
+    const hyphenatedRecord: McpServerWithTools = {
+      provider: hyphenatedProvider,
+      server: hyphenatedServer,
+      categorySlug: null,
+      endpoints: [{ ...endpoint, mcpServerId: hyphenatedServer.id }],
+      tools: [hyphenatedTool],
+    };
+    const harness = new RuntimePolicyHarness();
+    harness.connection = { ...connection, providerId: hyphenatedProvider.id };
+    const registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
+      getMcpServerWithTools: (providerSlug, mcpServerSlug) =>
+        Promise.resolve(
+          providerSlug === hyphenatedProvider.slug && mcpServerSlug === hyphenatedServer.slug
+            ? hyphenatedRecord
+            : null,
+        ),
+    };
+    const service = new RuntimePolicyService({
+      config: { environment: 'dev', allowNoAuthMcp: true },
+      registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+    });
+
+    const decision = await service.decide({
+      ...context,
+      toolName: hyphenatedTool.wireName,
+    });
+
+    expect(decision).toMatchObject({
+      allowed: true,
+      reason: 'runtime_policy_allowed',
+      target: {
+        provider: hyphenatedProvider,
+        server: hyphenatedServer,
+        tool: hyphenatedTool,
+      },
+    });
+  });
+
+  it('chooses the a/b_c record that owns an ambiguous a_b_c wire name', async () => {
+    const wrongProvider: ProviderRecord = {
+      ...provider,
+      id: '77777777-7777-4777-8777-777777777777',
+      slug: 'a_b',
+      displayName: 'A B',
+    };
+    const wrongServer: McpServerRecord = {
+      ...server,
+      id: '88888888-8888-4888-8888-888888888888',
+      providerId: wrongProvider.id,
+      slug: 'c',
+      displayName: 'C',
+    };
+    const correctProvider: ProviderRecord = {
+      ...provider,
+      id: '99999999-9999-4999-8999-999999999999',
+      slug: 'a',
+      displayName: 'A',
+    };
+    const correctServer: McpServerRecord = {
+      ...server,
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      providerId: correctProvider.id,
+      slug: 'b_c',
+      displayName: 'B C',
+    };
+    const requestedTool: McpToolRecord = {
+      ...tool,
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      mcpServerId: correctServer.id,
+      wireName: 'a_b_c__search_products',
+    };
+    const wrongRecord: McpServerWithTools = {
+      provider: wrongProvider,
+      server: wrongServer,
+      categorySlug: null,
+      endpoints: [{ ...endpoint, mcpServerId: wrongServer.id }],
+      tools: [
+        {
+          ...tool,
+          id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          mcpServerId: wrongServer.id,
+          wireName: 'a_b_c__list_products',
+        },
+      ],
+    };
+    const correctRecord: McpServerWithTools = {
+      provider: correctProvider,
+      server: correctServer,
+      categorySlug: null,
+      endpoints: [{ ...endpoint, mcpServerId: correctServer.id }],
+      tools: [requestedTool],
+    };
+    const harness = new RuntimePolicyHarness();
+    harness.connection = { ...connection, providerId: correctProvider.id };
+    const registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
+      getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
+        if (providerSlug === wrongProvider.slug && mcpServerSlug === wrongServer.slug) {
+          return Promise.resolve(wrongRecord);
+        }
+
+        if (providerSlug === correctProvider.slug && mcpServerSlug === correctServer.slug) {
+          return Promise.resolve(correctRecord);
+        }
+
+        return Promise.resolve(null);
+      },
+    };
+    const service = new RuntimePolicyService({
+      config: { environment: 'dev', allowNoAuthMcp: true },
+      registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+    });
+
+    const decision = await service.decide({
+      ...context,
+      toolName: requestedTool.wireName,
+    });
+
+    expect(decision).toMatchObject({
+      allowed: true,
+      reason: 'runtime_policy_allowed',
+      target: {
+        provider: correctProvider,
+        server: correctServer,
+        tool: requestedTool,
+      },
+    });
+  });
+
+  it('fails closed when multiple registry records own one wire name', async () => {
+    const firstProvider: ProviderRecord = {
+      ...provider,
+      id: '77777777-7777-4777-8777-777777777777',
+      slug: 'a_b',
+      displayName: 'A B',
+    };
+    const firstServer: McpServerRecord = {
+      ...server,
+      id: '88888888-8888-4888-8888-888888888888',
+      providerId: firstProvider.id,
+      slug: 'c',
+      displayName: 'C',
+    };
+    const secondProvider: ProviderRecord = {
+      ...provider,
+      id: '99999999-9999-4999-8999-999999999999',
+      slug: 'a',
+      displayName: 'A',
+    };
+    const secondServer: McpServerRecord = {
+      ...server,
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      providerId: secondProvider.id,
+      slug: 'b_c',
+      displayName: 'B C',
+    };
+    const requestedWireName = 'a_b_c__search_products';
+    const firstRecord: McpServerWithTools = {
+      provider: firstProvider,
+      server: firstServer,
+      categorySlug: null,
+      endpoints: [{ ...endpoint, mcpServerId: firstServer.id }],
+      tools: [
+        {
+          ...tool,
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          mcpServerId: firstServer.id,
+          wireName: requestedWireName,
+        },
+      ],
+    };
+    const secondRecord: McpServerWithTools = {
+      provider: secondProvider,
+      server: secondServer,
+      categorySlug: null,
+      endpoints: [{ ...endpoint, mcpServerId: secondServer.id }],
+      tools: [
+        {
+          ...tool,
+          id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          mcpServerId: secondServer.id,
+          wireName: requestedWireName,
+        },
+      ],
+    };
+    const harness = new RuntimePolicyHarness();
+    const registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
+      getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
+        if (providerSlug === firstProvider.slug && mcpServerSlug === firstServer.slug) {
+          return Promise.resolve(firstRecord);
+        }
+
+        if (providerSlug === secondProvider.slug && mcpServerSlug === secondServer.slug) {
+          return Promise.resolve(secondRecord);
+        }
+
+        return Promise.resolve(null);
+      },
+    };
+    const service = new RuntimePolicyService({
+      config: { environment: 'dev', allowNoAuthMcp: true },
+      registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+    });
+
+    const decision = await service.decide({
+      ...context,
+      toolName: requestedWireName,
+    });
+
+    expect(decision).toEqual({
+      allowed: false,
+      reason: 'unknown_tool',
+      safeTarget: { toolWireName: requestedWireName },
+    });
+    expect(harness.connectionLookupCount).toBe(0);
+  });
+
   it('does not include provider token material in decisions', async () => {
     const harness = new RuntimePolicyHarness();
 

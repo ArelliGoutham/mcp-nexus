@@ -111,6 +111,13 @@ type ResolvedRegistryRecord = NonNullable<
   Awaited<ReturnType<RegistryRepository['getMcpServerWithTools']>>
 >;
 
+interface ConnectorSlugCandidate {
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+}
+
+const maxConnectorSlugCandidates = 512;
+
 /**
  * Resolves and enforces runtime policy before an external MCP tool call is routed.
  */
@@ -252,24 +259,41 @@ export class RuntimePolicyService {
     connectorSlug: string,
     toolWireName: string,
   ): Promise<ResolvedRegistryRecord | null> {
-    const slugParts = connectorSlug.split('_');
-    let fallbackRecord: ResolvedRegistryRecord | null = null;
+    const candidates = connectorSlugCandidates(connectorSlug);
 
-    for (let providerPartCount = slugParts.length - 1; providerPartCount >= 1; providerPartCount -= 1) {
-      const providerSlug = slugParts.slice(0, providerPartCount).join('_');
-      const mcpServerSlug = slugParts.slice(providerPartCount).join('_');
-      const record = await this.registryRepository.getMcpServerWithTools(providerSlug, mcpServerSlug);
-
-      if (record !== null) {
-        fallbackRecord ??= record;
-
-        if (record.tools.some((tool) => tool.wireName === toolWireName)) {
-          return record;
-        }
-      }
+    if (candidates === null) {
+      return null;
     }
 
-    return fallbackRecord;
+    const owningRecordKeys = new Set<string>();
+    let owningRecord: ResolvedRegistryRecord | null = null;
+
+    for (const candidate of candidates) {
+      const record = await this.registryRepository.getMcpServerWithTools(
+        candidate.providerSlug,
+        candidate.mcpServerSlug,
+      );
+
+      if (record === null || !record.tools.some((tool) => tool.wireName === toolWireName)) {
+        continue;
+      }
+
+      const recordKey = `${record.provider.id}:${record.server.id}`;
+
+      if (owningRecordKeys.has(recordKey)) {
+        continue;
+      }
+
+      owningRecordKeys.add(recordKey);
+
+      if (owningRecord !== null) {
+        return null;
+      }
+
+      owningRecord = record;
+    }
+
+    return owningRecord;
   }
 }
 
@@ -289,6 +313,55 @@ const parseRuntimeToolName = (
   }
 
   return { connectorSlug, nativeToolName };
+};
+
+const connectorSlugCandidates = (
+  connectorSlug: string,
+): readonly ConnectorSlugCandidate[] | null => {
+  const slugParts = connectorSlug.split('_');
+  const candidates: ConnectorSlugCandidate[] = [];
+  const seenCandidates = new Set<string>();
+
+  for (
+    let providerPartCount = slugParts.length - 1;
+    providerPartCount >= 1;
+    providerPartCount -= 1
+  ) {
+    const providerSlugVariants = slugVariants(slugParts.slice(0, providerPartCount));
+    const mcpServerSlugVariants = slugVariants(slugParts.slice(providerPartCount));
+
+    for (const providerSlug of providerSlugVariants) {
+      for (const mcpServerSlug of mcpServerSlugVariants) {
+        const candidateKey = `${providerSlug}/${mcpServerSlug}`;
+
+        if (seenCandidates.has(candidateKey)) {
+          continue;
+        }
+
+        seenCandidates.add(candidateKey);
+        candidates.push({ providerSlug, mcpServerSlug });
+
+        if (candidates.length > maxConnectorSlugCandidates) {
+          return null;
+        }
+      }
+    }
+  }
+
+  return candidates;
+};
+
+const slugVariants = (slugParts: readonly string[]): readonly string[] => {
+  let variants = [slugParts[0] ?? ''];
+
+  for (const slugPart of slugParts.slice(1)) {
+    variants = variants.flatMap((variant) => [
+      `${variant}_${slugPart}`,
+      `${variant}-${slugPart}`,
+    ]);
+  }
+
+  return variants;
 };
 
 const toSafeTarget = (

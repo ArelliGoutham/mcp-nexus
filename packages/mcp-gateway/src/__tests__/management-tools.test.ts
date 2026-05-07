@@ -125,6 +125,23 @@ describe('management tool service', () => {
     expect(listExternalTools).toHaveBeenCalledWith(context);
   });
 
+  it('preserves management tool definitions when external listing fails', async () => {
+    const listExternalTools = vi
+      .fn()
+      .mockRejectedValue(new Error('provider listing unavailable'));
+    const externalTools: ExternalToolProviderPort = {
+      listExternalTools,
+      callExternalTool: vi.fn(),
+    };
+    const service = new McpGatewayService({ catalog, externalTools });
+
+    const tools = await service.listToolDefinitions(context);
+
+    expect(tools.map((tool) => tool.name)).toEqual(managementToolNames);
+    expect(JSON.stringify(tools)).not.toContain('provider listing unavailable');
+    expect(listExternalTools).toHaveBeenCalledWith(context);
+  });
+
   it('delegates external tool calls to the configured provider', async () => {
     const callExternalTool = vi.fn().mockResolvedValue({
       content: [{ type: 'text', text: 'Found 2 product(s).' }],
