@@ -25,6 +25,17 @@ export interface ResolveEffectiveToolPermissionInput {
 }
 
 /**
+ * Input required to resolve a runtime tool permission that also depends on provider scopes.
+ */
+export interface ResolveScopedEffectiveToolPermissionInput
+  extends ResolveEffectiveToolPermissionInput {
+  /** Scopes granted on the current user connection. */
+  readonly connectionScopes: readonly string[];
+  /** Provider scopes required by the tool before an allow decision can be effective. */
+  readonly requiredScopes: readonly string[];
+}
+
+/**
  * Resolves the runtime permission decision for a tool call.
  */
 export const resolveEffectiveToolPermission = (
@@ -51,6 +62,24 @@ export const resolveEffectiveToolPermission = (
   }
 
   return { permission: 'deny', source: 'default_deny' };
+};
+
+/**
+ * Resolves the runtime permission decision after applying required provider scope checks.
+ */
+export const resolveScopedEffectiveToolPermission = (
+  input: ResolveScopedEffectiveToolPermissionInput,
+): EffectiveToolPermission => {
+  const effectivePermission = resolveEffectiveToolPermission(input);
+
+  if (
+    effectivePermission.permission === 'allow' &&
+    !hasRequiredScopes(input.connectionScopes, input.requiredScopes)
+  ) {
+    return { permission: 'deny', source: 'missing_required_scope' };
+  }
+
+  return effectivePermission;
 };
 
 /**
@@ -401,20 +430,13 @@ export class PermissionService {
     }
     const connection = await this.resolveConnection(input);
     const connectionStatus = connection?.status ?? 'missing_connection';
-    const effectivePermission = resolveEffectiveToolPermission({
+    return resolveScopedEffectiveToolPermission({
       connectionStatus,
       defaultPermission: input.defaultPermission,
       explicitPermission: explicitPermission?.permission ?? null,
+      connectionScopes: connection?.scopes ?? [],
+      requiredScopes: input.requiredScopes,
     });
-
-    if (
-      effectivePermission.permission === 'allow' &&
-      !hasRequiredScopes(connection?.scopes ?? [], input.requiredScopes)
-    ) {
-      return { permission: 'deny', source: 'missing_required_scope' };
-    }
-
-    return effectivePermission;
   }
 
   private async resolveConnection(input: ResolveToolPermissionInput): Promise<UserConnection | null> {

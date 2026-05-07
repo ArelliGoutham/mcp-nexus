@@ -10,6 +10,7 @@ import {
   PermissionService,
   PermissionServiceError,
   resolveEffectiveToolPermission,
+  resolveScopedEffectiveToolPermission,
 } from '../permission-service.js';
 import type { ExplicitToolPermission } from '../permission-schemas.js';
 
@@ -74,6 +75,57 @@ describe('resolveEffectiveToolPermission', () => {
         defaultPermission: 'deny',
       }),
     ).toEqual({ permission: 'deny', source: 'default_deny' });
+  });
+});
+
+describe('resolveScopedEffectiveToolPermission', () => {
+  it('returns missing_required_scope when base permission allows but connection scopes are incomplete', () => {
+    expect(
+      resolveScopedEffectiveToolPermission({
+        connectionStatus: 'active',
+        defaultPermission: 'allow_after_connection',
+        explicitPermission: null,
+        connectionScopes: ['orders:read'],
+        requiredScopes: ['orders:read', 'orders:write'],
+      }),
+    ).toEqual({ permission: 'deny', source: 'missing_required_scope' });
+  });
+
+  it('returns allow when base permission allows and all required scopes are present', () => {
+    expect(
+      resolveScopedEffectiveToolPermission({
+        connectionStatus: 'active',
+        defaultPermission: 'allow_after_connection',
+        explicitPermission: null,
+        connectionScopes: ['orders:write', 'orders:read'],
+        requiredScopes: ['orders:read', 'orders:write'],
+      }),
+    ).toEqual({ permission: 'allow', source: 'default_allow_after_connection' });
+  });
+
+  it.each([
+    {
+      name: 'explicit deny',
+      defaultPermission: 'allow_after_connection',
+      explicitPermission: 'deny',
+      expectedSource: 'explicit_deny',
+    },
+    {
+      name: 'default deny',
+      defaultPermission: 'deny',
+      explicitPermission: null,
+      expectedSource: 'default_deny',
+    },
+  ] as const)('preserves $name decisions without replacing the deny source', (caseInput) => {
+    expect(
+      resolveScopedEffectiveToolPermission({
+        connectionStatus: 'active',
+        defaultPermission: caseInput.defaultPermission,
+        explicitPermission: caseInput.explicitPermission,
+        connectionScopes: [],
+        requiredScopes: ['orders:write'],
+      }),
+    ).toEqual({ permission: 'deny', source: caseInput.expectedSource });
   });
 });
 

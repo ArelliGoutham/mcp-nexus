@@ -1,6 +1,6 @@
 import type { UserConnection, UserConnectionRepository } from '@pine-connect/connections';
 import {
-  resolveEffectiveToolPermission,
+  resolveScopedEffectiveToolPermission,
   type UserToolPermissionRepository,
 } from '@pine-connect/permissions';
 import type {
@@ -217,16 +217,15 @@ export class RuntimePolicyService {
       userId: context.user.id,
       mcpToolId: tool.id,
     });
-    const permission = resolveEffectiveToolPermission({
+    const permission = resolveScopedEffectiveToolPermission({
       connectionStatus: connection.status,
       defaultPermission: tool.defaultPermission,
       explicitPermission: explicitPermission?.permission ?? null,
+      connectionScopes: connection.scopes,
+      requiredScopes: tool.requiredScopes,
     });
 
-    if (
-      permission.permission === 'allow' &&
-      !hasRequiredScopes(connection.scopes, tool.requiredScopes)
-    ) {
+    if (permission.source === 'missing_required_scope') {
       return deny('missing_required_scope', resolvedSafeTarget);
     }
 
@@ -303,15 +302,6 @@ const toSafeTarget = (
   toolWireName,
   authBoundary: record.server.authBoundary,
 });
-
-const hasRequiredScopes = (
-  connectionScopes: readonly string[],
-  requiredScopes: readonly string[],
-): boolean => {
-  const grantedScopes = new Set(connectionScopes);
-
-  return requiredScopes.every((scope) => grantedScopes.has(scope));
-};
 
 const deny = (
   reason: RuntimeDenialReason,
