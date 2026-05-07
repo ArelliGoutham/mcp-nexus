@@ -44,7 +44,7 @@ After migrations, seed deterministic local registry fixtures:
 set -a; . ./.env; set +a; pnpm db:seed:registry
 ```
 
-The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. Swiggy endpoint URLs are non-secret example metadata and must be replaced through admin-managed registry configuration before live validation.
+The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. In the default `PINE_ENV=local` runtime, only the active `local_test/echo` endpoint appears in the local connector catalog and MCP management tool tests. Swiggy endpoint URLs are non-secret example metadata; those endpoints are seeded as `environment: dev` and `status: draft`, so Swiggy appears locally only after an active endpoint exists for the current environment through admin-managed registry configuration.
 
 ## Run Apps
 
@@ -69,7 +69,7 @@ pnpm dev:web
 ## Verify Health
 
 ```bash
-curl http://127.0.0.1:4000/health
+curl http://localhost:4000/health
 ```
 
 Expected response:
@@ -78,9 +78,43 @@ Expected response:
 { "status": "ok", "service": "pine-connect-api", "environment": "local" }
 ```
 
+## Connector Portal And Deep Links
+
+Use the example local environment to run the connector portal and deep-link flow:
+
+```bash
+set -a; . ./.env.example; set +a; pnpm docker:up
+set -a; . ./.env.example; set +a; pnpm db:migrate
+set -a; . ./.env.example; set +a; pnpm db:seed:registry
+set -a; . ./.env.example; set +a; pnpm dev:api
+set -a; . ./.env.example; set +a; pnpm dev:web
+```
+
+Local URLs:
+
+```text
+Web portal: http://localhost:3000/connectors
+Local auth: http://localhost:3000/auth/pine-connect
+API session check: http://localhost:4000/auth/session
+```
+
+Redis is required for deep-link creation and consumption in the local runtime. The API stores short-lived deep-link operational state in Redis while the web app consumes opaque `session` links through authenticated API calls.
+
+Default local smoke should use the active `local_test/echo` connector:
+
+```text
+Connector detail: http://localhost:3000/connectors/local_test/echo
+Connect route: http://localhost:3000/connectors/local_test/echo/connect
+Permissions route: http://localhost:3000/connectors/local_test/echo/permissions
+```
+
+Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata and do not appear in the default local catalog because their endpoints are `environment: dev` and `status: draft`.
+
 ## Local Auth Note
 
 `AUTH_MODE=dev` is valid only with `PINE_ENV=local`. `AUTH_MODE=keycloak` uses the local Keycloak realm. See [Auth Local Testing](auth-local-testing.md) for local dev-auth, Keycloak, and HTTPS tunnel auth steps.
+
+For local browser auth, use the same loopback hostname for the web and API URLs. If the portal is opened on `localhost`, set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to `http://localhost:4000`; do not mix that with `127.0.0.1`.
 
 ## Public Tunnel Note
 

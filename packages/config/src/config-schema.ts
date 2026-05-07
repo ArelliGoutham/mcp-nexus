@@ -67,6 +67,7 @@ const rawConfigSchema = z
     SESSION_TTL_SECONDS: ttlSecondsSchema.default(3600),
     SESSION_COOKIE_SECURE: booleanStringSchema.default('false'),
     AUTH_STATE_TTL_SECONDS: ttlSecondsSchema.default(600),
+    DEEP_LINK_TTL_SECONDS: ttlSecondsSchema.default(600),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
   })
@@ -110,6 +111,25 @@ const rawConfigSchema = z
         message: 'SESSION_COOKIE_SECURE=true requires an HTTPS API_PUBLIC_URL outside local',
       });
     }
+
+    if (value.PINE_ENV === 'local' && !value.SESSION_COOKIE_SECURE) {
+      const appUrl = new URL(value.APP_BASE_URL);
+      const apiUrl = new URL(value.API_PUBLIC_URL);
+      if (
+        appUrl.protocol === 'http:' &&
+        apiUrl.protocol === 'http:' &&
+        isLoopbackHostname(appUrl.hostname) &&
+        isLoopbackHostname(apiUrl.hostname) &&
+        appUrl.hostname !== apiUrl.hostname
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['API_PUBLIC_URL'],
+          message:
+            'Local insecure browser sessions require APP_BASE_URL and API_PUBLIC_URL to use the same loopback hostname',
+        });
+      }
+    }
   });
 
 /**
@@ -151,6 +171,9 @@ export interface PineConfig {
   readonly auth: {
     readonly mode: AuthMode;
     readonly stateTtlSeconds: number;
+  };
+  readonly deepLinks: {
+    readonly ttlSeconds: number;
   };
   readonly session: {
     readonly cookieName: string;
@@ -197,6 +220,9 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       mode: parsed.AUTH_MODE,
       stateTtlSeconds: parsed.AUTH_STATE_TTL_SECONDS,
     },
+    deepLinks: {
+      ttlSeconds: parsed.DEEP_LINK_TTL_SECONDS,
+    },
     session: {
       cookieName: parsed.SESSION_COOKIE_NAME,
       secret: parsed.SESSION_SECRET,
@@ -208,4 +234,8 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       enabled: parsed.LOGGING_ENABLED,
     },
   };
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 }

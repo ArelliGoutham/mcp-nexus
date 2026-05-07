@@ -38,9 +38,31 @@ const config = {
     level: 'silent',
     enabled: false,
   },
+  deepLinks: {
+    ttlSeconds: 600,
+  },
 } as const;
 
 describe('GET /health', () => {
+  it('allows credentialed browser requests from the configured web origin', async () => {
+    const app = await buildApiApp(config);
+
+    const response = await app.inject({
+      method: 'OPTIONS',
+      url: '/auth/session',
+      headers: {
+        origin: config.urls.appBaseUrl,
+        'access-control-request-method': 'GET',
+      },
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(response.headers['access-control-allow-origin']).toBe(config.urls.appBaseUrl);
+    expect(response.headers['access-control-allow-credentials']).toBe('true');
+
+    await app.close();
+  });
+
   it('returns runtime health without secrets', async () => {
     const app = await buildApiApp(config);
 

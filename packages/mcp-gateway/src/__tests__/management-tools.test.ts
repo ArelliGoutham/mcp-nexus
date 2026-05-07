@@ -303,6 +303,44 @@ describe('management tool service', () => {
     });
   });
 
+  it('returns a real connection deep link when a management link provider is configured', async () => {
+    const service = new McpGatewayService({
+      catalog,
+      managementLinks: {
+        createLink(input) {
+          return Promise.resolve({
+            available: true,
+            url: `http://localhost:3000/connectors/${input.providerSlug}/${input.mcpServerSlug}/connect?session=opaque-token`,
+            expiresAt: new Date('2026-05-07T00:10:00.000Z'),
+          });
+        },
+      },
+    });
+
+    const result = await service.callTool({
+      name: 'start_connector_connection',
+      arguments: { providerSlug: 'swiggy', mcpServerSlug: 'instamart' },
+      context,
+    });
+
+    expect(result).toEqual({
+      content: [
+        {
+          type: 'text',
+          text: 'Open the Pine Connect link to connect Swiggy Instamart.',
+        },
+      ],
+      structuredContent: {
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        connectionFlowAvailable: true,
+        connectionUrl:
+          'http://localhost:3000/connectors/swiggy/instamart/connect?session=opaque-token',
+        expiresAt: '2026-05-07T00:10:00.000Z',
+      },
+    });
+  });
+
   it('returns a safe permissions placeholder with the connector management URL', async () => {
     const service = new McpGatewayService({ catalog });
 
@@ -325,6 +363,36 @@ describe('management tool service', () => {
         permissionManagementAvailable: false,
         connectorManagementUrl: 'http://localhost:3000/auth/pine-connect',
       },
+    });
+  });
+
+  it('returns a real permissions deep link when a management link provider is configured', async () => {
+    const service = new McpGatewayService({
+      catalog,
+      managementLinks: {
+        createLink(input) {
+          return Promise.resolve({
+            available: true,
+            url: `http://localhost:3000/connectors/${input.providerSlug}/${input.mcpServerSlug}/permissions?session=opaque-token`,
+            expiresAt: new Date('2026-05-07T00:10:00.000Z'),
+          });
+        },
+      },
+    });
+
+    const result = await service.callTool({
+      name: 'manage_connector_permissions',
+      arguments: { providerSlug: 'swiggy', mcpServerSlug: 'instamart' },
+      context,
+    });
+
+    expect(result.structuredContent).toEqual({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      permissionManagementAvailable: true,
+      permissionsUrl:
+        'http://localhost:3000/connectors/swiggy/instamart/permissions?session=opaque-token',
+      expiresAt: '2026-05-07T00:10:00.000Z',
     });
   });
 

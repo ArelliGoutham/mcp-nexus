@@ -39,6 +39,9 @@ const localDevConfig = {
     level: 'silent',
     enabled: false,
   },
+  deepLinks: {
+    ttlSeconds: 600,
+  },
 } as const satisfies PineConfig;
 
 type SafeUser = {
@@ -78,6 +81,8 @@ type BuildApiAppWithAuthOverrides = (
     readonly serviceFactory: () => {
       readonly authService: TestAuthService;
       readonly registryRepository: ReturnType<typeof createRegistryRepository>;
+      readonly deepLinkService: ReturnType<typeof createDeepLinkService>;
+      readonly auditWriter: ReturnType<typeof createAuditWriter>;
     };
     readonly keycloakAuthAdapter?: {
       readonly buildAuthorizationUrl: (input: {
@@ -183,6 +188,19 @@ function createRegistryRepository() {
   };
 }
 
+function createDeepLinkService() {
+  return {
+    create: vi.fn(),
+    consume: vi.fn(),
+  };
+}
+
+function createAuditWriter() {
+  return {
+    write: vi.fn(() => Promise.resolve()),
+  };
+}
+
 async function buildApp(
   config: PineConfig = localDevConfig,
   authService = createAuthService(),
@@ -192,6 +210,8 @@ async function buildApp(
     serviceFactory: () => ({
       authService,
       registryRepository: createRegistryRepository(),
+      deepLinkService: createDeepLinkService(),
+      auditWriter: createAuditWriter(),
     }),
     keycloakAuthAdapter,
   });

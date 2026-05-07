@@ -40,6 +40,9 @@ const config = {
     level: 'silent',
     enabled: false,
   },
+  deepLinks: {
+    ttlSeconds: 600,
+  },
 } as const satisfies PineConfig;
 
 const service = {

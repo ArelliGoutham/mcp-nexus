@@ -195,6 +195,7 @@ Success criteria:
 - [x] Define dashboard RBAC and agent development process.
 - [x] Create Slice 1 detailed implementation plan.
 - [x] Build phase 1 foundation.
+- [x] Complete Slice 5 connector portal and deep links. Slice 5 completed the user connector portal, authenticated catalog/detail APIs, Redis-backed deep links, MCP management tool links, and safe deferred states for provider OAuth/token-vault work in Slice 6.
 - [ ] Implement Pine Connect auth and local dev-auth.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.

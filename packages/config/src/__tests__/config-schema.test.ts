@@ -6,7 +6,7 @@ const validEnv = {
   NODE_ENV: 'development',
   API_HOST: '127.0.0.1',
   API_PORT: '4000',
-  API_PUBLIC_URL: 'http://127.0.0.1:4000',
+  API_PUBLIC_URL: 'http://localhost:4000',
   APP_BASE_URL: 'http://localhost:3000',
   MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
   DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
@@ -34,7 +34,7 @@ describe('loadConfigFromEnv', () => {
   it('loads auth session and public API settings', () => {
     const config = loadConfigFromEnv({
       ...validEnv,
-      API_PUBLIC_URL: 'http://127.0.0.1:4000',
+      API_PUBLIC_URL: 'http://localhost:4000',
       SESSION_COOKIE_NAME: 'pine_connect_session',
       SESSION_SECRET: 'a'.repeat(64),
       SESSION_TTL_SECONDS: '3600',
@@ -42,11 +42,20 @@ describe('loadConfigFromEnv', () => {
       AUTH_STATE_TTL_SECONDS: '600',
     });
 
-    expect(config.urls.apiPublicUrl).toBe('http://127.0.0.1:4000');
+    expect(config.urls.apiPublicUrl).toBe('http://localhost:4000');
     expect(config.session.cookieName).toBe('pine_connect_session');
     expect(config.session.ttlSeconds).toBe(3600);
     expect(config.session.cookieSecure).toBe(false);
     expect(config.auth.stateTtlSeconds).toBe(600);
+  });
+
+  it('loads deep-link TTL settings', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      DEEP_LINK_TTL_SECONDS: '900',
+    });
+
+    expect(config.deepLinks.ttlSeconds).toBe(900);
   });
 
   it('rejects weak session secrets', () => {
@@ -72,6 +81,15 @@ describe('loadConfigFromEnv', () => {
         AUTH_STATE_TTL_SECONDS: '59',
       }),
     ).toThrow(/AUTH_STATE_TTL_SECONDS/);
+  });
+
+  it('rejects deep-link TTL values below 60 seconds', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        DEEP_LINK_TTL_SECONDS: '59',
+      }),
+    ).toThrow(/DEEP_LINK_TTL_SECONDS/);
   });
 
   it('rejects auth TTL values above 30 days', () => {
@@ -129,6 +147,17 @@ describe('loadConfigFromEnv', () => {
         SESSION_COOKIE_SECURE: 'false',
       }),
     ).toThrow(/SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local/);
+  });
+
+  it('rejects mixed loopback hostnames for local insecure browser sessions', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        APP_BASE_URL: 'http://localhost:3000',
+        API_PUBLIC_URL: 'http://127.0.0.1:4000',
+        SESSION_COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/same loopback hostname/);
   });
 
   it('accepts non-local secure session cookies with HTTPS app and API URLs', () => {

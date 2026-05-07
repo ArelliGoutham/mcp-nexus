@@ -3,6 +3,7 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { PineConfig } from '@pine-connect/config';
 import { McpGatewayService } from '@pine-connect/mcp-gateway';
 import type { FastifyInstance } from 'fastify';
+import { ApiManagementLinkProvider } from '../deep-links/management-link-provider.js';
 import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';
 import { createPineMcpServer } from '../mcp/mcp-server-factory.js';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
@@ -22,7 +23,10 @@ interface JsonRpcRequestShape {
 export function registerMcpRoute(
   app: FastifyInstance,
   config: PineConfig,
-  services: Pick<ApiServiceBundle, 'authService' | 'registryRepository'>,
+  services: Pick<
+    ApiServiceBundle,
+    'auditWriter' | 'authService' | 'deepLinkService' | 'registryRepository'
+  >,
 ): Promise<void> {
   app.post('/mcp', async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_request_start');
@@ -58,6 +62,10 @@ export function registerMcpRoute(
 
     const gateway = new McpGatewayService({
       catalog: new RegistryConnectorCatalog(services.registryRepository),
+      managementLinks: new ApiManagementLinkProvider(config, {
+        auditWriter: services.auditWriter,
+        deepLinkService: services.deepLinkService,
+      }),
     });
     const server = createPineMcpServer({
       gateway,
