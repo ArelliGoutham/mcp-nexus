@@ -790,7 +790,7 @@ git commit -m "feat: add MCP OAuth discovery and token routes"
 - Test: `apps/api/src/__tests__/mcp-route.test.ts`
 - Test: `apps/api/src/__tests__/mcp-oauth-integration.test.ts`
 
-- [ ] **Step 1: Write failing MCP auth tests**
+- [x] **Step 1: Write failing MCP auth tests**
 
 Add tests proving:
 
@@ -800,7 +800,7 @@ Add tests proving:
 - local bearer-session bridge still works in `PINE_ENV=local`.
 - access token with wrong audience is rejected.
 
-- [ ] **Step 2: Implement challenge helper**
+- [x] **Step 2: Implement challenge helper**
 
 Create helper:
 
@@ -811,7 +811,7 @@ export function buildMcpWwwAuthenticateHeader(config: PineConfig): string {
 }
 ```
 
-- [ ] **Step 3: Update current-user resolution**
+- [x] **Step 3: Update current-user resolution**
 
 Change `resolveMcpCurrentUser` to accept `mcpOAuthService.verifyAccessToken`. Order:
 
@@ -820,7 +820,7 @@ Change `resolveMcpCurrentUser` to accept `mcpOAuthService.verifyAccessToken`. Or
 3. If invalid and local mode, only then try the local bearer-session bridge.
 4. If no bearer, use session cookie.
 
-- [ ] **Step 4: Update `/mcp` route**
+- [x] **Step 4: Update `/mcp` route**
 
 When unauthenticated:
 
@@ -829,7 +829,7 @@ reply.header('WWW-Authenticate', buildMcpWwwAuthenticateHeader(config));
 return reply.code(401).send(jsonRpcError(...));
 ```
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run:
 
@@ -839,7 +839,7 @@ pnpm --filter @pine-connect/api typecheck
 pnpm --filter @pine-connect/api lint
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src

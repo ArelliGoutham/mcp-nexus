@@ -177,6 +177,7 @@ export async function buildApiApp(
     auditWriter: serviceBundle.auditWriter,
     authService: serviceBundle.authService,
     deepLinkService: serviceBundle.deepLinkService,
+    mcpOAuthService: serviceBundle.mcpOAuthService,
     registryRepository: serviceBundle.registryRepository,
   });
 
