@@ -98,7 +98,7 @@ function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
 }
 
 describe('connector deep-link consume route', () => {
-  it('consumes a valid connect deep link for the authenticated end user', async () => {
+  it('consumes a valid connect deep link with local connection persistence available', async () => {
     const deepLinkService: ApiServiceBundle['deepLinkService'] = {
       create: vi.fn(),
       consume: vi.fn(() =>
@@ -139,8 +139,8 @@ describe('connector deep-link consume route', () => {
       action: 'connect_connector',
       providerSlug: 'swiggy',
       mcpServerSlug: 'instamart',
-      connectionPersistenceAvailable: false,
-      message: 'Connector authorization can start here. Provider token storage arrives in Slice 6.',
+      connectionPersistenceAvailable: true,
+      message: 'Connector authorization can be completed in this local demo.',
     });
     expect(deepLinkService.consume).toHaveBeenCalledWith({
       token: validSession,
@@ -167,6 +167,101 @@ describe('connector deep-link consume route', () => {
     });
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-session-token');
     expect(response.body).not.toContain('opaque-session-token');
+    await app.close();
+  });
+
+  it('consumes a valid manage-permissions deep link with local permission persistence available', async () => {
+    const deepLinkService: ApiServiceBundle['deepLinkService'] = {
+      create: vi.fn(),
+      consume: vi.fn(() =>
+        Promise.resolve({
+          status: 'consumed',
+          target: {
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            action: 'manage_permissions',
+            environment: 'local',
+          },
+        } as const),
+      ),
+    };
+    const auditWriter = createAuditWriter();
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices({ deepLinkService, auditWriter }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/connector-deep-links/consume',
+      headers: {
+        cookie: `${config.session.cookieName}=signed-session-cookie-value`,
+        'x-request-id': 'req-deep-link-permissions-allow',
+      },
+      payload: {
+        session: validSession,
+        action: 'manage_permissions',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      valid: true,
+      action: 'manage_permissions',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      permissionPersistenceAvailable: true,
+      message: 'Tool permissions can be managed in this local demo.',
+    });
+    expect(deepLinkService.consume).toHaveBeenCalledWith({
+      token: validSession,
+      userId: '11111111-1111-4111-8111-111111111111',
+      action: 'manage_permissions',
+      environment: 'local',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+    });
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'deeplink.manage_permissions',
+      actorUserId: '11111111-1111-4111-8111-111111111111',
+      targetType: 'mcp_server',
+      targetId: 'swiggy/instamart',
+      requestId: 'req-deep-link-permissions-allow',
+      environment: 'local',
+      decision: 'allow',
+      reason: 'deep_link_consumed',
+      metadata: {
+        action: 'manage_permissions',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      },
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-session-token');
+    expect(response.body).not.toContain('opaque-session-token');
+    await app.close();
+  });
+
+  it('does not return stale Slice 6 deferred persistence copy', async () => {
+    const app = await buildApiApp(config, { serviceFactory: () => createServices() });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/connector-deep-links/consume',
+      headers: {
+        cookie: `${config.session.cookieName}=signed-session-cookie-value`,
+      },
+      payload: {
+        session: validSession,
+        action: 'connect_connector',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain('Slice 6');
+    expect(response.body).not.toContain('arrives');
     await app.close();
   });
 
