@@ -88,6 +88,35 @@ curl -s http://127.0.0.1:4000/mcp \
 
 Expected result: a `structuredContent.connectors` array containing active registry connectors for `PINE_ENV`.
 
+## Call Deep-Link Management Tools
+
+Authenticated MCP management tools return web links into the connector portal:
+
+- `start_connector_connection` returns `structuredContent.connectionUrl`.
+- `manage_connector_permissions` returns `structuredContent.permissionsUrl`.
+
+Example connection-link request:
+
+```bash
+curl -s http://127.0.0.1:4000/mcp \
+  -H "authorization: Bearer ${SESSION_VALUE}" \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"start_connector_connection","arguments":{"providerSlug":"swiggy","mcpServerSlug":"instamart"}}}' | jq
+```
+
+Example permissions-link request:
+
+```bash
+curl -s http://127.0.0.1:4000/mcp \
+  -H "authorization: Bearer ${SESSION_VALUE}" \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"manage_connector_permissions","arguments":{"providerSlug":"swiggy","mcpServerSlug":"instamart"}}}' | jq
+```
+
+The returned URL contains a `session` query value. Treat that value as a credential: do not copy it into shared logs, tickets, chat messages, or screenshots. Deep links expire according to `DEEP_LINK_TTL_SECONDS` and are consumed once by the authenticated user they were created for.
+
 ## HTTPS Tunnel
 
 Remote AI-client testing requires a public HTTPS URL. Set:
