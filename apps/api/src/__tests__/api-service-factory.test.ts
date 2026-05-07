@@ -1,11 +1,41 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type {
   ApiAuthService,
   ApiAuthServiceFactoryResult,
 } from '../auth/auth-service-factory.js';
-import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
+import {
+  createApiServiceFactory,
+  type ApiServiceBundle,
+} from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
+
+const routerMocks = vi.hoisted(() => {
+  const runtimePolicyService = { decide: vi.fn() };
+  const providerClient = { callTool: vi.fn() };
+  const runtimeRouterService = { callExternalTool: vi.fn() };
+
+  return {
+    runtimePolicyService,
+    providerClient,
+    runtimeRouterService,
+    RuntimePolicyService: vi.fn(function RuntimePolicyServiceMock() {
+      return runtimePolicyService;
+    }),
+    HttpJsonRpcProviderMcpClient: vi.fn(function HttpJsonRpcProviderMcpClientMock() {
+      return providerClient;
+    }),
+    RuntimeRouterService: vi.fn(function RuntimeRouterServiceMock() {
+      return runtimeRouterService;
+    }),
+  };
+});
+
+vi.mock('@pine-connect/router', () => ({
+  RuntimePolicyService: routerMocks.RuntimePolicyService,
+  HttpJsonRpcProviderMcpClient: routerMocks.HttpJsonRpcProviderMcpClient,
+  RuntimeRouterService: routerMocks.RuntimeRouterService,
+}));
 
 const config = createApiTestConfig();
 
@@ -18,6 +48,10 @@ const legacyAuthServiceFactoryResult: ApiAuthServiceFactoryResult = {
 };
 
 void legacyAuthServiceFactoryResult;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 function createAuthService(): ApiAuthService {
   return {
@@ -109,6 +143,50 @@ function createCompleteServiceBundle(
     ...overrides,
   };
 }
+
+describe('createApiServiceFactory runtime router wiring', () => {
+  it('constructs the runtime router services with provider policy and call options', async () => {
+    const factoryConfig = createApiTestConfig({
+      provider: {
+        allowNoAuthMcp: false,
+        callTimeoutMs: 12_345,
+        callMaxRetries: 7,
+      },
+    });
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      if (bundle.runtimeRouterService === undefined) {
+        throw new Error('Expected createApiServiceFactory to construct runtimeRouterService.');
+      }
+
+      expect(typeof bundle.runtimeRouterService.listExternalTools).toBe('function');
+      expect(typeof bundle.runtimeRouterService.callExternalTool).toBe('function');
+      expect(routerMocks.RuntimePolicyService).toHaveBeenCalledWith(
+        expect.objectContaining({
+          config: {
+            environment: factoryConfig.environment,
+            allowNoAuthMcp: false,
+          },
+        }),
+      );
+      expect(routerMocks.HttpJsonRpcProviderMcpClient).toHaveBeenCalledWith({
+        timeoutMs: 12_345,
+        maxRetries: 7,
+      });
+      expect(routerMocks.RuntimeRouterService).toHaveBeenCalledWith(
+        expect.objectContaining({
+          environment: factoryConfig.environment,
+          runtimePolicyService: routerMocks.runtimePolicyService,
+          providerClient: routerMocks.providerClient,
+        }),
+      );
+    } finally {
+      await bundle.close?.();
+    }
+  });
+});
 
 describe('buildApiApp service bundle wiring', () => {
   it('supports deprecated auth-only service factory overrides', async () => {
