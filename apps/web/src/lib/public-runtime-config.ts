@@ -15,3 +15,13 @@ export function getPublicApiBaseUrl(): string {
 
   return apiBaseUrl.replace(/\/$/u, '');
 }
+
+export type PublicAuthMode = 'dev' | 'keycloak';
+
+/**
+ * Returns the browser-safe auth mode used to choose local demo versus Keycloak actions.
+ */
+export function getPublicAuthMode(): PublicAuthMode {
+  const rawMode = process.env.NEXT_PUBLIC_AUTH_MODE ?? 'keycloak';
+  return rawMode === 'dev' ? 'dev' : 'keycloak';
+}

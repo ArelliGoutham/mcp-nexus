@@ -1,4 +1,4 @@
-import { getPublicApiBaseUrl } from '../../../lib/public-runtime-config.js';
+import { getPublicApiBaseUrl, getPublicAuthMode } from '../../../lib/public-runtime-config.js';
 
 type SearchParamValue = string | string[] | undefined;
 
@@ -72,6 +72,7 @@ function buildKeycloakStartUrl(
 export default async function PineConnectAuthPage({ searchParams }: PineConnectAuthPageProps) {
   const params = await searchParams;
   const apiBaseUrl = getPublicApiBaseUrl();
+  const publicAuthMode = getPublicAuthMode();
   const clientName = firstValue(params.client_name) ?? DEFAULT_CLIENT_NAME;
   const redirectUri = firstValue(params.redirect_uri) ?? '';
   const scope = firstValue(params.scope) ?? DEFAULT_SCOPE;
@@ -96,28 +97,32 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
           </p>
         </header>
 
-        <section className="auth-actions" aria-label="Account actions">
-          <a
-            className="auth-primary-action"
-            href={buildKeycloakStartUrl(apiBaseUrl, 'login', preservedFields)}
-          >
-            Sign in
-          </a>
-          <a
-            className="auth-secondary-action"
-            href={buildKeycloakStartUrl(apiBaseUrl, 'register', preservedFields)}
-          >
-            Create account
-          </a>
-        </section>
+        {publicAuthMode === 'keycloak' ? (
+          <section className="auth-actions" aria-label="Account actions">
+            <a
+              className="auth-primary-action"
+              href={buildKeycloakStartUrl(apiBaseUrl, 'login', preservedFields)}
+            >
+              Sign in
+            </a>
+            <a
+              className="auth-secondary-action"
+              href={buildKeycloakStartUrl(apiBaseUrl, 'register', preservedFields)}
+            >
+              Create account
+            </a>
+          </section>
+        ) : null}
 
-        <form className="dev-auth-form" action={`${apiBaseUrl}/auth/dev/continue`} method="post">
-          <input type="hidden" name="redirectUri" value={redirectUri} />
-          <input type="hidden" name="clientName" value={clientName} />
-          <input type="hidden" name="clientType" value={localDevClientType} />
-          <input type="hidden" name="requestedScopes" value={scope} />
-          <button type="submit">Continue as local test user</button>
-        </form>
+        {publicAuthMode === 'dev' ? (
+          <form className="dev-auth-form" action={`${apiBaseUrl}/auth/dev/continue`} method="post">
+            <input type="hidden" name="redirectUri" value={redirectUri} />
+            <input type="hidden" name="clientName" value={clientName} />
+            <input type="hidden" name="clientType" value={localDevClientType} />
+            <input type="hidden" name="requestedScopes" value={scope} />
+            <button type="submit">Continue as local test user</button>
+          </form>
+        ) : null}
       </section>
     </main>
   );
