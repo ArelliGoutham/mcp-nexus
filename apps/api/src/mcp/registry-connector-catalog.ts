@@ -1,5 +1,6 @@
 import type { ConnectorCatalogPort, ConnectorDetail } from '@pine-connect/mcp-gateway';
-import type { EndpointEnvironment, RegistryRepository } from '@pine-connect/registry';
+import type { RegistryRepository } from '@pine-connect/registry';
+import { resolveRegistryConnectorDetails } from './registry-connector-resolution.js';
 
 type ListConnectorInput = Parameters<ConnectorCatalogPort['listConnectors']>[0];
 type GetConnectorDetailsInput = Parameters<ConnectorCatalogPort['getConnectorDetails']>[0];
@@ -19,60 +20,36 @@ export class RegistryConnectorCatalog implements ConnectorCatalogPort {
   }
 
   async getConnectorDetails(input: GetConnectorDetailsInput): Promise<ConnectorDetail | null> {
-    const record = await this.repository.getMcpServerWithTools(
-      input.providerSlug,
-      input.mcpServerSlug,
-    );
-
-    if (record === null) {
-      return null;
-    }
-
-    if (record.provider.status !== 'active' || record.server.status !== 'active') {
-      return null;
-    }
-
-    const activeEndpoint = record.endpoints.find(
-      (endpoint) => isActiveEndpointForEnvironment(endpoint, input.environment),
-    );
-
-    if (activeEndpoint === undefined) {
+    const connector = await resolveRegistryConnectorDetails(this.repository, {
+      providerSlug: input.providerSlug,
+      mcpServerSlug: input.mcpServerSlug,
+      environment: input.environment,
+    });
+    if (connector === null) {
       return null;
     }
 
     return {
-      providerSlug: record.provider.slug,
-      providerDisplayName: record.provider.displayName,
-      providerStatus: record.provider.status,
-      mcpServerSlug: record.server.slug,
-      mcpServerDisplayName: record.server.displayName,
-      mcpServerStatus: record.server.status,
-      description: record.server.description,
-      categorySlug: record.categorySlug,
-      authBoundary: record.server.authBoundary,
-      authType: activeEndpoint.authType,
-      transport: activeEndpoint.transport,
-      tools: record.tools
-        .filter((tool) => tool.status === 'active' && tool.defaultVisibility === 'visible')
-        .map((tool) => ({
-          name: tool.name,
-          wireName: tool.wireName,
-          displayName: tool.displayName,
-          description: tool.description,
-          riskLevel: tool.riskLevel,
-          defaultPermission: tool.defaultPermission,
-          requiredScopes: tool.requiredScopes,
-        })),
+      providerSlug: connector.provider.slug,
+      providerDisplayName: connector.provider.displayName,
+      providerStatus: connector.provider.status,
+      mcpServerSlug: connector.server.slug,
+      mcpServerDisplayName: connector.server.displayName,
+      mcpServerStatus: connector.server.status,
+      description: connector.server.description,
+      categorySlug: connector.categorySlug,
+      authBoundary: connector.server.authBoundary,
+      authType: connector.activeEndpoint.authType,
+      transport: connector.activeEndpoint.transport,
+      tools: connector.tools.map((tool) => ({
+        name: tool.name,
+        wireName: tool.wireName,
+        displayName: tool.displayName,
+        description: tool.description,
+        riskLevel: tool.riskLevel,
+        defaultPermission: tool.defaultPermission,
+        requiredScopes: tool.requiredScopes,
+      })),
     };
   }
-}
-
-function isActiveEndpointForEnvironment(
-  endpoint: {
-    readonly environment: EndpointEnvironment;
-    readonly status: string;
-  },
-  environment: EndpointEnvironment,
-) {
-  return endpoint.environment === environment && endpoint.status === 'active';
 }

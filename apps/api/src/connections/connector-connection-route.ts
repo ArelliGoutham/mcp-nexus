@@ -7,6 +7,10 @@ import {
   resolveCurrentUser,
   type CurrentUserDetails,
 } from '../auth/current-user.js';
+import {
+  resolveRegistryConnectorDetails,
+  type ResolvedRegistryConnector,
+} from '../mcp/registry-connector-resolution.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const connectorParamsSchema = z.object({
@@ -44,7 +48,12 @@ export function registerConnectorConnectionRoute(
       return reply.code(currentUser.statusCode).send(currentUser.body);
     }
 
-    const context = await resolveConnectorRequestContext(request, currentUser.user, config, services);
+    const context = await resolveConnectorRequestContext(
+      request,
+      currentUser.user,
+      config,
+      services,
+    );
     if (!context.ok) {
       return reply.code(context.statusCode).send(context.body);
     }
@@ -66,56 +75,64 @@ export function registerConnectorConnectionRoute(
     }
   });
 
-  app.post('/connectors/:providerSlug/:mcpServerSlug/connection/local-complete', async (request, reply) => {
-    const currentUser = await requireEndUser(request, config, services);
-    if (!currentUser.authenticated) {
-      return reply.code(currentUser.statusCode).send(currentUser.body);
-    }
+  app.post(
+    '/connectors/:providerSlug/:mcpServerSlug/connection/local-complete',
+    async (request, reply) => {
+      const currentUser = await requireEndUser(request, config, services);
+      if (!currentUser.authenticated) {
+        return reply.code(currentUser.statusCode).send(currentUser.body);
+      }
 
-    if (config.environment !== 'local' || config.auth.mode !== 'dev') {
-      return reply.code(403).send({
-        error: 'local_completion_unavailable',
-        message: 'Local connector completion is available only in local dev-auth mode.',
-      });
-    }
+      if (config.environment !== 'local' || config.auth.mode !== 'dev') {
+        return reply.code(403).send({
+          error: 'local_completion_unavailable',
+          message: 'Local connector completion is available only in local dev-auth mode.',
+        });
+      }
 
-    const context = await resolveConnectorRequestContext(request, currentUser.user, config, services);
-    if (!context.ok) {
-      return reply.code(context.statusCode).send(context.body);
-    }
+      const context = await resolveConnectorRequestContext(
+        request,
+        currentUser.user,
+        config,
+        services,
+      );
+      if (!context.ok) {
+        return reply.code(context.statusCode).send(context.body);
+      }
 
-    const scopes = collectRequiredScopes(context.connector.tools);
-    try {
-      const result = await services.connectionService.completeLocalConnection({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userId: currentUser.user.id,
-        providerId: context.connector.provider.id,
-        providerSlug: context.params.providerSlug,
-        mcpServerId: context.connector.server.id,
-        mcpServerSlug: context.params.mcpServerSlug,
-        authBoundary: context.connector.server.authBoundary,
-        externalAccountRef: currentUser.user.email,
-        scopes,
-      });
+      const scopes = collectRequiredScopes(context.connector.tools);
+      try {
+        const result = await services.connectionService.completeLocalConnection({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userId: currentUser.user.id,
+          providerId: context.connector.provider.id,
+          providerSlug: context.params.providerSlug,
+          mcpServerId: context.connector.server.id,
+          mcpServerSlug: context.params.mcpServerSlug,
+          authBoundary: context.connector.server.authBoundary,
+          externalAccountRef: currentUser.user.email,
+          scopes,
+        });
 
-      await services.vaultTokenService.storeToken({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userConnectionId: result.connection.id,
-        tokenType: 'access_token',
-        rawToken: `${context.params.providerSlug}.${context.params.mcpServerSlug}.local.${request.id}`,
-        scopes,
-        expiresAt: null,
-      });
+        await services.vaultTokenService.storeToken({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userConnectionId: result.connection.id,
+          tokenType: 'access_token',
+          rawToken: `${context.params.providerSlug}.${context.params.mcpServerSlug}.local.${request.id}`,
+          scopes,
+          expiresAt: null,
+        });
 
-      return reply.send(toConnectionResponse(result.connection));
-    } catch (error) {
-      return sendConnectionServiceError(error, reply);
-    }
-  });
+        return reply.send(toConnectionResponse(result.connection));
+      } catch (error) {
+        return sendConnectionServiceError(error, reply);
+      }
+    },
+  );
 
   app.post('/connectors/:providerSlug/:mcpServerSlug/disconnect', async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services);
@@ -123,7 +140,12 @@ export function registerConnectorConnectionRoute(
       return reply.code(currentUser.statusCode).send(currentUser.body);
     }
 
-    const context = await resolveConnectorRequestContext(request, currentUser.user, config, services);
+    const context = await resolveConnectorRequestContext(
+      request,
+      currentUser.user,
+      config,
+      services,
+    );
     if (!context.ok) {
       return reply.code(context.statusCode).send(context.body);
     }
@@ -167,15 +189,13 @@ export function registerConnectorConnectionRoute(
 async function resolveConnectorRequestContext(
   request: FastifyRequest,
   _user: CurrentUserDetails,
-  _config: PineConfig,
+  config: PineConfig,
   services: Pick<ApiServiceBundle, 'registryRepository'>,
 ): Promise<
   | {
       readonly ok: true;
       readonly params: z.infer<typeof connectorParamsSchema>;
-      readonly connector: NonNullable<
-        Awaited<ReturnType<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>>
-      >;
+      readonly connector: ResolvedRegistryConnector;
     }
   | {
       readonly ok: false;
@@ -195,11 +215,12 @@ async function resolveConnectorRequestContext(
     };
   }
 
-  const connector = await services.registryRepository.getMcpServerWithTools(
-    parsed.data.providerSlug,
-    parsed.data.mcpServerSlug,
-  );
-  if (!connector) {
+  const connector = await resolveRegistryConnectorDetails(services.registryRepository, {
+    providerSlug: parsed.data.providerSlug,
+    mcpServerSlug: parsed.data.mcpServerSlug,
+    environment: config.environment,
+  });
+  if (connector === null) {
     return {
       ok: false,
       statusCode: 404,
@@ -265,11 +286,7 @@ async function requireEndUser(
   }
 }
 
-function collectRequiredScopes(
-  tools: NonNullable<
-    Awaited<ReturnType<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>>
-  >['tools'],
-): readonly string[] {
+function collectRequiredScopes(tools: ResolvedRegistryConnector['tools']): readonly string[] {
   return [...new Set(tools.flatMap((tool) => tool.requiredScopes))].sort();
 }
 

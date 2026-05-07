@@ -310,15 +310,15 @@ export class PermissionService {
   }
 
   /**
-   * Stores an explicit tool permission and returns the resulting explicit state.
+   * Stores an explicit tool permission and returns the resulting effective state.
    */
   async setToolPermission(input: GrantToolPermissionInput): Promise<ToolPermissionState> {
-    const result = await this.grantPermission(input);
+    await this.grantPermission(input);
+    const effectivePermission = await this.resolveToolPermission(input);
 
     return {
-      toolId: result.explicitPermission.mcpToolId,
-      permission: result.explicitPermission.permission,
-      source: result.explicitPermission.permission === 'allow' ? 'explicit_allow' : 'explicit_deny',
+      toolId: input.mcpToolId,
+      ...effectivePermission,
     };
   }
 
@@ -346,7 +346,7 @@ export class PermissionService {
       targetId: input.mcpToolId,
       requestId: input.requestId,
       environment: input.environment,
-      decision: 'allow',
+      decision: effectivePermission.permission,
       reason: revokedPermission ? 'user_permission_revoked' : 'user_permission_absent',
       metadata: {
         providerSlug: input.providerSlug,
@@ -382,10 +382,7 @@ export class PermissionService {
         mcpToolId: input.mcpToolId,
       });
     } catch {
-      throw new PermissionServiceError(
-        'PERMISSION_REPOSITORY_FAILURE',
-        'resolve_tool_permission',
-      );
+      throw new PermissionServiceError('PERMISSION_REPOSITORY_FAILURE', 'resolve_tool_permission');
     }
     const connectionStatus = await this.resolveConnectionStatus(input);
 

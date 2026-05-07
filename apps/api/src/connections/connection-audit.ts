@@ -59,7 +59,7 @@ export async function writeConnectionPermissionAuditEvent(
     targetId: input.mcpToolId,
     requestId: input.requestId,
     environment: input.environment,
-    decision: 'allow',
+    decision: input.effectivePermission.permission,
     reason: input.reason,
     metadata: {
       providerSlug: input.providerSlug,
