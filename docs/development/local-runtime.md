@@ -18,6 +18,25 @@ pnpm install
 pnpm docker:up
 ```
 
+## Local E2E Demo Smoke
+
+Use this command sequence to start the local runtime and run the local demo smoke:
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm docker:up
+set -a; . ./.env; set +a; pnpm db:migrate
+set -a; . ./.env; set +a; pnpm db:seed:registry
+set -a; . ./.env; set +a; pnpm dev:api
+set -a; . ./.env; set +a; pnpm dev:web
+set -a; . ./.env; set +a; pnpm smoke:local
+```
+
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals, then run
+`pnpm smoke:local` after both apps are serving requests. The expected local connector
+for this smoke path is `local_test/echo`.
+
 ## Run Database Migrations
 
 ```bash
