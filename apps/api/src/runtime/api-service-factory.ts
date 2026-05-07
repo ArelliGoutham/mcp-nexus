@@ -10,6 +10,12 @@ import type { AuditEventWriter } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import { ConnectionService } from '@pine-connect/connections';
 import { DeepLinkService } from '@pine-connect/deep-links';
+import type {
+  GatewayToolCallInput,
+  GatewayToolCallResult,
+  GatewayToolContext,
+  GatewayToolDefinition,
+} from '@pine-connect/mcp-gateway';
 import {
   createDatabase,
   KyselyAuditEventWriter,
@@ -22,6 +28,11 @@ import {
 } from '@pine-connect/db';
 import { PermissionService } from '@pine-connect/permissions';
 import type { RegistryRepository } from '@pine-connect/registry';
+import {
+  HttpJsonRpcProviderMcpClient,
+  RuntimePolicyService,
+  RuntimeRouterService,
+} from '@pine-connect/router';
 import { LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
 import { Redis } from 'ioredis';
 import { RedisDeepLinkStore } from '../deep-links/redis-deep-link-store.js';
@@ -64,8 +75,29 @@ export type ApiPermissionService = Pick<
  */
 export type ApiVaultTokenService = Pick<
   VaultTokenService,
-  'storeToken' | 'revokeTokensForConnection'
+  'storeToken' | 'readAccessToken' | 'revokeTokensForConnection'
 >;
+
+/**
+ * Runtime router service surface used by the MCP gateway route for external tools.
+ */
+export interface ApiRuntimeRouterService {
+  /**
+   * Lists user-visible runtime external MCP tools.
+   *
+   * @param context - Authenticated gateway request context.
+   * @returns External tool definitions safe to expose to MCP clients.
+   */
+  listExternalTools(context: GatewayToolContext): Promise<readonly GatewayToolDefinition[]>;
+
+  /**
+   * Calls a user-visible runtime external MCP tool.
+   *
+   * @param input - Gateway tool-call context and arguments.
+   * @returns Safe MCP tool result.
+   */
+  callExternalTool(input: GatewayToolCallInput): Promise<GatewayToolCallResult>;
+}
 
 /**
  * Shared API dependency bundle used by route handlers.
@@ -87,6 +119,8 @@ export interface ApiServiceBundle {
   readonly permissionService: ApiPermissionService;
   /** Vault token service used for local-only token persistence. */
   readonly vaultTokenService: ApiVaultTokenService;
+  /** Runtime router service used for external MCP tools. */
+  readonly runtimeRouterService: ApiRuntimeRouterService;
   /** Releases resources created by the factory, such as database and Redis clients. */
   readonly close?: () => Promise<void>;
 }
@@ -96,9 +130,15 @@ export interface ApiServiceBundle {
  */
 export type ApiLegacyServiceBundle = Omit<
   ApiServiceBundle,
-  'connectionService' | 'permissionService' | 'vaultTokenService'
+  'connectionService' | 'permissionService' | 'vaultTokenService' | 'runtimeRouterService'
 > &
-  Partial<Pick<ApiServiceBundle, 'connectionService' | 'permissionService' | 'vaultTokenService'>>;
+  Partial<Pick<ApiServiceBundle, 'connectionService' | 'permissionService' | 'runtimeRouterService'>> & {
+    readonly vaultTokenService?: Pick<
+      ApiVaultTokenService,
+      'storeToken' | 'revokeTokensForConnection'
+    > &
+      Partial<Pick<ApiVaultTokenService, 'readAccessToken'>>;
+  };
 
 /**
  * Factory function used by the API app to create shared API dependencies.
@@ -114,7 +154,10 @@ export type ApiServiceFactory = () =>
 export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
   return () => {
     const db = createDatabase(config.database.url);
-    const auditWriter = new KyselyAuditEventWriter(db);
+    const durableAuditWriter = new KyselyAuditEventWriter(db);
+    const auditWriter = config.audit.enabled
+      ? durableAuditWriter
+      : createDisabledAuditWriter();
     const registryRepository = new KyselyRegistryRepository(db);
     const connectionRepository = new KyselyConnectionRepository(db);
     const vaultTokenRepository = new KyselyVaultTokenRepository(db);
@@ -131,6 +174,11 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       now: () => new Date(),
       sessionTtlSeconds: config.session.ttlSeconds,
     };
+    const vaultTokenService = createVaultTokenService({
+      config,
+      repository: vaultTokenRepository,
+      auditWriter,
+    });
 
     return {
       authService: new PineAuthService(authOptions),
@@ -161,9 +209,13 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         auditWriter,
         now: () => new Date(),
       }),
-      vaultTokenService: createVaultTokenService({
+      vaultTokenService,
+      runtimeRouterService: createRuntimeRouterService({
         config,
-        repository: vaultTokenRepository,
+        registryRepository,
+        connectionRepository,
+        permissionRepository,
+        vaultTokenService,
         auditWriter,
       }),
       auditWriter,
@@ -185,6 +237,9 @@ function createVaultTokenService(input: {
       storeToken: () => {
         throw new Error('Vault token storage is unavailable until the KMS adapter is configured.');
       },
+      readAccessToken: () => {
+        throw new Error('Vault token reads are unavailable until the KMS adapter is configured.');
+      },
       revokeTokensForConnection: () => {
         throw new Error(
           'Vault token revocation is unavailable until the KMS adapter is configured.',
@@ -202,4 +257,92 @@ function createVaultTokenService(input: {
     auditWriter: input.auditWriter,
     now: () => new Date(),
   });
+}
+
+function createRuntimeRouterService(input: {
+  readonly config: PineConfig;
+  readonly registryRepository: RegistryRepository;
+  readonly connectionRepository: KyselyConnectionRepository;
+  readonly permissionRepository: KyselyPermissionRepository;
+  readonly vaultTokenService: ApiVaultTokenService;
+  readonly auditWriter: AuditEventWriter;
+}): ApiRuntimeRouterService {
+  const runtimePolicyService = new RuntimePolicyService({
+    config: {
+      environment: input.config.environment,
+      allowNoAuthMcp: input.config.provider.allowNoAuthMcp,
+    },
+    registryRepository: input.registryRepository,
+    connectionRepository: input.connectionRepository,
+    permissionRepository: input.permissionRepository,
+  });
+  const router = new RuntimeRouterService({
+    environment: input.config.environment,
+    runtimePolicyService,
+    vaultTokenReader: input.vaultTokenService,
+    providerClient: new HttpJsonRpcProviderMcpClient({
+      timeoutMs: input.config.provider.callTimeoutMs,
+      maxRetries: input.config.provider.callMaxRetries,
+    }),
+    auditWriter: input.auditWriter,
+    now: () => new Date(),
+  });
+
+  return {
+    listExternalTools: async (context) => {
+      const catalog = await input.registryRepository.listMcpServerCatalog({
+        environment: context.environment,
+      });
+      const definitions: GatewayToolDefinition[] = [];
+
+      for (const connector of catalog) {
+        const record = await input.registryRepository.getMcpServerWithTools(
+          connector.providerSlug,
+          connector.mcpServerSlug,
+        );
+
+        if (record === null) {
+          continue;
+        }
+
+        for (const tool of record.tools) {
+          if (tool.status !== 'active' || tool.defaultVisibility !== 'visible') {
+            continue;
+          }
+
+          const decision = await runtimePolicyService.decide({
+            requestId: context.requestId,
+            user: context.user,
+            toolName: tool.wireName,
+          });
+
+          if (!decision.allowed) {
+            continue;
+          }
+
+          definitions.push({
+            name: tool.wireName,
+            title: tool.displayName,
+            description: tool.description ?? `Call ${tool.displayName}.`,
+            inputSchema: tool.inputSchema,
+          });
+        }
+      }
+
+      return definitions;
+    },
+    callExternalTool: (input) =>
+      router.callExternalTool({
+        requestId: input.context.requestId,
+        user: input.context.user,
+        toolName: input.name,
+        arguments: input.arguments,
+      }),
+  };
+}
+
+function createDisabledAuditWriter(): AuditEventWriter {
+  return {
+    write: () => Promise.resolve(),
+  };
 }

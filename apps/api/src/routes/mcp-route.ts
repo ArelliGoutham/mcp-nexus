@@ -28,7 +28,7 @@ export function registerMcpRoute(
   services: Pick<
     ApiServiceBundle,
     'auditWriter' | 'authService' | 'deepLinkService' | 'registryRepository'
-    | 'mcpOAuthService'
+    | 'mcpOAuthService' | 'runtimeRouterService'
   >,
 ): Promise<void> {
   app.post('/mcp', async (request, reply) => {
@@ -77,8 +77,9 @@ export function registerMcpRoute(
         auditWriter: services.auditWriter,
         deepLinkService: services.deepLinkService,
       }),
+      externalTools: services.runtimeRouterService,
     });
-    const server = createPineMcpServer({
+    const server = await createPineMcpServer({
       gateway,
       context: {
         requestId: request.id,

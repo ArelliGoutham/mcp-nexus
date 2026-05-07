@@ -5,10 +5,11 @@ import type {
   GatewayToolContext,
   ManagementToolName,
 } from '@pine-connect/mcp-gateway';
+import { isManagementToolName } from '@pine-connect/mcp-gateway';
 import * as z from 'zod/v4';
 import type { McpToolSecurityMetadata } from './mcp-tool-security.js';
 
-type SdkInputSchema = Record<string, z.ZodType>;
+type SdkInputSchema = Record<string, z.ZodType> | z.ZodObject<Record<string, z.ZodType>>;
 
 const genericToolFailureMessage = 'Pine Connect could not complete the requested tool call.';
 
@@ -34,6 +35,8 @@ const inputSchemasByToolName = {
   manage_connector_permissions: connectorRefInputSchema,
 } satisfies Record<ManagementToolName, SdkInputSchema>;
 
+const externalToolInputSchema = z.object({}).passthrough();
+
 /**
  * Dependencies and request context for creating a Pine Connect MCP server.
  */
@@ -52,19 +55,21 @@ export interface CreatePineMcpServerInput {
  * @param input - Gateway service and authenticated request context.
  * @returns MCP SDK server with Pine Connect management tools registered.
  */
-export function createPineMcpServer(input: CreatePineMcpServerInput): McpServer {
+export async function createPineMcpServer(input: CreatePineMcpServerInput): Promise<McpServer> {
   const server = new McpServer({
     name: 'pine-connect',
     version: '0.0.0',
   });
 
-  for (const tool of input.gateway.listToolDefinitions()) {
+  for (const tool of await input.gateway.listToolDefinitions(input.context)) {
     server.registerTool(
       tool.name,
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: inputSchemasByToolName[tool.name],
+        inputSchema: isManagementToolName(tool.name)
+          ? inputSchemasByToolName[tool.name]
+          : externalToolInputSchema,
         _meta: input.toolSecurityMetadata,
       },
       async (args: Record<string, unknown>): Promise<CallToolResult> => {

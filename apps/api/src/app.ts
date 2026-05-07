@@ -106,6 +106,10 @@ const REQUIRED_PERMISSION_SERVICE_METHODS = [
 const REQUIRED_VAULT_TOKEN_SERVICE_METHODS = [
   'storeToken',
 ] as const satisfies readonly (keyof ApiServiceBundle['vaultTokenService'])[];
+const REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS = [
+  'listExternalTools',
+  'callExternalTool',
+] as const satisfies readonly (keyof ApiServiceBundle['runtimeRouterService'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -206,6 +210,7 @@ export async function buildApiApp(
     deepLinkService: serviceBundle.deepLinkService,
     mcpOAuthService: serviceBundle.mcpOAuthService,
     registryRepository: serviceBundle.registryRepository,
+    runtimeRouterService: serviceBundle.runtimeRouterService,
   });
 
   if (serviceBundle.close) {
@@ -221,6 +226,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
   const result = await factory();
   if (!isApiServiceBundle(result)) {
     if (isLegacyApiServiceBundle(result)) {
+      if (
+        'runtimeRouterService' in result &&
+        !isRuntimeRouterService(
+          (result as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
       return {
         ...result,
         connectionService: isConnectionService(
@@ -241,6 +255,12 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
           ? (result as { readonly vaultTokenService: ApiServiceBundle['vaultTokenService'] })
               .vaultTokenService
           : createUnsupportedVaultTokenService(),
+        runtimeRouterService: isRuntimeRouterService(
+          (result as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
+        )
+          ? (result as { readonly runtimeRouterService: ApiServiceBundle['runtimeRouterService'] })
+              .runtimeRouterService
+          : createUnsupportedRuntimeRouterService(),
       };
     }
 
@@ -271,6 +291,7 @@ async function normalizeAuthServiceFactory(
       connectionService: createUnsupportedConnectionService(),
       permissionService: createUnsupportedPermissionService(),
       vaultTokenService: createUnsupportedVaultTokenService(),
+      runtimeRouterService: createUnsupportedRuntimeRouterService(),
     };
   }
   if (!isApiAuthService(result)) {
@@ -286,6 +307,7 @@ async function normalizeAuthServiceFactory(
     connectionService: createUnsupportedConnectionService(),
     permissionService: createUnsupportedPermissionService(),
     vaultTokenService: createUnsupportedVaultTokenService(),
+    runtimeRouterService: createUnsupportedRuntimeRouterService(),
   };
 }
 
@@ -305,7 +327,11 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
     'permissionService' in value &&
     isPermissionService((value as { readonly permissionService?: unknown }).permissionService) &&
     'vaultTokenService' in value &&
-    isVaultTokenService((value as { readonly vaultTokenService?: unknown }).vaultTokenService)
+    isVaultTokenService((value as { readonly vaultTokenService?: unknown }).vaultTokenService) &&
+    'runtimeRouterService' in value &&
+    isRuntimeRouterService(
+      (value as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
+    )
   );
 }
 
@@ -405,6 +431,17 @@ function isVaultTokenService(value: unknown): value is ApiServiceBundle['vaultTo
   return REQUIRED_VAULT_TOKEN_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
 }
 
+function isRuntimeRouterService(value: unknown): value is ApiServiceBundle['runtimeRouterService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -489,6 +526,18 @@ function createUnsupportedVaultTokenService(): ApiServiceBundle['vaultTokenServi
 
   return {
     storeToken: fail,
+    readAccessToken: fail,
     revokeTokensForConnection: fail,
+  };
+}
+
+function createUnsupportedRuntimeRouterService(): ApiServiceBundle['runtimeRouterService'] {
+  const fail = () => {
+    throw new Error('Runtime router service is unavailable for deprecated service overrides.');
+  };
+
+  return {
+    listExternalTools: () => Promise.resolve([]),
+    callExternalTool: fail,
   };
 }

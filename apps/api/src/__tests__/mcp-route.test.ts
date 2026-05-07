@@ -38,6 +38,11 @@ interface ToolLinkCallResponse {
   };
 }
 
+interface ExternalProviderCall {
+  readonly nativeToolName: string;
+  readonly arguments: unknown;
+}
+
 const config = createApiTestConfig();
 
 function createServices(
@@ -48,8 +53,9 @@ function createServices(
     readonly deepLinkService?: ApiServiceBundle['deepLinkService'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
     readonly mcpOAuthService?: ApiServiceBundle['mcpOAuthService'];
+    readonly runtimeRouterService?: ApiServiceBundle['runtimeRouterService'];
   } = {},
-): ApiLegacyServiceBundle {
+): ApiLegacyServiceBundle & Partial<Pick<ApiServiceBundle, 'runtimeRouterService'>> {
   return {
     authService: {
       continueAsLocalUser: vi.fn(),
@@ -154,6 +160,9 @@ function createServices(
       write: vi.fn(() => Promise.resolve()),
     },
     mcpOAuthService: overrides.mcpOAuthService ?? createMcpOAuthService(),
+    ...(overrides.runtimeRouterService === undefined
+      ? {}
+      : { runtimeRouterService: overrides.runtimeRouterService }),
   };
 }
 
@@ -163,6 +172,77 @@ function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
     createAuthorizationCode: vi.fn(),
     exchangeAuthorizationCode: vi.fn(),
     verifyAccessToken: vi.fn(() => Promise.reject(new Error('Invalid MCP access token'))),
+  };
+}
+
+function createRuntimeRouterService(input: {
+  readonly auditWriter: ApiServiceBundle['auditWriter'];
+  readonly providerCalls: ExternalProviderCall[];
+  readonly denied?: boolean;
+}): ApiServiceBundle['runtimeRouterService'] {
+  const callExternalTool: ApiServiceBundle['runtimeRouterService']['callExternalTool'] = async ({
+    arguments: toolArguments,
+    context,
+  }) => {
+    if (input.denied === true) {
+      await input.auditWriter.write({
+        eventType: 'mcp.tool_call_decision',
+        actorUserId: context.user.id,
+        targetType: 'mcp_tool',
+        targetId: null,
+        requestId: context.requestId,
+        environment: context.environment,
+        decision: 'deny',
+        reason: 'permission_not_granted',
+        metadata: {
+          toolWireName: 'local_test_echo__echo',
+        },
+      });
+
+      return {
+        isError: true,
+        content: [
+          { type: 'text' as const, text: 'Pine Connect external tool call is not allowed.' },
+        ],
+        structuredContent: {
+          error: {
+            code: 'permission_not_granted',
+            reason: 'permission_not_granted',
+          },
+        },
+      };
+    }
+
+    input.providerCalls.push({
+      nativeToolName: 'echo',
+      arguments: toolArguments,
+    });
+
+    return {
+      content: [{ type: 'text' as const, text: 'Echo completed.' }],
+      structuredContent: {
+        ok: true,
+        received: toolArguments,
+      },
+    };
+  };
+
+  return {
+    listExternalTools: vi.fn(() =>
+      Promise.resolve([
+        {
+          name: 'local_test_echo__echo',
+          title: 'Echo',
+          description: 'Echo a local test payload.',
+          inputSchema: {
+            type: 'object',
+            additionalProperties: true,
+            properties: {},
+          },
+        },
+      ]),
+    ),
+    callExternalTool: vi.fn(callExternalTool),
   };
 }
 
@@ -372,6 +452,38 @@ describe('/mcp route', () => {
     await app.close();
   });
 
+  it('includes runtime external tools for authenticated MCP tools/list', async () => {
+    const auditWriter = {
+      write: vi.fn(() => Promise.resolve()),
+    };
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          auditWriter,
+          runtimeRouterService: createRuntimeRouterService({
+            auditWriter,
+            providerCalls: [],
+          }),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-session-cookie-value',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: { jsonrpc: '2.0', id: 'external-list', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json<ToolsListResponse>();
+    expect(body.result.tools.map((tool) => tool.name)).toContain('local_test_echo__echo');
+
+    await app.close();
+  });
+
   it('authenticates MCP requests with the Pine Connect session cookie', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices(),
@@ -425,6 +537,105 @@ describe('/mcp route', () => {
         mcpServerSlug: 'instamart',
       }),
     ]);
+
+    await app.close();
+  });
+
+  it('returns a safe denied result for external MCP tools/call without provider delegation', async () => {
+    const auditWriter = {
+      write: vi.fn(() => Promise.resolve()),
+    };
+    const providerCalls: ExternalProviderCall[] = [];
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          auditWriter,
+          runtimeRouterService: createRuntimeRouterService({
+            auditWriter,
+            providerCalls,
+            denied: true,
+          }),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-session-cookie-value',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: {
+        jsonrpc: '2.0',
+        id: 'external-denied',
+        method: 'tools/call',
+        params: {
+          name: 'local_test_echo__echo',
+          arguments: { message: 'hello', accessToken: 'secret-provider-token' },
+        },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json<ToolErrorCallResponse>();
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0]?.text).toContain('not allowed');
+    expect(response.body).not.toContain('secret-provider-token');
+    expect(providerCalls).toHaveLength(0);
+    expect(auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'mcp.tool_call_decision',
+        decision: 'deny',
+        reason: 'permission_not_granted',
+      }),
+    );
+
+    await app.close();
+  });
+
+  it('delegates allowed external MCP tools/call and returns structured content', async () => {
+    const auditWriter = {
+      write: vi.fn(() => Promise.resolve()),
+    };
+    const providerCalls: ExternalProviderCall[] = [];
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          auditWriter,
+          runtimeRouterService: createRuntimeRouterService({
+            auditWriter,
+            providerCalls,
+          }),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-session-cookie-value',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: {
+        jsonrpc: '2.0',
+        id: 'external-allowed',
+        method: 'tools/call',
+        params: {
+          name: 'local_test_echo__echo',
+          arguments: { message: 'hello', nested: { ok: true } },
+        },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(providerCalls[0]).toMatchObject({
+      nativeToolName: 'echo',
+      arguments: { message: 'hello', nested: { ok: true } },
+    });
+    expect(response.json<ToolLinkCallResponse>().result.structuredContent).toMatchObject({
+      ok: true,
+      received: { message: 'hello', nested: { ok: true } },
+    });
 
     await app.close();
   });

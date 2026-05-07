@@ -47,6 +47,8 @@ const ttlSecondsSchema = z.coerce
   .int()
   .min(60)
   .max(60 * 60 * 24 * 30);
+const providerCallTimeoutMsSchema = z.coerce.number().int().min(100).max(30000);
+const providerCallMaxRetriesSchema = z.coerce.number().int().min(0).max(3);
 
 const rawConfigSchema = z
   .object({
@@ -76,6 +78,10 @@ const rawConfigSchema = z
     TOKEN_ENCRYPTION_KEY_VERSION: z.string().min(1),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
+    AUDIT_ENABLED: booleanStringSchema.default('true'),
+    ALLOW_NO_AUTH_MCP: booleanStringSchema.default('false'),
+    PROVIDER_CALL_TIMEOUT_MS: providerCallTimeoutMsSchema.default(5000),
+    PROVIDER_CALL_MAX_RETRIES: providerCallMaxRetriesSchema.default(1),
   })
   .superRefine((value, ctx) => {
     if (value.PINE_ENV !== 'local' && value.AUTH_MODE === 'dev') {
@@ -172,6 +178,26 @@ const rawConfigSchema = z
         });
       }
     }
+
+    if (value.PINE_ENV !== 'local' && !value.AUDIT_ENABLED) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['AUDIT_ENABLED'],
+        message: 'AUDIT_ENABLED=false is allowed only in local',
+      });
+    }
+
+    if (
+      value.ALLOW_NO_AUTH_MCP &&
+      value.PINE_ENV !== 'local' &&
+      value.PINE_ENV !== 'dev'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ALLOW_NO_AUTH_MCP'],
+        message: `No-auth MCP exposure is not allowed in ${value.PINE_ENV}`,
+      });
+    }
   });
 
 /**
@@ -236,6 +262,14 @@ export interface PineConfig {
     readonly level: z.infer<typeof logLevelSchema>;
     readonly enabled: boolean;
   };
+  readonly audit: {
+    readonly enabled: boolean;
+  };
+  readonly provider: {
+    readonly allowNoAuthMcp: boolean;
+    readonly callTimeoutMs: number;
+    readonly callMaxRetries: number;
+  };
 }
 
 /**
@@ -293,6 +327,14 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     logging: {
       level: parsed.LOG_LEVEL,
       enabled: parsed.LOGGING_ENABLED,
+    },
+    audit: {
+      enabled: parsed.AUDIT_ENABLED,
+    },
+    provider: {
+      allowNoAuthMcp: parsed.ALLOW_NO_AUTH_MCP,
+      callTimeoutMs: parsed.PROVIDER_CALL_TIMEOUT_MS,
+      callMaxRetries: parsed.PROVIDER_CALL_MAX_RETRIES,
     },
   };
 }

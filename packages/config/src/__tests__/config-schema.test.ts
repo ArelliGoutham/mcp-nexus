@@ -34,6 +34,101 @@ describe('loadConfigFromEnv', () => {
     expect(config.urls.appBaseUrl).toBe('http://localhost:3000');
   });
 
+  it('loads provider runtime and audit settings with defaults', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.audit.enabled).toBe(true);
+    expect(config.provider.allowNoAuthMcp).toBe(false);
+    expect(config.provider.callTimeoutMs).toBe(5000);
+    expect(config.provider.callMaxRetries).toBe(1);
+  });
+
+  it('allows local no-auth MCP exposure and disabled audit only in local', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      AUDIT_ENABLED: 'false',
+      ALLOW_NO_AUTH_MCP: 'true',
+      PROVIDER_CALL_TIMEOUT_MS: '100',
+      PROVIDER_CALL_MAX_RETRIES: '0',
+    });
+
+    expect(config.audit.enabled).toBe(false);
+    expect(config.provider.allowNoAuthMcp).toBe(true);
+    expect(config.provider.callTimeoutMs).toBe(100);
+    expect(config.provider.callMaxRetries).toBe(0);
+  });
+
+  it('allows no-auth MCP exposure in dev with audit enabled', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PINE_ENV: 'dev',
+      AUTH_MODE: 'keycloak',
+      SESSION_COOKIE_SECURE: 'true',
+      APP_BASE_URL: 'https://app.dev.pineconnect.example',
+      API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+      TOKEN_ENCRYPTION_MODE: 'local',
+      ALLOW_NO_AUTH_MCP: 'true',
+    });
+
+    expect(config.provider.allowNoAuthMcp).toBe(true);
+  });
+
+  it('rejects no-auth MCP exposure outside local and dev', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        ALLOW_NO_AUTH_MCP: 'true',
+      }),
+    ).toThrow(/No-auth MCP exposure is not allowed in prod/u);
+  });
+
+  it('rejects disabled audit outside local', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'uat',
+        AUTH_MODE: 'keycloak',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.uat.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        AUDIT_ENABLED: 'false',
+      }),
+    ).toThrow(/AUDIT_ENABLED=false is allowed only in local/u);
+  });
+
+  it('rejects provider call timeout and retry values outside supported ranges', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_CALL_TIMEOUT_MS: '99',
+      }),
+    ).toThrow(/PROVIDER_CALL_TIMEOUT_MS/);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_CALL_TIMEOUT_MS: '30001',
+      }),
+    ).toThrow(/PROVIDER_CALL_TIMEOUT_MS/);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_CALL_MAX_RETRIES: '4',
+      }),
+    ).toThrow(/PROVIDER_CALL_MAX_RETRIES/);
+  });
+
   it('loads auth session and public API settings', () => {
     const config = loadConfigFromEnv({
       ...validEnv,

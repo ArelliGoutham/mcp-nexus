@@ -62,6 +62,54 @@ function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
   };
 }
 
+function createConnectionService(): ApiServiceBundle['connectionService'] {
+  return {
+    getConnectionStatus: vi.fn(),
+    completeLocalConnection: vi.fn(),
+    disconnect: vi.fn(),
+  };
+}
+
+function createPermissionService(): ApiServiceBundle['permissionService'] {
+  return {
+    listToolPermissions: vi.fn(),
+    setToolPermission: vi.fn(),
+    revokeToolPermission: vi.fn(),
+  };
+}
+
+function createVaultTokenService(): ApiServiceBundle['vaultTokenService'] {
+  return {
+    storeToken: vi.fn(),
+    readAccessToken: vi.fn(),
+    revokeTokensForConnection: vi.fn(),
+  };
+}
+
+function createRuntimeRouterService(): ApiServiceBundle['runtimeRouterService'] {
+  return {
+    listExternalTools: vi.fn(() => Promise.resolve([])),
+    callExternalTool: vi.fn(),
+  };
+}
+
+function createCompleteServiceBundle(
+  overrides: Partial<ApiServiceBundle> = {},
+): ApiServiceBundle {
+  return {
+    authService: createAuthService(),
+    registryRepository: createRegistryRepository(),
+    deepLinkService: createDeepLinkService(),
+    auditWriter: createAuditWriter(),
+    mcpOAuthService: createMcpOAuthService(),
+    connectionService: createConnectionService(),
+    permissionService: createPermissionService(),
+    vaultTokenService: createVaultTokenService(),
+    runtimeRouterService: createRuntimeRouterService(),
+    ...overrides,
+  };
+}
+
 describe('buildApiApp service bundle wiring', () => {
   it('supports deprecated auth-only service factory overrides', async () => {
     const localUserResult: Awaited<ReturnType<ApiAuthService['continueAsLocalUser']>> = {
@@ -217,6 +265,14 @@ describe('buildApiApp service bundle wiring', () => {
         auditWriter: createAuditWriter(),
         mcpOAuthService: { registerClient: vi.fn() },
       },
+    ],
+    [
+      'invalid runtime router service',
+      createCompleteServiceBundle({
+        runtimeRouterService: {
+          listExternalTools: vi.fn(),
+        } as unknown as ApiServiceBundle['runtimeRouterService'],
+      }),
     ],
   ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {
     await expect(
