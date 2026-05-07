@@ -129,7 +129,49 @@ Verification:
 - Deep link expires.
 - Expired or wrong-user deep links are rejected.
 
-### Slice 6: Connections, Vault, And Permissions
+### Slice 6A: Remote MCP OAuth Registration Foundation
+
+Goal: Make Pine Connect registrable by ChatGPT-style remote MCP clients.
+
+Deliverables:
+
+- OAuth protected resource metadata.
+- Authorization server metadata.
+- Dynamic client registration.
+- PKCE authorization-code exchange.
+- Short-lived Pine Connect MCP access tokens.
+- `/mcp` bearer-token validation.
+- MCP tool security metadata.
+- Local OAuth registration smoke documentation.
+
+Verification:
+
+- OAuth discovery metadata is available.
+- Public MCP clients can dynamically register.
+- Local dev-auth authorization can issue an OAuth code.
+- Token exchange returns a Pine Connect MCP access token.
+- `/mcp` accepts the issued bearer token.
+
+### Slice 7: Local E2E Demo Stabilization
+
+Goal: Make the current local browser and MCP demo path reliable before adding provider vault complexity.
+
+Deliverables:
+
+- Auth page behavior aligned with local dev-auth versus Keycloak mode.
+- Local dev-auth redirects to the connector portal.
+- Stable connector portal empty/error states.
+- Local smoke command covering health, dev-auth, session, connector catalog, MCP management tools, deep-link creation, and deep-link consumption.
+- Updated local demo documentation.
+
+Verification:
+
+- User can continue as local test user and land in the connector portal.
+- The seeded `local_test/echo` connector appears in the catalog.
+- MCP management tools work with the local session bridge.
+- Deep-link creation and consumption work for `local_test/echo`.
+
+### Slice 8: Connections, Vault, And Permissions
 
 Goal: Store provider/MCP connections, encrypted tokens, and per-tool permissions.
 
@@ -151,7 +193,7 @@ Verification:
 - Provider-level connection can authorize multiple MCP servers when configured.
 - MCP-server-level connection authorizes only one MCP server.
 
-### Slice 7: Router, Policy Enforcement, Audit, And Masking
+### Slice 9: Router, Policy Enforcement, Audit, And Masking
 
 Goal: Enforce runtime policy before routing tool calls to partner-hosted MCP servers.
 
@@ -177,7 +219,7 @@ Verification:
 - Audit events are written for allow and deny decisions.
 - Logs do not contain tokens, auth codes, or configured sensitive fields.
 
-### Slice 8: Local MCP And Swiggy Validation
+### Slice 10: Local MCP And Swiggy Validation
 
 Goal: Prove the system end to end with a local no-auth MCP and the live Swiggy MCP.
 
@@ -206,10 +248,12 @@ Verification:
 - [x] Slice 2: Registry Domain Model
 - [x] Slice 3: Pine Connect Auth And Local Dev Auth
 - [x] Slice 4: MCP Gateway Foundation
-- [ ] Slice 5: Connector Web App And Deep Links
-- [ ] Slice 6: Connections, Vault, And Permissions
-- [ ] Slice 7: Router, Policy Enforcement, Audit, And Masking
-- [ ] Slice 8: Local MCP And Swiggy Validation
+- [x] Slice 5: Connector Web App And Deep Links
+- [x] Slice 6A: Remote MCP OAuth Registration Foundation
+- [ ] Slice 7: Local E2E Demo Stabilization
+- [ ] Slice 8: Connections, Vault, And Permissions
+- [ ] Slice 9: Router, Policy Enforcement, Audit, And Masking
+- [ ] Slice 10: Local MCP And Swiggy Validation
 
 Slice 3 completion covers the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. It excludes full Keycloak callback completion; `/auth/keycloak/callback` remains a safe `501 keycloak_callback_not_available` placeholder for follow-up work.
 
