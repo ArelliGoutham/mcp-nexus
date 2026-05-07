@@ -30,18 +30,19 @@ export async function runLocalE2eSmoke(options = {}) {
   assert(authResponse.ok, 'local dev-auth should succeed');
   const sessionCookie = readSessionCookie(authResponse);
   assert(sessionCookie.length > 0, 'local dev-auth should set a session cookie');
+  const sessionHeaders = { cookie: `pine_connect_session=${sessionCookie}` };
 
   await expectJson(
     fetchImpl,
     `${apiBaseUrl}/auth/session`,
-    { headers: { cookie: `pine_connect_session=${sessionCookie}` } },
+    { headers: sessionHeaders },
     (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
   );
 
   await expectJson(
     fetchImpl,
     `${apiBaseUrl}/connectors/catalog`,
-    { headers: { cookie: `pine_connect_session=${sessionCookie}` } },
+    { headers: sessionHeaders },
     (body) =>
       Array.isArray(body.categories) &&
       body.categories.some((category) =>
@@ -169,11 +170,30 @@ export async function runLocalE2eSmoke(options = {}) {
       }),
       headers: {
         'content-type': 'application/json',
-        cookie: `pine_connect_session=${sessionCookie}`,
+        ...sessionHeaders,
       },
       method: 'POST',
     },
     (body) => body.valid === true && body.action === 'connect_connector',
+  );
+
+  await expectJson(
+    fetchImpl,
+    `${apiBaseUrl}/connectors/local_test/echo/connection/local-complete`,
+    {
+      headers: sessionHeaders,
+      method: 'POST',
+    },
+    (body) => body.connected === true && body.status === 'active',
+    'local connection completion should activate local_test/echo',
+  );
+
+  await expectJson(
+    fetchImpl,
+    `${apiBaseUrl}/connectors/local_test/echo/connection`,
+    { headers: sessionHeaders },
+    (body) => body.connected === true && body.status === 'active',
+    'connection status should be active after local completion',
   );
 
   const permissionsResponse = await expectMcp(
@@ -213,11 +233,69 @@ export async function runLocalE2eSmoke(options = {}) {
       }),
       headers: {
         'content-type': 'application/json',
-        cookie: `pine_connect_session=${sessionCookie}`,
+        ...sessionHeaders,
       },
       method: 'POST',
     },
     (body) => body.valid === true && body.action === 'manage_permissions',
+  );
+
+  const permissionList = await expectJson(
+    fetchImpl,
+    `${apiBaseUrl}/connectors/local_test/echo/permissions`,
+    { headers: sessionHeaders },
+    (body) =>
+      body.providerSlug === 'local_test' &&
+      body.mcpServerSlug === 'echo' &&
+      Array.isArray(body.tools) &&
+      body.tools.some((tool) => typeof tool.toolId === 'string' && tool.toolId.length > 0),
+    'permissions list should include tools for local_test/echo',
+  );
+  const permissionTool = permissionList.tools.find(
+    (tool) => typeof tool.toolId === 'string' && tool.toolId.length > 0,
+  );
+  assert(permissionTool, 'permissions list should include a tool id for local_test/echo');
+  const permissionToolId = encodeURIComponent(permissionTool.toolId);
+
+  await expectJson(
+    fetchImpl,
+    `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
+    {
+      body: JSON.stringify({ permission: 'allow' }),
+      headers: {
+        'content-type': 'application/json',
+        ...sessionHeaders,
+      },
+      method: 'PUT',
+    },
+    (body) => body.toolId === permissionTool.toolId && body.permission === 'allow',
+    'allow permission mutation should return the selected tool',
+  );
+
+  await expectJson(
+    fetchImpl,
+    `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
+    {
+      body: JSON.stringify({ permission: 'deny' }),
+      headers: {
+        'content-type': 'application/json',
+        ...sessionHeaders,
+      },
+      method: 'PUT',
+    },
+    (body) => body.toolId === permissionTool.toolId && body.permission === 'deny',
+    'deny permission mutation should return the selected tool',
+  );
+
+  await expectJson(
+    fetchImpl,
+    `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
+    {
+      headers: sessionHeaders,
+      method: 'DELETE',
+    },
+    (body) => body.toolId === permissionTool.toolId && typeof body.permission === 'string',
+    'revoke permission mutation should return the selected tool',
   );
 
   logger.log('Pine Connect local E2E smoke passed');

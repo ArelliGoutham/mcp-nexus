@@ -39,8 +39,9 @@ set -a; . ./.env; set +a; pnpm dev:web
 
 For a quick local verification before manual MCP OAuth testing, run `pnpm smoke:local`.
 The smoke command covers local dev-auth, authenticated catalog access, MCP
-`tools/list`, management deep-link creation, and deep-link consumption for
-`local_test/echo`.
+`tools/list`, management deep-link creation, deep-link consumption, local
+connection completion, active connection status, and permission grant/revoke
+mutations for `local_test/echo`.
 
 ## Get A Local Session
 
@@ -222,6 +223,40 @@ curl -s http://localhost:4000/mcp \
 ```
 
 The returned URL contains a `session` query value. Treat that value as a credential: do not copy it into shared logs, tickets, chat messages, or screenshots. Deep links expire according to `DEEP_LINK_TTL_SECONDS` and are consumed once by the authenticated user they were created for.
+
+In the default local runtime, consume the connection deep link and complete the
+local demo connection through:
+
+```text
+POST /connectors/local_test/echo/connection/local-complete
+GET /connectors/local_test/echo/connection
+```
+
+The completion endpoint is available only for `PINE_ENV=local` and
+`AUTH_MODE=dev`. It creates local connection and vault metadata so the status
+endpoint reports an active connection without contacting a real provider OAuth
+callback.
+
+After consuming a permissions deep link, use the authenticated permission APIs
+to inspect and mutate persisted tool decisions:
+
+```text
+GET /connectors/local_test/echo/permissions
+PUT /connectors/local_test/echo/permissions/:toolId
+DELETE /connectors/local_test/echo/permissions/:toolId
+```
+
+`PUT` accepts `{ "permission": "allow" }` or `{ "permission": "deny" }`.
+`DELETE` revokes the explicit decision and returns the effective default
+decision for that tool. The local smoke chooses one `toolId` from the permission
+list and verifies allow, deny, and revoke without printing cookies, bearer
+tokens, deep-link sessions, raw response bodies, database URLs, ciphertext, or
+secrets.
+
+Real provider OAuth, provider token exchange/refresh, and downstream MCP
+provider-tool routing are still deferred. This local path validates Pine Connect
+request handling, persistence, audit-safe mutation behavior, and permission
+state transitions only.
 
 ## HTTPS Tunnel
 

@@ -69,6 +69,75 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
       });
     }
 
+    if (
+      request.method === 'POST' &&
+      request.pathname === '/connectors/local_test/echo/connection/local-complete'
+    ) {
+      return jsonResponse({
+        connected: true,
+        status: 'active',
+        authBoundary: 'mcp_server',
+        scopes: ['echo.read'],
+        connectedAt: '2026-05-07T00:00:00.000Z',
+      });
+    }
+
+    if (request.method === 'GET' && request.pathname === '/connectors/local_test/echo/connection') {
+      return jsonResponse({
+        connected: true,
+        status: 'active',
+        authBoundary: 'mcp_server',
+        scopes: ['echo.read'],
+        connectedAt: '2026-05-07T00:00:00.000Z',
+      });
+    }
+
+    if (
+      request.method === 'GET' &&
+      request.pathname === '/connectors/local_test/echo/permissions'
+    ) {
+      return jsonResponse({
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        tools: [
+          {
+            toolId: '44444444-4444-4444-8444-444444444444',
+            name: 'echo',
+            wireName: 'local_test__echo',
+            displayName: 'Echo',
+            riskLevel: 'low',
+            defaultPermission: 'ask_user',
+            permission: 'deny',
+            source: 'default_ask_user',
+          },
+        ],
+      });
+    }
+
+    if (
+      request.method === 'PUT' &&
+      request.pathname ===
+        '/connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444'
+    ) {
+      return jsonResponse({
+        toolId: '44444444-4444-4444-8444-444444444444',
+        permission: request.body.permission,
+        source: request.body.permission === 'allow' ? 'explicit_allow' : 'explicit_deny',
+      });
+    }
+
+    if (
+      request.method === 'DELETE' &&
+      request.pathname ===
+        '/connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444'
+    ) {
+      return jsonResponse({
+        toolId: '44444444-4444-4444-8444-444444444444',
+        permission: 'deny',
+        source: 'default_ask_user',
+      });
+    }
+
     throw new Error(`Unexpected smoke request: ${request.method} ${request.pathname}`);
   };
   const logs = [];
@@ -101,6 +170,12 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
   const consumedActions = requests
     .filter((request) => request.pathname === '/connector-deep-links/consume')
     .map((request) => request.body.action);
+  const connectorApiRequests = requests
+    .filter((request) => request.pathname.startsWith('/connectors/local_test/echo/'))
+    .map((request) => ({
+      cookie: request.headers.cookie,
+      path: `${request.method} ${request.pathname}`,
+    }));
 
   assert.deepEqual(mcpToolCalls, [
     'list_connectors',
@@ -110,6 +185,32 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
     'manage_connector_permissions',
   ]);
   assert.deepEqual(consumedActions, ['connect_connector', 'manage_permissions']);
+  assert.deepEqual(connectorApiRequests, [
+    {
+      cookie: 'pine_connect_session=signed-session-cookie-value',
+      path: 'POST /connectors/local_test/echo/connection/local-complete',
+    },
+    {
+      cookie: 'pine_connect_session=signed-session-cookie-value',
+      path: 'GET /connectors/local_test/echo/connection',
+    },
+    {
+      cookie: 'pine_connect_session=signed-session-cookie-value',
+      path: 'GET /connectors/local_test/echo/permissions',
+    },
+    {
+      cookie: 'pine_connect_session=signed-session-cookie-value',
+      path: 'PUT /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
+    },
+    {
+      cookie: 'pine_connect_session=signed-session-cookie-value',
+      path: 'PUT /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
+    },
+    {
+      cookie: 'pine_connect_session=signed-session-cookie-value',
+      path: 'DELETE /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
+    },
+  ]);
   assert.deepEqual(logs, ['Pine Connect local E2E smoke passed']);
 });
 
@@ -267,6 +368,7 @@ function readRequest(url, init) {
   return {
     method: init.method ?? 'GET',
     pathname: new URL(String(url)).pathname,
+    headers: init.headers ?? {},
     body: init.body === undefined ? undefined : JSON.parse(String(init.body)),
   };
 }
