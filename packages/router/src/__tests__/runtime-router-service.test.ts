@@ -1,0 +1,305 @@
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
+import type { UserConnection } from '@pine-connect/connections';
+import type {
+  McpEndpointRecord,
+  McpServerRecord,
+  McpToolRecord,
+  ProviderRecord,
+} from '@pine-connect/registry';
+import type { ReadVaultAccessTokenResult } from '@pine-connect/vault';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { ProviderMcpClient } from '../provider-mcp-client.js';
+import type { RuntimePolicyDecision } from '../runtime-policy-service.js';
+import { RuntimeRouterService, type VaultAccessTokenReader } from '../runtime-router-service.js';
+
+const now = new Date('2026-05-07T00:00:00.000Z');
+
+const provider: ProviderRecord = {
+  id: '11111111-1111-4111-8111-111111111111',
+  slug: 'swiggy',
+  displayName: 'Swiggy',
+  description: null,
+  status: 'active',
+};
+
+const server: McpServerRecord = {
+  id: '22222222-2222-4222-8222-222222222222',
+  providerId: provider.id,
+  categoryId: null,
+  slug: 'instamart',
+  displayName: 'Swiggy Instamart',
+  description: null,
+  authBoundary: 'provider',
+  status: 'active',
+};
+
+const oauthEndpoint: McpEndpointRecord = {
+  id: '33333333-3333-4333-8333-333333333333',
+  mcpServerId: server.id,
+  environment: 'dev',
+  endpointUrl: 'https://mcp.swiggy.example/instamart',
+  transport: 'streamable_http',
+  authType: 'oauth2',
+  authConfigRef: 'provider-auth-config:swiggy',
+  status: 'active',
+};
+
+const tool: McpToolRecord = {
+  id: '44444444-4444-4444-8444-444444444444',
+  mcpServerId: server.id,
+  name: 'search_products',
+  wireName: 'swiggy_instamart__search_products',
+  displayName: 'Search products',
+  description: null,
+  inputSchema: { type: 'object' },
+  outputSchema: { type: 'object' },
+  requiredScopes: ['products.read'],
+  riskLevel: 'low',
+  defaultPermission: 'allow_after_connection',
+  defaultVisibility: 'visible',
+  status: 'active',
+};
+
+const connection: UserConnection = {
+  id: '55555555-5555-4555-8555-555555555555',
+  userId: '66666666-6666-4666-8666-666666666666',
+  providerId: provider.id,
+  mcpServerId: null,
+  authBoundary: 'provider',
+  environment: 'dev',
+  externalAccountRef: 'external-account-1',
+  status: 'active',
+  scopes: ['products.read'],
+  connectedAt: now,
+  createdAt: now,
+  updatedAt: now,
+  revokedAt: null,
+};
+
+const allowedDecision = (endpoint: McpEndpointRecord = oauthEndpoint): RuntimePolicyDecision => ({
+  allowed: true,
+  reason: 'runtime_policy_allowed',
+  target: {
+    provider,
+    server,
+    activeEndpoint: endpoint,
+    tool,
+    connection,
+    authBoundary: 'provider',
+    requiredScopes: tool.requiredScopes,
+  },
+});
+
+class InMemoryAuditWriter implements AuditEventWriter {
+  readonly events: AuditEvent[] = [];
+
+  write(event: AuditEvent): Promise<void> {
+    this.events.push(auditEventSchema.parse(event));
+    return Promise.resolve();
+  }
+}
+
+class RuntimeRouterHarness {
+  policyDecision: RuntimePolicyDecision = allowedDecision();
+  vaultResult: ReadVaultAccessTokenResult = {
+    available: true,
+    rawToken: 'raw-provider-token',
+    tokenType: 'access_token',
+    scopes: ['products.read'],
+    expiresAt: null,
+  };
+  readonly auditWriter = new InMemoryAuditWriter();
+  readonly providerCallToolMock = vi
+    .fn<ProviderMcpClient['callTool']>()
+    .mockResolvedValue({ ok: true, result: { content: [{ type: 'text', text: 'ok' }] } });
+  readonly readAccessTokenMock = vi
+    .fn<VaultAccessTokenReader['readAccessToken']>()
+    .mockImplementation(() => Promise.resolve(this.vaultResult));
+  readonly providerClient: ProviderMcpClient = {
+    callTool: this.providerCallToolMock,
+  };
+  readonly policyService = {
+    decide: vi.fn(() => Promise.resolve(this.policyDecision)),
+  };
+  readonly vaultTokenReader: VaultAccessTokenReader = {
+    readAccessToken: this.readAccessTokenMock,
+  };
+
+  createService() {
+    return new RuntimeRouterService({
+      environment: 'dev',
+      runtimePolicyService: this.policyService,
+      vaultTokenReader: this.vaultTokenReader,
+      providerClient: this.providerClient,
+      auditWriter: this.auditWriter,
+      now: () => now,
+    });
+  }
+
+  call(argumentsValue: unknown = { query: 'milk' }) {
+    return this.createService().callExternalTool({
+      requestId: 'req-router-1',
+      user: { id: connection.userId, roles: ['end_user'] },
+      toolName: tool.wireName,
+      arguments: argumentsValue,
+    });
+  }
+}
+
+describe('RuntimeRouterService', () => {
+  it('audits denied policy decisions and does not call the provider client', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.policyDecision = {
+      allowed: false,
+      reason: 'permission_not_granted',
+      safeTarget: {
+        providerId: provider.id,
+        providerSlug: provider.slug,
+        mcpServerId: server.id,
+        mcpServerSlug: server.slug,
+        toolWireName: tool.wireName,
+        authBoundary: 'provider',
+      },
+    };
+
+    const result = await harness.call();
+
+    expect(result).toMatchObject({ isError: true });
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    expect(harness.auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'mcp.tool_call_decision',
+        actorUserId: connection.userId,
+        decision: 'deny',
+        reason: 'permission_not_granted',
+      }),
+    );
+  });
+
+  it('reads a vault token for allowed oauth2 calls and passes the raw token only to the provider client', async () => {
+    const harness = new RuntimeRouterHarness();
+
+    await harness.call({ query: 'milk' });
+
+    expect(harness.readAccessTokenMock).toHaveBeenCalledWith({
+      requestId: 'req-router-1',
+      environment: 'dev',
+      actorUserId: connection.userId,
+      userConnectionId: connection.id,
+    });
+    expect(harness.providerCallToolMock).toHaveBeenCalledWith({
+      endpointUrl: oauthEndpoint.endpointUrl,
+      requestId: 'req-router-1',
+      nativeToolName: 'search_products',
+      arguments: { query: 'milk' },
+      providerToken: 'raw-provider-token',
+    });
+  });
+
+  it('skips vault reads for allowed no-auth calls and passes a null provider token', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.policyDecision = allowedDecision({
+      ...oauthEndpoint,
+      authType: 'none',
+      authConfigRef: null,
+      endpointUrl: 'https://local-provider.example/mcp',
+    });
+
+    await harness.call({ ping: true });
+
+    expect(harness.readAccessTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpointUrl: 'https://local-provider.example/mcp',
+        nativeToolName: 'search_products',
+        providerToken: null,
+      }),
+    );
+  });
+
+  it('audits missing or expired vault tokens as deny decisions and does not call the provider', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.vaultResult = { available: false, reason: 'provider_token_expired' };
+
+    const result = await harness.call();
+
+    expect(result).toMatchObject({ isError: true });
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    expect(harness.auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'mcp.tool_call_decision',
+        decision: 'deny',
+        reason: 'provider_token_expired',
+      }),
+    );
+  });
+
+  it('writes completed audit events for provider success', async () => {
+    const harness = new RuntimeRouterHarness();
+
+    const result = await harness.call();
+
+    expect(result).toEqual({ content: [{ type: 'text', text: 'ok' }] });
+    expect(harness.auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'mcp.tool_call_completed',
+        decision: 'allow',
+        reason: 'provider_call_completed',
+      }),
+    );
+  });
+
+  it('writes failed audit events and returns a safe MCP error for provider failure', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.providerCallToolMock.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'provider_http_error',
+        message: 'Provider MCP call failed.',
+        status: 502,
+        retryable: true,
+        attempts: 2,
+      },
+    });
+
+    const result = await harness.call({ secret: 'do-not-audit' });
+
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: 'Provider MCP call failed.' }],
+      structuredContent: {
+        error: {
+          code: 'provider_call_failed',
+          reason: 'provider_call_failed',
+        },
+      },
+    });
+    expect(harness.auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'mcp.tool_call_failed',
+        decision: 'error',
+        reason: 'provider_call_failed',
+      }),
+    );
+  });
+
+  it('does not include token, ciphertext, secret, or authorization keys in audit metadata', async () => {
+    const harness = new RuntimeRouterHarness();
+
+    await harness.call({
+      accessToken: 'argument-token',
+      ciphertext: 'encrypted',
+      nested: { authorization: 'Bearer nested', secret: 'hidden' },
+    });
+
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(
+      /raw-provider-token|argument-token|encrypted|Bearer nested|hidden/i,
+    );
+    for (const event of harness.auditWriter.events) {
+      expect(JSON.stringify(Object.keys(event.metadata))).not.toMatch(
+        /token|ciphertext|secret|authorization/i,
+      );
+    }
+  });
+});

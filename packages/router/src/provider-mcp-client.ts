@@ -1,0 +1,234 @@
+/**
+ * Input for one provider-hosted MCP JSON-RPC tool call.
+ */
+export interface ProviderMcpCallInput {
+  /** Provider MCP endpoint URL selected by runtime policy. */
+  readonly endpointUrl: string;
+  /** Request correlation ID used as the JSON-RPC request ID. */
+  readonly requestId: string;
+  /** Native provider tool name, without Pine Connect wire-name prefixing. */
+  readonly nativeToolName: string;
+  /** Raw MCP tool arguments supplied by the caller. */
+  readonly arguments: unknown;
+  /** Backend-only provider bearer token, or null for no-auth endpoints. */
+  readonly providerToken: string | null;
+}
+
+/**
+ * Safe provider MCP failure returned by provider client adapters.
+ */
+export interface ProviderMcpSafeError {
+  /** Stable safe provider client error code. */
+  readonly code:
+    | 'provider_http_error'
+    | 'provider_network_error'
+    | 'provider_invalid_json'
+    | 'provider_json_rpc_error';
+  /** User-safe diagnostic message with no raw upstream body. */
+  readonly message: string;
+  /** HTTP response status when available. */
+  readonly status?: number;
+  /** Whether the failure category is retryable. */
+  readonly retryable: boolean;
+  /** Number of provider call attempts made. */
+  readonly attempts: number;
+}
+
+/**
+ * Provider MCP tool-call result with raw upstream body excluded from failures.
+ */
+export type ProviderMcpCallResult =
+  | {
+      /** Indicates the provider call completed and returned a JSON-RPC result. */
+      readonly ok: true;
+      /** Provider JSON-RPC result payload. */
+      readonly result: unknown;
+    }
+  | {
+      /** Indicates the provider call failed safely. */
+      readonly ok: false;
+      /** Safe provider failure details. */
+      readonly error: ProviderMcpSafeError;
+    };
+
+/**
+ * Port used by the runtime router to call provider-hosted MCP endpoints.
+ */
+export interface ProviderMcpClient {
+  /**
+   * Calls one native provider MCP tool.
+   *
+   * @param input - Endpoint, request, native tool, arguments, and optional bearer token.
+   * @returns Provider result or a safe failure without raw response body.
+   */
+  callTool(input: ProviderMcpCallInput): Promise<ProviderMcpCallResult>;
+}
+
+/**
+ * Configuration for the HTTP JSON-RPC provider MCP adapter.
+ */
+export interface HttpJsonRpcProviderMcpClientOptions {
+  /** Timeout in milliseconds for each provider HTTP attempt. */
+  readonly timeoutMs: number;
+  /** Maximum number of retries after the initial attempt for network and 5xx failures. */
+  readonly maxRetries: number;
+}
+
+/**
+ * HTTP adapter that calls provider-hosted MCP endpoints using JSON-RPC tools/call.
+ */
+export class HttpJsonRpcProviderMcpClient implements ProviderMcpClient {
+  private readonly timeoutMs: number;
+  private readonly maxRetries: number;
+
+  /**
+   * Creates an HTTP JSON-RPC provider MCP client.
+   *
+   * @param options - Timeout and retry policy.
+   */
+  constructor(options: HttpJsonRpcProviderMcpClientOptions) {
+    this.timeoutMs = options.timeoutMs;
+    this.maxRetries = Math.max(0, options.maxRetries);
+  }
+
+  async callTool(input: ProviderMcpCallInput): Promise<ProviderMcpCallResult> {
+    const maxAttempts = this.maxRetries + 1;
+    let lastNetworkError = false;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        const response = await fetch(input.endpointUrl, {
+          method: 'POST',
+          headers: buildHeaders(input.providerToken),
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: input.requestId,
+            method: 'tools/call',
+            params: {
+              name: input.nativeToolName,
+              arguments: input.arguments,
+            },
+          }),
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+
+        if (!response.ok) {
+          const retryable = response.status >= 500;
+
+          if (retryable && attempt < maxAttempts) {
+            continue;
+          }
+
+          return {
+            ok: false,
+            error: {
+              code: 'provider_http_error',
+              message: 'Provider MCP call failed.',
+              status: response.status,
+              retryable,
+              attempts: attempt,
+            },
+          };
+        }
+
+        const responsePayload = await readJsonResponse(response, attempt);
+
+        if (!responsePayload.ok) {
+          return responsePayload;
+        }
+
+        const parsed = parseJsonRpcResponse(responsePayload.value);
+
+        if (parsed.ok) {
+          return { ok: true, result: parsed.result };
+        }
+
+        return {
+          ok: false,
+          error: {
+            code: parsed.code,
+            message: 'Provider MCP call failed.',
+            retryable: false,
+            attempts: attempt,
+          },
+        };
+      } catch {
+        lastNetworkError = true;
+
+        if (attempt < maxAttempts) {
+          continue;
+        }
+      }
+    }
+
+    return {
+      ok: false,
+      error: {
+        code: lastNetworkError ? 'provider_network_error' : 'provider_http_error',
+        message: 'Provider MCP call failed.',
+        retryable: true,
+        attempts: maxAttempts,
+      },
+    };
+  }
+}
+
+const buildHeaders = (providerToken: string | null): Record<string, string> => {
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+  };
+
+  if (providerToken !== null) {
+    headers.authorization = `Bearer ${providerToken}`;
+  }
+
+  return headers;
+};
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const readJsonResponse = async (
+  response: Response,
+  attempt: number,
+): Promise<
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false; readonly error: ProviderMcpSafeError }
+> => {
+  try {
+    return { ok: true, value: await response.json() };
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: 'provider_invalid_json',
+        message: 'Provider MCP call failed.',
+        retryable: false,
+        attempts: attempt,
+      },
+    };
+  }
+};
+
+const parseJsonRpcResponse = (
+  value: unknown,
+):
+  | { readonly ok: true; readonly result: unknown }
+  | {
+      readonly ok: false;
+      readonly code: 'provider_invalid_json' | 'provider_json_rpc_error';
+    } => {
+  if (!isObject(value)) {
+    return { ok: false, code: 'provider_invalid_json' };
+  }
+
+  if ('error' in value) {
+    return { ok: false, code: 'provider_json_rpc_error' };
+  }
+
+  if ('result' in value) {
+    return { ok: true, result: value.result };
+  }
+
+  return { ok: false, code: 'provider_invalid_json' };
+};
