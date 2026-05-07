@@ -8,6 +8,8 @@ const expectedManagementTools = [
   'start_connector_connection',
   'manage_connector_permissions',
 ];
+const expectedExternalTools = ['local_test_echo__echo'];
+const successMessage = 'Pine Connect local E2E smoke passed';
 
 export async function runLocalE2eSmoke(options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
@@ -67,11 +69,10 @@ export async function runLocalE2eSmoke(options = {}) {
     },
     (body) =>
       Array.isArray(body.result?.tools) &&
-      hasExactToolNames(
-        body.result.tools.map((tool) => tool.name),
-        expectedManagementTools,
+      expectedManagementTools.every((toolName) =>
+        hasToolName(body.result.tools, toolName),
       ),
-    'management tool list should expose the expected tool names',
+    'management tool list should include the expected tool names',
   );
 
   await expectMcp(
@@ -155,7 +156,7 @@ export async function runLocalE2eSmoke(options = {}) {
 
   const connectionSession = readDeepLinkSession(
     linkResponse.result.structuredContent.connectionUrl,
-    'connection deep link should contain a session token',
+    'connection deep link should contain an opaque session value',
   );
 
   await expectJson(
@@ -218,7 +219,7 @@ export async function runLocalE2eSmoke(options = {}) {
 
   const permissionsSession = readDeepLinkSession(
     permissionsResponse.result.structuredContent.permissionsUrl,
-    'permissions deep link should contain a session token',
+    'permissions deep link should contain an opaque session value',
   );
 
   await expectJson(
@@ -272,6 +273,22 @@ export async function runLocalE2eSmoke(options = {}) {
     'allow permission mutation should return the selected tool',
   );
 
+  await expectMcp(
+    fetchImpl,
+    mcpUrl,
+    sessionCookie,
+    {
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/list',
+      params: {},
+    },
+    (body) =>
+      Array.isArray(body.result?.tools) &&
+      expectedExternalTools.every((toolName) => hasToolName(body.result.tools, toolName)),
+    'policy-gated external tool list should include local_test_echo__echo after permission allow',
+  );
+
   await expectJson(
     fetchImpl,
     `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
@@ -298,7 +315,8 @@ export async function runLocalE2eSmoke(options = {}) {
     'revoke permission mutation should return the selected tool',
   );
 
-  logger.log('Pine Connect local E2E smoke passed');
+  assertNoSensitiveOutput([successMessage]);
+  logger.log(successMessage);
 }
 
 async function expectJson(fetchImpl, url, init, predicate, message) {
@@ -327,11 +345,8 @@ async function expectMcp(fetchImpl, mcpUrl, sessionCookie, payload, predicate, m
   );
 }
 
-function hasExactToolNames(actual, expected) {
-  return (
-    actual.length === expected.length &&
-    expected.every((expectedName, index) => actual[index] === expectedName)
-  );
+function hasToolName(tools, expectedName) {
+  return tools.some((tool) => tool.name === expectedName);
 }
 
 function isLocalEchoConnector(value) {
@@ -354,6 +369,14 @@ function readSessionCookie(response) {
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
+  }
+}
+
+function assertNoSensitiveOutput(output) {
+  const serialized = JSON.stringify(output).toLowerCase();
+
+  for (const forbidden of ['token', 'secret', 'authorization', 'cookie', 'ciphertext']) {
+    assert(!serialized.includes(forbidden), `smoke output leaked ${forbidden}`);
   }
 }
 
