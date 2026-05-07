@@ -29,3 +29,74 @@ export interface TokenCipher {
   /** Decrypts token material only when the same encryption context is supplied. */
   decrypt(ciphertext: string, context: TokenCipherContext): Promise<string>;
 }
+
+/**
+ * Input for persisting encrypted provider token material.
+ */
+export interface StoreEncryptedVaultTokenInput {
+  /** User connection ID that owns the encrypted token. */
+  readonly userConnectionId: string;
+  /** Provider token category being persisted. */
+  readonly tokenType: VaultTokenType;
+  /** Ciphertext and key metadata produced by a vault cipher port. */
+  readonly encryptedToken: EncryptedTokenValue;
+  /** Provider scopes represented by this encrypted token. */
+  readonly scopes: readonly string[];
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+  /** Optional timestamp when this value rotated from an older value. */
+  readonly rotatedAt?: Date | null;
+  /** Optional deterministic creation timestamp for tests and imports. */
+  readonly createdAt?: Date;
+}
+
+/**
+ * Query target for the active encrypted token on a user connection.
+ */
+export interface VaultTokenTarget {
+  /** User connection ID that owns the encrypted token. */
+  readonly userConnectionId: string;
+  /** Provider token category being queried. */
+  readonly tokenType: VaultTokenType;
+}
+
+/**
+ * Encrypted vault token record returned by repository ports.
+ */
+export interface VaultTokenRecord {
+  /** Stable vault token record ID. */
+  readonly id: string;
+  /** User connection ID that owns the encrypted token. */
+  readonly userConnectionId: string;
+  /** Provider token category. */
+  readonly tokenType: VaultTokenType;
+  /** Ciphertext and key metadata; callers must not expose this from public DTOs. */
+  readonly encryptedToken: EncryptedTokenValue;
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+  /** Provider scopes represented by this encrypted token. */
+  readonly scopes: readonly string[];
+  /** Persistence creation timestamp. */
+  readonly createdAt: Date;
+  /** Persistence update timestamp. */
+  readonly updatedAt: Date;
+  /** Token rotation timestamp, or null when not recorded. */
+  readonly rotatedAt: Date | null;
+  /** Revocation timestamp, or null while current. */
+  readonly revokedAt: Date | null;
+}
+
+/**
+ * Persistence port for encrypted vault token records.
+ */
+export interface VaultTokenRepository {
+  /** Stores encrypted token material and returns the persisted record. */
+  storeEncryptedToken(input: StoreEncryptedVaultTokenInput): Promise<VaultTokenRecord>;
+  /** Finds the current encrypted token for a connection and token category. */
+  findCurrentToken(target: VaultTokenTarget): Promise<VaultTokenRecord | null>;
+  /** Revokes all current tokens for a user connection. */
+  revokeTokensForConnection(input: {
+    readonly userConnectionId: string;
+    readonly revokedAt: Date;
+  }): Promise<number>;
+}

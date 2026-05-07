@@ -1,0 +1,204 @@
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
+import { describe, expect, it } from 'vitest';
+import type { CreateUserConnectionInput, UserConnectionRepository } from '../connection-ports.js';
+import type { UserConnection } from '../connection-schemas.js';
+import { ConnectionService } from '../connection-service.js';
+
+const now = new Date('2026-05-07T12:00:00.000Z');
+const userId = '22222222-2222-4222-8222-222222222222';
+const providerId = '33333333-3333-4333-8333-333333333333';
+const mcpServerId = '44444444-4444-4444-8444-444444444444';
+
+class InMemoryConnectionRepository implements UserConnectionRepository {
+  readonly createdInputs: CreateUserConnectionInput[] = [];
+  readonly connections = new Map<string, UserConnection>();
+
+  createConnection(input: CreateUserConnectionInput): Promise<UserConnection> {
+    this.createdInputs.push(input);
+    const connection: UserConnection = {
+      id: `11111111-1111-4111-8111-${String(this.connections.size + 1).padStart(12, '0')}`,
+      ...input,
+      scopes: [...input.scopes],
+      createdAt: input.connectedAt,
+      updatedAt: input.connectedAt,
+      revokedAt: null,
+    };
+    this.connections.set(connection.id, connection);
+    return Promise.resolve(connection);
+  }
+
+  findCurrentConnection(): Promise<UserConnection | null> {
+    return Promise.resolve(null);
+  }
+
+  updateConnectionStatus(input: {
+    readonly id: string;
+    readonly status: UserConnection['status'];
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection> {
+    const connection = this.connections.get(input.id);
+    if (!connection) {
+      throw new Error(`Connection not found: ${input.id}`);
+    }
+
+    const updated: UserConnection = {
+      ...connection,
+      status: input.status,
+      revokedAt: input.revokedAt,
+      updatedAt: input.revokedAt ?? connection.updatedAt,
+    };
+    this.connections.set(updated.id, updated);
+    return Promise.resolve(updated);
+  }
+}
+
+class InMemoryAuditWriter implements AuditEventWriter {
+  readonly events: AuditEvent[] = [];
+
+  write(event: AuditEvent): Promise<void> {
+    this.events.push(auditEventSchema.parse(event));
+    return Promise.resolve();
+  }
+}
+
+const createService = () => {
+  const repository = new InMemoryConnectionRepository();
+  const auditWriter = new InMemoryAuditWriter();
+  const service = new ConnectionService({
+    repository,
+    auditWriter,
+    now: () => now,
+  });
+
+  return { auditWriter, repository, service };
+};
+
+const expectNoTokenFields = (value: unknown): void => {
+  const serialized = JSON.stringify(value);
+
+  expect(serialized).not.toMatch(/access[_-]?token|refresh[_-]?token|provider[_-]?token/iu);
+};
+
+describe('ConnectionService', () => {
+  it('creates provider-level local connections when the registry auth boundary is provider-level', async () => {
+    const { auditWriter, repository, service } = createService();
+
+    const result = await service.completeLocalConnection({
+      requestId: 'req-provider-local',
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'swiggy',
+      mcpServerId,
+      mcpServerSlug: 'instamart',
+      authBoundary: 'provider',
+      externalAccountRef: 'acct-local-provider',
+      scopes: ['orders:read'],
+    });
+
+    expect(repository.createdInputs[0]).toMatchObject({
+      userId,
+      providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'local',
+      status: 'active',
+      connectedAt: now,
+    });
+    expect(result.connection).toMatchObject({
+      authBoundary: 'provider',
+      mcpServerId: null,
+      status: 'active',
+    });
+    expectNoTokenFields(result);
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'connection.local_completed',
+        actorUserId: userId,
+        targetType: 'user_connection',
+        targetId: result.connection.id,
+        requestId: 'req-provider-local',
+        environment: 'local',
+        decision: 'allow',
+      }),
+    );
+  });
+
+  it('creates MCP-server-level local connections when the registry auth boundary is MCP-server-level', async () => {
+    const { repository, service } = createService();
+
+    const result = await service.completeLocalConnection({
+      requestId: 'req-mcp-local',
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'swiggy',
+      mcpServerId,
+      mcpServerSlug: 'instamart',
+      authBoundary: 'mcp_server',
+      externalAccountRef: 'acct-local-server',
+      scopes: ['cart:write'],
+    });
+
+    expect(repository.createdInputs[0]).toMatchObject({
+      userId,
+      providerId,
+      mcpServerId,
+      authBoundary: 'mcp_server',
+      environment: 'local',
+      status: 'active',
+    });
+    expect(result.connection).toMatchObject({
+      authBoundary: 'mcp_server',
+      mcpServerId,
+      status: 'active',
+    });
+    expectNoTokenFields(result);
+  });
+
+  it('disconnect marks a connection revoked by the user and audits the lifecycle change', async () => {
+    const { auditWriter, service } = createService();
+    const completed = await service.completeLocalConnection({
+      requestId: 'req-complete-before-disconnect',
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'swiggy',
+      mcpServerId,
+      mcpServerSlug: 'instamart',
+      authBoundary: 'mcp_server',
+      externalAccountRef: 'acct-local-server',
+      scopes: ['cart:write'],
+    });
+
+    const result = await service.disconnect({
+      requestId: 'req-disconnect',
+      environment: 'local',
+      actorUserId: userId,
+      userConnectionId: completed.connection.id,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+    });
+
+    expect(result.connection).toMatchObject({
+      id: completed.connection.id,
+      status: 'revoked_by_user',
+      revokedAt: now,
+    });
+    expectNoTokenFields(result);
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'connection.disconnected',
+        actorUserId: userId,
+        targetType: 'user_connection',
+        targetId: completed.connection.id,
+        requestId: 'req-disconnect',
+        environment: 'local',
+        decision: 'allow',
+      }),
+    );
+  });
+});

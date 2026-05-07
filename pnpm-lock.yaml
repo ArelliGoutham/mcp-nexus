@@ -158,6 +158,9 @@ importers:
 
   packages/connections:
     dependencies:
+      '@pine-connect/audit':
+        specifier: workspace:*
+        version: link:../audit
       zod:
         specifier: ^3.25.0
         version: 3.25.76
@@ -216,6 +219,12 @@ importers:
 
   packages/permissions:
     dependencies:
+      '@pine-connect/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@pine-connect/connections':
+        specifier: workspace:*
+        version: link:../connections
       zod:
         specifier: ^3.25.0
         version: 3.25.76
@@ -228,6 +237,9 @@ importers:
 
   packages/vault:
     dependencies:
+      '@pine-connect/audit':
+        specifier: workspace:*
+        version: link:../audit
       zod:
         specifier: ^3.25.0
         version: 3.25.76

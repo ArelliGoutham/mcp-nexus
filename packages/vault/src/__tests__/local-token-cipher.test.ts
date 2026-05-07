@@ -78,8 +78,11 @@ describe('LocalTokenCipher', () => {
     const cipher = new LocalTokenCipher({ secret, keyVersion });
     const plaintext = 'provider_access_token_secret';
     const encrypted = await cipher.encrypt(plaintext, context);
-    const replacementCharacter = encrypted.ciphertext.endsWith('A') ? 'B' : 'A';
-    const tamperedCiphertext = `${encrypted.ciphertext.slice(0, -1)}${replacementCharacter}`;
+    const ciphertextParts = encrypted.ciphertext.split(':');
+    const encodedCiphertext = ciphertextParts[4] ?? '';
+    const replacementCharacter = encodedCiphertext.startsWith('A') ? 'B' : 'A';
+    ciphertextParts[4] = `${replacementCharacter}${encodedCiphertext.slice(1)}`;
+    const tamperedCiphertext = ciphertextParts.join(':');
 
     await expect(cipher.decrypt(tamperedCiphertext, context)).rejects.toThrow('Token decryption failed.');
     await expect(cipher.decrypt(tamperedCiphertext, context)).rejects.not.toThrow(plaintext);
