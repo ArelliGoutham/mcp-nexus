@@ -1,3 +1,6 @@
+import type { AuditEventWriter } from '@pine-connect/audit';
+import type { ConnectionEnvironment, UserConnectionRepository } from '@pine-connect/connections';
+import type { UserToolPermission, UserToolPermissionRepository } from './permission-ports.js';
 import type {
   EffectiveToolPermission,
   ExplicitToolPermission,
@@ -44,3 +47,203 @@ export const resolveEffectiveToolPermission = (
 
   return { permission: 'deny', source: 'default_deny' };
 };
+
+/**
+ * Clock function injected into permission services for deterministic timestamps.
+ */
+export type PermissionClock = () => Date;
+
+/**
+ * Dependencies required by PermissionService.
+ */
+export interface PermissionServiceOptions {
+  /** Repository used to persist explicit user tool permissions. */
+  readonly permissionRepository: UserToolPermissionRepository;
+  /** Repository used to resolve user connection state for provider and MCP-server boundaries. */
+  readonly connectionRepository: UserConnectionRepository;
+  /** Audit writer used for masked permission grant and revoke events. */
+  readonly auditWriter: AuditEventWriter;
+  /** Clock retained for deterministic service construction and future timestamped ports. */
+  readonly now: PermissionClock;
+}
+
+/**
+ * Request context shared by permission service operations.
+ */
+export interface PermissionRequestContext {
+  /** Request correlation ID for audit events. */
+  readonly requestId: string;
+  /** Pine Connect runtime environment. */
+  readonly environment: ConnectionEnvironment;
+  /** Authenticated actor user ID responsible for the operation. */
+  readonly actorUserId: string;
+}
+
+/**
+ * Tool context required to resolve a user's effective tool permission.
+ */
+export interface ResolveToolPermissionInput extends PermissionRequestContext {
+  /** Pine Connect user ID that owns the permission decision. */
+  readonly userId: string;
+  /** Provider registry ID that owns the MCP server. */
+  readonly providerId: string;
+  /** Provider registry slug for safe audit metadata. */
+  readonly providerSlug: string;
+  /** MCP server registry ID that owns the tool. */
+  readonly mcpServerId: string;
+  /** MCP server registry slug for safe audit metadata. */
+  readonly mcpServerSlug: string;
+  /** MCP tool registry ID being resolved. */
+  readonly mcpToolId: string;
+  /** Default registry policy for this tool. */
+  readonly defaultPermission: ToolDefaultPermission;
+}
+
+/**
+ * Input for granting an explicit tool permission.
+ */
+export interface GrantToolPermissionInput extends ResolveToolPermissionInput {
+  /** Explicit allow or deny decision to store. */
+  readonly permission: ExplicitToolPermission;
+}
+
+/**
+ * Result returned after granting an explicit tool permission.
+ */
+export interface GrantToolPermissionResult {
+  /** Stored active explicit permission record. */
+  readonly explicitPermission: UserToolPermission;
+}
+
+/**
+ * Result returned after revoking an explicit tool permission.
+ */
+export interface RevokeToolPermissionResult {
+  /** Revoked explicit permission record, or null when no active decision existed. */
+  readonly revokedPermission: UserToolPermission | null;
+  /** Effective permission after the explicit decision has been cleared. */
+  readonly effectivePermission: EffectiveToolPermission;
+}
+
+/**
+ * Application service for explicit grants and runtime effective permission resolution.
+ */
+export class PermissionService {
+  private readonly permissionRepository: UserToolPermissionRepository;
+  private readonly connectionRepository: UserConnectionRepository;
+  private readonly auditWriter: AuditEventWriter;
+  private readonly now: PermissionClock;
+
+  /**
+   * Creates a permission service with injected persistence, audit, and clock ports.
+   */
+  constructor(options: PermissionServiceOptions) {
+    this.permissionRepository = options.permissionRepository;
+    this.connectionRepository = options.connectionRepository;
+    this.auditWriter = options.auditWriter;
+    this.now = options.now;
+  }
+
+  /**
+   * Stores an explicit allow or deny decision for one user tool permission.
+   */
+  async grantPermission(input: GrantToolPermissionInput): Promise<GrantToolPermissionResult> {
+    this.now();
+    const explicitPermission = await this.permissionRepository.setPermission({
+      userId: input.userId,
+      mcpToolId: input.mcpToolId,
+      permission: input.permission,
+    });
+
+    await this.auditWriter.write({
+      eventType: 'permission.granted',
+      actorUserId: input.actorUserId,
+      targetType: 'mcp_tool',
+      targetId: input.mcpToolId,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: input.permission,
+      reason: 'user_permission_granted',
+      metadata: {
+        providerSlug: input.providerSlug,
+        mcpServerSlug: input.mcpServerSlug,
+        permission: input.permission,
+        source: 'user',
+      },
+    });
+
+    return { explicitPermission };
+  }
+
+  /**
+   * Revokes an explicit decision and returns the effective default after revocation.
+   */
+  async revokePermission(input: ResolveToolPermissionInput): Promise<RevokeToolPermissionResult> {
+    this.now();
+    const revokedPermission = await this.permissionRepository.revokePermission({
+      userId: input.userId,
+      mcpToolId: input.mcpToolId,
+    });
+    const effectivePermission = await this.resolveToolPermission(input);
+
+    await this.auditWriter.write({
+      eventType: 'permission.revoked',
+      actorUserId: input.actorUserId,
+      targetType: 'mcp_tool',
+      targetId: input.mcpToolId,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: revokedPermission ? 'user_permission_revoked' : 'user_permission_absent',
+      metadata: {
+        providerSlug: input.providerSlug,
+        mcpServerSlug: input.mcpServerSlug,
+        permission: effectivePermission.permission,
+        source: effectivePermission.source,
+      },
+    });
+
+    return { revokedPermission, effectivePermission };
+  }
+
+  /**
+   * Resolves the effective permission after considering explicit decisions and connection scope.
+   */
+  async resolveToolPermission(input: ResolveToolPermissionInput): Promise<EffectiveToolPermission> {
+    const explicitPermission = await this.permissionRepository.findActivePermission({
+      userId: input.userId,
+      mcpToolId: input.mcpToolId,
+    });
+    const connectionStatus = await this.resolveConnectionStatus(input);
+
+    return resolveEffectiveToolPermission({
+      connectionStatus,
+      defaultPermission: input.defaultPermission,
+      explicitPermission: explicitPermission?.permission ?? null,
+    });
+  }
+
+  private async resolveConnectionStatus(input: ResolveToolPermissionInput): Promise<string> {
+    const providerConnection = await this.connectionRepository.findCurrentConnection({
+      userId: input.userId,
+      providerId: input.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: input.environment,
+    });
+
+    if (providerConnection?.status === 'active') {
+      return providerConnection.status;
+    }
+
+    const mcpServerConnection = await this.connectionRepository.findCurrentConnection({
+      userId: input.userId,
+      providerId: input.providerId,
+      mcpServerId: input.mcpServerId,
+      authBoundary: 'mcp_server',
+      environment: input.environment,
+    });
+
+    return mcpServerConnection?.status ?? 'missing_connection';
+  }
+}

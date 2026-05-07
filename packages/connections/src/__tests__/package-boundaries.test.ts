@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as connectionsPackage from '../index.js';
 
 describe('connections package boundary', () => {
-  it('exports domain schemas and ports without pass-through service placeholders', () => {
+  it('exports domain schemas, ports, and the real service without pass-through leaks', () => {
     expect(connectionsPackage).toHaveProperty('userConnectionSchema');
-    expect(connectionsPackage).not.toHaveProperty('ConnectionService');
+    expect(connectionsPackage).toHaveProperty('ConnectionService');
+    expect(connectionsPackage).not.toHaveProperty('getRepository');
   });
 });

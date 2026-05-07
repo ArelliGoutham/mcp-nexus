@@ -12,13 +12,15 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "test": "vitest run",
+    "build": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && tsc -p tsconfig.build.json",
+    "test": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
+    "@pine-connect/audit": "workspace:*",
+    "@pine-connect/connections": "workspace:*",
     "zod": "^3.25.0"
   }
 }

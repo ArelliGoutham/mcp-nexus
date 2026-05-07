@@ -1,0 +1,153 @@
+import type { AuditEventWriter } from '@pine-connect/audit';
+import type { TokenCipher, VaultTokenRecord, VaultTokenRepository } from './vault-ports.js';
+import type { VaultTokenType } from './vault-schemas.js';
+
+/**
+ * Clock function injected into vault services for deterministic timestamps.
+ */
+export type VaultClock = () => Date;
+
+/**
+ * Dependencies required by VaultTokenService.
+ */
+export interface VaultTokenServiceOptions {
+  /** Repository used to persist encrypted provider token records. */
+  readonly repository: VaultTokenRepository;
+  /** Cipher used to encrypt raw provider token material before persistence. */
+  readonly cipher: TokenCipher;
+  /** Audit writer used for masked vault events. */
+  readonly auditWriter: AuditEventWriter;
+  /** Clock used for deterministic repository timestamps. */
+  readonly now: VaultClock;
+}
+
+/**
+ * Request context shared by vault service mutations.
+ */
+export interface VaultRequestContext {
+  /** Request correlation ID for audit events. */
+  readonly requestId: string;
+  /** Pine Connect runtime environment. */
+  readonly environment: 'local' | 'dev' | 'uat' | 'prod';
+  /** Authenticated actor user ID responsible for the mutation. */
+  readonly actorUserId: string;
+}
+
+/**
+ * Input for encrypting and storing one provider token value.
+ */
+export interface StoreVaultTokenInput extends VaultRequestContext {
+  /** User connection ID that owns the token. */
+  readonly userConnectionId: string;
+  /** Provider token category being stored. */
+  readonly tokenType: VaultTokenType;
+  /** Raw provider token material accepted only at this service boundary. */
+  readonly rawToken: string;
+  /** Provider scopes represented by this token. */
+  readonly scopes: readonly string[];
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+}
+
+/**
+ * Public vault token metadata that excludes raw token and ciphertext values.
+ */
+export interface VaultTokenMetadata {
+  /** Stable vault token record ID. */
+  readonly id: string;
+  /** User connection ID that owns the token. */
+  readonly userConnectionId: string;
+  /** Provider token category. */
+  readonly tokenType: VaultTokenType;
+  /** Version identifier for the key that encrypted this token. */
+  readonly keyVersion: string;
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+  /** Provider scopes represented by this token. */
+  readonly scopes: readonly string[];
+  /** Persistence creation timestamp. */
+  readonly createdAt: Date;
+  /** Persistence update timestamp. */
+  readonly updatedAt: Date;
+  /** Token rotation timestamp, or null when not recorded. */
+  readonly rotatedAt: Date | null;
+  /** Revocation timestamp, or null while current. */
+  readonly revokedAt: Date | null;
+}
+
+/**
+ * Safe vault token service result with metadata only.
+ */
+export interface VaultTokenServiceResult {
+  /** Public vault token metadata with no raw token or ciphertext. */
+  readonly token: VaultTokenMetadata;
+}
+
+/**
+ * Application service for encrypting and storing provider token material.
+ */
+export class VaultTokenService {
+  private readonly repository: VaultTokenRepository;
+  private readonly cipher: TokenCipher;
+  private readonly auditWriter: AuditEventWriter;
+  private readonly now: VaultClock;
+
+  /**
+   * Creates a vault token service with injected persistence, cipher, audit, and clock ports.
+   */
+  constructor(options: VaultTokenServiceOptions) {
+    this.repository = options.repository;
+    this.cipher = options.cipher;
+    this.auditWriter = options.auditWriter;
+    this.now = options.now;
+  }
+
+  /**
+   * Encrypts raw token material and stores only encrypted token data.
+   */
+  async storeToken(input: StoreVaultTokenInput): Promise<VaultTokenServiceResult> {
+    const encryptedToken = await this.cipher.encrypt(input.rawToken, {
+      userConnectionId: input.userConnectionId,
+      tokenType: input.tokenType,
+    });
+    const record = await this.repository.storeEncryptedToken({
+      userConnectionId: input.userConnectionId,
+      tokenType: input.tokenType,
+      encryptedToken,
+      scopes: [...input.scopes],
+      expiresAt: input.expiresAt,
+      createdAt: this.now(),
+    });
+
+    await this.auditWriter.write({
+      eventType: 'vault.token_stored',
+      actorUserId: input.actorUserId,
+      targetType: 'vault_token',
+      targetId: record.id,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: 'vault_value_stored',
+      metadata: {
+        storedType: input.tokenType,
+        keyVersion: record.encryptedToken.keyVersion,
+        scopeCount: input.scopes.length,
+      },
+    });
+
+    return { token: toVaultTokenMetadata(record) };
+  }
+}
+
+const toVaultTokenMetadata = (record: VaultTokenRecord): VaultTokenMetadata => ({
+  id: record.id,
+  userConnectionId: record.userConnectionId,
+  tokenType: record.tokenType,
+  keyVersion: record.encryptedToken.keyVersion,
+  expiresAt: record.expiresAt,
+  scopes: [...record.scopes],
+  createdAt: record.createdAt,
+  updatedAt: record.updatedAt,
+  rotatedAt: record.rotatedAt,
+  revokedAt: record.revokedAt,
+});

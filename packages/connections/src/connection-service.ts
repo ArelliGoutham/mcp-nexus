@@ -1,0 +1,158 @@
+import type { AuditEventWriter } from '@pine-connect/audit';
+import type { UserConnectionRepository } from './connection-ports.js';
+import type { ConnectionAuthBoundary, ConnectionEnvironment, UserConnection } from './connection-schemas.js';
+
+/**
+ * Clock function injected into connection services for deterministic timestamps.
+ */
+export type ConnectionClock = () => Date;
+
+/**
+ * Dependencies required by ConnectionService.
+ */
+export interface ConnectionServiceOptions {
+  /** Repository used to persist tokenless user connection records. */
+  readonly repository: UserConnectionRepository;
+  /** Audit writer used for masked connection lifecycle events. */
+  readonly auditWriter: AuditEventWriter;
+  /** Clock used for connection and revocation timestamps. */
+  readonly now: ConnectionClock;
+}
+
+/**
+ * Request context shared by connection service mutations.
+ */
+export interface ConnectionRequestContext {
+  /** Request correlation ID for audit events. */
+  readonly requestId: string;
+  /** Pine Connect runtime environment. */
+  readonly environment: ConnectionEnvironment;
+  /** Authenticated actor user ID responsible for the mutation. */
+  readonly actorUserId: string;
+}
+
+/**
+ * Input for completing a local provider or MCP-server connection.
+ */
+export interface CompleteLocalConnectionInput extends ConnectionRequestContext {
+  /** Pine Connect user ID that owns the new connection. */
+  readonly userId: string;
+  /** Provider registry ID for the connection. */
+  readonly providerId: string;
+  /** Provider registry slug for safe audit metadata. */
+  readonly providerSlug: string;
+  /** MCP server registry ID from the selected connector. */
+  readonly mcpServerId: string;
+  /** MCP server registry slug for safe audit metadata. */
+  readonly mcpServerSlug: string;
+  /** Registry authorization boundary that decides connection scope. */
+  readonly authBoundary: ConnectionAuthBoundary;
+  /** External account reference returned by local provider simulation, never token material. */
+  readonly externalAccountRef: string | null;
+  /** Granted provider scopes represented by this connection. */
+  readonly scopes: readonly string[];
+}
+
+/**
+ * Input for disconnecting a user connection.
+ */
+export interface DisconnectConnectionInput extends ConnectionRequestContext {
+  /** User connection ID to mark as revoked by the user. */
+  readonly userConnectionId: string;
+  /** Provider registry slug for safe audit metadata. */
+  readonly providerSlug: string;
+  /** MCP server registry slug for safe audit metadata, when known. */
+  readonly mcpServerSlug?: string;
+}
+
+/**
+ * Safe connection service result with no provider token material.
+ */
+export interface ConnectionServiceResult {
+  /** Tokenless user connection record. */
+  readonly connection: UserConnection;
+}
+
+/**
+ * Application service for tokenless user connection lifecycle mutations.
+ */
+export class ConnectionService {
+  private readonly repository: UserConnectionRepository;
+  private readonly auditWriter: AuditEventWriter;
+  private readonly now: ConnectionClock;
+
+  /**
+   * Creates a connection service with injected persistence, audit, and clock ports.
+   */
+  constructor(options: ConnectionServiceOptions) {
+    this.repository = options.repository;
+    this.auditWriter = options.auditWriter;
+    this.now = options.now;
+  }
+
+  /**
+   * Completes a local-only connection using the registry's authorization boundary.
+   */
+  async completeLocalConnection(input: CompleteLocalConnectionInput): Promise<ConnectionServiceResult> {
+    const connectedAt = this.now();
+    const connection = await this.repository.createConnection({
+      userId: input.userId,
+      providerId: input.providerId,
+      mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
+      authBoundary: input.authBoundary,
+      environment: input.environment,
+      externalAccountRef: input.externalAccountRef,
+      status: 'active',
+      scopes: [...input.scopes],
+      connectedAt,
+    });
+
+    await this.auditWriter.write({
+      eventType: 'connection.local_completed',
+      actorUserId: input.actorUserId,
+      targetType: 'user_connection',
+      targetId: connection.id,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: 'local_connection_completed',
+      metadata: {
+        providerSlug: input.providerSlug,
+        mcpServerSlug: input.mcpServerSlug,
+        authBoundary: input.authBoundary,
+      },
+    });
+
+    return { connection };
+  }
+
+  /**
+   * Marks a user connection as revoked by the user.
+   */
+  async disconnect(input: DisconnectConnectionInput): Promise<ConnectionServiceResult> {
+    const revokedAt = this.now();
+    const connection = await this.repository.updateConnectionStatus({
+      id: input.userConnectionId,
+      status: 'revoked_by_user',
+      revokedAt,
+    });
+
+    await this.auditWriter.write({
+      eventType: 'connection.disconnected',
+      actorUserId: input.actorUserId,
+      targetType: 'user_connection',
+      targetId: connection.id,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: 'user_disconnected',
+      metadata: {
+        providerSlug: input.providerSlug,
+        ...(input.mcpServerSlug ? { mcpServerSlug: input.mcpServerSlug } : {}),
+        authBoundary: connection.authBoundary,
+      },
+    });
+
+    return { connection };
+  }
+}
