@@ -1,0 +1,150 @@
+import {
+  encryptedTokenValueSchema,
+  type EncryptedTokenValue,
+  type VaultTokenType,
+} from '@pine-connect/vault';
+import { sql, type Kysely, type Selectable } from 'kysely';
+import type { PineDatabase, VaultTokenTable } from '../database.js';
+
+type VaultTokenRow = Selectable<VaultTokenTable>;
+
+/**
+ * Input for persisting encrypted provider token material in the vault table.
+ */
+export interface StoreEncryptedVaultTokenInput {
+  /** User connection ID that owns the encrypted token. */
+  readonly userConnectionId: string;
+  /** Provider token category being persisted. */
+  readonly tokenType: VaultTokenType;
+  /** Ciphertext and key metadata produced by a vault cipher port. */
+  readonly encryptedToken: EncryptedTokenValue;
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+  /** Optional deterministic creation timestamp for tests and imports. */
+  readonly createdAt?: Date;
+}
+
+/**
+ * Query target for the active encrypted token on a user connection.
+ */
+export interface VaultTokenTarget {
+  /** User connection ID that owns the encrypted token. */
+  readonly userConnectionId: string;
+  /** Provider token category being queried. */
+  readonly tokenType: VaultTokenType;
+}
+
+/**
+ * Encrypted vault token record returned by the DB adapter.
+ */
+export interface StoredVaultToken {
+  /** Stable vault token record ID. */
+  readonly id: string;
+  /** User connection ID that owns the encrypted token. */
+  readonly userConnectionId: string;
+  /** Provider token category. */
+  readonly tokenType: VaultTokenType;
+  /** Ciphertext and key metadata; plaintext is never stored or returned by this adapter. */
+  readonly encryptedToken: EncryptedTokenValue;
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+  /** Persistence creation timestamp. */
+  readonly createdAt: Date;
+  /** Persistence update timestamp. */
+  readonly updatedAt: Date;
+  /** Revocation timestamp, or null while current. */
+  readonly revokedAt: Date | null;
+}
+
+/**
+ * Kysely-backed persistence adapter for encrypted provider token values.
+ *
+ * The adapter accepts only ciphertext produced by the vault package and deliberately
+ * exposes no plaintext token API.
+ */
+export class KyselyVaultTokenRepository {
+  constructor(private readonly db: Kysely<PineDatabase>) {}
+
+  async storeEncryptedToken(
+    input: StoreEncryptedVaultTokenInput,
+  ): Promise<StoredVaultToken> {
+    const encryptedToken = encryptedTokenValueSchema.parse(input.encryptedToken);
+
+    try {
+      const row = await this.db.transaction().execute(async (trx) => {
+        await trx
+          .updateTable('vault_tokens')
+          .set({
+            revoked_at: sql<Date>`now()`,
+            updated_at: sql<Date>`now()`,
+          })
+          .where('user_connection_id', '=', input.userConnectionId)
+          .where('token_type', '=', input.tokenType)
+          .where('revoked_at', 'is', null)
+          .execute();
+
+        return trx
+          .insertInto('vault_tokens')
+          .values({
+            user_connection_id: input.userConnectionId,
+            token_type: input.tokenType,
+            ciphertext: encryptedToken.ciphertext,
+            key_version: encryptedToken.keyVersion,
+            expires_at: input.expiresAt,
+            created_at: input.createdAt,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+
+      return mapVaultToken(row);
+    } catch {
+      throw new Error('Unable to store encrypted vault token.');
+    }
+  }
+
+  async findCurrentToken(target: VaultTokenTarget): Promise<StoredVaultToken | null> {
+    const row = await this.db
+      .selectFrom('vault_tokens')
+      .selectAll()
+      .where('user_connection_id', '=', target.userConnectionId)
+      .where('token_type', '=', target.tokenType)
+      .where('revoked_at', 'is', null)
+      .executeTakeFirst();
+
+    return row ? mapVaultToken(row) : null;
+  }
+
+  async revokeTokensForConnection(input: {
+    readonly userConnectionId: string;
+    readonly revokedAt: Date;
+  }): Promise<number> {
+    const result = await this.db
+      .updateTable('vault_tokens')
+      .set({
+        revoked_at: input.revokedAt,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('user_connection_id', '=', input.userConnectionId)
+      .where('revoked_at', 'is', null)
+      .executeTakeFirst();
+
+    return Number(result.numUpdatedRows);
+  }
+}
+
+function mapVaultToken(row: VaultTokenRow): StoredVaultToken {
+  return {
+    id: row.id,
+    userConnectionId: row.user_connection_id,
+    tokenType: row.token_type,
+    encryptedToken: {
+      ciphertext: row.ciphertext,
+      keyVersion: row.key_version,
+    },
+    expiresAt: row.expires_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    revokedAt: row.revoked_at,
+  };
+}

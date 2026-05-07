@@ -11,6 +11,7 @@ describe('auth migrations', () => {
       '0003_constrain_registry_auth_config_refs',
       '0004_create_auth_foundation',
       '0005_create_mcp_oauth',
+      '0006_create_connections_vault_permissions',
     ]);
     expect(typeof migrations['0004_create_auth_foundation']?.up).toBe('function');
     expect(typeof migrations['0004_create_auth_foundation']?.down).toBe('function');

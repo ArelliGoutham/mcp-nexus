@@ -6,7 +6,9 @@ import type {
   PineRole,
   PineUser,
 } from '@pine-connect/auth';
+import type { UserConnection } from '@pine-connect/connections';
 import type { AuditDecision } from '@pine-connect/audit';
+import type { UserToolPermission } from '@pine-connect/permissions';
 import type {
   AuthBoundary,
   EndpointAuthType,
@@ -18,6 +20,7 @@ import type {
   ToolDefaultVisibility,
   ToolRiskLevel,
 } from '@pine-connect/registry';
+import type { VaultTokenType } from '@pine-connect/vault';
 import type { ColumnType, Generated } from 'kysely';
 
 export type TimestampColumn = ColumnType<Date, Date | undefined, Date | undefined>;
@@ -197,6 +200,55 @@ export interface McpOAuthAuthorizationCodeTable {
 }
 
 /**
+ * Row shape for user-owned provider or MCP-server connection records without token material.
+ */
+export interface UserConnectionTable {
+  readonly id: Generated<string>;
+  readonly user_id: string;
+  readonly provider_id: string;
+  readonly mcp_server_id: string | null;
+  readonly auth_boundary: UserConnection['authBoundary'];
+  readonly environment: UserConnection['environment'];
+  readonly external_account_ref: string | null;
+  readonly status: UserConnection['status'];
+  readonly scopes: StringArrayColumn;
+  readonly connected_at: TimestampColumn;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly revoked_at: NullableTimestampColumn;
+}
+
+/**
+ * Row shape for encrypted provider token values bound to one user connection.
+ */
+export interface VaultTokenTable {
+  readonly id: Generated<string>;
+  readonly user_connection_id: string;
+  readonly token_type: VaultTokenType;
+  readonly ciphertext: string;
+  readonly key_version: string;
+  readonly expires_at: NullableTimestampColumn;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly revoked_at: NullableTimestampColumn;
+}
+
+/**
+ * Row shape for explicit per-user MCP tool permission decisions.
+ */
+export interface UserToolPermissionTable {
+  readonly id: Generated<string>;
+  readonly user_id: string;
+  readonly mcp_tool_id: string;
+  readonly permission: UserToolPermission['permission'];
+  readonly source: 'user' | 'default_allow_after_connection' | 'admin_override';
+  readonly granted_at: TimestampColumn;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly revoked_at: NullableTimestampColumn;
+}
+
+/**
  * Row shape for masked audit events written by auth and security-sensitive workflows.
  */
 export interface AuditEventTable {
@@ -228,6 +280,9 @@ export interface PineDatabase {
   readonly ai_client_connections: AiClientConnectionTable;
   readonly mcp_oauth_clients: McpOAuthClientTable;
   readonly mcp_oauth_authorization_codes: McpOAuthAuthorizationCodeTable;
+  readonly user_connections: UserConnectionTable;
+  readonly vault_tokens: VaultTokenTable;
+  readonly user_tool_permissions: UserToolPermissionTable;
   readonly audit_events: AuditEventTable;
 }
 
