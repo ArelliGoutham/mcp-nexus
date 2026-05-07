@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { ApiManagementLinkProvider } from '../deep-links/management-link-provider.js';
 import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';
 import { createPineMcpServer } from '../mcp/mcp-server-factory.js';
+import { createMcpToolSecurityMetadata } from '../mcp/mcp-tool-security.js';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
 import { createMcpAuthenticateChallenge } from '../oauth/mcp-authenticate-challenge.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -88,6 +89,7 @@ export function registerMcpRoute(
           roles: currentUser.user.roles,
         },
       },
+      toolSecurityMetadata: createMcpToolSecurityMetadata(config),
     });
     const transport = new StreamableHTTPServerTransport(createStatelessTransportOptions());
 

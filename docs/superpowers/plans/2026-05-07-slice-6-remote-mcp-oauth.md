@@ -855,7 +855,7 @@ git commit -m "feat: accept MCP OAuth bearer tokens"
 - Test: `apps/api/src/__tests__/mcp-server-factory.test.ts`
 - Test: `apps/api/src/__tests__/mcp-route.test.ts`
 
-- [ ] **Step 1: Inspect SDK tool metadata support**
+- [x] **Step 1: Inspect SDK tool metadata support**
 
 Read:
 
@@ -865,7 +865,7 @@ sed -n '1,180p' node_modules/.pnpm/@modelcontextprotocol+sdk@*/node_modules/@mod
 
 Expected: `registerTool` accepts an `_meta?: Record<string, unknown>` field in the config object.
 
-- [ ] **Step 2: Write failing security metadata tests**
+- [x] **Step 2: Write failing security metadata tests**
 
 Create or update `apps/api/src/__tests__/mcp-server-factory.test.ts` so `tools/list` includes Pine Connect OAuth metadata on each management tool. The expected `_meta` must include:
 
@@ -882,7 +882,7 @@ Create or update `apps/api/src/__tests__/mcp-server-factory.test.ts` so `tools/l
 
 If the SDK serializes `_meta` under a different tool-list property, assert the actual SDK-supported property and record the exact shape in this test.
 
-- [ ] **Step 3: Implement shared metadata helper**
+- [x] **Step 3: Implement shared metadata helper**
 
 Create `apps/api/src/mcp/mcp-tool-security.ts`:
 
@@ -899,7 +899,7 @@ export function createMcpToolSecurityMetadata(): Record<string, unknown> {
 }
 ```
 
-- [ ] **Step 4: Attach metadata to every management tool**
+- [x] **Step 4: Attach metadata to every management tool**
 
 In `apps/api/src/mcp/mcp-server-factory.ts`, add:
 
@@ -909,7 +909,7 @@ _meta: createMcpToolSecurityMetadata(),
 
 to the `registerTool` config object for all Pine Connect management tools.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run:
 
@@ -919,7 +919,7 @@ pnpm --filter @pine-connect/api typecheck
 pnpm --filter @pine-connect/api lint
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/mcp apps/api/src/__tests__
