@@ -352,6 +352,32 @@ describe('buildApiApp service bundle wiring', () => {
         } as unknown as ApiServiceBundle['runtimeRouterService'],
       }),
     ],
+    [
+      'vault token service missing readAccessToken',
+      createCompleteServiceBundle({
+        vaultTokenService: {
+          storeToken: vi.fn(),
+          revokeTokensForConnection: vi.fn(),
+        } as unknown as ApiServiceBundle['vaultTokenService'],
+      }),
+    ],
+    [
+      'vault token service missing revokeTokensForConnection',
+      createCompleteServiceBundle({
+        vaultTokenService: {
+          storeToken: vi.fn(),
+          readAccessToken: vi.fn(),
+        } as unknown as ApiServiceBundle['vaultTokenService'],
+      }),
+    ],
+    [
+      'vault token service missing runtime token methods',
+      createCompleteServiceBundle({
+        vaultTokenService: {
+          storeToken: vi.fn(),
+        } as unknown as ApiServiceBundle['vaultTokenService'],
+      }),
+    ],
   ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {
     await expect(
       buildApiApp(config, {

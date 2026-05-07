@@ -29,6 +29,7 @@ type ConnectionServiceMock = {
 
 type VaultTokenServiceMock = {
   readonly storeToken: Mock<ApiServiceBundle['vaultTokenService']['storeToken']>;
+  readonly readAccessToken: Mock<ApiServiceBundle['vaultTokenService']['readAccessToken']>;
   readonly revokeTokensForConnection: Mock<
     ApiServiceBundle['vaultTokenService']['revokeTokensForConnection']
   >;
@@ -159,6 +160,7 @@ function createServices(
         };
       },
     ),
+    readAccessToken: vi.fn<ApiServiceBundle['vaultTokenService']['readAccessToken']>(),
     revokeTokensForConnection: vi.fn<
       ApiServiceBundle['vaultTokenService']['revokeTokensForConnection']
     >(async (input) => {

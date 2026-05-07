@@ -105,6 +105,8 @@ const REQUIRED_PERMISSION_SERVICE_METHODS = [
 ] as const satisfies readonly (keyof ApiServiceBundle['permissionService'])[];
 const REQUIRED_VAULT_TOKEN_SERVICE_METHODS = [
   'storeToken',
+  'readAccessToken',
+  'revokeTokensForConnection',
 ] as const satisfies readonly (keyof ApiServiceBundle['vaultTokenService'])[];
 const REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS = [
   'listExternalTools',
@@ -226,6 +228,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
   const result = await factory();
   if (!isApiServiceBundle(result)) {
     if (isLegacyApiServiceBundle(result)) {
+      if (
+        'vaultTokenService' in result &&
+        !isVaultTokenService(
+          (result as { readonly vaultTokenService?: unknown }).vaultTokenService,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
       if (
         'runtimeRouterService' in result &&
         !isRuntimeRouterService(
