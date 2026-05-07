@@ -18,6 +18,8 @@ import {
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
 import { registerAuthRoute } from './routes/auth-route.js';
+import { registerConnectorDeepLinkRoute } from './routes/connector-deep-link-route.js';
+import { registerConnectorRoute } from './routes/connector-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
 import { registerMcpRoute } from './routes/mcp-route.js';
 import {
@@ -74,6 +76,13 @@ const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'getMcpServerWithTools',
   'listMcpServerCatalog',
 ] as const satisfies readonly (keyof ApiServiceBundle['registryRepository'])[];
+const REQUIRED_DEEP_LINK_SERVICE_METHODS = [
+  'create',
+  'consume',
+] as const satisfies readonly (keyof ApiServiceBundle['deepLinkService'])[];
+const REQUIRED_AUDIT_WRITER_METHODS = [
+  'write',
+] as const satisfies readonly (keyof ApiServiceBundle['auditWriter'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -130,6 +139,7 @@ export async function buildApiApp(
 
   await app.register(helmet);
   await app.register(cors, {
+    credentials: true,
     origin: config.urls.appBaseUrl,
   });
   await app.register(cookie, {
@@ -141,8 +151,20 @@ export async function buildApiApp(
     authService: serviceBundle.authService,
     keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
   });
-  await registerMcpRoute(app, config, {
+  await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
+    registryRepository: serviceBundle.registryRepository,
+    auditWriter: serviceBundle.auditWriter,
+  });
+  await registerConnectorDeepLinkRoute(app, config, {
+    authService: serviceBundle.authService,
+    deepLinkService: serviceBundle.deepLinkService,
+    auditWriter: serviceBundle.auditWriter,
+  });
+  await registerMcpRoute(app, config, {
+    auditWriter: serviceBundle.auditWriter,
+    authService: serviceBundle.authService,
+    deepLinkService: serviceBundle.deepLinkService,
     registryRepository: serviceBundle.registryRepository,
   });
 
@@ -179,6 +201,8 @@ async function normalizeAuthServiceFactory(
     return {
       ...result,
       registryRepository: createUnsupportedRegistryRepository(),
+      deepLinkService: createUnsupportedDeepLinkService(),
+      auditWriter: createUnsupportedAuditWriter(),
     };
   }
   if (!isApiAuthService(result)) {
@@ -188,6 +212,8 @@ async function normalizeAuthServiceFactory(
   return {
     authService: result,
     registryRepository: createUnsupportedRegistryRepository(),
+    deepLinkService: createUnsupportedDeepLinkService(),
+    auditWriter: createUnsupportedAuditWriter(),
   };
 }
 
@@ -195,7 +221,11 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
   return (
     isAuthServiceFactoryResult(value) &&
     'registryRepository' in value &&
-    isRegistryRepository((value as { readonly registryRepository?: unknown }).registryRepository)
+    isRegistryRepository((value as { readonly registryRepository?: unknown }).registryRepository) &&
+    'deepLinkService' in value &&
+    isDeepLinkService((value as { readonly deepLinkService?: unknown }).deepLinkService) &&
+    'auditWriter' in value &&
+    isAuditWriter((value as { readonly auditWriter?: unknown }).auditWriter)
   );
 }
 
@@ -227,6 +257,24 @@ function isRegistryRepository(value: unknown): value is ApiServiceBundle['regist
   return REQUIRED_REGISTRY_REPOSITORY_METHODS.every((method) => typeof candidate[method] === 'function');
 }
 
+function isDeepLinkService(value: unknown): value is ApiServiceBundle['deepLinkService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_DEEP_LINK_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isAuditWriter(value: unknown): value is ApiServiceBundle['auditWriter'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_AUDIT_WRITER_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -245,5 +293,24 @@ function createUnsupportedRegistryRepository(): ApiServiceBundle['registryReposi
     listProviderServers: fail,
     getMcpServerWithTools: fail,
     listMcpServerCatalog: fail,
+  };
+}
+
+function createUnsupportedDeepLinkService(): ApiServiceBundle['deepLinkService'] {
+  const fail = () => {
+    throw new Error('Deep-link service is unavailable for deprecated authServiceFactory overrides.');
+  };
+
+  return {
+    create: fail,
+    consume: fail,
+  };
+}
+
+function createUnsupportedAuditWriter(): ApiServiceBundle['auditWriter'] {
+  return {
+    write: () => {
+      throw new Error('Audit writer is unavailable for deprecated authServiceFactory overrides.');
+    },
   };
 }

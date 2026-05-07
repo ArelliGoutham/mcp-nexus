@@ -1,6 +1,7 @@
 {
   "realm": "pine-connect",
   "enabled": true,
+  "sslRequired": "none",
   "registrationAllowed": true,
   "roles": {
     "realm": [
@@ -32,6 +33,8 @@
       "redirectUris": [
         "http://localhost:3000/*",
         "http://127.0.0.1:3000/*",
+        "http://localhost:3001/*",
+        "http://127.0.0.1:3001/*",
         "http://localhost:4000/auth/keycloak/callback",
         "http://127.0.0.1:4000/auth/keycloak/callback",
         "https://*.ngrok-free.app/*",
@@ -42,6 +45,8 @@
       "webOrigins": [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
         "https://*.ngrok-free.app",
         "https://*.ngrok.app",
         "https://*.trycloudflare.com",

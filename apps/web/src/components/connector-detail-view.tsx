@@ -1,0 +1,137 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  getConnectorApiErrorMessage,
+  getConnectorDetails,
+  getSession,
+  type ConnectorDetailResponse,
+  type SessionResponse,
+} from '../lib/connector-api-client.js';
+import { UserPortalShell } from './user-portal-shell.js';
+
+export function ConnectorDetailView(props: {
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+}) {
+  const [session, setSession] = useState<SessionResponse | null>(null);
+  const [details, setDetails] = useState<ConnectorDetailResponse | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void getSession()
+      .then((nextSession) => {
+        if (cancelled) return;
+        setSession(nextSession);
+        if (nextSession.authenticated) {
+          void getConnectorDetails(props.providerSlug, props.mcpServerSlug)
+            .then((nextDetails) => {
+              if (!cancelled) setDetails(nextDetails);
+            })
+            .catch((error: unknown) => {
+              if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+            });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [props.providerSlug, props.mcpServerSlug]);
+
+  if (errorMessage !== null) {
+    return (
+      <UserPortalShell>
+        <p className="muted">{errorMessage}</p>
+      </UserPortalShell>
+    );
+  }
+
+  if (session === null || (session.authenticated && details === null)) {
+    return (
+      <UserPortalShell>
+        <p className="muted">Loading connector</p>
+      </UserPortalShell>
+    );
+  }
+
+  if (!session.authenticated) {
+    return (
+      <UserPortalShell>
+        <header className="workspace-header">
+          <p className="eyebrow">Account</p>
+          <h2>Connect Pine Connect</h2>
+        </header>
+        <a className="auth-primary-action" href="/auth/pine-connect">
+          Sign in or create account
+        </a>
+      </UserPortalShell>
+    );
+  }
+
+  const detailResponse = details;
+  if (detailResponse === null) {
+    return (
+      <UserPortalShell>
+        <p className="muted">{getConnectorApiErrorMessage(null)}</p>
+      </UserPortalShell>
+    );
+  }
+
+  const connector = detailResponse.connector;
+
+  return (
+    <UserPortalShell>
+      <header className="workspace-header">
+        <p className="eyebrow">{connector.providerDisplayName}</p>
+        <h2>{connector.mcpServerDisplayName}</h2>
+        <p>{connector.description ?? 'No description available'}</p>
+      </header>
+      <section className="connector-actions" aria-label="Connector actions">
+        <a
+          className="auth-primary-action"
+          href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}/connect`}
+        >
+          Connect
+        </a>
+        <a
+          className="auth-secondary-action"
+          href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}/permissions`}
+        >
+          Permissions
+        </a>
+      </section>
+      <section className="status-grid" aria-label="Connector metadata">
+        <div className="status-panel">
+          <span>Auth boundary</span>
+          <strong>{connector.authBoundary}</strong>
+        </div>
+        <div className="status-panel">
+          <span>Auth type</span>
+          <strong>{connector.authType}</strong>
+        </div>
+        <div className="status-panel">
+          <span>Transport</span>
+          <strong>{connector.transport}</strong>
+        </div>
+      </section>
+      <section className="tool-table" aria-label="Visible tools">
+        <h3>Tools</h3>
+        {detailResponse.tools.map((tool) => (
+          <article className="tool-row" key={tool.wireName}>
+            <strong>{tool.displayName}</strong>
+            <span>{tool.description ?? tool.name}</span>
+            <small>
+              {tool.riskLevel} - {tool.defaultPermission}
+            </small>
+          </article>
+        ))}
+      </section>
+    </UserPortalShell>
+  );
+}

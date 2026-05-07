@@ -27,6 +27,12 @@ interface ToolErrorCallResponse {
   };
 }
 
+interface ToolLinkCallResponse {
+  readonly result: {
+    readonly structuredContent: Record<string, unknown>;
+  };
+}
+
 const config = {
   environment: 'local',
   nodeEnvironment: 'test',
@@ -51,12 +57,16 @@ const config = {
     cookieSecure: false,
   },
   logging: { level: 'silent', enabled: false },
+  deepLinks: { ttlSeconds: 600 },
 } as const satisfies PineConfig;
 
 function createServices(
   overrides: {
     readonly resolveSession?: ApiServiceBundle['authService']['resolveSession'];
     readonly listMcpServerCatalog?: ApiServiceBundle['registryRepository']['listMcpServerCatalog'];
+    readonly getMcpServerWithTools?: ApiServiceBundle['registryRepository']['getMcpServerWithTools'];
+    readonly deepLinkService?: ApiServiceBundle['deepLinkService'];
+    readonly auditWriter?: ApiServiceBundle['auditWriter'];
   } = {},
 ): ApiServiceBundle {
   return {
@@ -98,7 +108,43 @@ function createServices(
       upsertMcpEndpoint: vi.fn(),
       upsertMcpTool: vi.fn(),
       listProviderServers: vi.fn(),
-      getMcpServerWithTools: vi.fn(),
+      getMcpServerWithTools:
+        overrides.getMcpServerWithTools ??
+        vi.fn(() =>
+          Promise.resolve({
+            provider: {
+              id: '33333333-3333-4333-8333-333333333333',
+              slug: 'swiggy',
+              displayName: 'Swiggy',
+              description: null,
+              status: 'active' as const,
+            },
+            server: {
+              id: '44444444-4444-4444-8444-444444444444',
+              providerId: '33333333-3333-4333-8333-333333333333',
+              categoryId: '55555555-5555-4555-8555-555555555555',
+              slug: 'instamart',
+              displayName: 'Instamart',
+              description: null,
+              status: 'active' as const,
+              authBoundary: 'provider' as const,
+            },
+            categorySlug: 'quick_commerce',
+            endpoints: [
+              {
+                id: '66666666-6666-4666-8666-666666666666',
+                mcpServerId: '44444444-4444-4444-8444-444444444444',
+                environment: 'local' as const,
+                endpointUrl: 'https://example.test/mcp',
+                status: 'active' as const,
+                authType: 'oauth2' as const,
+                authConfigRef: null,
+                transport: 'streamable_http' as const,
+              },
+            ],
+            tools: [],
+          }),
+        ),
       listMcpServerCatalog:
         overrides.listMcpServerCatalog ??
         vi.fn(() =>
@@ -117,6 +163,14 @@ function createServices(
             },
           ]),
         ),
+    },
+    deepLinkService: {
+      create: vi.fn(),
+      consume: vi.fn(),
+      ...overrides.deepLinkService,
+    },
+    auditWriter: overrides.auditWriter ?? {
+      write: vi.fn(() => Promise.resolve()),
     },
   };
 }
@@ -316,6 +370,112 @@ describe('/mcp route', () => {
         mcpServerSlug: 'instamart',
       }),
     ]);
+
+    await app.close();
+  });
+
+  it('returns a real connection deep link from start_connector_connection', async () => {
+    const auditWriter = {
+      write: vi.fn(() => Promise.resolve()),
+    };
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          deepLinkService: {
+            create: vi.fn(() =>
+              Promise.resolve({
+                status: 'created' as const,
+                token: 'opaque-deep-link-token',
+                expiresAt: new Date('2026-05-07T00:10:00.000Z'),
+              }),
+            ),
+            consume: vi.fn(),
+          },
+          auditWriter,
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-session-cookie-value',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: {
+        jsonrpc: '2.0',
+        id: 'connect-link',
+        method: 'tools/call',
+        params: {
+          name: 'start_connector_connection',
+          arguments: { providerSlug: 'swiggy', mcpServerSlug: 'instamart' },
+        },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ToolLinkCallResponse>().result.structuredContent).toMatchObject({
+      connectionFlowAvailable: true,
+      connectionUrl:
+        'http://localhost:3000/connectors/swiggy/instamart/connect?session=opaque-deep-link-token',
+      expiresAt: '2026-05-07T00:10:00.000Z',
+    });
+    expect(response.body).not.toContain('signed-session-cookie-value');
+    expect(response.body.match(/opaque-deep-link-token/gu)).toHaveLength(1);
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-deep-link-token');
+
+    await app.close();
+  });
+
+  it('returns a real permissions deep link from manage_connector_permissions', async () => {
+    const auditWriter = {
+      write: vi.fn(() => Promise.resolve()),
+    };
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          deepLinkService: {
+            create: vi.fn(() =>
+              Promise.resolve({
+                status: 'created' as const,
+                token: 'opaque-deep-link-token',
+                expiresAt: new Date('2026-05-07T00:10:00.000Z'),
+              }),
+            ),
+            consume: vi.fn(),
+          },
+          auditWriter,
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        authorization: 'Bearer signed-session-cookie-value',
+        accept: 'application/json, text/event-stream',
+      },
+      payload: {
+        jsonrpc: '2.0',
+        id: 'permissions-link',
+        method: 'tools/call',
+        params: {
+          name: 'manage_connector_permissions',
+          arguments: { providerSlug: 'swiggy', mcpServerSlug: 'instamart' },
+        },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ToolLinkCallResponse>().result.structuredContent).toMatchObject({
+      permissionManagementAvailable: true,
+      permissionsUrl:
+        'http://localhost:3000/connectors/swiggy/instamart/permissions?session=opaque-deep-link-token',
+      expiresAt: '2026-05-07T00:10:00.000Z',
+    });
+    expect(response.body).not.toContain('signed-session-cookie-value');
+    expect(response.body.match(/opaque-deep-link-token/gu)).toHaveLength(1);
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-deep-link-token');
 
     await app.close();
   });
