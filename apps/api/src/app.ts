@@ -139,6 +139,7 @@ export async function buildApiApp(
 
   await app.register(helmet);
   await app.register(cors, {
+    credentials: true,
     origin: config.urls.appBaseUrl,
   });
   await app.register(cookie, {
