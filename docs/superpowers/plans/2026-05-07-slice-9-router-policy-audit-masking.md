@@ -454,7 +454,7 @@ Observability eligibility: applicable because provider calls are external, timeo
 - Modify: `packages/mcp-gateway/src/index.ts`
 - Test: `packages/mcp-gateway/src/__tests__/management-tools.test.ts`
 
-- [ ] **Step 1: Write failing gateway tests**
+- [x] **Step 1: Write failing gateway tests**
 
 Tests must prove:
 
@@ -484,7 +484,7 @@ pnpm --filter @pine-connect/mcp-gateway test -- src/__tests__/management-tools.t
 
 Expected: FAIL because gateway only lists synchronous management tools.
 
-- [ ] **Step 2: Add external tool port**
+- [x] **Step 2: Add external tool port**
 
 Add:
 
@@ -497,7 +497,7 @@ export interface ExternalToolProviderPort {
 
 `McpGatewayServiceOptions` accepts optional `externalTools`.
 
-- [ ] **Step 3: Preserve management behavior**
+- [x] **Step 3: Preserve management behavior**
 
 Change `listToolDefinitions()` to:
 
@@ -507,7 +507,7 @@ async listToolDefinitions(context: GatewayToolContext): Promise<readonly Gateway
 
 It must return management definitions first, then external definitions. Existing management tests must be updated to `await`.
 
-- [ ] **Step 4: Delegate non-management tools**
+- [x] **Step 4: Delegate non-management tools**
 
 `callTool` must:
 
@@ -515,7 +515,7 @@ It must return management definitions first, then external definitions. Existing
 - call `externalTools.callExternalTool(input)` when the name is not management and external tools are configured;
 - return the existing unknown-tool error when external tools are unavailable.
 
-- [ ] **Step 5: Verify focused package checks**
+- [x] **Step 5: Verify focused package checks**
 
 Run:
 
@@ -527,7 +527,7 @@ pnpm --filter @pine-connect/mcp-gateway lint
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/mcp-gateway
