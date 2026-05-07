@@ -5,7 +5,12 @@ import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 interface ToolsListResponse {
   readonly result: {
-    readonly tools: readonly { readonly name: string }[];
+    readonly tools: readonly {
+      readonly name: string;
+      readonly _meta?: {
+        readonly securitySchemes?: readonly unknown[];
+      };
+    }[];
   };
 }
 
@@ -381,6 +386,17 @@ describe('/mcp route', () => {
       'start_connector_connection',
       'manage_connector_permissions',
     ]);
+    for (const tool of body.result.tools) {
+      expect(tool._meta?.securitySchemes).toEqual([
+        {
+          type: 'oauth2',
+          authorizationUrl: 'http://127.0.0.1:4000/oauth/authorize',
+          tokenUrl: 'http://127.0.0.1:4000/oauth/token',
+          resource: 'http://localhost:4000/mcp',
+          scopes: ['mcp:tools.read', 'mcp:tools.call'],
+        },
+      ]);
+    }
 
     await app.close();
   });
