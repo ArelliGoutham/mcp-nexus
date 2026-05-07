@@ -329,4 +329,29 @@ describe('RuntimeRouterService', () => {
       );
     }
   });
+
+  it('prepares completion audit metadata for cyclic provider results without raw payload bodies', async () => {
+    const harness = new RuntimeRouterHarness();
+    const providerResult: { content: Array<{ type: 'text'; text: string }>; self?: unknown } = {
+      content: [{ type: 'text', text: 'ok' }],
+    };
+    providerResult.self = providerResult;
+    harness.providerCallToolMock.mockResolvedValue({ ok: true, result: providerResult });
+
+    await expect(harness.call({ query: 'milk' })).resolves.toEqual({
+      content: [{ type: 'text', text: 'ok' }],
+    });
+
+    const completedEvent = harness.auditWriter.events.find(
+      (event) => event.eventType === 'mcp.tool_call_completed',
+    );
+    expect(completedEvent?.metadata).toMatchObject({
+      argumentPayloadKind: 'object',
+      providerResultPayloadKind: 'object',
+    });
+    expect(completedEvent?.metadata).not.toHaveProperty('argumentPayloadMasked');
+    expect(completedEvent?.metadata).not.toHaveProperty('providerResultPayloadMasked');
+    expect(JSON.stringify(completedEvent?.metadata)).not.toContain('milk');
+    expect(JSON.stringify(completedEvent?.metadata)).not.toContain('ok');
+  });
 });

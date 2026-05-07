@@ -1,4 +1,7 @@
 const REDACTED_VALUE = '[REDACTED]';
+const CIRCULAR_VALUE = '[Circular]';
+const MAX_DEPTH_VALUE = '[MaxDepth]';
+const MAX_MASK_DEPTH = 32;
 const sensitiveKeyFragments = [
   'token',
   'secret',
@@ -55,20 +58,53 @@ function getPayloadKind(value: unknown): MaskedPayloadKind {
  * Recursively redacts values whose object keys indicate secret or credential material.
  */
 export function maskSensitiveValue(value: unknown): unknown {
+  return maskSensitiveValueAtDepth(value, { depth: 0, ancestors: new WeakSet<object>() });
+}
+
+function maskSensitiveValueAtDepth(
+  value: unknown,
+  context: { readonly depth: number; readonly ancestors: WeakSet<object> },
+): unknown {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+
+  if (context.ancestors.has(value)) {
+    return CIRCULAR_VALUE;
+  }
+
+  if (context.depth >= MAX_MASK_DEPTH) {
+    return MAX_DEPTH_VALUE;
+  }
+
+  context.ancestors.add(value);
+
   if (Array.isArray(value)) {
-    return value.map((entry) => maskSensitiveValue(entry));
-  }
-
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entryValue]) => [
-        key,
-        isSensitiveKey(key) ? REDACTED_VALUE : maskSensitiveValue(entryValue),
-      ]),
+    const maskedArray = value.map((entry) =>
+      maskSensitiveValueAtDepth(entry, {
+        depth: context.depth + 1,
+        ancestors: context.ancestors,
+      }),
     );
+    context.ancestors.delete(value);
+
+    return maskedArray;
   }
 
-  return value;
+  const maskedObject = Object.fromEntries(
+    Object.entries(value).map(([key, entryValue]) => [
+      key,
+      isSensitiveKey(key)
+        ? REDACTED_VALUE
+        : maskSensitiveValueAtDepth(entryValue, {
+            depth: context.depth + 1,
+            ancestors: context.ancestors,
+          }),
+    ]),
+  );
+  context.ancestors.delete(value);
+
+  return maskedObject;
 }
 
 /**
