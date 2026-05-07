@@ -1,4 +1,4 @@
-import type { EffectiveToolPermission, ExplicitToolPermission } from './permission-schemas.js';
+import type { ExplicitToolPermission } from './permission-schemas.js';
 
 /**
  * Stored explicit tool permission record.
@@ -33,6 +33,6 @@ export interface UserToolPermissionRepository {
     readonly mcpToolId: string;
     readonly permission: ExplicitToolPermission;
   }): Promise<UserToolPermission>;
-  /** Revokes an explicit permission decision for a user and tool. */
-  revokePermission(input: { readonly userId: string; readonly mcpToolId: string }): Promise<EffectiveToolPermission>;
+  /** Revokes an explicit permission decision and returns the revoked record, or null when none was active. */
+  revokePermission(input: { readonly userId: string; readonly mcpToolId: string }): Promise<UserToolPermission | null>;
 }

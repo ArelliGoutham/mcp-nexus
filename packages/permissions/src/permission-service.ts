@@ -3,7 +3,6 @@ import type {
   ExplicitToolPermission,
   ToolDefaultPermission,
 } from './permission-schemas.js';
-import type { UserToolPermissionRepository } from './permission-ports.js';
 
 /**
  * Input required to resolve a runtime tool permission.
@@ -45,20 +44,3 @@ export const resolveEffectiveToolPermission = (
 
   return { permission: 'deny', source: 'default_deny' };
 };
-
-/**
- * Domain service placeholder for future user tool permission workflows.
- */
-export class PermissionService {
-  /**
-   * Creates a permission service around a replaceable repository port.
-   */
-  constructor(private readonly repository: UserToolPermissionRepository) {}
-
-  /**
-   * Returns the repository used by higher-level permission workflows.
-   */
-  getRepository(): UserToolPermissionRepository {
-    return this.repository;
-  }
-}
