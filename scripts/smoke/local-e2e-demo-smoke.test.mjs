@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const expectedManagementTools = [
+  'list_connectors',
+  'get_connector_details',
+  'get_connected_connectors',
+  'start_connector_connection',
+  'manage_connector_permissions',
+];
+
+test('local E2E smoke runner validates the management MCP tool surface and deep links', async () => {
+  const requests = [];
+  const fetch = async (url, init = {}) => {
+    const request = readRequest(url, init);
+    requests.push(request);
+
+    if (request.pathname === '/health') {
+      return jsonResponse({ status: 'ok' });
+    }
+
+    if (request.pathname === '/auth/dev/continue') {
+      return jsonResponse(
+        {},
+        {
+          headers: {
+            'set-cookie': 'pine_connect_session=signed-session-cookie-value; HttpOnly; Path=/',
+          },
+        },
+      );
+    }
+
+    if (request.pathname === '/auth/session') {
+      return jsonResponse({
+        authenticated: true,
+        user: { email: 'local-user@pineconnect.local' },
+      });
+    }
+
+    if (request.pathname === '/connectors/catalog') {
+      return jsonResponse({
+        categories: [
+          {
+            providers: [
+              {
+                connectors: [
+                  {
+                    providerSlug: 'local_test',
+                    mcpServerSlug: 'echo',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    }
+
+    if (request.pathname === '/mcp') {
+      return mcpResponse(request.body);
+    }
+
+    if (request.pathname === '/connector-deep-links/consume') {
+      return jsonResponse({
+        valid: true,
+        action: request.body.action,
+        providerSlug: request.body.providerSlug,
+        mcpServerSlug: request.body.mcpServerSlug,
+      });
+    }
+
+    throw new Error(`Unexpected smoke request: ${request.method} ${request.pathname}`);
+  };
+  const logs = [];
+  const originalFetch = globalThis.fetch;
+  const originalLog = console.log;
+  globalThis.fetch = fetch;
+  console.log = () => {};
+
+  try {
+    const module = await import(`./local-e2e-demo-smoke.mjs?test=${Date.now()}`);
+
+    assert.equal(typeof module.runLocalE2eSmoke, 'function');
+
+    await module.runLocalE2eSmoke({
+      fetch,
+      env: {
+        API_PUBLIC_URL: 'http://localhost:4000',
+        MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
+      },
+      logger: { log: (message) => logs.push(message) },
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.log = originalLog;
+  }
+
+  const mcpToolCalls = requests
+    .filter((request) => request.pathname === '/mcp' && request.body.method === 'tools/call')
+    .map((request) => request.body.params.name);
+  const consumedActions = requests
+    .filter((request) => request.pathname === '/connector-deep-links/consume')
+    .map((request) => request.body.action);
+
+  assert.deepEqual(mcpToolCalls, [
+    'list_connectors',
+    'get_connector_details',
+    'get_connected_connectors',
+    'start_connector_connection',
+    'manage_connector_permissions',
+  ]);
+  assert.deepEqual(consumedActions, ['connect_connector', 'manage_permissions']);
+  assert.deepEqual(logs, ['Pine Connect local E2E smoke passed']);
+});
+
+test('local E2E smoke runner rejects incomplete management MCP tool lists', async () => {
+  const { runLocalE2eSmoke } = await import(
+    `./local-e2e-demo-smoke.mjs?missing-tools=${Date.now()}`
+  );
+  const fetch = async (url, init = {}) => {
+    const request = readRequest(url, init);
+
+    if (request.pathname === '/health') {
+      return jsonResponse({ status: 'ok' });
+    }
+
+    if (request.pathname === '/auth/dev/continue') {
+      return jsonResponse(
+        {},
+        {
+          headers: {
+            'set-cookie': 'pine_connect_session=signed-session-cookie-value; HttpOnly; Path=/',
+          },
+        },
+      );
+    }
+
+    if (request.pathname === '/auth/session') {
+      return jsonResponse({
+        authenticated: true,
+        user: { email: 'local-user@pineconnect.local' },
+      });
+    }
+
+    if (request.pathname === '/connectors/catalog') {
+      return jsonResponse({
+        categories: [
+          {
+            providers: [
+              {
+                connectors: [{ providerSlug: 'local_test', mcpServerSlug: 'echo' }],
+              },
+            ],
+          },
+        ],
+      });
+    }
+
+    if (request.pathname === '/mcp' && request.body.method === 'tools/list') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: request.body.id,
+        result: {
+          tools: expectedManagementTools
+            .filter((name) => name !== 'manage_connector_permissions')
+            .map((name) => ({ name })),
+        },
+      });
+    }
+
+    throw new Error(`Unexpected request after incomplete tools/list: ${request.pathname}`);
+  };
+
+  await assert.rejects(
+    () =>
+      runLocalE2eSmoke({
+        fetch,
+        env: {
+          API_PUBLIC_URL: 'http://localhost:4000',
+          MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
+        },
+        logger: { log: () => {} },
+      }),
+    /management tool list should expose the expected tool names/u,
+  );
+});
+
+function mcpResponse(payload) {
+  if (payload.method === 'tools/list') {
+    return jsonResponse({
+      jsonrpc: '2.0',
+      id: payload.id,
+      result: {
+        tools: expectedManagementTools.map((name) => ({ name })),
+      },
+    });
+  }
+
+  if (payload.method !== 'tools/call') {
+    throw new Error(`Unexpected MCP method: ${payload.method}`);
+  }
+
+  switch (payload.params.name) {
+    case 'list_connectors':
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: payload.id,
+        result: {
+          structuredContent: {
+            connectors: [{ providerSlug: 'local_test', mcpServerSlug: 'echo' }],
+          },
+        },
+      });
+    case 'get_connector_details':
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: payload.id,
+        result: {
+          structuredContent: {
+            connector: {
+              providerSlug: 'local_test',
+              mcpServerSlug: 'echo',
+            },
+            tools: [],
+          },
+        },
+      });
+    case 'get_connected_connectors':
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: payload.id,
+        result: {
+          structuredContent: {
+            connectionStateAvailable: false,
+            connections: [],
+          },
+        },
+      });
+    case 'start_connector_connection':
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: payload.id,
+        result: {
+          structuredContent: {
+            connectionUrl:
+              'http://localhost:3000/connectors/local_test/echo/connect?session=connect-session-token',
+          },
+        },
+      });
+    case 'manage_connector_permissions':
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: payload.id,
+        result: {
+          structuredContent: {
+            permissionsUrl:
+              'http://localhost:3000/connectors/local_test/echo/permissions?session=permissions-session-token',
+          },
+        },
+      });
+    default:
+      throw new Error(`Unexpected MCP tool call: ${payload.params.name}`);
+  }
+}
+
+function readRequest(url, init) {
+  return {
+    method: init.method ?? 'GET',
+    pathname: new URL(String(url)).pathname,
+    body: init.body === undefined ? undefined : JSON.parse(String(init.body)),
+  };
+}
+
+function jsonResponse(body, init = {}) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'content-type': 'application/json', ...init.headers },
+  });
+}
