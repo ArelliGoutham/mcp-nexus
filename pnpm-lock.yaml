@@ -156,6 +156,12 @@ importers:
         specifier: ^3.25.0
         version: 3.25.76
 
+  packages/connections:
+    dependencies:
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
+
   packages/db:
     dependencies:
       '@pine-connect/audit':
@@ -199,7 +205,19 @@ importers:
         specifier: ^3.25.0
         version: 3.25.76
 
+  packages/permissions:
+    dependencies:
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
+
   packages/registry:
+    dependencies:
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
+
+  packages/vault:
     dependencies:
       zod:
         specifier: ^3.25.0
