@@ -55,7 +55,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts src/__t
 - Modify: `packages/auth/src/auth-service.ts`
 - Test: `packages/auth/src/__tests__/auth-service.test.ts`
 
-- [ ] **Step 1: Write failing tests for provider-agnostic sign-in**
+- [x] **Step 1: Write failing tests for provider-agnostic sign-in**
 
 Add tests in `packages/auth/src/__tests__/auth-service.test.ts`:
 
@@ -167,7 +167,7 @@ pnpm --filter @pine-connect/auth test -- src/__tests__/auth-service.test.ts
 
 Expected: FAIL because `continueWithIdentity` does not exist.
 
-- [ ] **Step 2: Add `ContinueWithIdentityInput` and public method**
+- [x] **Step 2: Add `ContinueWithIdentityInput` and public method**
 
 In `packages/auth/src/auth-service.ts`, add:
 
@@ -289,7 +289,7 @@ return this.continueWithIdentity({
 });
 ```
 
-- [ ] **Step 3: Verify focused auth tests**
+- [x] **Step 3: Verify focused auth tests**
 
 Run:
 
@@ -301,7 +301,7 @@ pnpm --filter @pine-connect/auth lint
 
 Expected: PASS.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add packages/auth/src/auth-service.ts packages/auth/src/__tests__/auth-service.test.ts
