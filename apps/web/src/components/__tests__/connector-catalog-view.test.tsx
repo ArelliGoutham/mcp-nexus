@@ -4,7 +4,7 @@ import { ConnectorCatalogView } from '../connector-catalog-view.js';
 
 describe('ConnectorCatalogView', () => {
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://127.0.0.1:4000';
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
   });
 
   afterEach(() => {
@@ -180,7 +180,7 @@ describe('ConnectorCatalogView', () => {
       '/connectors/swiggy/instamart',
     );
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith('http://127.0.0.1:4000/auth/session', {
+      expect(fetch).toHaveBeenCalledWith('http://localhost:4000/auth/session', {
         credentials: 'include',
       });
     });

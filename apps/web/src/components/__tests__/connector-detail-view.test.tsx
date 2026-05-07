@@ -4,7 +4,7 @@ import { ConnectorDetailView } from '../connector-detail-view.js';
 
 describe('ConnectorDetailView', () => {
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://127.0.0.1:4000';
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
   });
 
   afterEach(() => {
