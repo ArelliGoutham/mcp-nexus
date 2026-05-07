@@ -47,7 +47,7 @@ For CLI testing, call local dev-auth and capture the `pine_connect_session` cook
 
 ```bash
 curl -i \
-  -X POST http://127.0.0.1:4000/auth/dev/continue \
+  -X POST http://localhost:4000/auth/dev/continue \
   -H 'content-type: application/json' \
   -d '{"clientName":"local-mcp-test","clientType":"local_test","requestedScopes":["mcp:tools"]}'
 ```
@@ -59,7 +59,7 @@ Copy only the cookie value from the `set-cookie` header for local bearer testing
 ```bash
 SESSION_VALUE='paste-local-session-cookie-value'
 
-curl -s http://127.0.0.1:4000/mcp \
+curl -s http://localhost:4000/mcp \
   -H "authorization: Bearer ${SESSION_VALUE}" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
@@ -79,7 +79,7 @@ manage_connector_permissions
 ## Call list_connectors
 
 ```bash
-curl -s http://127.0.0.1:4000/mcp \
+curl -s http://localhost:4000/mcp \
   -H "authorization: Bearer ${SESSION_VALUE}" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
@@ -100,7 +100,7 @@ Authenticated MCP management tools return web links into the connector portal:
 Example connection-link request:
 
 ```bash
-curl -s http://127.0.0.1:4000/mcp \
+curl -s http://localhost:4000/mcp \
   -H "authorization: Bearer ${SESSION_VALUE}" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
@@ -110,7 +110,7 @@ curl -s http://127.0.0.1:4000/mcp \
 Example permissions-link request:
 
 ```bash
-curl -s http://127.0.0.1:4000/mcp \
+curl -s http://localhost:4000/mcp \
   -H "authorization: Bearer ${SESSION_VALUE}" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \

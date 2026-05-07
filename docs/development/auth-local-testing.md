@@ -16,8 +16,8 @@ Use this mode when testing Pine Connect locally without completing a browser OID
 1. Set `PINE_ENV=local`.
 2. Set `AUTH_MODE=dev`.
 3. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
-4. Set `API_PUBLIC_URL` to the API URL, for example `http://127.0.0.1:4000`.
-5. Set `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://127.0.0.1:4000`.
+4. Set `API_PUBLIC_URL` to the API URL, for example `http://localhost:4000`.
+5. Set `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
 6. Start the API and web apps.
 7. Open `${APP_BASE_URL}/auth/pine-connect`.
 8. Use `Continue as local test user`.
@@ -30,12 +30,14 @@ Use this mode when testing the local Keycloak realm, local sign-in, or local reg
 2. Set `PINE_ENV=local`.
 3. Set `AUTH_MODE=keycloak`.
 4. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
-5. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://127.0.0.1:4000`.
+5. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
 6. Start the API and web apps.
 7. Open `${APP_BASE_URL}/auth/pine-connect`.
 8. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
 
 The current API slice exposes a safe placeholder for `/auth/keycloak/callback` until callback persistence is implemented. The Keycloak start URL, hosted login screen, and registration screen can be tested now; full Keycloak login completion may be finished in a later slice.
+
+For local browser auth, keep `APP_BASE_URL`, `API_PUBLIC_URL`, and `NEXT_PUBLIC_API_BASE_URL` on the same loopback hostname. Mixing `localhost` and `127.0.0.1` prevents the browser from sending the local session cookie on API requests.
 
 ## HTTPS Tunnel Testing
 
