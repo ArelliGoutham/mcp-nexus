@@ -244,6 +244,27 @@ importers:
         specifier: ^3.25.0
         version: 3.25.76
 
+  packages/router:
+    dependencies:
+      '@pine-connect/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@pine-connect/connections':
+        specifier: workspace:*
+        version: link:../connections
+      '@pine-connect/permissions':
+        specifier: workspace:*
+        version: link:../permissions
+      '@pine-connect/registry':
+        specifier: workspace:*
+        version: link:../registry
+      '@pine-connect/vault':
+        specifier: workspace:*
+        version: link:../vault
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
+
   packages/vault:
     dependencies:
       '@pine-connect/audit':
