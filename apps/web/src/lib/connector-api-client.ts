@@ -13,6 +13,7 @@ const safeConnectorApiErrorMessages = new Set([
 ]);
 
 type JsonObject = Record<string, unknown>;
+type ResponseValidator<T> = (body: unknown) => body is T;
 
 export interface SessionResponse {
   readonly authenticated: boolean;
@@ -103,18 +104,22 @@ export function getConnectorApiErrorMessage(error: unknown): string {
 }
 
 export async function getSession(): Promise<SessionResponse> {
-  return fetchJson('/auth/session');
+  return fetchJson('/auth/session', {}, isSessionResponse);
 }
 
 export async function getConnectorCatalog(): Promise<ConnectorCatalogResponse> {
-  return fetchJson('/connectors/catalog');
+  return fetchJson('/connectors/catalog', {}, isConnectorCatalogResponse);
 }
 
 export async function getConnectorDetails(
   providerSlug: string,
   mcpServerSlug: string,
 ): Promise<ConnectorDetailResponse> {
-  return fetchJson(`/connectors/${providerSlug}/${mcpServerSlug}`);
+  return fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}`,
+    {},
+    isConnectorDetailResponse,
+  );
 }
 
 export async function consumeDeepLink(input: {
@@ -127,10 +132,14 @@ export async function consumeDeepLink(input: {
     body: JSON.stringify(input),
     headers: { 'content-type': 'application/json' },
     method: 'POST',
-  });
+  }, isConsumeDeepLinkResponse);
 }
 
-export async function fetchJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function fetchJson<T>(
+  path: string,
+  init: RequestInit,
+  validate: ResponseValidator<T>,
+): Promise<T> {
   const response = await fetch(`${getPublicApiBaseUrl()}${path}`, {
     ...init,
     credentials: 'include',
@@ -145,7 +154,11 @@ export async function fetchJson<T>(path: string, init: RequestInit = {}): Promis
     throw new ConnectorApiError(genericConnectorApiErrorMessage);
   }
 
-  return body as T;
+  if (!validate(body)) {
+    throw new ConnectorApiError(genericConnectorApiErrorMessage);
+  }
+
+  return body;
 }
 
 async function parseJsonBody(response: Response): Promise<unknown> {
@@ -169,4 +182,125 @@ function getSafeResponseMessage(body: unknown): string {
 
 function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSessionResponse(value: unknown): value is SessionResponse {
+  if (!isJsonObject(value) || typeof value.authenticated !== 'boolean') {
+    return false;
+  }
+
+  if (value.user === undefined) {
+    return true;
+  }
+
+  return (
+    isJsonObject(value.user) &&
+    isOptionalString(value.user.id) &&
+    isOptionalString(value.user.email) &&
+    isOptionalString(value.user.displayName) &&
+    isStringArray(value.user.roles)
+  );
+}
+
+function isConnectorCatalogResponse(value: unknown): value is ConnectorCatalogResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.categories) &&
+    value.categories.every(isConnectorCategory)
+  );
+}
+
+function isConnectorCategory(value: unknown): value is ConnectorCategory {
+  return (
+    isJsonObject(value) &&
+    typeof value.categorySlug === 'string' &&
+    Array.isArray(value.providers) &&
+    value.providers.every(isConnectorProviderGroup)
+  );
+}
+
+function isConnectorProviderGroup(value: unknown): value is ConnectorProviderGroup {
+  return (
+    isJsonObject(value) &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.providerDisplayName === 'string' &&
+    Array.isArray(value.connectors) &&
+    value.connectors.every(isConnectorCatalogItem)
+  );
+}
+
+function isConnectorCatalogItem(value: unknown): value is ConnectorCatalogItem {
+  return (
+    isJsonObject(value) &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.providerDisplayName === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.mcpServerDisplayName === 'string' &&
+    isNullableString(value.description) &&
+    isNullableString(value.categorySlug) &&
+    typeof value.authBoundary === 'string' &&
+    typeof value.authType === 'string' &&
+    typeof value.transport === 'string' &&
+    (value.toolCount === undefined || typeof value.toolCount === 'number')
+  );
+}
+
+function isConnectorDetailResponse(value: unknown): value is ConnectorDetailResponse {
+  return (
+    isJsonObject(value) &&
+    isConnectorCatalogItem(value.connector) &&
+    Array.isArray(value.tools) &&
+    value.tools.every(isConnectorTool)
+  );
+}
+
+function isConnectorTool(value: unknown): value is ConnectorTool {
+  return (
+    isJsonObject(value) &&
+    typeof value.name === 'string' &&
+    typeof value.wireName === 'string' &&
+    typeof value.displayName === 'string' &&
+    isNullableString(value.description) &&
+    isStringArray(value.requiredScopes) &&
+    typeof value.riskLevel === 'string' &&
+    typeof value.defaultPermission === 'string'
+  );
+}
+
+function isConsumeDeepLinkResponse(value: unknown): value is ConsumeDeepLinkResponse {
+  if (!isJsonObject(value) || typeof value.valid !== 'boolean' || typeof value.message !== 'string') {
+    return false;
+  }
+
+  if (value.action !== undefined && !isDeepLinkAction(value.action)) {
+    return false;
+  }
+
+  if (value.valid && !isDeepLinkAction(value.action)) {
+    return false;
+  }
+
+  return (
+    isOptionalString(value.providerSlug) &&
+    isOptionalString(value.mcpServerSlug) &&
+    (value.connectionPersistenceAvailable === undefined ||
+      typeof value.connectionPersistenceAvailable === 'boolean') &&
+    isOptionalString(value.error)
+  );
+}
+
+function isDeepLinkAction(value: unknown): value is ConsumeDeepLinkResponse['action'] {
+  return value === 'connect_connector' || value === 'manage_permissions';
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isOptionalString(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === 'string';
+}
+
+function isStringArray(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
