@@ -15,9 +15,9 @@ import { UserPortalShell } from './user-portal-shell.js';
 const missingLinkMessage =
   'Start the connector action again from your AI client or Pine Connect dashboard.';
 const connectSuccessMessage =
-  'Connector authorization can start here. Provider token storage arrives in Slice 6.';
+  'Connector authorization can start here. Provider token storage is not enabled in this local demo.';
 const permissionsSuccessMessage =
-  'Tool permissions can be reviewed here. Permission persistence arrives in Slice 6.';
+  'Tool permissions can be reviewed here. Permission persistence is not enabled in this local demo.';
 
 export function ConnectorActionView(props: {
   readonly action: 'connect_connector' | 'manage_permissions';

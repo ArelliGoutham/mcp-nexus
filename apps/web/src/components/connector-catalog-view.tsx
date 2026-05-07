@@ -79,6 +79,18 @@ export function ConnectorCatalogView() {
     );
   }
 
+  if (catalog.categories.length === 0) {
+    return (
+      <UserPortalShell>
+        <header className="workspace-header">
+          <p className="eyebrow">User portal</p>
+          <h2>Connectors</h2>
+        </header>
+        <p className="muted">No connectors are available in this environment.</p>
+      </UserPortalShell>
+    );
+  }
+
   return (
     <UserPortalShell>
       <header className="workspace-header">

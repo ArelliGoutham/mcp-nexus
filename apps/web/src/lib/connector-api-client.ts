@@ -100,6 +100,10 @@ export function getConnectorApiErrorMessage(error: unknown): string {
     return error.userMessage;
   }
 
+  if (error instanceof TypeError) {
+    return 'Pine Connect API is unavailable. Try again shortly.';
+  }
+
   return genericConnectorApiErrorMessage;
 }
 

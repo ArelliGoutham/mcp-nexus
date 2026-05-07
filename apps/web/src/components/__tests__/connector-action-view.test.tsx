@@ -44,7 +44,12 @@ describe('ConnectorActionView', () => {
       />,
     );
 
-    expect(await screen.findByText(/Provider token storage arrives in Slice 6/u)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Connector authorization can start here. Provider token storage is not enabled in this local demo.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Slice 6/u)).toBeNull();
     expect(document.body.textContent).not.toContain('token=secret');
     expect(screen.queryByText('opaque-token')).toBeNull();
     await waitFor(() => {
@@ -53,6 +58,77 @@ describe('ConnectorActionView', () => {
         expect.objectContaining({ credentials: 'include' }),
       );
     });
+  });
+
+  it('validates permissions deep links with local deferred copy', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              valid: true,
+              action: 'manage_permissions',
+              providerSlug: 'swiggy',
+              mcpServerSlug: 'instamart',
+              connectionPersistenceAvailable: false,
+              message: 'token=secret',
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              connector: {
+                providerSlug: 'swiggy',
+                providerDisplayName: 'Swiggy',
+                mcpServerSlug: 'instamart',
+                mcpServerDisplayName: 'Instamart',
+                description: 'Search grocery products.',
+                categorySlug: 'quick_commerce',
+                authBoundary: 'mcp_server',
+                authType: 'oauth2',
+                transport: 'streamable_http',
+                toolCount: 1,
+              },
+              tools: [
+                {
+                  name: 'search',
+                  wireName: 'swiggy.search',
+                  displayName: 'Search',
+                  description: 'Search grocery products.',
+                  requiredScopes: [],
+                  riskLevel: 'low',
+                  defaultPermission: 'deny',
+                },
+              ],
+            }),
+        }),
+    );
+
+    render(
+      <ConnectorActionView
+        action="manage_permissions"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+        sessionToken="opaque-token"
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        'Tool permissions can be reviewed here. Permission persistence is not enabled in this local demo.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Slice 6/u)).toBeNull();
+    expect(document.body.textContent).not.toContain('token=secret');
+    expect(screen.queryByText('opaque-token')).toBeNull();
   });
 
   it('shows a safe error when a successful consume response is missing action metadata', async () => {

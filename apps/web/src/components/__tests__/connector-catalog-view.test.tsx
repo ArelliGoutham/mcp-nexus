@@ -80,6 +80,14 @@ describe('ConnectorCatalogView', () => {
     expect(document.body.textContent).not.toContain('token=leak');
   });
 
+  it('shows a stable local API unavailable message when the session check cannot reach the API', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('fetch failed'))));
+
+    render(<ConnectorCatalogView />);
+
+    expect(await screen.findByText('Pine Connect API is unavailable. Try again shortly.')).toBeTruthy();
+  });
+
   it('shows a safe unavailable message when an OK catalog response is not JSON', async () => {
     vi.stubGlobal(
       'fetch',
@@ -124,6 +132,33 @@ describe('ConnectorCatalogView', () => {
       await screen.findByText('Pine Connect could not load this data. Please try again.'),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Connect Pine Connect' })).toBeNull();
+  });
+
+  it('shows an authenticated empty catalog state', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              authenticated: true,
+              user: {
+                id: '11111111-1111-4111-8111-111111111111',
+                email: 'local-user@pineconnect.local',
+                displayName: 'Local Test User',
+                roles: ['end_user'],
+              },
+            }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(new Response(JSON.stringify({ categories: [] }), { status: 200 })),
+    );
+
+    render(<ConnectorCatalogView />);
+
+    expect(await screen.findByText('No connectors are available in this environment.')).toBeTruthy();
   });
 
   it('renders grouped connectors for authenticated end users', async () => {
