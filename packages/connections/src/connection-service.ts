@@ -54,6 +54,20 @@ export interface CompleteLocalConnectionInput extends ConnectionRequestContext {
 }
 
 /**
+ * Input for reading the current user connection for a selected connector boundary.
+ */
+export interface GetConnectionStatusInput extends ConnectionRequestContext {
+  /** Pine Connect user ID that owns the connection. */
+  readonly userId: string;
+  /** Provider registry ID for the connection. */
+  readonly providerId: string;
+  /** MCP server registry ID when the connection is scoped to one server. */
+  readonly mcpServerId: string | null;
+  /** Registry authorization boundary that decides connection scope. */
+  readonly authBoundary: ConnectionAuthBoundary;
+}
+
+/**
  * Input for disconnecting a user connection.
  */
 export interface DisconnectConnectionInput extends ConnectionRequestContext {
@@ -74,6 +88,16 @@ export interface ConnectionServiceResult {
 }
 
 /**
+ * Safe current connection status result with no provider token material.
+ */
+export interface ConnectionStatusResult {
+  /** Whether the selected connector currently has an active user connection. */
+  readonly connected: boolean;
+  /** Current tokenless connection record, or null when none exists. */
+  readonly connection: UserConnection | null;
+}
+
+/**
  * Typed, route-safe connection service failure codes.
  */
 export type ConnectionServiceErrorCode = 'CONNECTION_REPOSITORY_FAILURE';
@@ -81,7 +105,10 @@ export type ConnectionServiceErrorCode = 'CONNECTION_REPOSITORY_FAILURE';
 /**
  * Connection service operation names safe for route-level error mapping.
  */
-export type ConnectionServiceOperation = 'complete_local_connection' | 'disconnect';
+export type ConnectionServiceOperation =
+  | 'get_connection_status'
+  | 'complete_local_connection'
+  | 'disconnect';
 
 /**
  * Error raised by ConnectionService for request-path failures.
@@ -114,6 +141,31 @@ export class ConnectionService {
     this.repository = options.repository;
     this.auditWriter = options.auditWriter;
     this.now = options.now;
+  }
+
+  /**
+   * Reads the current connection status for one user and connector boundary.
+   */
+  async getConnectionStatus(input: GetConnectionStatusInput): Promise<ConnectionStatusResult> {
+    try {
+      const connection = await this.repository.findCurrentConnection({
+        userId: input.userId,
+        providerId: input.providerId,
+        mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
+        authBoundary: input.authBoundary,
+        environment: input.environment,
+      });
+
+      return {
+        connected: connection?.status === 'active',
+        connection,
+      };
+    } catch {
+      throw new ConnectionServiceError(
+        'CONNECTION_REPOSITORY_FAILURE',
+        'get_connection_status',
+      );
+    }
   }
 
   /**

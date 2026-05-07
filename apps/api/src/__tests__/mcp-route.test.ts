@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
-import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
+import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
 interface ToolsListResponse {
@@ -49,7 +49,7 @@ function createServices(
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
     readonly mcpOAuthService?: ApiServiceBundle['mcpOAuthService'];
   } = {},
-): ApiServiceBundle {
+): ApiLegacyServiceBundle {
   return {
     authService: {
       continueAsLocalUser: vi.fn(),

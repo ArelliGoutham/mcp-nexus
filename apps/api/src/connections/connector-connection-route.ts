@@ -1,0 +1,310 @@
+import type { PineConfig } from '@pine-connect/config';
+import { ConnectionServiceError, type UserConnection } from '@pine-connect/connections';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import {
+  CurrentUserResolutionError,
+  resolveCurrentUser,
+  type CurrentUserDetails,
+} from '../auth/current-user.js';
+import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
+
+const connectorParamsSchema = z.object({
+  providerSlug: z.string().trim().min(1).max(80),
+  mcpServerSlug: z.string().trim().min(1).max(80),
+});
+
+type ConnectorConnectionRouteServices = Pick<
+  ApiServiceBundle,
+  'authService' | 'registryRepository' | 'connectionService' | 'vaultTokenService'
+>;
+
+type EndUserResolution =
+  | { readonly authenticated: true; readonly user: CurrentUserDetails }
+  | {
+      readonly authenticated: false;
+      readonly statusCode: 401 | 403 | 503;
+      readonly body: {
+        readonly error: string;
+        readonly message: string;
+      };
+    };
+
+/**
+ * Registers authenticated connector connection status, local completion, and disconnect routes.
+ */
+export function registerConnectorConnectionRoute(
+  app: FastifyInstance,
+  config: PineConfig,
+  services: ConnectorConnectionRouteServices,
+): Promise<void> {
+  app.get('/connectors/:providerSlug/:mcpServerSlug/connection', async (request, reply) => {
+    const currentUser = await requireEndUser(request, config, services);
+    if (!currentUser.authenticated) {
+      return reply.code(currentUser.statusCode).send(currentUser.body);
+    }
+
+    const context = await resolveConnectorRequestContext(request, currentUser.user, config, services);
+    if (!context.ok) {
+      return reply.code(context.statusCode).send(context.body);
+    }
+
+    try {
+      const status = await services.connectionService.getConnectionStatus({
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+        userId: currentUser.user.id,
+        providerId: context.connector.provider.id,
+        mcpServerId: context.connector.server.id,
+        authBoundary: context.connector.server.authBoundary,
+      });
+
+      return reply.send(toConnectionResponse(status.connection));
+    } catch (error) {
+      return sendConnectionServiceError(error, reply);
+    }
+  });
+
+  app.post('/connectors/:providerSlug/:mcpServerSlug/connection/local-complete', async (request, reply) => {
+    const currentUser = await requireEndUser(request, config, services);
+    if (!currentUser.authenticated) {
+      return reply.code(currentUser.statusCode).send(currentUser.body);
+    }
+
+    if (config.environment !== 'local' || config.auth.mode !== 'dev') {
+      return reply.code(403).send({
+        error: 'local_completion_unavailable',
+        message: 'Local connector completion is available only in local dev-auth mode.',
+      });
+    }
+
+    const context = await resolveConnectorRequestContext(request, currentUser.user, config, services);
+    if (!context.ok) {
+      return reply.code(context.statusCode).send(context.body);
+    }
+
+    const scopes = collectRequiredScopes(context.connector.tools);
+    try {
+      const result = await services.connectionService.completeLocalConnection({
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+        userId: currentUser.user.id,
+        providerId: context.connector.provider.id,
+        providerSlug: context.params.providerSlug,
+        mcpServerId: context.connector.server.id,
+        mcpServerSlug: context.params.mcpServerSlug,
+        authBoundary: context.connector.server.authBoundary,
+        externalAccountRef: currentUser.user.email,
+        scopes,
+      });
+
+      await services.vaultTokenService.storeToken({
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+        userConnectionId: result.connection.id,
+        tokenType: 'access_token',
+        rawToken: `${context.params.providerSlug}.${context.params.mcpServerSlug}.local.${request.id}`,
+        scopes,
+        expiresAt: null,
+      });
+
+      return reply.send(toConnectionResponse(result.connection));
+    } catch (error) {
+      return sendConnectionServiceError(error, reply);
+    }
+  });
+
+  app.post('/connectors/:providerSlug/:mcpServerSlug/disconnect', async (request, reply) => {
+    const currentUser = await requireEndUser(request, config, services);
+    if (!currentUser.authenticated) {
+      return reply.code(currentUser.statusCode).send(currentUser.body);
+    }
+
+    const context = await resolveConnectorRequestContext(request, currentUser.user, config, services);
+    if (!context.ok) {
+      return reply.code(context.statusCode).send(context.body);
+    }
+
+    try {
+      const status = await services.connectionService.getConnectionStatus({
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+        userId: currentUser.user.id,
+        providerId: context.connector.provider.id,
+        mcpServerId: context.connector.server.id,
+        authBoundary: context.connector.server.authBoundary,
+      });
+
+      if (!status.connection) {
+        return reply.send({ connected: false });
+      }
+
+      const result = await services.connectionService.disconnect({
+        requestId: request.id,
+        environment: config.environment,
+        actorUserId: currentUser.user.id,
+        userConnectionId: status.connection.id,
+        providerSlug: context.params.providerSlug,
+        mcpServerSlug: context.params.mcpServerSlug,
+      });
+
+      return reply.send({
+        connected: false,
+        status: result.connection.status,
+      });
+    } catch (error) {
+      return sendConnectionServiceError(error, reply);
+    }
+  });
+
+  return Promise.resolve();
+}
+
+async function resolveConnectorRequestContext(
+  request: FastifyRequest,
+  _user: CurrentUserDetails,
+  _config: PineConfig,
+  services: Pick<ApiServiceBundle, 'registryRepository'>,
+): Promise<
+  | {
+      readonly ok: true;
+      readonly params: z.infer<typeof connectorParamsSchema>;
+      readonly connector: NonNullable<
+        Awaited<ReturnType<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>>
+      >;
+    }
+  | {
+      readonly ok: false;
+      readonly statusCode: 400 | 404;
+      readonly body: { readonly error: string; readonly message: string };
+    }
+> {
+  const parsed = connectorParamsSchema.safeParse(request.params);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      statusCode: 400,
+      body: {
+        error: 'invalid_connector_request',
+        message: 'Pine Connect could not validate that connector request.',
+      },
+    };
+  }
+
+  const connector = await services.registryRepository.getMcpServerWithTools(
+    parsed.data.providerSlug,
+    parsed.data.mcpServerSlug,
+  );
+  if (!connector) {
+    return {
+      ok: false,
+      statusCode: 404,
+      body: {
+        error: 'connector_not_found',
+        message: 'Pine Connect could not find that connector.',
+      },
+    };
+  }
+
+  return { ok: true, params: parsed.data, connector };
+}
+
+async function requireEndUser(
+  request: FastifyRequest,
+  config: PineConfig,
+  services: Pick<ApiServiceBundle, 'authService'>,
+): Promise<EndUserResolution> {
+  try {
+    const currentUser = await resolveCurrentUser({
+      config,
+      authService: services.authService,
+      requestId: request.id,
+      sessionCookieValue: request.cookies[config.session.cookieName],
+    });
+
+    if (!currentUser.authenticated) {
+      return {
+        authenticated: false,
+        statusCode: 401,
+        body: {
+          error: 'authentication_required',
+          message: 'Sign in to Pine Connect to manage connectors.',
+        },
+      };
+    }
+
+    if (!currentUser.user.roles.includes('end_user')) {
+      return {
+        authenticated: false,
+        statusCode: 403,
+        body: {
+          error: 'insufficient_role',
+          message: 'Your Pine Connect account cannot access the user connector portal.',
+        },
+      };
+    }
+
+    return currentUser;
+  } catch (error) {
+    if (error instanceof CurrentUserResolutionError) {
+      return {
+        authenticated: false,
+        statusCode: 503,
+        body: {
+          error: 'authentication_unavailable',
+          message: 'Pine Connect could not verify your session. Try again shortly.',
+        },
+      };
+    }
+
+    throw error;
+  }
+}
+
+function collectRequiredScopes(
+  tools: NonNullable<
+    Awaited<ReturnType<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>>
+  >['tools'],
+): readonly string[] {
+  return [...new Set(tools.flatMap((tool) => tool.requiredScopes))].sort();
+}
+
+function toConnectionResponse(connection: UserConnection | null):
+  | { readonly connected: false; readonly status?: UserConnection['status'] }
+  | {
+      readonly connected: true;
+      readonly status: UserConnection['status'];
+      readonly authBoundary: UserConnection['authBoundary'];
+      readonly scopes: readonly string[];
+      readonly connectedAt: string;
+    } {
+  if (!connection || connection.status !== 'active') {
+    return connection ? { connected: false, status: connection.status } : { connected: false };
+  }
+
+  return {
+    connected: true,
+    status: connection.status,
+    authBoundary: connection.authBoundary,
+    scopes: [...connection.scopes],
+    connectedAt: connection.connectedAt.toISOString(),
+  };
+}
+
+function sendConnectionServiceError(error: unknown, reply: FastifyReply) {
+  if (error instanceof ConnectionServiceError) {
+    return reply.code(503).send({
+      error: 'connection_service_unavailable',
+      message: 'Pine Connect could not update connector connection state. Try again shortly.',
+    });
+  }
+
+  return reply.code(503).send({
+    error: 'connection_service_unavailable',
+    message: 'Pine Connect could not update connector connection state. Try again shortly.',
+  });
+}

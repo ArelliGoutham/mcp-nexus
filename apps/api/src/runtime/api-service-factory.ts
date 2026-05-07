@@ -8,15 +8,21 @@ import {
 } from '@pine-connect/auth';
 import type { AuditEventWriter } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
+import { ConnectionService } from '@pine-connect/connections';
 import { DeepLinkService } from '@pine-connect/deep-links';
 import {
   createDatabase,
   KyselyAuditEventWriter,
   KyselyAuthRepository,
+  KyselyConnectionRepository,
   KyselyMcpOAuthRepository,
+  KyselyPermissionRepository,
   KyselyRegistryRepository,
+  KyselyVaultTokenRepository,
 } from '@pine-connect/db';
+import { PermissionService } from '@pine-connect/permissions';
 import type { RegistryRepository } from '@pine-connect/registry';
+import { LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
 import { Redis } from 'ioredis';
 import { RedisDeepLinkStore } from '../deep-links/redis-deep-link-store.js';
 import { RegistryConnectorTargetResolver } from '../deep-links/registry-connector-target-resolver.js';
@@ -38,6 +44,27 @@ export type ApiMcpOAuthService = Pick<
 >;
 
 /**
+ * Connection service surface used by connector connection route handlers.
+ */
+export type ApiConnectionService = Pick<
+  ConnectionService,
+  'getConnectionStatus' | 'completeLocalConnection' | 'disconnect'
+>;
+
+/**
+ * Permission service surface used by connector permission route handlers.
+ */
+export type ApiPermissionService = Pick<
+  PermissionService,
+  'listToolPermissions' | 'setToolPermission' | 'revokeToolPermission'
+>;
+
+/**
+ * Vault token service surface used by local connection completion route handlers.
+ */
+export type ApiVaultTokenService = Pick<VaultTokenService, 'storeToken'>;
+
+/**
  * Shared API dependency bundle used by route handlers.
  */
 export interface ApiServiceBundle {
@@ -51,14 +78,32 @@ export interface ApiServiceBundle {
   readonly auditWriter: AuditEventWriter;
   /** MCP OAuth service used for client registration, PKCE exchange, and token checks. */
   readonly mcpOAuthService: ApiMcpOAuthService;
+  /** Connection service used for user connector connection lifecycle APIs. */
+  readonly connectionService: ApiConnectionService;
+  /** Permission service used for user connector tool permission APIs. */
+  readonly permissionService: ApiPermissionService;
+  /** Vault token service used for local-only token persistence. */
+  readonly vaultTokenService: ApiVaultTokenService;
   /** Releases resources created by the factory, such as database and Redis clients. */
   readonly close?: () => Promise<void>;
 }
 
 /**
+ * Compatibility bundle accepted from older tests that do not exercise Slice 8 routes.
+ */
+export type ApiLegacyServiceBundle = Omit<
+  ApiServiceBundle,
+  'connectionService' | 'permissionService' | 'vaultTokenService'
+> &
+  Partial<Pick<ApiServiceBundle, 'connectionService' | 'permissionService' | 'vaultTokenService'>>;
+
+/**
  * Factory function used by the API app to create shared API dependencies.
  */
-export type ApiServiceFactory = () => Promise<ApiServiceBundle> | ApiServiceBundle;
+export type ApiServiceFactory = () =>
+  | Promise<ApiServiceBundle | ApiLegacyServiceBundle>
+  | ApiServiceBundle
+  | ApiLegacyServiceBundle;
 
 /**
  * Creates production API services backed by one shared database pool.
@@ -68,6 +113,9 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
     const db = createDatabase(config.database.url);
     const auditWriter = new KyselyAuditEventWriter(db);
     const registryRepository = new KyselyRegistryRepository(db);
+    const connectionRepository = new KyselyConnectionRepository(db);
+    const vaultTokenRepository = new KyselyVaultTokenRepository(db);
+    const permissionRepository = new KyselyPermissionRepository(db);
     const redis = new Redis(config.redis.url, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
@@ -99,6 +147,22 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         now: () => new Date(),
         ttlSeconds: config.deepLinks.ttlSeconds,
       }),
+      connectionService: new ConnectionService({
+        repository: connectionRepository,
+        auditWriter,
+        now: () => new Date(),
+      }),
+      permissionService: new PermissionService({
+        permissionRepository,
+        connectionRepository,
+        auditWriter,
+        now: () => new Date(),
+      }),
+      vaultTokenService: createVaultTokenService({
+        config,
+        repository: vaultTokenRepository,
+        auditWriter,
+      }),
       auditWriter,
       close: async () => {
         redis.disconnect();
@@ -106,4 +170,28 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       },
     };
   };
+}
+
+function createVaultTokenService(input: {
+  readonly config: PineConfig;
+  readonly repository: KyselyVaultTokenRepository;
+  readonly auditWriter: AuditEventWriter;
+}): ApiVaultTokenService {
+  if (input.config.vault.encryptionMode !== 'local') {
+    return {
+      storeToken: () => {
+        throw new Error('Vault token storage is unavailable until the KMS adapter is configured.');
+      },
+    };
+  }
+
+  return new VaultTokenService({
+    repository: input.repository,
+    cipher: new LocalTokenCipher({
+      secret: input.config.vault.localSecret ?? '',
+      keyVersion: input.config.vault.keyVersion,
+    }),
+    auditWriter: input.auditWriter,
+    now: () => new Date(),
+  });
 }
