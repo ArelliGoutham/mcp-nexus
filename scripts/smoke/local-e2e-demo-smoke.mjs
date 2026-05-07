@@ -57,7 +57,7 @@ export async function runLocalE2eSmoke(options = {}) {
       ),
   );
 
-  await expectMcp(
+  const initialToolListResponse = await expectMcp(
     fetchImpl,
     mcpUrl,
     sessionCookie,
@@ -73,6 +73,12 @@ export async function runLocalE2eSmoke(options = {}) {
         hasToolName(body.result.tools, toolName),
       ),
     'management tool list should include the expected tool names',
+  );
+  assert(
+    expectedExternalTools.every(
+      (toolName) => !hasToolName(initialToolListResponse.result.tools, toolName),
+    ),
+    'initial tool list should hide local_test_echo__echo before connection and permission allow',
   );
 
   await expectMcp(

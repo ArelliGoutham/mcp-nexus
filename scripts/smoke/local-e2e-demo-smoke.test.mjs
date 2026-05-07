@@ -11,136 +11,7 @@ const expectedManagementTools = [
 const expectedExternalTool = 'local_test_echo__echo';
 
 test('local E2E smoke runner validates the management MCP tool surface and deep links', async () => {
-  const requests = [];
-  const fetch = async (url, init = {}) => {
-    const request = readRequest(url, init);
-    requests.push(request);
-
-    if (request.pathname === '/health') {
-      return jsonResponse({ status: 'ok' });
-    }
-
-    if (request.pathname === '/auth/dev/continue') {
-      return jsonResponse(
-        {},
-        {
-          headers: {
-            'set-cookie': 'pine_connect_session=signed-session-cookie-value; HttpOnly; Path=/',
-          },
-        },
-      );
-    }
-
-    if (request.pathname === '/auth/session') {
-      return jsonResponse({
-        authenticated: true,
-        user: { email: 'local-user@pineconnect.local' },
-      });
-    }
-
-    if (request.pathname === '/connectors/catalog') {
-      return jsonResponse({
-        categories: [
-          {
-            providers: [
-              {
-                connectors: [
-                  {
-                    providerSlug: 'local_test',
-                    mcpServerSlug: 'echo',
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      });
-    }
-
-    if (request.pathname === '/mcp') {
-      return mcpResponse(request.body);
-    }
-
-    if (request.pathname === '/connector-deep-links/consume') {
-      return jsonResponse({
-        valid: true,
-        action: request.body.action,
-        providerSlug: request.body.providerSlug,
-        mcpServerSlug: request.body.mcpServerSlug,
-      });
-    }
-
-    if (
-      request.method === 'POST' &&
-      request.pathname === '/connectors/local_test/echo/connection/local-complete'
-    ) {
-      return jsonResponse({
-        connected: true,
-        status: 'active',
-        authBoundary: 'mcp_server',
-        scopes: ['echo.read'],
-        connectedAt: '2026-05-07T00:00:00.000Z',
-      });
-    }
-
-    if (request.method === 'GET' && request.pathname === '/connectors/local_test/echo/connection') {
-      return jsonResponse({
-        connected: true,
-        status: 'active',
-        authBoundary: 'mcp_server',
-        scopes: ['echo.read'],
-        connectedAt: '2026-05-07T00:00:00.000Z',
-      });
-    }
-
-    if (
-      request.method === 'GET' &&
-      request.pathname === '/connectors/local_test/echo/permissions'
-    ) {
-      return jsonResponse({
-        providerSlug: 'local_test',
-        mcpServerSlug: 'echo',
-        tools: [
-          {
-            toolId: '44444444-4444-4444-8444-444444444444',
-            name: 'echo',
-            wireName: expectedExternalTool,
-            displayName: 'Echo',
-            riskLevel: 'low',
-            defaultPermission: 'ask_user',
-            permission: 'deny',
-            source: 'default_ask_user',
-          },
-        ],
-      });
-    }
-
-    if (
-      request.method === 'PUT' &&
-      request.pathname ===
-        '/connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444'
-    ) {
-      return jsonResponse({
-        toolId: '44444444-4444-4444-8444-444444444444',
-        permission: request.body.permission,
-        source: request.body.permission === 'allow' ? 'explicit_allow' : 'explicit_deny',
-      });
-    }
-
-    if (
-      request.method === 'DELETE' &&
-      request.pathname ===
-        '/connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444'
-    ) {
-      return jsonResponse({
-        toolId: '44444444-4444-4444-8444-444444444444',
-        permission: 'deny',
-        source: 'default_ask_user',
-      });
-    }
-
-    throw new Error(`Unexpected smoke request: ${request.method} ${request.pathname}`);
-  };
+  const { fetch, requests, state } = createLocalE2eSmokeFixture();
   const logs = [];
   const originalFetch = globalThis.fetch;
   const originalLog = console.log;
@@ -182,6 +53,9 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
     }));
 
   assert.equal(mcpToolLists.length, 2);
+  assert.equal(state.toolListSnapshots.length, 2);
+  assert.equal(state.toolListSnapshots[0].includes(expectedExternalTool), false);
+  assert.equal(state.toolListSnapshots[1].includes(expectedExternalTool), true);
   assert.deepEqual(mcpToolCalls, [
     'list_connectors',
     'get_connector_details',
@@ -218,6 +92,26 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
   ]);
   assert.deepEqual(logs, ['Pine Connect local E2E smoke passed']);
   assertNoSensitiveOutput(logs);
+});
+
+test('local E2E smoke runner rejects external tools exposed before connection and permission gates', async () => {
+  const { runLocalE2eSmoke } = await import(
+    `./local-e2e-demo-smoke.mjs?initial-external-tool=${Date.now()}`
+  );
+  const { fetch } = createLocalE2eSmokeFixture({ exposeExternalToolInitially: true });
+
+  await assert.rejects(
+    () =>
+      runLocalE2eSmoke({
+        fetch,
+        env: {
+          API_PUBLIC_URL: 'http://localhost:4000',
+          MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
+        },
+        logger: { log: () => {} },
+      }),
+    /initial tool list should hide local_test_echo__echo before connection and permission allow/u,
+  );
 });
 
 test('local E2E smoke runner rejects incomplete management MCP tool lists', async () => {
@@ -292,12 +186,164 @@ test('local E2E smoke runner rejects incomplete management MCP tool lists', asyn
   );
 });
 
-function mcpResponse(payload) {
+function createSmokeFixtureState() {
+  return {
+    localCompletionAccepted: false,
+    permissionAllowed: false,
+    toolListSnapshots: [],
+  };
+}
+
+function createLocalE2eSmokeFixture(options = {}) {
+  const state = createSmokeFixtureState();
+  const requests = [];
+  const fetch = async (url, init = {}) => {
+    const request = readRequest(url, init);
+    requests.push(request);
+
+    if (request.pathname === '/health') {
+      return jsonResponse({ status: 'ok' });
+    }
+
+    if (request.pathname === '/auth/dev/continue') {
+      return jsonResponse(
+        {},
+        {
+          headers: {
+            'set-cookie': 'pine_connect_session=signed-session-cookie-value; HttpOnly; Path=/',
+          },
+        },
+      );
+    }
+
+    if (request.pathname === '/auth/session') {
+      return jsonResponse({
+        authenticated: true,
+        user: { email: 'local-user@pineconnect.local' },
+      });
+    }
+
+    if (request.pathname === '/connectors/catalog') {
+      return jsonResponse({
+        categories: [
+          {
+            providers: [
+              {
+                connectors: [
+                  {
+                    providerSlug: 'local_test',
+                    mcpServerSlug: 'echo',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    }
+
+    if (request.pathname === '/mcp') {
+      return mcpResponse(request.body, state, options);
+    }
+
+    if (request.pathname === '/connector-deep-links/consume') {
+      return jsonResponse({
+        valid: true,
+        action: request.body.action,
+        providerSlug: request.body.providerSlug,
+        mcpServerSlug: request.body.mcpServerSlug,
+      });
+    }
+
+    if (
+      request.method === 'POST' &&
+      request.pathname === '/connectors/local_test/echo/connection/local-complete'
+    ) {
+      state.localCompletionAccepted = true;
+      return jsonResponse({
+        connected: true,
+        status: 'active',
+        authBoundary: 'mcp_server',
+        scopes: ['echo.read'],
+        connectedAt: '2026-05-07T00:00:00.000Z',
+      });
+    }
+
+    if (request.method === 'GET' && request.pathname === '/connectors/local_test/echo/connection') {
+      return jsonResponse({
+        connected: true,
+        status: 'active',
+        authBoundary: 'mcp_server',
+        scopes: ['echo.read'],
+        connectedAt: '2026-05-07T00:00:00.000Z',
+      });
+    }
+
+    if (
+      request.method === 'GET' &&
+      request.pathname === '/connectors/local_test/echo/permissions'
+    ) {
+      return jsonResponse({
+        providerSlug: 'local_test',
+        mcpServerSlug: 'echo',
+        tools: [
+          {
+            toolId: '44444444-4444-4444-8444-444444444444',
+            name: 'echo',
+            wireName: expectedExternalTool,
+            displayName: 'Echo',
+            riskLevel: 'low',
+            defaultPermission: 'ask_user',
+            permission: 'deny',
+            source: 'default_ask_user',
+          },
+        ],
+      });
+    }
+
+    if (
+      request.method === 'PUT' &&
+      request.pathname ===
+        '/connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444'
+    ) {
+      state.permissionAllowed = request.body.permission === 'allow';
+      return jsonResponse({
+        toolId: '44444444-4444-4444-8444-444444444444',
+        permission: request.body.permission,
+        source: request.body.permission === 'allow' ? 'explicit_allow' : 'explicit_deny',
+      });
+    }
+
+    if (
+      request.method === 'DELETE' &&
+      request.pathname ===
+        '/connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444'
+    ) {
+      state.permissionAllowed = false;
+      return jsonResponse({
+        toolId: '44444444-4444-4444-8444-444444444444',
+        permission: 'deny',
+        source: 'default_ask_user',
+      });
+    }
+
+    throw new Error(`Unexpected smoke request: ${request.method} ${request.pathname}`);
+  };
+
+  return { fetch, requests, state };
+}
+
+function mcpResponse(payload, state, options = {}) {
   if (payload.method === 'tools/list') {
+    const isInitialToolList = state.toolListSnapshots.length === 0;
+    const exposeExternalTool =
+      (isInitialToolList && options.exposeExternalToolInitially === true) ||
+      (state.localCompletionAccepted && state.permissionAllowed);
     const tools =
-      payload.id >= 7
+      exposeExternalTool
         ? [...expectedManagementTools, expectedExternalTool]
         : expectedManagementTools;
+    state.toolListSnapshots.push(tools);
 
     return jsonResponse({
       jsonrpc: '2.0',
