@@ -41,7 +41,30 @@ For a quick local verification before manual MCP OAuth testing, run `pnpm smoke:
 The smoke command covers local dev-auth, authenticated catalog access, MCP
 `tools/list`, management deep-link creation, deep-link consumption, local
 connection completion, active connection status, and permission grant/revoke
-mutations for `local_test/echo`.
+mutations for `local_test/echo`. After the local permission is explicitly
+allowed, the smoke also checks that the policy-gated external tool surface
+includes `local_test_echo__echo`. It does not call the downstream provider MCP
+tool in Slice 9.
+
+## Runtime Routing Flags
+
+Slice 9 adds runtime routing and policy enforcement configuration:
+
+- `ALLOW_NO_AUTH_MCP` controls whether endpoints with `authType=none` can be
+  exposed and called. It is intended for local/dev validation only; production
+  rejects `ALLOW_NO_AUTH_MCP=true`.
+- `PROVIDER_CALL_TIMEOUT_MS` sets the per-attempt downstream provider MCP call
+  timeout.
+- `PROVIDER_CALL_MAX_RETRIES` sets the number of retry attempts after the first
+  downstream provider MCP call attempt.
+- `AUDIT_ENABLED` controls runtime audit writes. `AUDIT_ENABLED=false` is only
+  valid in local development.
+
+External MCP tools are exposed by `tools/list` only when runtime policy permits
+them for the authenticated user: active registry records, an endpoint for the
+current `PINE_ENV`, a valid connection boundary, required scopes, and an
+effective allow permission. Denied tools are omitted from the external tool
+surface and denied calls do not reach the provider endpoint.
 
 ## Get A Local Session
 
@@ -181,6 +204,17 @@ start_connector_connection
 manage_connector_permissions
 ```
 
+After completing the local connection and granting allow for the local echo
+tool permission, `tools/list` can also include the policy-gated external tool:
+
+```text
+local_test_echo__echo
+```
+
+Do not treat that listing as provider-call validation. Slice 9 proves gateway
+exposure and runtime policy behavior with mocked provider clients and the local
+smoke stops before a downstream MCP call.
+
 ## Call list_connectors
 
 ```bash
@@ -253,10 +287,10 @@ list and verifies allow, deny, and revoke without printing cookies, bearer
 tokens, deep-link sessions, raw response bodies, database URLs, ciphertext, or
 secrets.
 
-Real provider OAuth, provider token exchange/refresh, and downstream MCP
-provider-tool routing are still deferred. This local path validates Pine Connect
-request handling, persistence, audit-safe mutation behavior, and permission
-state transitions only.
+Real local fixture provider calls, live Swiggy validation, provider OAuth, and
+provider token exchange/refresh remain Slice 10 work. This local path validates
+Pine Connect request handling, persistence, audit-safe mutation behavior,
+permission state transitions, and policy-gated external tool exposure only.
 
 ## HTTPS Tunnel
 

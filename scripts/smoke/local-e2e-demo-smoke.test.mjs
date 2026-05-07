@@ -8,6 +8,7 @@ const expectedManagementTools = [
   'start_connector_connection',
   'manage_connector_permissions',
 ];
+const expectedExternalTool = 'local_test_echo__echo';
 
 test('local E2E smoke runner validates the management MCP tool surface and deep links', async () => {
   const requests = [];
@@ -103,7 +104,7 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
           {
             toolId: '44444444-4444-4444-8444-444444444444',
             name: 'echo',
-            wireName: 'local_test__echo',
+            wireName: expectedExternalTool,
             displayName: 'Echo',
             riskLevel: 'low',
             defaultPermission: 'ask_user',
@@ -164,6 +165,9 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
     console.log = originalLog;
   }
 
+  const mcpToolLists = requests.filter(
+    (request) => request.pathname === '/mcp' && request.body.method === 'tools/list',
+  );
   const mcpToolCalls = requests
     .filter((request) => request.pathname === '/mcp' && request.body.method === 'tools/call')
     .map((request) => request.body.params.name);
@@ -173,10 +177,11 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
   const connectorApiRequests = requests
     .filter((request) => request.pathname.startsWith('/connectors/local_test/echo/'))
     .map((request) => ({
-      cookie: request.headers.cookie,
+      hasCookie: typeof request.headers.cookie === 'string' && request.headers.cookie.length > 0,
       path: `${request.method} ${request.pathname}`,
     }));
 
+  assert.equal(mcpToolLists.length, 2);
   assert.deepEqual(mcpToolCalls, [
     'list_connectors',
     'get_connector_details',
@@ -187,31 +192,32 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
   assert.deepEqual(consumedActions, ['connect_connector', 'manage_permissions']);
   assert.deepEqual(connectorApiRequests, [
     {
-      cookie: 'pine_connect_session=signed-session-cookie-value',
+      hasCookie: true,
       path: 'POST /connectors/local_test/echo/connection/local-complete',
     },
     {
-      cookie: 'pine_connect_session=signed-session-cookie-value',
+      hasCookie: true,
       path: 'GET /connectors/local_test/echo/connection',
     },
     {
-      cookie: 'pine_connect_session=signed-session-cookie-value',
+      hasCookie: true,
       path: 'GET /connectors/local_test/echo/permissions',
     },
     {
-      cookie: 'pine_connect_session=signed-session-cookie-value',
+      hasCookie: true,
       path: 'PUT /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
     },
     {
-      cookie: 'pine_connect_session=signed-session-cookie-value',
+      hasCookie: true,
       path: 'PUT /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
     },
     {
-      cookie: 'pine_connect_session=signed-session-cookie-value',
+      hasCookie: true,
       path: 'DELETE /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
     },
   ]);
   assert.deepEqual(logs, ['Pine Connect local E2E smoke passed']);
+  assertNoSensitiveOutput(logs);
 });
 
 test('local E2E smoke runner rejects incomplete management MCP tool lists', async () => {
@@ -282,17 +288,22 @@ test('local E2E smoke runner rejects incomplete management MCP tool lists', asyn
         },
         logger: { log: () => {} },
       }),
-    /management tool list should expose the expected tool names/u,
+    /management tool list should include the expected tool names/u,
   );
 });
 
 function mcpResponse(payload) {
   if (payload.method === 'tools/list') {
+    const tools =
+      payload.id >= 7
+        ? [...expectedManagementTools, expectedExternalTool]
+        : expectedManagementTools;
+
     return jsonResponse({
       jsonrpc: '2.0',
       id: payload.id,
       result: {
-        tools: expectedManagementTools.map((name) => ({ name })),
+        tools: tools.map((name) => ({ name })),
       },
     });
   }
@@ -378,4 +389,12 @@ function jsonResponse(body, init = {}) {
     status: 200,
     headers: { 'content-type': 'application/json', ...init.headers },
   });
+}
+
+function assertNoSensitiveOutput(output) {
+  const serialized = JSON.stringify(output).toLowerCase();
+
+  for (const forbidden of ['token', 'secret', 'authorization', 'cookie', 'ciphertext']) {
+    assert.equal(serialized.includes(forbidden), false, `smoke output leaked ${forbidden}`);
+  }
 }

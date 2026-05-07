@@ -201,6 +201,7 @@ Success criteria:
 - [x] Create Slice 7 local E2E demo stabilization plan.
 - [x] Stabilize local E2E demo path.
 - [x] Add durable connection, vault, and permission foundation. Slice 8 added user provider/MCP connection records, encrypted local vault token storage, permission persistence, and local-only connection/permission testing. External provider OAuth callbacks, runtime routing enforcement, and Swiggy validation remain follow-up work.
+- [x] Complete Slice 9 router, policy enforcement, audit, and masking.
 - [ ] Complete full Keycloak callback persistence.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.

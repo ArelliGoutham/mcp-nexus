@@ -53,7 +53,35 @@ set -a; . ./.env; set +a; pnpm smoke:local
 The expected local connector for this smoke path is `local_test/echo`.
 The smoke completes the local-only connection flow, verifies the persisted
 connection becomes active, reads the tool permission list, and exercises allow,
-deny, and revoke for one listed tool.
+deny, and revoke for one listed tool. After the allow mutation, it also checks
+that MCP `tools/list` includes the policy-gated external tool
+`local_test_echo__echo`. The smoke does not call the downstream provider MCP
+tool in Slice 9.
+
+## Runtime Policy Configuration
+
+The local runtime includes Slice 9 router and provider-call controls:
+
+```dotenv
+AUDIT_ENABLED=true
+ALLOW_NO_AUTH_MCP=true
+PROVIDER_CALL_TIMEOUT_MS=5000
+PROVIDER_CALL_MAX_RETRIES=1
+```
+
+`ALLOW_NO_AUTH_MCP=true` allows local/dev no-auth MCP endpoints, such as the
+seeded local echo metadata, to pass runtime policy after the user has an active
+connection and an effective allow permission. It must stay disabled outside
+local/dev; production config validation rejects it.
+
+`PROVIDER_CALL_TIMEOUT_MS` and `PROVIDER_CALL_MAX_RETRIES` bound downstream MCP
+provider calls made by the runtime router. These settings affect provider call
+attempts only; the Slice 9 local smoke stops after proving dynamic exposure and
+does not validate a real local provider fixture.
+
+`AUDIT_ENABLED=false` is valid only for local development. Runtime allow, deny,
+and provider-call outcomes are audit-eligible behavior, and non-local
+environments must keep audit writes enabled.
 
 ## Run Database Migrations
 
@@ -181,10 +209,14 @@ Permissions route: http://localhost:3000/connectors/local_test/echo/permissions
 
 Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata and do not appear in the default local catalog because their endpoints are `environment: dev` and `status: draft`.
 
-Real provider OAuth callbacks, provider token exchange/refresh, and downstream
-provider MCP routing are still deferred. The local completion path proves Pine
-Connect persistence, vault boundaries, deep-link handling, and permission
-mutation behavior without calling a real provider.
+External tool exposure is policy-gated. MCP `tools/list` includes external
+tools only after registry, endpoint, connection, scope, no-auth policy, and
+permission checks pass for the authenticated user. Real local fixture provider
+calls, full no-auth MCP end-to-end validation, live Swiggy validation, provider
+OAuth callbacks, and provider token exchange/refresh remain Slice 10 work. The
+local completion path proves Pine Connect persistence, vault boundaries,
+deep-link handling, permission mutation behavior, and external tool exposure
+without calling a real provider.
 
 ## Local Auth Note
 

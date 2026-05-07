@@ -689,7 +689,7 @@ Observability eligibility: applicable because API wiring adds external provider 
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Test: `scripts/smoke/*.test.mjs`
 
-- [ ] **Step 1: Extend smoke tests without requiring live provider server**
+- [x] **Step 1: Extend smoke tests without requiring live provider server**
 
 Add smoke assertions that:
 
@@ -701,7 +701,7 @@ assertNoSensitiveKeys(smokeOutput, ['token', 'secret', 'authorization', 'cookie'
 
 The smoke may stop before the provider call if the local fixture server is not part of Slice 9. It must prove dynamic exposure is policy-gated.
 
-- [ ] **Step 2: Update docs**
+- [x] **Step 2: Update docs**
 
 Document:
 
@@ -712,7 +712,7 @@ Document:
 - external tool exposure is policy-gated;
 - real local fixture and Swiggy validation remain Slice 10.
 
-- [ ] **Step 3: Update phase tracker**
+- [x] **Step 3: Update phase tracker**
 
 Mark:
 
@@ -730,7 +730,7 @@ Keep these unchecked:
 - [ ] Prepare production readiness checklist.
 ```
 
-- [ ] **Step 4: Run final verification**
+- [x] **Step 4: Run final verification**
 
 Run:
 
@@ -740,7 +740,7 @@ pnpm verify
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/smoke docs/development docs/product
