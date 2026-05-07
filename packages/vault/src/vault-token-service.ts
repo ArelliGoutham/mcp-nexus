@@ -58,6 +58,37 @@ export interface RevokeVaultTokensForConnectionInput extends VaultRequestContext
 }
 
 /**
+ * Input for reading a backend-only provider access token for runtime calls.
+ */
+export interface ReadVaultAccessTokenInput extends VaultRequestContext {
+  /** User connection ID that owns the provider access token. */
+  readonly userConnectionId: string;
+}
+
+/**
+ * Backend-only provider access-token read result.
+ */
+export type ReadVaultAccessTokenResult =
+  | {
+      /** Indicates the provider access token was found, current, and decrypted. */
+      readonly available: true;
+      /** Raw provider access token for backend runtime use only. */
+      readonly rawToken: string;
+      /** Provider token category returned by this backend read path. */
+      readonly tokenType: 'access_token';
+      /** Provider scopes represented by this token. */
+      readonly scopes: readonly string[];
+      /** Optional upstream token expiry timestamp. */
+      readonly expiresAt: Date | null;
+    }
+  | {
+      /** Indicates a provider access token cannot be used for the runtime call. */
+      readonly available: false;
+      /** Safe reason explaining why no backend access token is available. */
+      readonly reason: 'missing_provider_token' | 'provider_token_expired';
+    };
+
+/**
  * Public vault token metadata that excludes raw token and ciphertext values.
  */
 export interface VaultTokenMetadata {
@@ -152,6 +183,38 @@ export class VaultTokenService {
     });
 
     return { token: toVaultTokenMetadata(record) };
+  }
+
+  /**
+   * Reads and decrypts a backend-only current provider access token for runtime routing.
+   */
+  async readAccessToken(input: ReadVaultAccessTokenInput): Promise<ReadVaultAccessTokenResult> {
+    const tokenType = 'access_token';
+    const record = await this.repository.findCurrentToken({
+      userConnectionId: input.userConnectionId,
+      tokenType,
+    });
+
+    if (record === null) {
+      return { available: false, reason: 'missing_provider_token' };
+    }
+
+    if (record.expiresAt !== null && record.expiresAt <= this.now()) {
+      return { available: false, reason: 'provider_token_expired' };
+    }
+
+    const rawToken = await this.cipher.decrypt(record.encryptedToken.ciphertext, {
+      userConnectionId: input.userConnectionId,
+      tokenType,
+    });
+
+    return {
+      available: true,
+      rawToken,
+      tokenType,
+      scopes: [...record.scopes],
+      expiresAt: record.expiresAt,
+    };
   }
 
   /**
