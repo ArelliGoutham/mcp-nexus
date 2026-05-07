@@ -336,7 +336,7 @@ Observability eligibility: applicable because token expiry and missing token aff
 - Test: `packages/router/src/__tests__/runtime-router-service.test.ts`
 - Modify: `packages/router/src/index.ts`
 
-- [ ] **Step 1: Write failing provider client tests**
+- [x] **Step 1: Write failing provider client tests**
 
 Use a stub `fetch` implementation and assert:
 
@@ -365,7 +365,7 @@ pnpm --filter @pine-connect/router test -- src/__tests__/provider-mcp-client.tes
 
 Expected: FAIL because provider client does not exist.
 
-- [ ] **Step 2: Implement provider client port and HTTP adapter**
+- [x] **Step 2: Implement provider client port and HTTP adapter**
 
 Export:
 
@@ -383,7 +383,7 @@ export interface ProviderMcpClient {
 - retry only failed network/5xx responses up to `maxRetries`;
 - return safe error results without raw response bodies.
 
-- [ ] **Step 3: Write failing runtime router tests**
+- [x] **Step 3: Write failing runtime router tests**
 
 Tests must prove:
 
@@ -409,7 +409,7 @@ Allowed no-auth local call:
 expect(providerClient.calls[0]).toMatchObject({ providerToken: null });
 ```
 
-- [ ] **Step 4: Implement runtime router service**
+- [x] **Step 4: Implement runtime router service**
 
 `RuntimeRouterService.callExternalTool` must:
 
@@ -424,7 +424,7 @@ expect(providerClient.calls[0]).toMatchObject({ providerToken: null });
 - write `mcp.tool_call_failed` audit for provider failure;
 - mask provider result summaries before logs/audit metadata.
 
-- [ ] **Step 5: Verify focused package checks**
+- [x] **Step 5: Verify focused package checks**
 
 Run:
 
@@ -436,7 +436,7 @@ pnpm --filter @pine-connect/router lint
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/router
