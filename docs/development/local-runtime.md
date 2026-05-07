@@ -115,14 +115,28 @@ Expected response:
 
 ## Connector Portal And Deep Links
 
-Use the example local environment to run the connector portal and deep-link flow:
+Use the local environment file to run the connector portal and deep-link flow.
+
+Setup and dependencies:
 
 ```bash
-set -a; . ./.env.example; set +a; pnpm docker:up
-set -a; . ./.env.example; set +a; pnpm db:migrate
-set -a; . ./.env.example; set +a; pnpm db:seed:registry
-set -a; . ./.env.example; set +a; pnpm dev:api
-set -a; . ./.env.example; set +a; pnpm dev:web
+cp .env.example .env
+pnpm install
+pnpm docker:up
+set -a; . ./.env; set +a; pnpm db:migrate
+set -a; . ./.env; set +a; pnpm db:seed:registry
+```
+
+Terminal 1, API server:
+
+```bash
+set -a; . ./.env; set +a; pnpm dev:api
+```
+
+Terminal 2, web app:
+
+```bash
+set -a; . ./.env; set +a; pnpm dev:web
 ```
 
 Local URLs:
