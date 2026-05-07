@@ -219,6 +219,80 @@ const toolContext = {
 } as const;
 
 describe('PermissionService', () => {
+  it('lists effective permissions for selected connector tools', async () => {
+    const { connectionRepository, service } = createPermissionService();
+    connectionRepository.connections.push(
+      activeConnection({
+        id: '88888888-8888-4888-8888-888888888888',
+        mcpServerId: null,
+        authBoundary: 'provider',
+      }),
+    );
+
+    await expect(
+      service.listToolPermissions({
+        ...toolContext,
+        tools: [
+          {
+            mcpToolId,
+            name: 'search_products',
+            wireName: 'swiggy_instamart__search_products',
+            displayName: 'Search products',
+            riskLevel: 'low',
+            defaultPermission: 'allow_after_connection',
+          },
+        ],
+      }),
+    ).resolves.toEqual([
+      {
+        toolId: mcpToolId,
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+        permission: 'allow',
+        source: 'default_allow_after_connection',
+      },
+    ]);
+  });
+
+  it('setToolPermission stores explicit decisions and returns effective state', async () => {
+    const { service } = createPermissionService();
+
+    await expect(
+      service.setToolPermission({
+        ...toolContext,
+        permission: 'deny',
+      }),
+    ).resolves.toEqual({
+      toolId: mcpToolId,
+      permission: 'deny',
+      source: 'explicit_deny',
+    });
+  });
+
+  it('revokeToolPermission clears explicit decisions and returns effective state', async () => {
+    const { connectionRepository, service } = createPermissionService();
+    connectionRepository.connections.push(
+      activeConnection({
+        id: '88888888-8888-4888-8888-888888888888',
+        mcpServerId: null,
+        authBoundary: 'provider',
+      }),
+    );
+    await service.setToolPermission({
+      ...toolContext,
+      permission: 'deny',
+    });
+
+    await expect(service.revokeToolPermission(toolContext)).resolves.toEqual({
+      toolId: mcpToolId,
+      permission: 'allow',
+      source: 'default_allow_after_connection',
+    });
+  });
+
   it.each(['allow', 'deny'] as const)('permission grant writes %s decisions and audits the grant', async (permission) => {
     const { auditWriter, permissionRepository, service } = createPermissionService();
 

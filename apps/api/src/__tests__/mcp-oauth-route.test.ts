@@ -2,7 +2,7 @@ import type { PineRole } from '@pine-connect/auth';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
-import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
+import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
 const config = createApiTestConfig();
@@ -25,7 +25,7 @@ interface TestMcpOAuthService {
 }
 
 type TestServiceBundle = Omit<
-  ApiServiceBundle,
+  ApiLegacyServiceBundle,
   'auditWriter' | 'authService' | 'mcpOAuthService'
 > & {
   readonly authService: TestAuthService;

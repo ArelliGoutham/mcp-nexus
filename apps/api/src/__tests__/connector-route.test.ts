@@ -2,7 +2,7 @@ import type { PineRole } from '@pine-connect/auth';
 import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
-import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
+import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
 const config = createApiTestConfig();
@@ -25,7 +25,7 @@ function createServices(
     readonly getMcpServerWithTools?: ApiServiceBundle['registryRepository']['getMcpServerWithTools'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
   } = {},
-): ApiServiceBundle {
+): ApiLegacyServiceBundle {
   const roles = overrides.roles ?? (['end_user'] satisfies PineRole[]);
 
   return {
@@ -143,7 +143,7 @@ function createServices(
     },
     auditWriter: overrides.auditWriter ?? createAuditWriter(),
     mcpOAuthService: createMcpOAuthService(),
-  } as ApiServiceBundle;
+  } as ApiLegacyServiceBundle;
 }
 
 function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {

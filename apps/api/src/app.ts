@@ -17,6 +17,8 @@ import {
   createKeycloakAuthAdapter,
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
+import { registerConnectorConnectionRoute } from './connections/connector-connection-route.js';
+import { registerConnectorPermissionRoute } from './connections/connector-permission-route.js';
 import { registerAuthRoute } from './routes/auth-route.js';
 import { registerConnectorDeepLinkRoute } from './routes/connector-deep-link-route.js';
 import { registerConnectorRoute } from './routes/connector-route.js';
@@ -25,6 +27,7 @@ import { registerMcpRoute } from './routes/mcp-route.js';
 import { registerMcpOAuthRoute } from './oauth/mcp-oauth-route.js';
 import {
   createApiServiceFactory,
+  type ApiLegacyServiceBundle,
   type ApiServiceBundle,
   type ApiServiceFactory,
 } from './runtime/api-service-factory.js';
@@ -90,6 +93,19 @@ const REQUIRED_MCP_OAUTH_SERVICE_METHODS = [
   'exchangeAuthorizationCode',
   'verifyAccessToken',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpOAuthService'])[];
+const REQUIRED_CONNECTION_SERVICE_METHODS = [
+  'getConnectionStatus',
+  'completeLocalConnection',
+  'disconnect',
+] as const satisfies readonly (keyof ApiServiceBundle['connectionService'])[];
+const REQUIRED_PERMISSION_SERVICE_METHODS = [
+  'listToolPermissions',
+  'setToolPermission',
+  'revokeToolPermission',
+] as const satisfies readonly (keyof ApiServiceBundle['permissionService'])[];
+const REQUIRED_VAULT_TOKEN_SERVICE_METHODS = [
+  'storeToken',
+] as const satisfies readonly (keyof ApiServiceBundle['vaultTokenService'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -168,6 +184,17 @@ export async function buildApiApp(
     deepLinkService: serviceBundle.deepLinkService,
     auditWriter: serviceBundle.auditWriter,
   });
+  await registerConnectorConnectionRoute(app, config, {
+    authService: serviceBundle.authService,
+    registryRepository: serviceBundle.registryRepository,
+    connectionService: serviceBundle.connectionService,
+    vaultTokenService: serviceBundle.vaultTokenService,
+  });
+  await registerConnectorPermissionRoute(app, config, {
+    authService: serviceBundle.authService,
+    registryRepository: serviceBundle.registryRepository,
+    permissionService: serviceBundle.permissionService,
+  });
   await registerMcpOAuthRoute(app, config, {
     authService: serviceBundle.authService,
     mcpOAuthService: serviceBundle.mcpOAuthService,
@@ -193,6 +220,30 @@ export async function buildApiApp(
 async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiServiceBundle> {
   const result = await factory();
   if (!isApiServiceBundle(result)) {
+    if (isLegacyApiServiceBundle(result)) {
+      return {
+        ...result,
+        connectionService: isConnectionService(
+          (result as { readonly connectionService?: unknown }).connectionService,
+        )
+          ? (result as { readonly connectionService: ApiServiceBundle['connectionService'] })
+              .connectionService
+          : createUnsupportedConnectionService(),
+        permissionService: isPermissionService(
+          (result as { readonly permissionService?: unknown }).permissionService,
+        )
+          ? (result as { readonly permissionService: ApiServiceBundle['permissionService'] })
+              .permissionService
+          : createUnsupportedPermissionService(),
+        vaultTokenService: isVaultTokenService(
+          (result as { readonly vaultTokenService?: unknown }).vaultTokenService,
+        )
+          ? (result as { readonly vaultTokenService: ApiServiceBundle['vaultTokenService'] })
+              .vaultTokenService
+          : createUnsupportedVaultTokenService(),
+      };
+    }
+
     throw new Error('Pine Connect API service factory returned an invalid service bundle.');
   }
 
@@ -217,6 +268,9 @@ async function normalizeAuthServiceFactory(
       deepLinkService: createUnsupportedDeepLinkService(),
       auditWriter: createUnsupportedAuditWriter(),
       mcpOAuthService: createUnsupportedMcpOAuthService(),
+      connectionService: createUnsupportedConnectionService(),
+      permissionService: createUnsupportedPermissionService(),
+      vaultTokenService: createUnsupportedVaultTokenService(),
     };
   }
   if (!isApiAuthService(result)) {
@@ -229,10 +283,33 @@ async function normalizeAuthServiceFactory(
     deepLinkService: createUnsupportedDeepLinkService(),
     auditWriter: createUnsupportedAuditWriter(),
     mcpOAuthService: createUnsupportedMcpOAuthService(),
+    connectionService: createUnsupportedConnectionService(),
+    permissionService: createUnsupportedPermissionService(),
+    vaultTokenService: createUnsupportedVaultTokenService(),
   };
 }
 
 function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
+  return (
+    isAuthServiceFactoryResult(value) &&
+    'registryRepository' in value &&
+    isRegistryRepository((value as { readonly registryRepository?: unknown }).registryRepository) &&
+    'deepLinkService' in value &&
+    isDeepLinkService((value as { readonly deepLinkService?: unknown }).deepLinkService) &&
+    'auditWriter' in value &&
+    isAuditWriter((value as { readonly auditWriter?: unknown }).auditWriter) &&
+    'mcpOAuthService' in value &&
+    isMcpOAuthService((value as { readonly mcpOAuthService?: unknown }).mcpOAuthService) &&
+    'connectionService' in value &&
+    isConnectionService((value as { readonly connectionService?: unknown }).connectionService) &&
+    'permissionService' in value &&
+    isPermissionService((value as { readonly permissionService?: unknown }).permissionService) &&
+    'vaultTokenService' in value &&
+    isVaultTokenService((value as { readonly vaultTokenService?: unknown }).vaultTokenService)
+  );
+}
+
+function isLegacyApiServiceBundle(value: unknown): value is ApiLegacyServiceBundle {
   return (
     isAuthServiceFactoryResult(value) &&
     'registryRepository' in value &&
@@ -301,6 +378,33 @@ function isMcpOAuthService(value: unknown): value is ApiServiceBundle['mcpOAuthS
   return REQUIRED_MCP_OAUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
 }
 
+function isConnectionService(value: unknown): value is ApiServiceBundle['connectionService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_CONNECTION_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isPermissionService(value: unknown): value is ApiServiceBundle['permissionService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_PERMISSION_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isVaultTokenService(value: unknown): value is ApiServiceBundle['vaultTokenService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_VAULT_TOKEN_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -351,5 +455,37 @@ function createUnsupportedMcpOAuthService(): ApiServiceBundle['mcpOAuthService']
     createAuthorizationCode: fail,
     exchangeAuthorizationCode: fail,
     verifyAccessToken: fail,
+  };
+}
+
+function createUnsupportedConnectionService(): ApiServiceBundle['connectionService'] {
+  const fail = () => {
+    throw new Error('Connection service is unavailable for deprecated service overrides.');
+  };
+
+  return {
+    getConnectionStatus: fail,
+    completeLocalConnection: fail,
+    disconnect: fail,
+  };
+}
+
+function createUnsupportedPermissionService(): ApiServiceBundle['permissionService'] {
+  const fail = () => {
+    throw new Error('Permission service is unavailable for deprecated service overrides.');
+  };
+
+  return {
+    listToolPermissions: fail,
+    setToolPermission: fail,
+    revokeToolPermission: fail,
+  };
+}
+
+function createUnsupportedVaultTokenService(): ApiServiceBundle['vaultTokenService'] {
+  return {
+    storeToken: () => {
+      throw new Error('Vault token service is unavailable for deprecated service overrides.');
+    },
   };
 }

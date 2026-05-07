@@ -108,6 +108,42 @@ export interface GrantToolPermissionInput extends ResolveToolPermissionInput {
 }
 
 /**
+ * Registry tool metadata required to list effective user permission state.
+ */
+export interface PermissionToolContext {
+  /** MCP tool registry ID being resolved. */
+  readonly mcpToolId: string;
+  /** Stable registry tool name. */
+  readonly name: string;
+  /** Wire name exposed to MCP clients. */
+  readonly wireName: string;
+  /** Human-readable tool label. */
+  readonly displayName: string;
+  /** Registry risk label for the tool. */
+  readonly riskLevel: string;
+  /** Default registry policy for this tool. */
+  readonly defaultPermission: ToolDefaultPermission;
+}
+
+/**
+ * Input for listing all effective permission states for one connector.
+ */
+export interface ListToolPermissionsInput extends PermissionRequestContext {
+  /** Pine Connect user ID that owns the permission decision. */
+  readonly userId: string;
+  /** Provider registry ID that owns the MCP server. */
+  readonly providerId: string;
+  /** Provider registry slug for safe audit metadata. */
+  readonly providerSlug: string;
+  /** MCP server registry ID that owns the tools. */
+  readonly mcpServerId: string;
+  /** MCP server registry slug for safe audit metadata. */
+  readonly mcpServerSlug: string;
+  /** Registry tools selected for permission state resolution. */
+  readonly tools: readonly PermissionToolContext[];
+}
+
+/**
  * Result returned after granting an explicit tool permission.
  */
 export interface GrantToolPermissionResult {
@@ -123,6 +159,30 @@ export interface RevokeToolPermissionResult {
   readonly revokedPermission: UserToolPermission | null;
   /** Effective permission after the explicit decision has been cleared. */
   readonly effectivePermission: EffectiveToolPermission;
+}
+
+/**
+ * Safe permission state exposed by connector permission APIs.
+ */
+export interface ToolPermissionState extends EffectiveToolPermission {
+  /** MCP tool registry ID. */
+  readonly toolId: string;
+}
+
+/**
+ * Safe permission state with registry tool metadata.
+ */
+export interface ListedToolPermissionState extends ToolPermissionState {
+  /** Stable registry tool name. */
+  readonly name: string;
+  /** Wire name exposed to MCP clients. */
+  readonly wireName: string;
+  /** Human-readable tool label. */
+  readonly displayName: string;
+  /** Registry risk label for the tool. */
+  readonly riskLevel: string;
+  /** Default registry policy for this tool. */
+  readonly defaultPermission: ToolDefaultPermission;
 }
 
 /**
@@ -214,6 +274,55 @@ export class PermissionService {
   }
 
   /**
+   * Lists effective permission state for each tool on a selected connector.
+   */
+  async listToolPermissions(
+    input: ListToolPermissionsInput,
+  ): Promise<readonly ListedToolPermissionState[]> {
+    const results: ListedToolPermissionState[] = [];
+
+    for (const tool of input.tools) {
+      const effectivePermission = await this.resolveToolPermission({
+        requestId: input.requestId,
+        environment: input.environment,
+        actorUserId: input.actorUserId,
+        userId: input.userId,
+        providerId: input.providerId,
+        providerSlug: input.providerSlug,
+        mcpServerId: input.mcpServerId,
+        mcpServerSlug: input.mcpServerSlug,
+        mcpToolId: tool.mcpToolId,
+        defaultPermission: tool.defaultPermission,
+      });
+
+      results.push({
+        toolId: tool.mcpToolId,
+        name: tool.name,
+        wireName: tool.wireName,
+        displayName: tool.displayName,
+        riskLevel: tool.riskLevel,
+        defaultPermission: tool.defaultPermission,
+        ...effectivePermission,
+      });
+    }
+
+    return results;
+  }
+
+  /**
+   * Stores an explicit tool permission and returns the resulting explicit state.
+   */
+  async setToolPermission(input: GrantToolPermissionInput): Promise<ToolPermissionState> {
+    const result = await this.grantPermission(input);
+
+    return {
+      toolId: result.explicitPermission.mcpToolId,
+      permission: result.explicitPermission.permission,
+      source: result.explicitPermission.permission === 'allow' ? 'explicit_allow' : 'explicit_deny',
+    };
+  }
+
+  /**
    * Revokes an explicit decision and returns the effective default after revocation.
    */
   async revokePermission(input: ResolveToolPermissionInput): Promise<RevokeToolPermissionResult> {
@@ -248,6 +357,18 @@ export class PermissionService {
     });
 
     return { revokedPermission, effectivePermission };
+  }
+
+  /**
+   * Revokes an explicit tool permission and returns the effective state after revocation.
+   */
+  async revokeToolPermission(input: ResolveToolPermissionInput): Promise<ToolPermissionState> {
+    const result = await this.revokePermission(input);
+
+    return {
+      toolId: input.mcpToolId,
+      ...result.effectivePermission,
+    };
   }
 
   /**

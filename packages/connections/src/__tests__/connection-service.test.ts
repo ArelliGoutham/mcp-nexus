@@ -28,7 +28,9 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
   }
 
   findCurrentConnection(): Promise<UserConnection | null> {
-    return Promise.resolve(null);
+    const current = [...this.connections.values()].find((connection) => connection.revokedAt === null);
+
+    return Promise.resolve(current ?? null);
   }
 
   updateConnectionStatus(input: {
@@ -80,6 +82,58 @@ const expectNoTokenFields = (value: unknown): void => {
 };
 
 describe('ConnectionService', () => {
+  it('returns disconnected status when no current connection exists', async () => {
+    const { service } = createService();
+
+    await expect(
+      service.getConnectionStatus({
+        requestId: 'req-status-missing',
+        environment: 'local',
+        actorUserId: userId,
+        userId,
+        providerId,
+        mcpServerId,
+        authBoundary: 'mcp_server',
+      }),
+    ).resolves.toEqual({
+      connected: false,
+      connection: null,
+    });
+  });
+
+  it('returns the current active connection status without token fields', async () => {
+    const { service } = createService();
+    const completed = await service.completeLocalConnection({
+      requestId: 'req-complete-before-status',
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'swiggy',
+      mcpServerId,
+      mcpServerSlug: 'instamart',
+      authBoundary: 'mcp_server',
+      externalAccountRef: 'acct-local-server',
+      scopes: ['cart:write'],
+    });
+
+    const result = await service.getConnectionStatus({
+      requestId: 'req-status-active',
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      mcpServerId,
+      authBoundary: 'mcp_server',
+    });
+
+    expect(result).toEqual({
+      connected: true,
+      connection: completed.connection,
+    });
+    expectNoTokenFields(result);
+  });
+
   it('creates provider-level local connections when the registry auth boundary is provider-level', async () => {
     const { auditWriter, repository, service } = createService();
 

@@ -1,0 +1,419 @@
+import type { PineRole } from '@pine-connect/auth';
+import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { UserConnection } from '@pine-connect/connections';
+import type { ExplicitToolPermission } from '@pine-connect/permissions';
+import { describe, expect, it, type Mock, vi } from 'vitest';
+import { buildApiApp } from '../app.js';
+import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
+import { createApiTestConfig } from './api-test-config.js';
+
+const config = createApiTestConfig();
+const userId = '11111111-1111-4111-8111-111111111111';
+const providerId = '22222222-2222-4222-8222-222222222222';
+const mcpServerId = '33333333-3333-4333-8333-333333333333';
+const echoToolId = '44444444-4444-4444-8444-444444444444';
+const otherServerToolId = '55555555-5555-4555-8555-555555555555';
+const now = new Date('2026-05-07T12:00:00.000Z');
+
+type PermissionServiceMock = {
+  readonly listToolPermissions: Mock<ApiServiceBundle['permissionService']['listToolPermissions']>;
+  readonly setToolPermission: Mock<ApiServiceBundle['permissionService']['setToolPermission']>;
+  readonly revokeToolPermission: Mock<
+    ApiServiceBundle['permissionService']['revokeToolPermission']
+  >;
+};
+
+interface PermissionRouteServiceBundle {
+  readonly authService: ApiLegacyServiceBundle['authService'];
+  readonly registryRepository: ApiLegacyServiceBundle['registryRepository'];
+  readonly deepLinkService: ApiLegacyServiceBundle['deepLinkService'];
+  readonly auditWriter: ApiLegacyServiceBundle['auditWriter'];
+  readonly mcpOAuthService: ApiLegacyServiceBundle['mcpOAuthService'];
+  readonly permissionService: PermissionServiceMock;
+}
+
+function createAuditWriter(): AuditEventWriter & {
+  readonly write: ReturnType<typeof vi.fn>;
+} {
+  return {
+    write: vi.fn((event) => {
+      auditEventSchema.parse(event);
+      return Promise.resolve();
+    }),
+  };
+}
+
+function createServices(
+  overrides: {
+    readonly roles?: PineRole[];
+    readonly auditWriter?: AuditEventWriter & { readonly write: ReturnType<typeof vi.fn> };
+  } = {},
+): PermissionRouteServiceBundle {
+  const roles = overrides.roles ?? (['end_user'] satisfies PineRole[]);
+  const auditWriter = overrides.auditWriter ?? createAuditWriter();
+  const permissionService: PermissionServiceMock = {
+    listToolPermissions: vi.fn<ApiServiceBundle['permissionService']['listToolPermissions']>(() =>
+      Promise.resolve([
+        {
+          toolId: echoToolId,
+          name: 'echo',
+          wireName: 'local_test__echo',
+          displayName: 'Echo',
+          riskLevel: 'low',
+          defaultPermission: 'ask_user',
+          permission: 'deny',
+          source: 'default_ask_user',
+        },
+      ]),
+    ),
+    setToolPermission: vi.fn<ApiServiceBundle['permissionService']['setToolPermission']>(
+      async (input) => {
+        await writePermissionAudit({
+          auditWriter,
+          input,
+          eventType: 'permission.granted',
+          decision: input.permission,
+          reason: 'user_permission_granted',
+        });
+
+        return {
+          toolId: input.mcpToolId,
+          permission: input.permission,
+          source: input.permission === 'allow' ? 'explicit_allow' : 'explicit_deny',
+        };
+      },
+    ),
+    revokeToolPermission: vi.fn<ApiServiceBundle['permissionService']['revokeToolPermission']>(
+      async (input) => {
+        await writePermissionAudit({
+          auditWriter,
+          input,
+          eventType: 'permission.revoked',
+          decision: 'allow',
+          reason: 'user_permission_revoked',
+        });
+
+        return {
+          toolId: input.mcpToolId,
+          permission: 'deny',
+          source: 'default_ask_user',
+        };
+      },
+    ),
+  };
+
+  return {
+    authService: {
+      continueAsLocalUser: vi.fn(),
+      resolveSession: vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
+        if (sessionCookieValue !== 'signed-session-cookie-value') {
+          throw new Error('Invalid Pine Connect session');
+        }
+
+        return Promise.resolve({
+          id: '66666666-6666-4666-8666-666666666666',
+          userId,
+          sessionBinding: 'test-session-binding',
+          roles: [...roles],
+          createdAt: now,
+          expiresAt: now,
+          revokedAt: null,
+          user: {
+            id: userId,
+            authProvider: 'dev' as const,
+            authSubject: 'local-user@pineconnect.local',
+            email: 'local-user@pineconnect.local',
+            displayName: 'Local Test User',
+            roles: [...roles],
+            status: 'active' as const,
+          },
+        });
+      }),
+      logout: vi.fn(),
+    },
+    registryRepository: createRegistryRepository(),
+    deepLinkService: {
+      create: vi.fn(),
+      consume: vi.fn(),
+    },
+    auditWriter,
+    mcpOAuthService: createMcpOAuthService(),
+    permissionService,
+  } as unknown as PermissionRouteServiceBundle;
+}
+
+function writePermissionAudit(input: {
+  readonly auditWriter: AuditEventWriter;
+  readonly input: {
+    readonly actorUserId: string;
+    readonly mcpToolId: string;
+    readonly requestId: string;
+    readonly environment: string;
+    readonly providerSlug: string;
+    readonly mcpServerSlug: string;
+    readonly permission?: ExplicitToolPermission;
+  };
+  readonly eventType: 'permission.granted' | 'permission.revoked';
+  readonly decision: 'allow' | 'deny';
+  readonly reason: string;
+}): Promise<void> {
+  return input.auditWriter.write({
+    eventType: input.eventType,
+    actorUserId: input.input.actorUserId,
+    targetType: 'mcp_tool',
+    targetId: input.input.mcpToolId,
+    requestId: input.input.requestId,
+    environment: input.input.environment as UserConnection['environment'],
+    decision: input.decision,
+    reason: input.reason,
+    metadata: {
+      providerSlug: input.input.providerSlug,
+      mcpServerSlug: input.input.mcpServerSlug,
+      ...(input.input.permission ? { permission: input.input.permission } : {}),
+    },
+  });
+}
+
+function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
+  return {
+    upsertCategory: vi.fn(),
+    upsertProvider: vi.fn(),
+    upsertMcpServer: vi.fn(),
+    upsertMcpEndpoint: vi.fn(),
+    upsertMcpTool: vi.fn(),
+    listProviderServers: vi.fn(),
+    listMcpServerCatalog: vi.fn(),
+    getMcpServerWithTools: vi.fn(() =>
+      Promise.resolve({
+        provider: {
+          id: providerId,
+          slug: 'local_test',
+          displayName: 'Local Test',
+          description: null,
+              status: 'active' as const,
+        },
+        server: {
+          id: mcpServerId,
+          providerId,
+          categoryId: '77777777-7777-4777-8777-777777777777',
+          slug: 'echo',
+          displayName: 'Echo',
+          description: 'Local echo MCP server.',
+          authBoundary: 'mcp_server' as const,
+          status: 'active' as const,
+        },
+        categorySlug: 'local_testing',
+        endpoints: [
+          {
+            id: '88888888-8888-4888-8888-888888888888',
+            mcpServerId,
+            environment: 'local' as const,
+            endpointUrl: 'http://127.0.0.1:4010/mcp',
+            transport: 'streamable_http' as const,
+            authType: 'none' as const,
+            authConfigRef: null,
+            status: 'active' as const,
+          },
+        ],
+        tools: [
+          {
+            id: echoToolId,
+            mcpServerId,
+            name: 'echo',
+            wireName: 'local_test__echo',
+            displayName: 'Echo',
+            description: 'Echoes input.',
+            inputSchema: {},
+            outputSchema: {},
+            requiredScopes: ['echo.read'],
+            riskLevel: 'low' as const,
+            defaultPermission: 'ask_user' as const,
+            defaultVisibility: 'visible' as const,
+            status: 'active' as const,
+          },
+          {
+            id: '99999999-9999-4999-8999-999999999999',
+            mcpServerId,
+            name: 'reverse',
+            wireName: 'local_test__reverse',
+            displayName: 'Reverse',
+            description: 'Reverses input.',
+            inputSchema: {},
+            outputSchema: {},
+            requiredScopes: ['echo.read'],
+            riskLevel: 'low' as const,
+            defaultPermission: 'allow_after_connection' as const,
+            defaultVisibility: 'visible' as const,
+            status: 'active' as const,
+          },
+        ],
+      }),
+    ),
+  };
+}
+
+function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
+  return {
+    registerClient: vi.fn(),
+    createAuthorizationCode: vi.fn(),
+    exchangeAuthorizationCode: vi.fn(),
+    verifyAccessToken: vi.fn(),
+  };
+}
+
+function expectNoSensitiveFields(value: unknown): void {
+  const serialized = JSON.stringify(value);
+
+  expect(serialized).not.toMatch(/ciphertext|refresh|secret|access[_-]?token|raw[_-]?token/iu);
+}
+
+describe('connector permission routes', () => {
+  it('returns effective tool permissions for the selected connector', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/connectors/local_test/echo/permissions',
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      providerSlug: 'local_test',
+      mcpServerSlug: 'echo',
+      tools: [
+        {
+          toolId: echoToolId,
+          name: 'echo',
+          wireName: 'local_test__echo',
+          displayName: 'Echo',
+          riskLevel: 'low',
+          defaultPermission: 'ask_user',
+          permission: 'deny',
+          source: 'default_ask_user',
+        },
+      ],
+    });
+    const listInput = services.permissionService.listToolPermissions.mock.calls[0]?.[0];
+    expect(listInput).toMatchObject({
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'local_test',
+      mcpServerId,
+      mcpServerSlug: 'echo',
+      tools: [
+        {
+          mcpToolId: echoToolId,
+          defaultPermission: 'ask_user',
+        },
+        {
+          mcpToolId: '99999999-9999-4999-8999-999999999999',
+          defaultPermission: 'allow_after_connection',
+        },
+      ],
+    });
+    expect(typeof listInput?.requestId).toBe('string');
+    expectNoSensitiveFields(response.json());
+    await app.close();
+  });
+
+  it.each(['allow', 'deny'] as const)('sets %s as an explicit tool permission', async (permission) => {
+    const services = createServices();
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/connectors/local_test/echo/permissions/${echoToolId}`,
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+      payload: { permission },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      toolId: echoToolId,
+      permission,
+      source: permission === 'allow' ? 'explicit_allow' : 'explicit_deny',
+    });
+    const setInput = services.permissionService.setToolPermission.mock.calls[0]?.[0];
+    expect(setInput).toMatchObject({
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'local_test',
+      mcpServerId,
+      mcpServerSlug: 'echo',
+      mcpToolId: echoToolId,
+      defaultPermission: 'ask_user',
+      permission,
+    });
+    expect(typeof setInput?.requestId).toBe('string');
+    expectNoSensitiveFields(response.json());
+    await app.close();
+  });
+
+  it('revokes an explicit tool permission', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/connectors/local_test/echo/permissions/${echoToolId}`,
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      toolId: echoToolId,
+      permission: 'deny',
+      source: 'default_ask_user',
+    });
+    const revokeInput = services.permissionService.revokeToolPermission.mock.calls[0]?.[0];
+    expect(revokeInput).toMatchObject({
+      environment: 'local',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'local_test',
+      mcpServerId,
+      mcpServerSlug: 'echo',
+      mcpToolId: echoToolId,
+      defaultPermission: 'ask_user',
+    });
+    expect(typeof revokeInput?.requestId).toBe('string');
+    expectNoSensitiveFields(response.json());
+    await app.close();
+  });
+
+  it('rejects mutations for tools from a different MCP server', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/connectors/local_test/echo/permissions/${otherServerToolId}`,
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+      payload: { permission: 'allow' },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: 'tool_not_found',
+      message: 'Pine Connect could not find that tool for this connector.',
+    });
+    expect(services.permissionService.setToolPermission).not.toHaveBeenCalled();
+    expectNoSensitiveFields(response.json());
+    await app.close();
+  });
+});
