@@ -1,7 +1,10 @@
 const REDACTED_VALUE = '[REDACTED]';
 const CIRCULAR_VALUE = '[Circular]';
 const MAX_DEPTH_VALUE = '[MaxDepth]';
+const TRUNCATED_VALUE = '[Truncated]';
 const MAX_MASK_DEPTH = 32;
+const MAX_MASK_BREADTH = 100;
+const MAX_MASK_NODES = 1_000;
 const sensitiveKeyFragments = [
   'token',
   'secret',
@@ -58,12 +61,16 @@ function getPayloadKind(value: unknown): MaskedPayloadKind {
  * Recursively redacts values whose object keys indicate secret or credential material.
  */
 export function maskSensitiveValue(value: unknown): unknown {
-  return maskSensitiveValueAtDepth(value, { depth: 0, ancestors: new WeakSet<object>() });
+  return maskSensitiveValueAtDepth(value, {
+    depth: 0,
+    ancestors: new WeakSet<object>(),
+    remainingNodes: { count: MAX_MASK_NODES },
+  });
 }
 
 function maskSensitiveValueAtDepth(
   value: unknown,
-  context: { readonly depth: number; readonly ancestors: WeakSet<object> },
+  context: { readonly depth: number; readonly ancestors: WeakSet<object>; readonly remainingNodes: { count: number } },
 ): unknown {
   if (value === null || typeof value !== 'object') {
     return value;
@@ -77,34 +84,67 @@ function maskSensitiveValueAtDepth(
     return MAX_DEPTH_VALUE;
   }
 
-  context.ancestors.add(value);
-
-  if (Array.isArray(value)) {
-    const maskedArray = value.map((entry) =>
-      maskSensitiveValueAtDepth(entry, {
-        depth: context.depth + 1,
-        ancestors: context.ancestors,
-      }),
-    );
-    context.ancestors.delete(value);
-
-    return maskedArray;
+  if (context.remainingNodes.count <= 0) {
+    return TRUNCATED_VALUE;
   }
 
-  const maskedObject = Object.fromEntries(
-    Object.entries(value).map(([key, entryValue]) => [
-      key,
-      isSensitiveKey(key)
-        ? REDACTED_VALUE
-        : maskSensitiveValueAtDepth(entryValue, {
+  context.remainingNodes.count -= 1;
+  context.ancestors.add(value);
+
+  try {
+    if (Array.isArray(value)) {
+      const retainedLength = Math.min(value.length, MAX_MASK_BREADTH);
+      const maskedArray: unknown[] = [];
+
+      for (let index = 0; index < retainedLength; index += 1) {
+        if (index in value) {
+          maskedArray[index] = maskSensitiveValueAtDepth(value[index], {
             depth: context.depth + 1,
             ancestors: context.ancestors,
-          }),
-    ]),
-  );
-  context.ancestors.delete(value);
+            remainingNodes: context.remainingNodes,
+          });
+        }
+      }
 
-  return maskedObject;
+      if (value.length > retainedLength) {
+        maskedArray.push(TRUNCATED_VALUE);
+      }
+
+      return maskedArray;
+    }
+
+    const maskedObject: Record<string, unknown> = {};
+    let retainedCount = 0;
+    let truncated = false;
+
+    for (const key in value) {
+      if (!Object.prototype.hasOwnProperty.call(value, key)) {
+        continue;
+      }
+
+      if (retainedCount >= MAX_MASK_BREADTH) {
+        truncated = true;
+        break;
+      }
+
+      maskedObject[key] = isSensitiveKey(key)
+        ? REDACTED_VALUE
+        : maskSensitiveValueAtDepth((value as Record<string, unknown>)[key], {
+            depth: context.depth + 1,
+            ancestors: context.ancestors,
+            remainingNodes: context.remainingNodes,
+          });
+      retainedCount += 1;
+    }
+
+    if (truncated) {
+      maskedObject.__truncated = TRUNCATED_VALUE;
+    }
+
+    return maskedObject;
+  } finally {
+    context.ancestors.delete(value);
+  }
 }
 
 /**

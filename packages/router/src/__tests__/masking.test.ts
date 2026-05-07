@@ -33,6 +33,47 @@ describe('maskSensitiveValue', () => {
 
     expect(JSON.stringify(maskSensitiveValue(value))).toContain('[MaxDepth]');
   });
+
+  it('truncates large arrays without traversing every element', () => {
+    const value = Array.from({ length: 200 }, (_, index) => ({ index }));
+    Object.defineProperty(value, '150', {
+      enumerable: true,
+      get: () => {
+        throw new Error('array element should not be traversed');
+      },
+    });
+
+    const masked = maskSensitiveValue(value);
+
+    expect(Array.isArray(masked)).toBe(true);
+    expect((masked as unknown[]).length).toBeLessThan(value.length);
+    expect(masked).toContain('[Truncated]');
+  });
+
+  it('truncates large objects without traversing every property', () => {
+    const value: Record<string, unknown> = {
+      accessToken: 'secret',
+      safe: 'ok',
+    };
+
+    for (let index = 0; index < 200; index += 1) {
+      value[`field${index}`] = { index };
+    }
+
+    Object.defineProperty(value, 'lateProperty', {
+      enumerable: true,
+      get: () => {
+        throw new Error('object property should not be traversed');
+      },
+    });
+
+    const masked = maskSensitiveValue(value) as Record<string, unknown>;
+
+    expect(masked.accessToken).toBe('[REDACTED]');
+    expect(Object.keys(masked).length).toBeLessThan(Object.keys(value).length);
+    expect(masked.__truncated).toBe('[Truncated]');
+    expect(masked.lateProperty).toBeUndefined();
+  });
 });
 
 describe('summarizeMaskedPayload', () => {
