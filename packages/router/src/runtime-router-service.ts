@@ -117,8 +117,6 @@ export class RuntimeRouterService {
       return safeErrorResult(decision.reason);
     }
 
-    await this.writeDecisionAudit(input, decision, 'runtime_policy_allowed');
-
     const providerToken = await this.resolveProviderToken(input, decision);
 
     if (!providerToken.available) {
@@ -126,6 +124,8 @@ export class RuntimeRouterService {
 
       return safeErrorResult(providerToken.reason);
     }
+
+    await this.writeDecisionAudit(input, decision, 'runtime_policy_allowed');
 
     const providerResult = await this.providerClient.callTool({
       endpointUrl: decision.target.activeEndpoint.endpointUrl,
