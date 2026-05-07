@@ -251,7 +251,7 @@ Verification:
 - [x] Slice 5: Connector Web App And Deep Links
 - [x] Slice 6A: Remote MCP OAuth Registration Foundation
 - [x] Slice 7: Local E2E Demo Stabilization
-- [ ] Slice 8: Connections, Vault, And Permissions
+- [x] Slice 8: Connections, Vault, And Permissions
 - [ ] Slice 9: Router, Policy Enforcement, Audit, And Masking
 - [ ] Slice 10: Local MCP And Swiggy Validation
 

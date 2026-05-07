@@ -200,6 +200,7 @@ Success criteria:
 - [x] Add remote MCP OAuth registration foundation for ChatGPT-style clients. Slice 6 added OAuth metadata, dynamic client registration, PKCE authorization-code exchange, Pine Connect MCP access tokens, `/mcp` bearer validation, and tool security metadata. External provider OAuth, token vault, durable provider connections, and per-tool grants remain an upcoming provider-integration area.
 - [x] Create Slice 7 local E2E demo stabilization plan.
 - [x] Stabilize local E2E demo path.
+- [x] Add durable connection, vault, and permission foundation. Slice 8 added user provider/MCP connection records, encrypted local vault token storage, permission persistence, and local-only connection/permission testing. External provider OAuth callbacks, runtime routing enforcement, and Swiggy validation remain follow-up work.
 - [ ] Complete full Keycloak callback persistence.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.
