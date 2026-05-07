@@ -10,6 +10,7 @@ describe('registry migrations', () => {
       '0002_create_registry',
       '0003_constrain_registry_auth_config_refs',
       '0004_create_auth_foundation',
+      '0005_create_mcp_oauth',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');

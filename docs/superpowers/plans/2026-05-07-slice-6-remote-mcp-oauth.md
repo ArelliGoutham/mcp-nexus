@@ -168,7 +168,7 @@ Completed commit: `54ea047`.
 - Test: `packages/auth/src/__tests__/mcp-oauth-schemas.test.ts`
 - Modify: `packages/auth/src/index.ts`
 
-- [ ] **Step 1: Write failing config tests**
+- [x] **Step 1: Write failing config tests**
 
 Add tests to `packages/config/src/__tests__/config-schema.test.ts`:
 
@@ -194,7 +194,7 @@ it('rejects MCP OAuth access-token TTL values below 60 seconds', () => {
 });
 ```
 
-- [ ] **Step 2: Run config test red**
+- [x] **Step 2: Run config test red**
 
 Run:
 
@@ -204,7 +204,7 @@ pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
 
 Expected: fail because `config.mcpOAuth` does not exist.
 
-- [ ] **Step 3: Implement config parsing**
+- [x] **Step 3: Implement config parsing**
 
 Add raw config keys:
 
@@ -238,7 +238,7 @@ MCP_OAUTH_AUTH_CODE_TTL_SECONDS=300
 MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS=3600
 ```
 
-- [ ] **Step 4: Add OAuth schema tests**
+- [x] **Step 4: Add OAuth schema tests**
 
 Create `packages/auth/src/__tests__/mcp-oauth-schemas.test.ts` with tests for:
 
@@ -307,7 +307,7 @@ describe('MCP OAuth schemas', () => {
 });
 ```
 
-- [ ] **Step 5: Implement OAuth schemas**
+- [x] **Step 5: Implement OAuth schemas**
 
 Create `packages/auth/src/mcp-oauth-schemas.ts` with:
 
@@ -361,7 +361,7 @@ export type AuthorizationRequest = z.infer<typeof authorizationRequestSchema>;
 export type TokenRequest = z.infer<typeof tokenRequestSchema>;
 ```
 
-- [ ] **Step 6: Export schemas and verify**
+- [x] **Step 6: Export schemas and verify**
 
 Export from `packages/auth/src/index.ts`.
 
@@ -374,7 +374,7 @@ pnpm --filter @pine-connect/auth typecheck
 pnpm --filter @pine-connect/auth lint
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add .env.example packages/config/src/config-schema.ts packages/config/src/__tests__/config-schema.test.ts packages/auth/src/mcp-oauth-schemas.ts packages/auth/src/__tests__/mcp-oauth-schemas.test.ts packages/auth/src/index.ts
@@ -392,7 +392,7 @@ git commit -m "feat: add MCP OAuth config and schemas"
 - Modify: `packages/auth/src/auth-ports.ts`
 - Modify: `packages/auth/src/index.ts`
 
-- [ ] **Step 1: Write failing token codec tests**
+- [x] **Step 1: Write failing token codec tests**
 
 Create tests that prove:
 
@@ -403,7 +403,7 @@ Create tests that prove:
 
 Use `JoseMcpAccessTokenCodec` with `secret='local-development-session-secret-change-me-0001'`.
 
-- [ ] **Step 2: Implement token codec**
+- [x] **Step 2: Implement token codec**
 
 Create `JoseMcpAccessTokenCodec` using `jose` HS256 in this slice. Keep the public interface named around MCP access tokens so a later RS256/KMS/JWKS implementation can replace the signing internals without changing API route code:
 
@@ -429,7 +429,7 @@ export interface VerifiedMcpAccessToken {
 
 Require `audience` verification and parse claims with Zod.
 
-- [ ] **Step 3: Write failing OAuth service tests**
+- [x] **Step 3: Write failing OAuth service tests**
 
 Test pure service behavior with in-memory stores:
 
@@ -440,7 +440,7 @@ Test pure service behavior with in-memory stores:
 - rejects code reuse.
 - rejects token exchange when `resource` differs from the code-bound resource.
 
-- [ ] **Step 4: Extend auth ports**
+- [x] **Step 4: Extend auth ports**
 
 In `packages/auth/src/auth-ports.ts`, add:
 
@@ -477,7 +477,7 @@ export interface McpOAuthRepository {
 }
 ```
 
-- [ ] **Step 5: Implement OAuth service**
+- [x] **Step 5: Implement OAuth service**
 
 Create `McpOAuthService` with methods:
 
@@ -487,7 +487,7 @@ createAuthorizationCode(input: {
   readonly request: AuthorizationRequest;
   readonly userId: string;
   readonly roles: readonly PineRole[];
-}): Promise<{ readonly code: string; readonly redirectTo: string }>;
+}): Promise<{ readonly redirectTo: string }>;
 exchangeAuthorizationCode(input: TokenRequest): Promise<{
   readonly accessToken: string;
   readonly tokenType: 'Bearer';
@@ -512,7 +512,7 @@ Hash authorization codes before storing:
 const codeHash = `sha256:${createHash('sha256').update(code).digest('hex')}`;
 ```
 
-- [ ] **Step 6: Verify**
+- [x] **Step 6: Verify**
 
 Run:
 
@@ -522,7 +522,7 @@ pnpm --filter @pine-connect/auth typecheck
 pnpm --filter @pine-connect/auth lint
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add packages/auth/src
@@ -540,7 +540,7 @@ git commit -m "feat: add MCP OAuth domain service"
 - Test: `packages/db/src/__tests__/mcp-oauth-migration-provider.test.ts`
 - Modify: `packages/db/src/index.ts`
 
-- [ ] **Step 1: Write migration and repository tests**
+- [x] **Step 1: Write migration and repository tests**
 
 Add tests proving:
 
@@ -550,7 +550,7 @@ Add tests proving:
 - expired or consumed codes are not returned.
 - raw code is never persisted; only `code_hash` exists.
 
-- [ ] **Step 2: Implement migration**
+- [x] **Step 2: Implement migration**
 
 Create tables:
 
@@ -570,6 +570,7 @@ create table if not exists mcp_oauth_authorization_codes (
   redirect_uri text not null,
   resource text not null,
   scopes jsonb not null check (jsonb_typeof(scopes) = 'array'),
+  roles jsonb not null check (jsonb_typeof(roles) = 'array'),
   code_challenge text not null,
   expires_at timestamptz not null,
   consumed_at timestamptz,
@@ -585,7 +586,7 @@ create index if not exists mcp_oauth_authorization_codes_user_id_idx on mcp_oaut
 create index if not exists mcp_oauth_authorization_codes_expires_at_idx on mcp_oauth_authorization_codes(expires_at);
 ```
 
-- [ ] **Step 3: Implement database table types**
+- [x] **Step 3: Implement database table types**
 
 Add Kysely table types to `packages/db/src/database.ts`:
 
@@ -605,6 +606,7 @@ export interface McpOAuthAuthorizationCodeTable {
   readonly redirect_uri: string;
   readonly resource: string;
   readonly scopes: string[];
+  readonly roles: PineRole[];
   readonly code_challenge: string;
   readonly expires_at: Date;
   readonly consumed_at: Date | null;
@@ -612,7 +614,7 @@ export interface McpOAuthAuthorizationCodeTable {
 }
 ```
 
-- [ ] **Step 4: Implement repository**
+- [x] **Step 4: Implement repository**
 
 Create `KyselyMcpOAuthRepository` implementing `McpOAuthRepository`. Use a transaction or update-returning pattern for consume:
 
@@ -625,7 +627,7 @@ where code_hash = input.codeHash
 returning *
 ```
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run:
 
@@ -635,7 +637,7 @@ pnpm --filter @pine-connect/db typecheck
 pnpm --filter @pine-connect/db lint
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/db/src
