@@ -2,6 +2,7 @@ import type { PineSessionWithUser, ResolveSessionInput } from '@pine-connect/aut
 import type { PineConfig } from '@pine-connect/config';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';
+import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const config = {
   environment: 'local',
@@ -67,12 +68,21 @@ const authService = {
   }),
 };
 
+function createMcpOAuthService(
+  verifyAccessToken: ApiServiceBundle['mcpOAuthService']['verifyAccessToken'] = vi.fn(() =>
+    Promise.reject(new Error('Invalid MCP access token')),
+  ),
+): Pick<ApiServiceBundle['mcpOAuthService'], 'verifyAccessToken'> {
+  return { verifyAccessToken };
+}
+
 describe('resolveMcpCurrentUser', () => {
   it('resolves bearer session values for local MCP testing', async () => {
     await expect(
       resolveMcpCurrentUser({
         config,
         authService,
+        mcpOAuthService: createMcpOAuthService(),
         requestId: 'req-mcp-auth',
         authorizationHeader: 'Bearer signed-session-cookie-value',
         sessionCookieValue: undefined,
@@ -93,6 +103,7 @@ describe('resolveMcpCurrentUser', () => {
       resolveMcpCurrentUser({
         config,
         authService,
+        mcpOAuthService: createMcpOAuthService(),
         requestId: 'req-mcp-auth',
         authorizationHeader: undefined,
         sessionCookieValue: 'signed-session-cookie-value',
@@ -105,6 +116,7 @@ describe('resolveMcpCurrentUser', () => {
       resolveMcpCurrentUser({
         config,
         authService,
+        mcpOAuthService: createMcpOAuthService(),
         requestId: 'req-mcp-auth',
         authorizationHeader: 'Bearer invalid-secret',
         sessionCookieValue: undefined,
@@ -117,6 +129,7 @@ describe('resolveMcpCurrentUser', () => {
       resolveMcpCurrentUser({
         config: devConfig,
         authService,
+        mcpOAuthService: createMcpOAuthService(),
         requestId: 'req-mcp-auth',
         authorizationHeader: 'Bearer signed-session-cookie-value',
         sessionCookieValue: undefined,
@@ -129,10 +142,46 @@ describe('resolveMcpCurrentUser', () => {
       resolveMcpCurrentUser({
         config: devConfig,
         authService,
+        mcpOAuthService: createMcpOAuthService(),
         requestId: 'req-mcp-auth',
         authorizationHeader: 'Bearer invalid-secret',
         sessionCookieValue: 'signed-session-cookie-value',
       }),
     ).resolves.toMatchObject({ authenticated: true });
+  });
+
+  it('resolves Pine Connect MCP OAuth bearer access tokens before session fallback', async () => {
+    const verifyAccessToken = vi.fn(() =>
+      Promise.resolve({
+        userId: '99999999-9999-4999-8999-999999999999',
+        clientId: 'pc_client_test',
+        roles: ['end_user' as const],
+        scope: ['mcp:tools.read'],
+        expiresAt: new Date('2026-05-07T01:00:00.000Z'),
+      }),
+    );
+
+    await expect(
+      resolveMcpCurrentUser({
+        config: devConfig,
+        authService,
+        mcpOAuthService: createMcpOAuthService(verifyAccessToken),
+        requestId: 'req-mcp-auth',
+        authorizationHeader: 'Bearer signed-mcp-access-token',
+        sessionCookieValue: undefined,
+      }),
+    ).resolves.toEqual({
+      authenticated: true,
+      user: {
+        id: '99999999-9999-4999-8999-999999999999',
+        email: '99999999-9999-4999-8999-999999999999@mcp.pineconnect.local',
+        displayName: 'MCP OAuth User',
+        roles: ['end_user'],
+      },
+    });
+    expect(verifyAccessToken).toHaveBeenCalledWith({
+      token: 'signed-mcp-access-token',
+      audience: 'http://localhost:4000/mcp',
+    });
   });
 });

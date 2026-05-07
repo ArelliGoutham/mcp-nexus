@@ -1,6 +1,6 @@
 import type { PineConfig } from '@pine-connect/config';
 import { resolveCurrentUser, type CurrentUser } from '../auth/current-user.js';
-import type { ApiAuthService } from '../runtime/api-service-factory.js';
+import type { ApiAuthService, ApiMcpOAuthService } from '../runtime/api-service-factory.js';
 
 /**
  * Input required to resolve the current Pine Connect user for an MCP request.
@@ -10,6 +10,8 @@ export interface ResolveMcpCurrentUserInput {
   readonly config: PineConfig;
   /** Auth service used to resolve Pine Connect sessions. */
   readonly authService: Pick<ApiAuthService, 'resolveSession'>;
+  /** MCP OAuth service used to verify Pine Connect MCP bearer tokens. */
+  readonly mcpOAuthService: Pick<ApiMcpOAuthService, 'verifyAccessToken'>;
   /** Request correlation ID used by auth services. */
   readonly requestId: string;
   /** Raw Authorization header value from the MCP request. */
@@ -21,13 +23,35 @@ export interface ResolveMcpCurrentUserInput {
 /**
  * Resolves the authenticated Pine Connect user for MCP requests.
  *
- * Slice 4 supports the HTTP-only session cookie and a local bearer-session bridge.
+ * Supports Pine Connect MCP OAuth bearer tokens, the HTTP-only session cookie,
+ * and a local-only bearer-session bridge for MCP Inspector style testing.
  */
 export async function resolveMcpCurrentUser(
   input: ResolveMcpCurrentUserInput,
 ): Promise<CurrentUser> {
-  const bearerSessionValue =
-    input.config.environment === 'local' ? parseBearerSessionValue(input.authorizationHeader) : null;
+  const bearerValue = parseBearerValue(input.authorizationHeader);
+  if (bearerValue) {
+    try {
+      const claims = await input.mcpOAuthService.verifyAccessToken({
+        token: bearerValue,
+        audience: input.config.urls.mcpPublicUrl,
+      });
+
+      return {
+        authenticated: true,
+        user: {
+          id: claims.userId,
+          email: `${claims.userId}@mcp.pineconnect.local`,
+          displayName: 'MCP OAuth User',
+          roles: claims.roles,
+        },
+      };
+    } catch {
+      // Invalid OAuth bearer values may still be local bearer-session bridge values.
+    }
+  }
+
+  const bearerSessionValue = input.config.environment === 'local' ? bearerValue : null;
   return resolveCurrentUser({
     config: input.config,
     authService: input.authService,
@@ -36,7 +60,7 @@ export async function resolveMcpCurrentUser(
   });
 }
 
-function parseBearerSessionValue(header: string | string[] | undefined): string | null {
+function parseBearerValue(header: string | string[] | undefined): string | null {
   if (typeof header !== 'string') {
     return null;
   }
