@@ -935,7 +935,7 @@ git commit -m "feat: advertise MCP tool OAuth security metadata"
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Modify: `/tmp/pine-connect-flow.html` only if the temporary file is still useful; do not commit it.
 
-- [ ] **Step 1: Add OAuth smoke commands**
+- [x] **Step 1: Add OAuth smoke commands**
 
 Document:
 
@@ -952,7 +952,7 @@ curl -s https://your-tunnel-host/oauth/register \
 4. OAuth authorize/token flow shape.
 5. `/mcp` call with returned access token.
 
-- [ ] **Step 2: Mark tracker**
+- [x] **Step 2: Mark tracker**
 
 Add a tracker item:
 
@@ -962,7 +962,7 @@ Add a tracker item:
 
 Keep the original provider vault/permissions work as the next tracked implementation slice after this remote MCP OAuth slice.
 
-- [ ] **Step 3: Verify docs**
+- [x] **Step 3: Verify docs**
 
 Run:
 
@@ -971,7 +971,7 @@ git diff --check
 pnpm verify
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/development/mcp-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-pine-connect-phase-tracker.md
