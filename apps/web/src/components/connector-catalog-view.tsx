@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import {
+  getConnectorApiErrorMessage,
   getConnectorCatalog,
   getSession,
   type ConnectorCatalogResponse,
   type SessionResponse,
 } from '../lib/connector-api-client.js';
 import { UserPortalShell } from './user-portal-shell.js';
-
-const genericCatalogError = 'Connectors are temporarily unavailable. Try again from Pine Connect.';
 
 export function ConnectorCatalogView() {
   const [session, setSession] = useState<SessionResponse | null>(null);
@@ -28,13 +27,13 @@ export function ConnectorCatalogView() {
             .then((nextCatalog) => {
               if (!cancelled) setCatalog(nextCatalog);
             })
-            .catch(() => {
-              if (!cancelled) setErrorMessage(genericCatalogError);
+            .catch((error: unknown) => {
+              if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
             });
         }
       })
-      .catch(() => {
-        if (!cancelled) setErrorMessage('Unable to verify your Pine Connect session. Sign in again.');
+      .catch((error: unknown) => {
+        if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
       });
 
     return () => {

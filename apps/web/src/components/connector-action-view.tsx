@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   consumeDeepLink,
+  getConnectorApiErrorMessage,
   getConnectorDetails,
   getSession,
   type ConnectorDetailResponse,
@@ -13,8 +14,6 @@ import { UserPortalShell } from './user-portal-shell.js';
 
 const missingLinkMessage =
   'Start the connector action again from your AI client or Pine Connect dashboard.';
-const safeConsumeErrorMessage =
-  'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.';
 
 export function ConnectorActionView(props: {
   readonly action: 'connect_connector' | 'manage_permissions';
@@ -49,18 +48,18 @@ export function ConnectorActionView(props: {
                   .then((nextDetails) => {
                     if (!cancelled) setDetails(nextDetails);
                   })
-                  .catch(() => {
-                    if (!cancelled) setErrorMessage('Tool permissions are temporarily unavailable.');
+                  .catch((error: unknown) => {
+                    if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
                   });
               }
             })
-            .catch(() => {
-              if (!cancelled) setErrorMessage(safeConsumeErrorMessage);
+            .catch((error: unknown) => {
+              if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
             });
         }
       })
-      .catch(() => {
-        if (!cancelled) setErrorMessage('Unable to verify your Pine Connect session. Sign in again.');
+      .catch((error: unknown) => {
+        if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
       });
 
     return () => {

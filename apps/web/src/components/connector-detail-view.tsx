@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import {
+  getConnectorApiErrorMessage,
   getConnectorDetails,
   getSession,
   type ConnectorDetailResponse,
   type SessionResponse,
 } from '../lib/connector-api-client.js';
 import { UserPortalShell } from './user-portal-shell.js';
-
-const detailErrorMessage = 'Connector details are temporarily unavailable. Return to connectors.';
 
 export function ConnectorDetailView(props: {
   readonly providerSlug: string;
@@ -31,13 +30,13 @@ export function ConnectorDetailView(props: {
             .then((nextDetails) => {
               if (!cancelled) setDetails(nextDetails);
             })
-            .catch(() => {
-              if (!cancelled) setErrorMessage(detailErrorMessage);
+            .catch((error: unknown) => {
+              if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
             });
         }
       })
-      .catch(() => {
-        if (!cancelled) setErrorMessage('Unable to verify your Pine Connect session. Sign in again.');
+      .catch((error: unknown) => {
+        if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
       });
 
     return () => {
@@ -79,7 +78,7 @@ export function ConnectorDetailView(props: {
   if (detailResponse === null) {
     return (
       <UserPortalShell>
-        <p className="muted">{detailErrorMessage}</p>
+        <p className="muted">{getConnectorApiErrorMessage(null)}</p>
       </UserPortalShell>
     );
   }

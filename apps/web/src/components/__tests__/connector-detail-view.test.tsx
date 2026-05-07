@@ -63,4 +63,33 @@ describe('ConnectorDetailView', () => {
       '/connectors/swiggy/instamart/permissions',
     );
   });
+
+  it('shows a safe unavailable message when connector details fail', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+          json: () =>
+            Promise.resolve({
+              message: 'Pine Connect could not load this data. Please try again.',
+              token: 'raw-provider-token',
+            }),
+        }),
+    );
+
+    render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="instamart" />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Instamart' })).toBeNull();
+    expect(document.body.textContent).not.toContain('raw-provider-token');
+  });
 });
