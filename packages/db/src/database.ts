@@ -169,6 +169,34 @@ export interface AiClientConnectionTable {
 }
 
 /**
+ * Row shape for dynamic public MCP OAuth clients registered by AI clients.
+ */
+export interface McpOAuthClientTable {
+  readonly client_id: string;
+  readonly client_name: string;
+  readonly redirect_uris: StringArrayColumn;
+  readonly scopes: StringArrayColumn;
+  readonly created_at: TimestampColumn;
+}
+
+/**
+ * Row shape for short-lived MCP OAuth authorization codes.
+ */
+export interface McpOAuthAuthorizationCodeTable {
+  readonly code_hash: string;
+  readonly client_id: string;
+  readonly user_id: string;
+  readonly redirect_uri: string;
+  readonly resource: string;
+  readonly scopes: StringArrayColumn;
+  readonly roles: ColumnType<readonly PineRole[], readonly PineRole[], readonly PineRole[]>;
+  readonly code_challenge: string;
+  readonly expires_at: TimestampColumn;
+  readonly consumed_at: NullableTimestampColumn;
+  readonly created_at: TimestampColumn;
+}
+
+/**
  * Row shape for masked audit events written by auth and security-sensitive workflows.
  */
 export interface AuditEventTable {
@@ -198,6 +226,8 @@ export interface PineDatabase {
   readonly pine_users: PineUserTable;
   readonly pine_sessions: PineSessionTable;
   readonly ai_client_connections: AiClientConnectionTable;
+  readonly mcp_oauth_clients: McpOAuthClientTable;
+  readonly mcp_oauth_authorization_codes: McpOAuthAuthorizationCodeTable;
   readonly audit_events: AuditEventTable;
 }
 

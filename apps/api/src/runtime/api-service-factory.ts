@@ -1,6 +1,8 @@
 import {
+  JoseMcpAccessTokenCodec,
   JoseSessionCodec,
   LocalDevAuthAdapter,
+  McpOAuthService,
   PineAuthService,
   type PineAuthServiceOptions,
 } from '@pine-connect/auth';
@@ -11,6 +13,7 @@ import {
   createDatabase,
   KyselyAuditEventWriter,
   KyselyAuthRepository,
+  KyselyMcpOAuthRepository,
   KyselyRegistryRepository,
 } from '@pine-connect/db';
 import type { RegistryRepository } from '@pine-connect/registry';
@@ -27,6 +30,14 @@ export type ApiAuthService = Pick<
 >;
 
 /**
+ * MCP OAuth service surface used by OAuth and MCP route handlers.
+ */
+export type ApiMcpOAuthService = Pick<
+  McpOAuthService,
+  'registerClient' | 'createAuthorizationCode' | 'exchangeAuthorizationCode' | 'verifyAccessToken'
+>;
+
+/**
  * Shared API dependency bundle used by route handlers.
  */
 export interface ApiServiceBundle {
@@ -38,6 +49,8 @@ export interface ApiServiceBundle {
   readonly deepLinkService: Pick<DeepLinkService, 'create' | 'consume'>;
   /** Durable audit event writer used by API routes and services. */
   readonly auditWriter: AuditEventWriter;
+  /** MCP OAuth service used for client registration, PKCE exchange, and token checks. */
+  readonly mcpOAuthService: ApiMcpOAuthService;
   /** Releases resources created by the factory, such as database and Redis clients. */
   readonly close?: () => Promise<void>;
 }
@@ -70,6 +83,15 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
 
     return {
       authService: new PineAuthService(authOptions),
+      mcpOAuthService: new McpOAuthService({
+        repository: new KyselyMcpOAuthRepository(db),
+        accessTokenCodec: new JoseMcpAccessTokenCodec(config.session.secret),
+        issuer: config.urls.apiPublicUrl,
+        audience: config.urls.mcpPublicUrl,
+        authCodeTtlSeconds: config.mcpOAuth.authCodeTtlSeconds,
+        accessTokenTtlSeconds: config.mcpOAuth.accessTokenTtlSeconds,
+        now: () => new Date(),
+      }),
       registryRepository,
       deepLinkService: new DeepLinkService({
         store: new RedisDeepLinkStore(redis),

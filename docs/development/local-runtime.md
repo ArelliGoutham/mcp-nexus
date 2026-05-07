@@ -34,6 +34,7 @@ Expected migration output:
 0002_create_registry: Success
 0003_constrain_registry_auth_config_refs: Success
 0004_create_auth_foundation: Success
+0005_create_mcp_oauth: Success
 ```
 
 ## Seed Registry Fixtures
@@ -116,6 +117,23 @@ Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active en
 
 For local browser auth, use the same loopback hostname for the web and API URLs. If the portal is opened on `localhost`, set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to `http://localhost:4000`; do not mix that with `127.0.0.1`.
 
+## MCP OAuth Local Note
+
+The local runtime exposes Pine Connect OAuth metadata and dynamic client registration:
+
+```text
+Protected resource metadata: http://127.0.0.1:4000/.well-known/oauth-protected-resource
+Authorization server metadata: http://127.0.0.1:4000/.well-known/oauth-authorization-server
+Dynamic client registration: http://127.0.0.1:4000/oauth/register
+Authorize endpoint: http://127.0.0.1:4000/oauth/authorize
+Token endpoint: http://127.0.0.1:4000/oauth/token
+MCP endpoint: http://localhost:4000/mcp
+```
+
+`MCP_OAUTH_AUTH_CODE_TTL_SECONDS` and `MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS` control
+local OAuth code and access-token lifetimes. See [MCP Local Testing](mcp-local-testing.md)
+for a copy-paste OAuth registration and token-exchange smoke.
+
 ## Public Tunnel Note
 
 ChatGPT and Claude remote MCP testing requires a public HTTPS URL. When tunnel testing is active, set:
@@ -127,6 +145,7 @@ NEXT_PUBLIC_API_BASE_URL=https://your-tunnel-host
 MCP_PUBLIC_URL=https://your-tunnel-host/mcp
 ```
 
-See [MCP Local Testing](mcp-local-testing.md) for authenticated `/mcp` curl checks and local HTTPS tunnel validation.
+See [MCP Local Testing](mcp-local-testing.md) for authenticated `/mcp` curl checks,
+OAuth registration smoke, and local HTTPS tunnel validation.
 
 Keycloak valid redirect URIs must include the tunnel host. Real provider OAuth works locally only when the provider allows the tunnel callback URL.

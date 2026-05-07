@@ -6,6 +6,7 @@ import type {
   ManagementToolName,
 } from '@pine-connect/mcp-gateway';
 import * as z from 'zod/v4';
+import type { McpToolSecurityMetadata } from './mcp-tool-security.js';
 
 type SdkInputSchema = Record<string, z.ZodType>;
 
@@ -41,6 +42,8 @@ export interface CreatePineMcpServerInput {
   readonly gateway: McpGatewayService;
   /** Authenticated request context passed to every gateway tool call. */
   readonly context: GatewayToolContext;
+  /** Non-secret OAuth metadata attached to each tool listing. */
+  readonly toolSecurityMetadata: McpToolSecurityMetadata;
 }
 
 /**
@@ -62,6 +65,7 @@ export function createPineMcpServer(input: CreatePineMcpServerInput): McpServer 
         title: tool.title,
         description: tool.description,
         inputSchema: inputSchemasByToolName[tool.name],
+        _meta: input.toolSecurityMetadata,
       },
       async (args: Record<string, unknown>): Promise<CallToolResult> => {
         let result: Awaited<ReturnType<McpGatewayService['callTool']>>;

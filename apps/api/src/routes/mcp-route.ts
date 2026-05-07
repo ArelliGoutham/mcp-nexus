@@ -6,7 +6,9 @@ import type { FastifyInstance } from 'fastify';
 import { ApiManagementLinkProvider } from '../deep-links/management-link-provider.js';
 import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';
 import { createPineMcpServer } from '../mcp/mcp-server-factory.js';
+import { createMcpToolSecurityMetadata } from '../mcp/mcp-tool-security.js';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
+import { createMcpAuthenticateChallenge } from '../oauth/mcp-authenticate-challenge.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 interface JsonRpcRequestShape {
@@ -26,6 +28,7 @@ export function registerMcpRoute(
   services: Pick<
     ApiServiceBundle,
     'auditWriter' | 'authService' | 'deepLinkService' | 'registryRepository'
+    | 'mcpOAuthService'
   >,
 ): Promise<void> {
   app.post('/mcp', async (request, reply) => {
@@ -36,6 +39,7 @@ export function registerMcpRoute(
       currentUser = await resolveMcpCurrentUser({
         config,
         authService: services.authService,
+        mcpOAuthService: services.mcpOAuthService,
         requestId: request.id,
         authorizationHeader: request.headers.authorization,
         sessionCookieValue: request.cookies[config.session.cookieName],
@@ -55,7 +59,14 @@ export function registerMcpRoute(
 
     if (!currentUser.authenticated) {
       request.log.info({ requestId: request.id }, 'mcp_auth_denied');
+      await writeMcpAuthDeniedAuditEvent({
+        services,
+        config,
+        requestId: request.id,
+        hasAuthorizationHeader: typeof request.headers.authorization === 'string',
+      });
       return reply
+        .header('WWW-Authenticate', createMcpAuthenticateChallenge(config))
         .code(401)
         .send(jsonRpcError(request.body, -32001, 'Pine Connect MCP authentication is required.'));
     }
@@ -78,6 +89,7 @@ export function registerMcpRoute(
           roles: currentUser.user.roles,
         },
       },
+      toolSecurityMetadata: createMcpToolSecurityMetadata(config),
     });
     const transport = new StreamableHTTPServerTransport(createStatelessTransportOptions());
 
@@ -110,6 +122,27 @@ export function registerMcpRoute(
   });
 
   return Promise.resolve();
+}
+
+async function writeMcpAuthDeniedAuditEvent(input: {
+  readonly services: Pick<ApiServiceBundle, 'auditWriter'>;
+  readonly config: PineConfig;
+  readonly requestId: string;
+  readonly hasAuthorizationHeader: boolean;
+}): Promise<void> {
+  await input.services.auditWriter.write({
+    eventType: 'mcp.auth_denied',
+    actorUserId: null,
+    targetType: 'mcp_resource',
+    targetId: input.config.urls.mcpPublicUrl,
+    requestId: input.requestId,
+    environment: input.config.environment,
+    decision: 'deny',
+    reason: input.hasAuthorizationHeader ? 'invalid_mcp_bearer' : 'missing_mcp_bearer',
+    metadata: {
+      source: input.hasAuthorizationHeader ? 'header' : 'none',
+    },
+  });
 }
 
 function jsonRpcError(body: unknown, code: number, message: string) {

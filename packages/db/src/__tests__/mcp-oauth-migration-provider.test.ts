@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { createMigrationProvider } from '../migrator.js';
+
+describe('MCP OAuth migrations', () => {
+  it('exposes the MCP OAuth migration after auth foundation tables', async () => {
+    const migrations = await createMigrationProvider().getMigrations();
+
+    expect(Object.keys(migrations)).toEqual([
+      '0001_create_runtime_metadata',
+      '0002_create_registry',
+      '0003_constrain_registry_auth_config_refs',
+      '0004_create_auth_foundation',
+      '0005_create_mcp_oauth',
+    ]);
+    expect(typeof migrations['0005_create_mcp_oauth']?.up).toBe('function');
+    expect(typeof migrations['0005_create_mcp_oauth']?.down).toBe('function');
+  });
+});
