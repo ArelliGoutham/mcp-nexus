@@ -717,6 +717,72 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('redacts nested return_to code and state values from request logs while preserving safe authorize context', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fcode%3Dnested-code%26state%3Dnested-state',
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('client_name=ChatGPT');
+    expect(logs.output()).not.toContain('nested-code');
+    expect(logs.output()).not.toContain('nested-state');
+
+    await app.close();
+  });
+
+  it('redacts nested redirect_uri token and secret variants from request logs while preserving safe start context', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin%3FaccessToken%3Draw-access%26clientSecret%3Draw-secret&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test%26state%3Draw-state',
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(logs.output()).toContain('/auth/keycloak/start');
+    expect(logs.output()).toContain('mode=login');
+    expect(logs.output()).toContain('client_id%3Dpc_client_test');
+    expect(logs.output()).not.toContain('raw-access');
+    expect(logs.output()).not.toContain('raw-secret');
+    expect(logs.output()).not.toContain('raw-state');
+
+    await app.close();
+  });
+
   it('preserves malformed Keycloak callback response mapping when denied audit writing fails', async () => {
     const auditWriter = createAuditWriter();
     auditWriter.write.mockRejectedValueOnce(new Error('audit unavailable opaque-code callback-state'));

@@ -62,18 +62,29 @@ const REDACTED_LOG_PATHS = [
   '*.*.password',
   '*.*.apiKey',
 ];
-const REDACTED_URL_QUERY_KEYS = new Set([
-  'api_key',
+const REDACTED_URL_VALUE = '[Redacted]';
+const MAX_LOG_URL_SANITIZE_DEPTH = 3;
+const EXACT_REDACTED_URL_QUERY_KEYS = new Set([
+  'accesstoken',
   'apikey',
   'authorization',
-  'client_secret',
+  'clientsecret',
   'code',
-  'id_token',
+  'codeverifier',
+  'idtoken',
   'password',
-  'refresh_token',
+  'refreshtoken',
   'state',
   'token',
-  'access_token',
+]);
+const SAFE_URL_QUERY_KEYS = new Set([
+  'clientid',
+  'clientname',
+  'mode',
+  'redirecturi',
+  'responsetype',
+  'returnto',
+  'scope',
 ]);
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
@@ -204,18 +215,70 @@ function serializeRequestForLogs(request: FastifyRequest): {
 }
 
 function sanitizeRequestUrlForLogs(rawUrl: string): string {
+  return sanitizeUrlLikeValueForLogs(rawUrl, 0);
+}
+
+function sanitizeUrlLikeValueForLogs(rawValue: string, depth: number): string {
   try {
-    const parsed = new URL(rawUrl, 'http://pine-connect.local');
-    for (const key of Array.from(parsed.searchParams.keys())) {
-      if (REDACTED_URL_QUERY_KEYS.has(key.toLowerCase())) {
-        parsed.searchParams.set(key, '[Redacted]');
-      }
-    }
+    const parsed = new URL(rawValue, 'http://pine-connect.local');
+    sanitizeUrlSearchParamsForLogs(parsed.searchParams, depth);
 
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
-    return rawUrl.split('?')[0] ?? '';
+    return rawValue.split('?')[0] ?? '';
   }
+}
+
+function sanitizeUrlSearchParamsForLogs(searchParams: URLSearchParams, depth: number): void {
+  for (const key of Array.from(searchParams.keys())) {
+    const values = searchParams.getAll(key);
+    searchParams.delete(key);
+
+    for (const value of values) {
+      searchParams.append(key, sanitizeUrlQueryValueForLogs(key, value, depth));
+    }
+  }
+}
+
+function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number): string {
+  if (isSensitiveUrlQueryKey(key)) {
+    return REDACTED_URL_VALUE;
+  }
+
+  if (depth >= MAX_LOG_URL_SANITIZE_DEPTH || !isUrlLikeLogValue(value)) {
+    return value;
+  }
+
+  return sanitizeUrlLikeValueForLogs(value, depth + 1);
+}
+
+function isSensitiveUrlQueryKey(key: string): boolean {
+  const normalized = normalizeUrlQueryKey(key);
+  if (SAFE_URL_QUERY_KEYS.has(normalized)) {
+    return false;
+  }
+
+  return (
+    EXACT_REDACTED_URL_QUERY_KEYS.has(normalized) ||
+    normalized.endsWith('token') ||
+    normalized.endsWith('secret') ||
+    normalized.endsWith('password') ||
+    normalized.endsWith('apikey') ||
+    normalized.endsWith('auth') ||
+    normalized.endsWith('authorization')
+  );
+}
+
+function normalizeUrlQueryKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function isUrlLikeLogValue(value: string): boolean {
+  return (
+    value.startsWith('/') ||
+    /^[a-z][a-z0-9+.-]*:/iu.test(value) ||
+    (value.includes('?') && value.includes('='))
+  );
 }
 
 function resolveRequestId(requestId: string | string[] | undefined): string {
