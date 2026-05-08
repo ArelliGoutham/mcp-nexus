@@ -1,0 +1,118 @@
+export const errorResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message'],
+  properties: {
+    error: { type: 'string' },
+    message: { type: 'string' },
+  },
+} as const;
+
+export const healthResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['status', 'service', 'environment'],
+  properties: {
+    status: { type: 'string', const: 'ok' },
+    service: { type: 'string', const: 'pine-connect-api' },
+    environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+  },
+} as const;
+
+export const oauthScopeSchema = {
+  type: 'string',
+  description: 'Space-delimited MCP OAuth scopes.',
+} as const;
+
+export const clientRegistrationRequestJsonSchema = {
+  type: 'object',
+  additionalProperties: true,
+  required: ['client_name', 'redirect_uris'],
+  properties: {
+    client_name: { type: 'string', minLength: 1, maxLength: 200 },
+    redirect_uris: {
+      type: 'array',
+      minItems: 1,
+      items: { type: 'string', format: 'uri' },
+    },
+    scope: oauthScopeSchema,
+  },
+} as const;
+
+export const clientRegistrationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'client_id',
+    'client_name',
+    'redirect_uris',
+    'grant_types',
+    'response_types',
+    'token_endpoint_auth_method',
+    'scope',
+    'client_id_issued_at',
+  ],
+  properties: {
+    client_id: { type: 'string' },
+    client_name: { type: 'string' },
+    redirect_uris: { type: 'array', items: { type: 'string' } },
+    grant_types: { type: 'array', items: { type: 'string' } },
+    response_types: { type: 'array', items: { type: 'string' } },
+    token_endpoint_auth_method: { type: 'string', const: 'none' },
+    scope: oauthScopeSchema,
+    client_id_issued_at: { type: 'integer' },
+  },
+} as const;
+
+export const authorizationQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: true,
+  required: [
+    'response_type',
+    'client_id',
+    'redirect_uri',
+    'code_challenge',
+    'code_challenge_method',
+    'resource',
+    'scope',
+  ],
+  properties: {
+    response_type: { type: 'string', const: 'code' },
+    client_id: { type: 'string' },
+    redirect_uri: { type: 'string', format: 'uri' },
+    code_challenge: { type: 'string' },
+    code_challenge_method: { type: 'string', const: 'S256' },
+    resource: { type: 'string', format: 'uri' },
+    scope: oauthScopeSchema,
+    state: { type: 'string' },
+  },
+} as const;
+
+export const tokenRequestJsonSchema = {
+  type: 'object',
+  additionalProperties: true,
+  required: ['grant_type', 'code', 'client_id', 'redirect_uri', 'code_verifier', 'resource'],
+  properties: {
+    grant_type: { type: 'string', const: 'authorization_code' },
+    code: { type: 'string', description: 'Authorization code. Do not log or share.' },
+    client_id: { type: 'string' },
+    redirect_uri: { type: 'string', format: 'uri' },
+    code_verifier: { type: 'string', description: 'PKCE verifier. Do not log or share.' },
+    resource: { type: 'string', format: 'uri' },
+  },
+} as const;
+
+export const tokenResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['access_token', 'token_type', 'expires_in', 'scope'],
+  properties: {
+    access_token: {
+      type: 'string',
+      description: 'Bearer token. Never copy into logs or docs.',
+    },
+    token_type: { type: 'string', const: 'Bearer' },
+    expires_in: { type: 'integer' },
+    scope: oauthScopeSchema,
+  },
+} as const;

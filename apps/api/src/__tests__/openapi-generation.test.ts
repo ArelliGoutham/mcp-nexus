@@ -9,7 +9,17 @@ interface OpenApiTestDocument {
   readonly info: {
     readonly title: string;
   };
-  readonly paths: Record<string, unknown>;
+  readonly paths: Record<
+    string,
+    {
+      readonly get?: {
+        readonly tags?: readonly string[];
+      };
+      readonly post?: {
+        readonly tags?: readonly string[];
+      };
+    }
+  >;
 }
 
 describe('OpenAPI generation', () => {
@@ -26,6 +36,17 @@ describe('OpenAPI generation', () => {
       expect(document.openapi).toBe('3.1.0');
       expect(document.info.title).toBe('Pine Connect API');
       expect(document.paths).toHaveProperty('/health');
+      expect(document.paths['/health']?.get?.tags).toEqual(['Health']);
+      expect(document.paths['/.well-known/oauth-protected-resource']?.get?.tags).toEqual([
+        'OAuth',
+      ]);
+      expect(document.paths['/.well-known/oauth-authorization-server']?.get?.tags).toEqual([
+        'OAuth',
+      ]);
+      expect(document.paths['/oauth/register']?.post?.tags).toEqual(['OAuth']);
+      expect(document.paths['/oauth/authorize']?.get?.tags).toEqual(['OAuth']);
+      expect(document.paths['/oauth/token']?.post?.tags).toEqual(['OAuth']);
+      expect(document.paths['/oauth/jwks']?.get?.tags).toEqual(['OAuth']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
       expect(JSON.stringify(document)).not.toContain(config.database.url);

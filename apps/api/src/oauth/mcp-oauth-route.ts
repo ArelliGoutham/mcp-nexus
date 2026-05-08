@@ -12,6 +12,14 @@ import {
   resolveCurrentUser,
   type CurrentUserDetails,
 } from '../auth/current-user.js';
+import {
+  authorizationQueryJsonSchema,
+  clientRegistrationRequestJsonSchema,
+  clientRegistrationResponseJsonSchema,
+  errorResponseSchema,
+  tokenRequestJsonSchema,
+  tokenResponseJsonSchema,
+} from '../openapi/http-schemas.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const supportedScopes = ['mcp:tools.read', 'mcp:tools.call'] as const;
@@ -34,29 +42,67 @@ export function registerMcpOAuthRoute(
   config: PineConfig,
   services: McpOAuthRouteServices,
 ): Promise<void> {
-  app.get('/.well-known/oauth-protected-resource', () => ({
-    resource: config.urls.mcpPublicUrl,
-    authorization_servers: [config.urls.apiPublicUrl],
-    bearer_methods_supported: ['header'],
-    scopes_supported: supportedScopes,
-  }));
+  app.get(
+    '/.well-known/oauth-protected-resource',
+    {
+      schema: {
+        tags: ['OAuth'],
+        summary: 'Read MCP OAuth protected resource metadata',
+      },
+    },
+    () => ({
+      resource: config.urls.mcpPublicUrl,
+      authorization_servers: [config.urls.apiPublicUrl],
+      bearer_methods_supported: ['header'],
+      scopes_supported: supportedScopes,
+    }),
+  );
 
-  app.get('/.well-known/oauth-authorization-server', () => ({
-    issuer: config.urls.apiPublicUrl,
-    authorization_endpoint: buildApiUrl(config, '/oauth/authorize'),
-    token_endpoint: buildApiUrl(config, '/oauth/token'),
-    registration_endpoint: buildApiUrl(config, '/oauth/register'),
-    jwks_uri: buildApiUrl(config, '/oauth/jwks'),
-    response_types_supported: ['code'],
-    grant_types_supported: ['authorization_code'],
-    token_endpoint_auth_methods_supported: ['none'],
-    code_challenge_methods_supported: ['S256'],
-    scopes_supported: supportedScopes,
-  }));
+  app.get(
+    '/.well-known/oauth-authorization-server',
+    {
+      schema: {
+        tags: ['OAuth'],
+        summary: 'Read MCP OAuth authorization server metadata',
+      },
+    },
+    () => ({
+      issuer: config.urls.apiPublicUrl,
+      authorization_endpoint: buildApiUrl(config, '/oauth/authorize'),
+      token_endpoint: buildApiUrl(config, '/oauth/token'),
+      registration_endpoint: buildApiUrl(config, '/oauth/register'),
+      jwks_uri: buildApiUrl(config, '/oauth/jwks'),
+      response_types_supported: ['code'],
+      grant_types_supported: ['authorization_code'],
+      token_endpoint_auth_methods_supported: ['none'],
+      code_challenge_methods_supported: ['S256'],
+      scopes_supported: supportedScopes,
+    }),
+  );
 
-  app.get('/oauth/jwks', () => ({ keys: [] }));
+  app.get(
+    '/oauth/jwks',
+    {
+      schema: {
+        tags: ['OAuth'],
+        summary: 'Read Pine Connect OAuth JWKS',
+      },
+    },
+    () => ({ keys: [] }),
+  );
 
-  app.post('/oauth/register', async (request, reply) => {
+  app.post('/oauth/register', {
+    attachValidation: true,
+    schema: {
+      tags: ['OAuth'],
+      summary: 'Register a public MCP OAuth client',
+      body: clientRegistrationRequestJsonSchema,
+      response: {
+        201: clientRegistrationResponseJsonSchema,
+        400: errorResponseSchema,
+      },
+    },
+  }, async (request, reply) => {
     const parsed = clientRegistrationRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       await writeOAuthAuditEvent({
@@ -126,7 +172,18 @@ export function registerMcpOAuthRoute(
     });
   });
 
-  app.get('/oauth/authorize', async (request, reply) => {
+  app.get('/oauth/authorize', {
+    attachValidation: true,
+    schema: {
+      tags: ['OAuth'],
+      summary: 'Authorize MCP client access to Pine Connect',
+      querystring: authorizationQueryJsonSchema,
+      response: {
+        400: errorResponseSchema,
+        503: errorResponseSchema,
+      },
+    },
+  }, async (request, reply) => {
     const parsed = authorizationRequestSchema.safeParse(request.query);
     if (!parsed.success) {
       await writeOAuthAuditEvent({
@@ -224,7 +281,18 @@ export function registerMcpOAuthRoute(
     return reply.redirect(result.redirectTo);
   });
 
-  app.post('/oauth/token', async (request, reply) => {
+  app.post('/oauth/token', {
+    attachValidation: true,
+    schema: {
+      tags: ['OAuth'],
+      summary: 'Exchange MCP OAuth authorization code for access token',
+      body: tokenRequestJsonSchema,
+      response: {
+        200: tokenResponseJsonSchema,
+        400: errorResponseSchema,
+      },
+    },
+  }, async (request, reply) => {
     const parsed = tokenRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       await writeOAuthAuditEvent({
