@@ -48,6 +48,7 @@ const NAVIGATION_AUTH_QUERY_KEYS = new Set([
 const ENCODED_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
 const MALFORMED_PERCENT_ESCAPE_PATTERN = /%(?![0-9a-f]{2})/iu;
 const URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
+const PATH_SEPARATOR_PATTERN = /[\\/]/u;
 const URI_SCHEME_PREFIX_PATTERN = /^[a-z][a-z0-9+.-]*:/iu;
 const HTTP_URL_PREFIX_PATTERN = /^https?:\/\//iu;
 
@@ -275,6 +276,13 @@ function hasDisallowedNestedUrlValue(
   ) {
     return true;
   }
+  if (
+    value.trim() &&
+    !allowedUrlValueKeys.has(key) &&
+    hasPathSeparatorAuthQueryValue(value)
+  ) {
+    return true;
+  }
   if (!isUrlLikeAuthQueryValue(value)) {
     return false;
   }
@@ -357,6 +365,10 @@ function isPathRelativeAuthQueryValueVariant(value: string): boolean {
     value.includes('?') ||
     value.includes('#')
   );
+}
+
+function hasPathSeparatorAuthQueryValue(value: string): boolean {
+  return decodeUrlLikeValueVariants(value).some((variant) => PATH_SEPARATOR_PATTERN.test(variant));
 }
 
 function decodeUrlLikeValueVariants(value: string): readonly string[] {

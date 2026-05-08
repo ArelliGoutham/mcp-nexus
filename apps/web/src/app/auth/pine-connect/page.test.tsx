@@ -511,22 +511,22 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
   });
 
-  it('preserves safe app return_to query values in links and hidden inputs', async () => {
-    const returnTo = '/connectors?view=list';
+  it('drops direct return_to values with path-like ordinary query values before rendering links or hidden inputs', async () => {
+    const unsafeReturnTo = '/connectors?view=admin/path';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
     const keycloakElement = await PineConnectAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
-        return_to: returnTo,
+        return_to: unsafeReturnTo,
       }),
     });
 
     render(keycloakElement);
 
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(
-      `return_to=${encodeURIComponent(returnTo)}`,
-    );
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+    expect(signInHref).not.toContain('return_to=');
+    expect(signInHref).not.toContain('admin%2Fpath');
 
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
@@ -534,7 +534,7 @@ describe('PineConnectAuthPage', () => {
     const devElement = await PineConnectAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
-        return_to: returnTo,
+        return_to: unsafeReturnTo,
       }),
     });
 
@@ -543,7 +543,45 @@ describe('PineConnectAuthPage', () => {
       .getByRole('button', { name: 'Continue as local test user' })
       .closest('form');
 
-    expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+  });
+
+  it('preserves safe app return_to query values in links and hidden inputs', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+
+    for (const returnTo of ['/connectors?view=list', '/connectors?category=food']) {
+      cleanup();
+      const keycloakElement = await PineConnectAuthPage({
+        searchParams: Promise.resolve({
+          client_name: 'ChatGPT',
+          return_to: returnTo,
+        }),
+      });
+
+      render(keycloakElement);
+
+      expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(
+        `return_to=${encodeURIComponent(returnTo)}`,
+      );
+
+      cleanup();
+      process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+      const devElement = await PineConnectAuthPage({
+        searchParams: Promise.resolve({
+          client_name: 'ChatGPT',
+          return_to: returnTo,
+        }),
+      });
+
+      render(devElement);
+      const form = screen
+        .getByRole('button', { name: 'Continue as local test user' })
+        .closest('form');
+
+      expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
+      process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    }
   });
 
   it('drops dot-relative nested return_to query navigation before rendering links or hidden inputs', async () => {
