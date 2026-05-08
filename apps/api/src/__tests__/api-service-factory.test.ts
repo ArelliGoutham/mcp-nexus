@@ -238,12 +238,13 @@ describe('buildApiApp service bundle wiring', () => {
       sessionCookieValue: 'signed-session-cookie-value',
     };
     const continueAsLocalUser = vi.fn(() => Promise.resolve(localUserResult));
-    const authService: ApiAuthService = {
-      ...createAuthService(),
+    const authService = {
       continueAsLocalUser,
+      resolveSession: vi.fn(),
+      logout: vi.fn(),
     };
     const app = await buildApiApp(config, {
-      authServiceFactory: () => authService,
+      authServiceFactory: () => authService as unknown as ApiAuthService,
     });
 
     const response = await app.inject({
