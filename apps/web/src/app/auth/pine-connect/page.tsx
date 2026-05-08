@@ -39,6 +39,7 @@ const ENCODED_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
 const MALFORMED_PERCENT_ESCAPE_PATTERN = /%(?![0-9a-f]{2})/iu;
 const URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
 const URI_SCHEME_PREFIX_PATTERN = /^[a-z][a-z0-9+.-]*:/iu;
+const HTTP_URL_PREFIX_PATTERN = /^https?:\/\//iu;
 
 function firstValue(value: SearchParamValue): string | undefined {
   if (Array.isArray(value)) {
@@ -153,6 +154,9 @@ function resolveSafePageNestedUrl(value: string | undefined): string {
     if (!isUrlLikeQueryValueVariant(variant)) {
       continue;
     }
+    if (!isHttpUrlValueVariant(variant)) {
+      return '';
+    }
 
     try {
       const candidate = new URL(variant);
@@ -252,6 +256,10 @@ function isNavigationQueryKey(key: string): boolean {
   return NAVIGATION_QUERY_KEYS.has(normalizeQueryKey(key));
 }
 
+function isHttpUrlValueVariant(value: string): boolean {
+  return HTTP_URL_PREFIX_PATTERN.test(value);
+}
+
 function parseNestedUrlValueVariants(value: string): readonly URL[] {
   const urls: URL[] = [];
 
@@ -259,21 +267,11 @@ function parseNestedUrlValueVariants(value: string): readonly URL[] {
     if (!isUrlLikeQueryValueVariant(variant)) {
       continue;
     }
+    if (!isHttpUrlValueVariant(variant)) {
+      return [];
+    }
 
     try {
-      if (variant.startsWith('//')) {
-        urls.push(new URL(`https:${variant}`));
-        continue;
-      }
-      if (variant.startsWith('/')) {
-        urls.push(new URL(variant, 'https://pine-connect.local'));
-        continue;
-      }
-      if (isPathRelativeQueryValueVariant(variant)) {
-        urls.push(new URL(variant, 'https://pine-connect.local'));
-        continue;
-      }
-
       urls.push(new URL(variant));
     } catch {
       return [];
