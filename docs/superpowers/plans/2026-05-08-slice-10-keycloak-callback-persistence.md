@@ -1437,3 +1437,53 @@ Completion report must include:
 - Observability eligibility and compliance result.
 - Whether the worktree is clean.
 - Residual risk: full provider OAuth and live Swiggy MCP validation are outside Slice 10.
+
+## Post-Review Security Fix: Scope Redirect Sanitization
+
+Reviewer follow-up found that OAuth `scope` bypassed the auth redirect and
+`return_to` sensitive-value checks. The fix adds explicit scope value validation
+before preserving scopes in `/oauth/authorize` login redirects,
+`/auth/pine-connect/authorize` redirects, `/auth/keycloak/start` Redis auth
+state, local dev-auth `requestedScopes`, package OAuth schemas, and web auth
+page rendering.
+
+Security behavior covered:
+
+- Preserve existing safe scopes: `mcp:tools`, `mcp:tools.read`,
+  `mcp:tools.call`, `mcp:tools mcp:resources`, and `openid email profile`.
+- Reject scope tokens containing path separators, query/fragment delimiters,
+  percent escapes, malformed percent escapes, URL-like schemes, or
+  token/secret/password/session/cookie/authorization/bearer text.
+- Keep normal MCP namespace colons such as `mcp:tools.read`.
+
+Verification evidence:
+
+```text
+RED:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+  failed: 6 unsafe scope schema cases still parsed.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
+  failed: 4 unsafe scope route cases returned 302 instead of 400.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  failed: 2 unsafe scope values still rendered into links.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "rejects local dev-auth unsafe requested scope values before continuing"
+  failed: dev-auth continued with unsafe requestedScopes.
+
+GREEN:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 1 file / 15 tests.
+pnpm --filter @pine-connect/auth build
+  passed.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
+  passed: 2 files / 104 tests.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 38 tests.
+git diff --check
+  passed.
+```
+
+Audit compliance: passed because rejected unsafe scope values are not written to
+new audit metadata, and the local dev-auth guard prevents unsafe
+`requestedScopes` from reaching auth-service audit metadata.
+Observability compliance: no new observability added; runtime behavior only
+adds validation to existing safe-error paths.

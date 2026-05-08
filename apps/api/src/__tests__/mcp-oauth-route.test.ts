@@ -304,6 +304,45 @@ describe('MCP OAuth routes', () => {
     await app.close();
   });
 
+  it('rejects URL-like authorization scopes before building a login redirect', async () => {
+    const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
+    const services = createServices();
+    const app = await buildApiApp(keycloakConfig, {
+      serviceFactory: () => services,
+    });
+    const authorizeUrl = createAuthorizeUrl(keycloakConfig);
+    authorizeUrl.searchParams.set(
+      'scope',
+      'https://evil.example/callback?access_token=raw-scope-token',
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `${authorizeUrl.pathname}${authorizeUrl.search}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_request',
+      message: 'MCP OAuth authorization request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-scope-token');
+    expect(JSON.stringify(services.auditWriter.write.mock.calls)).not.toContain(
+      'raw-scope-token',
+    );
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'oauth.authorization_denied',
+        decision: 'deny',
+        reason: 'invalid_authorization_request',
+        targetId: null,
+      }),
+    );
+
+    await app.close();
+  });
+
   it('keeps local dev-auth auto authorization unchanged for unauthenticated authorize requests', async () => {
     const services = createServices();
     const app = await buildApiApp(config, {

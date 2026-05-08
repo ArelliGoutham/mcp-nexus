@@ -11,6 +11,7 @@ import {
 import type { KeycloakAuthAdapter } from '../auth/keycloak-auth-adapter.js';
 import {
   isSafeAuthRedirectUri,
+  isSafeAuthScopeValue,
   resolveSafeAuthReturnTo,
 } from '../auth/auth-url-policy.js';
 
@@ -527,6 +528,9 @@ function parseAuthorizeQuery(
   if (values.redirect_uri && !isSafeAuthRedirectUri(values.redirect_uri)) {
     return { valid: false };
   }
+  if (values.scope && !isSafeAuthScopeValue(values.scope)) {
+    return { valid: false };
+  }
   if (values.return_to && !resolveSafeAuthReturnTo(config, values.return_to)) {
     return { valid: false };
   }
@@ -570,6 +574,9 @@ function parseDevContinueBody(config: PineConfig, body: unknown):
     return { valid: false };
   }
   if (redirectUri && !isSafeAuthRedirectUri(redirectUri)) {
+    return { valid: false };
+  }
+  if (requestedScopes.some((scope) => !isSafeAuthScopeValue(scope))) {
     return { valid: false };
   }
   let returnTo: string | undefined;
@@ -626,6 +633,9 @@ function parseKeycloakStartQuery(query: unknown): ParsedKeycloakStartQuery | nul
     return null;
   }
   if (redirectUri && !isSafeAuthRedirectUri(redirectUri)) {
+    return null;
+  }
+  if (scope && !isSafeAuthScopeValue(scope)) {
     return null;
   }
 

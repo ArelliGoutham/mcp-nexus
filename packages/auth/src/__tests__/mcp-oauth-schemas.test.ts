@@ -6,19 +6,54 @@ import {
 } from '../mcp-oauth-schemas.js';
 
 describe('MCP OAuth schemas', () => {
+  const baseAuthorizationRequest = {
+    response_type: 'code',
+    client_id: 'pc_client_test',
+    redirect_uri: 'https://chat.openai.com/aip/plugin',
+    code_challenge: 'a'.repeat(43),
+    code_challenge_method: 'S256',
+    resource: 'https://demo.pineconnect.example/mcp',
+    state: 'state-value',
+  } as const;
+
   it('accepts a PKCE authorization-code request with resource binding', () => {
     const parsed = authorizationRequestSchema.parse({
-      response_type: 'code',
-      client_id: 'pc_client_test',
-      redirect_uri: 'https://chat.openai.com/aip/plugin',
-      code_challenge: 'a'.repeat(43),
-      code_challenge_method: 'S256',
-      resource: 'https://demo.pineconnect.example/mcp',
+      ...baseAuthorizationRequest,
       scope: 'mcp:tools',
-      state: 'state-value',
     });
 
     expect(parsed.resource).toBe('https://demo.pineconnect.example/mcp');
+  });
+
+  it.each([
+    'mcp:tools',
+    'mcp:tools.read',
+    'mcp:tools.call',
+    'mcp:tools mcp:resources',
+    'openid email profile',
+  ])('accepts existing safe authorization scope value %s', (scope) => {
+    const parsed = authorizationRequestSchema.parse({
+      ...baseAuthorizationRequest,
+      scope,
+    });
+
+    expect(parsed.scope).toBe(scope);
+  });
+
+  it.each([
+    'https://evil.example/callback?access_token=raw-scope-token',
+    'mcp:tools/read',
+    'mcp:tools?access_token=raw-scope-token',
+    'mcp%3Atools',
+    'mcp%ZZ?access_token=raw-scope-token',
+    'mcp:tools session_cookie=raw-cookie',
+  ])('rejects unsafe authorization scope value %s', (scope) => {
+    expect(() =>
+      authorizationRequestSchema.parse({
+        ...baseAuthorizationRequest,
+        scope,
+      }),
+    ).toThrow();
   });
 
   it('rejects authorization requests without PKCE S256', () => {
