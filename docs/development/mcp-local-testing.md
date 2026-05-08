@@ -134,8 +134,9 @@ export CODE_VERIFIER=$(node -e "console.log(require('node:crypto').randomBytes(3
 export CODE_CHALLENGE=$(node -e "const crypto=require('node:crypto'); console.log(crypto.createHash('sha256').update(process.env.CODE_VERIFIER).digest('base64url'))")
 ```
 
-Start authorization. In local dev mode, Pine Connect uses the deterministic local
-test user and redirects directly back to the registered redirect URI.
+Start authorization. When `PINE_ENV=local` and `AUTH_MODE=dev`, Pine Connect
+uses the deterministic local test user and redirects directly back to the
+registered redirect URI with an MCP OAuth authorization code.
 
 ```bash
 AUTH_LOCATION=$(curl -s -i -G "$API_PUBLIC_URL/oauth/authorize" \
@@ -152,6 +153,26 @@ AUTH_LOCATION=$(curl -s -i -G "$API_PUBLIC_URL/oauth/authorize" \
 export AUTH_CODE=$(node -e "console.log(new URL(process.argv[1]).searchParams.get('code'))" "$AUTH_LOCATION")
 echo "$AUTH_LOCATION"
 ```
+
+In non-local Keycloak mode, unauthenticated `/oauth/authorize` requests do not
+issue a code immediately. Pine Connect redirects the browser to
+`/auth/pine-connect/authorize` with a validated `return_to` value for the
+original authorize request. From there, the user signs in with Keycloak. The
+Keycloak start route stores short-lived callback state, the callback consumes
+that state once, creates the Pine Connect server session, sets the
+`pine_connect_session` HTTP-only cookie, and redirects back to the validated
+`/oauth/authorize` URL. The resumed authorize request then uses the session
+cookie and redirects to the registered MCP OAuth client callback with the Pine
+Connect authorization code.
+
+For local manual testing of the Keycloak branch, switch the environment to
+`AUTH_MODE=keycloak`, restart the API and web app, and drive the authorize URL in
+a browser instead of extracting `AUTH_LOCATION` with curl. Keep the same safe
+handling rules as the local dev-auth flow: do not paste callback URLs, cookies,
+authorization codes, access tokens, or deep-link session values into shared
+logs, tickets, chat messages, or screenshots. Safe summaries such as status
+codes, redirect host/path, and token response fields like `{token_type,
+expires_in, scope}` are enough for documentation or review notes.
 
 Exchange the code for a Pine Connect MCP access token:
 
@@ -211,9 +232,10 @@ tool permission, `tools/list` can also include the policy-gated external tool:
 local_test_echo__echo
 ```
 
-Do not treat that listing as provider-call validation. Slice 9 proves gateway
-exposure and runtime policy behavior with mocked provider clients and the local
-smoke stops before a downstream MCP call.
+Do not treat that listing as live provider-call validation. The local smoke
+proves Pine Connect request handling, persistence, permission state transitions,
+and policy-gated external tool exposure. Live external provider calls are a
+separate validation path.
 
 ## Call list_connectors
 
@@ -287,10 +309,13 @@ list and verifies allow, deny, and revoke without printing cookies, bearer
 tokens, deep-link sessions, raw response bodies, database URLs, ciphertext, or
 secrets.
 
-Real local fixture provider calls, live Swiggy validation, provider OAuth, and
-provider token exchange/refresh remain Slice 10 work. This local path validates
-Pine Connect request handling, persistence, audit-safe mutation behavior,
-permission state transitions, and policy-gated external tool exposure only.
+Slice 10 completes Pine Connect Keycloak browser login, callback persistence,
+session creation, and MCP OAuth authorize resume. Provider OAuth callbacks,
+live Swiggy validation, external provider token exchange, provider token
+refresh, and live provider MCP calls remain separate future work. This local
+path validates Pine Connect request handling, persistence, audit-safe mutation
+behavior, permission state transitions, and policy-gated external tool exposure
+only.
 
 ## HTTPS Tunnel
 
