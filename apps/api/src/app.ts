@@ -4,9 +4,10 @@ import formbody from '@fastify/formbody';
 import helmet from '@fastify/helmet';
 import type { PineConfig } from '@pine-connect/config';
 import Fastify from 'fastify';
-import type { FastifyInstance, FastifyServerOptions } from 'fastify';
+import type { FastifyInstance, FastifyRequest, FastifyServerOptions } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
+import type { Writable } from 'node:stream';
 
 import {
   type ApiAuthService,
@@ -61,6 +62,19 @@ const REDACTED_LOG_PATHS = [
   '*.*.password',
   '*.*.apiKey',
 ];
+const REDACTED_URL_QUERY_KEYS = new Set([
+  'api_key',
+  'apikey',
+  'authorization',
+  'client_secret',
+  'code',
+  'id_token',
+  'password',
+  'refresh_token',
+  'state',
+  'token',
+  'access_token',
+]);
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
@@ -137,6 +151,8 @@ const REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS = [
 export interface ApiAppOverrides {
   /** Factory for test or production API service dependencies. */
   readonly serviceFactory?: ApiServiceFactory;
+  /** Optional logger destination used by tests that assert structured log output. */
+  readonly loggerStream?: Writable;
   /** Deprecated compatibility override for auth-only tests. */
   readonly authServiceFactory?:
     | ApiAuthServiceFactory
@@ -145,7 +161,7 @@ export interface ApiAppOverrides {
   readonly keycloakAuthAdapter?: KeycloakAuthAdapter;
 }
 
-function buildLoggerOptions(config: PineConfig): LoggerOptions {
+function buildLoggerOptions(config: PineConfig, loggerStream?: Writable): LoggerOptions {
   if (!config.logging.enabled) {
     return false;
   }
@@ -153,7 +169,53 @@ function buildLoggerOptions(config: PineConfig): LoggerOptions {
   return {
     level: config.logging.level,
     redact: REDACTED_LOG_PATHS,
+    serializers: {
+      req: serializeRequestForLogs,
+    },
+    ...(loggerStream ? { stream: loggerStream } : {}),
   };
+}
+
+function serializeRequestForLogs(request: FastifyRequest): {
+  readonly method: string;
+  readonly url?: string;
+  readonly host?: string;
+  readonly remoteAddress?: string;
+  readonly remotePort?: number;
+} {
+  const serialized: {
+    method: string;
+    url?: string;
+    host?: string;
+    remoteAddress?: string;
+    remotePort?: number;
+  } = {
+    method: request.method,
+    url: sanitizeRequestUrlForLogs(request.url),
+    host: request.host ?? request.hostname,
+    remoteAddress: request.ip,
+  };
+
+  if (request.socket.remotePort !== undefined) {
+    serialized.remotePort = request.socket.remotePort;
+  }
+
+  return serialized;
+}
+
+function sanitizeRequestUrlForLogs(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl, 'http://pine-connect.local');
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (REDACTED_URL_QUERY_KEYS.has(key.toLowerCase())) {
+        parsed.searchParams.set(key, '[Redacted]');
+      }
+    }
+
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return rawUrl.split('?')[0] ?? '';
+  }
 }
 
 function resolveRequestId(requestId: string | string[] | undefined): string {
@@ -177,7 +239,7 @@ export async function buildApiApp(
   overrides: ApiAppOverrides = {},
 ): Promise<FastifyInstance> {
   const app = Fastify<Server>({
-    logger: buildLoggerOptions(config),
+    logger: buildLoggerOptions(config, overrides.loggerStream),
     genReqId: (request) => {
       return resolveRequestId(request.headers['x-request-id']);
     },
