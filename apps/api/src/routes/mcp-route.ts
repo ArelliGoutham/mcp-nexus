@@ -186,12 +186,12 @@ export function ensureNodeServerSocketCompatibility(
   request: NodeServerSocketCompatibilityRequest,
 ): void {
   const socket = request.socket;
-  if (!socket || typeof socket.destroySoon === 'function' || typeof socket.destroy !== 'function') {
+  if (!socket || typeof socket.destroySoon === 'function') {
     return;
   }
 
   socket.destroySoon = () => {
-    if (socket.destroyed !== true) {
+    if (socket.destroyed !== true && typeof socket.destroy === 'function') {
       socket.destroy?.();
     }
   };
