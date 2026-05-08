@@ -12,7 +12,9 @@
 
 ## Scope Decision
 
-The Phase 1 architecture is too large for one code-change plan. Implement it as eight tracked implementation slices. Each slice should have its own detailed TDD plan before coding.
+The Phase 1 architecture is too large for one code-change plan. It is tracked as a sliced implementation roadmap, and each slice should have its own detailed TDD plan before coding.
+
+The original roadmap listed ten implementation slices. During execution, full Keycloak callback persistence was split out as a focused implementation slice after runtime routing. To avoid duplicate Slice 10 meanings, the remaining end-to-end local MCP and Swiggy validation work is now tracked as Slice 11.
 
 ## Implementation Slices
 
@@ -80,7 +82,7 @@ Verification:
 - New user can start registration during Pine Connect OAuth.
 - Existing user can start sign-in during Pine Connect OAuth.
 - Local dev-auth works through a tunnel URL.
-- Keycloak-backed start URLs work in local Docker mode; full Keycloak callback session creation remains deferred.
+- Keycloak-backed start URLs work in local Docker mode; full Keycloak callback session creation was deferred from Slice 3 and is completed by the inserted Slice 10.
 - OAuth redirect URLs use `APP_BASE_URL`, not hardcoded localhost.
 
 ### Slice 4: MCP Gateway Foundation
@@ -219,7 +221,31 @@ Verification:
 - Audit events are written for allow and deny decisions.
 - Logs do not contain tokens, auth codes, or configured sensitive fields.
 
-### Slice 10: Local MCP And Swiggy Validation
+### Inserted Slice 10: Keycloak Callback Persistence
+
+Goal: Complete Pine Connect Keycloak browser sign-in and registration callback persistence.
+
+Deliverables:
+
+- Redis-backed, single-use Keycloak auth state storage.
+- Keycloak login and registration start flows that persist auth state.
+- Keycloak callback handling that validates state, exchanges the code, upserts the Pine Connect user, creates a server-side session, and sets the `pine_connect_session` cookie.
+- MCP OAuth authorization resume after Keycloak sign-in.
+- Safe callback redirects restricted to Pine Connect-owned return targets.
+- Audit events for Keycloak callback success and failure cases.
+- Local Keycloak testing documentation.
+
+Verification:
+
+- Existing users can complete local Keycloak sign-in and land in the connector portal.
+- New users can complete local Keycloak registration and land in the connector portal.
+- Production-like MCP OAuth authorization can redirect through Keycloak sign-in and resume authorization.
+- Invalid, expired, mismatched, or reused callback state is rejected.
+- Callback responses and logs do not expose auth codes, cookies, tokens, or callback state values.
+
+### Slice 11: Local MCP And Swiggy Validation
+
+Formerly tracked as the original roadmap Slice 10 before the Keycloak callback persistence slice was split out.
 
 Goal: Prove the system end to end with a local no-auth MCP and the live Swiggy MCP.
 
@@ -252,14 +278,15 @@ Verification:
 - [x] Slice 6A: Remote MCP OAuth Registration Foundation
 - [x] Slice 7: Local E2E Demo Stabilization
 - [x] Slice 8: Connections, Vault, And Permissions
-- [ ] Slice 9: Router, Policy Enforcement, Audit, And Masking
-- [ ] Slice 10: Local MCP And Swiggy Validation
+- [x] Slice 9: Router, Policy Enforcement, Audit, And Masking
+- [x] Inserted Slice 10: Keycloak Callback Persistence
+- [ ] Slice 11: Local MCP And Swiggy Validation
 
-Slice 3 completion covers the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. It excludes full Keycloak callback completion; `/auth/keycloak/callback` remains a safe `501 keycloak_callback_not_available` placeholder for follow-up work.
+Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. External provider OAuth callbacks, Swiggy token exchange, live Swiggy validation, and downstream local no-auth MCP fixture-call validation remain Slice 11 work.
 
-## First Detailed Plan To Write
+## Next Detailed Plan To Write
 
-Start with Slice 1. The Slice 1 plan should create the repo skeleton, configure package scripts, start PostgreSQL locally, add config loading, expose an API health endpoint, and render the web app shell. Slice 1 should not implement MCP, OAuth, registry, vault, or Swiggy behavior.
+Create the Slice 11 plan for Phase 1 end-to-end validation. It should follow `docs/engineering/agent-development-process.md`, use TDD, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. The slice should validate local no-auth MCP behavior in local/dev, live Swiggy MCP registration and auth, approved and blocked tool calls through Pine Connect, UAT readiness, and the production readiness checklist.
 
 ## References
 

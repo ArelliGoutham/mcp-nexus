@@ -309,13 +309,13 @@ list and verifies allow, deny, and revoke without printing cookies, bearer
 tokens, deep-link sessions, raw response bodies, database URLs, ciphertext, or
 secrets.
 
-Slice 10 completes Pine Connect Keycloak browser login, callback persistence,
-session creation, and MCP OAuth authorize resume. Provider OAuth callbacks,
-live Swiggy validation, external provider token exchange, provider token
-refresh, and live provider MCP calls remain separate future work. This local
-path validates Pine Connect request handling, persistence, audit-safe mutation
-behavior, permission state transitions, and policy-gated external tool exposure
-only.
+Inserted Slice 10 completed Pine Connect Keycloak browser login, callback
+persistence, session creation, and MCP OAuth authorize resume. Slice 11 owns
+local no-auth downstream MCP fixture-call validation, live Swiggy validation,
+external provider token exchange, provider token refresh behavior, and live
+provider MCP calls. This local path validates Pine Connect request handling,
+persistence, audit-safe mutation behavior, permission state transitions, and
+policy-gated external tool exposure only.
 
 ## HTTPS Tunnel
 
