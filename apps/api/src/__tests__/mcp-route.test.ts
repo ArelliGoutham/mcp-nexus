@@ -59,6 +59,7 @@ function createServices(
   return {
     authService: {
       continueAsLocalUser: vi.fn(),
+      continueWithIdentity: vi.fn(),
       resolveSession:
         overrides.resolveSession ??
         vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null | undefined }) => {

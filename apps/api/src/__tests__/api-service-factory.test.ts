@@ -42,6 +42,7 @@ const config = createApiTestConfig();
 const legacyAuthServiceFactoryResult: ApiAuthServiceFactoryResult = {
   authService: {
     continueAsLocalUser: vi.fn(),
+    continueWithIdentity: vi.fn(),
     resolveSession: vi.fn(),
     logout: vi.fn(),
   },
@@ -56,6 +57,7 @@ beforeEach(() => {
 function createAuthService(): ApiAuthService {
   return {
     continueAsLocalUser: vi.fn(),
+    continueWithIdentity: vi.fn(),
     resolveSession: vi.fn(),
     logout: vi.fn(),
   };
@@ -77,6 +79,13 @@ function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
 function createDeepLinkService(): ApiServiceBundle['deepLinkService'] {
   return {
     create: vi.fn(),
+    consume: vi.fn(),
+  };
+}
+
+function createKeycloakAuthStateStore(): ApiServiceBundle['keycloakAuthStateStore'] {
+  return {
+    save: vi.fn(),
     consume: vi.fn(),
   };
 }
@@ -134,6 +143,7 @@ function createCompleteServiceBundle(
     authService: createAuthService(),
     registryRepository: createRegistryRepository(),
     deepLinkService: createDeepLinkService(),
+    keycloakAuthStateStore: createKeycloakAuthStateStore(),
     auditWriter: createAuditWriter(),
     mcpOAuthService: createMcpOAuthService(),
     connectionService: createConnectionService(),
@@ -145,6 +155,21 @@ function createCompleteServiceBundle(
 }
 
 describe('createApiServiceFactory runtime router wiring', () => {
+  it('creates a Redis-backed Keycloak auth state store in the service bundle', async () => {
+    const factory = createApiServiceFactory(createApiTestConfig());
+    const services = await factory();
+
+    const store = services.keycloakAuthStateStore;
+    expect(store).toBeDefined();
+    if (!store) {
+      throw new Error('Expected createApiServiceFactory to construct keycloakAuthStateStore.');
+    }
+    expect(typeof store.save).toBe('function');
+    expect(typeof store.consume).toBe('function');
+
+    await services.close?.();
+  });
+
   it('constructs the runtime router services with provider policy and call options', async () => {
     const factoryConfig = createApiTestConfig({
       provider: {
@@ -263,6 +288,7 @@ describe('buildApiApp service bundle wiring', () => {
         authService: createAuthService(),
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
+        keycloakAuthStateStore: createKeycloakAuthStateStore(),
         auditWriter: createAuditWriter(),
         mcpOAuthService: createMcpOAuthService(),
         close,
@@ -291,6 +317,7 @@ describe('buildApiApp service bundle wiring', () => {
         authService: { continueAsLocalUser: vi.fn() },
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
+        keycloakAuthStateStore: createKeycloakAuthStateStore(),
         auditWriter: createAuditWriter(),
         mcpOAuthService: createMcpOAuthService(),
       },
@@ -301,6 +328,7 @@ describe('buildApiApp service bundle wiring', () => {
         authService: createAuthService(),
         registryRepository: null,
         deepLinkService: createDeepLinkService(),
+        keycloakAuthStateStore: createKeycloakAuthStateStore(),
         auditWriter: createAuditWriter(),
         mcpOAuthService: createMcpOAuthService(),
       },
@@ -311,6 +339,7 @@ describe('buildApiApp service bundle wiring', () => {
         authService: createAuthService(),
         registryRepository: { upsertCategory: vi.fn() },
         deepLinkService: createDeepLinkService(),
+        keycloakAuthStateStore: createKeycloakAuthStateStore(),
         auditWriter: createAuditWriter(),
         mcpOAuthService: createMcpOAuthService(),
       },
@@ -320,9 +349,19 @@ describe('buildApiApp service bundle wiring', () => {
       {
         authService: createAuthService(),
         registryRepository: createRegistryRepository(),
+        keycloakAuthStateStore: createKeycloakAuthStateStore(),
         auditWriter: createAuditWriter(),
         mcpOAuthService: createMcpOAuthService(),
       },
+    ],
+    [
+      'invalid keycloak auth state store',
+      createCompleteServiceBundle({
+        keycloakAuthStateStore: {
+          save: 'not-a-function',
+          consume: vi.fn(),
+        } as unknown as ApiServiceBundle['keycloakAuthStateStore'],
+      }),
     ],
     [
       'invalid audit writer',
@@ -330,6 +369,7 @@ describe('buildApiApp service bundle wiring', () => {
         authService: createAuthService(),
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
+        keycloakAuthStateStore: createKeycloakAuthStateStore(),
         auditWriter: {},
         mcpOAuthService: createMcpOAuthService(),
       },
@@ -340,6 +380,7 @@ describe('buildApiApp service bundle wiring', () => {
         authService: createAuthService(),
         registryRepository: createRegistryRepository(),
         deepLinkService: createDeepLinkService(),
+        keycloakAuthStateStore: createKeycloakAuthStateStore(),
         auditWriter: createAuditWriter(),
         mcpOAuthService: { registerClient: vi.fn() },
       },

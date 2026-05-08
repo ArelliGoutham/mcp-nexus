@@ -590,7 +590,7 @@ Observability eligibility: applicable because Redis behavior affects auth reques
 - Test support updates: `apps/api/src/__tests__/connector-connection-route.test.ts`
 - Test support updates: `apps/api/src/__tests__/connector-permission-route.test.ts`
 
-- [ ] **Step 1: Write failing bundle validation tests**
+- [x] **Step 1: Write failing bundle validation tests**
 
 In `apps/api/src/__tests__/api-service-factory.test.ts`, extend `createAuthService` with `continueWithIdentity`:
 
@@ -674,7 +674,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.t
 
 Expected: FAIL because `keycloakAuthStateStore` is not in `ApiServiceBundle`.
 
-- [ ] **Step 2: Add the auth state store to `ApiServiceBundle`**
+- [x] **Step 2: Add the auth state store to `ApiServiceBundle`**
 
 In `apps/api/src/runtime/api-service-factory.ts`, import the store and add:
 
@@ -728,7 +728,7 @@ function createUnsupportedKeycloakAuthStateStore(): ApiServiceBundle['keycloakAu
 }
 ```
 
-- [ ] **Step 3: Add app-level service validation**
+- [x] **Step 3: Add app-level service validation**
 
 In `apps/api/src/app.ts`, add:
 
@@ -757,7 +757,7 @@ await registerAuthRoute(app, config, {
 });
 ```
 
-- [ ] **Step 4: Verify focused API wiring tests**
+- [x] **Step 4: Verify focused API wiring tests**
 
 Run:
 
@@ -769,7 +769,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/runtime/api-service-factory.ts apps/api/src/app.ts apps/api/src/__tests__/api-service-factory.test.ts apps/api/src/__tests__/auth-route.test.ts apps/api/src/__tests__/mcp-oauth-route.test.ts apps/api/src/__tests__/mcp-route.test.ts apps/api/src/__tests__/connector-route.test.ts apps/api/src/__tests__/connector-deep-link-route.test.ts apps/api/src/__tests__/connector-connection-route.test.ts apps/api/src/__tests__/connector-permission-route.test.ts

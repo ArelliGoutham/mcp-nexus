@@ -35,6 +35,10 @@ import {
 } from '@pine-connect/router';
 import { LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
 import { Redis } from 'ioredis';
+import {
+  RedisKeycloakAuthStateStore,
+  type KeycloakAuthStateStore,
+} from '../auth/keycloak-auth-state-store.js';
 import { RedisDeepLinkStore } from '../deep-links/redis-deep-link-store.js';
 import { RegistryConnectorTargetResolver } from '../deep-links/registry-connector-target-resolver.js';
 
@@ -43,8 +47,13 @@ import { RegistryConnectorTargetResolver } from '../deep-links/registry-connecto
  */
 export type ApiAuthService = Pick<
   PineAuthService,
-  'continueAsLocalUser' | 'resolveSession' | 'logout'
+  'continueAsLocalUser' | 'continueWithIdentity' | 'resolveSession' | 'logout'
 >;
+
+/**
+ * Keycloak auth state store surface used by browser OIDC callback routes.
+ */
+export type ApiKeycloakAuthStateStore = Pick<KeycloakAuthStateStore, 'save' | 'consume'>;
 
 /**
  * MCP OAuth service surface used by OAuth and MCP route handlers.
@@ -109,6 +118,8 @@ export interface ApiServiceBundle {
   readonly registryRepository: RegistryRepository;
   /** Deep-link service used to create and consume connector management links. */
   readonly deepLinkService: Pick<DeepLinkService, 'create' | 'consume'>;
+  /** Short-lived Keycloak auth state store used by browser OIDC callbacks. */
+  readonly keycloakAuthStateStore: ApiKeycloakAuthStateStore;
   /** Durable audit event writer used by API routes and services. */
   readonly auditWriter: AuditEventWriter;
   /** MCP OAuth service used for client registration, PKCE exchange, and token checks. */
@@ -130,9 +141,21 @@ export interface ApiServiceBundle {
  */
 export type ApiLegacyServiceBundle = Omit<
   ApiServiceBundle,
-  'connectionService' | 'permissionService' | 'vaultTokenService' | 'runtimeRouterService'
+  | 'keycloakAuthStateStore'
+  | 'connectionService'
+  | 'permissionService'
+  | 'vaultTokenService'
+  | 'runtimeRouterService'
 > &
-  Partial<Pick<ApiServiceBundle, 'connectionService' | 'permissionService' | 'runtimeRouterService'>> & {
+  Partial<
+    Pick<
+      ApiServiceBundle,
+      | 'keycloakAuthStateStore'
+      | 'connectionService'
+      | 'permissionService'
+      | 'runtimeRouterService'
+    >
+  > & {
     readonly vaultTokenService?: Pick<
       ApiVaultTokenService,
       'storeToken' | 'revokeTokensForConnection'
@@ -198,6 +221,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         now: () => new Date(),
         ttlSeconds: config.deepLinks.ttlSeconds,
       }),
+      keycloakAuthStateStore: new RedisKeycloakAuthStateStore(redis),
       connectionService: new ConnectionService({
         repository: connectionRepository,
         auditWriter,

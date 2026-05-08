@@ -67,6 +67,7 @@ const MAX_REQUEST_ID_LENGTH = 128;
 const PRINTABLE_ASCII_PATTERN = /^[\x20-\x7E]+$/;
 const REQUIRED_AUTH_SERVICE_METHODS = [
   'continueAsLocalUser',
+  'continueWithIdentity',
   'resolveSession',
   'logout',
 ] as const satisfies readonly (keyof ApiAuthService)[];
@@ -84,6 +85,10 @@ const REQUIRED_DEEP_LINK_SERVICE_METHODS = [
   'create',
   'consume',
 ] as const satisfies readonly (keyof ApiServiceBundle['deepLinkService'])[];
+const REQUIRED_KEYCLOAK_AUTH_STATE_STORE_METHODS = [
+  'save',
+  'consume',
+] as const satisfies readonly (keyof ApiServiceBundle['keycloakAuthStateStore'])[];
 const REQUIRED_AUDIT_WRITER_METHODS = [
   'write',
 ] as const satisfies readonly (keyof ApiServiceBundle['auditWriter'])[];
@@ -179,6 +184,8 @@ export async function buildApiApp(
   await registerAuthRoute(app, config, {
     authService: serviceBundle.authService,
     keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
+    keycloakAuthStateStore: serviceBundle.keycloakAuthStateStore,
+    auditWriter: serviceBundle.auditWriter,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -229,6 +236,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
   if (!isApiServiceBundle(result)) {
     if (isLegacyApiServiceBundle(result)) {
       if (
+        'keycloakAuthStateStore' in result &&
+        !isKeycloakAuthStateStore(
+          (result as { readonly keycloakAuthStateStore?: unknown }).keycloakAuthStateStore,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'vaultTokenService' in result &&
         !isVaultTokenService(
           (result as { readonly vaultTokenService?: unknown }).vaultTokenService,
@@ -248,6 +264,13 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
 
       return {
         ...result,
+        keycloakAuthStateStore: isKeycloakAuthStateStore(
+          (result as { readonly keycloakAuthStateStore?: unknown }).keycloakAuthStateStore,
+        )
+          ? (result as {
+              readonly keycloakAuthStateStore: ApiServiceBundle['keycloakAuthStateStore'];
+            }).keycloakAuthStateStore
+          : createUnsupportedKeycloakAuthStateStore(),
         connectionService: isConnectionService(
           (result as { readonly connectionService?: unknown }).connectionService,
         )
@@ -297,6 +320,7 @@ async function normalizeAuthServiceFactory(
       ...result,
       registryRepository: createUnsupportedRegistryRepository(),
       deepLinkService: createUnsupportedDeepLinkService(),
+      keycloakAuthStateStore: createUnsupportedKeycloakAuthStateStore(),
       auditWriter: createUnsupportedAuditWriter(),
       mcpOAuthService: createUnsupportedMcpOAuthService(),
       connectionService: createUnsupportedConnectionService(),
@@ -313,6 +337,7 @@ async function normalizeAuthServiceFactory(
     authService: result,
     registryRepository: createUnsupportedRegistryRepository(),
     deepLinkService: createUnsupportedDeepLinkService(),
+    keycloakAuthStateStore: createUnsupportedKeycloakAuthStateStore(),
     auditWriter: createUnsupportedAuditWriter(),
     mcpOAuthService: createUnsupportedMcpOAuthService(),
     connectionService: createUnsupportedConnectionService(),
@@ -329,6 +354,10 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
     isRegistryRepository((value as { readonly registryRepository?: unknown }).registryRepository) &&
     'deepLinkService' in value &&
     isDeepLinkService((value as { readonly deepLinkService?: unknown }).deepLinkService) &&
+    'keycloakAuthStateStore' in value &&
+    isKeycloakAuthStateStore(
+      (value as { readonly keycloakAuthStateStore?: unknown }).keycloakAuthStateStore,
+    ) &&
     'auditWriter' in value &&
     isAuditWriter((value as { readonly auditWriter?: unknown }).auditWriter) &&
     'mcpOAuthService' in value &&
@@ -395,6 +424,19 @@ function isDeepLinkService(value: unknown): value is ApiServiceBundle['deepLinkS
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_DEEP_LINK_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isKeycloakAuthStateStore(
+  value: unknown,
+): value is ApiServiceBundle['keycloakAuthStateStore'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_KEYCLOAK_AUTH_STATE_STORE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isAuditWriter(value: unknown): value is ApiServiceBundle['auditWriter'] {
@@ -481,6 +523,17 @@ function createUnsupportedDeepLinkService(): ApiServiceBundle['deepLinkService']
 
   return {
     create: fail,
+    consume: fail,
+  };
+}
+
+function createUnsupportedKeycloakAuthStateStore(): ApiServiceBundle['keycloakAuthStateStore'] {
+  const fail = () => {
+    throw new Error('Keycloak auth state store is unavailable for deprecated service overrides.');
+  };
+
+  return {
+    save: fail,
     consume: fail,
   };
 }
