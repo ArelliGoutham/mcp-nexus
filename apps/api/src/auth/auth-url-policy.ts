@@ -1,0 +1,165 @@
+import type { PineConfig } from '@pine-connect/config';
+
+const DEFAULT_RETURN_PATH = '/connectors';
+const OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
+
+const SAFE_AUTH_QUERY_KEYS = new Set([
+  'clientid',
+  'clientname',
+  'clienttype',
+  'codechallenge',
+  'codechallengemethod',
+  'mode',
+  'redirecturi',
+  'responsetype',
+  'resourcetype',
+  'returnto',
+  'resource',
+  'scope',
+]);
+
+const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
+  'client_id',
+  'code_challenge',
+  'code_challenge_method',
+  'redirect_uri',
+  'resource',
+  'response_type',
+  'scope',
+  'state',
+]);
+
+/**
+ * Returns true when an auth-related query key may carry OAuth codes, tokens, secrets, or state.
+ */
+export function isSensitiveAuthQueryKey(key: string): boolean {
+  const normalized = normalizeAuthQueryKey(key);
+  if (SAFE_AUTH_QUERY_KEYS.has(normalized)) {
+    return false;
+  }
+  if (normalized === 'code' || normalized === 'codeverifier' || normalized === 'state') {
+    return true;
+  }
+
+  return (
+    normalized.includes('token') ||
+    normalized.includes('secret') ||
+    normalized.includes('password') ||
+    normalized.includes('apikey') ||
+    normalized.includes('authorization')
+  );
+}
+
+/**
+ * Validates a browser/client redirect URI before preserving it through auth pages or forms.
+ */
+export function isSafeAuthRedirectUri(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === 'https:' || url.protocol === 'http:') &&
+      !url.username &&
+      !url.password &&
+      !hasSensitiveAuthQueryKey(url, { allowState: false })
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolves a return target into an absolute Pine Connect URL or rejects it when it is unsafe.
+ */
+export function resolveSafeAuthReturnTo(config: PineConfig, value: string | undefined): string | null {
+  if (!value) {
+    return new URL(DEFAULT_RETURN_PATH, config.urls.appBaseUrl).toString();
+  }
+
+  const candidate = parseAuthReturnToCandidate(config, value);
+  if (!candidate) {
+    return null;
+  }
+
+  const appOrigin = new URL(config.urls.appBaseUrl).origin;
+  const apiOrigin = new URL(config.urls.apiPublicUrl).origin;
+  if (candidate.origin === appOrigin && isAllowedAppReturnPath(candidate.pathname)) {
+    if (hasSensitiveAuthQueryKey(candidate, { allowState: false })) {
+      return null;
+    }
+    return candidate.toString();
+  }
+  if (candidate.origin === apiOrigin && candidate.pathname === OAUTH_AUTHORIZE_PATH) {
+    if (!isSafeOauthAuthorizeReturnTo(candidate)) {
+      return null;
+    }
+    return candidate.toString();
+  }
+
+  return null;
+}
+
+function parseAuthReturnToCandidate(config: PineConfig, value: string): URL | null {
+  const appBaseUrl = new URL(config.urls.appBaseUrl);
+  const apiPublicUrl = new URL(config.urls.apiPublicUrl);
+  let candidate: URL;
+  if (value.startsWith('/')) {
+    if (value.startsWith('//')) {
+      return null;
+    }
+    const baseUrl = value.startsWith(OAUTH_AUTHORIZE_PATH) ? apiPublicUrl : appBaseUrl;
+    candidate = new URL(value, baseUrl);
+  } else {
+    try {
+      candidate = new URL(value);
+    } catch {
+      return null;
+    }
+  }
+
+  if (
+    (candidate.protocol !== 'http:' && candidate.protocol !== 'https:') ||
+    candidate.username ||
+    candidate.password
+  ) {
+    return null;
+  }
+
+  return candidate;
+}
+
+function isAllowedAppReturnPath(pathname: string): boolean {
+  return pathname === DEFAULT_RETURN_PATH || pathname.startsWith(`${DEFAULT_RETURN_PATH}/`);
+}
+
+function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
+  for (const [key, value] of url.searchParams) {
+    if (!OAUTH_AUTHORIZE_RETURN_TO_KEYS.has(key)) {
+      return false;
+    }
+    if (key !== 'state' && isSensitiveAuthQueryKey(key)) {
+      return false;
+    }
+    if (key === 'redirect_uri' && !isSafeAuthRedirectUri(value)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function hasSensitiveAuthQueryKey(url: URL, options: { readonly allowState: boolean }): boolean {
+  for (const key of url.searchParams.keys()) {
+    if (options.allowState && normalizeAuthQueryKey(key) === 'state') {
+      continue;
+    }
+    if (isSensitiveAuthQueryKey(key)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function normalizeAuthQueryKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9]/gu, '');
+}

@@ -536,6 +536,44 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('accepts a realistic MCP OAuth authorize return_to with resource through authorize and Keycloak start', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      keycloakAuthStateStore,
+    );
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp';
+
+    const authorizeResponse = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(authorizeResponse.statusCode).toBe(302);
+    expect(authorizeResponse.headers.location).toBe(
+      `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    );
+
+    const startResponse = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(startResponse.statusCode).toBe(302);
+    const saveCall = keycloakAuthStateStore.save.mock.calls[0];
+    if (!saveCall) {
+      throw new Error('Expected Keycloak auth state to be saved.');
+    }
+    expect(saveCall[0].returnTo).toBe(
+      'http://127.0.0.1:4000/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp',
+    );
+
+    await app.close();
+  });
+
   it('rejects pine-connect authorize return_to app paths with nested code or state values safely', async () => {
     const auditWriter = createAuditWriter();
     const app = await buildApp(
@@ -901,6 +939,38 @@ describe('auth routes', () => {
     expect(logs.output()).not.toContain('raw-access');
     expect(logs.output()).not.toContain('raw-secret');
     expect(logs.output()).not.toContain('raw-state');
+
+    await app.close();
+  });
+
+  it('redacts rejected nested return_to token and secret fragment keys from request logs', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fsession_token_value%3Dsession-token-value%26my_secret_param%3Dsecret-value',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('client_name=ChatGPT');
+    expect(logs.output()).not.toContain('session-token-value');
+    expect(logs.output()).not.toContain('secret-value');
 
     await app.close();
   });

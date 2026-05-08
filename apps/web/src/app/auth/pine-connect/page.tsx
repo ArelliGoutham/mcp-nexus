@@ -9,6 +9,16 @@ type PineConnectAuthPageProps = {
 const DEFAULT_CLIENT_NAME = 'AI client';
 const DEFAULT_SCOPE = 'mcp:tools';
 const API_CLIENT_TYPES = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
+const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
+  'client_id',
+  'code_challenge',
+  'code_challenge_method',
+  'redirect_uri',
+  'resource',
+  'response_type',
+  'scope',
+  'state',
+]);
 
 function firstValue(value: SearchParamValue): string | undefined {
   if (Array.isArray(value)) {
@@ -48,6 +58,99 @@ function inferClientType(clientName: string): string {
   return 'unknown';
 }
 
+function resolveSafePageReturnTo(value: string | undefined): string {
+  if (!value) {
+    return '';
+  }
+
+  const candidateValue = value.trim();
+  if (!candidateValue || candidateValue.startsWith('//') || !candidateValue.startsWith('/')) {
+    return '';
+  }
+
+  let candidate: URL;
+  try {
+    candidate = new URL(candidateValue, 'https://pine-connect.local');
+  } catch {
+    return '';
+  }
+
+  if (candidate.pathname === '/connectors' || candidate.pathname.startsWith('/connectors/')) {
+    return hasSensitiveQueryKey(candidate, { allowState: false }) ? '' : candidateValue;
+  }
+  if (candidate.pathname !== '/oauth/authorize') {
+    return '';
+  }
+
+  for (const [key, nestedValue] of candidate.searchParams) {
+    if (!OAUTH_AUTHORIZE_RETURN_TO_KEYS.has(key)) {
+      return '';
+    }
+    if (key !== 'state' && isSensitiveQueryKey(key)) {
+      return '';
+    }
+    if (key === 'redirect_uri' && !resolveSafePageRedirectUri(nestedValue)) {
+      return '';
+    }
+  }
+
+  return candidateValue;
+}
+
+function resolveSafePageRedirectUri(value: string | undefined): string {
+  if (!value) {
+    return '';
+  }
+
+  try {
+    const candidate = new URL(value);
+    if (
+      (candidate.protocol !== 'https:' && candidate.protocol !== 'http:') ||
+      candidate.username ||
+      candidate.password ||
+      hasSensitiveQueryKey(candidate, { allowState: false })
+    ) {
+      return '';
+    }
+
+    return value;
+  } catch {
+    return '';
+  }
+}
+
+function hasSensitiveQueryKey(url: URL, options: { allowState: boolean }): boolean {
+  for (const key of url.searchParams.keys()) {
+    if (options.allowState && normalizeQueryKey(key) === 'state') {
+      continue;
+    }
+    if (isSensitiveQueryKey(key)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isSensitiveQueryKey(key: string): boolean {
+  const normalized = normalizeQueryKey(key);
+  if (normalized === 'code' || normalized === 'codeverifier' || normalized === 'state') {
+    return true;
+  }
+
+  return (
+    normalized.includes('token') ||
+    normalized.includes('secret') ||
+    normalized.includes('password') ||
+    normalized.includes('apikey') ||
+    normalized.includes('authorization')
+  );
+}
+
+function normalizeQueryKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9]/gu, '');
+}
+
 function buildKeycloakStartUrl(
   apiBaseUrl: string,
   mode: 'login' | 'register',
@@ -61,11 +164,13 @@ function buildKeycloakStartUrl(
 ): string {
   const params = new URLSearchParams({
     mode,
-    redirect_uri: fields.redirectUri,
     client_name: fields.clientName,
     client_type: fields.clientType,
     scope: fields.scope,
   });
+  if (fields.redirectUri) {
+    params.set('redirect_uri', fields.redirectUri);
+  }
   if (fields.returnTo) {
     params.set('return_to', fields.returnTo);
   }
@@ -78,9 +183,9 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
   const apiBaseUrl = getPublicApiBaseUrl();
   const publicAuthMode = getPublicAuthMode();
   const clientName = firstValue(params.client_name) ?? DEFAULT_CLIENT_NAME;
-  const redirectUri = firstValue(params.redirect_uri) ?? '';
+  const redirectUri = resolveSafePageRedirectUri(firstValue(params.redirect_uri));
   const scope = firstValue(params.scope) ?? DEFAULT_SCOPE;
-  const returnTo = firstValue(params.return_to) ?? '';
+  const returnTo = resolveSafePageReturnTo(firstValue(params.return_to));
   const clientType = resolveClientType(clientName, firstValue(params.client_type));
   const localDevClientType = resolveLocalDevClientType(clientName, clientType);
   const preservedFields = {
