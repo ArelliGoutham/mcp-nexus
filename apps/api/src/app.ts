@@ -19,7 +19,10 @@ import {
   createKeycloakAuthAdapter,
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
-import { isSensitiveAuthQueryKey } from './auth/auth-url-policy.js';
+import {
+  isSafeAuthScopeValue,
+  isSensitiveAuthQueryKey,
+} from './auth/auth-url-policy.js';
 import { registerConnectorConnectionRoute } from './connections/connector-connection-route.js';
 import { registerConnectorPermissionRoute } from './connections/connector-permission-route.js';
 import { registerAuthRoute } from './routes/auth-route.js';
@@ -229,6 +232,10 @@ function sanitizeUrlSearchParamsForLogs(searchParams: URLSearchParams, depth: nu
 }
 
 function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number): string {
+  if (isAuthScopeQueryKey(key)) {
+    return isSafeAuthScopeValue(value) ? value : REDACTED_URL_VALUE;
+  }
+
   if (isSensitiveUrlQueryKey(key)) {
     return REDACTED_URL_VALUE;
   }
@@ -256,6 +263,10 @@ function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number)
 
 function isSensitiveUrlQueryKey(key: string): boolean {
   return isSensitiveAuthQueryKey(key);
+}
+
+function isAuthScopeQueryKey(key: string): boolean {
+  return key.toLowerCase().replace(/[^a-z0-9]/gu, '') === 'scope';
 }
 
 function isUrlLikeLogValue(value: string): boolean {
