@@ -49,7 +49,12 @@ export function registerAuthRoute(
   config: PineConfig,
   dependencies: AuthRouteDependencies,
 ): Promise<void> {
-  app.get('/auth/pine-connect/authorize', async (request, reply) => {
+  app.get('/auth/pine-connect/authorize', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Start Pine Connect browser authorization',
+    },
+  }, async (request, reply) => {
     const parsed = parseAuthorizeQuery(config, request.query);
     if (!parsed.valid) {
       await writeAuthRouteDenied({
@@ -78,7 +83,12 @@ export function registerAuthRoute(
     return reply.redirect(redirectUrl.toString());
   });
 
-  app.post('/auth/dev/continue', async (request, reply) => {
+  app.post('/auth/dev/continue', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Continue as local development user',
+    },
+  }, async (request, reply) => {
     if (!isLocalDevAuthAvailable(config)) {
       return reply.code(403).send({
         error: 'local_dev_auth_not_available',
@@ -119,7 +129,12 @@ export function registerAuthRoute(
     });
   });
 
-  app.get('/auth/keycloak/start', async (request, reply) => {
+  app.get('/auth/keycloak/start', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Start Keycloak sign-in or registration',
+    },
+  }, async (request, reply) => {
     const parsed = parseKeycloakStartQuery(request.query);
     const returnTo = parsed ? resolveSafeAuthReturnTo(config, parsed.returnTo) : null;
     if (!parsed || returnTo === null) {
@@ -189,7 +204,12 @@ export function registerAuthRoute(
     return reply.redirect(authorizationUrl);
   });
 
-  app.get('/auth/keycloak/callback', async (request, reply) => {
+  app.get('/auth/keycloak/callback', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Complete Keycloak callback',
+    },
+  }, async (request, reply) => {
     const parsed = parseKeycloakCallbackQuery(request.query);
     if (!parsed.valid) {
       await writeKeycloakCallbackDenied({
@@ -315,7 +335,12 @@ export function registerAuthRoute(
     return reply.redirect(stored.returnTo);
   });
 
-  app.get('/auth/session', async (request, reply) => {
+  app.get('/auth/session', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Read Pine Connect browser session',
+    },
+  }, async (request, reply) => {
     const sessionCookieValue = readSessionCookie(request, config);
     if (!sessionCookieValue) {
       return { authenticated: false };
@@ -344,7 +369,12 @@ export function registerAuthRoute(
     }
   });
 
-  app.post('/auth/logout', async (request, reply) => {
+  app.post('/auth/logout', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Logout Pine Connect browser session',
+    },
+  }, async (request, reply) => {
     const sessionCookieValue = readSessionCookie(request, config);
     if (!sessionCookieValue) {
       clearSessionCookie(reply, config);

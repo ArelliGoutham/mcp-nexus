@@ -1,0 +1,192 @@
+import type { SidebarsConfig } from "@docusaurus/plugin-content-docs";
+
+const sidebar: SidebarsConfig = {
+  apisidebar: [
+    {
+      type: "doc",
+      id: "api-reference/generated/pine-connect-api",
+    },
+    {
+      type: "category",
+      label: "Health",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/read-api-health",
+          label: "Read API health",
+          className: "api-method get",
+        },
+      ],
+    },
+    {
+      type: "category",
+      label: "Auth",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/start-pine-connect-browser-authorization",
+          label: "Start Pine Connect browser authorization",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/continue-as-local-development-user",
+          label: "Continue as local development user",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/start-keycloak-sign-in-or-registration",
+          label: "Start Keycloak sign-in or registration",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/complete-keycloak-callback",
+          label: "Complete Keycloak callback",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-pine-connect-browser-session",
+          label: "Read Pine Connect browser session",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/logout-pine-connect-browser-session",
+          label: "Logout Pine Connect browser session",
+          className: "api-method post",
+        },
+      ],
+    },
+    {
+      type: "category",
+      label: "OAuth",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/read-mcp-o-auth-protected-resource-metadata",
+          label: "Read MCP OAuth protected resource metadata",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-mcp-o-auth-authorization-server-metadata",
+          label: "Read MCP OAuth authorization server metadata",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-pine-connect-o-auth-jwks",
+          label: "Read Pine Connect OAuth JWKS",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/register-a-public-mcp-o-auth-client",
+          label: "Register a public MCP OAuth client",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/authorize-mcp-client-access-to-pine-connect",
+          label: "Authorize MCP client access to Pine Connect",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/exchange-mcp-o-auth-authorization-code-for-access-token",
+          label: "Exchange MCP OAuth authorization code for access token",
+          className: "api-method post",
+        },
+      ],
+    },
+    {
+      type: "category",
+      label: "Connectors",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/list-connector-catalog-for-the-authenticated-end-user",
+          label: "List connector catalog for the authenticated end user",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-connector-details-and-tools",
+          label: "Read connector details and tools",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/consume-a-connector-management-deep-link",
+          label: "Consume a connector management deep link",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-connector-connection-status",
+          label: "Read connector connection status",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/complete-a-local-development-connector-connection",
+          label: "Complete a local development connector connection",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/disconnect-a-connector",
+          label: "Disconnect a connector",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-connector-tool-permissions",
+          label: "List connector tool permissions",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/set-a-connector-tool-permission",
+          label: "Set a connector tool permission",
+          className: "api-method put",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/revoke-an-explicit-connector-tool-permission",
+          label: "Revoke an explicit connector tool permission",
+          className: "api-method delete",
+        },
+      ],
+    },
+    {
+      type: "category",
+      label: "MCP",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/handle-mcp-json-rpc-over-http",
+          label: "Handle MCP JSON-RPC over HTTP",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/reject-mcp-get-requests",
+          label: "Reject MCP GET requests",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/reject-mcp-delete-requests",
+          label: "Reject MCP DELETE requests",
+          className: "api-method delete",
+        },
+      ],
+    },
+  ],
+};
+
+export default sidebar.apisidebar;

@@ -125,11 +125,23 @@ export function registerMcpRoute(
     }
   });
 
-  app.get('/mcp', async (request, reply) => {
+  app.get('/mcp', {
+    schema: {
+      tags: ['MCP'],
+      summary: 'Reject MCP GET requests',
+      security: [{ PineConnectMcpBearer: [] }],
+    },
+  }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');
     return reply.code(405).send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
   });
-  app.delete('/mcp', async (request, reply) => {
+  app.delete('/mcp', {
+    schema: {
+      tags: ['MCP'],
+      summary: 'Reject MCP DELETE requests',
+      security: [{ PineConnectMcpBearer: [] }],
+    },
+  }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');
     return reply.code(405).send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
   });
