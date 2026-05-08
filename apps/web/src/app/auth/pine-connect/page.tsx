@@ -9,6 +9,7 @@ type PineConnectAuthPageProps = {
 const DEFAULT_CLIENT_NAME = 'AI client';
 const DEFAULT_SCOPE = 'mcp:tools';
 const API_CLIENT_TYPES = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
+const MAX_NESTED_AUTH_URL_DEPTH = 3;
 const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
   'client_id',
   'code_challenge',
@@ -79,7 +80,7 @@ function resolveSafePageReturnTo(value: string | undefined): string {
   }
 
   if (candidate.pathname === '/connectors' || candidate.pathname.startsWith('/connectors/')) {
-    return hasSensitiveQueryKey(candidate, { allowState: false }) ? '' : candidateValue;
+    return isSafeUrlQuerySurface(candidate, { allowState: false }, 0) ? candidateValue : '';
   }
   if (candidate.pathname !== '/oauth/authorize') {
     return '';
@@ -96,6 +97,13 @@ function resolveSafePageReturnTo(value: string | undefined): string {
       return '';
     }
     if (key === 'resource' && !resolveSafePageNestedUrl(nestedValue)) {
+      return '';
+    }
+    if (
+      key !== 'redirect_uri' &&
+      key !== 'resource' &&
+      hasUnsafeNestedUrlValue(nestedValue, 0)
+    ) {
       return '';
     }
   }
@@ -118,8 +126,7 @@ function resolveSafePageNestedUrl(value: string | undefined): string {
       (candidate.protocol !== 'https:' && candidate.protocol !== 'http:') ||
       candidate.username ||
       candidate.password ||
-      candidate.hash ||
-      hasSensitiveQueryKey(candidate, { allowState: false })
+      !isSafeUrlQuerySurface(candidate, { allowState: false }, 0)
     ) {
       return '';
     }
@@ -130,17 +137,66 @@ function resolveSafePageNestedUrl(value: string | undefined): string {
   }
 }
 
-function hasSensitiveQueryKey(url: URL, options: { allowState: boolean }): boolean {
-  for (const key of url.searchParams.keys()) {
+function isSafeUrlQuerySurface(
+  url: URL,
+  options: { allowState: boolean },
+  depth: number,
+): boolean {
+  if (url.hash) {
+    return false;
+  }
+
+  for (const [key, value] of url.searchParams) {
     if (options.allowState && normalizeQueryKey(key) === 'state') {
+      if (hasUnsafeNestedUrlValue(value, depth)) {
+        return false;
+      }
       continue;
     }
     if (isSensitiveQueryKey(key)) {
-      return true;
+      return false;
+    }
+    if (hasUnsafeNestedUrlValue(value, depth)) {
+      return false;
     }
   }
 
-  return false;
+  return true;
+}
+
+function hasUnsafeNestedUrlValue(value: string, depth: number): boolean {
+  if (!isUrlLikeQueryValue(value)) {
+    return false;
+  }
+  if (depth >= MAX_NESTED_AUTH_URL_DEPTH) {
+    return true;
+  }
+
+  const nestedUrl = parseNestedUrlValue(value);
+  if (!nestedUrl) {
+    return false;
+  }
+
+  return !isSafeUrlQuerySurface(nestedUrl, { allowState: false }, depth + 1);
+}
+
+function parseNestedUrlValue(value: string): URL | null {
+  try {
+    if (value.startsWith('/')) {
+      if (value.startsWith('//')) {
+        return null;
+      }
+      return new URL(value, 'https://pine-connect.local');
+    }
+
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+function isUrlLikeQueryValue(value: string): boolean {
+  return value.startsWith('/') || /^[a-z][a-z0-9+.-]*:/iu.test(value);
 }
 
 function isSensitiveQueryKey(key: string): boolean {
