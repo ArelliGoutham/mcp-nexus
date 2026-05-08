@@ -211,12 +211,12 @@ Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active en
 
 External tool exposure is policy-gated. MCP `tools/list` includes external
 tools only after registry, endpoint, connection, scope, no-auth policy, and
-permission checks pass for the authenticated user. Real local fixture provider
-calls, full no-auth MCP end-to-end validation, live Swiggy validation, provider
-OAuth callbacks, and provider token exchange/refresh remain Slice 10 work. The
-local completion path proves Pine Connect persistence, vault boundaries,
-deep-link handling, permission mutation behavior, and external tool exposure
-without calling a real provider.
+permission checks pass for the authenticated user. Slice 10 completes Pine
+Connect Keycloak browser login and MCP OAuth authorize resume. Provider OAuth
+callbacks, Swiggy token exchange, and live provider MCP validation remain
+separate work. The local completion path proves Pine Connect persistence, vault
+boundaries, deep-link handling, permission mutation behavior, and external tool
+exposure without calling a real provider.
 
 ## Local Auth Note
 
