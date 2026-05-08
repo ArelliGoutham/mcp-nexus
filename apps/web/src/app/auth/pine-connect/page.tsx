@@ -24,6 +24,8 @@ const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
 const OAUTH_AUTHORIZE_URL_VALUE_KEYS = new Set(['redirect_uri', 'resource']);
 const NO_ALLOWED_URL_VALUE_KEYS = new Set<string>();
 const ENCODED_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
+const MALFORMED_PERCENT_ESCAPE_PATTERN = /%(?![0-9a-f]{2})/iu;
+const URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
 
 function firstValue(value: SearchParamValue): string | undefined {
   if (Array.isArray(value)) {
@@ -244,6 +246,10 @@ function parseNestedUrlValueVariants(value: string): readonly URL[] {
         urls.push(new URL(variant, 'https://pine-connect.local'));
         continue;
       }
+      if (isPathRelativeQueryValueVariant(variant)) {
+        urls.push(new URL(variant, 'https://pine-connect.local'));
+        continue;
+      }
 
       urls.push(new URL(variant));
     } catch {
@@ -261,8 +267,18 @@ function isUrlLikeQueryValue(value: string): boolean {
 function isUrlLikeQueryValueVariant(value: string): boolean {
   return (
     value.startsWith('/') ||
+    isPathRelativeQueryValueVariant(value) ||
     /^[a-z][a-z0-9+.-]*:\/\//iu.test(value) ||
     /^(?:javascript|data|vbscript|file):/iu.test(value)
+  );
+}
+
+function isPathRelativeQueryValueVariant(value: string): boolean {
+  return (
+    value.startsWith('./') ||
+    value.startsWith('../') ||
+    value.includes('?') ||
+    value.includes('#')
   );
 }
 
@@ -297,6 +313,9 @@ function hasRemainingEncodedUrlSyntax(value: string): boolean {
     try {
       decoded = decodeURIComponent(current);
     } catch {
+      if (hasMalformedPercentEscapeWithUrlDelimiter(current)) {
+        return true;
+      }
       return ENCODED_URL_SYNTAX_PATTERN.test(current);
     }
 
@@ -308,6 +327,10 @@ function hasRemainingEncodedUrlSyntax(value: string): boolean {
   }
 
   return ENCODED_URL_SYNTAX_PATTERN.test(current);
+}
+
+function hasMalformedPercentEscapeWithUrlDelimiter(value: string): boolean {
+  return MALFORMED_PERCENT_ESCAPE_PATTERN.test(value) && URL_DELIMITER_PATTERN.test(value);
 }
 
 function isSensitiveQueryKey(key: string): boolean {

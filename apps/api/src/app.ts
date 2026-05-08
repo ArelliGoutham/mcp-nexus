@@ -67,6 +67,8 @@ const REDACTED_URL_VALUE = '[REDACTED]';
 const MAX_LOG_URL_SANITIZE_DEPTH = 3;
 const MAX_LOG_URL_VALUE_DECODE_PASSES = 2;
 const ENCODED_LOG_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
+const MALFORMED_LOG_PERCENT_ESCAPE_PATTERN = /%(?![0-9a-f]{2})/iu;
+const LOG_URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
@@ -278,8 +280,11 @@ function hasUnparseableUrlLikeLogValueVariant(value: string): boolean {
 function isUrlLikeLogValueVariant(value: string): boolean {
   return (
     value.startsWith('/') ||
+    value.startsWith('./') ||
+    value.startsWith('../') ||
     /^[a-z][a-z0-9+.-]*:/iu.test(value) ||
-    (value.includes('?') && value.includes('='))
+    value.includes('?') ||
+    value.includes('#')
   );
 }
 
@@ -318,6 +323,9 @@ function hasRemainingEncodedUrlSyntaxForLogs(value: string): boolean {
     try {
       decoded = decodeURIComponent(current);
     } catch {
+      if (hasMalformedPercentEscapeWithUrlDelimiterForLogs(current)) {
+        return true;
+      }
       return ENCODED_LOG_URL_SYNTAX_PATTERN.test(current);
     }
 
@@ -329,6 +337,10 @@ function hasRemainingEncodedUrlSyntaxForLogs(value: string): boolean {
   }
 
   return ENCODED_LOG_URL_SYNTAX_PATTERN.test(current);
+}
+
+function hasMalformedPercentEscapeWithUrlDelimiterForLogs(value: string): boolean {
+  return MALFORMED_LOG_PERCENT_ESCAPE_PATTERN.test(value) && LOG_URL_DELIMITER_PATTERN.test(value);
 }
 
 function resolveRequestId(requestId: string | string[] | undefined): string {
