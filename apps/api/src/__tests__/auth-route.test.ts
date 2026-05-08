@@ -1166,7 +1166,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with path-like ordinary query values', async () => {
+  it('accepts pine-connect authorize return_to app paths with slash-bearing ordinary query values', async () => {
     const app = await buildApp();
 
     for (const returnTo of ['/connectors?view=admin/path', '/connectors?category=admin%5Cpath']) {
@@ -1175,12 +1175,10 @@ describe('auth routes', () => {
         url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
       });
 
-      expect(response.statusCode).toBe(400);
-      expect(response.headers.location).toBeUndefined();
-      expect(response.json()).toEqual({
-        error: 'invalid_authorize_request',
-        message: 'Authorize request contains invalid parameters.',
-      });
+      expect(response.statusCode).toBe(302);
+      expect(response.headers.location).toBe(
+        `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      );
     }
 
     await app.close();
@@ -1822,7 +1820,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects Keycloak start return_to app paths with auth variants without storing state', async () => {
+  it('rejects Keycloak start return_to app paths with exact auth keys without storing state', async () => {
     const keycloakAuthStateStore = createKeycloakAuthStateStore();
     const app = await buildApp(
       localDevConfig,
@@ -1832,7 +1830,7 @@ describe('auth routes', () => {
     );
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/keycloak/start?mode=login&return_to=/connectors?auth_id=raw-auth-id',
+      url: '/auth/keycloak/start?mode=login&return_to=/connectors?auth=raw-auth',
     });
 
     expect(response.statusCode).toBe(400);
@@ -1842,7 +1840,7 @@ describe('auth routes', () => {
       error: 'invalid_keycloak_start_request',
       message: 'Keycloak start request contains invalid parameters.',
     });
-    expect(response.body).not.toContain('raw-auth-id');
+    expect(response.body).not.toContain('raw-auth');
 
     await app.close();
   });
@@ -2079,12 +2077,13 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects Keycloak start return_to app paths with path-like ordinary query values without storing state', async () => {
+  it('stores Keycloak start return_to app paths with slash-bearing ordinary query values', async () => {
     const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
     const app = await buildApp(
       localDevConfig,
       createAuthService(),
-      createKeycloakAuthAdapter(),
+      keycloakAuthAdapter,
       keycloakAuthStateStore,
     );
     const returnTo = '/connectors?category=admin/path';
@@ -2093,13 +2092,14 @@ describe('auth routes', () => {
       url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&return_to=${encodeURIComponent(returnTo)}`,
     });
 
-    expect(response.statusCode).toBe(400);
-    expect(response.headers.location).toBeUndefined();
-    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
-    expect(response.json()).toEqual({
-      error: 'invalid_keycloak_start_request',
-      message: 'Keycloak start request contains invalid parameters.',
-    });
+    expect(response.statusCode).toBe(302);
+    const saveCall = keycloakAuthStateStore.save.mock.calls[0];
+    if (!saveCall) {
+      throw new Error('Expected Keycloak auth state to be saved.');
+    }
+    const [savedState] = saveCall;
+    expect(savedState.returnTo).toBe('http://localhost:3000/connectors?category=admin/path');
+    expect(keycloakAuthAdapter.buildAuthorizationUrl).toHaveBeenCalled();
 
     await app.close();
   });
@@ -2213,7 +2213,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects Keycloak start return_to app paths with auth key values without storing state', async () => {
+  it('rejects Keycloak start return_to app paths with private key values without storing state', async () => {
     const keycloakAuthStateStore = createKeycloakAuthStateStore();
     const app = await buildApp(
       localDevConfig,
@@ -2221,7 +2221,7 @@ describe('auth routes', () => {
       createKeycloakAuthAdapter(),
       keycloakAuthStateStore,
     );
-    const returnTo = '/connectors?auth_key=raw-auth-key';
+    const returnTo = '/connectors?private_key=raw-private-key';
     const response = await app.inject({
       method: 'GET',
       url: `/auth/keycloak/start?mode=login&return_to=${encodeURIComponent(returnTo)}`,
@@ -2234,7 +2234,7 @@ describe('auth routes', () => {
       error: 'invalid_keycloak_start_request',
       message: 'Keycloak start request contains invalid parameters.',
     });
-    expect(response.body).not.toContain('raw-auth-key');
+    expect(response.body).not.toContain('raw-private-key');
 
     await app.close();
   });
@@ -2511,40 +2511,19 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to auth and key variants without leaking values', async () => {
-    const logs = createLogCaptureStream();
-    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
-      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
-      {
-        loggerStream: logs.stream,
-        serviceFactory: () => ({
-          authService: createAuthService(),
-          registryRepository: createRegistryRepository(),
-          deepLinkService: createDeepLinkService(),
-          auditWriter: createAuditWriter(),
-          mcpOAuthService: createMcpOAuthService(),
-          keycloakAuthStateStore: createKeycloakAuthStateStore(),
-        }),
-        keycloakAuthAdapter: createKeycloakAuthAdapter(),
-      },
-    );
+  it('preserves pine-connect authorize return_to benign auth and key substrings', async () => {
+    const app = await buildApp();
+    const returnTo = '/connectors?author=goutham&auth_boundary=none&keyboard=qwerty';
 
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?return_to=/connectors?auth_param=raw-auth&key_value=raw-key',
+      url: `/auth/pine-connect/authorize?return_to=${encodeURIComponent(returnTo)}`,
     });
 
-    expect(response.statusCode).toBe(400);
-    expect(response.headers.location).toBeUndefined();
-    expect(response.json()).toEqual({
-      error: 'invalid_authorize_request',
-      message: 'Authorize request contains invalid parameters.',
-    });
-    expect(response.body).not.toContain('raw-auth');
-    expect(response.body).not.toContain('raw-key');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
-    expect(logs.output()).not.toContain('raw-auth');
-    expect(logs.output()).not.toContain('raw-key');
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(
+      `http://localhost:3000/auth/pine-connect?return_to=${encodeURIComponent(returnTo)}`,
+    );
 
     await app.close();
   });
@@ -2765,7 +2744,7 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fsession_token_value%3Dsession-token-value%26my_secret_param%3Dsecret-value',
+      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fsession_token_value%3Dsession-token-value%26client_secret%3Dsecret-value',
     });
 
     expect(response.statusCode).toBe(400);

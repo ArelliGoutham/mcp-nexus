@@ -25,6 +25,20 @@ describe('MCP OAuth schemas', () => {
     expect(parsed.resource).toBe('https://demo.pineconnect.example/mcp');
   });
 
+  it('accepts ordinary path-like OAuth URL query values and benign key substrings', () => {
+    const parsed = authorizationRequestSchema.parse({
+      ...baseAuthorizationRequest,
+      redirect_uri: 'https://chat.openai.com/aip/plugin?keyboard=qwerty',
+      resource: 'https://demo.pineconnect.example/mcp?filter=store/123&author=goutham',
+      scope: 'mcp:tools',
+    });
+
+    expect(parsed.redirect_uri).toBe('https://chat.openai.com/aip/plugin?keyboard=qwerty');
+    expect(parsed.resource).toBe(
+      'https://demo.pineconnect.example/mcp?filter=store/123&author=goutham',
+    );
+  });
+
   it.each([
     ['redirect_uri', 'https://chat.openai.com/aip/plugin?access_token=raw-token'],
     ['redirect_uri', 'https://chat.openai.com/aip/plugin?code=raw-code'],
