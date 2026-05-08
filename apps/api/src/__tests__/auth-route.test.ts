@@ -615,6 +615,24 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('rejects pine-connect authorize return_to values with fragments safely', async () => {
+    const app = await buildApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/pine-connect/authorize?return_to=%2Fconnectors%23access_token%3Draw-fragment-token',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-fragment-token');
+
+    await app.close();
+  });
+
   it('rejects pine-connect authorize redirect_uri values with nested token or secret query keys safely', async () => {
     const app = await buildApp();
     const redirectUri =
@@ -734,6 +752,24 @@ describe('auth routes', () => {
     );
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-code');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-state');
+
+    await app.close();
+  });
+
+  it('rejects Keycloak start redirect_uri values with fragments safely', async () => {
+    const app = await buildApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin%23code%3Draw-fragment-code',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-fragment-code');
 
     await app.close();
   });
@@ -971,6 +1007,43 @@ describe('auth routes', () => {
     expect(logs.output()).toContain('client_name=ChatGPT');
     expect(logs.output()).not.toContain('session-token-value');
     expect(logs.output()).not.toContain('secret-value');
+
+    await app.close();
+  });
+
+  it('strips raw fragment values from request logs', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+
+    const nestedResponse = await app.inject({
+      method: 'GET',
+      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%23access_token%3Draw-fragment-token',
+    });
+    const topLevelResponse = await app.inject({
+      method: 'GET',
+      url: '/auth/session#raw-top-level-fragment',
+    });
+
+    expect(nestedResponse.statusCode).toBe(400);
+    expect(topLevelResponse.statusCode).toBe(200);
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/session');
+    expect(logs.output()).not.toContain('raw-fragment-token');
+    expect(logs.output()).not.toContain('raw-top-level-fragment');
 
     await app.close();
   });

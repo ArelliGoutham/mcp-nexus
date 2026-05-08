@@ -60,6 +60,7 @@ export function isSafeAuthRedirectUri(value: string): boolean {
       (url.protocol === 'https:' || url.protocol === 'http:') &&
       !url.username &&
       !url.password &&
+      !url.hash &&
       !hasSensitiveAuthQueryKey(url, { allowState: false })
     );
   } catch {
@@ -119,7 +120,8 @@ function parseAuthReturnToCandidate(config: PineConfig, value: string): URL | nu
   if (
     (candidate.protocol !== 'http:' && candidate.protocol !== 'https:') ||
     candidate.username ||
-    candidate.password
+    candidate.password ||
+    candidate.hash
   ) {
     return null;
   }
