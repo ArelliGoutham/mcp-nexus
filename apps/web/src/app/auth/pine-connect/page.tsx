@@ -312,6 +312,9 @@ function hasRemainingEncodedUrlSyntax(value: string): boolean {
 
 function isSensitiveQueryKey(key: string): boolean {
   const normalized = normalizeQueryKey(key);
+  if (normalized === 'auth' || normalized === 'key' || normalized.endsWith('key')) {
+    return true;
+  }
   if (
     normalized === 'code' ||
     normalized === 'codeverifier' ||
