@@ -58,9 +58,14 @@ const SENSITIVE_AUTH_QUERY_KEYS = new Set([
   'authorizationcode',
   'authcode',
   'apikey',
+  'bearer',
+  'clientassertion',
   'code',
   'codeverifier',
   'cookie',
+  'credential',
+  'credentials',
+  'jwt',
   'key',
   'keyid',
   'oauth',
@@ -75,12 +80,19 @@ const COLLAPSED_SENSITIVE_AUTH_QUERY_STEMS = [
   'authcode',
   'authorizationcode',
   'authorizationheader',
+  'bearer',
   'bearertoken',
+  'clientassertion',
   'clientsecret',
   'codeverifier',
+  'credential',
+  'credentials',
   'idtoken',
+  'jwt',
+  'otpcode',
   'privatekey',
   'refreshtoken',
+  'resetcode',
   'secretkey',
   'sessionid',
   'sessiontoken',
@@ -519,6 +531,10 @@ function hasSensitiveAuthQueryWord(key: string): boolean {
     words.includes('cookie') ||
     words.includes('session') ||
     words.includes('authorization') ||
+    words.includes('bearer') ||
+    words.includes('jwt') ||
+    words.includes('credential') ||
+    words.includes('credentials') ||
     words.includes('code') ||
     words.includes('key')
   );
@@ -542,6 +558,14 @@ function hasSensitiveAuthQuerySuffix(normalized: string): boolean {
     normalized.endsWith('cookie') ||
     normalized.startsWith('session') ||
     normalized.endsWith('session') ||
-    normalized.endsWith('authorization')
+    normalized.endsWith('authorization') ||
+    normalized.startsWith('credential') ||
+    normalized.endsWith('credential') ||
+    normalized.startsWith('credentials') ||
+    normalized.endsWith('credentials') ||
+    normalized.startsWith('jwt') ||
+    normalized.endsWith('jwt') ||
+    normalized.startsWith('bearer') ||
+    normalized.endsWith('bearer')
   );
 }

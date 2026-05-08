@@ -28,8 +28,16 @@ describe('auth URL policy', () => {
     'api_key_value',
     'privateKeyValue',
     'authorization_header',
+    'bearer',
+    'bearervalue',
+    'jwt',
+    'client_assertion',
+    'credential',
+    'credentials',
     'reset_code',
     'otpCode',
+    'otpcodevalue',
+    'resetcodevalue',
   ])('treats explicit sensitive query key form %s as sensitive', (key) => {
     expect(isSensitiveAuthQueryKey(key)).toBe(true);
   });
@@ -40,10 +48,14 @@ describe('auth URL policy', () => {
     'apikeyvalue',
     'authcodevalue',
     'authorizationheader',
+    'clientassertionvalue',
     'codeverifiervalue',
     'accesstokenvalue',
+    'bearervalue',
     'refreshtokenvalue',
     'idtokenvalue',
+    'otpcodevalue',
+    'resetcodevalue',
   ])('treats collapsed lowercase sensitive query key form %s as sensitive', (key) => {
     expect(isSensitiveAuthQueryKey(key)).toBe(true);
   });
@@ -86,10 +98,14 @@ describe('auth URL policy', () => {
     'apikeyvalue',
     'authcodevalue',
     'authorizationheader',
+    'clientassertionvalue',
     'codeverifiervalue',
     'accesstokenvalue',
+    'bearervalue',
     'refreshtokenvalue',
     'idtokenvalue',
+    'otpcodevalue',
+    'resetcodevalue',
   ])('rejects collapsed sensitive query key %s on return, redirect, and resource URLs', (key) => {
     expect(resolveSafeAuthReturnTo(publicUrls, `/connectors?${key}=raw-sensitive-value`)).toBeNull();
     expect(isSafeAuthRedirectUri(`https://chat.openai.com/aip/plugin?${key}=raw-sensitive-value`)).toBe(
