@@ -165,6 +165,28 @@ function createLogCaptureStream() {
   };
 }
 
+function loggedScopeValues(logOutput: string): string[] {
+  const values: string[] = [];
+
+  for (const line of logOutput.split('\n')) {
+    if (!line) {
+      continue;
+    }
+
+    const record = JSON.parse(line) as { readonly req?: { readonly url?: unknown } };
+    if (typeof record.req?.url !== 'string') {
+      continue;
+    }
+
+    const scope = new URL(record.req.url, 'http://pine-connect.local').searchParams.get('scope');
+    if (scope !== null) {
+      values.push(scope);
+    }
+  }
+
+  return values;
+}
+
 function createKeycloakAuthAdapter(): TestKeycloakAuthAdapter {
   return {
     buildAuthorizationUrl: vi.fn(
@@ -2370,6 +2392,62 @@ describe('auth routes', () => {
     expect(logs.output()).toContain('/auth/keycloak/callback');
     expect(logs.output()).not.toContain('opaque-code');
     expect(logs.output()).not.toContain('callback-state');
+
+    await app.close();
+  });
+
+  it('redacts rejected token-shaped scope values from request logs while preserving safe scope values', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const unsafeScope = 'access_token=raw-scope-token';
+    const unsafeAuthorizeUrl =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp&scope=access_token=raw-scope-token&state=client-state';
+    const unsafePineConnectUrl =
+      '/auth/pine-connect/authorize?client_name=ChatGPT&scope=access_token=raw-scope-token';
+    const unsafeKeycloakStartUrl =
+      '/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=access_token=raw-scope-token&return_to=%2Fconnectors';
+    const safeScopes = [
+      'mcp:tools',
+      'mcp:tools.read',
+      'mcp:tools.call',
+      'mcp:tools mcp:resources',
+      'openid email profile',
+    ];
+
+    for (const url of [unsafeAuthorizeUrl, unsafePineConnectUrl, unsafeKeycloakStartUrl]) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(400);
+      expect(response.body).not.toContain('raw-scope-token');
+    }
+    for (const scope of safeScopes) {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/auth/pine-connect/authorize?client_name=ChatGPT&scope=${encodeURIComponent(scope)}`,
+      });
+      expect(response.statusCode).toBe(302);
+    }
+
+    const logOutput = logs.output();
+    expect(logOutput).toContain('/oauth/authorize');
+    expect(logOutput).toContain('/auth/pine-connect/authorize');
+    expect(logOutput).toContain('/auth/keycloak/start');
+    expect(logOutput).not.toContain(unsafeScope);
+    expect(logOutput).not.toContain('raw-scope-token');
+    expect(loggedScopeValues(logOutput)).toEqual(expect.arrayContaining(safeScopes));
 
     await app.close();
   });
