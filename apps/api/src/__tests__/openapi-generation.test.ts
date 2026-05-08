@@ -18,6 +18,9 @@ interface OpenApiTestDocument {
       readonly post?: {
         readonly tags?: readonly string[];
       };
+      readonly put?: {
+        readonly tags?: readonly string[];
+      };
     }
   >;
 }
@@ -47,6 +50,29 @@ describe('OpenAPI generation', () => {
       expect(document.paths['/oauth/authorize']?.get?.tags).toEqual(['OAuth']);
       expect(document.paths['/oauth/token']?.post?.tags).toEqual(['OAuth']);
       expect(document.paths['/oauth/jwks']?.get?.tags).toEqual(['OAuth']);
+      expect(document.paths['/connectors/catalog']?.get?.tags).toEqual(['Connectors']);
+      expect(document.paths['/connectors/{providerSlug}/{mcpServerSlug}']?.get?.tags).toEqual([
+        'Connectors',
+      ]);
+      expect(document.paths['/connector-deep-links/consume']?.post?.tags).toEqual([
+        'Connectors',
+      ]);
+      expect(
+        document.paths['/connectors/{providerSlug}/{mcpServerSlug}/connection']?.get?.tags,
+      ).toEqual(['Connectors']);
+      expect(
+        document.paths[
+          '/connectors/{providerSlug}/{mcpServerSlug}/connection/local-complete'
+        ]?.post?.tags,
+      ).toEqual(['Connectors']);
+      expect(
+        document.paths['/connectors/{providerSlug}/{mcpServerSlug}/permissions']?.get?.tags,
+      ).toEqual(['Connectors']);
+      expect(
+        document.paths['/connectors/{providerSlug}/{mcpServerSlug}/permissions/{toolId}']?.put
+          ?.tags,
+      ).toEqual(['Connectors']);
+      expect(document.paths['/mcp']?.post?.tags).toEqual(['MCP']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
       expect(JSON.stringify(document)).not.toContain(config.database.url);

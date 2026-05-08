@@ -11,6 +11,7 @@ import {
   resolveRegistryConnectorDetails,
   type ResolvedRegistryConnector,
 } from '../mcp/registry-connector-resolution.js';
+import { connectorParamsJsonSchema } from '../openapi/http-schemas.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const connectorParamsSchema = z.object({
@@ -42,7 +43,15 @@ export function registerConnectorConnectionRoute(
   config: PineConfig,
   services: ConnectorConnectionRouteServices,
 ): Promise<void> {
-  app.get('/connectors/:providerSlug/:mcpServerSlug/connection', async (request, reply) => {
+  app.get('/connectors/:providerSlug/:mcpServerSlug/connection', {
+    attachValidation: true,
+    schema: {
+      tags: ['Connectors'],
+      summary: 'Read connector connection status',
+      security: [{ PineConnectSession: [] }],
+      params: connectorParamsJsonSchema,
+    },
+  }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services);
     if (!currentUser.authenticated) {
       return reply.code(currentUser.statusCode).send(currentUser.body);
@@ -77,6 +86,15 @@ export function registerConnectorConnectionRoute(
 
   app.post(
     '/connectors/:providerSlug/:mcpServerSlug/connection/local-complete',
+    {
+      attachValidation: true,
+      schema: {
+        tags: ['Connectors'],
+        summary: 'Complete a local development connector connection',
+        security: [{ PineConnectSession: [] }],
+        params: connectorParamsJsonSchema,
+      },
+    },
     async (request, reply) => {
       const currentUser = await requireEndUser(request, config, services);
       if (!currentUser.authenticated) {
@@ -134,7 +152,15 @@ export function registerConnectorConnectionRoute(
     },
   );
 
-  app.post('/connectors/:providerSlug/:mcpServerSlug/disconnect', async (request, reply) => {
+  app.post('/connectors/:providerSlug/:mcpServerSlug/disconnect', {
+    attachValidation: true,
+    schema: {
+      tags: ['Connectors'],
+      summary: 'Disconnect a connector',
+      security: [{ PineConnectSession: [] }],
+      params: connectorParamsJsonSchema,
+    },
+  }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services);
     if (!currentUser.authenticated) {
       return reply.code(currentUser.statusCode).send(currentUser.body);

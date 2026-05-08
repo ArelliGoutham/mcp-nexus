@@ -116,3 +116,45 @@ export const tokenResponseJsonSchema = {
     scope: oauthScopeSchema,
   },
 } as const;
+
+export const connectorParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['providerSlug', 'mcpServerSlug'],
+  properties: {
+    providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+  },
+} as const;
+
+export const toolParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['providerSlug', 'mcpServerSlug', 'toolId'],
+  properties: {
+    providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    toolId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+export const setPermissionBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['permission'],
+  properties: {
+    permission: { type: 'string', enum: ['allow', 'deny'] },
+  },
+} as const;
+
+export const mcpJsonRpcRequestSchema = {
+  type: 'object',
+  additionalProperties: true,
+  required: ['jsonrpc', 'id', 'method'],
+  properties: {
+    jsonrpc: { type: 'string', const: '2.0' },
+    id: { oneOf: [{ type: 'string' }, { type: 'number' }, { type: 'null' }] },
+    method: { type: 'string' },
+    params: { type: 'object', additionalProperties: true },
+  },
+} as const;
