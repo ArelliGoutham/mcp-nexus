@@ -1480,6 +1480,15 @@ pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.t
   passed: 1 file / 38 tests.
 git diff --check
   passed.
+Independent controller verification after the scope fix:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 1 file / 15 tests.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
+  passed: 2 files / 104 tests.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 38 tests.
+pnpm verify
+  passed: smoke tests, workspace tests, typecheck, and lint completed successfully.
 ```
 
 Audit compliance: passed because rejected unsafe scope values are not written to
