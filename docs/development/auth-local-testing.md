@@ -53,10 +53,22 @@ For local browser auth, keep `APP_BASE_URL`, `API_PUBLIC_URL`, and `NEXT_PUBLIC_
 
 Use one loopback hostname consistently across web and API URLs.
 
+Run setup first:
+
 ```bash
 set -a; . ./.env; set +a; pnpm docker:up
 set -a; . ./.env; set +a; pnpm db:migrate
+```
+
+Then start the API in one terminal:
+
+```bash
 set -a; . ./.env; set +a; pnpm dev:api
+```
+
+Start the web app in a second terminal:
+
+```bash
 set -a; . ./.env; set +a; pnpm dev:web
 ```
 
