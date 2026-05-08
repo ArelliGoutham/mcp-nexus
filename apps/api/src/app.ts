@@ -65,6 +65,7 @@ const REDACTED_LOG_PATHS = [
 ];
 const REDACTED_URL_VALUE = '[Redacted]';
 const MAX_LOG_URL_SANITIZE_DEPTH = 3;
+const MAX_LOG_URL_VALUE_DECODE_PASSES = 2;
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
@@ -229,11 +230,12 @@ function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number)
     return isUrlLikeValueAtSanitizeLimit(value) ? REDACTED_URL_VALUE : value;
   }
 
-  if (!isUrlLikeLogValue(value)) {
+  const urlLikeValue = findUrlLikeLogValueVariant(value);
+  if (!urlLikeValue) {
     return value;
   }
 
-  return sanitizeUrlLikeValueForLogs(value, depth + 1);
+  return sanitizeUrlLikeValueForLogs(urlLikeValue, depth + 1);
 }
 
 function isSensitiveUrlQueryKey(key: string): boolean {
@@ -241,6 +243,20 @@ function isSensitiveUrlQueryKey(key: string): boolean {
 }
 
 function isUrlLikeLogValue(value: string): boolean {
+  return findUrlLikeLogValueVariant(value) !== null;
+}
+
+function findUrlLikeLogValueVariant(value: string): string | null {
+  for (const variant of decodeLogUrlValueVariants(value)) {
+    if (isUrlLikeLogValueVariant(variant)) {
+      return variant;
+    }
+  }
+
+  return null;
+}
+
+function isUrlLikeLogValueVariant(value: string): boolean {
   return (
     value.startsWith('/') ||
     /^[a-z][a-z0-9+.-]*:/iu.test(value) ||
@@ -250,6 +266,29 @@ function isUrlLikeLogValue(value: string): boolean {
 
 function isUrlLikeValueAtSanitizeLimit(value: string): boolean {
   return isUrlLikeLogValue(value) || /%(?:2f|3a|3f|3d|26)/iu.test(value);
+}
+
+function decodeLogUrlValueVariants(value: string): readonly string[] {
+  const variants = [value];
+  let current = value;
+
+  for (let pass = 0; pass < MAX_LOG_URL_VALUE_DECODE_PASSES; pass += 1) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(current);
+    } catch {
+      break;
+    }
+
+    if (decoded === current) {
+      break;
+    }
+
+    variants.push(decoded);
+    current = decoded;
+  }
+
+  return variants;
 }
 
 function resolveRequestId(requestId: string | string[] | undefined): string {

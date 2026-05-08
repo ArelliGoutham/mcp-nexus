@@ -3,6 +3,7 @@ import type { PineConfig } from '@pine-connect/config';
 const DEFAULT_RETURN_PATH = '/connectors';
 const OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
 const MAX_NESTED_AUTH_URL_DEPTH = 3;
+const MAX_URL_VALUE_DECODE_PASSES = 2;
 
 const SAFE_AUTH_QUERY_KEYS = new Set([
   'clientid',
@@ -62,21 +63,27 @@ export function isSafeAuthRedirectUri(value: string): boolean {
 }
 
 function isSafeNestedAuthUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === 'https:' || url.protocol === 'http:') &&
-      !url.username &&
-      !url.password &&
-      isSafeUrlQuerySurface(
-        url,
-        { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
-        0,
-      )
-    );
-  } catch {
-    return false;
+  for (const variant of decodeUrlLikeValueVariants(value)) {
+    try {
+      const url = new URL(variant);
+      if (
+        (url.protocol === 'https:' || url.protocol === 'http:') &&
+        !url.username &&
+        !url.password &&
+        isSafeUrlQuerySurface(
+          url,
+          { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+          0,
+        )
+      ) {
+        return true;
+      }
+    } catch {
+      continue;
+    }
   }
+
+  return false;
 }
 
 /**
@@ -240,26 +247,63 @@ function hasDisallowedNestedUrlValue(
 }
 
 function parseNestedAuthUrlValue(value: string): URL | null {
-  try {
-    if (value.startsWith('//')) {
-      return new URL(`https:${value}`);
-    }
-    if (value.startsWith('/')) {
-      return new URL(value, 'https://pine-connect.local');
+  for (const variant of decodeUrlLikeValueVariants(value)) {
+    if (!isUrlLikeAuthQueryValueVariant(variant)) {
+      continue;
     }
 
-    return new URL(value);
-  } catch {
-    return null;
+    try {
+      if (variant.startsWith('//')) {
+        return new URL(`https:${variant}`);
+      }
+      if (variant.startsWith('/')) {
+        return new URL(variant, 'https://pine-connect.local');
+      }
+
+      return new URL(variant);
+    } catch {
+      return null;
+    }
   }
+
+  return null;
 }
 
 function isUrlLikeAuthQueryValue(value: string): boolean {
+  return decodeUrlLikeValueVariants(value).some((variant) =>
+    isUrlLikeAuthQueryValueVariant(variant),
+  );
+}
+
+function isUrlLikeAuthQueryValueVariant(value: string): boolean {
   return (
     value.startsWith('/') ||
     /^[a-z][a-z0-9+.-]*:\/\//iu.test(value) ||
     /^(?:javascript|data|vbscript|file):/iu.test(value)
   );
+}
+
+function decodeUrlLikeValueVariants(value: string): readonly string[] {
+  const variants = [value];
+  let current = value;
+
+  for (let pass = 0; pass < MAX_URL_VALUE_DECODE_PASSES; pass += 1) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(current);
+    } catch {
+      break;
+    }
+
+    if (decoded === current) {
+      break;
+    }
+
+    variants.push(decoded);
+    current = decoded;
+  }
+
+  return variants;
 }
 
 function normalizeAuthQueryKey(key: string): string {
