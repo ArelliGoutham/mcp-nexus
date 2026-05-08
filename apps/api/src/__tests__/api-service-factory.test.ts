@@ -3,6 +3,7 @@ import { buildApiApp } from '../app.js';
 import type {
   ApiAuthService,
   ApiAuthServiceFactoryResult,
+  ApiLegacyAuthService,
 } from '../auth/auth-service-factory.js';
 import {
   createApiServiceFactory,
@@ -42,7 +43,6 @@ const config = createApiTestConfig();
 const legacyAuthServiceFactoryResult: ApiAuthServiceFactoryResult = {
   authService: {
     continueAsLocalUser: vi.fn(),
-    continueWithIdentity: vi.fn(),
     resolveSession: vi.fn(),
     logout: vi.fn(),
   },
@@ -238,13 +238,13 @@ describe('buildApiApp service bundle wiring', () => {
       sessionCookieValue: 'signed-session-cookie-value',
     };
     const continueAsLocalUser = vi.fn(() => Promise.resolve(localUserResult));
-    const authService = {
+    const authService: ApiLegacyAuthService = {
       continueAsLocalUser,
       resolveSession: vi.fn(),
       logout: vi.fn(),
     };
     const app = await buildApiApp(config, {
-      authServiceFactory: () => authService as unknown as ApiAuthService,
+      authServiceFactory: () => authService,
     });
 
     const response = await app.inject({
@@ -322,6 +322,27 @@ describe('buildApiApp service bundle wiring', () => {
         auditWriter: createAuditWriter(),
         mcpOAuthService: createMcpOAuthService(),
       },
+    ],
+    [
+      'complete bundle missing continueWithIdentity',
+      createCompleteServiceBundle({
+        authService: {
+          continueAsLocalUser: vi.fn(),
+          resolveSession: vi.fn(),
+          logout: vi.fn(),
+        } as unknown as ApiServiceBundle['authService'],
+      }),
+    ],
+    [
+      'complete bundle with non-function continueWithIdentity',
+      createCompleteServiceBundle({
+        authService: {
+          continueAsLocalUser: vi.fn(),
+          continueWithIdentity: 'not-a-function',
+          resolveSession: vi.fn(),
+          logout: vi.fn(),
+        } as unknown as ApiServiceBundle['authService'],
+      }),
     ],
     [
       'null registry repository',
