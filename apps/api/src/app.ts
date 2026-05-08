@@ -19,6 +19,7 @@ import {
   createKeycloakAuthAdapter,
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
+import { isSensitiveAuthQueryKey } from './auth/auth-url-policy.js';
 import { registerConnectorConnectionRoute } from './connections/connector-connection-route.js';
 import { registerConnectorPermissionRoute } from './connections/connector-permission-route.js';
 import { registerAuthRoute } from './routes/auth-route.js';
@@ -64,28 +65,6 @@ const REDACTED_LOG_PATHS = [
 ];
 const REDACTED_URL_VALUE = '[Redacted]';
 const MAX_LOG_URL_SANITIZE_DEPTH = 3;
-const EXACT_REDACTED_URL_QUERY_KEYS = new Set([
-  'accesstoken',
-  'apikey',
-  'authorization',
-  'clientsecret',
-  'code',
-  'codeverifier',
-  'idtoken',
-  'password',
-  'refreshtoken',
-  'state',
-  'token',
-]);
-const SAFE_URL_QUERY_KEYS = new Set([
-  'clientid',
-  'clientname',
-  'mode',
-  'redirecturi',
-  'responsetype',
-  'returnto',
-  'scope',
-]);
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
@@ -253,24 +232,7 @@ function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number)
 }
 
 function isSensitiveUrlQueryKey(key: string): boolean {
-  const normalized = normalizeUrlQueryKey(key);
-  if (SAFE_URL_QUERY_KEYS.has(normalized)) {
-    return false;
-  }
-
-  return (
-    EXACT_REDACTED_URL_QUERY_KEYS.has(normalized) ||
-    normalized.endsWith('token') ||
-    normalized.endsWith('secret') ||
-    normalized.endsWith('password') ||
-    normalized.endsWith('apikey') ||
-    normalized.endsWith('auth') ||
-    normalized.endsWith('authorization')
-  );
-}
-
-function normalizeUrlQueryKey(key: string): string {
-  return key.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return isSensitiveAuthQueryKey(key);
 }
 
 function isUrlLikeLogValue(value: string): boolean {

@@ -195,4 +195,104 @@ describe('PineConnectAuthPage', () => {
 
     expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
   });
+
+  it('drops unsafe direct return_to values before rendering links or hidden inputs', async () => {
+    const unsafeReturnTo = '/connectors?code=raw-code&state=raw-state';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-code');
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-state');
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).not.toContain(
+      'return_to=',
+    );
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-code');
+    expect(devRender.container.innerHTML).not.toContain('raw-state');
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+  });
+
+  it('drops unsafe direct redirect_uri values before rendering links or hidden inputs', async () => {
+    const unsafeRedirectUri =
+      'https://chat.openai.com/aip/plugin?accessToken=raw-access&clientSecret=raw-secret';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: unsafeRedirectUri,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-access');
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-secret');
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).not.toContain(
+      'redirect_uri=',
+    );
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: unsafeRedirectUri,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-access');
+    expect(devRender.container.innerHTML).not.toContain('raw-secret');
+    expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe('');
+  });
+
+  it('preserves safe OAuth return_to values with resource and state', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp';
+
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: returnTo,
+      }),
+    });
+
+    render(element);
+
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
+  });
 });

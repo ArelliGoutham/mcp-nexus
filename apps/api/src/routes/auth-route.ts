@@ -9,6 +9,10 @@ import {
   type KeycloakAuthStateStore,
 } from '../auth/keycloak-auth-state-store.js';
 import type { KeycloakAuthAdapter } from '../auth/keycloak-auth-adapter.js';
+import {
+  isSafeAuthRedirectUri,
+  resolveSafeAuthReturnTo,
+} from '../auth/auth-url-policy.js';
 
 const safeAuthorizeKeys = ['client_name', 'client_type', 'redirect_uri', 'scope', 'return_to'] as const;
 const validClientTypes = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
@@ -116,7 +120,7 @@ export function registerAuthRoute(
 
   app.get('/auth/keycloak/start', async (request, reply) => {
     const parsed = parseKeycloakStartQuery(request.query);
-    const returnTo = parsed ? resolveSafeReturnTo(config, parsed.returnTo) : null;
+    const returnTo = parsed ? resolveSafeAuthReturnTo(config, parsed.returnTo) : null;
     if (!parsed || returnTo === null) {
       await writeAuthRouteDenied({
         auditWriter: dependencies.auditWriter,
@@ -520,10 +524,10 @@ function parseAuthorizeQuery(
     }
   }
 
-  if (values.redirect_uri && !isSafeRedirectUri(values.redirect_uri)) {
+  if (values.redirect_uri && !isSafeAuthRedirectUri(values.redirect_uri)) {
     return { valid: false };
   }
-  if (values.return_to && !resolveSafeReturnTo(config, values.return_to)) {
+  if (values.return_to && !resolveSafeAuthReturnTo(config, values.return_to)) {
     return { valid: false };
   }
 
@@ -565,12 +569,12 @@ function parseDevContinueBody(config: PineConfig, body: unknown):
   ) {
     return { valid: false };
   }
-  if (redirectUri && !isSafeRedirectUri(redirectUri)) {
+  if (redirectUri && !isSafeAuthRedirectUri(redirectUri)) {
     return { valid: false };
   }
   let returnTo: string | undefined;
   if (returnToValue) {
-    const resolvedReturnTo = resolveSafeReturnTo(config, returnToValue);
+    const resolvedReturnTo = resolveSafeAuthReturnTo(config, returnToValue);
     if (!resolvedReturnTo) {
       return { valid: false };
     }
@@ -621,7 +625,7 @@ function parseKeycloakStartQuery(query: unknown): ParsedKeycloakStartQuery | nul
   if (clientType && !validClientTypes.has(clientType)) {
     return null;
   }
-  if (redirectUri && !isSafeRedirectUri(redirectUri)) {
+  if (redirectUri && !isSafeAuthRedirectUri(redirectUri)) {
     return null;
   }
 
@@ -633,58 +637,6 @@ function parseKeycloakStartQuery(query: unknown): ParsedKeycloakStartQuery | nul
     scope,
     returnTo,
   };
-}
-
-function resolveSafeReturnTo(config: PineConfig, value: string | undefined): string | null {
-  if (!value) {
-    return toDefaultReturnTo(config);
-  }
-
-  const appBaseUrl = new URL(config.urls.appBaseUrl);
-  const apiPublicUrl = new URL(config.urls.apiPublicUrl);
-  let candidate: URL;
-  if (value.startsWith('/')) {
-    if (value.startsWith('//')) {
-      return null;
-    }
-    const baseUrl = value.startsWith('/oauth/authorize') ? apiPublicUrl : appBaseUrl;
-    candidate = new URL(value, baseUrl);
-  } else {
-    try {
-      candidate = new URL(value);
-    } catch {
-      return null;
-    }
-  }
-
-  if (
-    (candidate.protocol !== 'http:' && candidate.protocol !== 'https:') ||
-    candidate.username ||
-    candidate.password
-  ) {
-    return null;
-  }
-
-  const appOrigin = appBaseUrl.origin;
-  const apiOrigin = apiPublicUrl.origin;
-  if (candidate.origin === appOrigin && isAllowedAppReturnPath(candidate.pathname)) {
-    if (hasSensitiveQueryKey(candidate, { includeState: true })) {
-      return null;
-    }
-    return candidate.toString();
-  }
-  if (candidate.origin === apiOrigin && isAllowedApiReturnPath(candidate.pathname)) {
-    if (!isSafeOauthAuthorizeReturnTo(candidate)) {
-      return null;
-    }
-    return candidate.toString();
-  }
-
-  return null;
-}
-
-function toDefaultReturnTo(config: PineConfig): string {
-  return new URL('/connectors', config.urls.appBaseUrl).toString();
 }
 
 function toAiClientFromStart(values: ParsedKeycloakStartQuery): KeycloakAuthStateAiClient | null {
@@ -715,14 +667,6 @@ function toAuthServiceAiClient(aiClient: KeycloakAuthStateAiClient): {
     ...aiClient,
     requestedScopes: [...aiClient.requestedScopes],
   };
-}
-
-function isAllowedAppReturnPath(pathname: string): boolean {
-  return pathname === '/connectors' || pathname.startsWith('/connectors/');
-}
-
-function isAllowedApiReturnPath(pathname: string): boolean {
-  return pathname === '/oauth/authorize';
 }
 
 function parseKeycloakCallbackQuery(query: unknown):
@@ -773,76 +717,4 @@ function readStringList(value: unknown): string[] | null {
   }
 
   return null;
-}
-
-function isSafeRedirectUri(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === 'https:' || url.protocol === 'http:') &&
-      !url.username &&
-      !url.password &&
-      !hasSensitiveQueryKey(url, { includeState: true })
-    );
-  } catch {
-    return false;
-  }
-}
-
-const oauthAuthorizeReturnToKeys = new Set([
-  'client_id',
-  'code_challenge',
-  'code_challenge_method',
-  'redirect_uri',
-  'response_type',
-  'scope',
-  'state',
-]);
-
-function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
-  for (const [key, value] of url.searchParams) {
-    if (!oauthAuthorizeReturnToKeys.has(key)) {
-      return false;
-    }
-    if (key === 'state') {
-      continue;
-    }
-    if (isSensitiveQueryKey(key, { includeState: false })) {
-      return false;
-    }
-    if (key === 'redirect_uri' && !isSafeRedirectUri(value)) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-function hasSensitiveQueryKey(url: URL, options: { readonly includeState: boolean }): boolean {
-  for (const key of url.searchParams.keys()) {
-    if (isSensitiveQueryKey(key, options)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function isSensitiveQueryKey(key: string, options: { readonly includeState: boolean }): boolean {
-  const normalized = normalizeQueryKey(key);
-  if (normalized === 'code' || (options.includeState && normalized === 'state')) {
-    return true;
-  }
-
-  return (
-    normalized.includes('token') ||
-    normalized.includes('secret') ||
-    normalized.includes('password') ||
-    normalized.includes('apikey') ||
-    normalized.includes('authorization')
-  );
-}
-
-function normalizeQueryKey(key: string): string {
-  return key.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
