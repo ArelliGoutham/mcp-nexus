@@ -1307,8 +1307,9 @@ Observability eligibility: applicable because request handling and security-sens
 - Modify: `docs/development/auth-local-testing.md`
 - Modify: `docs/development/local-runtime.md`
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/superpowers/plans/2026-05-08-slice-10-keycloak-callback-persistence.md`
 
-- [ ] **Step 1: Update local Keycloak docs**
+- [x] **Step 1: Update local Keycloak docs**
 
 In `docs/development/auth-local-testing.md`, replace the paragraph that says callback persistence is not implemented with:
 
@@ -1338,7 +1339,7 @@ local Keycloak credentials listed below. A successful callback redirects to
 `http://localhost:3000/connectors`.
 ````
 
-- [ ] **Step 2: Update local runtime and phase tracker**
+- [x] **Step 2: Update local runtime and phase tracker**
 
 In `docs/development/local-runtime.md`, update the Slice 9 handoff sentence to:
 
@@ -1350,7 +1351,7 @@ validation remain separate work.
 
 In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, mark Slice 10 as complete only after all verification commands below pass.
 
-- [ ] **Step 3: Run final verification**
+- [x] **Step 3: Run final verification**
 
 Run:
 
@@ -1363,7 +1364,7 @@ pnpm verify
 
 Expected: PASS.
 
-- [ ] **Step 4: Compliance review**
+- [x] **Step 4: Compliance review**
 
 Record this in the implementation notes:
 
@@ -1374,12 +1375,19 @@ Observability eligibility: applicable
 Observability compliance: passed because request IDs are passed into auth/audit services, Redis and Keycloak operational failures return safe status codes, and route responses do not expose sensitive callback material.
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/development/auth-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-pine-connect-phase-tracker.md
 git commit -m "docs: update keycloak callback testing"
 ```
+
+## Task 6 Implementation Notes
+
+Audit eligibility: applicable
+Audit compliance: passed because Keycloak start, callback denial, login success, disabled-user rejection, AI-client connection, and OAuth login redirect decisions write safe audit events without raw code, state, cookies, tokens, client secrets, or provider tokens.
+Observability eligibility: applicable
+Observability compliance: passed because request IDs are passed into auth/audit services, Redis and Keycloak operational failures return safe status codes, and route responses do not expose sensitive callback material.
 
 ## Final Completion Gate
 

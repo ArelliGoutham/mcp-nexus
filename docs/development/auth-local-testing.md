@@ -42,9 +42,27 @@ Use this mode when testing the local Keycloak realm, local sign-in, or local reg
 8. Open `${APP_BASE_URL}/auth/pine-connect`.
 9. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
 
-The current API slice exposes a safe placeholder for `/auth/keycloak/callback` until callback persistence is implemented. The Keycloak start URL, hosted login screen, and registration screen can be tested now; full Keycloak login completion may be finished in a later slice.
+The Keycloak callback completes browser sign-in in Slice 10. After successful
+Keycloak login or registration, the API consumes short-lived Redis auth state,
+creates a Pine Connect session, sets the `pine_connect_session` cookie, and
+redirects back to the connector portal or the validated MCP OAuth authorize URL.
 
 For local browser auth, keep `APP_BASE_URL`, `API_PUBLIC_URL`, and `NEXT_PUBLIC_API_BASE_URL` on the same loopback hostname. Mixing `localhost` and `127.0.0.1` prevents the browser from sending the local session cookie on API requests.
+
+### Keycloak Callback Smoke
+
+Use one loopback hostname consistently across web and API URLs.
+
+```bash
+set -a; . ./.env; set +a; pnpm docker:up
+set -a; . ./.env; set +a; pnpm db:migrate
+set -a; . ./.env; set +a; pnpm dev:api
+set -a; . ./.env; set +a; pnpm dev:web
+```
+
+Open `http://localhost:3000/auth/pine-connect`, select `Sign in`, and use the
+local Keycloak credentials listed below. A successful callback redirects to
+`http://localhost:3000/connectors`.
 
 ## HTTPS Tunnel Testing
 

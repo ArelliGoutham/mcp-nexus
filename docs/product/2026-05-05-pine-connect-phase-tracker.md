@@ -195,14 +195,14 @@ Success criteria:
 - [x] Define dashboard RBAC and agent development process.
 - [x] Create Slice 1 detailed implementation plan.
 - [x] Build phase 1 foundation.
-- [x] Complete Pine Connect auth and local dev-auth foundation. Slice 3 completed user/session foundations, local dev-auth, Keycloak start URL generation, auth audit foundations, and the OAuth-facing auth page. Full Keycloak callback persistence remains intentionally deferred behind the safe callback placeholder.
+- [x] Complete Pine Connect auth and local dev-auth foundation. Slice 3 completed user/session foundations, local dev-auth, Keycloak start URL generation, auth audit foundations, and the OAuth-facing auth page.
 - [x] Complete Slice 5 connector portal and deep links. Slice 5 completed the user connector portal, authenticated catalog/detail APIs, Redis-backed deep links, MCP management tool links, and safe deferred states for later provider OAuth/token-vault work.
 - [x] Add remote MCP OAuth registration foundation for ChatGPT-style clients. Slice 6 added OAuth metadata, dynamic client registration, PKCE authorization-code exchange, Pine Connect MCP access tokens, `/mcp` bearer validation, and tool security metadata. External provider OAuth, token vault, durable provider connections, and per-tool grants remain an upcoming provider-integration area.
 - [x] Create Slice 7 local E2E demo stabilization plan.
 - [x] Stabilize local E2E demo path.
 - [x] Add durable connection, vault, and permission foundation. Slice 8 added user provider/MCP connection records, encrypted local vault token storage, permission persistence, and local-only connection/permission testing. External provider OAuth callbacks, runtime routing enforcement, and Swiggy validation remain follow-up work.
 - [x] Complete Slice 9 router, policy enforcement, audit, and masking.
-- [ ] Complete full Keycloak callback persistence.
+- [x] Complete full Keycloak callback persistence. Slice 10 completed Pine Connect Keycloak browser login, callback persistence, session cookie creation, and MCP OAuth authorize resume with safe audit and callback handling.
 - [ ] Validate local no-auth MCP in local/dev.
 - [ ] Validate live Swiggy MCP.
 - [ ] Prepare UAT flow.
