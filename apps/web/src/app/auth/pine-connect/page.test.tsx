@@ -13,6 +13,15 @@ describe('PineConnectAuthPage', () => {
     delete process.env.NEXT_PUBLIC_AUTH_MODE;
   });
 
+  function encodeRepeated(value: string, passes: number): string {
+    let encoded = value;
+    for (let pass = 0; pass < passes; pass += 1) {
+      encoded = encodeURIComponent(encoded);
+    }
+
+    return encoded;
+  }
+
   it('renders OAuth entry actions for a provided AI client', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
@@ -278,6 +287,46 @@ describe('PineConnectAuthPage', () => {
   it('drops unsafe percent-encoded nested return_to URL values before rendering links or hidden inputs', async () => {
     const nestedUrl = 'https://evil.example/callback?code=raw-code&state=raw-state';
     const unsafeReturnTo = `/connectors?next=${encodeURIComponent(encodeURIComponent(nestedUrl))}`;
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-code');
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-state');
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).not.toContain(
+      'return_to=',
+    );
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-code');
+    expect(devRender.container.innerHTML).not.toContain('raw-state');
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+  });
+
+  it('drops unsafe deep percent-encoded nested return_to URL values before rendering links or hidden inputs', async () => {
+    const nestedUrl = 'https://evil.example/callback?code=raw-code&state=raw-state';
+    const unsafeReturnTo = `/connectors?next=${encodeRepeated(nestedUrl, 4)}`;
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
     const keycloakElement = await PineConnectAuthPage({

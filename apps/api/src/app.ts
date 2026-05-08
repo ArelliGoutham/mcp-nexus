@@ -63,9 +63,10 @@ const REDACTED_LOG_PATHS = [
   '*.*.password',
   '*.*.apiKey',
 ];
-const REDACTED_URL_VALUE = '[Redacted]';
+const REDACTED_URL_VALUE = '[REDACTED]';
 const MAX_LOG_URL_SANITIZE_DEPTH = 3;
 const MAX_LOG_URL_VALUE_DECODE_PASSES = 2;
+const ENCODED_LOG_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
@@ -204,7 +205,10 @@ function sanitizeUrlLikeValueForLogs(rawValue: string, depth: number): string {
     sanitizeUrlSearchParamsForLogs(parsed.searchParams, depth);
     parsed.hash = '';
 
-    return `${parsed.pathname}${parsed.search}`;
+    return `${parsed.pathname}${parsed.search}`.replaceAll(
+      encodeURIComponent(REDACTED_URL_VALUE),
+      REDACTED_URL_VALUE,
+    );
   } catch {
     return rawValue.split('?')[0] ?? '';
   }
@@ -223,6 +227,10 @@ function sanitizeUrlSearchParamsForLogs(searchParams: URLSearchParams, depth: nu
 
 function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number): string {
   if (isSensitiveUrlQueryKey(key)) {
+    return REDACTED_URL_VALUE;
+  }
+
+  if (hasRemainingEncodedUrlSyntaxForLogs(value)) {
     return REDACTED_URL_VALUE;
   }
 
@@ -276,7 +284,7 @@ function isUrlLikeLogValueVariant(value: string): boolean {
 }
 
 function isUrlLikeValueAtSanitizeLimit(value: string): boolean {
-  return isUrlLikeLogValue(value) || /%(?:2f|3a|3f|3d|26)/iu.test(value);
+  return isUrlLikeLogValue(value) || ENCODED_LOG_URL_SYNTAX_PATTERN.test(value);
 }
 
 function decodeLogUrlValueVariants(value: string): readonly string[] {
@@ -300,6 +308,27 @@ function decodeLogUrlValueVariants(value: string): readonly string[] {
   }
 
   return variants;
+}
+
+function hasRemainingEncodedUrlSyntaxForLogs(value: string): boolean {
+  let current = value;
+
+  for (let pass = 0; pass < MAX_LOG_URL_VALUE_DECODE_PASSES; pass += 1) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(current);
+    } catch {
+      return ENCODED_LOG_URL_SYNTAX_PATTERN.test(current);
+    }
+
+    if (decoded === current) {
+      return false;
+    }
+
+    current = decoded;
+  }
+
+  return ENCODED_LOG_URL_SYNTAX_PATTERN.test(current);
 }
 
 function resolveRequestId(requestId: string | string[] | undefined): string {
