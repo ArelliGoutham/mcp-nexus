@@ -230,12 +230,17 @@ function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number)
     return isUrlLikeValueAtSanitizeLimit(value) ? REDACTED_URL_VALUE : value;
   }
 
-  const urlLikeValue = findUrlLikeLogValueVariant(value);
-  if (!urlLikeValue) {
+  const urlLikeValues = findUrlLikeLogValueVariants(value);
+  if (urlLikeValues.length === 0) {
     return value;
   }
 
-  return sanitizeUrlLikeValueForLogs(urlLikeValue, depth + 1);
+  const mostDecodedUrlLikeValue = urlLikeValues[urlLikeValues.length - 1];
+  if (!mostDecodedUrlLikeValue || hasUnparseableUrlLikeLogValueVariant(value)) {
+    return REDACTED_URL_VALUE;
+  }
+
+  return sanitizeUrlLikeValueForLogs(mostDecodedUrlLikeValue, depth + 1);
 }
 
 function isSensitiveUrlQueryKey(key: string): boolean {
@@ -243,17 +248,23 @@ function isSensitiveUrlQueryKey(key: string): boolean {
 }
 
 function isUrlLikeLogValue(value: string): boolean {
-  return findUrlLikeLogValueVariant(value) !== null;
+  return findUrlLikeLogValueVariants(value).length > 0;
 }
 
-function findUrlLikeLogValueVariant(value: string): string | null {
-  for (const variant of decodeLogUrlValueVariants(value)) {
-    if (isUrlLikeLogValueVariant(variant)) {
-      return variant;
+function findUrlLikeLogValueVariants(value: string): readonly string[] {
+  return decodeLogUrlValueVariants(value).filter((variant) => isUrlLikeLogValueVariant(variant));
+}
+
+function hasUnparseableUrlLikeLogValueVariant(value: string): boolean {
+  for (const variant of findUrlLikeLogValueVariants(value)) {
+    try {
+      new URL(variant, 'http://pine-connect.local');
+    } catch {
+      return true;
     }
   }
 
-  return null;
+  return false;
 }
 
 function isUrlLikeLogValueVariant(value: string): boolean {

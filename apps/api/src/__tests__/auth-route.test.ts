@@ -604,6 +604,45 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('rejects pine-connect authorize return_to values with double-encoded unsafe OAuth resource URLs safely', async () => {
+    const logs = createLogCaptureStream();
+    const auditWriter = createAuditWriter();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter,
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-token');
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).not.toContain('raw-token');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-token');
+
+    await app.close();
+  });
+
   it('rejects Keycloak start return_to values with unsafe OAuth resource URLs without storing state', async () => {
     const keycloakAuthStateStore = createKeycloakAuthStateStore();
     const auditWriter = createAuditWriter();
@@ -632,6 +671,36 @@ describe('auth routes', () => {
     expect(response.body).not.toContain('raw-refresh');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-token');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-refresh');
+
+    await app.close();
+  });
+
+  it('rejects Keycloak start return_to values with double-encoded unsafe OAuth resource URLs without storing state', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      keycloakAuthStateStore,
+      auditWriter,
+    );
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-token');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-token');
 
     await app.close();
   });
@@ -1029,6 +1098,42 @@ describe('auth routes', () => {
     expect(response.body).not.toContain('raw-secret');
     expect(logs.output()).toContain('/auth/pine-connect/authorize');
     expect(logs.output()).not.toContain('raw-token');
+    expect(logs.output()).not.toContain('raw-secret');
+
+    await app.close();
+  });
+
+  it('rejects pine-connect authorize redirect_uri values with double-encoded unsafe query values safely', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const redirectUri = 'https://chat.openai.com/aip/plugin%3Fclient_secret%3Draw-secret';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-secret');
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
     expect(logs.output()).not.toContain('raw-secret');
 
     await app.close();

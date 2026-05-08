@@ -63,27 +63,34 @@ export function isSafeAuthRedirectUri(value: string): boolean {
 }
 
 function isSafeNestedAuthUrl(value: string): boolean {
+  let sawParseableUrl = false;
+
   for (const variant of decodeUrlLikeValueVariants(value)) {
+    if (!isUrlLikeAuthQueryValueVariant(variant)) {
+      continue;
+    }
+
     try {
       const url = new URL(variant);
+      sawParseableUrl = true;
       if (
-        (url.protocol === 'https:' || url.protocol === 'http:') &&
-        !url.username &&
-        !url.password &&
-        isSafeUrlQuerySurface(
+        (url.protocol !== 'https:' && url.protocol !== 'http:') ||
+        url.username ||
+        url.password ||
+        !isSafeUrlQuerySurface(
           url,
           { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
           0,
         )
       ) {
-        return true;
+        return false;
       }
     } catch {
-      continue;
+      return false;
     }
   }
 
-  return false;
+  return sawParseableUrl;
 }
 
 /**
@@ -226,27 +233,31 @@ function hasDisallowedNestedUrlValue(
     return true;
   }
 
-  const nestedUrl = parseNestedAuthUrlValue(value);
-  if (!nestedUrl) {
+  const nestedUrls = parseNestedAuthUrlValueVariants(value);
+  if (nestedUrls.length === 0) {
     return true;
   }
 
-  if (
-    (nestedUrl.protocol !== 'https:' && nestedUrl.protocol !== 'http:') ||
-    nestedUrl.username ||
-    nestedUrl.password
-  ) {
-    return true;
-  }
+  return nestedUrls.some((nestedUrl) => {
+    if (
+      (nestedUrl.protocol !== 'https:' && nestedUrl.protocol !== 'http:') ||
+      nestedUrl.username ||
+      nestedUrl.password
+    ) {
+      return true;
+    }
 
-  return !isSafeUrlQuerySurface(
-    nestedUrl,
-    { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
-    depth + 1,
-  );
+    return !isSafeUrlQuerySurface(
+      nestedUrl,
+      { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+      depth + 1,
+    );
+  });
 }
 
-function parseNestedAuthUrlValue(value: string): URL | null {
+function parseNestedAuthUrlValueVariants(value: string): readonly URL[] {
+  const urls: URL[] = [];
+
   for (const variant of decodeUrlLikeValueVariants(value)) {
     if (!isUrlLikeAuthQueryValueVariant(variant)) {
       continue;
@@ -254,19 +265,21 @@ function parseNestedAuthUrlValue(value: string): URL | null {
 
     try {
       if (variant.startsWith('//')) {
-        return new URL(`https:${variant}`);
+        urls.push(new URL(`https:${variant}`));
+        continue;
       }
       if (variant.startsWith('/')) {
-        return new URL(variant, 'https://pine-connect.local');
+        urls.push(new URL(variant, 'https://pine-connect.local'));
+        continue;
       }
 
-      return new URL(variant);
+      urls.push(new URL(variant));
     } catch {
-      return null;
+      return [];
     }
   }
 
-  return null;
+  return urls;
 }
 
 function isUrlLikeAuthQueryValue(value: string): boolean {
