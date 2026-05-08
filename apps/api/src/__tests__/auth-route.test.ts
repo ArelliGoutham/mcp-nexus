@@ -1,6 +1,11 @@
 import type { PineConfig } from '@pine-connect/config';
+import type { AuditEventWriter } from '@pine-connect/audit';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
+import {
+  hashKeycloakAuthState,
+  type KeycloakAuthStateStore,
+} from '../auth/keycloak-auth-state-store.js';
 import { createApiTestConfig } from './api-test-config.js';
 
 const localDevConfig = createApiTestConfig();
@@ -46,6 +51,7 @@ type BuildApiAppWithAuthOverrides = (
       readonly deepLinkService: ReturnType<typeof createDeepLinkService>;
       readonly auditWriter: ReturnType<typeof createAuditWriter>;
       readonly mcpOAuthService: ReturnType<typeof createMcpOAuthService>;
+      readonly keycloakAuthStateStore: ReturnType<typeof createKeycloakAuthStateStore>;
     };
     readonly keycloakAuthAdapter?: {
       readonly buildAuthorizationUrl: (input: {
@@ -141,6 +147,15 @@ function createKeycloakAuthAdapter(): TestKeycloakAuthAdapter {
   };
 }
 
+function createKeycloakAuthStateStore() {
+  return {
+    save: vi.fn<KeycloakAuthStateStore['save']>(() => Promise.resolve()),
+    consume: vi.fn<KeycloakAuthStateStore['consume']>(() =>
+      Promise.resolve(null as Awaited<ReturnType<KeycloakAuthStateStore['consume']>>),
+    ),
+  };
+}
+
 function createRegistryRepository() {
   return {
     upsertCategory: vi.fn(),
@@ -163,7 +178,7 @@ function createDeepLinkService() {
 
 function createAuditWriter() {
   return {
-    write: vi.fn(() => Promise.resolve()),
+    write: vi.fn<AuditEventWriter['write']>(() => Promise.resolve()),
   };
 }
 
@@ -180,14 +195,17 @@ async function buildApp(
   config: PineConfig = localDevConfig,
   authService = createAuthService(),
   keycloakAuthAdapter = createKeycloakAuthAdapter(),
+  keycloakAuthStateStore = createKeycloakAuthStateStore(),
+  auditWriter = createAuditWriter(),
 ) {
   return (buildApiApp as BuildApiAppWithAuthOverrides)(config, {
     serviceFactory: () => ({
       authService,
       registryRepository: createRegistryRepository(),
       deepLinkService: createDeepLinkService(),
-      auditWriter: createAuditWriter(),
+      auditWriter,
       mcpOAuthService: createMcpOAuthService(),
+      keycloakAuthStateStore,
     }),
     keycloakAuthAdapter,
   });
@@ -455,6 +473,80 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('forwards a safe return_to value to the web auth page', async () => {
+    const app = await buildApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(
+      'http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
+    );
+
+    await app.close();
+  });
+
+  it('stores Keycloak auth state before redirecting to Keycloak', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      keycloakAuthAdapter,
+      keycloakAuthStateStore,
+      auditWriter,
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&return_to=%2Fconnectors',
+    });
+
+    expect(response.statusCode).toBe(302);
+    const saveCall = keycloakAuthStateStore.save.mock.calls[0];
+    if (!saveCall) {
+      throw new Error('Expected Keycloak auth state to be saved.');
+    }
+    const [savedState, savedTtlSeconds] = saveCall;
+    expect(savedState.mode).toBe('login');
+    expect(savedState.environment).toBe('local');
+    expect(savedState.redirectUri).toBe('http://127.0.0.1:4000/auth/keycloak/callback');
+    expect(savedState.returnTo).toBe('http://localhost:3000/connectors');
+    expect(savedState.aiClient).toMatchObject({
+      clientName: 'ChatGPT',
+      clientType: 'chatgpt',
+      redirectUri: 'https://chat.openai.com/aip/plugin',
+      requestedScopes: ['mcp:tools.read'],
+    });
+    expect(savedState.consumedAt).toBeNull();
+    expect(savedTtlSeconds).toBe(localDevConfig.auth.stateTtlSeconds);
+    expect(keycloakAuthAdapter.buildAuthorizationUrl).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'login', redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback' }),
+    );
+    const startAuditCall = auditWriter.write.mock.calls[0];
+    if (!startAuditCall) {
+      throw new Error('Expected Keycloak start audit event to be written.');
+    }
+    const [startAuditEvent] = startAuditCall;
+    expect(startAuditEvent.eventType).toBe('auth.keycloak_start_created');
+    expect(startAuditEvent.targetType).toBe('keycloak_auth_state');
+    expect(startAuditEvent.targetId).toBe(savedState.stateHash);
+    expect(startAuditEvent.decision).toBe('allow');
+    expect(startAuditEvent.reason).toBe('keycloak_start_created');
+    expect(startAuditEvent.metadata).toEqual({
+      mode: 'login',
+      hasAiClient: true,
+      returnToPath: '/connectors',
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-code');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
   it('returns a safe error when Keycloak start cannot build an authorization URL', async () => {
     const keycloakAuthAdapter = createKeycloakAuthAdapter();
     keycloakAuthAdapter.buildAuthorizationUrl.mockRejectedValueOnce(new Error('local-secret failed'));
@@ -470,6 +562,226 @@ describe('auth routes', () => {
       message: 'Keycloak sign-in could not be started. Please try again.',
     });
     expect(response.body).not.toContain('local-secret');
+
+    await app.close();
+  });
+
+  it('rejects unsafe Keycloak start return_to values with a safe error', async () => {
+    const app = await buildApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login&return_to=https%3A%2F%2Fevil.example%2Fconnectors%3Fcode%3Dopaque-code',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+
+    await app.close();
+  });
+
+  it('completes Keycloak callback, creates a session, sets cookie, and redirects safely', async () => {
+    const authService = createAuthService();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const state = 'callback-state';
+    const stateHash = hashKeycloakAuthState(state);
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    keycloakAuthStateStore.consume.mockResolvedValueOnce({
+      stateHash,
+      mode: 'login',
+      environment: 'local',
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+      returnTo: 'http://localhost:3000/connectors',
+      aiClient: null,
+      createdAt: new Date('2026-05-08T00:00:00.000Z'),
+      expiresAt: new Date('2026-05-08T00:10:00.000Z'),
+      consumedAt: new Date('2026-05-08T00:01:00.000Z'),
+    });
+    const app = await buildApp(localDevConfig, authService, keycloakAuthAdapter, keycloakAuthStateStore);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/callback?code=opaque-code&state=${state}`,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe('http://localhost:3000/connectors');
+    expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
+    expect(keycloakAuthAdapter.handleCallback).toHaveBeenCalledWith({
+      code: 'opaque-code',
+      state,
+      expectedState: state,
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+    });
+    const continueWithIdentityCall = authService.continueWithIdentity.mock.calls[0]?.[0] as
+      | {
+          readonly requestId: unknown;
+          readonly environment: unknown;
+          readonly reason: unknown;
+          readonly identity: { readonly authProvider?: unknown };
+        }
+      | undefined;
+    if (!continueWithIdentityCall) {
+      throw new Error('Expected auth service identity continuation to be called.');
+    }
+    expect(typeof continueWithIdentityCall.requestId).toBe('string');
+    expect(continueWithIdentityCall.environment).toBe('local');
+    expect(continueWithIdentityCall.reason).toBe('identity_provider_auth');
+    expect(continueWithIdentityCall.identity.authProvider).toBe('keycloak');
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain(state);
+
+    await app.close();
+  });
+
+  it('returns a safe error when Keycloak callback is missing state', async () => {
+    const app = await buildApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/callback?code=opaque-code',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_callback',
+      message: 'Keycloak callback contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('returns a safe error when Keycloak callback state is invalid or expired', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      keycloakAuthStateStore,
+      auditWriter,
+    );
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/callback?code=opaque-code&state=callback-state',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_callback',
+      message: 'Keycloak callback contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
+    expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
+    expect(auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'auth.keycloak_callback_denied',
+        targetId: hashKeycloakAuthState('callback-state'),
+        decision: 'deny',
+        reason: 'invalid_or_expired_state',
+        metadata: {
+          reason: 'invalid_or_expired_state',
+          stateHash: hashKeycloakAuthState('callback-state'),
+        },
+      }),
+    );
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('callback-state');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-code');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('returns a safe error when Keycloak callback exchange fails', async () => {
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    keycloakAuthAdapter.handleCallback.mockRejectedValueOnce(new Error('keycloak secret leaked opaque-code'));
+    const state = 'callback-state';
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    keycloakAuthStateStore.consume.mockResolvedValueOnce({
+      stateHash: hashKeycloakAuthState(state),
+      mode: 'login',
+      environment: 'local',
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+      returnTo: 'http://localhost:3000/connectors',
+      aiClient: null,
+      createdAt: new Date('2026-05-08T00:00:00.000Z'),
+      expiresAt: new Date('2026-05-08T00:10:00.000Z'),
+      consumedAt: new Date('2026-05-08T00:01:00.000Z'),
+    });
+    const app = await buildApp(localDevConfig, createAuthService(), keycloakAuthAdapter, keycloakAuthStateStore);
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/callback?code=opaque-code&state=${state}`,
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'keycloak_callback_failed',
+      message: 'Keycloak sign-in could not be completed. Please try again.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
+    expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('returns a safe disabled-user error when identity continuation rejects the user', async () => {
+    const authService = createAuthService();
+    authService.continueWithIdentity.mockRejectedValueOnce(new Error('Invalid Pine Connect session'));
+    const state = 'callback-state';
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    keycloakAuthStateStore.consume.mockResolvedValueOnce({
+      stateHash: hashKeycloakAuthState(state),
+      mode: 'login',
+      environment: 'local',
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+      returnTo: 'http://localhost:3000/connectors',
+      aiClient: null,
+      createdAt: new Date('2026-05-08T00:00:00.000Z'),
+      expiresAt: new Date('2026-05-08T00:10:00.000Z'),
+      consumedAt: new Date('2026-05-08T00:01:00.000Z'),
+    });
+    const app = await buildApp(localDevConfig, authService, createKeycloakAuthAdapter(), keycloakAuthStateStore);
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/callback?code=opaque-code&state=${state}`,
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      error: 'keycloak_user_disabled',
+      message: 'This Pine Connect user is disabled.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
+    expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('returns a safe error when Keycloak state consumption fails operationally', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    keycloakAuthStateStore.consume.mockRejectedValueOnce(new Error('redis unavailable callback-state'));
+    const app = await buildApp(localDevConfig, createAuthService(), createKeycloakAuthAdapter(), keycloakAuthStateStore);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/callback?code=opaque-code&state=callback-state',
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'keycloak_callback_failed',
+      message: 'Keycloak sign-in could not be completed. Please try again.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
+    expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
 
     await app.close();
   });

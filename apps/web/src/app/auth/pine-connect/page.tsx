@@ -56,6 +56,7 @@ function buildKeycloakStartUrl(
     clientType: string;
     redirectUri: string;
     scope: string;
+    returnTo: string;
   },
 ): string {
   const params = new URLSearchParams({
@@ -65,6 +66,9 @@ function buildKeycloakStartUrl(
     client_type: fields.clientType,
     scope: fields.scope,
   });
+  if (fields.returnTo) {
+    params.set('return_to', fields.returnTo);
+  }
 
   return `${apiBaseUrl}/auth/keycloak/start?${params.toString()}`;
 }
@@ -76,6 +80,7 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
   const clientName = firstValue(params.client_name) ?? DEFAULT_CLIENT_NAME;
   const redirectUri = firstValue(params.redirect_uri) ?? '';
   const scope = firstValue(params.scope) ?? DEFAULT_SCOPE;
+  const returnTo = firstValue(params.return_to) ?? '';
   const clientType = resolveClientType(clientName, firstValue(params.client_type));
   const localDevClientType = resolveLocalDevClientType(clientName, clientType);
   const preservedFields = {
@@ -83,6 +88,7 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
     clientType,
     redirectUri,
     scope,
+    returnTo,
   };
 
   return (
