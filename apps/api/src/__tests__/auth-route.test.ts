@@ -303,13 +303,14 @@ describe('auth routes', () => {
   it('rejects local dev-auth unsafe requested scope values before continuing', async () => {
     const authService = createAuthService();
     const app = await buildApp(localDevConfig, authService);
+    const unsafeScope = 'jwt=raw-jwt';
     const response = await app.inject({
       method: 'POST',
       url: '/auth/dev/continue',
       payload: {
         clientName: 'ChatGPT',
         clientType: 'chatgpt',
-        requestedScopes: ['access_token=raw-scope-token'],
+        requestedScopes: [unsafeScope],
       },
     });
 
@@ -319,7 +320,7 @@ describe('auth routes', () => {
       message: 'Local dev-auth request contains invalid parameters.',
     });
     expect(authService.continueAsLocalUser).not.toHaveBeenCalled();
-    expect(response.body).not.toContain('raw-scope-token');
+    expect(response.body).not.toContain('raw-jwt');
 
     await app.close();
   });
@@ -2486,7 +2487,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('redacts rejected token-shaped scope values from request logs while preserving safe scope values', async () => {
+  it('redacts rejected credential-shaped scope values from request logs while preserving safe scope values', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -2503,13 +2504,14 @@ describe('auth routes', () => {
         keycloakAuthAdapter: createKeycloakAuthAdapter(),
       },
     );
-    const unsafeScope = 'access_token=raw-scope-token';
-    const unsafeAuthorizeUrl =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp&scope=access_token=raw-scope-token&state=client-state';
-    const unsafePineConnectUrl =
-      '/auth/pine-connect/authorize?client_name=ChatGPT&scope=access_token=raw-scope-token';
-    const unsafeKeycloakStartUrl =
-      '/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=access_token=raw-scope-token&return_to=%2Fconnectors';
+    const unsafeScopes = [
+      { scope: 'access_token=raw-scope-token', raw: 'raw-scope-token' },
+      { scope: 'jwt=raw-jwt', raw: 'raw-jwt' },
+      { scope: 'credential=raw-credential-value', raw: 'raw-credential-value' },
+      { scope: 'client_assertion=raw-client-assertion', raw: 'raw-client-assertion' },
+      { scope: 'otpcodevalue=raw-otp-code', raw: 'raw-otp-code' },
+      { scope: 'resetcodevalue=raw-reset-code', raw: 'raw-reset-code' },
+    ];
     const safeScopes = [
       'mcp:tools',
       'mcp:tools.read',
@@ -2518,10 +2520,20 @@ describe('auth routes', () => {
       'openid email profile',
     ];
 
-    for (const url of [unsafeAuthorizeUrl, unsafePineConnectUrl, unsafeKeycloakStartUrl]) {
-      const response = await app.inject({ method: 'GET', url });
-      expect(response.statusCode).toBe(400);
-      expect(response.body).not.toContain('raw-scope-token');
+    for (const { scope, raw } of unsafeScopes) {
+      const encodedScope = encodeURIComponent(scope);
+      const unsafeAuthorizeUrl =
+        `/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp&scope=${encodedScope}&state=client-state`;
+      const unsafePineConnectUrl =
+        `/auth/pine-connect/authorize?client_name=ChatGPT&scope=${encodedScope}`;
+      const unsafeKeycloakStartUrl =
+        `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=${encodedScope}&return_to=%2Fconnectors`;
+
+      for (const url of [unsafeAuthorizeUrl, unsafePineConnectUrl, unsafeKeycloakStartUrl]) {
+        const response = await app.inject({ method: 'GET', url });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).not.toContain(raw);
+      }
     }
     for (const scope of safeScopes) {
       const response = await app.inject({
@@ -2535,8 +2547,10 @@ describe('auth routes', () => {
     expect(logOutput).toContain('/oauth/authorize');
     expect(logOutput).toContain('/auth/pine-connect/authorize');
     expect(logOutput).toContain('/auth/keycloak/start');
-    expect(logOutput).not.toContain(unsafeScope);
-    expect(logOutput).not.toContain('raw-scope-token');
+    for (const { scope, raw } of unsafeScopes) {
+      expect(logOutput).not.toContain(scope);
+      expect(logOutput).not.toContain(raw);
+    }
     expect(loggedScopeValues(logOutput)).toEqual(expect.arrayContaining(safeScopes));
 
     await app.close();

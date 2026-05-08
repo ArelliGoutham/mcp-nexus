@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isSafeAuthRedirectUri,
   isSafeAuthReturnTo,
+  isSafeAuthScopeValue,
   isSafeOAuthResourceUri,
   isSensitiveAuthQueryKey,
   resolveSafeAuthReturnTo,
@@ -90,6 +91,28 @@ describe('auth URL policy', () => {
     expect(isSafeAuthRedirectUri('https://chat.openai.com/aip/plugin?client_secret=raw-secret')).toBe(
       false,
     );
+  });
+
+  it.each([
+    'jwt=raw-jwt',
+    'credential=raw-credential',
+    'credentials=raw-credentials',
+    'client_assertion=raw-client-assertion',
+    'otpcodevalue=raw-otp-code',
+    'resetcodevalue=raw-reset-code',
+    'bearervalue=raw-bearer-token',
+  ])('rejects credential-shaped scope value %s', (scope) => {
+    expect(isSafeAuthScopeValue(scope)).toBe(false);
+  });
+
+  it.each([
+    'mcp:tools',
+    'mcp:tools.read',
+    'mcp:tools.call',
+    'mcp:tools mcp:resources',
+    'openid email profile',
+  ])('allows safe scope value %s', (scope) => {
+    expect(isSafeAuthScopeValue(scope)).toBe(true);
   });
 
   it.each([

@@ -1872,3 +1872,48 @@ credential keys.
 Observability compliance: passed because the same shared classifier drives
 request-log URL sanitization, so credential-vocabulary values are rejected and
 redacted through the existing logging path.
+
+Final scope-vocabulary review blocker:
+
+```text
+CODE-QUALITY RE-REVIEW:
+  failed because credential vocabulary was covered for query keys but not for
+  OAuth scope values. Values such as jwt=raw-jwt,
+  credential=raw-credential, client_assertion=raw-client-assertion,
+  otpcodevalue=raw-otp-code, and resetcodevalue=raw-reset-code could be
+  preserved through direct auth links, OAuth login redirects, local dev-auth
+  requestedScopes, request logs, and auth audit metadata.
+
+RED:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+  failed: 9 credential scope validation tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential-shaped scope|unsafe requested scope" --testTimeout 30000
+  failed: unsafe credential scope reached route handling instead of being rejected safely.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "credential-shaped direct scope"
+  failed: raw client_assertion scope rendered into auth links.
+
+GREEN:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 2 files / 86 tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential-shaped scope|unsafe requested scope" --testTimeout 30000
+  passed: 1 file / 2 selected tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "credential-shaped direct scope"
+  passed: 1 file / 1 selected test.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+  passed: 1 file / 100 tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 40 tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
+  passed: 1 file / 9 tests.
+pnpm --filter @pine-connect/auth typecheck && pnpm --filter @pine-connect/auth lint
+  passed.
+pnpm --filter @pine-connect/api typecheck && pnpm --filter @pine-connect/api lint
+  passed.
+pnpm --filter @pine-connect/web typecheck && pnpm --filter @pine-connect/web lint
+  passed.
+```
+
+Audit compliance: passed because unsafe credential-shaped scopes are rejected
+before local dev-auth or Keycloak auth can persist them as requestedScopes.
+Observability compliance: passed because unsafe credential-shaped scopes are
+redacted by the existing request URL sanitizer instead of being logged.

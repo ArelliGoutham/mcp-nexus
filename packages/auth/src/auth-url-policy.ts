@@ -51,7 +51,8 @@ const HTTP_URL_PREFIX_PATTERN = /^https?:\/\//iu;
 const SCOPE_PATH_OR_QUERY_DELIMITER_PATTERN = /[\\/?#&]/u;
 const SCOPE_PERCENT_ESCAPE_PATTERN = /%/u;
 const SCOPE_URL_SCHEME_PATTERN = /:\/\/|^(?:https?|javascript|data|file|ftp):/iu;
-const SCOPE_SENSITIVE_TEXT_PATTERN = /token|secret|password|session|cookie|authorization|bearer/iu;
+const SCOPE_SENSITIVE_TEXT_PATTERN =
+  /token|secret|password|session|cookie|authorization|bearer|jwt|clientassertion|credential|apikey|privatekey|authcode|codeverifier|otpcode|resetcode/iu;
 const SENSITIVE_AUTH_QUERY_KEYS = new Set([
   'auth',
   'authorization',
