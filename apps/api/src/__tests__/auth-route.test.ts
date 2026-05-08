@@ -669,6 +669,47 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('redacts URL-like values beyond the request log sanitizer depth limit', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const deeplyNestedCallback =
+      'https://callback.example/final?access_token=deep-raw-token&client_secret=deep-raw-secret';
+    const nestedRedirectUri = `https://redirect.example/callback?continue_to=${encodeURIComponent(
+      deeplyNestedCallback,
+    )}`;
+    const nestedResource = `https://api.example/mcp?redirect_uri=${encodeURIComponent(nestedRedirectUri)}`;
+    const returnTo = `/oauth/authorize?response_type=code&client_id=pc_client_test&resource=${encodeURIComponent(
+      nestedResource,
+    )}&scope=mcp%3Atools.read&state=client-state`;
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('client_name=ChatGPT');
+    expect(logs.output()).not.toContain('deep-raw-token');
+    expect(logs.output()).not.toContain('deep-raw-secret');
+
+    await app.close();
+  });
+
   it('accepts OAuth authorize return_to values with clean resource URLs and client state', async () => {
     const keycloakAuthStateStore = createKeycloakAuthStateStore();
     const app = await buildApp(

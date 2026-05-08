@@ -225,7 +225,11 @@ function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number)
     return REDACTED_URL_VALUE;
   }
 
-  if (depth >= MAX_LOG_URL_SANITIZE_DEPTH || !isUrlLikeLogValue(value)) {
+  if (depth >= MAX_LOG_URL_SANITIZE_DEPTH) {
+    return isUrlLikeValueAtSanitizeLimit(value) ? REDACTED_URL_VALUE : value;
+  }
+
+  if (!isUrlLikeLogValue(value)) {
     return value;
   }
 
@@ -242,6 +246,10 @@ function isUrlLikeLogValue(value: string): boolean {
     /^[a-z][a-z0-9+.-]*:/iu.test(value) ||
     (value.includes('?') && value.includes('='))
   );
+}
+
+function isUrlLikeValueAtSanitizeLimit(value: string): boolean {
+  return isUrlLikeLogValue(value) || /%(?:2f|3a|3f|3d|26)/iu.test(value);
 }
 
 function resolveRequestId(requestId: string | string[] | undefined): string {
