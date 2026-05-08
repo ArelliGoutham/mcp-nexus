@@ -401,6 +401,76 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
   });
 
+  it('drops direct return_to values with bare nested navigation before rendering links or hidden inputs', async () => {
+    const unsafeReturnTo = '/connectors?next=admin';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    render(keycloakElement);
+
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+    expect(signInHref).not.toContain('return_to=');
+    expect(signInHref).not.toContain('next=admin');
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+  });
+
+  it('preserves safe app return_to query values in links and hidden inputs', async () => {
+    const returnTo = '/connectors?view=list';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: returnTo,
+      }),
+    });
+
+    render(keycloakElement);
+
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(
+      `return_to=${encodeURIComponent(returnTo)}`,
+    );
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: returnTo,
+      }),
+    });
+
+    render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
+  });
+
   it('drops dot-relative nested return_to query navigation before rendering links or hidden inputs', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 

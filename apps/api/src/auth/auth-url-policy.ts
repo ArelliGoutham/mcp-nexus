@@ -33,6 +33,18 @@ const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
 
 const OAUTH_AUTHORIZE_URL_VALUE_KEYS = new Set(['redirect_uri', 'resource']);
 const NO_ALLOWED_URL_VALUE_KEYS = new Set<string>();
+const NAVIGATION_AUTH_QUERY_KEYS = new Set([
+  'callback',
+  'continue',
+  'next',
+  'redirect',
+  'redirecturi',
+  'return',
+  'returnto',
+  'target',
+  'uri',
+  'url',
+]);
 const ENCODED_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
 const MALFORMED_PERCENT_ESCAPE_PATTERN = /%(?![0-9a-f]{2})/iu;
 const URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
@@ -248,6 +260,13 @@ function hasDisallowedNestedUrlValue(
   if (hasRemainingEncodedUrlSyntax(value)) {
     return true;
   }
+  if (
+    value.trim() &&
+    isNavigationAuthQueryKey(key) &&
+    !allowedUrlValueKeys.has(key)
+  ) {
+    return true;
+  }
   if (!isUrlLikeAuthQueryValue(value)) {
     return false;
   }
@@ -278,6 +297,10 @@ function hasDisallowedNestedUrlValue(
       depth + 1,
     );
   });
+}
+
+function isNavigationAuthQueryKey(key: string): boolean {
+  return NAVIGATION_AUTH_QUERY_KEYS.has(normalizeAuthQueryKey(key));
 }
 
 function parseNestedAuthUrlValueVariants(value: string): readonly URL[] {
