@@ -32,6 +32,64 @@ function createRedis(result: string | null = null): RedisKeycloakAuthStateComman
   };
 }
 
+class FakeRedisKeycloakAuthStateCommandClient implements RedisKeycloakAuthStateCommandClient {
+  readonly setCalls: Array<
+    readonly [key: string, value: string, mode: 'EX' | 'KEEPTTL', secondsOrCondition: number | 'KEEPTTL', condition?: 'NX']
+  > = [];
+  readonly evalCalls: Array<readonly [script: string, keys: number, key: string, expected: string]> =
+    [];
+  readonly values = new Map<string, string>();
+  readonly ttlMarkers = new Map<string, number>();
+
+  set(
+    key: string,
+    value: string,
+    mode: 'EX',
+    seconds: number,
+    condition: 'NX',
+  ): Promise<'OK' | null> {
+    this.setCalls.push([key, value, mode, seconds, condition]);
+    if (condition === 'NX' && this.values.has(key)) {
+      return Promise.resolve(null);
+    }
+
+    this.values.set(key, value);
+    this.ttlMarkers.set(key, seconds);
+    return Promise.resolve('OK');
+  }
+
+  eval(script: string, keys: number, key: string, expected: string): Promise<unknown> {
+    this.evalCalls.push([script, keys, key, expected]);
+    const raw = this.values.get(key);
+    if (raw === undefined) {
+      return Promise.resolve(null);
+    }
+
+    const parsed = JSON.parse(raw) as {
+      consumedAt: string | null;
+      environment: string;
+      expiresAt: string;
+    };
+    const expectedParsed = JSON.parse(expected) as {
+      environment: string;
+      now: string;
+    };
+
+    if (
+      parsed.consumedAt !== null ||
+      parsed.expiresAt <= expectedParsed.now ||
+      parsed.environment !== expectedParsed.environment
+    ) {
+      return Promise.resolve(null);
+    }
+
+    const consumed = { ...parsed, consumedAt: expectedParsed.now };
+    this.values.set(key, JSON.stringify(consumed));
+    this.setCalls.push([key, JSON.stringify(consumed), 'KEEPTTL', 'KEEPTTL']);
+    return Promise.resolve(JSON.stringify(consumed));
+  }
+}
+
 describe('hashKeycloakAuthState', () => {
   it('hashes raw state without returning the raw value', () => {
     const hash = hashKeycloakAuthState('raw-state-value');
@@ -83,6 +141,83 @@ describe('RedisKeycloakAuthStateStore', () => {
       consumedAt: new Date('2026-05-08T00:01:00.000Z'),
     });
     expect(redis.eval).toHaveBeenCalledOnce();
+  });
+
+  it('atomically consumes matching state and preserves the Redis TTL', async () => {
+    const redis = new FakeRedisKeycloakAuthStateCommandClient();
+    const store = new RedisKeycloakAuthStateStore(redis);
+    const key = `pine-connect:keycloak-auth-state:${record.stateHash}`;
+    const now = new Date('2026-05-08T00:01:00.000Z');
+
+    await store.save(record, 600);
+    const consumed = await store.consume({
+      stateHash: record.stateHash,
+      environment: 'local',
+      now,
+    });
+
+    expect(consumed).toMatchObject({
+      stateHash: record.stateHash,
+      environment: 'local',
+      consumedAt: now,
+    });
+    expect(consumed?.createdAt).toBeInstanceOf(Date);
+    expect(consumed?.expiresAt).toBeInstanceOf(Date);
+    expect(consumed?.consumedAt).toBeInstanceOf(Date);
+    expect(redis.ttlMarkers.get(key)).toBe(600);
+    expect(redis.setCalls).toContainEqual([key, expect.any(String), 'KEEPTTL', 'KEEPTTL']);
+    expect(redis.evalCalls).toHaveLength(1);
+    const evalCall = redis.evalCalls[0];
+    if (evalCall === undefined) {
+      throw new Error('expected Redis eval to be called');
+    }
+    expect(evalCall).toEqual([expect.any(String), 1, key, expect.any(String)]);
+    expect(JSON.parse(evalCall[3]) as unknown).toEqual({
+      environment: 'local',
+      now: now.toISOString(),
+    });
+  });
+
+  it('returns null when Redis state is consumed, expired, or environment-mismatched', async () => {
+    const consumedRedis = new FakeRedisKeycloakAuthStateCommandClient();
+    const consumedStore = new RedisKeycloakAuthStateStore(consumedRedis);
+    await consumedStore.save(record, 600);
+    await consumedStore.consume({
+      stateHash: record.stateHash,
+      environment: 'local',
+      now: new Date('2026-05-08T00:01:00.000Z'),
+    });
+    await expect(
+      consumedStore.consume({
+        stateHash: record.stateHash,
+        environment: 'local',
+        now: new Date('2026-05-08T00:02:00.000Z'),
+      }),
+    ).resolves.toBeNull();
+
+    const expiredRedis = new FakeRedisKeycloakAuthStateCommandClient();
+    const expiredStore = new RedisKeycloakAuthStateStore(expiredRedis);
+    const expiredStateHash = hashKeycloakAuthState('expired-redis-state');
+    await expiredStore.save({ ...record, stateHash: expiredStateHash }, 600);
+    await expect(
+      expiredStore.consume({
+        stateHash: expiredStateHash,
+        environment: 'local',
+        now: new Date('2026-05-08T00:11:00.000Z'),
+      }),
+    ).resolves.toBeNull();
+
+    const mismatchedRedis = new FakeRedisKeycloakAuthStateCommandClient();
+    const mismatchedStore = new RedisKeycloakAuthStateStore(mismatchedRedis);
+    const mismatchedStateHash = hashKeycloakAuthState('mismatched-redis-state');
+    await mismatchedStore.save({ ...record, stateHash: mismatchedStateHash }, 600);
+    await expect(
+      mismatchedStore.consume({
+        stateHash: mismatchedStateHash,
+        environment: 'dev',
+        now: new Date('2026-05-08T00:01:00.000Z'),
+      }),
+    ).resolves.toBeNull();
   });
 });
 
