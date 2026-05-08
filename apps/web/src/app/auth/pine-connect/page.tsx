@@ -20,6 +20,8 @@ const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
   'scope',
   'state',
 ]);
+const OAUTH_AUTHORIZE_URL_VALUE_KEYS = new Set(['redirect_uri', 'resource']);
+const NO_ALLOWED_URL_VALUE_KEYS = new Set<string>();
 
 function firstValue(value: SearchParamValue): string | undefined {
   if (Array.isArray(value)) {
@@ -80,7 +82,13 @@ function resolveSafePageReturnTo(value: string | undefined): string {
   }
 
   if (candidate.pathname === '/connectors' || candidate.pathname.startsWith('/connectors/')) {
-    return isSafeUrlQuerySurface(candidate, { allowState: false }, 0) ? candidateValue : '';
+    return isSafeUrlQuerySurface(
+      candidate,
+      { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+      0,
+    )
+      ? candidateValue
+      : '';
   }
   if (candidate.pathname !== '/oauth/authorize') {
     return '';
@@ -99,11 +107,7 @@ function resolveSafePageReturnTo(value: string | undefined): string {
     if (key === 'resource' && !resolveSafePageNestedUrl(nestedValue)) {
       return '';
     }
-    if (
-      key !== 'redirect_uri' &&
-      key !== 'resource' &&
-      hasUnsafeNestedUrlValue(nestedValue, 0)
-    ) {
+    if (hasDisallowedNestedUrlValue(key, nestedValue, OAUTH_AUTHORIZE_URL_VALUE_KEYS, 0)) {
       return '';
     }
   }
@@ -126,7 +130,11 @@ function resolveSafePageNestedUrl(value: string | undefined): string {
       (candidate.protocol !== 'https:' && candidate.protocol !== 'http:') ||
       candidate.username ||
       candidate.password ||
-      !isSafeUrlQuerySurface(candidate, { allowState: false }, 0)
+      !isSafeUrlQuerySurface(
+        candidate,
+        { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+        0,
+      )
     ) {
       return '';
     }
@@ -139,7 +147,7 @@ function resolveSafePageNestedUrl(value: string | undefined): string {
 
 function isSafeUrlQuerySurface(
   url: URL,
-  options: { allowState: boolean },
+  options: { allowState: boolean; allowedUrlValueKeys: ReadonlySet<string> },
   depth: number,
 ): boolean {
   if (url.hash) {
@@ -148,7 +156,7 @@ function isSafeUrlQuerySurface(
 
   for (const [key, value] of url.searchParams) {
     if (options.allowState && normalizeQueryKey(key) === 'state') {
-      if (hasUnsafeNestedUrlValue(value, depth)) {
+      if (hasDisallowedNestedUrlValue(key, value, options.allowedUrlValueKeys, depth)) {
         return false;
       }
       continue;
@@ -156,7 +164,7 @@ function isSafeUrlQuerySurface(
     if (isSensitiveQueryKey(key)) {
       return false;
     }
-    if (hasUnsafeNestedUrlValue(value, depth)) {
+    if (hasDisallowedNestedUrlValue(key, value, options.allowedUrlValueKeys, depth)) {
       return false;
     }
   }
@@ -164,9 +172,17 @@ function isSafeUrlQuerySurface(
   return true;
 }
 
-function hasUnsafeNestedUrlValue(value: string, depth: number): boolean {
+function hasDisallowedNestedUrlValue(
+  key: string,
+  value: string,
+  allowedUrlValueKeys: ReadonlySet<string>,
+  depth: number,
+): boolean {
   if (!isUrlLikeQueryValue(value)) {
     return false;
+  }
+  if (!allowedUrlValueKeys.has(key)) {
+    return true;
   }
   if (depth >= MAX_NESTED_AUTH_URL_DEPTH) {
     return true;
@@ -174,10 +190,22 @@ function hasUnsafeNestedUrlValue(value: string, depth: number): boolean {
 
   const nestedUrl = parseNestedUrlValue(value);
   if (!nestedUrl) {
-    return false;
+    return true;
   }
 
-  return !isSafeUrlQuerySurface(nestedUrl, { allowState: false }, depth + 1);
+  if (
+    (nestedUrl.protocol !== 'https:' && nestedUrl.protocol !== 'http:') ||
+    nestedUrl.username ||
+    nestedUrl.password
+  ) {
+    return true;
+  }
+
+  return !isSafeUrlQuerySurface(
+    nestedUrl,
+    { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+    depth + 1,
+  );
 }
 
 function parseNestedUrlValue(value: string): URL | null {
@@ -196,7 +224,11 @@ function parseNestedUrlValue(value: string): URL | null {
 }
 
 function isUrlLikeQueryValue(value: string): boolean {
-  return value.startsWith('/') || /^[a-z][a-z0-9+.-]*:/iu.test(value);
+  return (
+    value.startsWith('/') ||
+    /^[a-z][a-z0-9+.-]*:\/\//iu.test(value) ||
+    /^(?:javascript|data|vbscript|file):/iu.test(value)
+  );
 }
 
 function isSensitiveQueryKey(key: string): boolean {

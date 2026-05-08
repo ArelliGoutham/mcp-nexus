@@ -30,6 +30,9 @@ const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
   'state',
 ]);
 
+const OAUTH_AUTHORIZE_URL_VALUE_KEYS = new Set(['redirect_uri', 'resource']);
+const NO_ALLOWED_URL_VALUE_KEYS = new Set<string>();
+
 /**
  * Returns true when an auth-related query key may carry OAuth codes, tokens, secrets, or state.
  */
@@ -65,7 +68,11 @@ function isSafeNestedAuthUrl(value: string): boolean {
       (url.protocol === 'https:' || url.protocol === 'http:') &&
       !url.username &&
       !url.password &&
-      isSafeUrlQuerySurface(url, { allowState: false }, 0)
+      isSafeUrlQuerySurface(
+        url,
+        { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+        0,
+      )
     );
   } catch {
     return false;
@@ -88,7 +95,13 @@ export function resolveSafeAuthReturnTo(config: PineConfig, value: string | unde
   const appOrigin = new URL(config.urls.appBaseUrl).origin;
   const apiOrigin = new URL(config.urls.apiPublicUrl).origin;
   if (candidate.origin === appOrigin && isAllowedAppReturnPath(candidate.pathname)) {
-    if (!isSafeUrlQuerySurface(candidate, { allowState: false }, 0)) {
+    if (
+      !isSafeUrlQuerySurface(
+        candidate,
+        { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+        0,
+      )
+    ) {
       return null;
     }
     return candidate.toString();
@@ -155,7 +168,7 @@ function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
     if (key === 'resource' && !isSafeNestedAuthUrl(value)) {
       return false;
     }
-    if (key !== 'redirect_uri' && key !== 'resource' && hasUnsafeNestedUrlValue(value, 0)) {
+    if (hasDisallowedNestedUrlValue(key, value, OAUTH_AUTHORIZE_URL_VALUE_KEYS, 0)) {
       return false;
     }
   }
@@ -165,7 +178,7 @@ function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
 
 function isSafeUrlQuerySurface(
   url: URL,
-  options: { readonly allowState: boolean },
+  options: { readonly allowState: boolean; readonly allowedUrlValueKeys: ReadonlySet<string> },
   depth: number,
 ): boolean {
   if (url.hash) {
@@ -174,7 +187,7 @@ function isSafeUrlQuerySurface(
 
   for (const [key, value] of url.searchParams) {
     if (options.allowState && normalizeAuthQueryKey(key) === 'state') {
-      if (hasUnsafeNestedUrlValue(value, depth)) {
+      if (hasDisallowedNestedUrlValue(key, value, options.allowedUrlValueKeys, depth)) {
         return false;
       }
       continue;
@@ -182,7 +195,7 @@ function isSafeUrlQuerySurface(
     if (isSensitiveAuthQueryKey(key)) {
       return false;
     }
-    if (hasUnsafeNestedUrlValue(value, depth)) {
+    if (hasDisallowedNestedUrlValue(key, value, options.allowedUrlValueKeys, depth)) {
       return false;
     }
   }
@@ -190,9 +203,17 @@ function isSafeUrlQuerySurface(
   return true;
 }
 
-function hasUnsafeNestedUrlValue(value: string, depth: number): boolean {
+function hasDisallowedNestedUrlValue(
+  key: string,
+  value: string,
+  allowedUrlValueKeys: ReadonlySet<string>,
+  depth: number,
+): boolean {
   if (!isUrlLikeAuthQueryValue(value)) {
     return false;
+  }
+  if (!allowedUrlValueKeys.has(key)) {
+    return true;
   }
   if (depth >= MAX_NESTED_AUTH_URL_DEPTH) {
     return true;
@@ -200,10 +221,22 @@ function hasUnsafeNestedUrlValue(value: string, depth: number): boolean {
 
   const nestedUrl = parseNestedAuthUrlValue(value);
   if (!nestedUrl) {
-    return false;
+    return true;
   }
 
-  return !isSafeUrlQuerySurface(nestedUrl, { allowState: false }, depth + 1);
+  if (
+    (nestedUrl.protocol !== 'https:' && nestedUrl.protocol !== 'http:') ||
+    nestedUrl.username ||
+    nestedUrl.password
+  ) {
+    return true;
+  }
+
+  return !isSafeUrlQuerySurface(
+    nestedUrl,
+    { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+    depth + 1,
+  );
 }
 
 function parseNestedAuthUrlValue(value: string): URL | null {
@@ -222,7 +255,11 @@ function parseNestedAuthUrlValue(value: string): URL | null {
 }
 
 function isUrlLikeAuthQueryValue(value: string): boolean {
-  return value.startsWith('/') || /^[a-z][a-z0-9+.-]*:/iu.test(value);
+  return (
+    value.startsWith('/') ||
+    /^[a-z][a-z0-9+.-]*:\/\//iu.test(value) ||
+    /^(?:javascript|data|vbscript|file):/iu.test(value)
+  );
 }
 
 function normalizeAuthQueryKey(key: string): string {
