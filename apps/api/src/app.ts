@@ -12,6 +12,7 @@ import {
   type ApiAuthService,
   type ApiAuthServiceFactory,
   type ApiAuthServiceFactoryResult,
+  type ApiLegacyAuthService,
 } from './auth/auth-service-factory.js';
 import {
   createKeycloakAuthAdapter,
@@ -75,7 +76,14 @@ const LEGACY_AUTH_SERVICE_METHODS = [
   'continueAsLocalUser',
   'resolveSession',
   'logout',
-] as const satisfies readonly (keyof ApiAuthService)[];
+] as const satisfies readonly (keyof ApiLegacyAuthService)[];
+const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
+  'connectionService',
+  'permissionService',
+  'vaultTokenService',
+  'runtimeRouterService',
+  'keycloakAuthStateStore',
+] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
   'upsertProvider',
@@ -130,7 +138,9 @@ export interface ApiAppOverrides {
   /** Factory for test or production API service dependencies. */
   readonly serviceFactory?: ApiServiceFactory;
   /** Deprecated compatibility override for auth-only tests. */
-  readonly authServiceFactory?: ApiAuthServiceFactory | (() => Promise<ApiAuthService> | ApiAuthService);
+  readonly authServiceFactory?:
+    | ApiAuthServiceFactory
+    | (() => Promise<ApiAuthService | ApiLegacyAuthService> | ApiAuthService | ApiLegacyAuthService);
   /** Keycloak adapter used by auth routes. */
   readonly keycloakAuthAdapter?: KeycloakAuthAdapter;
 }
@@ -239,7 +249,7 @@ export async function buildApiApp(
 async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiServiceBundle> {
   const result = await factory();
   if (!isApiServiceBundle(result)) {
-    if (isLegacyApiServiceBundle(result)) {
+    if (!hasFullServiceBundleSurface(result) && isLegacyApiServiceBundle(result)) {
       const authService = normalizeApiAuthService(
         (result as { readonly authService?: unknown }).authService,
       );
@@ -434,13 +444,21 @@ function isApiAuthService(value: unknown): value is ApiAuthService {
   return REQUIRED_AUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
 }
 
-function isLegacyApiAuthService(value: unknown): value is Omit<ApiAuthService, 'continueWithIdentity'> {
+function isLegacyApiAuthService(value: unknown): value is ApiLegacyAuthService {
   if (value === null || typeof value !== 'object') {
     return false;
   }
 
   const candidate = value as Record<PropertyKey, unknown>;
   return LEGACY_AUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function hasFullServiceBundleSurface(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  return FULL_ONLY_SERVICE_BUNDLE_KEYS.every((key) => key in value);
 }
 
 function normalizeApiAuthService(value: unknown): ApiAuthService | null {

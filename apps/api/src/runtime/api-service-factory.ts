@@ -51,6 +51,14 @@ export type ApiAuthService = Pick<
 >;
 
 /**
+ * Deprecated auth-only service surface accepted by legacy API test overrides.
+ */
+export type ApiLegacyAuthService = Pick<
+  PineAuthService,
+  'continueAsLocalUser' | 'resolveSession' | 'logout'
+>;
+
+/**
  * Keycloak auth state store surface used by browser OIDC callback routes.
  */
 export type ApiKeycloakAuthStateStore = Pick<KeycloakAuthStateStore, 'save' | 'consume'>;
