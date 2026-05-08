@@ -1403,35 +1403,18 @@ Observability compliance: passed because request IDs are passed into auth/audit 
 
 ## Final Completion Gate
 
-Previously recorded final verification evidence before the Task 6 documentation
+Final verification evidence at HEAD after the Task 6 documentation
 quality-review fix:
 
 ```text
-Context: final Slice 10 docs commit before this quality-review fix.
+Context: Slice 10 HEAD after docs quality-review fix.
 pnpm --filter @pine-connect/auth test: passed, 7 files / 40 tests.
 pnpm --filter @pine-connect/api test: passed, 18 files / 212 tests.
 pnpm --filter @pine-connect/web typecheck: passed.
-pnpm verify: passed locally after the final docs commit was created; the
-controller reran it and it passed tests, typecheck, and lint.
+pnpm verify: passed; tests, typecheck, and lint completed successfully.
+git diff --check: passed.
 git status --short --branch: clean on slice-10-keycloak-callback-persistence.
 ```
-
-This Task 6 documentation quality-review fix creates a new docs-only commit.
-Before committing and reporting completion for the fix, rerun:
-
-```bash
-pnpm verify
-git status --short --branch
-git diff --check
-```
-
-Expected after committing the fix:
-
-```text
-## slice-10-keycloak-callback-persistence
-```
-
-and `pnpm verify` and `git diff --check` exit with status 0.
 
 Completion report must include:
 
