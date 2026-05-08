@@ -747,6 +747,37 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('redacts rejected return_to cookie and session values from request logs', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const returnTo = '/connectors?cookie=raw-cookie&session=raw-session-cookie';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).not.toContain('raw-cookie');
+    expect(logs.output()).not.toContain('raw-session-cookie');
+
+    await app.close();
+  });
+
   it('redacts URL-like values beyond the request log sanitizer depth limit', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
@@ -1090,6 +1121,35 @@ describe('auth routes', () => {
     );
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-code');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-state');
+
+    await app.close();
+  });
+
+  it('rejects pine-connect authorize return_to app paths with cookie or session values safely', async () => {
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      createKeycloakAuthStateStore(),
+      auditWriter,
+    );
+    const returnTo = '/connectors?cookie=raw-cookie&session=raw-session-cookie';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-cookie');
+    expect(response.body).not.toContain('raw-session-cookie');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-cookie');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-session-cookie');
 
     await app.close();
   });
@@ -1513,6 +1573,32 @@ describe('auth routes', () => {
     );
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-code');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-state');
+
+    await app.close();
+  });
+
+  it('rejects Keycloak start return_to app paths with session cookie values without storing state', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      keycloakAuthStateStore,
+    );
+    const returnTo = '/connectors?session_cookie=raw-session-cookie';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-session-cookie');
 
     await app.close();
   });

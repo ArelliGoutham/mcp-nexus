@@ -312,7 +312,13 @@ function hasRemainingEncodedUrlSyntax(value: string): boolean {
 
 function isSensitiveQueryKey(key: string): boolean {
   const normalized = normalizeQueryKey(key);
-  if (normalized === 'code' || normalized === 'codeverifier' || normalized === 'state') {
+  if (
+    normalized === 'code' ||
+    normalized === 'codeverifier' ||
+    normalized === 'state' ||
+    normalized === 'cookie' ||
+    normalized === 'session'
+  ) {
     return true;
   }
 
@@ -321,7 +327,9 @@ function isSensitiveQueryKey(key: string): boolean {
     normalized.includes('secret') ||
     normalized.includes('password') ||
     normalized.includes('apikey') ||
-    normalized.includes('authorization')
+    normalized.includes('authorization') ||
+    normalized.includes('cookie') ||
+    normalized.includes('session')
   );
 }
 
