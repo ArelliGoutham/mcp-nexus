@@ -362,6 +362,67 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
   });
 
+  it('drops bare nested return_to query navigation before rendering links or hidden inputs', async () => {
+    const unsafeReturnTo = '/connectors?next=admin?code=raw-code&state=raw-state';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-code');
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-state');
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).not.toContain(
+      'return_to=',
+    );
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-code');
+    expect(devRender.container.innerHTML).not.toContain('raw-state');
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+  });
+
+  it('drops dot-relative nested return_to query navigation before rendering links or hidden inputs', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    for (const nestedTarget of ['./admin?code=raw-code', '../admin?code=raw-code']) {
+      cleanup();
+      const element = await PineConnectAuthPage({
+        searchParams: Promise.resolve({
+          client_name: 'ChatGPT',
+          return_to: `/connectors?next=${nestedTarget}`,
+        }),
+      });
+
+      const rendered = render(element);
+      const form = screen
+        .getByRole('button', { name: 'Continue as local test user' })
+        .closest('form');
+
+      expect(rendered.container.innerHTML).not.toContain('raw-code');
+      expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+    }
+  });
+
   it('drops unsafe percent-encoded nested return_to URL values before rendering links or hidden inputs', async () => {
     const nestedUrl = 'https://evil.example/callback?code=raw-code&state=raw-state';
     const unsafeReturnTo = `/connectors?next=${encodeURIComponent(encodeURIComponent(nestedUrl))}`;
