@@ -26,6 +26,7 @@ const NO_ALLOWED_URL_VALUE_KEYS = new Set<string>();
 const ENCODED_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
 const MALFORMED_PERCENT_ESCAPE_PATTERN = /%(?![0-9a-f]{2})/iu;
 const URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
+const URI_SCHEME_PREFIX_PATTERN = /^[a-z][a-z0-9+.-]*:/iu;
 
 function firstValue(value: SearchParamValue): string | undefined {
   if (Array.isArray(value)) {
@@ -110,6 +111,9 @@ function resolveSafePageReturnTo(value: string | undefined): string {
     }
     if (key === 'resource' && !resolveSafePageNestedUrl(nestedValue)) {
       return '';
+    }
+    if (key === 'scope') {
+      continue;
     }
     if (hasDisallowedNestedUrlValue(key, nestedValue, OAUTH_AUTHORIZE_URL_VALUE_KEYS, 0)) {
       return '';
@@ -268,8 +272,7 @@ function isUrlLikeQueryValueVariant(value: string): boolean {
   return (
     value.startsWith('/') ||
     isPathRelativeQueryValueVariant(value) ||
-    /^[a-z][a-z0-9+.-]*:\/\//iu.test(value) ||
-    /^(?:javascript|data|vbscript|file):/iu.test(value)
+    URI_SCHEME_PREFIX_PATTERN.test(value)
   );
 }
 

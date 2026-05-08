@@ -775,6 +775,49 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe('');
   });
 
+  it('drops scheme-like nested return_to and redirect_uri values before rendering links or hidden inputs', async () => {
+    const unsafeReturnTo = '/connectors?next=http:evil';
+    const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin?next=custom:evil';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+        redirect_uri: unsafeRedirectUri,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+
+    expect(keycloakRender.container.innerHTML).not.toContain('http:evil');
+    expect(keycloakRender.container.innerHTML).not.toContain('custom:evil');
+    expect(signInHref).not.toContain('return_to=');
+    expect(signInHref).not.toContain('redirect_uri=');
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+        redirect_uri: unsafeRedirectUri,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('http:evil');
+    expect(devRender.container.innerHTML).not.toContain('custom:evil');
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+    expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe('');
+  });
+
   it('drops unsafe fragment-bearing return_to and redirect_uri values before rendering links or hidden inputs', async () => {
     const unsafeReturnTo = '/connectors#access_token=raw-fragment-token';
     const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin#code=raw-fragment-code';
