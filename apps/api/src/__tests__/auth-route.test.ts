@@ -1,6 +1,7 @@
 import type { PineConfig } from '@pine-connect/config';
 import type { AuditEventWriter } from '@pine-connect/audit';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { Writable } from 'node:stream';
 import { buildApiApp } from '../app.js';
 import {
   hashKeycloakAuthState,
@@ -45,6 +46,7 @@ type TestKeycloakAuthAdapter = {
 type BuildApiAppWithAuthOverrides = (
   config: PineConfig,
   overrides: {
+    readonly loggerStream?: Writable;
     readonly serviceFactory: () => {
       readonly authService: TestAuthService;
       readonly registryRepository: ReturnType<typeof createRegistryRepository>;
@@ -122,6 +124,35 @@ function createAuthService(): TestAuthService {
       });
     }),
     logout: vi.fn(() => Promise.resolve(undefined)),
+  };
+}
+
+function createStoredKeycloakAuthState(state: string) {
+  return {
+    stateHash: hashKeycloakAuthState(state),
+    mode: 'login' as const,
+    environment: 'local' as const,
+    redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+    returnTo: 'http://localhost:3000/connectors',
+    aiClient: null,
+    createdAt: new Date('2026-05-08T00:00:00.000Z'),
+    expiresAt: new Date('2026-05-08T00:10:00.000Z'),
+    consumedAt: new Date('2026-05-08T00:01:00.000Z'),
+  };
+}
+
+function createLogCaptureStream() {
+  const chunks: string[] = [];
+  const stream = new Writable({
+    write(chunk: Buffer | string, _encoding, callback) {
+      chunks.push(chunk.toString());
+      callback();
+    },
+  });
+
+  return {
+    stream,
+    output: () => chunks.join(''),
   };
 }
 
@@ -651,6 +682,155 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('opaque-code');
     expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('redacts Keycloak callback code and state values from request logs while preserving the route path', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/callback?code=opaque-code&state=callback-state',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(logs.output()).toContain('/auth/keycloak/callback');
+    expect(logs.output()).not.toContain('opaque-code');
+    expect(logs.output()).not.toContain('callback-state');
+
+    await app.close();
+  });
+
+  it('preserves malformed Keycloak callback response mapping when denied audit writing fails', async () => {
+    const auditWriter = createAuditWriter();
+    auditWriter.write.mockRejectedValueOnce(new Error('audit unavailable opaque-code callback-state'));
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      createKeycloakAuthStateStore(),
+      auditWriter,
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/callback?code=opaque-code',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_callback',
+      message: 'Keycloak callback contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
+
+    await app.close();
+  });
+
+  it('preserves consumed Keycloak state response mapping when denied audit writing fails', async () => {
+    const auditWriter = createAuditWriter();
+    auditWriter.write.mockRejectedValueOnce(new Error('audit unavailable opaque-code callback-state'));
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      createKeycloakAuthStateStore(),
+      auditWriter,
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/callback?code=opaque-code&state=callback-state',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_callback',
+      message: 'Keycloak callback contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
+
+    await app.close();
+  });
+
+  it('preserves Keycloak exchange failure response mapping when denied audit writing fails', async () => {
+    const auditWriter = createAuditWriter();
+    auditWriter.write.mockRejectedValueOnce(new Error('audit unavailable opaque-code callback-state'));
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    keycloakAuthAdapter.handleCallback.mockRejectedValueOnce(new Error('keycloak unavailable opaque-code'));
+    const state = 'callback-state';
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    keycloakAuthStateStore.consume.mockResolvedValueOnce(createStoredKeycloakAuthState(state));
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      keycloakAuthAdapter,
+      keycloakAuthStateStore,
+      auditWriter,
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/callback?code=opaque-code&state=${state}`,
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'keycloak_callback_failed',
+      message: 'Keycloak sign-in could not be completed. Please try again.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
+
+    await app.close();
+  });
+
+  it('preserves disabled Keycloak user response mapping when denied audit writing fails', async () => {
+    const auditWriter = createAuditWriter();
+    auditWriter.write.mockRejectedValueOnce(new Error('audit unavailable opaque-code callback-state'));
+    const authService = createAuthService();
+    authService.continueWithIdentity.mockRejectedValueOnce(new Error('Invalid Pine Connect session'));
+    const state = 'callback-state';
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    keycloakAuthStateStore.consume.mockResolvedValueOnce(createStoredKeycloakAuthState(state));
+    const app = await buildApp(
+      localDevConfig,
+      authService,
+      createKeycloakAuthAdapter(),
+      keycloakAuthStateStore,
+      auditWriter,
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/callback?code=opaque-code&state=${state}`,
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      error: 'keycloak_user_disabled',
+      message: 'This Pine Connect user is disabled.',
+    });
+    expect(response.body).not.toContain('opaque-code');
+    expect(response.body).not.toContain('callback-state');
 
     await app.close();
   });

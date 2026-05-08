@@ -171,6 +171,7 @@ export function registerAuthRoute(
     if (!parsed.valid) {
       await writeKeycloakCallbackDenied({
         auditWriter: dependencies.auditWriter,
+        logger: request.log,
         requestId: request.id,
         environment: config.environment,
         reason: 'invalid_query',
@@ -193,6 +194,7 @@ export function registerAuthRoute(
     } catch {
       await writeKeycloakCallbackDenied({
         auditWriter: dependencies.auditWriter,
+        logger: request.log,
         requestId: request.id,
         environment: config.environment,
         targetId: stateHash,
@@ -208,6 +210,7 @@ export function registerAuthRoute(
     if (!stored) {
       await writeKeycloakCallbackDenied({
         auditWriter: dependencies.auditWriter,
+        logger: request.log,
         requestId: request.id,
         environment: config.environment,
         targetId: stateHash,
@@ -231,6 +234,7 @@ export function registerAuthRoute(
     } catch {
       await writeKeycloakCallbackDenied({
         auditWriter: dependencies.auditWriter,
+        logger: request.log,
         requestId: request.id,
         environment: config.environment,
         targetId: stateHash,
@@ -256,6 +260,7 @@ export function registerAuthRoute(
       if (isInvalidSessionError(error)) {
         await writeKeycloakCallbackDenied({
           auditWriter: dependencies.auditWriter,
+          logger: request.log,
           requestId: request.id,
           environment: config.environment,
           targetId: stateHash,
@@ -270,6 +275,7 @@ export function registerAuthRoute(
 
       await writeKeycloakCallbackDenied({
         auditWriter: dependencies.auditWriter,
+        logger: request.log,
         requestId: request.id,
         environment: config.environment,
         targetId: stateHash,
@@ -365,6 +371,7 @@ function isInvalidSessionError(error: unknown): boolean {
 
 async function writeKeycloakCallbackDenied(input: {
   readonly auditWriter: AuditEventWriter;
+  readonly logger?: Pick<FastifyRequest['log'], 'warn'>;
   readonly requestId: string;
   readonly environment: PineConfig['environment'];
   readonly targetId?: string;
@@ -375,17 +382,28 @@ async function writeKeycloakCallbackDenied(input: {
     readonly stateHash?: string;
   };
 }): Promise<void> {
-  await input.auditWriter.write({
-    eventType: 'auth.keycloak_callback_denied',
-    actorUserId: null,
-    targetType: 'keycloak_auth_state',
-    targetId: input.targetId ?? null,
-    requestId: input.requestId,
-    environment: input.environment,
-    decision: 'deny',
-    reason: input.reason,
-    metadata: input.metadata,
-  });
+  try {
+    await input.auditWriter.write({
+      eventType: 'auth.keycloak_callback_denied',
+      actorUserId: null,
+      targetType: 'keycloak_auth_state',
+      targetId: input.targetId ?? null,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'deny',
+      reason: input.reason,
+      metadata: input.metadata,
+    });
+  } catch {
+    input.logger?.warn(
+      {
+        auditEventType: 'auth.keycloak_callback_denied',
+        auditReason: input.reason,
+        targetId: input.targetId ?? null,
+      },
+      'keycloak callback denied audit write failed',
+    );
+  }
 }
 
 function isLocalDevAuthAvailable(config: PineConfig): boolean {
