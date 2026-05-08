@@ -138,6 +138,27 @@ set +a
 pnpm dev:web
 ```
 
+## Documentation Portal
+
+The documentation portal runs as a separate Docusaurus app:
+
+```bash
+set -a; . ./.env; set +a; pnpm docs:openapi
+pnpm dev:docs
+```
+
+Local docs URL:
+
+```text
+http://localhost:3002
+```
+
+The generated OpenAPI artifact is written to:
+
+```text
+apps/docs/static/openapi/pine-connect-api.json
+```
+
 ## Verify Health
 
 ```bash
