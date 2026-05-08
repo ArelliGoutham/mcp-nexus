@@ -704,6 +704,45 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('rejects pine-connect authorize return_to app paths with unsafe nested URL values safely', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const nestedUrl = 'https://evil.example/callback?code=raw-code&state=raw-state';
+    const returnTo = `/connectors?next=${encodeURIComponent(nestedUrl)}`;
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-code');
+    expect(response.body).not.toContain('raw-state');
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).not.toContain('raw-code');
+    expect(logs.output()).not.toContain('raw-state');
+
+    await app.close();
+  });
+
   it('rejects pine-connect authorize return_to app paths with nested code or state values safely', async () => {
     const auditWriter = createAuditWriter();
     const app = await buildApp(
@@ -759,6 +798,45 @@ describe('auth routes', () => {
       message: 'Authorize request contains invalid parameters.',
     });
     expect(response.body).not.toContain('raw-fragment-token');
+
+    await app.close();
+  });
+
+  it('rejects pine-connect authorize redirect_uri values with unsafe nested URL values safely', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const nestedUrl = 'https://evil.example/callback?access_token=raw-token#secret=raw-secret';
+    const redirectUri = `https://chat.openai.com/aip/plugin?next=${encodeURIComponent(nestedUrl)}`;
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-token');
+    expect(response.body).not.toContain('raw-secret');
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).not.toContain('raw-token');
+    expect(logs.output()).not.toContain('raw-secret');
 
     await app.close();
   });
@@ -839,6 +917,47 @@ describe('auth routes', () => {
     });
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-code');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('rejects Keycloak start return_to app paths with unsafe nested URL values without storing state', async () => {
+    const logs = createLogCaptureStream();
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore,
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const nestedUrl = 'https://evil.example/callback?code=raw-code&state=raw-state';
+    const returnTo = `/connectors?next=${encodeURIComponent(nestedUrl)}`;
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-code');
+    expect(response.body).not.toContain('raw-state');
+    expect(logs.output()).toContain('/auth/keycloak/start');
+    expect(logs.output()).not.toContain('raw-code');
+    expect(logs.output()).not.toContain('raw-state');
 
     await app.close();
   });
