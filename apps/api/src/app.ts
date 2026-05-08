@@ -69,6 +69,7 @@ const MAX_LOG_URL_VALUE_DECODE_PASSES = 2;
 const ENCODED_LOG_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
 const MALFORMED_LOG_PERCENT_ESCAPE_PATTERN = /%(?![0-9a-f]{2})/iu;
 const LOG_URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
+const LOG_URI_SCHEME_PREFIX_PATTERN = /^[a-z][a-z0-9+.-]*:/iu;
 
 type LoggerOptions = Exclude<FastifyServerOptions['logger'], undefined>;
 
@@ -282,7 +283,7 @@ function isUrlLikeLogValueVariant(value: string): boolean {
     value.startsWith('/') ||
     value.startsWith('./') ||
     value.startsWith('../') ||
-    /^[a-z][a-z0-9+.-]*:/iu.test(value) ||
+    LOG_URI_SCHEME_PREFIX_PATTERN.test(value) ||
     value.includes('?') ||
     value.includes('#')
   );
