@@ -11,6 +11,20 @@ const DEFAULT_SCOPE = 'mcp:tools';
 const API_CLIENT_TYPES = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
 const MAX_NESTED_AUTH_URL_DEPTH = 3;
 const MAX_URL_VALUE_DECODE_PASSES = 2;
+const SAFE_QUERY_KEYS = new Set([
+  'clientid',
+  'clientname',
+  'clienttype',
+  'codechallenge',
+  'codechallengemethod',
+  'mode',
+  'redirecturi',
+  'responsetype',
+  'resourcetype',
+  'returnto',
+  'resource',
+  'scope',
+]);
 const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
   'client_id',
   'code_challenge',
@@ -355,7 +369,15 @@ function hasMalformedPercentEscapeWithUrlDelimiter(value: string): boolean {
 
 function isSensitiveQueryKey(key: string): boolean {
   const normalized = normalizeQueryKey(key);
-  if (normalized === 'auth' || normalized === 'key' || normalized.endsWith('key')) {
+  if (SAFE_QUERY_KEYS.has(normalized)) {
+    return false;
+  }
+  if (
+    normalized === 'auth' ||
+    normalized === 'key' ||
+    normalized.includes('auth') ||
+    normalized.includes('key')
+  ) {
     return true;
   }
   if (
@@ -372,7 +394,6 @@ function isSensitiveQueryKey(key: string): boolean {
     normalized.includes('token') ||
     normalized.includes('secret') ||
     normalized.includes('password') ||
-    normalized.includes('apikey') ||
     normalized.includes('authorization') ||
     normalized.includes('cookie') ||
     normalized.includes('session')

@@ -59,7 +59,12 @@ export function isSensitiveAuthQueryKey(key: string): boolean {
   if (SAFE_AUTH_QUERY_KEYS.has(normalized)) {
     return false;
   }
-  if (normalized === 'auth' || normalized === 'key' || normalized.endsWith('key')) {
+  if (
+    normalized === 'auth' ||
+    normalized === 'key' ||
+    normalized.includes('auth') ||
+    normalized.includes('key')
+  ) {
     return true;
   }
   if (
@@ -76,7 +81,6 @@ export function isSensitiveAuthQueryKey(key: string): boolean {
     normalized.includes('token') ||
     normalized.includes('secret') ||
     normalized.includes('password') ||
-    normalized.includes('apikey') ||
     normalized.includes('authorization') ||
     normalized.includes('cookie') ||
     normalized.includes('session')
