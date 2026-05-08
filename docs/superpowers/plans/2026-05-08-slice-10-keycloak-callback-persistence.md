@@ -317,7 +317,7 @@ Observability eligibility: applicable because auth errors and session creation a
 - Create: `apps/api/src/auth/keycloak-auth-state-store.ts`
 - Test: `apps/api/src/__tests__/keycloak-auth-state-store.test.ts`
 
-- [ ] **Step 1: Write failing store tests**
+- [x] **Step 1: Write failing store tests**
 
 Create `apps/api/src/__tests__/keycloak-auth-state-store.test.ts`:
 
@@ -460,7 +460,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/keycloak-auth-state-store.
 
 Expected: FAIL because `keycloak-auth-state-store.ts` does not exist.
 
-- [ ] **Step 2: Implement store types, hashing, and serialization**
+- [x] **Step 2: Implement store types, hashing, and serialization**
 
 Create `apps/api/src/auth/keycloak-auth-state-store.ts` with exported TSDoc-covered interfaces:
 
@@ -522,7 +522,7 @@ export function hashKeycloakAuthState(state: string): string {
 
 Implement `RedisKeycloakAuthStateStore` with the same `set EX NX` and `eval` pattern as `RedisDeepLinkStore`. Implement `InMemoryKeycloakAuthStateStore` for route and factory tests.
 
-- [ ] **Step 3: Implement atomic consume rules**
+- [x] **Step 3: Implement atomic consume rules**
 
 Use this Redis Lua script:
 
@@ -554,7 +554,7 @@ return cjson.encode(record)
 
 The in-memory consume method must apply the same checks and then persist `consumedAt`.
 
-- [ ] **Step 4: Verify focused API store tests**
+- [x] **Step 4: Verify focused API store tests**
 
 Run:
 
@@ -566,7 +566,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/auth/keycloak-auth-state-store.ts apps/api/src/__tests__/keycloak-auth-state-store.test.ts
