@@ -1,4 +1,8 @@
-import { getPublicApiBaseUrl, getPublicAuthMode } from '../../../lib/public-runtime-config.js';
+import {
+  getPublicApiBaseUrl,
+  getPublicAppBaseUrl,
+  getPublicAuthMode,
+} from '../../../lib/public-runtime-config.js';
 
 type SearchParamValue = string | string[] | undefined;
 
@@ -98,27 +102,47 @@ function inferClientType(clientName: string): string {
   return 'unknown';
 }
 
-function resolveSafePageReturnTo(value: string | undefined): string {
+function resolveSafePageReturnTo(
+  value: string | undefined,
+  apiBaseUrl: string,
+  appBaseUrl: string,
+): string {
   if (!value) {
     return '';
   }
 
   const candidateValue = value.trim();
-  if (!candidateValue || candidateValue.startsWith('//') || !candidateValue.startsWith('/')) {
+  if (!candidateValue || candidateValue.startsWith('//')) {
     return '';
   }
 
+  const appBase = new URL(appBaseUrl);
+  const apiBase = new URL(apiBaseUrl);
   let candidate: URL;
-  try {
-    candidate = new URL(candidateValue, 'https://pine-connect.local');
-  } catch {
-    return '';
+  if (candidateValue.startsWith('/')) {
+    const baseUrl = candidateValue.startsWith('/oauth/authorize') ? apiBase : appBase;
+    candidate = new URL(candidateValue, baseUrl);
+  } else {
+    try {
+      candidate = new URL(candidateValue);
+    } catch {
+      return '';
+    }
   }
-  if (candidate.hash) {
+
+  if (
+    (candidate.protocol !== 'http:' && candidate.protocol !== 'https:') ||
+    candidate.username ||
+    candidate.password ||
+    candidate.hash
+  ) {
     return '';
   }
 
-  if (candidate.pathname === '/connectors' || candidate.pathname.startsWith('/connectors/')) {
+  if (
+    candidate.origin === appBase.origin &&
+    (candidate.pathname === '/connectors' || candidate.pathname.startsWith('/connectors/'))
+  ) {
     return isSafeUrlQuerySurface(
       candidate,
       { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
@@ -127,7 +151,7 @@ function resolveSafePageReturnTo(value: string | undefined): string {
       ? candidateValue
       : '';
   }
-  if (candidate.pathname !== '/oauth/authorize') {
+  if (candidate.origin !== apiBase.origin || candidate.pathname !== '/oauth/authorize') {
     return '';
   }
 
@@ -479,11 +503,12 @@ function buildKeycloakStartUrl(
 export default async function PineConnectAuthPage({ searchParams }: PineConnectAuthPageProps) {
   const params = await searchParams;
   const apiBaseUrl = getPublicApiBaseUrl();
+  const appBaseUrl = getPublicAppBaseUrl();
   const publicAuthMode = getPublicAuthMode();
   const clientName = firstValue(params.client_name) ?? DEFAULT_CLIENT_NAME;
   const redirectUri = resolveSafePageRedirectUri(firstValue(params.redirect_uri));
   const scope = resolveSafePageScope(firstValue(params.scope));
-  const returnTo = resolveSafePageReturnTo(firstValue(params.return_to));
+  const returnTo = resolveSafePageReturnTo(firstValue(params.return_to), apiBaseUrl, appBaseUrl);
   const clientType = resolveClientType(clientName, firstValue(params.client_type));
   const localDevClientType = resolveLocalDevClientType(clientName, clientType);
   const preservedFields = {

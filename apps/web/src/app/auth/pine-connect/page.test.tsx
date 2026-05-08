@@ -4,12 +4,14 @@ import PineConnectAuthPage from './page.js';
 
 describe('PineConnectAuthPage', () => {
   beforeEach(() => {
+    process.env.APP_BASE_URL = 'http://localhost:3000';
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
     delete process.env.NEXT_PUBLIC_AUTH_MODE;
   });
 
   afterEach(() => {
     cleanup();
+    delete process.env.APP_BASE_URL;
     delete process.env.NEXT_PUBLIC_AUTH_MODE;
   });
 
@@ -621,6 +623,42 @@ describe('PineConnectAuthPage', () => {
       expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
       process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
     }
+  });
+
+  it('preserves safe absolute Pine Connect return_to values before rendering', async () => {
+    const returnTo =
+      'http://localhost:4000/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: returnTo,
+      }),
+    });
+
+    render(keycloakElement);
+
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(
+      `return_to=${encodeURIComponent(returnTo)}`,
+    );
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: returnTo,
+      }),
+    });
+
+    render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
   });
 
   it('drops dot-relative nested return_to query navigation before rendering links or hidden inputs', async () => {
