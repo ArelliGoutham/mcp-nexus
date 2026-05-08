@@ -108,13 +108,16 @@ export class RedisKeycloakAuthStateStore implements KeycloakAuthStateStore {
   constructor(private readonly redis: RedisKeycloakAuthStateCommandClient) {}
 
   async save(record: KeycloakAuthStateRecord, ttlSeconds: number): Promise<void> {
-    await this.redis.set(
+    const result = await this.redis.set(
       `${keyPrefix}${record.stateHash}`,
       JSON.stringify(serialize(record)),
       'EX',
       ttlSeconds,
       'NX',
     );
+    if (result !== 'OK') {
+      throw new Error('keycloak_auth_state_not_persisted');
+    }
   }
 
   async consume(

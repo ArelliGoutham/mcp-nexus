@@ -1550,3 +1550,36 @@ pnpm verify
 git diff --check
   passed.
 ```
+
+## Post-Review Fix: Redis State Persistence Contract
+
+Final spec review found that Redis `SET ... NX` returning `null` was ignored by
+`RedisKeycloakAuthStateStore.save()`, allowing `/auth/keycloak/start` to
+continue toward Keycloak with a state value that Redis did not persist. The
+store now rejects that case so the existing start-route catch returns the safe
+`503 keycloak_start_failed` response before building an authorization URL.
+
+Verification evidence:
+
+```text
+RED:
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/keycloak-auth-state-store.test.ts -t "rejects saves that Redis did not persist"
+  failed because RedisKeycloakAuthStateStore.save() resolved when Redis SET NX returned null.
+
+GREEN:
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/keycloak-auth-state-store.test.ts
+  passed: 1 file / 9 tests.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "Keycloak start"
+  passed: 1 file / 22 tests.
+pnpm --filter @pine-connect/api typecheck
+  passed.
+pnpm --filter @pine-connect/api lint
+  passed.
+git diff --check
+  passed.
+```
+
+Audit compliance: passed because the rejected Redis persistence path does not
+write a start-created audit event with unpersisted state metadata.
+Observability compliance: no new instrumentation added; the route continues to
+use its existing safe failure response for operational start failures.

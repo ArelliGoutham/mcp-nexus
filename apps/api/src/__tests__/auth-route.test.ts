@@ -2276,6 +2276,33 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('returns a safe error when Keycloak start state cannot be persisted', async () => {
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    keycloakAuthStateStore.save.mockRejectedValueOnce(new Error('redis-secret unavailable'));
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      keycloakAuthAdapter,
+      keycloakAuthStateStore,
+    );
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login',
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'keycloak_start_failed',
+      message: 'Keycloak sign-in could not be started. Please try again.',
+    });
+    expect(response.body).not.toContain('redis-secret');
+    expect(keycloakAuthAdapter.buildAuthorizationUrl).not.toHaveBeenCalled();
+
+    await app.close();
+  });
+
   it('rejects unsafe Keycloak start return_to values with a safe error', async () => {
     const app = await buildApp();
     const response = await app.inject({

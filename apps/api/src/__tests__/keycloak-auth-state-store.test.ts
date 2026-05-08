@@ -118,6 +118,18 @@ describe('RedisKeycloakAuthStateStore', () => {
     );
   });
 
+  it('rejects saves that Redis did not persist', async () => {
+    const redis: RedisKeycloakAuthStateCommandClient = {
+      set: vi.fn(() => Promise.resolve(null)),
+      eval: vi.fn(() => Promise.resolve(null)),
+    };
+    const store = new RedisKeycloakAuthStateStore(redis);
+
+    await expect(store.save(record, 600)).rejects.toThrow(
+      'keycloak_auth_state_not_persisted',
+    );
+  });
+
   it('consumes a stored state once through Redis eval', async () => {
     const redis = createRedis(
       JSON.stringify({
