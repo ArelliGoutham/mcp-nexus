@@ -205,6 +205,45 @@ describe('PineConnectAuthPage', () => {
     );
   });
 
+  it('sanitizes credential-shaped direct scope values before rendering links or hidden inputs', async () => {
+    const unsafeScope = 'client_assertion=raw-client-assertion';
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        scope: unsafeScope,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-client-assertion');
+    expect(signInHref).not.toContain('raw-client-assertion');
+    expect(signInHref).toContain('scope=mcp%3Atools');
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        scope: unsafeScope,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-client-assertion');
+    expect(form?.querySelector('input[name="requestedScopes"]')?.getAttribute('value')).toBe(
+      'mcp:tools',
+    );
+  });
+
   it('submits valid explicit local dev-auth client types without changing them', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 

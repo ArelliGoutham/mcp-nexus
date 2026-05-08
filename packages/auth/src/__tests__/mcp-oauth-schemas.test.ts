@@ -77,6 +77,11 @@ describe('MCP OAuth schemas', () => {
     'mcp%3Atools',
     'mcp%ZZ?access_token=raw-scope-token',
     'mcp:tools session_cookie=raw-cookie',
+    'jwt=raw-jwt',
+    'credential=raw-credential',
+    'client_assertion=raw-client-assertion',
+    'otpcodevalue=raw-otp-code',
+    'resetcodevalue=raw-reset-code',
   ])('rejects unsafe authorization scope value %s', (scope) => {
     expect(() =>
       authorizationRequestSchema.parse({
