@@ -1803,3 +1803,24 @@ and API-key forms are now denied before unsafe return targets can be preserved.
 Observability compliance: passed because the shared query-key classifier also
 drives request log redaction, keeping collapsed sensitive values out of logs
 through the existing sanitizer.
+
+Final verification reconciliation:
+
+```text
+SPEC REVIEW:
+  reported a full pnpm verify failure in @pine-connect/api with an unhandled
+  TypeError: socket.destroySoon is not a function attributed to mcp-route tests.
+  The collapsed-key implementation itself was reported as spec compliant.
+
+FOLLOW-UP DEBUGGING:
+pnpm verify
+  passed from the controller session after the review finding: smoke tests,
+  workspace tests, typecheck, and lint completed successfully.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts --testTimeout 30000
+  passed: 1 file / 16 tests.
+
+Resolution:
+  no code change was made for the reviewer-run MCP teardown failure because it
+  did not reproduce in a fresh full verify or focused MCP route run. The
+  existing ensureNodeServerSocketCompatibility coverage remains in place.
+```
