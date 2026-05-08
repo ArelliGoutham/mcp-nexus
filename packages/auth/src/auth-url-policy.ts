@@ -69,6 +69,23 @@ const SENSITIVE_AUTH_QUERY_KEYS = new Set([
   'session',
   'state',
 ]);
+const COLLAPSED_SENSITIVE_AUTH_QUERY_STEMS = [
+  'accesstoken',
+  'apikey',
+  'authcode',
+  'authorizationcode',
+  'authorizationheader',
+  'bearertoken',
+  'clientsecret',
+  'codeverifier',
+  'idtoken',
+  'privatekey',
+  'refreshtoken',
+  'secretkey',
+  'sessionid',
+  'sessiontoken',
+] as const;
+const COLLAPSED_SENSITIVE_AUTH_QUERY_SUFFIXES = ['', 'header', 'value'] as const;
 
 /**
  * Public URL origins used to resolve safe Pine Connect auth return targets.
@@ -91,6 +108,7 @@ export function isSensitiveAuthQueryKey(key: string): boolean {
 
   return (
     SENSITIVE_AUTH_QUERY_KEYS.has(normalized) ||
+    hasCollapsedSensitiveAuthQueryForm(normalized) ||
     hasSensitiveAuthQuerySuffix(normalized) ||
     hasSensitiveAuthQueryWord(key)
   );
@@ -503,6 +521,12 @@ function hasSensitiveAuthQueryWord(key: string): boolean {
     words.includes('authorization') ||
     words.includes('code') ||
     words.includes('key')
+  );
+}
+
+function hasCollapsedSensitiveAuthQueryForm(normalized: string): boolean {
+  return COLLAPSED_SENSITIVE_AUTH_QUERY_STEMS.some((stem) =>
+    COLLAPSED_SENSITIVE_AUTH_QUERY_SUFFIXES.some((suffix) => normalized === `${stem}${suffix}`),
   );
 }
 

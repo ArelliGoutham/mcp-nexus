@@ -1516,6 +1516,8 @@ pnpm typecheck
   passed with serialized recursive workspace typecheck.
 git diff --check
   passed.
+pnpm verify
+  passed: smoke tests, workspace tests, typecheck, and lint completed successfully.
 ```
 
 ## MCP Test Teardown Stability Fix
@@ -1755,3 +1757,49 @@ token/secret/session/code/private-key keys and keeps unsafe values out of audit
 metadata.
 Observability compliance: no new instrumentation added; this refactor reuses
 the existing safe-error and log-redaction paths.
+
+Final collapsed-form review blocker:
+
+```text
+CODE-QUALITY REVIEW:
+  failed because collapsed lowercase explicit sensitive query-key forms such as
+  clientsecretvalue, privatekeyvalue, authcodevalue, authorizationheader,
+  apikeyvalue, codeverifiervalue, accesstokenvalue, refreshtokenvalue, and
+  idtokenvalue were not classified as sensitive.
+
+RED:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+  failed: 18 collapsed-form sensitivity and return/redirect/resource URL tests.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "collapsed sensitive" --testTimeout 30000
+  failed: collapsed return_to key was accepted with 302 instead of rejected/redacted.
+
+GREEN:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+  passed: 1 file / 29 tests.
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 2 files / 53 tests.
+pnpm --filter @pine-connect/auth build
+  passed and refreshed the auth package build consumed by API tests.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "collapsed sensitive" --testTimeout 30000
+  passed: collapsed return_to key was rejected and its value was absent from request logs.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+  passed: 1 file / 99 tests.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 39 tests.
+pnpm --filter @pine-connect/auth typecheck
+  passed.
+pnpm --filter @pine-connect/auth lint
+  passed.
+pnpm --filter @pine-connect/api typecheck
+  passed.
+pnpm --filter @pine-connect/api lint
+  passed.
+git diff --check
+  passed.
+```
+
+Audit compliance: passed because collapsed explicit token/secret/code/private-key
+and API-key forms are now denied before unsafe return targets can be preserved.
+Observability compliance: passed because the shared query-key classifier also
+drives request log redaction, keeping collapsed sensitive values out of logs
+through the existing sanitizer.
