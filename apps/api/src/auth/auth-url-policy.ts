@@ -43,6 +43,9 @@ export function isSensitiveAuthQueryKey(key: string): boolean {
   if (SAFE_AUTH_QUERY_KEYS.has(normalized)) {
     return false;
   }
+  if (normalized === 'auth' || normalized === 'key' || normalized.endsWith('key')) {
+    return true;
+  }
   if (
     normalized === 'code' ||
     normalized === 'codeverifier' ||
