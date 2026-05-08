@@ -1496,3 +1496,24 @@ new audit metadata, and the local dev-auth guard prevents unsafe
 `requestedScopes` from reaching auth-service audit metadata.
 Observability compliance: no new observability added; runtime behavior only
 adds validation to existing safe-error paths.
+
+## Build Stability Fix: Recursive Script Serialization
+
+Root `build`, `test`, and `typecheck` now run recursive workspace scripts with
+`--workspace-concurrency=1` so nested package builds do not concurrently rewrite
+shared dependency `dist` folders such as `packages/audit/dist`.
+
+Verification evidence:
+
+```text
+RED:
+pnpm verify
+  failed during root pnpm typecheck with TS2306:
+  packages/audit/dist/index.d.ts is not a module.
+
+GREEN:
+pnpm typecheck
+  passed with serialized recursive workspace typecheck.
+git diff --check
+  passed.
+```
