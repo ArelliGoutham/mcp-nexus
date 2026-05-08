@@ -1,6 +1,8 @@
 node_modules
 .worktrees
 .next
+apps/docs/.docusaurus
+apps/docs/build
 dist
 coverage
 .turbo
