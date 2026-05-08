@@ -618,6 +618,67 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('rejects malformed scheme-like pine-connect authorize redirect_uri values', async () => {
+    const app = await buildApp();
+
+    for (const redirectUri of ['http:evil', 'http:/evil']) {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/auth/pine-connect/authorize?redirect_uri=${encodeURIComponent(redirectUri)}`,
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.headers.location).toBeUndefined();
+      expect(response.json()).toEqual({
+        error: 'invalid_authorize_request',
+        message: 'Authorize request contains invalid parameters.',
+      });
+      expect(response.body).not.toContain(redirectUri);
+    }
+
+    await app.close();
+  });
+
+  it('rejects OAuth authorize return_to values with malformed resource URLs', async () => {
+    const app = await buildApp();
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&resource=http%3Aevil&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('http:evil');
+
+    await app.close();
+  });
+
+  it('rejects OAuth authorize return_to values with malformed redirect_uri URLs', async () => {
+    const app = await buildApp();
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3Aevil&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('https:evil');
+
+    await app.close();
+  });
+
   it('rejects pine-connect authorize return_to values with unsafe OAuth resource URLs safely', async () => {
     const auditWriter = createAuditWriter();
     const app = await buildApp(
@@ -884,6 +945,23 @@ describe('auth routes', () => {
         returnTo: `http://127.0.0.1:4000${returnTo}`,
       }),
       localDevConfig.auth.stateTtlSeconds,
+    );
+
+    await app.close();
+  });
+
+  it('accepts OAuth authorize return_to values with clean redirect_uri resource and state', async () => {
+    const app = await buildApp();
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&resource=http%3A%2F%2Flocalhost%3A4000%2Fmcp&scope=mcp%3Atools.read&state=client-state';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(
+      `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     );
 
     await app.close();
