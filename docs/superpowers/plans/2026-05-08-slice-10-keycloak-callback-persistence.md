@@ -1517,3 +1517,31 @@ pnpm typecheck
 git diff --check
   passed.
 ```
+
+## MCP Test Teardown Stability Fix
+
+Full `pnpm verify` later failed after all API tests passed because Vitest caught
+an unhandled asynchronous exception from `@hono/node-server`: the SDK drain
+timeout called `IncomingMessage.socket.destroySoon()` on Fastify's injected test
+socket, which only exposes `destroy()`. The MCP route now installs a small
+compatibility fallback before handing the request to the SDK transport.
+
+Verification evidence:
+
+```text
+RED:
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts -t "adds a destroySoon fallback"
+  failed because ensureNodeServerSocketCompatibility was not implemented.
+
+GREEN:
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts -t "adds a destroySoon fallback"
+  passed: 1 test.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts
+  passed: 1 file / 16 tests.
+pnpm --filter @pine-connect/api typecheck
+  passed.
+pnpm --filter @pine-connect/api lint
+  passed.
+git diff --check
+  passed.
+```
