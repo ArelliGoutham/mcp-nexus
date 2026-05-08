@@ -14,7 +14,7 @@
 
 The Phase 1 architecture is too large for one code-change plan. It is tracked as a sliced implementation roadmap, and each slice should have its own detailed TDD plan before coding.
 
-The original roadmap listed ten implementation slices. During execution, full Keycloak callback persistence was split out as a focused implementation slice after runtime routing. To avoid duplicate Slice 10 meanings, the remaining end-to-end local MCP and Swiggy validation work is now tracked as Slice 11.
+The original roadmap listed ten implementation slices. During execution, full Keycloak callback persistence was split out as a focused implementation slice after runtime routing. To avoid duplicate Slice 10 meanings, the remaining end-to-end local MCP and Swiggy validation work is now tracked as Slice 11. Slice 11 is split into Slice 11A for the Docusaurus documentation portal and generated OpenAPI foundation, followed by Slice 11B for local MCP and Swiggy end-to-end validation.
 
 ## Implementation Slices
 
@@ -243,7 +243,31 @@ Verification:
 - Invalid, expired, mismatched, or reused callback state is rejected.
 - Callback responses and logs do not expose auth codes, cookies, tokens, or callback state values.
 
-### Slice 11: Local MCP And Swiggy Validation
+### Slice 11A: Documentation Portal And Generated OpenAPI Foundation
+
+Goal: Add Pine Connect documentation as a first-class Docusaurus app and generate API reference docs from Fastify route schemas.
+
+Deliverables:
+
+- `apps/docs` Docusaurus site.
+- Documentation information architecture for product, architecture, developer guide, operations, validation, and API reference.
+- Fastify route-level schemas for documented HTTP endpoints.
+- `@fastify/swagger` dynamic OpenAPI generation.
+- Deterministic OpenAPI JSON artifact for Pine Connect API.
+- Docusaurus API reference page that renders or links the OpenAPI artifact.
+- Root scripts for docs development, docs build, and OpenAPI generation.
+- Documentation runbook for keeping route schemas, generated OAS, and docs pages in sync.
+
+Verification:
+
+- Docusaurus dev server starts.
+- Docusaurus production build succeeds.
+- OpenAPI generation succeeds from Fastify route schemas.
+- Generated OAS contains documented route groups.
+- Sensitive example values are absent from generated docs.
+- Existing API tests continue to pass.
+
+### Slice 11B: Local MCP And Swiggy Validation
 
 Formerly tracked as the original roadmap Slice 10 before the Keycloak callback persistence slice was split out.
 
@@ -280,13 +304,14 @@ Verification:
 - [x] Slice 8: Connections, Vault, And Permissions
 - [x] Slice 9: Router, Policy Enforcement, Audit, And Masking
 - [x] Inserted Slice 10: Keycloak Callback Persistence
-- [ ] Slice 11: Local MCP And Swiggy Validation
+- [ ] Slice 11A: Documentation Portal And Generated OpenAPI Foundation
+- [ ] Slice 11B: Local MCP And Swiggy Validation
 
-Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. External provider OAuth callbacks, Swiggy token exchange, live Swiggy validation, and downstream local no-auth MCP fixture-call validation remain Slice 11 work.
+Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Generated API documentation remains Slice 11A work. External provider OAuth callbacks, Swiggy token exchange, live Swiggy validation, and downstream local no-auth MCP fixture-call validation remain Slice 11B work.
 
 ## Next Detailed Plan To Write
 
-Create the Slice 11 plan for Phase 1 end-to-end validation. It should follow `docs/engineering/agent-development-process.md`, use TDD, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. The slice should validate local no-auth MCP behavior in local/dev, live Swiggy MCP registration and auth, approved and blocked tool calls through Pine Connect, UAT readiness, and the production readiness checklist.
+Create the Slice 11A plan for the Docusaurus documentation portal and generated OpenAPI foundation. It should follow `docs/engineering/agent-development-process.md`, use TDD where route/schema generation behavior is changed, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Slice 11B should be planned after 11A is reviewed and should validate local no-auth MCP behavior in local/dev, live Swiggy MCP registration and auth, approved and blocked tool calls through Pine Connect, UAT readiness, and the production readiness checklist.
 
 ## References
 
