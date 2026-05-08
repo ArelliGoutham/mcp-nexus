@@ -9,7 +9,7 @@ const sidebars = {
     {
       type: 'category',
       label: 'Developer Guide',
-      items: ['developer-guide/local-setup'],
+      items: ['developer-guide/local-setup', 'developer-guide/openapi-docs'],
     },
     {
       type: 'category',
@@ -31,7 +31,7 @@ const sidebars = {
     {
       type: 'category',
       label: 'Validation',
-      items: ['validation/overview'],
+      items: ['validation/overview', 'validation/slice-11b-runbook'],
     },
   ],
 };
