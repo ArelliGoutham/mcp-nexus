@@ -343,6 +343,46 @@ describe('MCP OAuth routes', () => {
     await app.close();
   });
 
+  it('rejects unsafe authorization redirect_uri and resource values before building a login redirect', async () => {
+    const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
+
+    for (const [field, unsafeValue] of [
+      ['redirect_uri', 'https://chat.openai.com/aip/pine-connect/callback?access_token=raw-token'],
+      ['resource', 'https://demo.pineconnect.example/mcp?access_token=raw-token'],
+    ] as const) {
+      const services = createServices();
+      const app = await buildApiApp(keycloakConfig, {
+        serviceFactory: () => services,
+      });
+      const authorizeUrl = createAuthorizeUrl(keycloakConfig);
+      authorizeUrl.searchParams.set(field, unsafeValue);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `${authorizeUrl.pathname}${authorizeUrl.search}`,
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.headers.location).toBeUndefined();
+      expect(response.json()).toEqual({
+        error: 'invalid_request',
+        message: 'MCP OAuth authorization request contains invalid parameters.',
+      });
+      expect(response.body).not.toContain('raw-token');
+      expect(JSON.stringify(services.auditWriter.write.mock.calls)).not.toContain('raw-token');
+      expect(services.auditWriter.write).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: 'oauth.authorization_denied',
+          decision: 'deny',
+          reason: 'invalid_authorization_request',
+          targetId: null,
+        }),
+      );
+
+      await app.close();
+    }
+  });
+
   it('keeps local dev-auth auto authorization unchanged for unauthenticated authorize requests', async () => {
     const services = createServices();
     const app = await buildApiApp(config, {
