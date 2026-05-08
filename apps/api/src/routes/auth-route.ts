@@ -47,6 +47,15 @@ export function registerAuthRoute(
   app.get('/auth/pine-connect/authorize', async (request, reply) => {
     const parsed = parseAuthorizeQuery(config, request.query);
     if (!parsed.valid) {
+      await writeAuthRouteDenied({
+        auditWriter: dependencies.auditWriter,
+        logger: request.log,
+        requestId: request.id,
+        environment: config.environment,
+        eventType: 'auth.pine_connect_authorize_denied',
+        targetType: 'auth_redirect',
+        reason: 'invalid_authorize_request',
+      });
       return reply.code(400).send({
         error: 'invalid_authorize_request',
         message: 'Authorize request contains invalid parameters.',
@@ -72,7 +81,7 @@ export function registerAuthRoute(
       });
     }
 
-    const parsed = parseDevContinueBody(request.body);
+    const parsed = parseDevContinueBody(config, request.body);
     if (!parsed.valid) {
       return reply.code(400).send({
         error: 'invalid_dev_auth_request',
@@ -96,7 +105,7 @@ export function registerAuthRoute(
     setSessionCookie(reply, config, result.sessionCookieValue);
 
     if (isFormRequest(request)) {
-      return reply.redirect(new URL('/connectors', config.urls.appBaseUrl).toString());
+      return reply.redirect(parsed.returnTo ?? new URL('/connectors', config.urls.appBaseUrl).toString());
     }
 
     return reply.send({
@@ -109,6 +118,15 @@ export function registerAuthRoute(
     const parsed = parseKeycloakStartQuery(request.query);
     const returnTo = parsed ? resolveSafeReturnTo(config, parsed.returnTo) : null;
     if (!parsed || returnTo === null) {
+      await writeAuthRouteDenied({
+        auditWriter: dependencies.auditWriter,
+        logger: request.log,
+        requestId: request.id,
+        environment: config.environment,
+        eventType: 'auth.keycloak_start_denied',
+        targetType: 'keycloak_auth_state',
+        reason: 'invalid_keycloak_start_request',
+      });
       return reply.code(400).send({
         error: 'invalid_keycloak_start_request',
         message: 'Keycloak start request contains invalid parameters.',
@@ -406,6 +424,39 @@ async function writeKeycloakCallbackDenied(input: {
   }
 }
 
+async function writeAuthRouteDenied(input: {
+  readonly auditWriter: AuditEventWriter;
+  readonly logger?: Pick<FastifyRequest['log'], 'warn'>;
+  readonly requestId: string;
+  readonly environment: PineConfig['environment'];
+  readonly eventType: 'auth.pine_connect_authorize_denied' | 'auth.keycloak_start_denied';
+  readonly targetType: 'auth_redirect' | 'keycloak_auth_state';
+  readonly reason: 'invalid_authorize_request' | 'invalid_keycloak_start_request';
+}): Promise<void> {
+  try {
+    await input.auditWriter.write({
+      eventType: input.eventType,
+      actorUserId: null,
+      targetType: input.targetType,
+      targetId: null,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'deny',
+      reason: input.reason,
+      metadata: { reason: input.reason },
+    });
+  } catch {
+    input.logger?.warn(
+      {
+        auditEventType: input.eventType,
+        auditReason: input.reason,
+        targetId: null,
+      },
+      'auth route denied audit write failed',
+    );
+  }
+}
+
 function isLocalDevAuthAvailable(config: PineConfig): boolean {
   return config.environment === 'local' && config.auth.mode === 'dev';
 }
@@ -479,9 +530,10 @@ function parseAuthorizeQuery(
   return { valid: true, values };
 }
 
-function parseDevContinueBody(body: unknown):
+function parseDevContinueBody(config: PineConfig, body: unknown):
   | {
       readonly valid: true;
+      readonly returnTo: string | undefined;
       readonly aiClient:
         | {
             readonly clientName: string;
@@ -494,23 +546,38 @@ function parseDevContinueBody(body: unknown):
     }
   | { readonly valid: false } {
   if (!body || typeof body !== 'object') {
-    return { valid: true, aiClient: undefined };
+    return { valid: true, returnTo: undefined, aiClient: undefined };
   }
 
   const source = body as Record<string, unknown>;
   const clientName = readOptionalString(source.clientName);
   const clientType = readOptionalString(source.clientType);
   const redirectUri = readOptionalString(source.redirectUri);
+  const returnToValue = readOptionalString(source.returnTo);
   const requestedScopes = readStringList(source.requestedScopes);
 
-  if (clientName === null || clientType === null || redirectUri === null || requestedScopes === null) {
+  if (
+    clientName === null ||
+    clientType === null ||
+    redirectUri === null ||
+    returnToValue === null ||
+    requestedScopes === null
+  ) {
     return { valid: false };
   }
   if (redirectUri && !isSafeRedirectUri(redirectUri)) {
     return { valid: false };
   }
-  if (!clientName && !clientType && !redirectUri && requestedScopes.length === 0) {
-    return { valid: true, aiClient: undefined };
+  let returnTo: string | undefined;
+  if (returnToValue) {
+    const resolvedReturnTo = resolveSafeReturnTo(config, returnToValue);
+    if (!resolvedReturnTo) {
+      return { valid: false };
+    }
+    returnTo = resolvedReturnTo;
+  }
+  if (!clientName && !clientType && !redirectUri && !returnTo && requestedScopes.length === 0) {
+    return { valid: true, returnTo: undefined, aiClient: undefined };
   }
   if (!clientName || !clientType || !validClientTypes.has(clientType)) {
     return { valid: false };
@@ -518,6 +585,7 @@ function parseDevContinueBody(body: unknown):
 
   return {
     valid: true,
+    returnTo,
     aiClient: {
       clientName,
       clientType: clientType as 'chatgpt' | 'claude' | 'local_test' | 'unknown',
@@ -600,9 +668,15 @@ function resolveSafeReturnTo(config: PineConfig, value: string | undefined): str
   const appOrigin = appBaseUrl.origin;
   const apiOrigin = apiPublicUrl.origin;
   if (candidate.origin === appOrigin && isAllowedAppReturnPath(candidate.pathname)) {
+    if (hasSensitiveQueryKey(candidate, { includeState: true })) {
+      return null;
+    }
     return candidate.toString();
   }
   if (candidate.origin === apiOrigin && isAllowedApiReturnPath(candidate.pathname)) {
+    if (!isSafeOauthAuthorizeReturnTo(candidate)) {
+      return null;
+    }
     return candidate.toString();
   }
 
@@ -704,8 +778,71 @@ function readStringList(value: unknown): string[] | null {
 function isSafeRedirectUri(value: string): boolean {
   try {
     const url = new URL(value);
-    return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password;
+    return (
+      (url.protocol === 'https:' || url.protocol === 'http:') &&
+      !url.username &&
+      !url.password &&
+      !hasSensitiveQueryKey(url, { includeState: true })
+    );
   } catch {
     return false;
   }
+}
+
+const oauthAuthorizeReturnToKeys = new Set([
+  'client_id',
+  'code_challenge',
+  'code_challenge_method',
+  'redirect_uri',
+  'response_type',
+  'scope',
+  'state',
+]);
+
+function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
+  for (const [key, value] of url.searchParams) {
+    if (!oauthAuthorizeReturnToKeys.has(key)) {
+      return false;
+    }
+    if (key === 'state') {
+      continue;
+    }
+    if (isSensitiveQueryKey(key, { includeState: false })) {
+      return false;
+    }
+    if (key === 'redirect_uri' && !isSafeRedirectUri(value)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function hasSensitiveQueryKey(url: URL, options: { readonly includeState: boolean }): boolean {
+  for (const key of url.searchParams.keys()) {
+    if (isSensitiveQueryKey(key, options)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isSensitiveQueryKey(key: string, options: { readonly includeState: boolean }): boolean {
+  const normalized = normalizeQueryKey(key);
+  if (normalized === 'code' || (options.includeState && normalized === 'state')) {
+    return true;
+  }
+
+  return (
+    normalized.includes('token') ||
+    normalized.includes('secret') ||
+    normalized.includes('password') ||
+    normalized.includes('apikey') ||
+    normalized.includes('authorization')
+  );
+}
+
+function normalizeQueryKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
