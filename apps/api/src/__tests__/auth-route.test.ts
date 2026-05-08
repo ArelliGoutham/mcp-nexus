@@ -1064,6 +1064,26 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('rejects pine-connect authorize return_to app paths with path-like ordinary query values', async () => {
+    const app = await buildApp();
+
+    for (const returnTo of ['/connectors?view=admin/path', '/connectors?category=admin%5Cpath']) {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.headers.location).toBeUndefined();
+      expect(response.json()).toEqual({
+        error: 'invalid_authorize_request',
+        message: 'Authorize request contains invalid parameters.',
+      });
+    }
+
+    await app.close();
+  });
+
   it('accepts pine-connect authorize return_to app paths with ordinary query values', async () => {
     const app = await buildApp();
 
@@ -1912,6 +1932,31 @@ describe('auth routes', () => {
       keycloakAuthStateStore,
     );
     const returnTo = '/connectors?continue=admin/callback';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+
+    await app.close();
+  });
+
+  it('rejects Keycloak start return_to app paths with path-like ordinary query values without storing state', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      keycloakAuthStateStore,
+    );
+    const returnTo = '/connectors?category=admin/path';
     const response = await app.inject({
       method: 'GET',
       url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&return_to=${encodeURIComponent(returnTo)}`,
