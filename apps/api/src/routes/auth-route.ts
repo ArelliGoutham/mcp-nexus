@@ -3,10 +3,14 @@ import type { AuditEventWriter } from '@pine-connect/audit';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { ApiAuthService } from '../auth/auth-service-factory.js';
-import type { KeycloakAuthStateStore } from '../auth/keycloak-auth-state-store.js';
+import {
+  hashKeycloakAuthState,
+  type KeycloakAuthStateAiClient,
+  type KeycloakAuthStateStore,
+} from '../auth/keycloak-auth-state-store.js';
 import type { KeycloakAuthAdapter } from '../auth/keycloak-auth-adapter.js';
 
-const safeAuthorizeKeys = ['client_name', 'client_type', 'redirect_uri', 'scope'] as const;
+const safeAuthorizeKeys = ['client_name', 'client_type', 'redirect_uri', 'scope', 'return_to'] as const;
 const validClientTypes = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
 
 /**
@@ -23,6 +27,15 @@ export interface AuthRouteDependencies {
   readonly auditWriter: AuditEventWriter;
 }
 
+interface ParsedKeycloakStartQuery {
+  readonly mode: 'login' | 'register';
+  readonly clientName: string | undefined;
+  readonly clientType: string | undefined;
+  readonly redirectUri: string | undefined;
+  readonly scope: string | undefined;
+  readonly returnTo: string | undefined;
+}
+
 /**
  * Registers Pine Connect auth and current-session routes.
  */
@@ -32,7 +45,7 @@ export function registerAuthRoute(
   dependencies: AuthRouteDependencies,
 ): Promise<void> {
   app.get('/auth/pine-connect/authorize', async (request, reply) => {
-    const parsed = parseAuthorizeQuery(request.query);
+    const parsed = parseAuthorizeQuery(config, request.query);
     if (!parsed.valid) {
       return reply.code(400).send({
         error: 'invalid_authorize_request',
@@ -93,8 +106,9 @@ export function registerAuthRoute(
   });
 
   app.get('/auth/keycloak/start', async (request, reply) => {
-    const mode = parseKeycloakMode(request.query);
-    if (!mode) {
+    const parsed = parseKeycloakStartQuery(request.query);
+    const returnTo = parsed ? resolveSafeReturnTo(config, parsed.returnTo) : null;
+    if (!parsed || returnTo === null) {
       return reply.code(400).send({
         error: 'invalid_keycloak_start_request',
         message: 'Keycloak start request contains invalid parameters.',
@@ -102,11 +116,44 @@ export function registerAuthRoute(
     }
 
     const redirectUri = new URL('/auth/keycloak/callback', config.urls.apiPublicUrl).toString();
+    const state = randomUUID();
+    const now = new Date();
+    const stateHash = hashKeycloakAuthState(state);
+    const aiClient = toAiClientFromStart(parsed);
     let authorizationUrl: string;
     try {
+      await dependencies.keycloakAuthStateStore.save(
+        {
+          stateHash,
+          mode: parsed.mode,
+          environment: config.environment,
+          redirectUri,
+          returnTo,
+          aiClient,
+          createdAt: now,
+          expiresAt: new Date(now.getTime() + config.auth.stateTtlSeconds * 1000),
+          consumedAt: null,
+        },
+        config.auth.stateTtlSeconds,
+      );
+      await dependencies.auditWriter.write({
+        eventType: 'auth.keycloak_start_created',
+        actorUserId: null,
+        targetType: 'keycloak_auth_state',
+        targetId: stateHash,
+        requestId: request.id,
+        environment: config.environment,
+        decision: 'allow',
+        reason: 'keycloak_start_created',
+        metadata: {
+          mode: parsed.mode,
+          hasAiClient: aiClient !== null,
+          returnToPath: new URL(returnTo).pathname,
+        },
+      });
       authorizationUrl = await dependencies.keycloakAuthAdapter.buildAuthorizationUrl({
-        mode,
-        state: randomUUID(),
+        mode: parsed.mode,
+        state,
         redirectUri,
       });
     } catch {
@@ -122,16 +169,121 @@ export function registerAuthRoute(
   app.get('/auth/keycloak/callback', async (request, reply) => {
     const parsed = parseKeycloakCallbackQuery(request.query);
     if (!parsed.valid) {
+      await writeKeycloakCallbackDenied({
+        auditWriter: dependencies.auditWriter,
+        requestId: request.id,
+        environment: config.environment,
+        reason: 'invalid_query',
+        metadata: { reason: 'invalid_query' },
+      });
       return reply.code(400).send({
         error: 'invalid_keycloak_callback',
         message: 'Keycloak callback contains invalid parameters.',
       });
     }
 
-    return reply.code(501).send({
-      error: 'keycloak_callback_not_available',
-      message: 'Keycloak callback persistence is not available in this API slice.',
-    });
+    const stateHash = hashKeycloakAuthState(parsed.state);
+    let stored: Awaited<ReturnType<KeycloakAuthStateStore['consume']>>;
+    try {
+      stored = await dependencies.keycloakAuthStateStore.consume({
+        stateHash,
+        environment: config.environment,
+        now: new Date(),
+      });
+    } catch {
+      await writeKeycloakCallbackDenied({
+        auditWriter: dependencies.auditWriter,
+        requestId: request.id,
+        environment: config.environment,
+        targetId: stateHash,
+        reason: 'state_store_failed',
+        metadata: { reason: 'state_store_failed', stateHash },
+      });
+      return reply.code(503).send({
+        error: 'keycloak_callback_failed',
+        message: 'Keycloak sign-in could not be completed. Please try again.',
+      });
+    }
+
+    if (!stored) {
+      await writeKeycloakCallbackDenied({
+        auditWriter: dependencies.auditWriter,
+        requestId: request.id,
+        environment: config.environment,
+        targetId: stateHash,
+        reason: 'invalid_or_expired_state',
+        metadata: { reason: 'invalid_or_expired_state', stateHash },
+      });
+      return reply.code(400).send({
+        error: 'invalid_keycloak_callback',
+        message: 'Keycloak callback contains invalid parameters.',
+      });
+    }
+
+    let identity: Awaited<ReturnType<KeycloakAuthAdapter['handleCallback']>>;
+    try {
+      identity = await dependencies.keycloakAuthAdapter.handleCallback({
+        code: parsed.code,
+        state: parsed.state,
+        expectedState: parsed.state,
+        redirectUri: stored.redirectUri,
+      });
+    } catch {
+      await writeKeycloakCallbackDenied({
+        auditWriter: dependencies.auditWriter,
+        requestId: request.id,
+        environment: config.environment,
+        targetId: stateHash,
+        reason: 'keycloak_exchange_failed',
+        metadata: { reason: 'keycloak_exchange_failed', mode: stored.mode, stateHash },
+      });
+      return reply.code(503).send({
+        error: 'keycloak_callback_failed',
+        message: 'Keycloak sign-in could not be completed. Please try again.',
+      });
+    }
+
+    let result: Awaited<ReturnType<ApiAuthService['continueWithIdentity']>>;
+    try {
+      result = await dependencies.authService.continueWithIdentity({
+        requestId: request.id,
+        environment: config.environment,
+        identity,
+        reason: 'identity_provider_auth',
+        ...(stored.aiClient ? { aiClient: toAuthServiceAiClient(stored.aiClient) } : {}),
+      });
+    } catch (error) {
+      if (isInvalidSessionError(error)) {
+        await writeKeycloakCallbackDenied({
+          auditWriter: dependencies.auditWriter,
+          requestId: request.id,
+          environment: config.environment,
+          targetId: stateHash,
+          reason: 'keycloak_user_disabled',
+          metadata: { reason: 'keycloak_user_disabled', mode: stored.mode, stateHash },
+        });
+        return reply.code(403).send({
+          error: 'keycloak_user_disabled',
+          message: 'This Pine Connect user is disabled.',
+        });
+      }
+
+      await writeKeycloakCallbackDenied({
+        auditWriter: dependencies.auditWriter,
+        requestId: request.id,
+        environment: config.environment,
+        targetId: stateHash,
+        reason: 'identity_continuation_failed',
+        metadata: { reason: 'identity_continuation_failed', mode: stored.mode, stateHash },
+      });
+      return reply.code(503).send({
+        error: 'keycloak_callback_failed',
+        message: 'Keycloak sign-in could not be completed. Please try again.',
+      });
+    }
+
+    setSessionCookie(reply, config, result.sessionCookieValue);
+    return reply.redirect(stored.returnTo);
   });
 
   app.get('/auth/session', async (request, reply) => {
@@ -211,6 +363,31 @@ function isInvalidSessionError(error: unknown): boolean {
   return error instanceof Error && error.message === 'Invalid Pine Connect session';
 }
 
+async function writeKeycloakCallbackDenied(input: {
+  readonly auditWriter: AuditEventWriter;
+  readonly requestId: string;
+  readonly environment: PineConfig['environment'];
+  readonly targetId?: string;
+  readonly reason: string;
+  readonly metadata: {
+    readonly reason: string;
+    readonly mode?: 'login' | 'register';
+    readonly stateHash?: string;
+  };
+}): Promise<void> {
+  await input.auditWriter.write({
+    eventType: 'auth.keycloak_callback_denied',
+    actorUserId: null,
+    targetType: 'keycloak_auth_state',
+    targetId: input.targetId ?? null,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'deny',
+    reason: input.reason,
+    metadata: input.metadata,
+  });
+}
+
 function isLocalDevAuthAvailable(config: PineConfig): boolean {
   return config.environment === 'local' && config.auth.mode === 'dev';
 }
@@ -252,7 +429,10 @@ function toSafeUser(user: {
   };
 }
 
-function parseAuthorizeQuery(query: unknown):
+function parseAuthorizeQuery(
+  config: PineConfig,
+  query: unknown,
+):
   | { readonly valid: true; readonly values: Partial<Record<(typeof safeAuthorizeKeys)[number], string>> }
   | { readonly valid: false } {
   if (!query || typeof query !== 'object') {
@@ -272,6 +452,9 @@ function parseAuthorizeQuery(query: unknown):
   }
 
   if (values.redirect_uri && !isSafeRedirectUri(values.redirect_uri)) {
+    return { valid: false };
+  }
+  if (values.return_to && !resolveSafeReturnTo(config, values.return_to)) {
     return { valid: false };
   }
 
@@ -327,13 +510,127 @@ function parseDevContinueBody(body: unknown):
   };
 }
 
-function parseKeycloakMode(query: unknown): 'login' | 'register' | null {
+function parseKeycloakStartQuery(query: unknown): ParsedKeycloakStartQuery | null {
   if (!query || typeof query !== 'object') {
     return null;
   }
 
-  const mode = readOptionalString((query as Record<string, unknown>).mode);
-  return mode === 'login' || mode === 'register' ? mode : null;
+  const source = query as Record<string, unknown>;
+  const mode = readOptionalString(source.mode);
+  const clientName = readOptionalString(source.client_name);
+  const clientType = readOptionalString(source.client_type);
+  const redirectUri = readOptionalString(source.redirect_uri);
+  const scope = readOptionalString(source.scope);
+  const returnTo = readOptionalString(source.return_to);
+  if (
+    (mode !== 'login' && mode !== 'register') ||
+    clientName === null ||
+    clientType === null ||
+    redirectUri === null ||
+    scope === null ||
+    returnTo === null
+  ) {
+    return null;
+  }
+  if (clientType && !validClientTypes.has(clientType)) {
+    return null;
+  }
+  if (redirectUri && !isSafeRedirectUri(redirectUri)) {
+    return null;
+  }
+
+  return {
+    mode,
+    clientName,
+    clientType,
+    redirectUri,
+    scope,
+    returnTo,
+  };
+}
+
+function resolveSafeReturnTo(config: PineConfig, value: string | undefined): string | null {
+  if (!value) {
+    return toDefaultReturnTo(config);
+  }
+
+  const appBaseUrl = new URL(config.urls.appBaseUrl);
+  const apiPublicUrl = new URL(config.urls.apiPublicUrl);
+  let candidate: URL;
+  if (value.startsWith('/')) {
+    if (value.startsWith('//')) {
+      return null;
+    }
+    const baseUrl = value.startsWith('/oauth/authorize') ? apiPublicUrl : appBaseUrl;
+    candidate = new URL(value, baseUrl);
+  } else {
+    try {
+      candidate = new URL(value);
+    } catch {
+      return null;
+    }
+  }
+
+  if (
+    (candidate.protocol !== 'http:' && candidate.protocol !== 'https:') ||
+    candidate.username ||
+    candidate.password
+  ) {
+    return null;
+  }
+
+  const appOrigin = appBaseUrl.origin;
+  const apiOrigin = apiPublicUrl.origin;
+  if (candidate.origin === appOrigin && isAllowedAppReturnPath(candidate.pathname)) {
+    return candidate.toString();
+  }
+  if (candidate.origin === apiOrigin && isAllowedApiReturnPath(candidate.pathname)) {
+    return candidate.toString();
+  }
+
+  return null;
+}
+
+function toDefaultReturnTo(config: PineConfig): string {
+  return new URL('/connectors', config.urls.appBaseUrl).toString();
+}
+
+function toAiClientFromStart(values: ParsedKeycloakStartQuery): KeycloakAuthStateAiClient | null {
+  if (!values.clientName && !values.clientType && !values.redirectUri && !values.scope) {
+    return null;
+  }
+  if (!values.clientName || !values.clientType || !validClientTypes.has(values.clientType)) {
+    return null;
+  }
+
+  return {
+    clientName: values.clientName,
+    clientType: values.clientType as KeycloakAuthStateAiClient['clientType'],
+    externalClientId: null,
+    redirectUri: values.redirectUri ?? null,
+    requestedScopes: readStringList(values.scope) ?? [],
+  };
+}
+
+function toAuthServiceAiClient(aiClient: KeycloakAuthStateAiClient): {
+  readonly clientName: string;
+  readonly clientType: KeycloakAuthStateAiClient['clientType'];
+  readonly externalClientId: string | null;
+  readonly redirectUri: string | null;
+  readonly requestedScopes: string[];
+} {
+  return {
+    ...aiClient,
+    requestedScopes: [...aiClient.requestedScopes],
+  };
+}
+
+function isAllowedAppReturnPath(pathname: string): boolean {
+  return pathname === '/connectors' || pathname.startsWith('/connectors/');
+}
+
+function isAllowedApiReturnPath(pathname: string): boolean {
+  return pathname === '/oauth/authorize';
 }
 
 function parseKeycloakCallbackQuery(query: unknown):

@@ -786,7 +786,7 @@ Observability eligibility: applicable because Redis auth state is part of API st
 - Modify: `apps/api/src/__tests__/auth-route.test.ts`
 - Modify: `apps/web/src/app/auth/pine-connect/page.tsx`
 
-- [ ] **Step 1: Write failing route tests for start persistence and callback success**
+- [x] **Step 1: Write failing route tests for start persistence and callback success**
 
 Extend `apps/api/src/__tests__/auth-route.test.ts` test doubles:
 
@@ -922,7 +922,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts
 
 Expected: FAIL because route dependencies and callback behavior are not implemented.
 
-- [ ] **Step 2: Implement start input parsing and state persistence**
+- [x] **Step 2: Implement start input parsing and state persistence**
 
 In `apps/api/src/routes/auth-route.ts`, extend `AuthRouteDependencies`:
 
@@ -994,7 +994,7 @@ await dependencies.auditWriter.write({
 });
 ```
 
-- [ ] **Step 3: Implement callback consume, identity continuation, and safe failures**
+- [x] **Step 3: Implement callback consume, identity continuation, and safe failures**
 
 Callback success path:
 
@@ -1048,7 +1048,7 @@ Safe failure mapping:
 
 Every denied path writes `auth.keycloak_callback_denied` with metadata containing only `reason`, `mode` when known, and `stateHash` when computed.
 
-- [ ] **Step 4: Preserve `return_to` on the web auth page**
+- [x] **Step 4: Preserve `return_to` on the web auth page**
 
 In `apps/web/src/app/auth/pine-connect/page.tsx`, add:
 
@@ -1080,7 +1080,7 @@ function buildKeycloakStartUrl(
 
 Read `return_to` from `searchParams` and include it in `preservedFields`.
 
-- [ ] **Step 5: Add route failure tests**
+- [x] **Step 5: Add route failure tests**
 
 Add tests covering:
 
@@ -1095,7 +1095,7 @@ expect(response.body).not.toContain('callback-state');
 expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
 ```
 
-- [ ] **Step 6: Verify auth route and web type checks**
+- [x] **Step 6: Verify auth route and web type checks**
 
 Run:
 
@@ -1108,7 +1108,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/routes/auth-route.ts apps/api/src/__tests__/auth-route.test.ts apps/web/src/app/auth/pine-connect/page.tsx
