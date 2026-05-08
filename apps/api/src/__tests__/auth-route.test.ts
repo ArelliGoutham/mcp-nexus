@@ -278,6 +278,30 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('rejects local dev-auth unsafe requested scope values before continuing', async () => {
+    const authService = createAuthService();
+    const app = await buildApp(localDevConfig, authService);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/dev/continue',
+      payload: {
+        clientName: 'ChatGPT',
+        clientType: 'chatgpt',
+        requestedScopes: ['access_token=raw-scope-token'],
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_dev_auth_request',
+      message: 'Local dev-auth request contains invalid parameters.',
+    });
+    expect(authService.continueAsLocalUser).not.toHaveBeenCalled();
+    expect(response.body).not.toContain('raw-scope-token');
+
+    await app.close();
+  });
+
   it('returns a safe error without setting a cookie when local dev-auth fails operationally', async () => {
     const authService = createAuthService();
     authService.continueAsLocalUser.mockRejectedValueOnce(
@@ -513,6 +537,33 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('rejects pine-connect authorize direct scope values with URL syntax safely', async () => {
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      createKeycloakAuthStateStore(),
+      auditWriter,
+    );
+    const unsafeScope = 'https://evil.example/callback?access_token=raw-scope-token';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&scope=${encodeURIComponent(unsafeScope)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-scope-token');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-scope-token');
+
+    await app.close();
+  });
+
   it('forwards a safe return_to value to the web auth page', async () => {
     const app = await buildApp();
     const response = await app.inject({
@@ -541,6 +592,35 @@ describe('auth routes', () => {
     expect(response.headers.location).toBe(
       `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     );
+
+    await app.close();
+  });
+
+  it('rejects OAuth authorize return_to values with unsafe scope values safely', async () => {
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      createKeycloakAuthStateStore(),
+      auditWriter,
+    );
+    const unsafeScope = 'https://evil.example/callback?access_token=raw-scope-token';
+    const returnTo =
+      `/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=${encodeURIComponent(unsafeScope)}&state=client-state-value`;
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toEqual({
+      error: 'invalid_authorize_request',
+      message: 'Authorize request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-scope-token');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-scope-token');
 
     await app.close();
   });
@@ -1646,6 +1726,35 @@ describe('auth routes', () => {
     });
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-code');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('rejects Keycloak start unsafe scope values without storing state', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      createKeycloakAuthAdapter(),
+      keycloakAuthStateStore,
+      auditWriter,
+    );
+    const unsafeScope = 'https://evil.example/callback?access_token=raw-scope-token';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=${encodeURIComponent(unsafeScope)}&return_to=%2Fconnectors`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.headers.location).toBeUndefined();
+    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(response.body).not.toContain('raw-scope-token');
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-scope-token');
 
     await app.close();
   });

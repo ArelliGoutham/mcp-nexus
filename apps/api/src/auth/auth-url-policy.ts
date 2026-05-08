@@ -51,6 +51,10 @@ const URL_DELIMITER_PATTERN = /:\/\/|[?#]/u;
 const PATH_SEPARATOR_PATTERN = /[\\/]/u;
 const URI_SCHEME_PREFIX_PATTERN = /^[a-z][a-z0-9+.-]*:/iu;
 const HTTP_URL_PREFIX_PATTERN = /^https?:\/\//iu;
+const SCOPE_PATH_OR_QUERY_DELIMITER_PATTERN = /[\\/?#&]/u;
+const SCOPE_PERCENT_ESCAPE_PATTERN = /%/u;
+const SCOPE_URL_SCHEME_PATTERN = /:\/\/|^(?:https?|javascript|data|file|ftp):/iu;
+const SCOPE_SENSITIVE_TEXT_PATTERN = /token|secret|password|session|cookie|authorization|bearer/iu;
 
 /**
  * Returns true when an auth-related query key may carry OAuth codes, tokens, secrets, or state.
@@ -93,6 +97,30 @@ export function isSensitiveAuthQueryKey(key: string): boolean {
  */
 export function isSafeAuthRedirectUri(value: string): boolean {
   return isSafeNestedAuthUrl(value);
+}
+
+/**
+ * Validates OAuth scope values before preserving them through auth redirects or state.
+ */
+export function isSafeAuthScopeValue(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return false;
+  }
+
+  for (const scopeToken of trimmed.split(/\s+/u)) {
+    if (
+      !scopeToken ||
+      SCOPE_PERCENT_ESCAPE_PATTERN.test(scopeToken) ||
+      SCOPE_PATH_OR_QUERY_DELIMITER_PATTERN.test(scopeToken) ||
+      SCOPE_URL_SCHEME_PATTERN.test(scopeToken) ||
+      SCOPE_SENSITIVE_TEXT_PATTERN.test(normalizeAuthQueryKey(scopeToken))
+    ) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function isSafeNestedAuthUrl(value: string): boolean {
@@ -223,6 +251,9 @@ function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
       return false;
     }
     if (key === 'scope') {
+      if (!isSafeAuthScopeValue(value)) {
+        return false;
+      }
       continue;
     }
     if (hasDisallowedNestedUrlValue(key, value, OAUTH_AUTHORIZE_URL_VALUE_KEYS, 0)) {
