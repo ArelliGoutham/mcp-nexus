@@ -270,6 +270,24 @@ describe('/mcp route', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
+  it('adds a no-op destroySoon fallback for injected request sockets without destroy', () => {
+    const request: {
+      readonly socket: {
+        readonly destroyed: boolean;
+        destroySoon?: () => void;
+      };
+    } = {
+      socket: {
+        destroyed: false,
+      },
+    };
+
+    ensureNodeServerSocketCompatibility(request);
+
+    expect(request.socket.destroySoon).toEqual(expect.any(Function));
+    expect(() => request.socket.destroySoon?.()).not.toThrow();
+  });
+
   it('rejects unauthenticated MCP requests', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices(),
