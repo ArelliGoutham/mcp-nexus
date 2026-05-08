@@ -182,10 +182,10 @@ function hasUnsafeNestedUrlValue(value: string, depth: number): boolean {
 
 function parseNestedUrlValue(value: string): URL | null {
   try {
+    if (value.startsWith('//')) {
+      return new URL(`https:${value}`);
+    }
     if (value.startsWith('/')) {
-      if (value.startsWith('//')) {
-        return null;
-      }
       return new URL(value, 'https://pine-connect.local');
     }
 
