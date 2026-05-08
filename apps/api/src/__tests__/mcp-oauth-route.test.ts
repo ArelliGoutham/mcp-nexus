@@ -234,6 +234,132 @@ describe('MCP OAuth routes', () => {
     await app.close();
   });
 
+  it('redirects unauthenticated Keycloak-mode authorize requests into Pine Connect auth safely', async () => {
+    const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
+    const services = createServices();
+    const app = await buildApiApp(keycloakConfig, {
+      serviceFactory: () => services,
+    });
+    const authorizeUrl = createAuthorizeUrl(keycloakConfig, {
+      clientSecret: 'raw-client-secret',
+      unsafeAccessToken: 'raw-access-token',
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `${authorizeUrl.pathname}${authorizeUrl.search}`,
+    });
+
+    expect(response.statusCode).toBe(302);
+    const locationHeader = String(response.headers.location);
+    const location = new URL(locationHeader);
+    expect(location.origin).toBe(keycloakConfig.urls.apiPublicUrl);
+    expect(location.pathname).toBe('/auth/pine-connect/authorize');
+    expect(location.searchParams.get('client_name')).toBe('pc_client_test');
+    expect(location.searchParams.get('client_type')).toBe('unknown');
+    expect(location.searchParams.get('redirect_uri')).toBe(
+      'https://chat.openai.com/aip/pine-connect/callback',
+    );
+    expect(location.searchParams.get('scope')).toBe('mcp:tools.read');
+
+    const returnTo = location.searchParams.get('return_to');
+    expect(returnTo).toContain('/oauth/authorize?');
+    const returnToUrl = new URL(String(returnTo), keycloakConfig.urls.apiPublicUrl);
+    expect(returnToUrl.pathname).toBe('/oauth/authorize');
+    expect(returnToUrl.searchParams.get('response_type')).toBe('code');
+    expect(returnToUrl.searchParams.get('client_id')).toBe('pc_client_test');
+    expect(returnToUrl.searchParams.get('redirect_uri')).toBe(
+      'https://chat.openai.com/aip/pine-connect/callback',
+    );
+    expect(returnToUrl.searchParams.get('code_challenge')).toBe('a'.repeat(43));
+    expect(returnToUrl.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(returnToUrl.searchParams.get('resource')).toBe(keycloakConfig.urls.mcpPublicUrl);
+    expect(returnToUrl.searchParams.get('scope')).toBe('mcp:tools.read');
+    expect(returnToUrl.searchParams.get('state')).toBe('client-state-value');
+    expect([...returnToUrl.searchParams.keys()].sort()).toEqual([
+      'client_id',
+      'code_challenge',
+      'code_challenge_method',
+      'redirect_uri',
+      'resource',
+      'response_type',
+      'scope',
+      'state',
+    ]);
+    expect(locationHeader).not.toMatch(
+      /client_secret|raw-client-secret|access_token|raw-access-token|refresh_token|session_token|password/iu,
+    );
+    expect(JSON.stringify(services.auditWriter.write.mock.calls)).not.toMatch(
+      /raw-client-secret|raw-access-token|client_secret|access_token|refresh_token|session_token|password/iu,
+    );
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'oauth.authorization_denied',
+        decision: 'deny',
+        reason: 'authentication_required',
+        targetId: 'pc_client_test',
+      }),
+    );
+
+    await app.close();
+  });
+
+  it('keeps local dev-auth auto authorization unchanged for unauthenticated authorize requests', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+    const authorizeUrl = createAuthorizeUrl(config);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `${authorizeUrl.pathname}${authorizeUrl.search}`,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(
+      'https://chat.openai.com/aip/pine-connect/callback?code=opaque-code&state=state-value',
+    );
+    expect(services.authService.continueAsLocalUser).toHaveBeenCalledOnce();
+    expect(response.headers.location).not.toContain('/auth/pine-connect/authorize');
+
+    await app.close();
+  });
+
+  it('returns 503 instead of a login redirect when current-user resolution fails operationally', async () => {
+    const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
+    const services = createServices();
+    services.authService.resolveSession.mockRejectedValueOnce(new Error('database unavailable'));
+    const app = await buildApiApp(keycloakConfig, {
+      serviceFactory: () => services,
+    });
+    const authorizeUrl = createAuthorizeUrl(keycloakConfig);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `${authorizeUrl.pathname}${authorizeUrl.search}`,
+      cookies: {
+        [keycloakConfig.session.cookieName]: 'signed-session-cookie-value',
+      },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.headers.location).toBeUndefined();
+    expect(response.json()).toMatchObject({
+      error: 'temporarily_unavailable',
+    });
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'oauth.authorization_denied',
+        decision: 'deny',
+        reason: 'authentication_unavailable',
+        targetId: 'pc_client_test',
+      }),
+    );
+
+    await app.close();
+  });
+
   it('exchanges an authorization code for a bearer access token', async () => {
     const services = createServices();
     const app = await buildApiApp(config, {
@@ -306,4 +432,34 @@ function createLocalAuthResult(): Awaited<
 
 function createPkceChallenge(verifier: string): string {
   return createHash('sha256').update(verifier).digest('base64url');
+}
+
+function createAuthorizeUrl(
+  targetConfig: typeof config,
+  unsafeExtras: {
+    readonly clientSecret?: string;
+    readonly unsafeAccessToken?: string;
+  } = {},
+): URL {
+  const authorizeUrl = new URL('/oauth/authorize', targetConfig.urls.apiPublicUrl);
+  authorizeUrl.searchParams.set('response_type', 'code');
+  authorizeUrl.searchParams.set('client_id', 'pc_client_test');
+  authorizeUrl.searchParams.set(
+    'redirect_uri',
+    'https://chat.openai.com/aip/pine-connect/callback',
+  );
+  authorizeUrl.searchParams.set('code_challenge', 'a'.repeat(43));
+  authorizeUrl.searchParams.set('code_challenge_method', 'S256');
+  authorizeUrl.searchParams.set('resource', targetConfig.urls.mcpPublicUrl);
+  authorizeUrl.searchParams.set('scope', 'mcp:tools.read');
+  authorizeUrl.searchParams.set('state', 'client-state-value');
+
+  if (unsafeExtras.clientSecret) {
+    authorizeUrl.searchParams.set('client_secret', unsafeExtras.clientSecret);
+  }
+  if (unsafeExtras.unsafeAccessToken) {
+    authorizeUrl.searchParams.set('access_token', unsafeExtras.unsafeAccessToken);
+  }
+
+  return authorizeUrl;
 }

@@ -1124,7 +1124,7 @@ Observability eligibility: applicable because this touches request handling, Red
 - Modify: `apps/api/src/oauth/mcp-oauth-route.ts`
 - Modify: `apps/api/src/__tests__/mcp-oauth-route.test.ts`
 
-- [ ] **Step 1: Write failing OAuth login redirect tests**
+- [x] **Step 1: Write failing OAuth login redirect tests**
 
 In `apps/api/src/__tests__/mcp-oauth-route.test.ts`, add:
 
@@ -1198,7 +1198,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/mcp-oauth-route.test.ts
 
 Expected: FAIL because unauthenticated Keycloak-mode authorize returns JSON `401`.
 
-- [ ] **Step 2: Implement safe login redirect result**
+- [x] **Step 2: Implement safe login redirect result**
 
 Change `OAuthUserResolution`:
 
@@ -1246,7 +1246,7 @@ if (!user.authenticated) {
 }
 ```
 
-- [ ] **Step 3: Build allow-listed return_to after schema validation**
+- [x] **Step 3: Build allow-listed return_to after schema validation**
 
 Add helper:
 
@@ -1279,7 +1279,7 @@ function buildAuthorizeLoginRedirect(
 
 Call this in `resolveAuthorizeUser` when `config.environment !== 'local' || config.auth.mode !== 'dev'`.
 
-- [ ] **Step 4: Verify focused OAuth route tests**
+- [x] **Step 4: Verify focused OAuth route tests**
 
 Run:
 
@@ -1291,7 +1291,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/oauth/mcp-oauth-route.ts apps/api/src/__tests__/mcp-oauth-route.test.ts
