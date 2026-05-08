@@ -23,6 +23,7 @@ const OAUTH_AUTHORIZE_RETURN_TO_KEYS = new Set([
 ]);
 const OAUTH_AUTHORIZE_URL_VALUE_KEYS = new Set(['redirect_uri', 'resource']);
 const NO_ALLOWED_URL_VALUE_KEYS = new Set<string>();
+const ENCODED_URL_SYNTAX_PATTERN = /%(?:25|3a|2f|5c|3f|26|23)/iu;
 
 function firstValue(value: SearchParamValue): string | undefined {
   if (Array.isArray(value)) {
@@ -124,6 +125,9 @@ function resolveSafePageNestedUrl(value: string | undefined): string {
   if (!value) {
     return '';
   }
+  if (hasRemainingEncodedUrlSyntax(value)) {
+    return '';
+  }
 
   let sawParseableUrl = false;
 
@@ -188,6 +192,9 @@ function hasDisallowedNestedUrlValue(
   allowedUrlValueKeys: ReadonlySet<string>,
   depth: number,
 ): boolean {
+  if (hasRemainingEncodedUrlSyntax(value)) {
+    return true;
+  }
   if (!isUrlLikeQueryValue(value)) {
     return false;
   }
@@ -280,6 +287,27 @@ function decodeUrlLikeValueVariants(value: string): readonly string[] {
   }
 
   return variants;
+}
+
+function hasRemainingEncodedUrlSyntax(value: string): boolean {
+  let current = value;
+
+  for (let pass = 0; pass < MAX_URL_VALUE_DECODE_PASSES; pass += 1) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(current);
+    } catch {
+      return ENCODED_URL_SYNTAX_PATTERN.test(current);
+    }
+
+    if (decoded === current) {
+      return false;
+    }
+
+    current = decoded;
+  }
+
+  return ENCODED_URL_SYNTAX_PATTERN.test(current);
 }
 
 function isSensitiveQueryKey(key: string): boolean {
