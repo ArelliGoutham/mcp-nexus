@@ -125,27 +125,34 @@ function resolveSafePageNestedUrl(value: string | undefined): string {
     return '';
   }
 
+  let sawParseableUrl = false;
+
   for (const variant of decodeUrlLikeValueVariants(value)) {
+    if (!isUrlLikeQueryValueVariant(variant)) {
+      continue;
+    }
+
     try {
       const candidate = new URL(variant);
+      sawParseableUrl = true;
       if (
-        (candidate.protocol === 'https:' || candidate.protocol === 'http:') &&
-        !candidate.username &&
-        !candidate.password &&
-        isSafeUrlQuerySurface(
+        (candidate.protocol !== 'https:' && candidate.protocol !== 'http:') ||
+        candidate.username ||
+        candidate.password ||
+        !isSafeUrlQuerySurface(
           candidate,
           { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
           0,
         )
       ) {
-        return value;
+        return '';
       }
     } catch {
-      continue;
+      return '';
     }
   }
 
-  return '';
+  return sawParseableUrl ? value : '';
 }
 
 function isSafeUrlQuerySurface(
@@ -191,27 +198,31 @@ function hasDisallowedNestedUrlValue(
     return true;
   }
 
-  const nestedUrl = parseNestedUrlValue(value);
-  if (!nestedUrl) {
+  const nestedUrls = parseNestedUrlValueVariants(value);
+  if (nestedUrls.length === 0) {
     return true;
   }
 
-  if (
-    (nestedUrl.protocol !== 'https:' && nestedUrl.protocol !== 'http:') ||
-    nestedUrl.username ||
-    nestedUrl.password
-  ) {
-    return true;
-  }
+  return nestedUrls.some((nestedUrl) => {
+    if (
+      (nestedUrl.protocol !== 'https:' && nestedUrl.protocol !== 'http:') ||
+      nestedUrl.username ||
+      nestedUrl.password
+    ) {
+      return true;
+    }
 
-  return !isSafeUrlQuerySurface(
-    nestedUrl,
-    { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
-    depth + 1,
-  );
+    return !isSafeUrlQuerySurface(
+      nestedUrl,
+      { allowState: false, allowedUrlValueKeys: NO_ALLOWED_URL_VALUE_KEYS },
+      depth + 1,
+    );
+  });
 }
 
-function parseNestedUrlValue(value: string): URL | null {
+function parseNestedUrlValueVariants(value: string): readonly URL[] {
+  const urls: URL[] = [];
+
   for (const variant of decodeUrlLikeValueVariants(value)) {
     if (!isUrlLikeQueryValueVariant(variant)) {
       continue;
@@ -219,19 +230,21 @@ function parseNestedUrlValue(value: string): URL | null {
 
     try {
       if (variant.startsWith('//')) {
-        return new URL(`https:${variant}`);
+        urls.push(new URL(`https:${variant}`));
+        continue;
       }
       if (variant.startsWith('/')) {
-        return new URL(variant, 'https://pine-connect.local');
+        urls.push(new URL(variant, 'https://pine-connect.local'));
+        continue;
       }
 
-      return new URL(variant);
+      urls.push(new URL(variant));
     } catch {
-      return null;
+      return [];
     }
   }
 
-  return null;
+  return urls;
 }
 
 function isUrlLikeQueryValue(value: string): boolean {

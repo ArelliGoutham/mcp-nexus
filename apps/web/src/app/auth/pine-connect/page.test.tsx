@@ -676,6 +676,50 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
   });
 
+  it('drops unsafe double-encoded OAuth return_to resource and redirect_uri values', async () => {
+    const unsafeReturnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback%253Fclient_secret%253Draw-secret&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
+    const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin%3Fclient_secret%3Draw-secret';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: unsafeRedirectUri,
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-token');
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-secret');
+    expect(signInHref).not.toContain('return_to=');
+    expect(signInHref).not.toContain('redirect_uri=');
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: unsafeRedirectUri,
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-token');
+    expect(devRender.container.innerHTML).not.toContain('raw-secret');
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+    expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe('');
+  });
+
   it('preserves clean OAuth return_to resource values and state in links and hidden inputs', async () => {
     const returnTo =
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
