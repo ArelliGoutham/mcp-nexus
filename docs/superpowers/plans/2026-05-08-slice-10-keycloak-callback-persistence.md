@@ -1416,10 +1416,10 @@ handling guidance limited to safe summaries.
 ## Final Completion Gate
 
 Final verification evidence at HEAD after the Task 6 documentation
-quality-review fix:
+quality-review fix and the MCP local testing documentation fix:
 
 ```text
-Context: Slice 10 HEAD after docs quality-review fix.
+Context: Slice 10 HEAD after docs quality-review and MCP local testing docs fixes.
 pnpm --filter @pine-connect/auth test: passed, 7 files / 40 tests.
 pnpm --filter @pine-connect/api test: passed, 18 files / 212 tests.
 pnpm --filter @pine-connect/web typecheck: passed.
