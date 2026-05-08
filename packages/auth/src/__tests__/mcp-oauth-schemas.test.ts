@@ -26,6 +26,22 @@ describe('MCP OAuth schemas', () => {
   });
 
   it.each([
+    ['redirect_uri', 'https://chat.openai.com/aip/plugin?access_token=raw-token'],
+    ['redirect_uri', 'https://chat.openai.com/aip/plugin?code=raw-code'],
+    ['redirect_uri', 'https://chat.openai.com/aip/plugin?client_secret=raw-secret'],
+    ['redirect_uri', 'https://chat.openai.com/aip/plugin?session=raw-session'],
+    ['resource', 'https://demo.pineconnect.example/mcp?access_token=raw-token'],
+    ['resource', 'https://demo.pineconnect.example/mcp?callback=https%3A%2F%2Fevil.example'],
+  ])('rejects unsafe authorization %s URL value %s', (field, value) => {
+    expect(() =>
+      authorizationRequestSchema.parse({
+        ...baseAuthorizationRequest,
+        [field]: value,
+      }),
+    ).toThrow();
+  });
+
+  it.each([
     'mcp:tools',
     'mcp:tools.read',
     'mcp:tools.call',
@@ -82,6 +98,19 @@ describe('MCP OAuth schemas', () => {
     expect(parsed.token_endpoint_auth_method).toBe('none');
   });
 
+  it('rejects dynamic client registration redirect URIs with sensitive query data', () => {
+    expect(() =>
+      clientRegistrationRequestSchema.parse({
+        client_name: 'ChatGPT Developer Mode',
+        redirect_uris: ['https://chat.openai.com/aip/plugin?access_token=raw-token'],
+        grant_types: ['authorization_code'],
+        response_types: ['code'],
+        token_endpoint_auth_method: 'none',
+        scope: 'mcp:tools',
+      }),
+    ).toThrow();
+  });
+
   it('accepts authorization-code token exchange with resource and verifier', () => {
     const parsed = tokenRequestSchema.parse({
       grant_type: 'authorization_code',
@@ -93,5 +122,29 @@ describe('MCP OAuth schemas', () => {
     });
 
     expect(parsed.grant_type).toBe('authorization_code');
+  });
+
+  it('rejects token exchange redirect URI and resource URL values with sensitive query data', () => {
+    expect(() =>
+      tokenRequestSchema.parse({
+        grant_type: 'authorization_code',
+        code: 'opaque-code',
+        client_id: 'pc_client_test',
+        redirect_uri: 'https://chat.openai.com/aip/plugin?session=raw-session',
+        code_verifier: 'v'.repeat(64),
+        resource: 'https://demo.pineconnect.example/mcp',
+      }),
+    ).toThrow();
+
+    expect(() =>
+      tokenRequestSchema.parse({
+        grant_type: 'authorization_code',
+        code: 'opaque-code',
+        client_id: 'pc_client_test',
+        redirect_uri: 'https://chat.openai.com/aip/plugin',
+        code_verifier: 'v'.repeat(64),
+        resource: 'https://demo.pineconnect.example/mcp?client_secret=raw-secret',
+      }),
+    ).toThrow();
   });
 });

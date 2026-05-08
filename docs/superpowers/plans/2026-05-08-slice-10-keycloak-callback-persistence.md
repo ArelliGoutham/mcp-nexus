@@ -1618,3 +1618,46 @@ Audit compliance: not eligible; this web validation change does not write
 audit events or metadata.
 Observability compliance: not eligible; this web validation change does not add
 or remove runtime telemetry.
+
+## Post-Review Fix: OAuth Nested URL Safety
+
+Final spec re-review found that `/oauth/authorize` schema validation allowed
+`redirect_uri` and `resource` values with sensitive or nested URL query
+metadata. Because unauthenticated Keycloak-mode authorization requests preserve
+those values into `/auth/pine-connect/authorize` and nested `return_to`, the
+schema now rejects unsafe URL query surfaces before login redirect construction.
+The same validation applies to dynamic registration redirect URIs and token
+exchange redirect/resource values.
+
+Verification evidence:
+
+```text
+RED:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts -t "rejects unsafe authorization"
+  failed: 6 unsafe redirect_uri/resource schema cases still parsed.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts -t "rejects unsafe authorization redirect_uri"
+  failed: unsafe redirect_uri/resource values returned 302 login redirects.
+
+GREEN:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 1 file / 23 tests.
+pnpm --filter @pine-connect/auth build
+  passed.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts -t "rejects unsafe authorization redirect_uri"
+  passed: 1 test.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
+  passed: 1 file / 9 tests.
+pnpm --filter @pine-connect/auth typecheck
+  passed.
+pnpm --filter @pine-connect/auth lint
+  passed.
+pnpm --filter @pine-connect/api typecheck
+  passed.
+pnpm --filter @pine-connect/api lint
+  passed.
+```
+
+Audit compliance: passed because invalid nested URL values are denied before
+login redirect construction and are not written into audit metadata.
+Observability compliance: no new instrumentation added; this uses the existing
+invalid authorization request path.
