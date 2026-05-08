@@ -54,6 +54,10 @@ export function isSensitiveAuthQueryKey(key: string): boolean {
  * Validates a browser/client redirect URI before preserving it through auth pages or forms.
  */
 export function isSafeAuthRedirectUri(value: string): boolean {
+  return isSafeNestedAuthUrl(value);
+}
+
+function isSafeNestedAuthUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return (
@@ -142,6 +146,9 @@ function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
       return false;
     }
     if (key === 'redirect_uri' && !isSafeAuthRedirectUri(value)) {
+      return false;
+    }
+    if (key === 'resource' && !isSafeNestedAuthUrl(value)) {
       return false;
     }
   }
