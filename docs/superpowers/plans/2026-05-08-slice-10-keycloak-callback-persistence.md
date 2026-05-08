@@ -1544,4 +1544,9 @@ pnpm --filter @pine-connect/api lint
   passed.
 git diff --check
   passed.
+Controller final verification after the teardown fix:
+pnpm verify
+  passed: smoke tests, workspace tests, typecheck, and lint completed successfully.
+git diff --check
+  passed.
 ```
