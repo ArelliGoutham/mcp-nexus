@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./auth-url-policy": {
+      "types": "./dist/auth-url-policy.d.ts",
+      "import": "./dist/auth-url-policy.js"
     }
   },
   "scripts": {

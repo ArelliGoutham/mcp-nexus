@@ -1661,3 +1661,97 @@ Audit compliance: passed because invalid nested URL values are denied before
 login redirect construction and are not written into audit metadata.
 Observability compliance: no new instrumentation added; this uses the existing
 invalid authorization request path.
+
+## Post-Quality Review Fix: Shared Auth URL Policy
+
+Final code-quality review found duplicated auth URL/scope validation in the API
+auth wrapper, OAuth schemas, and web auth page, plus overbroad substring/path
+heuristics that rejected benign keys such as `author`, `auth_boundary`,
+`keyboard`, and ordinary slash-bearing connector filters. The pure validation
+policy now lives in `@pine-connect/auth/auth-url-policy`; API keeps only a thin
+config adapter, OAuth schemas and web auth page import the shared policy, and
+tests cover both relaxed benign cases and explicit secret/session/token
+rejections.
+
+Verification evidence:
+
+```text
+RED:
+pnpm --filter @pine-connect/web test -- src/app/auth/pine-connect/page.test.tsx
+  failed on relaxed-policy expectations before the web page imported the shared policy.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+  failed stale overbroad tests until auth/key/path-like cases were rewritten to exact sensitive keys.
+
+GREEN:
+pnpm install
+  passed and refreshed the web workspace dependency link for @pine-connect/auth.
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 2 files / 35 tests.
+pnpm --filter @pine-connect/auth test
+  passed: 8 files / 71 tests.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+  passed: 1 file / 98 tests.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
+  passed: 1 file / 9 tests.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 39 tests.
+pnpm --filter @pine-connect/auth typecheck
+  passed.
+pnpm --filter @pine-connect/auth lint
+  passed.
+pnpm --filter @pine-connect/web typecheck
+  passed.
+pnpm --filter @pine-connect/web lint
+  passed.
+pnpm --filter @pine-connect/api typecheck
+  passed.
+pnpm --filter @pine-connect/api lint
+  passed.
+git diff --check
+  passed.
+```
+
+Spec review follow-up:
+
+```text
+SPEC REVIEW:
+  failed because access_token_value, refreshTokenValue, api_key_value,
+  privateKeyValue, authorization_header, reset_code, and otpCode were not
+  classified as sensitive after narrowing substring matching.
+
+RED:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+  failed: 8 tests for missed sensitive key forms.
+
+GREEN:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+  passed: 1 file / 11 tests.
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 2 files / 35 tests.
+pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+  passed: 1 file / 98 tests.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 39 tests.
+pnpm --filter @pine-connect/auth typecheck
+  passed.
+pnpm --filter @pine-connect/auth lint
+  passed.
+pnpm --filter @pine-connect/web typecheck
+  passed.
+pnpm --filter @pine-connect/web lint
+  passed.
+pnpm --filter @pine-connect/api typecheck
+  passed.
+pnpm --filter @pine-connect/api lint
+  passed.
+git diff --check
+  passed.
+pnpm verify
+  passed: smoke tests, workspace tests, typecheck, and lint completed successfully.
+```
+
+Audit compliance: passed because the change preserves denial for exact
+token/secret/session/code/private-key keys and keeps unsafe values out of audit
+metadata.
+Observability compliance: no new instrumentation added; this refactor reuses
+the existing safe-error and log-redaction paths.

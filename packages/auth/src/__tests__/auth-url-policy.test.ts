@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import {
+  isSafeAuthRedirectUri,
+  isSafeAuthReturnTo,
+  isSafeOAuthResourceUri,
+  isSensitiveAuthQueryKey,
+  resolveSafeAuthReturnTo,
+} from '../auth-url-policy.js';
+
+describe('auth URL policy', () => {
+  const publicUrls = {
+    appBaseUrl: 'http://localhost:3000',
+    apiPublicUrl: 'http://localhost:4000',
+  };
+
+  it('does not treat benign auth or key substrings as sensitive query keys', () => {
+    expect(isSensitiveAuthQueryKey('author')).toBe(false);
+    expect(isSensitiveAuthQueryKey('auth_boundary')).toBe(false);
+    expect(isSensitiveAuthQueryKey('keyboard')).toBe(false);
+    expect(isSensitiveAuthQueryKey('private_key')).toBe(true);
+    expect(isSensitiveAuthQueryKey('client_secret')).toBe(true);
+    expect(isSensitiveAuthQueryKey('access_token')).toBe(true);
+  });
+
+  it.each([
+    'access_token_value',
+    'refreshTokenValue',
+    'api_key_value',
+    'privateKeyValue',
+    'authorization_header',
+    'reset_code',
+    'otpCode',
+  ])('treats explicit sensitive query key form %s as sensitive', (key) => {
+    expect(isSensitiveAuthQueryKey(key)).toBe(true);
+  });
+
+  it('allows safe connector return targets with ordinary slash-bearing filters', () => {
+    expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?view=admin/path')).toBe(
+      'http://localhost:3000/connectors?view=admin/path',
+    );
+    expect(isSafeAuthReturnTo(publicUrls, '/connectors?author=goutham')).toBe(true);
+  });
+
+  it('still rejects nested navigation and sensitive connector return targets', () => {
+    expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?next=admin/path')).toBeNull();
+    expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?private_key=raw-key')).toBeNull();
+  });
+
+  it('allows ordinary path-like OAuth URL values while rejecting nested redirects and secrets', () => {
+    expect(isSafeOAuthResourceUri('https://demo.pineconnect.example/mcp?filter=store/123')).toBe(
+      true,
+    );
+    expect(isSafeAuthRedirectUri('https://chat.openai.com/aip/plugin?keyboard=qwerty')).toBe(true);
+    expect(
+      isSafeOAuthResourceUri(
+        'https://demo.pineconnect.example/mcp?access_token_value=raw-token',
+      ),
+    ).toBe(false);
+    expect(
+      isSafeOAuthResourceUri(
+        'https://demo.pineconnect.example/mcp?callback=https%3A%2F%2Fevil.example',
+      ),
+    ).toBe(false);
+    expect(isSafeAuthRedirectUri('https://chat.openai.com/aip/plugin?client_secret=raw-secret')).toBe(
+      false,
+    );
+  });
+});
