@@ -976,6 +976,36 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('redacts rejected return_to collapsed sensitive key values from request logs', async () => {
+    const logs = createLogCaptureStream();
+    const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
+      createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
+      {
+        loggerStream: logs.stream,
+        serviceFactory: () => ({
+          authService: createAuthService(),
+          registryRepository: createRegistryRepository(),
+          deepLinkService: createDeepLinkService(),
+          auditWriter: createAuditWriter(),
+          mcpOAuthService: createMcpOAuthService(),
+          keycloakAuthStateStore: createKeycloakAuthStateStore(),
+        }),
+        keycloakAuthAdapter: createKeycloakAuthAdapter(),
+      },
+    );
+    const returnTo = '/connectors?clientsecretvalue=raw-collapsed-secret';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).not.toContain('raw-collapsed-secret');
+
+    await app.close();
+  });
+
   it('redacts URL-like values beyond the request log sanitizer depth limit', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(

@@ -34,6 +34,20 @@ describe('auth URL policy', () => {
     expect(isSensitiveAuthQueryKey(key)).toBe(true);
   });
 
+  it.each([
+    'clientsecretvalue',
+    'privatekeyvalue',
+    'apikeyvalue',
+    'authcodevalue',
+    'authorizationheader',
+    'codeverifiervalue',
+    'accesstokenvalue',
+    'refreshtokenvalue',
+    'idtokenvalue',
+  ])('treats collapsed lowercase sensitive query key form %s as sensitive', (key) => {
+    expect(isSensitiveAuthQueryKey(key)).toBe(true);
+  });
+
   it('allows safe connector return targets with ordinary slash-bearing filters', () => {
     expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?view=admin/path')).toBe(
       'http://localhost:3000/connectors?view=admin/path',
@@ -62,6 +76,26 @@ describe('auth URL policy', () => {
       ),
     ).toBe(false);
     expect(isSafeAuthRedirectUri('https://chat.openai.com/aip/plugin?client_secret=raw-secret')).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    'clientsecretvalue',
+    'privatekeyvalue',
+    'apikeyvalue',
+    'authcodevalue',
+    'authorizationheader',
+    'codeverifiervalue',
+    'accesstokenvalue',
+    'refreshtokenvalue',
+    'idtokenvalue',
+  ])('rejects collapsed sensitive query key %s on return, redirect, and resource URLs', (key) => {
+    expect(resolveSafeAuthReturnTo(publicUrls, `/connectors?${key}=raw-sensitive-value`)).toBeNull();
+    expect(isSafeAuthRedirectUri(`https://chat.openai.com/aip/plugin?${key}=raw-sensitive-value`)).toBe(
+      false,
+    );
+    expect(isSafeOAuthResourceUri(`https://demo.pineconnect.example/mcp?${key}=raw-sensitive-value`)).toBe(
       false,
     );
   });
