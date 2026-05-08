@@ -244,6 +244,45 @@ describe('PineConnectAuthPage', () => {
     expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
   });
 
+  it('drops direct return_to values with cookie or session query keys before rendering', async () => {
+    const unsafeReturnTo = '/connectors?cookie=raw-cookie&session=raw-session-cookie';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-cookie');
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-session-cookie');
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).not.toContain(
+      'return_to=',
+    );
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-cookie');
+    expect(devRender.container.innerHTML).not.toContain('raw-session-cookie');
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+  });
+
   it('drops unsafe nested return_to URL values before rendering links or hidden inputs', async () => {
     const nestedUrl = 'https://evil.example/callback?code=raw-code&state=raw-state';
     const unsafeReturnTo = `/connectors?next=${encodeURIComponent(nestedUrl)}`;
