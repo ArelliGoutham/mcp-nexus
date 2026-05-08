@@ -143,6 +143,30 @@ describe('RedisKeycloakAuthStateStore', () => {
     expect(redis.eval).toHaveBeenCalledOnce();
   });
 
+  it('normalizes Redis cjson empty scope arrays returned as objects', async () => {
+    const redis = createRedis(
+      JSON.stringify({
+        ...record,
+        aiClient: {
+          ...record.aiClient,
+          requestedScopes: {},
+        },
+        createdAt: record.createdAt.toISOString(),
+        expiresAt: record.expiresAt.toISOString(),
+        consumedAt: '2026-05-08T00:01:00.000Z',
+      }),
+    );
+    const store = new RedisKeycloakAuthStateStore(redis);
+
+    const consumed = await store.consume({
+      stateHash: record.stateHash,
+      environment: 'local',
+      now: new Date('2026-05-08T00:01:00.000Z'),
+    });
+
+    expect(consumed?.aiClient?.requestedScopes).toEqual([]);
+  });
+
   it('atomically consumes matching state and preserves the Redis TTL', async () => {
     const redis = new FakeRedisKeycloakAuthStateCommandClient();
     const store = new RedisKeycloakAuthStateStore(redis);
