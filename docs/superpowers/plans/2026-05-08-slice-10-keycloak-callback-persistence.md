@@ -1306,12 +1306,13 @@ Observability eligibility: applicable because request handling and security-sens
 **Files:**
 - Modify: `docs/development/auth-local-testing.md`
 - Modify: `docs/development/local-runtime.md`
+- Modify: `docs/development/mcp-local-testing.md`
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-08-slice-10-keycloak-callback-persistence.md`
 
 - [x] **Step 1: Update local Keycloak docs**
 
-In `docs/development/auth-local-testing.md`, replace the paragraph that says callback persistence is not implemented with:
+In `docs/development/auth-local-testing.md`, replace the obsolete callback-limitation paragraph with:
 
 ```md
 The Keycloak callback completes browser sign-in in Slice 10. After successful
@@ -1400,6 +1401,17 @@ Audit eligibility: applicable
 Audit compliance: passed because Keycloak start, callback denial, login success, disabled-user rejection, AI-client connection, and OAuth login redirect decisions write safe audit events without raw code, state, cookies, tokens, client secrets, or provider tokens.
 Observability eligibility: applicable
 Observability compliance: passed because request IDs are passed into auth/audit services, Redis and Keycloak operational failures return safe status codes, and route responses do not expose sensitive callback material.
+
+## Slice 10 MCP Local Testing Documentation Fix
+
+Final spec review found that `docs/development/mcp-local-testing.md` still
+described `/oauth/authorize` only as the local dev-auth direct redirect path and
+had the wrong Slice 10 boundary for external provider token work. The follow-up
+documentation fix updates that file to describe both local dev-auth authorization
+and Keycloak login/resume behavior, clarifies that provider OAuth callbacks,
+live Swiggy validation, external provider token exchange, provider token
+refresh, and live provider MCP calls are separate future work, and keeps secret
+handling guidance limited to safe summaries.
 
 ## Final Completion Gate
 
