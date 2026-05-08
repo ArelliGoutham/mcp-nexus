@@ -115,9 +115,9 @@ describe('PineConnectAuthPage', () => {
 
     expect(signInHref).toContain('redirect_uri=https%3A%2F%2Fclaude.ai%2Foauth%2Fcallback');
     expect(signInHref).toContain('client_name=Claude+Desktop');
-    expect(signInHref).toContain('client_type=desktop');
+    expect(signInHref).toContain('client_type=claude');
     expect(signInHref).toContain('scope=mcp%3Atools+mcp%3Aresources');
-    expect(createHref).toContain('client_type=desktop');
+    expect(createHref).toContain('client_type=claude');
 
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
@@ -273,6 +273,71 @@ describe('PineConnectAuthPage', () => {
     expect(devRender.container.innerHTML).not.toContain('raw-access');
     expect(devRender.container.innerHTML).not.toContain('raw-secret');
     expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe('');
+  });
+
+  it('drops unsafe fragment-bearing return_to and redirect_uri values before rendering links or hidden inputs', async () => {
+    const unsafeReturnTo = '/connectors#access_token=raw-fragment-token';
+    const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin#code=raw-fragment-code';
+
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+    const keycloakElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+        redirect_uri: unsafeRedirectUri,
+      }),
+    });
+
+    const keycloakRender = render(keycloakElement);
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-fragment-token');
+    expect(keycloakRender.container.innerHTML).not.toContain('raw-fragment-code');
+    expect(signInHref).not.toContain('return_to=');
+    expect(signInHref).not.toContain('redirect_uri=');
+
+    cleanup();
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+
+    const devElement = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        return_to: unsafeReturnTo,
+        redirect_uri: unsafeRedirectUri,
+      }),
+    });
+
+    const devRender = render(devElement);
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(devRender.container.innerHTML).not.toContain('raw-fragment-token');
+    expect(devRender.container.innerHTML).not.toContain('raw-fragment-code');
+    expect(form?.querySelector('input[name="returnTo"]')).toBeNull();
+    expect(form?.querySelector('input[name="redirectUri"]')?.getAttribute('value')).toBe('');
+  });
+
+  it('normalizes unsupported explicit Keycloak client types before rendering start links', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT Desktop',
+        client_type: 'desktop',
+        redirect_uri: 'https://chat.openai.com/aip/plugin',
+      }),
+    });
+
+    render(element);
+
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+    const createHref = screen.getByRole('link', { name: 'Create account' }).getAttribute('href') ?? '';
+
+    expect(signInHref).toContain('client_type=chatgpt');
+    expect(createHref).toContain('client_type=chatgpt');
+    expect(signInHref).not.toContain('client_type=desktop');
+    expect(createHref).not.toContain('client_type=desktop');
   });
 
   it('preserves safe OAuth return_to values with resource and state', async () => {

@@ -201,8 +201,9 @@ function sanitizeUrlLikeValueForLogs(rawValue: string, depth: number): string {
   try {
     const parsed = new URL(rawValue, 'http://pine-connect.local');
     sanitizeUrlSearchParamsForLogs(parsed.searchParams, depth);
+    parsed.hash = '';
 
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    return `${parsed.pathname}${parsed.search}`;
   } catch {
     return rawValue.split('?')[0] ?? '';
   }

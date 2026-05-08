@@ -29,7 +29,7 @@ function firstValue(value: SearchParamValue): string | undefined {
 }
 
 function resolveClientType(clientName: string, clientType: string | undefined): string {
-  if (clientType) {
+  if (clientType && API_CLIENT_TYPES.has(clientType)) {
     return clientType;
   }
 
@@ -74,6 +74,9 @@ function resolveSafePageReturnTo(value: string | undefined): string {
   } catch {
     return '';
   }
+  if (candidate.hash) {
+    return '';
+  }
 
   if (candidate.pathname === '/connectors' || candidate.pathname.startsWith('/connectors/')) {
     return hasSensitiveQueryKey(candidate, { allowState: false }) ? '' : candidateValue;
@@ -108,6 +111,7 @@ function resolveSafePageRedirectUri(value: string | undefined): string {
       (candidate.protocol !== 'https:' && candidate.protocol !== 'http:') ||
       candidate.username ||
       candidate.password ||
+      candidate.hash ||
       hasSensitiveQueryKey(candidate, { allowState: false })
     ) {
       return '';
