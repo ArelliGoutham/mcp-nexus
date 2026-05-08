@@ -9,6 +9,7 @@ import { createPineMcpServer } from '../mcp/mcp-server-factory.js';
 import { createMcpToolSecurityMetadata } from '../mcp/mcp-tool-security.js';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
 import { createMcpAuthenticateChallenge } from '../oauth/mcp-authenticate-challenge.js';
+import { mcpJsonRpcRequestSchema } from '../openapi/http-schemas.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 interface JsonRpcRequestShape {
@@ -31,7 +32,17 @@ export function registerMcpRoute(
     | 'mcpOAuthService' | 'runtimeRouterService'
   >,
 ): Promise<void> {
-  app.post('/mcp', async (request, reply) => {
+  app.post('/mcp', {
+    attachValidation: true,
+    schema: {
+      tags: ['MCP'],
+      summary: 'Handle MCP JSON-RPC over HTTP',
+      description:
+        'Accepts MCP JSON-RPC requests. Tool contracts are exposed through MCP tools/list metadata.',
+      security: [{ PineConnectMcpBearer: [] }],
+      body: mcpJsonRpcRequestSchema,
+    },
+  }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_request_start');
 
     let currentUser: Awaited<ReturnType<typeof resolveMcpCurrentUser>>;

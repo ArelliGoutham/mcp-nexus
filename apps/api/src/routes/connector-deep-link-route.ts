@@ -37,7 +37,13 @@ export function registerConnectorDeepLinkRoute(
   config: PineConfig,
   services: ConnectorDeepLinkRouteServices,
 ): Promise<void> {
-  app.post('/connector-deep-links/consume', async (request, reply) => {
+  app.post('/connector-deep-links/consume', {
+    schema: {
+      tags: ['Connectors'],
+      summary: 'Consume a connector management deep link',
+      security: [{ PineConnectSession: [] }],
+    },
+  }, async (request, reply) => {
     const currentUser = await requireAuthenticatedUser(request, config, services);
     if (!currentUser.authenticated) {
       return reply.code(currentUser.statusCode).send(currentUser.body);

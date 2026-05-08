@@ -11,6 +11,11 @@ import {
   resolveRegistryConnectorDetails,
   type ResolvedRegistryConnector,
 } from '../mcp/registry-connector-resolution.js';
+import {
+  connectorParamsJsonSchema,
+  setPermissionBodyJsonSchema,
+  toolParamsJsonSchema,
+} from '../openapi/http-schemas.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const connectorParamsSchema = z.object({
@@ -48,7 +53,15 @@ export function registerConnectorPermissionRoute(
   config: PineConfig,
   services: ConnectorPermissionRouteServices,
 ): Promise<void> {
-  app.get('/connectors/:providerSlug/:mcpServerSlug/permissions', async (request, reply) => {
+  app.get('/connectors/:providerSlug/:mcpServerSlug/permissions', {
+    attachValidation: true,
+    schema: {
+      tags: ['Connectors'],
+      summary: 'List connector tool permissions',
+      security: [{ PineConnectSession: [] }],
+      params: connectorParamsJsonSchema,
+    },
+  }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services);
     if (!currentUser.authenticated) {
       return reply.code(currentUser.statusCode).send(currentUser.body);
@@ -93,6 +106,16 @@ export function registerConnectorPermissionRoute(
 
   app.put(
     '/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId',
+    {
+      attachValidation: true,
+      schema: {
+        tags: ['Connectors'],
+        summary: 'Set a connector tool permission',
+        security: [{ PineConnectSession: [] }],
+        params: toolParamsJsonSchema,
+        body: setPermissionBodyJsonSchema,
+      },
+    },
     async (request, reply) => {
       const currentUser = await requireEndUser(request, config, services);
       if (!currentUser.authenticated) {
@@ -138,6 +161,15 @@ export function registerConnectorPermissionRoute(
 
   app.delete(
     '/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId',
+    {
+      attachValidation: true,
+      schema: {
+        tags: ['Connectors'],
+        summary: 'Revoke an explicit connector tool permission',
+        security: [{ PineConnectSession: [] }],
+        params: toolParamsJsonSchema,
+      },
+    },
     async (request, reply) => {
       const currentUser = await requireEndUser(request, config, services);
       if (!currentUser.authenticated) {

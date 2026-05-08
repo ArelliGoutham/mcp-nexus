@@ -8,6 +8,7 @@ import {
 } from '../auth/current-user.js';
 import { writeConnectorCatalogAuditEvent } from '../deep-links/deep-link-audit.js';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
+import { connectorParamsJsonSchema } from '../openapi/http-schemas.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 type ConnectorRouteServices = Pick<
@@ -42,7 +43,13 @@ export function registerConnectorRoute(
 ): Promise<void> {
   const catalog = new RegistryConnectorCatalog(services.registryRepository);
 
-  app.get('/connectors/catalog', async (request, reply) => {
+  app.get('/connectors/catalog', {
+    schema: {
+      tags: ['Connectors'],
+      summary: 'List connector catalog for the authenticated end user',
+      security: [{ PineConnectSession: [] }],
+    },
+  }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services);
     if (!currentUser.authenticated) {
       return reply.code(currentUser.statusCode).send(currentUser.body);
@@ -66,7 +73,15 @@ export function registerConnectorRoute(
     return reply.send({ categories: groupConnectorCatalog(connectors) });
   });
 
-  app.get('/connectors/:providerSlug/:mcpServerSlug', async (request, reply) => {
+  app.get('/connectors/:providerSlug/:mcpServerSlug', {
+    attachValidation: true,
+    schema: {
+      tags: ['Connectors'],
+      summary: 'Read connector details and tools',
+      security: [{ PineConnectSession: [] }],
+      params: connectorParamsJsonSchema,
+    },
+  }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services);
     if (!currentUser.authenticated) {
       return reply.code(currentUser.statusCode).send(currentUser.body);
