@@ -173,10 +173,15 @@ interface SerializedKeycloakAuthStateRecord {
   readonly environment: AuthEnvironment;
   readonly redirectUri: string;
   readonly returnTo: string;
-  readonly aiClient: KeycloakAuthStateAiClient | null;
+  readonly aiClient: SerializedKeycloakAuthStateAiClient | null;
   readonly createdAt: string;
   readonly expiresAt: string;
   readonly consumedAt: string | null;
+}
+
+interface SerializedKeycloakAuthStateAiClient
+  extends Omit<KeycloakAuthStateAiClient, 'requestedScopes'> {
+  readonly requestedScopes: unknown;
 }
 
 function serialize(record: KeycloakAuthStateRecord): SerializedKeycloakAuthStateRecord {
@@ -191,9 +196,25 @@ function serialize(record: KeycloakAuthStateRecord): SerializedKeycloakAuthState
 function deserialize(record: SerializedKeycloakAuthStateRecord): KeycloakAuthStateRecord {
   return {
     ...record,
+    aiClient: deserializeAiClient(record.aiClient),
     createdAt: new Date(record.createdAt),
     expiresAt: new Date(record.expiresAt),
     consumedAt: record.consumedAt === null ? null : new Date(record.consumedAt),
+  };
+}
+
+function deserializeAiClient(
+  aiClient: SerializedKeycloakAuthStateAiClient | null,
+): KeycloakAuthStateAiClient | null {
+  if (aiClient === null) {
+    return null;
+  }
+
+  return {
+    ...aiClient,
+    requestedScopes: Array.isArray(aiClient.requestedScopes)
+      ? aiClient.requestedScopes.filter((scope): scope is string => typeof scope === 'string')
+      : [],
   };
 }
 
