@@ -1824,3 +1824,51 @@ Resolution:
   did not reproduce in a fresh full verify or focused MCP route run. The
   existing ensureNodeServerSocketCompatibility coverage remains in place.
 ```
+
+Final credential-vocabulary review blocker:
+
+```text
+CODE-QUALITY REVIEW:
+  failed because the shared sensitive query-key classifier still allowed common
+  credential-shaped keys such as bearer, bearervalue, jwt, client_assertion,
+  credential, credentials, otpcodevalue, and resetcodevalue. Because request-log
+  URL sanitization uses the same classifier, these keys could be preserved in a
+  connector return_to value and leak to logs.
+
+RED:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+  failed: 16 credential-vocabulary sensitivity and return/redirect/resource URL tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential vocabulary" --testTimeout 30000
+  failed: unsafe return_to was accepted with 302 instead of rejected/redacted.
+
+GREEN:
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+  passed: 1 file / 45 tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential vocabulary" --testTimeout 30000
+  passed: 1 file / 1 selected test.
+pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+  passed: 2 files / 69 tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+  passed: 1 file / 100 tests.
+pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 39 tests.
+pnpm --filter @pine-connect/auth typecheck
+  passed.
+pnpm --filter @pine-connect/auth lint
+  passed.
+pnpm --filter @pine-connect/api typecheck
+  passed.
+pnpm --filter @pine-connect/api lint
+  passed.
+pnpm --filter @pine-connect/web typecheck
+  passed.
+pnpm --filter @pine-connect/web lint
+  passed.
+```
+
+Audit compliance: passed because the auth URL policy now aligns with the audit
+metadata sensitive-key vocabulary for bearer, jwt, client assertion, and
+credential keys.
+Observability compliance: passed because the same shared classifier drives
+request-log URL sanitization, so credential-vocabulary values are rejected and
+redacted through the existing logging path.
