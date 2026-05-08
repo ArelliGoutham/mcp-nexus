@@ -1327,10 +1327,22 @@ Add a local verification block:
 
 Use one loopback hostname consistently across web and API URLs.
 
+Run setup first:
+
 ```bash
 set -a; . ./.env; set +a; pnpm docker:up
 set -a; . ./.env; set +a; pnpm db:migrate
+```
+
+Then start the API in one terminal:
+
+```bash
 set -a; . ./.env; set +a; pnpm dev:api
+```
+
+Start the web app in a second terminal:
+
+```bash
 set -a; . ./.env; set +a; pnpm dev:web
 ```
 
@@ -1391,20 +1403,35 @@ Observability compliance: passed because request IDs are passed into auth/audit 
 
 ## Final Completion Gate
 
-Before reporting completion, run:
+Previously recorded final verification evidence before the Task 6 documentation
+quality-review fix:
 
-```bash
-git status --short --branch
-pnpm verify
+```text
+Context: final Slice 10 docs commit before this quality-review fix.
+pnpm --filter @pine-connect/auth test: passed, 7 files / 40 tests.
+pnpm --filter @pine-connect/api test: passed, 18 files / 212 tests.
+pnpm --filter @pine-connect/web typecheck: passed.
+pnpm verify: passed locally after the final docs commit was created; the
+controller reran it and it passed tests, typecheck, and lint.
+git status --short --branch: clean on slice-10-keycloak-callback-persistence.
 ```
 
-Expected:
+This Task 6 documentation quality-review fix creates a new docs-only commit.
+Before committing and reporting completion for the fix, rerun:
+
+```bash
+pnpm verify
+git status --short --branch
+git diff --check
+```
+
+Expected after committing the fix:
 
 ```text
 ## slice-10-keycloak-callback-persistence
 ```
 
-and `pnpm verify` exits with status 0.
+and `pnpm verify` and `git diff --check` exit with status 0.
 
 Completion report must include:
 
