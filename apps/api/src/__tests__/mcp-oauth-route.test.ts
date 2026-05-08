@@ -9,6 +9,7 @@ const config = createApiTestConfig();
 
 interface TestAuthService {
   readonly continueAsLocalUser: Mock<ApiServiceBundle['authService']['continueAsLocalUser']>;
+  readonly continueWithIdentity: Mock<ApiServiceBundle['authService']['continueWithIdentity']>;
   readonly resolveSession: Mock<ApiServiceBundle['authService']['resolveSession']>;
   readonly logout: Mock<ApiServiceBundle['authService']['logout']>;
 }
@@ -39,12 +40,16 @@ function createServices(
   const continueAsLocalUser: TestAuthService['continueAsLocalUser'] = vi.fn(() =>
     Promise.resolve(createLocalAuthResult()),
   );
+  const continueWithIdentity: TestAuthService['continueWithIdentity'] = vi.fn(() =>
+    Promise.resolve(createLocalAuthResult()),
+  );
   const resolveSession: TestAuthService['resolveSession'] = vi.fn(() => {
     throw new Error('Invalid Pine Connect session');
   });
   const logout: TestAuthService['logout'] = vi.fn(() => Promise.resolve(undefined));
   const authService = {
     continueAsLocalUser,
+    continueWithIdentity,
     resolveSession,
     logout,
   };

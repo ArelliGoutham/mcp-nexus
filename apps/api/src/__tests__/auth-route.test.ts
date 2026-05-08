@@ -14,6 +14,7 @@ type SafeUser = {
 
 type TestAuthService = {
   readonly continueAsLocalUser: ReturnType<typeof vi.fn>;
+  readonly continueWithIdentity: ReturnType<typeof vi.fn>;
   readonly resolveSession: ReturnType<typeof vi.fn>;
   readonly logout: ReturnType<typeof vi.fn>;
 };
@@ -70,26 +71,29 @@ const safeUser: SafeUser = {
 };
 
 function createAuthService(): TestAuthService {
+  const localAuthResult = {
+    user: {
+      ...safeUser,
+      authProvider: 'dev',
+      authSubject: 'local-test-user',
+      status: 'active',
+    },
+    session: {
+      id: '22222222-2222-4222-8222-222222222222',
+      userId: safeUser.id,
+      sessionBinding: 'sha256:stored-only',
+      roles: ['end_user'],
+      createdAt: new Date('2026-05-06T00:00:00.000Z'),
+      expiresAt: new Date('2026-05-06T01:00:00.000Z'),
+      revokedAt: null,
+    },
+    aiClientConnection: null,
+    sessionCookieValue: 'signed-session-cookie-value',
+  };
+
   return {
-    continueAsLocalUser: vi.fn(() => Promise.resolve({
-      user: {
-        ...safeUser,
-        authProvider: 'dev',
-        authSubject: 'local-test-user',
-        status: 'active',
-      },
-      session: {
-        id: '22222222-2222-4222-8222-222222222222',
-        userId: safeUser.id,
-        sessionBinding: 'sha256:stored-only',
-        roles: ['end_user'],
-        createdAt: new Date('2026-05-06T00:00:00.000Z'),
-        expiresAt: new Date('2026-05-06T01:00:00.000Z'),
-        revokedAt: null,
-      },
-      aiClientConnection: null,
-      sessionCookieValue: 'signed-session-cookie-value',
-    })),
+    continueAsLocalUser: vi.fn(() => Promise.resolve(localAuthResult)),
+    continueWithIdentity: vi.fn(() => Promise.resolve(localAuthResult)),
     resolveSession: vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
       if (sessionCookieValue !== 'signed-session-cookie-value') {
         throw new Error('Invalid Pine Connect session');

@@ -123,6 +123,7 @@ function createServices(
   return {
     authService: {
       continueAsLocalUser: vi.fn(),
+      continueWithIdentity: vi.fn(),
       resolveSession: vi.fn(
         ({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {

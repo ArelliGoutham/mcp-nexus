@@ -1,7 +1,9 @@
 import type { PineConfig } from '@pine-connect/config';
+import type { AuditEventWriter } from '@pine-connect/audit';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { ApiAuthService } from '../auth/auth-service-factory.js';
+import type { KeycloakAuthStateStore } from '../auth/keycloak-auth-state-store.js';
 import type { KeycloakAuthAdapter } from '../auth/keycloak-auth-adapter.js';
 
 const safeAuthorizeKeys = ['client_name', 'client_type', 'redirect_uri', 'scope'] as const;
@@ -15,6 +17,10 @@ export interface AuthRouteDependencies {
   readonly authService: ApiAuthService;
   /** Keycloak adapter used to start and eventually complete browser auth. */
   readonly keycloakAuthAdapter: KeycloakAuthAdapter;
+  /** Short-lived store used to persist browser auth state across Keycloak redirects. */
+  readonly keycloakAuthStateStore: Pick<KeycloakAuthStateStore, 'save' | 'consume'>;
+  /** Audit writer used for auth events emitted by browser sign-in routes. */
+  readonly auditWriter: AuditEventWriter;
 }
 
 /**
