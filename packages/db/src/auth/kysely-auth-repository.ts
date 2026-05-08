@@ -48,7 +48,6 @@ export class KyselyAuthRepository implements AuthRepository {
           email: user.email,
           display_name: user.displayName,
           roles: sql`${JSON.stringify(user.roles)}::jsonb`,
-          status: user.status,
           updated_at: sql<Date>`now()`,
           last_login_at: sql<Date>`now()`,
         }),

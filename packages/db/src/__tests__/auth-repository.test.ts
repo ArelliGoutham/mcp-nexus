@@ -57,6 +57,38 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
     expect(rows).toEqual([{ id: first.id, email: 'updated-user@pineconnect.local' }]);
   });
 
+  it('preserves disabled user status during auth upsert', async () => {
+    const repository = new KyselyAuthRepository(db);
+    const first = await repository.upsertUser({
+      authProvider: 'keycloak',
+      authSubject: 'disabled-keycloak-user',
+      email: 'disabled@example.com',
+      displayName: 'Disabled User',
+      roles: ['end_user'],
+      status: 'active',
+    });
+
+    await db
+      .updateTable('pine_users')
+      .set({ status: 'disabled' })
+      .where('id', '=', first.id)
+      .execute();
+
+    const second = await repository.upsertUser({
+      authProvider: 'keycloak',
+      authSubject: 'disabled-keycloak-user',
+      email: 'updated-disabled@example.com',
+      displayName: 'Updated Disabled User',
+      roles: ['end_user', 'pine_readonly_admin'],
+      status: 'active',
+    });
+
+    expect(second.id).toBe(first.id);
+    expect(second.email).toBe('updated-disabled@example.com');
+    expect(second.roles).toEqual(['end_user', 'pine_readonly_admin']);
+    expect(second.status).toBe('disabled');
+  });
+
   it('upserts users and resolves active sessions with roles', async () => {
     const repository = new KyselyAuthRepository(db);
     const user = await repository.upsertUser({
