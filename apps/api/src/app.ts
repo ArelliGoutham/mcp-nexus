@@ -71,6 +71,11 @@ const REQUIRED_AUTH_SERVICE_METHODS = [
   'resolveSession',
   'logout',
 ] as const satisfies readonly (keyof ApiAuthService)[];
+const LEGACY_AUTH_SERVICE_METHODS = [
+  'continueAsLocalUser',
+  'resolveSession',
+  'logout',
+] as const satisfies readonly (keyof ApiAuthService)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
   'upsertProvider',
@@ -235,6 +240,14 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
   const result = await factory();
   if (!isApiServiceBundle(result)) {
     if (isLegacyApiServiceBundle(result)) {
+      const authService = normalizeApiAuthService(
+        (result as { readonly authService?: unknown }).authService,
+      );
+
+      if (!authService) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
       if (
         'keycloakAuthStateStore' in result &&
         !isKeycloakAuthStateStore(
@@ -264,6 +277,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
 
       return {
         ...result,
+        authService,
         keycloakAuthStateStore: isKeycloakAuthStateStore(
           (result as { readonly keycloakAuthStateStore?: unknown }).keycloakAuthStateStore,
         )
@@ -316,8 +330,15 @@ async function normalizeAuthServiceFactory(
     return result;
   }
   if (isAuthServiceFactoryResult(result)) {
+    const authService = normalizeApiAuthService(result.authService);
+
+    if (!authService) {
+      throw new Error('Pine Connect API auth service factory returned an invalid auth service.');
+    }
+
     return {
       ...result,
+      authService,
       registryRepository: createUnsupportedRegistryRepository(),
       deepLinkService: createUnsupportedDeepLinkService(),
       keycloakAuthStateStore: createUnsupportedKeycloakAuthStateStore(),
@@ -329,12 +350,13 @@ async function normalizeAuthServiceFactory(
       runtimeRouterService: createUnsupportedRuntimeRouterService(),
     };
   }
-  if (!isApiAuthService(result)) {
+  const authService = normalizeApiAuthService(result);
+  if (!authService) {
     throw new Error('Pine Connect API auth service factory returned an invalid auth service.');
   }
 
   return {
-    authService: result,
+    authService,
     registryRepository: createUnsupportedRegistryRepository(),
     deepLinkService: createUnsupportedDeepLinkService(),
     keycloakAuthStateStore: createUnsupportedKeycloakAuthStateStore(),
@@ -349,7 +371,11 @@ async function normalizeAuthServiceFactory(
 
 function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
   return (
-    isAuthServiceFactoryResult(value) &&
+    value !== null &&
+    typeof value === 'object' &&
+    'authService' in value &&
+    isApiAuthService((value as { readonly authService?: unknown }).authService) &&
+    isOptionalCloseHook((value as { readonly close?: unknown }).close) &&
     'registryRepository' in value &&
     isRegistryRepository((value as { readonly registryRepository?: unknown }).registryRepository) &&
     'deepLinkService' in value &&
@@ -394,7 +420,7 @@ function isAuthServiceFactoryResult(value: unknown): value is ApiAuthServiceFact
     value !== null &&
     typeof value === 'object' &&
     'authService' in value &&
-    isApiAuthService((value as { readonly authService?: unknown }).authService) &&
+    normalizeApiAuthService((value as { readonly authService?: unknown }).authService) !== null &&
     isOptionalCloseHook((value as { readonly close?: unknown }).close)
   );
 }
@@ -406,6 +432,30 @@ function isApiAuthService(value: unknown): value is ApiAuthService {
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_AUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isLegacyApiAuthService(value: unknown): value is Omit<ApiAuthService, 'continueWithIdentity'> {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return LEGACY_AUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function normalizeApiAuthService(value: unknown): ApiAuthService | null {
+  if (isApiAuthService(value)) {
+    return value;
+  }
+
+  if (!isLegacyApiAuthService(value)) {
+    return null;
+  }
+
+  return {
+    ...value,
+    continueWithIdentity: createUnsupportedIdentityContinuation(),
+  };
 }
 
 function isRegistryRepository(value: unknown): value is ApiServiceBundle['registryRepository'] {
@@ -535,6 +585,16 @@ function createUnsupportedKeycloakAuthStateStore(): ApiServiceBundle['keycloakAu
   return {
     save: fail,
     consume: fail,
+  };
+}
+
+function createUnsupportedIdentityContinuation(): ApiAuthService['continueWithIdentity'] {
+  return () => {
+    return Promise.reject(
+      new Error(
+        'Identity-provider auth continuation is unavailable for deprecated auth service overrides.',
+      ),
+    );
   };
 }
 
