@@ -126,6 +126,7 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
             <input type="hidden" name="clientName" value={clientName} />
             <input type="hidden" name="clientType" value={localDevClientType} />
             <input type="hidden" name="requestedScopes" value={scope} />
+            {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
             <button type="submit">Continue as local test user</button>
           </form>
         ) : null}

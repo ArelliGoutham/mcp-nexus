@@ -173,4 +173,26 @@ describe('PineConnectAuthPage', () => {
 
     expect(form?.querySelector('input[name="clientType"]')?.getAttribute('value')).toBe('chatgpt');
   });
+
+  it('includes a hidden returnTo field for local dev-auth when return_to is present', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
+    const returnTo =
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&state=client-state-value';
+
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'ChatGPT',
+        redirect_uri: 'https://chat.openai.com/aip/plugin',
+        return_to: returnTo,
+      }),
+    });
+
+    render(element);
+
+    const form = screen
+      .getByRole('button', { name: 'Continue as local test user' })
+      .closest('form');
+
+    expect(form?.querySelector('input[name="returnTo"]')?.getAttribute('value')).toBe(returnTo);
+  });
 });
