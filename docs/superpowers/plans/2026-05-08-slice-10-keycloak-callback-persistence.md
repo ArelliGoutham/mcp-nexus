@@ -1583,3 +1583,38 @@ Audit compliance: passed because the rejected Redis persistence path does not
 write a start-created audit event with unpersisted state metadata.
 Observability compliance: no new instrumentation added; the route continues to
 use its existing safe failure response for operational start failures.
+
+## Post-Review Fix: Absolute Return-To Preservation
+
+Final spec re-review found that `/auth/pine-connect` preserved only relative
+safe `return_to` values. The API already accepts absolute values whose origin
+matches `API_PUBLIC_URL` or `APP_BASE_URL`, so the web page could drop a valid
+absolute `/oauth/authorize` resume target and fall back to `/connectors`. The
+server-rendered web page now validates absolute app/API origins using
+`APP_BASE_URL` plus `NEXT_PUBLIC_API_BASE_URL` and preserves safe absolute
+values through Keycloak links and local dev-auth hidden fields.
+
+Verification evidence:
+
+```text
+RED:
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute Pine Connect return_to"
+  failed because the Keycloak start href omitted return_to for an absolute same-origin API URL.
+
+GREEN:
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute Pine Connect return_to"
+  passed: 1 test.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "drops unsafe direct return_to values"
+  passed: 1 test.
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+  passed: 1 file / 39 tests.
+pnpm --filter @pine-connect/web typecheck
+  passed.
+pnpm --filter @pine-connect/web lint
+  passed.
+```
+
+Audit compliance: not eligible; this web validation change does not write
+audit events or metadata.
+Observability compliance: not eligible; this web validation change does not add
+or remove runtime telemetry.
