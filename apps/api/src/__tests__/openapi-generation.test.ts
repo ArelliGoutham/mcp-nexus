@@ -4,25 +4,18 @@ import { buildApiApp } from '../app.js';
 import { createOpenApiAuthServiceFactory } from '../openapi/openapi-auth-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
+interface OpenApiTestOperation {
+  readonly operationId?: string;
+  readonly summary?: string;
+  readonly tags?: readonly string[];
+}
+
 interface OpenApiTestDocument {
   readonly openapi: string;
   readonly info: {
     readonly title: string;
   };
-  readonly paths: Record<
-    string,
-    {
-      readonly get?: {
-        readonly tags?: readonly string[];
-      };
-      readonly post?: {
-        readonly tags?: readonly string[];
-      };
-      readonly put?: {
-        readonly tags?: readonly string[];
-      };
-    }
-  >;
+  readonly paths: Record<string, Record<string, OpenApiTestOperation>>;
 }
 
 describe('OpenAPI generation', () => {
@@ -76,6 +69,30 @@ describe('OpenAPI generation', () => {
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
       expect(JSON.stringify(document)).not.toContain(config.database.url);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('prepares every OpenAPI operation for Docusaurus generation', async () => {
+    const config = createApiTestConfig();
+    const app = await buildApiApp(config, {
+      authServiceFactory: createOpenApiAuthServiceFactory(),
+    });
+
+    try {
+      await app.ready();
+      const document = app.swagger() as OpenApiTestDocument;
+      const operationsMissingSummary = Object.entries(document.paths).flatMap(([path, pathItem]) =>
+        Object.entries(pathItem)
+          .filter(
+            ([, operation]) =>
+              operation.summary === undefined && operation.operationId === undefined,
+          )
+          .map(([method]) => `${method.toUpperCase()} ${path}`),
+      );
+
+      expect(operationsMissingSummary).toEqual([]);
     } finally {
       await app.close();
     }

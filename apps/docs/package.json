@@ -7,7 +7,7 @@
     "build": "docusaurus build",
     "serve": "docusaurus serve --host 0.0.0.0 --port 3002",
     "clear": "docusaurus clear",
-    "openapi:docs": "docusaurus gen-api-docs all",
+    "openapi:docs": "docusaurus gen-api-docs pineConnectApi",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
