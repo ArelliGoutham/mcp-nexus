@@ -99,6 +99,7 @@ export function registerMcpRoute(
       // The SDK transport instance is structurally compatible here, but its package types model
       // optional fields differently under exactOptionalPropertyTypes than the shared Transport type.
       await server.connect(transport as unknown as Transport);
+      ensureNodeServerSocketCompatibility(request.raw);
       await transport.handleRequest(request.raw, reply.raw, request.body);
       request.log.info({ requestId: request.id }, 'mcp_request_end');
     } catch (error) {
@@ -163,6 +164,37 @@ function readJsonRpcId(body: unknown): JsonRpcRequestShape['id'] {
   }
 
   return null;
+}
+
+interface NodeServerSocketCompatibilityRequest {
+  readonly socket?: {
+    readonly destroyed?: boolean;
+    readonly destroy?: () => void;
+    destroySoon?: () => void;
+  } | null;
+}
+
+/**
+ * Ensures SDK/Hono request draining can close Fastify injected sockets in tests.
+ *
+ * `@hono/node-server` calls `IncomingMessage.socket.destroySoon()` when its
+ * drain timeout fires. Real Node sockets expose that method, but Fastify's
+ * injected request socket may only expose `destroy()`, which can otherwise
+ * surface as an asynchronous unhandled exception after the MCP response passed.
+ */
+export function ensureNodeServerSocketCompatibility(
+  request: NodeServerSocketCompatibilityRequest,
+): void {
+  const socket = request.socket;
+  if (!socket || typeof socket.destroySoon === 'function' || typeof socket.destroy !== 'function') {
+    return;
+  }
+
+  socket.destroySoon = () => {
+    if (socket.destroyed !== true) {
+      socket.destroy?.();
+    }
+  };
 }
 
 function createStatelessTransportOptions(): ConstructorParameters<

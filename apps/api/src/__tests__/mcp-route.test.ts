@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
+import { ensureNodeServerSocketCompatibility } from '../routes/mcp-route.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
@@ -248,6 +249,27 @@ function createRuntimeRouterService(input: {
 }
 
 describe('/mcp route', () => {
+  it('adds a destroySoon fallback for injected request sockets before Hono drains them', () => {
+    const destroy = vi.fn();
+    const request: {
+      readonly socket: {
+        readonly destroyed: boolean;
+        readonly destroy: () => void;
+        destroySoon?: () => void;
+      };
+    } = {
+      socket: {
+        destroyed: false,
+        destroy,
+      },
+    };
+
+    ensureNodeServerSocketCompatibility(request);
+    request.socket.destroySoon?.();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects unauthenticated MCP requests', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices(),
