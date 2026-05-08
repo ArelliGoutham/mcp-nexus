@@ -95,12 +95,19 @@ function resolveSafePageReturnTo(value: string | undefined): string {
     if (key === 'redirect_uri' && !resolveSafePageRedirectUri(nestedValue)) {
       return '';
     }
+    if (key === 'resource' && !resolveSafePageNestedUrl(nestedValue)) {
+      return '';
+    }
   }
 
   return candidateValue;
 }
 
 function resolveSafePageRedirectUri(value: string | undefined): string {
+  return resolveSafePageNestedUrl(value);
+}
+
+function resolveSafePageNestedUrl(value: string | undefined): string {
   if (!value) {
     return '';
   }
