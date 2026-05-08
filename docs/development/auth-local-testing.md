@@ -42,7 +42,7 @@ Use this mode when testing the local Keycloak realm, local sign-in, or local reg
 8. Open `${APP_BASE_URL}/auth/pine-connect`.
 9. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
 
-The Keycloak callback completes browser sign-in in Slice 10. After successful
+The Keycloak callback was completed in the inserted Slice 10. After successful
 Keycloak login or registration, the API consumes short-lived Redis auth state,
 creates a Pine Connect session, sets the `pine_connect_session` cookie, and
 redirects back to the connector portal or the validated MCP OAuth authorize URL.

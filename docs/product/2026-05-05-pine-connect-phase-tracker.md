@@ -182,6 +182,12 @@ Success criteria:
 
 ## Active Tracker
 
+Implementation status note:
+
+- The original Phase 1 roadmap listed ten slices, with local MCP and Swiggy validation as the final Slice 10.
+- During execution, full Keycloak callback persistence was split out as an inserted Slice 10 because Slice 3 had intentionally deferred callback persistence.
+- The remaining original validation work is now tracked as Slice 11 to avoid duplicate Slice 10 meanings.
+
 - [x] Finalize first product boundary.
 - [x] Document user stories and phase tracker.
 - [x] Finalize end user entry point model.
@@ -202,8 +208,9 @@ Success criteria:
 - [x] Stabilize local E2E demo path.
 - [x] Add durable connection, vault, and permission foundation. Slice 8 added user provider/MCP connection records, encrypted local vault token storage, permission persistence, and local-only connection/permission testing. External provider OAuth callbacks, runtime routing enforcement, and Swiggy validation remain follow-up work.
 - [x] Complete Slice 9 router, policy enforcement, audit, and masking.
-- [x] Complete full Keycloak callback persistence. Slice 10 completed Pine Connect Keycloak browser login, callback persistence, session cookie creation, and MCP OAuth authorize resume with safe audit and callback handling.
-- [ ] Validate local no-auth MCP in local/dev.
-- [ ] Validate live Swiggy MCP.
-- [ ] Prepare UAT flow.
-- [ ] Prepare production readiness checklist.
+- [x] Complete inserted Slice 10 full Keycloak callback persistence. This completed Pine Connect Keycloak browser login, callback persistence, session cookie creation, and MCP OAuth authorize resume with safe audit and callback handling.
+- [ ] Complete Slice 11 Phase 1 end-to-end validation.
+- [ ] Validate local no-auth MCP in local/dev as part of Slice 11.
+- [ ] Validate live Swiggy MCP as part of Slice 11.
+- [ ] Prepare UAT flow as part of Slice 11.
+- [ ] Prepare production readiness checklist as part of Slice 11.

@@ -1,6 +1,6 @@
 # Slice 10 Keycloak Callback Persistence Design
 
-**Status:** Draft for review
+**Status:** Implemented
 **Date:** 2026-05-08
 **Phase:** Phase 1 - Controlled Secure Gateway MVP
 **Depends on:** Slice 3 auth foundation, Slice 5 connector portal and deep links, Slice 6 MCP OAuth foundation, Slice 9 runtime router
@@ -32,9 +32,9 @@ Excluded:
 - Production Keycloak HA tuning beyond using existing Keycloak configuration.
 - Organization-level auth, SSO federation, and admin portal RBAC expansion.
 
-## Current Gap
+## Pre-Slice 10 Gap
 
-Current Slice 3 behavior supports:
+Before this slice was implemented, Slice 3 behavior supported:
 
 ```text
 GET /auth/keycloak/start
@@ -46,7 +46,7 @@ GET /auth/keycloak/callback
   -> returns 501 keycloak_callback_not_available
 ```
 
-This blocks real Keycloak login completion. It also blocks production-like MCP OAuth authorization because `/oauth/authorize` requires an existing Pine Connect session outside local dev-auth mode.
+That gap blocked real Keycloak login completion. It also blocked production-like MCP OAuth authorization because `/oauth/authorize` requires an existing Pine Connect session outside local dev-auth mode.
 
 ## Target Flows
 
