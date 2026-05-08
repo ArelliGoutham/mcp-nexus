@@ -37,6 +37,7 @@ import {
   type ApiServiceBundle,
   type ApiServiceFactory,
 } from './runtime/api-service-factory.js';
+import { registerOpenApi } from './openapi/openapi-plugin.js';
 
 const REDACTED_LOG_PATHS = [
   'req.headers.authorization',
@@ -394,6 +395,7 @@ export async function buildApiApp(
     secret: config.session.secret,
   });
   await app.register(formbody);
+  await registerOpenApi(app, config);
   await registerHealthRoute(app, config);
   await registerAuthRoute(app, config, {
     authService: serviceBundle.authService,

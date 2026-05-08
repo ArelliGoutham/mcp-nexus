@@ -11,6 +11,7 @@
     "start": "node dist/server.js",
     "test": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && pnpm --filter @pine-connect/router build && vitest run",
     "test:watch": "vitest",
+    "openapi:generate": "tsx src/openapi/generate-openapi.ts",
     "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && pnpm --filter @pine-connect/router build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
@@ -19,6 +20,7 @@
     "@fastify/cors": "^10.0.0",
     "@fastify/formbody": "^8.0.2",
     "@fastify/helmet": "^12.0.0",
+    "@fastify/swagger": "9.7.0",
     "@modelcontextprotocol/sdk": "1.29.0",
     "@pine-connect/audit": "workspace:*",
     "@pine-connect/auth": "workspace:*",
