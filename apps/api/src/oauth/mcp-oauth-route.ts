@@ -1,4 +1,5 @@
 import {
+  type AuthorizationRequest,
   authorizationRequestSchema,
   clientRegistrationRequestSchema,
   pineRoleSchema,
@@ -22,7 +23,8 @@ type McpOAuthRouteServices = Pick<
 
 type OAuthUserResolution =
   | { readonly authenticated: true; readonly user: CurrentUserDetails }
-  | { readonly authenticated: false; readonly statusCode: 401 | 503 };
+  | { readonly authenticated: false; readonly statusCode: 503 }
+  | { readonly authenticated: false; readonly loginRedirectTo: string };
 
 /**
  * Registers Pine Connect OAuth metadata, dynamic registration, authorize, and token routes.
@@ -144,12 +146,23 @@ export function registerMcpOAuthRoute(
       });
     }
 
-    const user = await resolveAuthorizeUser(request, config, services, {
-      clientName: parsed.data.client_id,
-      redirectUri: parsed.data.redirect_uri,
-      requestedScopes: parseScope(parsed.data.scope),
-    });
+    const user = await resolveAuthorizeUser(request, config, services, parsed.data);
     if (!user.authenticated) {
+      if ('loginRedirectTo' in user) {
+        await writeOAuthAuditEvent({
+          services,
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: null,
+          eventType: 'oauth.authorization_denied',
+          targetType: 'mcp_oauth_authorization',
+          targetId: parsed.data.client_id,
+          decision: 'deny',
+          reason: 'authentication_required',
+        });
+        return reply.redirect(user.loginRedirectTo);
+      }
+
       await writeOAuthAuditEvent({
         services,
         requestId: request.id,
@@ -159,10 +172,10 @@ export function registerMcpOAuthRoute(
         targetType: 'mcp_oauth_authorization',
         targetId: parsed.data.client_id,
         decision: 'deny',
-        reason: user.statusCode === 401 ? 'authentication_required' : 'authentication_unavailable',
+        reason: 'authentication_unavailable',
       });
-      return reply.code(user.statusCode).send({
-        error: user.statusCode === 401 ? 'login_required' : 'temporarily_unavailable',
+      return reply.code(503).send({
+        error: 'temporarily_unavailable',
         message: 'Sign in to Pine Connect before authorizing MCP access.',
       });
     }
@@ -284,11 +297,7 @@ async function resolveAuthorizeUser(
   request: FastifyRequest,
   config: PineConfig,
   services: Pick<ApiServiceBundle, 'authService'>,
-  aiClient: {
-    readonly clientName: string;
-    readonly redirectUri: string;
-    readonly requestedScopes: readonly string[];
-  },
+  authorizationRequest: AuthorizationRequest,
 ): Promise<OAuthUserResolution> {
   try {
     const currentUser = await resolveCurrentUser({
@@ -308,7 +317,10 @@ async function resolveAuthorizeUser(
   }
 
   if (config.environment !== 'local' || config.auth.mode !== 'dev') {
-    return { authenticated: false, statusCode: 401 };
+    return {
+      authenticated: false,
+      loginRedirectTo: buildAuthorizeLoginRedirect(config, authorizationRequest),
+    };
   }
 
   try {
@@ -316,11 +328,11 @@ async function resolveAuthorizeUser(
       requestId: request.id,
       environment: config.environment,
       aiClient: {
-        clientName: aiClient.clientName,
+        clientName: authorizationRequest.client_id,
         clientType: 'unknown',
         externalClientId: null,
-        redirectUri: aiClient.redirectUri,
-        requestedScopes: [...aiClient.requestedScopes],
+        redirectUri: authorizationRequest.redirect_uri,
+        requestedScopes: [...parseScope(authorizationRequest.scope)],
       },
     });
     return {
@@ -347,6 +359,34 @@ function parseScope(scope: string): readonly string[] {
 
 function buildApiUrl(config: PineConfig, path: string): string {
   return new URL(path, config.urls.apiPublicUrl).toString();
+}
+
+function buildAuthorizeLoginRedirect(
+  config: PineConfig,
+  authorizationRequest: AuthorizationRequest,
+): string {
+  const returnTo = new URL('/oauth/authorize', config.urls.apiPublicUrl);
+  returnTo.searchParams.set('response_type', authorizationRequest.response_type);
+  returnTo.searchParams.set('client_id', authorizationRequest.client_id);
+  returnTo.searchParams.set('redirect_uri', authorizationRequest.redirect_uri);
+  returnTo.searchParams.set('code_challenge', authorizationRequest.code_challenge);
+  returnTo.searchParams.set(
+    'code_challenge_method',
+    authorizationRequest.code_challenge_method,
+  );
+  returnTo.searchParams.set('resource', authorizationRequest.resource);
+  returnTo.searchParams.set('scope', authorizationRequest.scope);
+  if (authorizationRequest.state) {
+    returnTo.searchParams.set('state', authorizationRequest.state);
+  }
+
+  const login = new URL('/auth/pine-connect/authorize', config.urls.apiPublicUrl);
+  login.searchParams.set('client_name', authorizationRequest.client_id);
+  login.searchParams.set('client_type', 'unknown');
+  login.searchParams.set('redirect_uri', authorizationRequest.redirect_uri);
+  login.searchParams.set('scope', authorizationRequest.scope);
+  login.searchParams.set('return_to', `${returnTo.pathname}${returnTo.search}`);
+  return login.toString();
 }
 
 async function writeOAuthAuditEvent(input: {
