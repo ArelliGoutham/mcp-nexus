@@ -1,0 +1,84 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FetchProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
+
+describe('FetchProviderOAuthClient', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('refreshes provider tokens with form encoding', async () => {
+    const fetchMock = vi.fn((_input: string | URL | Request, _init?: RequestInit) =>
+      Promise.resolve(
+        Response.json({
+          access_token: 'new-access-token',
+          refresh_token: 'rotated-refresh-token',
+          expires_in: 3600,
+          scope: 'products.read inventory.read',
+        }),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new FetchProviderOAuthClient({
+      now: () => new Date('2026-05-09T09:00:00.000Z'),
+    });
+
+    const result = await client.refreshToken({
+      tokenUrl: 'https://auth.swiggy.example/oauth/token',
+      clientId: 'swiggy-client-id',
+      clientSecret: 'swiggy-client-secret',
+      refreshToken: 'existing-refresh-token',
+      timeoutMs: 1000,
+    });
+
+    expect(result).toEqual({
+      accessToken: 'new-access-token',
+      refreshToken: 'rotated-refresh-token',
+      expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+      scopes: ['products.read', 'inventory.read'],
+      externalAccountRef: null,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://auth.swiggy.example/oauth/token',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          accept: 'application/json',
+        },
+      }),
+    );
+    const requestBody = fetchMock.mock.calls[0]?.[1]?.body;
+    expect(requestBody).toBeInstanceOf(URLSearchParams);
+    expect((requestBody as URLSearchParams).get('grant_type')).toBe('refresh_token');
+    expect((requestBody as URLSearchParams).get('client_id')).toBe('swiggy-client-id');
+    expect((requestBody as URLSearchParams).get('client_secret')).toBe('swiggy-client-secret');
+    expect((requestBody as URLSearchParams).get('refresh_token')).toBe('existing-refresh-token');
+  });
+
+  it('throws a generic refresh failure without secret values', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('bad secret raw response', { status: 401 }))),
+    );
+    const client = new FetchProviderOAuthClient();
+
+    let thrown: unknown;
+    try {
+      await client.refreshToken({
+        tokenUrl: 'https://auth.swiggy.example/oauth/token',
+        clientId: 'swiggy-client-id',
+        clientSecret: 'swiggy-client-secret',
+        refreshToken: 'existing-refresh-token',
+        timeoutMs: 1000,
+      });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).message).toBe('provider_oauth_token_refresh_failed');
+    expect(JSON.stringify(thrown)).not.toMatch(
+      /swiggy-client-id|swiggy-client-secret|existing-refresh-token|bad secret raw response/iu,
+    );
+  });
+});

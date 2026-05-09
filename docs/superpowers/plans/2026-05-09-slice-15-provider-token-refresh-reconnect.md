@@ -376,7 +376,7 @@ Expected: pass.
 - Modify: `apps/api/src/provider-oauth/provider-oauth-client.ts`
 - Create or modify: `apps/api/src/__tests__/provider-oauth-client.test.ts`
 
-- [ ] **Step 1: Write failing refresh-client tests**
+- [x] **Step 1: Write failing refresh-client tests**
 
 Create `apps/api/src/__tests__/provider-oauth-client.test.ts`:
 
@@ -437,7 +437,7 @@ describe('FetchProviderOAuthClient', () => {
 });
 ```
 
-- [ ] **Step 2: Run failing API client tests**
+- [x] **Step 2: Run failing API client tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test.ts
@@ -445,7 +445,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test
 
 Expected: fail because `refreshToken()` is not implemented.
 
-- [ ] **Step 3: Implement refresh support**
+- [x] **Step 3: Implement refresh support**
 
 Add `ProviderTokenRefreshInput` to `provider-oauth-client.ts`:
 
@@ -467,7 +467,7 @@ refreshToken(input: ProviderTokenRefreshInput): Promise<ProviderTokenExchangeRes
 
 Implement `FetchProviderOAuthClient.refreshToken()` with `grant_type=refresh_token`, the existing timeout pattern, and generic `provider_oauth_token_refresh_failed` errors. Inject an optional clock into the class so `expires_in` tests are deterministic instead of using `Date.now()` directly.
 
-- [ ] **Step 4: Verify provider OAuth client tests**
+- [x] **Step 4: Verify provider OAuth client tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test.ts
