@@ -99,7 +99,7 @@ describe('PineConnectAuthPage', () => {
     render(element);
 
     expect(screen.getByText('AI client')).toBeTruthy();
-    expect(screen.getByDisplayValue('mcp:tools')).toBeTruthy();
+    expect(screen.getByDisplayValue('mcp:tools.read mcp:tools.call')).toBeTruthy();
     expect(screen.getByDisplayValue('unknown')).toBeTruthy();
     expect(screen.queryByText('raw-auth-code')).toBeNull();
     expect(screen.queryByText('raw-state-value')).toBeNull();
@@ -182,7 +182,7 @@ describe('PineConnectAuthPage', () => {
 
     expect(keycloakRender.container.innerHTML).not.toContain('raw-scope-token');
     expect(signInHref).not.toContain('raw-scope-token');
-    expect(signInHref).toContain('scope=mcp%3Atools');
+    expect(signInHref).toContain('scope=mcp%3Atools.read+mcp%3Atools.call');
 
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
@@ -201,7 +201,7 @@ describe('PineConnectAuthPage', () => {
 
     expect(devRender.container.innerHTML).not.toContain('raw-scope-token');
     expect(form?.querySelector('input[name="requestedScopes"]')?.getAttribute('value')).toBe(
-      'mcp:tools',
+      'mcp:tools.read mcp:tools.call',
     );
   });
 
@@ -221,7 +221,7 @@ describe('PineConnectAuthPage', () => {
 
     expect(keycloakRender.container.innerHTML).not.toContain('raw-client-assertion');
     expect(signInHref).not.toContain('raw-client-assertion');
-    expect(signInHref).toContain('scope=mcp%3Atools');
+    expect(signInHref).toContain('scope=mcp%3Atools.read+mcp%3Atools.call');
 
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
@@ -240,7 +240,7 @@ describe('PineConnectAuthPage', () => {
 
     expect(devRender.container.innerHTML).not.toContain('raw-client-assertion');
     expect(form?.querySelector('input[name="requestedScopes"]')?.getAttribute('value')).toBe(
-      'mcp:tools',
+      'mcp:tools.read mcp:tools.call',
     );
   });
 
