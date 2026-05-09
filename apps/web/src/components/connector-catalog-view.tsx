@@ -91,31 +91,93 @@ export function ConnectorCatalogView() {
     );
   }
 
+  const providerCount = catalog.categories.reduce(
+    (total, category) => total + category.providers.length,
+    0,
+  );
+  const connectorCount = catalog.categories.reduce(
+    (total, category) =>
+      total +
+      category.providers.reduce(
+        (providerTotal, provider) => providerTotal + provider.connectors.length,
+        0,
+      ),
+    0,
+  );
+
   return (
     <UserPortalShell>
-      <header className="workspace-header">
+      <header className="pc-hero-panel">
         <p className="eyebrow">User portal</p>
-        <h2>Connectors</h2>
+        <h2>Connect approved MCP services to your AI client</h2>
+        <p>
+          Browse the services your organization has approved, then connect them to keep tool
+          access visible, permissioned, and under your control.
+        </p>
+        <div className="connector-actions" aria-label="Catalog actions">
+          <a className="auth-primary-action" href="#connector-catalog">
+            Browse connectors
+          </a>
+          <a className="auth-secondary-action" href="/auth/pine-connect">
+            Account settings
+          </a>
+        </div>
       </header>
-      <div className="connector-groups">
+      <section className="pc-stat-grid" aria-label="Catalog summary">
+        <div className="pc-stat-card">
+          <span>Categories</span>
+          <strong>{catalog.categories.length}</strong>
+        </div>
+        <div className="pc-stat-card">
+          <span>Providers</span>
+          <strong>{providerCount}</strong>
+        </div>
+        <div className="pc-stat-card">
+          <span>Connectors</span>
+          <strong>{connectorCount}</strong>
+        </div>
+        <div className="pc-stat-card">
+          <span>Audit status</span>
+          <strong>Enabled</strong>
+        </div>
+      </section>
+      <div className="connector-groups" id="connector-catalog">
+        <h3>Connectors</h3>
         {catalog.categories.map((category) => (
           <section className="connector-section" key={category.categorySlug}>
-            <h3>{category.categorySlug.replaceAll('_', ' ')}</h3>
+            <h4>{category.categorySlug.replaceAll('_', ' ')}</h4>
             {category.providers.map((provider) => (
               <section className="provider-section" key={provider.providerSlug}>
-                <h4>{provider.providerDisplayName}</h4>
-                <div className="connector-list">
+                <h5>{provider.providerDisplayName}</h5>
+                <div className="pc-connector-grid">
                   {provider.connectors.map((connector) => (
                     <a
-                      className="connector-row"
+                      className="pc-connector-card"
                       href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}`}
                       key={`${connector.providerSlug}/${connector.mcpServerSlug}`}
                     >
-                      <strong>{connector.mcpServerDisplayName}</strong>
-                      <span>{connector.description ?? 'No description available'}</span>
-                      <small>
-                        {connector.toolCount ?? 0} tool(s) - {connector.authType}
-                      </small>
+                      <span className="pc-card-top">
+                        <span className="pc-entity-icon" aria-hidden="true">
+                          {getConnectorInitials(connector.mcpServerDisplayName)}
+                        </span>
+                        <span>
+                          <strong className="pc-entity-title">
+                            {connector.mcpServerDisplayName}
+                          </strong>
+                          <span className="pc-card-description">
+                            {connector.description ?? 'No description available'}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="pc-card-top" aria-label="Connector metadata">
+                        <span className="pc-badge pc-badge-success">
+                          {connector.toolCount ?? 0} tool(s)
+                        </span>
+                        <span className="pc-badge pc-badge-accent">{connector.authType}</span>
+                        <span className="pc-badge pc-badge-warning">
+                          {connector.transport} / {connector.authBoundary}
+                        </span>
+                      </span>
                     </a>
                   ))}
                 </div>
@@ -126,4 +188,13 @@ export function ConnectorCatalogView() {
       </div>
     </UserPortalShell>
   );
+}
+
+function getConnectorInitials(displayName: string): string {
+  return displayName
+    .split(/\s+/u)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
 }

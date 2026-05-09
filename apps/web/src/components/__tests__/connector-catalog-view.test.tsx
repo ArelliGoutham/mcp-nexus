@@ -207,9 +207,14 @@ describe('ConnectorCatalogView', () => {
         }),
     );
 
-    render(<ConnectorCatalogView />);
+    const { container } = render(<ConnectorCatalogView />);
 
-    expect(await screen.findByRole('heading', { name: 'Connectors' })).toBeTruthy();
+    expect(
+      await screen.findByText('Connect approved MCP services to your AI client'),
+    ).toBeTruthy();
+    expect(container.querySelector('.pc-hero-panel')).toBeTruthy();
+    expect(container.querySelector('.pc-stat-grid')).toBeTruthy();
+    expect(container.querySelector('.pc-connector-card')).toBeTruthy();
     expect(screen.getByText('Swiggy')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Instamart/u }).getAttribute('href')).toBe(
       '/connectors/swiggy/instamart',

@@ -112,7 +112,7 @@ export function ConnectorDetailView(props: {
 
   return (
     <UserPortalShell>
-      <header className="workspace-header">
+      <header className="pc-detail-hero">
         <p className="eyebrow">{connector.providerDisplayName}</p>
         <h2>{connector.mcpServerDisplayName}</h2>
         <p>{connector.description ?? 'No description available'}</p>
@@ -140,28 +140,28 @@ export function ConnectorDetailView(props: {
           </button>
         ) : null}
       </section>
-      <section className="status-grid" aria-label="Connector metadata">
-        <div className="status-panel">
+      <section className="pc-status-grid" aria-label="Connector metadata">
+        <div className="pc-status-card">
           <span>Connection</span>
           <strong>{connectionLabel}</strong>
         </div>
-        <div className="status-panel">
+        <div className="pc-status-card">
           <span>Auth boundary</span>
           <strong>{connector.authBoundary}</strong>
         </div>
-        <div className="status-panel">
+        <div className="pc-status-card">
           <span>Auth type</span>
           <strong>{connector.authType}</strong>
         </div>
-        <div className="status-panel">
+        <div className="pc-status-card">
           <span>Transport</span>
           <strong>{connector.transport}</strong>
         </div>
       </section>
-      <section className="tool-table" aria-label="Visible tools">
-        <h3>Tools</h3>
+      <section className="pc-tool-list" aria-label="Visible tools">
+        <h3>Visible tools</h3>
         {detailResponse.tools.map((tool) => (
-          <article className="tool-row" key={tool.wireName}>
+          <article className="pc-tool-row" key={tool.wireName}>
             <strong>{tool.displayName}</strong>
             <span>{tool.description ?? tool.name}</span>
             <small>

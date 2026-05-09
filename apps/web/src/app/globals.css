@@ -198,7 +198,8 @@ a {
 }
 
 .workspace h3,
-.workspace h4 {
+.workspace h4,
+.workspace h5 {
   margin: 0;
 }
 
@@ -253,13 +254,13 @@ a {
   padding-top: 4px;
 }
 
-.connector-section h3 {
+.connector-section h4 {
   color: #374151;
   font-size: 13px;
   text-transform: uppercase;
 }
 
-.provider-section h4 {
+.provider-section h5 {
   font-size: 16px;
 }
 
@@ -308,6 +309,208 @@ a {
 
 .tool-table h3 {
   font-size: 18px;
+}
+
+.pc-hero-panel,
+.pc-detail-hero {
+  display: grid;
+  gap: 12px;
+  padding: clamp(22px, 4vw, 34px);
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(238, 248, 186, 0.72), rgba(255, 255, 255, 0) 46%),
+    var(--pc-surface);
+  box-shadow: var(--pc-shadow-md);
+}
+
+.pc-hero-panel h2,
+.pc-detail-hero h2,
+.pc-hero-panel p,
+.pc-detail-hero p {
+  margin: 0;
+}
+
+.pc-hero-panel h2,
+.pc-detail-hero h2 {
+  max-width: 780px;
+  color: var(--pc-ink-strong);
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.02;
+}
+
+.pc-hero-panel p:not(.eyebrow),
+.pc-detail-hero p:not(.eyebrow) {
+  max-width: 760px;
+  color: var(--pc-muted-strong);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.pc-stat-grid,
+.pc-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+.pc-stat-card,
+.pc-status-card {
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+  min-height: 96px;
+  padding: 16px;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  background: var(--pc-surface);
+  box-shadow: var(--pc-shadow-sm);
+}
+
+.pc-stat-card span,
+.pc-status-card span {
+  color: var(--pc-muted);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.pc-stat-card strong,
+.pc-status-card strong {
+  color: var(--pc-ink-strong);
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.pc-status-card strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.pc-connector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.pc-connector-card,
+.pc-tool-row {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  background: var(--pc-surface);
+  box-shadow: var(--pc-shadow-sm);
+}
+
+.pc-connector-card {
+  min-height: 178px;
+}
+
+.pc-connector-card:hover,
+.pc-connector-card:focus-visible {
+  border-color: var(--pc-border-strong);
+  box-shadow: var(--pc-shadow-md);
+  outline: none;
+}
+
+.pc-card-top {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pc-card-top > span:not(.pc-badge):not(.pc-entity-icon) {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pc-entity-title {
+  color: var(--pc-ink-strong);
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.pc-entity-icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  color: var(--pc-brand);
+  background: var(--pc-brand-soft);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.pc-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 8px;
+  border: 1px solid var(--pc-border);
+  border-radius: 999px;
+  color: var(--pc-muted-strong);
+  background: var(--pc-surface-soft);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pc-badge-success {
+  border-color: rgba(17, 128, 64, 0.22);
+  color: var(--pc-green);
+  background: rgba(17, 128, 64, 0.08);
+}
+
+.pc-badge-warning {
+  border-color: rgba(249, 115, 22, 0.26);
+  color: #9a4b0d;
+  background: rgba(249, 115, 22, 0.10);
+}
+
+.pc-badge-accent {
+  border-color: #dbe999;
+  color: var(--pc-ink-strong);
+  background: var(--pc-accent-soft);
+}
+
+.pc-tool-list {
+  display: grid;
+  gap: 12px;
+}
+
+.pc-tool-list h3 {
+  margin: 0;
+  color: var(--pc-ink-strong);
+  font-size: 18px;
+}
+
+.pc-tool-row {
+  gap: 5px;
+}
+
+.pc-tool-row strong {
+  color: var(--pc-ink-strong);
+  font-size: 15px;
+}
+
+.pc-tool-row span,
+.pc-card-description {
+  color: var(--pc-muted-strong);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pc-tool-row small {
+  color: var(--pc-muted);
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .auth-shell {
@@ -435,6 +638,22 @@ a {
   }
 
   .status-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-hero-panel,
+  .pc-detail-hero {
+    padding: 22px;
+  }
+
+  .pc-hero-panel h2,
+  .pc-detail-hero h2 {
+    font-size: 30px;
+  }
+
+  .pc-stat-grid,
+  .pc-status-grid,
+  .pc-connector-grid {
     grid-template-columns: 1fr;
   }
 
