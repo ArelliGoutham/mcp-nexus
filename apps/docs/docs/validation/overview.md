@@ -1,11 +1,40 @@
 ---
 title: Validation Overview
+hide_title: true
 ---
 
-Validation docs cover deterministic local demo readiness, local no-auth MCP
-validation, credential-gated Swiggy validation, UAT readiness, and production
-readiness.
+<section className="pc-doc-hero">
+  <p className="pc-eyebrow">Validation runbooks</p>
+  <h1>Validate the Pine Connect gateway loop</h1>
+  <p>Validation covers local no-auth MCP testing, Swiggy/live-gated evidence, OAuth client flow checks, and audit/observability review before demo or release sign-off.</p>
+  <div className="pc-doc-actions">
+    <a className="pc-doc-primary" href="/validation/demo-readiness">Demo readiness</a>
+    <a className="pc-doc-secondary" href="/validation/slice-11b-runbook">Slice 11B runbook</a>
+  </div>
+</section>
 
-- [Demo Readiness](demo-readiness.md) is the local presentable demo path.
-- [Slice 11B Validation Runbook](slice-11b-runbook.md) is the detailed local
-  MCP and Swiggy validation runbook.
+<section className="pc-doc-grid">
+  <a className="pc-doc-card" href="/validation/demo-readiness">
+    <strong>Demo readiness</strong>
+    <span>Use the local presentable demo path to verify Claude, Keycloak, gateway startup, MCP routing, and evidence capture.</span>
+  </a>
+  <a className="pc-doc-card" href="/validation/slice-11b-runbook">
+    <strong>Slice 11B runbook</strong>
+    <span>Follow the detailed local MCP and Swiggy validation sequence, including gated live-provider evidence.</span>
+  </a>
+  <a className="pc-doc-card" href="/developer-guide/local-setup">
+    <strong>Local no-auth MCP</strong>
+    <span>Confirm local/dev-only MCP registration and tool calls without introducing production no-auth paths.</span>
+  </a>
+  <a className="pc-doc-card" href="/operations/overview">
+    <strong>Audit and observability</strong>
+    <span>Check audit eligibility, safe logging, masking, and operational evidence for validation runs.</span>
+  </a>
+</section>
+
+## Validation coverage
+
+- Local no-auth MCP: verifies the gateway can route to local fixtures in local/dev environments only.
+- Swiggy/live-gated evidence: captures real-provider validation only when credentials and live access are available.
+- OAuth client flow: checks dynamic client registration, protected resource metadata, authorization, token exchange, and MCP access.
+- Audit/observability checks: confirms each validation path has an explicit audit and observability eligibility decision.
