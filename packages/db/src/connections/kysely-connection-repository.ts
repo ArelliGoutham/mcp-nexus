@@ -62,20 +62,22 @@ export class KyselyConnectionRepository implements UserConnectionRepository {
   async updateConnectionDetails(input: {
     readonly id: string;
     readonly status: UserConnection['status'];
-    readonly externalAccountRef: string | null;
+    readonly externalAccountRef?: string | null;
     readonly scopes: readonly string[];
-    readonly connectedAt: Date;
+    readonly connectedAt?: Date;
     readonly revokedAt: Date | null;
   }): Promise<UserConnection> {
     const row = await this.db
       .updateTable('user_connections')
       .set({
         status: input.status,
-        external_account_ref: input.externalAccountRef,
         scopes: sql`${JSON.stringify(input.scopes)}::jsonb`,
-        connected_at: input.connectedAt,
         revoked_at: input.revokedAt,
         updated_at: sql<Date>`now()`,
+        ...(input.externalAccountRef !== undefined
+          ? { external_account_ref: input.externalAccountRef }
+          : {}),
+        ...(input.connectedAt !== undefined ? { connected_at: input.connectedAt } : {}),
       })
       .where('id', '=', input.id)
       .returningAll()

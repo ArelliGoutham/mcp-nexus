@@ -120,6 +120,20 @@ export interface MarkReconnectRequiredInput extends ConnectionRequestContext {
 }
 
 /**
+ * Input for recording successful provider token refresh against a user connection.
+ */
+export interface UpdateConnectionAfterRefreshInput extends ConnectionRequestContext {
+  /** User connection ID whose provider token was refreshed. */
+  readonly userConnectionId: string;
+  /** Provider registry slug for safe audit metadata. */
+  readonly providerSlug: string;
+  /** MCP server registry slug for safe audit metadata. */
+  readonly mcpServerSlug: string;
+  /** Provider scopes represented after refresh succeeds. */
+  readonly scopes: readonly string[];
+}
+
+/**
  * Safe connection service result with no provider token material.
  */
 export interface ConnectionServiceResult {
@@ -150,6 +164,7 @@ export type ConnectionServiceOperation =
   | 'complete_local_connection'
   | 'complete_oauth_connection'
   | 'mark_reconnect_required'
+  | 'update_connection_after_refresh'
   | 'disconnect';
 
 /**
@@ -346,6 +361,46 @@ export class ConnectionService {
         providerSlug: input.providerSlug,
         mcpServerSlug: input.mcpServerSlug,
         authBoundary: connection.authBoundary,
+      },
+    });
+
+    return { connection };
+  }
+
+  /**
+   * Records successful provider token refresh and restores the connection to active status.
+   */
+  async updateConnectionAfterRefresh(
+    input: UpdateConnectionAfterRefreshInput,
+  ): Promise<ConnectionServiceResult> {
+    let connection: UserConnection;
+    try {
+      connection = await this.repository.updateConnectionDetails({
+        id: input.userConnectionId,
+        status: 'active',
+        scopes: [...input.scopes],
+        revokedAt: null,
+      });
+    } catch {
+      throw new ConnectionServiceError(
+        'CONNECTION_REPOSITORY_FAILURE',
+        'update_connection_after_refresh',
+      );
+    }
+
+    await this.auditWriter.write({
+      eventType: 'connection.refresh_completed',
+      actorUserId: input.actorUserId,
+      targetType: 'user_connection',
+      targetId: input.userConnectionId,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: 'provider_token_refreshed',
+      metadata: {
+        providerSlug: input.providerSlug,
+        mcpServerSlug: input.mcpServerSlug,
+        scopeCount: input.scopes.length,
       },
     });
 

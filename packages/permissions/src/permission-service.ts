@@ -3,7 +3,7 @@ import type {
   ConnectionAuthBoundary,
   ConnectionEnvironment,
   UserConnection,
-  UserConnectionRepository,
+  UserConnectionReader,
 } from '@pine-connect/connections';
 import type { UserToolPermission, UserToolPermissionRepository } from './permission-ports.js';
 import type {
@@ -94,7 +94,7 @@ export interface PermissionServiceOptions {
   /** Repository used to persist explicit user tool permissions. */
   readonly permissionRepository: UserToolPermissionRepository;
   /** Repository used to resolve user connection state for provider and MCP-server boundaries. */
-  readonly connectionRepository: UserConnectionRepository;
+  readonly connectionRepository: UserConnectionReader;
   /** Audit writer used for masked permission grant and revoke events. */
   readonly auditWriter: AuditEventWriter;
   /** Clock retained for deterministic service construction and future timestamped ports. */
@@ -264,7 +264,7 @@ export class PermissionServiceError extends Error {
  */
 export class PermissionService {
   private readonly permissionRepository: UserToolPermissionRepository;
-  private readonly connectionRepository: UserConnectionRepository;
+  private readonly connectionRepository: UserConnectionReader;
   private readonly auditWriter: AuditEventWriter;
   private readonly now: PermissionClock;
 
