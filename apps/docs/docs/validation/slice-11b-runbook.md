@@ -175,6 +175,10 @@ Use ChatGPT, Claude, or an equivalent MCP client connected to Pine Connect:
 
 ### Sanitized Result Record
 
+Use `docs/templates/swiggy-live-validation-evidence.md` for repository-local
+evidence capture. Commit only sanitized evidence. Store sensitive operational
+evidence in the approved internal evidence system, not in this repository.
+
 Use this format for validation notes:
 
 ```text

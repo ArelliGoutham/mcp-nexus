@@ -68,7 +68,7 @@ This slice prepares demo and validation workflows. It does not:
 - Modify: `scripts/smoke/local-e2e-demo-smoke.mjs`
 - Modify: `scripts/smoke/local-e2e-demo-smoke.test.mjs`
 
-- [ ] **Step 1: Write failing test for safe demo progress events**
+- [x] **Step 1: Write failing test for safe demo progress events**
 
 Add this test to `scripts/smoke/local-e2e-demo-smoke.test.mjs` after the existing happy-path local E2E smoke test:
 
@@ -120,7 +120,7 @@ test('local E2E smoke runner emits sanitized demo readiness events', async () =>
 });
 ```
 
-- [ ] **Step 2: Run test and verify it fails**
+- [x] **Step 2: Run test and verify it fails**
 
 ```bash
 node --test scripts/smoke/local-e2e-demo-smoke.test.mjs
@@ -128,7 +128,7 @@ node --test scripts/smoke/local-e2e-demo-smoke.test.mjs
 
 Expected: the new test fails because `runLocalE2eSmoke` does not call `options.onStep`.
 
-- [ ] **Step 3: Implement minimal progress event support**
+- [x] **Step 3: Implement minimal progress event support**
 
 In `scripts/smoke/local-e2e-demo-smoke.mjs`, add these helpers near the existing helper functions:
 
@@ -171,7 +171,7 @@ recordDemoStep(onStep, 'permission_revoke_saved', 'Explicit permission was revok
 
 Do not pass cookies, deep-link session values, bearer values, provider response bodies, or raw request bodies in step metadata.
 
-- [ ] **Step 4: Verify local smoke tests pass**
+- [x] **Step 4: Verify local smoke tests pass**
 
 ```bash
 node --test scripts/smoke/local-e2e-demo-smoke.test.mjs
@@ -187,7 +187,7 @@ Expected: all smoke tests pass, including the new event test.
 - Create: `scripts/smoke/demo-readiness-report.test.mjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: Write failing tests for demo report formatting and masking**
+- [x] **Step 1: Write failing tests for demo report formatting and masking**
 
 Create `scripts/smoke/demo-readiness-report.test.mjs`:
 
@@ -226,7 +226,7 @@ test('demo readiness report rejects sensitive output', async () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify it fails**
+- [x] **Step 2: Run test and verify it fails**
 
 ```bash
 node --test scripts/smoke/demo-readiness-report.test.mjs
@@ -234,7 +234,7 @@ node --test scripts/smoke/demo-readiness-report.test.mjs
 
 Expected: fail because `scripts/smoke/demo-readiness-report.mjs` does not exist.
 
-- [ ] **Step 3: Implement demo readiness report CLI**
+- [x] **Step 3: Implement demo readiness report CLI**
 
 Create `scripts/smoke/demo-readiness-report.mjs`:
 
@@ -311,7 +311,7 @@ if (isCliEntrypoint()) {
 }
 ```
 
-- [ ] **Step 4: Add package script**
+- [x] **Step 4: Add package script**
 
 In root `package.json`, add:
 
@@ -321,7 +321,7 @@ In root `package.json`, add:
 
 Keep existing `smoke:local`, `smoke:local:fixture`, and `smoke:local:with-fixture` scripts unchanged.
 
-- [ ] **Step 5: Verify report tests**
+- [x] **Step 5: Verify report tests**
 
 ```bash
 node --test scripts/smoke/demo-readiness-report.test.mjs
@@ -329,7 +329,7 @@ node --test scripts/smoke/demo-readiness-report.test.mjs
 
 Expected: tests pass.
 
-- [ ] **Step 6: Verify smoke test suite**
+- [x] **Step 6: Verify smoke test suite**
 
 ```bash
 node --test scripts/smoke/*.test.mjs
@@ -346,7 +346,7 @@ Expected: all smoke script tests pass.
 - Modify: `apps/docs/sidebars.ts`
 - Modify: `docs/development/local-runtime.md`
 
-- [ ] **Step 1: Create demo readiness docs page**
+- [x] **Step 1: Create demo readiness docs page**
 
 Create `apps/docs/docs/validation/demo-readiness.md`:
 
@@ -430,7 +430,7 @@ The browser walkthrough is a product demo aid. The scripted smoke remains the
 source of truth for deterministic validation.
 ````
 
-- [ ] **Step 2: Add docs sidebar entry**
+- [x] **Step 2: Add docs sidebar entry**
 
 In `apps/docs/sidebars.ts`, update the validation category:
 
@@ -442,7 +442,7 @@ In `apps/docs/sidebars.ts`, update the validation category:
 },
 ```
 
-- [ ] **Step 3: Update validation overview**
+- [x] **Step 3: Update validation overview**
 
 Replace `apps/docs/docs/validation/overview.md` content with:
 
@@ -460,7 +460,7 @@ readiness.
   MCP and Swiggy validation runbook.
 ```
 
-- [ ] **Step 4: Update local runtime docs**
+- [x] **Step 4: Update local runtime docs**
 
 In `docs/development/local-runtime.md`, add this subsection under "Local E2E Demo Smoke":
 
@@ -476,7 +476,7 @@ demo steps. Treat this as the default local demo proof before recording any
 browser walkthrough.
 ````
 
-- [ ] **Step 5: Verify docs typecheck**
+- [x] **Step 5: Verify docs typecheck**
 
 ```bash
 pnpm --filter @pine-connect/docs typecheck
@@ -491,7 +491,7 @@ Expected: exits 0.
 - Create: `docs/templates/swiggy-live-validation-evidence.md`
 - Modify: `apps/docs/docs/validation/slice-11b-runbook.md`
 
-- [ ] **Step 1: Create sanitized evidence template**
+- [x] **Step 1: Create sanitized evidence template**
 
 Create `docs/templates/swiggy-live-validation-evidence.md`:
 
@@ -541,7 +541,7 @@ Redis URLs, ciphertext, or screenshots containing those values.
 Notes:
 ```
 
-- [ ] **Step 2: Link template from Slice 11B runbook**
+- [x] **Step 2: Link template from Slice 11B runbook**
 
 In `apps/docs/docs/validation/slice-11b-runbook.md`, under "Sanitized Result Record", add:
 
@@ -551,7 +551,7 @@ evidence capture. Commit only sanitized evidence. Store sensitive operational
 evidence in the approved internal evidence system, not in this repository.
 ```
 
-- [ ] **Step 3: Verify template does not contain sensitive literals**
+- [x] **Step 3: Verify template does not contain sensitive literals**
 
 ```bash
 rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|pine_connect_session=[A-Za-z0-9._-]+|ciphertext|postgres://|redis://" docs/templates apps/docs/docs/validation
@@ -567,7 +567,7 @@ Expected: no real credential values. Mentions of forbidden concepts in negative 
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
-- [ ] **Step 1: Update phase tracker**
+- [x] **Step 1: Update phase tracker**
 
 In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add this implementation status note after the Slice 11 split note:
 
@@ -590,7 +590,7 @@ Keep these existing items unchecked until live Swiggy is actually executed:
 - [ ] Validate live Swiggy MCP as part of Slice 11B.
 ```
 
-- [ ] **Step 2: Update phase roadmap**
+- [x] **Step 2: Update phase roadmap**
 
 In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, add:
 
@@ -628,7 +628,7 @@ In "Active Detailed Plan", point to this plan file:
 Slice 12 is tracked in `docs/superpowers/plans/2026-05-09-slice-12-demo-readiness-swiggy-prep.md`.
 ```
 
-- [ ] **Step 3: Verify tracker wording**
+- [x] **Step 3: Verify tracker wording**
 
 ```bash
 rg -n "Slice 12|Validate live Swiggy|Complete Slice 11B" docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
@@ -646,7 +646,7 @@ Expected:
 
 - Modify: this plan file
 
-- [ ] **Step 1: Spec compliance review**
+- [x] **Step 1: Spec compliance review**
 
 Dispatch a spec compliance reviewer or perform a documented review against this plan. Required result:
 
@@ -654,7 +654,9 @@ Dispatch a spec compliance reviewer or perform a documented review against this 
 Spec compliance: passed if local demo report, demo docs, Swiggy evidence template, tracker updates, and live-Swiggy-pending boundary are all implemented.
 ```
 
-- [ ] **Step 2: Code quality review**
+Result: passed. Task-level spec reviews approved the smoke progress events, demo report CLI, docs, Swiggy evidence template, and tracker wording. Live Swiggy validation remains unchecked and credential-gated.
+
+- [x] **Step 2: Code quality review**
 
 Dispatch a code quality reviewer or perform a documented review. Required focus:
 
@@ -662,7 +664,9 @@ Dispatch a code quality reviewer or perform a documented review. Required focus:
 Review safe output masking, CLI failure behavior, reuse of existing smoke logic, no duplicate provider-call logic, and clear docs navigation.
 ```
 
-- [ ] **Step 3: Audit compliance review**
+Result: passed after requested fixes. Demo events no longer expose provider/MCP identifiers, the demo report guard rejects generic `token` and `secret`, malformed step input gets controlled errors, docs no longer contain the outdated Slice 9 fixture sentence, and the CLI reuses the existing local smoke path.
+
+- [x] **Step 3: Audit compliance review**
 
 Report:
 
@@ -671,7 +675,9 @@ Audit eligibility: applicable because demo readiness validates audit-eligible to
 Audit compliance: passed if the slice does not add new audit event types and does not log secrets while exercising existing allow/deny behavior.
 ```
 
-- [ ] **Step 4: Observability compliance review**
+Result: applicable and passed. This slice exercises existing allow/deny behavior through smoke validation and adds no new audit event types. Demo output is sanitized and does not include cookies, bearer values, provider tokens, callback state, deep-link sessions, or raw provider responses.
+
+- [x] **Step 4: Observability compliance review**
 
 Report:
 
@@ -680,7 +686,9 @@ Observability eligibility: applicable because this slice creates demo-facing smo
 Observability compliance: passed if output contains safe step names only, errors remain actionable, and request/provider secrets are not printed.
 ```
 
-- [ ] **Step 5: Final verification**
+Result: applicable and passed. Demo output contains safe pass/fail step labels only, malformed report input fails with controlled messages, and provider-call logic remains centralized in the existing smoke runner.
+
+- [x] **Step 5: Final verification**
 
 Run:
 
@@ -702,18 +710,20 @@ Expected:
 - `pnpm smoke:demo:local` prints `Pine Connect demo readiness passed`.
 - The final `rg` command returns no real secret values. Placeholder references and negative safety instructions are acceptable when they do not include literal token material.
 
-- [ ] **Step 6: Commit**
+Result: passed. The final verification suite passed, including the fixture-backed `pnpm smoke:demo:local` command against a running local API. The local Docker startup reported a Keycloak port conflict on `8080`, but the demo path uses `AUTH_MODE=dev`; Postgres and Redis were healthy, migrations and registry seed completed, and the demo smoke passed. The secret-pattern scan returned only test sentinels, placeholders, older planning examples, and negative safety instructions; no new live secret values were introduced.
+
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/smoke package.json apps/docs docs
-git commit -m "docs: plan demo readiness validation"
+git commit -m "test: add demo readiness validation"
 ```
 
 ## Self-Review Checklist
 
-- [ ] The plan keeps live Swiggy credential-gated and does not mark it complete.
-- [ ] The plan creates a deterministic local demo command.
-- [ ] The plan reuses existing local smoke and local MCP fixture behavior.
-- [ ] The plan adds docs navigation for demo readiness.
-- [ ] The plan includes audit and observability compliance checks.
-- [ ] The plan includes final verification commands.
+- [x] The plan keeps live Swiggy credential-gated and does not mark it complete.
+- [x] The plan creates a deterministic local demo command.
+- [x] The plan reuses existing local smoke and local MCP fixture behavior.
+- [x] The plan adds docs navigation for demo readiness.
+- [x] The plan includes audit and observability compliance checks.
+- [x] The plan includes final verification commands.

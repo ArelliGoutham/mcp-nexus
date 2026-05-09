@@ -217,6 +217,6 @@ Implementation status note:
 - [ ] Validate live Swiggy MCP as part of Slice 11B.
 - [x] Prepare UAT flow as part of Slice 11B.
 - [x] Prepare production readiness checklist as part of Slice 11B.
-- [ ] Complete Slice 12 demo readiness and Swiggy validation prep.
-- [ ] Validate presentable local demo report.
-- [ ] Prepare sanitized live Swiggy evidence template.
+- [x] Complete Slice 12 demo readiness and Swiggy validation prep.
+- [x] Validate presentable local demo report.
+- [x] Prepare sanitized live Swiggy evidence template.

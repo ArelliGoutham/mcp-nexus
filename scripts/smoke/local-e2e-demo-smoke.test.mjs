@@ -274,6 +274,56 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
   assertNoSensitiveOutput(logs);
 });
 
+test('local E2E smoke runner emits sanitized demo readiness events', async () => {
+  const { fetch } = createLocalE2eSmokeFixture();
+  const steps = [];
+  const module = await import(`./local-e2e-demo-smoke.mjs?demo-events=${Date.now()}`);
+
+  await module.runLocalE2eSmoke({
+    fetch,
+    env: {
+      API_PUBLIC_URL: 'http://localhost:4000',
+      MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
+    },
+    logger: { log: () => {} },
+    onStep: (step) => steps.push(step),
+  });
+
+  assert.deepEqual(
+    steps.map((step) => step.id),
+    [
+      'api_health',
+      'dev_auth_session',
+      'connector_catalog',
+      'management_tools_visible',
+      'external_tool_hidden_before_permission',
+      'connector_deep_link_created',
+      'local_connection_active',
+      'permission_deep_link_created',
+      'permission_allow_saved',
+      'external_tool_visible_after_allow',
+      'allowed_external_call_routed',
+      'permission_deny_saved',
+      'denied_external_call_blocked',
+      'permission_revoke_saved',
+    ],
+  );
+
+  for (const step of steps) {
+    assert.equal(step.status, 'pass');
+    assert.equal(typeof step.label, 'string');
+    assert.equal(step.label.length > 0, true);
+    assert.equal(JSON.stringify(step).includes('signed-session-cookie-value'), false);
+    assert.equal(JSON.stringify(step).includes('pine_connect_session='), false);
+    assert.equal(JSON.stringify(step).includes('authorization'), false);
+    assert.equal(JSON.stringify(step).includes('ciphertext'), false);
+    assert.equal(JSON.stringify(step).includes('local_test'), false);
+    assert.equal(JSON.stringify(step).includes('local_test/echo'), false);
+    assert.equal(JSON.stringify(step).includes('local_test_echo__echo'), false);
+    assert.equal(JSON.stringify(step).includes('echo'), false);
+  }
+});
+
 test('local E2E smoke runner rejects external tools exposed before connection and permission gates', async () => {
   const { runLocalE2eSmoke } = await import(
     `./local-e2e-demo-smoke.mjs?initial-external-tool=${Date.now()}`
