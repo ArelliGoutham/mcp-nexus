@@ -59,6 +59,35 @@ export class KyselyConnectionRepository implements UserConnectionRepository {
     return row ? mapConnection(row) : null;
   }
 
+  async updateConnectionDetails(input: {
+    readonly id: string;
+    readonly status: UserConnection['status'];
+    readonly externalAccountRef: string | null;
+    readonly scopes: readonly string[];
+    readonly connectedAt: Date;
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection> {
+    const row = await this.db
+      .updateTable('user_connections')
+      .set({
+        status: input.status,
+        external_account_ref: input.externalAccountRef,
+        scopes: sql`${JSON.stringify(input.scopes)}::jsonb`,
+        connected_at: input.connectedAt,
+        revoked_at: input.revokedAt,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('id', '=', input.id)
+      .returningAll()
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new Error(`User connection not found: ${input.id}`);
+    }
+
+    return mapConnection(row);
+  }
+
   async updateConnectionStatus(input: {
     readonly id: string;
     readonly status: UserConnection['status'];

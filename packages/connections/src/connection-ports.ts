@@ -38,6 +38,15 @@ export interface UserConnectionRepository {
   createConnection(input: CreateUserConnectionInput): Promise<UserConnection>;
   /** Finds the current connection for a user, provider, environment, and optional MCP server. */
   findCurrentConnection(target: UserConnectionTarget): Promise<UserConnection | null>;
+  /** Updates tokenless connection details when provider OAuth reconnect or refresh succeeds. */
+  updateConnectionDetails(input: {
+    readonly id: string;
+    readonly status: ConnectionStatus;
+    readonly externalAccountRef: string | null;
+    readonly scopes: readonly string[];
+    readonly connectedAt: Date;
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection>;
   /** Updates a connection lifecycle status and optional revocation timestamp. */
   updateConnectionStatus(input: {
     readonly id: string;
