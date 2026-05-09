@@ -9,6 +9,8 @@ type RegistryConnectorRecord = NonNullable<
   Awaited<ReturnType<RegistryRepository['getMcpServerWithTools']>>
 >;
 
+type RegistryConnectorDetailsRepository = Pick<RegistryRepository, 'getMcpServerWithTools'>;
+
 /**
  * Registry connector details that are eligible for user-facing connection and permission flows.
  */
@@ -29,7 +31,7 @@ export interface ResolvedRegistryConnector {
  * Resolves registry connector details using the server-side connector catalog policy.
  */
 export async function resolveRegistryConnectorDetails(
-  repository: RegistryRepository,
+  repository: RegistryConnectorDetailsRepository,
   input: {
     readonly providerSlug: string;
     readonly mcpServerSlug: string;

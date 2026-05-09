@@ -11,6 +11,8 @@ const safeConnectorApiErrorMessages = new Set([
   'Pine Connect could not validate this connector link.',
   'Pine Connect could not find that connector.',
   'Local connector completion is available only in local dev-auth mode.',
+  'Local connector completion is available only for no-auth local MCP endpoints.',
+  'Provider OAuth is not available for that connector.',
   'Pine Connect could not update connector connection state. Try again shortly.',
   'Pine Connect could not validate that permission request.',
   'Pine Connect could not find that tool for this connector.',
@@ -90,6 +92,12 @@ export interface ConnectorConnectionStatusResponse {
   readonly authBoundary?: string;
   readonly scopes?: readonly string[];
   readonly connectedAt?: string;
+}
+
+/** Safe provider OAuth start response consumed only for browser redirection. */
+export interface StartConnectorOAuthResponse {
+  readonly authorizationUrl: string;
+  readonly expiresAt: string;
 }
 
 /** Explicit or effective tool permission value that the portal can set. */
@@ -177,11 +185,15 @@ export async function consumeDeepLink(input: {
   readonly providerSlug: string;
   readonly mcpServerSlug: string;
 }): Promise<ConsumeDeepLinkResponse> {
-  return fetchJson('/connector-deep-links/consume', {
-    body: JSON.stringify(input),
-    headers: { 'content-type': 'application/json' },
-    method: 'POST',
-  }, isConsumeDeepLinkResponse);
+  return fetchJson(
+    '/connector-deep-links/consume',
+    {
+      body: JSON.stringify(input),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    },
+    isConsumeDeepLinkResponse,
+  );
 }
 
 /** Loads the current persisted connection status for one connector. */
@@ -210,6 +222,20 @@ export async function completeLocalConnection(
   );
 
   return sanitizeConnectorConnectionStatusResponse(status);
+}
+
+/** Starts an external provider OAuth challenge for one connector. */
+export async function startConnectorOAuth(
+  providerSlug: string,
+  mcpServerSlug: string,
+): Promise<StartConnectorOAuthResponse> {
+  const result = await fetchJson(
+    `/connectors/${providerSlug}/${mcpServerSlug}/connection/oauth/start`,
+    { method: 'POST' },
+    isStartConnectorOAuthResponse,
+  );
+
+  return sanitizeStartConnectorOAuthResponse(result);
 }
 
 /** Disconnects the current user from one connector and returns the persisted status. */
@@ -362,6 +388,15 @@ function sanitizeConnectorConnectionStatusResponse(
   };
 }
 
+function sanitizeStartConnectorOAuthResponse(
+  result: StartConnectorOAuthResponse,
+): StartConnectorOAuthResponse {
+  return {
+    authorizationUrl: result.authorizationUrl,
+    expiresAt: result.expiresAt,
+  };
+}
+
 function sanitizeConnectorPermissionsResponse(
   permissions: ConnectorPermissionsResponse,
 ): ConnectorPermissionsResponse {
@@ -479,7 +514,11 @@ function isConnectorTool(value: unknown): value is ConnectorTool {
 }
 
 function isConsumeDeepLinkResponse(value: unknown): value is ConsumeDeepLinkResponse {
-  if (!isJsonObject(value) || typeof value.valid !== 'boolean' || typeof value.message !== 'string') {
+  if (
+    !isJsonObject(value) ||
+    typeof value.valid !== 'boolean' ||
+    typeof value.message !== 'string'
+  ) {
     return false;
   }
 
@@ -514,6 +553,14 @@ function isConnectorConnectionStatusResponse(
     isOptionalString(value.authBoundary) &&
     (value.scopes === undefined || isStringArray(value.scopes)) &&
     isOptionalString(value.connectedAt)
+  );
+}
+
+function isStartConnectorOAuthResponse(value: unknown): value is StartConnectorOAuthResponse {
+  return (
+    isJsonObject(value) &&
+    typeof value.authorizationUrl === 'string' &&
+    typeof value.expiresAt === 'string'
   );
 }
 

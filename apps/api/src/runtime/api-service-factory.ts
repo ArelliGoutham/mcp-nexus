@@ -41,6 +41,10 @@ import {
 } from '../auth/keycloak-auth-state-store.js';
 import { RedisDeepLinkStore } from '../deep-links/redis-deep-link-store.js';
 import { RegistryConnectorTargetResolver } from '../deep-links/registry-connector-target-resolver.js';
+import { FetchProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
+import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
+import { RedisProviderOAuthStateStore } from '../provider-oauth/redis-provider-oauth-state-store.js';
+import { ProviderOAuthService } from '../provider-oauth/provider-oauth-service.js';
 
 /**
  * Auth service surface used by API route handlers.
@@ -76,7 +80,7 @@ export type ApiMcpOAuthService = Pick<
  */
 export type ApiConnectionService = Pick<
   ConnectionService,
-  'getConnectionStatus' | 'completeLocalConnection' | 'disconnect'
+  'getConnectionStatus' | 'completeLocalConnection' | 'completeOAuthConnection' | 'disconnect'
 >;
 
 /**
@@ -117,6 +121,11 @@ export interface ApiRuntimeRouterService {
 }
 
 /**
+ * Provider OAuth service surface used by connector OAuth routes.
+ */
+export type ApiProviderOAuthService = Pick<ProviderOAuthService, 'start' | 'completeCallback'>;
+
+/**
  * Shared API dependency bundle used by route handlers.
  */
 export interface ApiServiceBundle {
@@ -138,6 +147,8 @@ export interface ApiServiceBundle {
   readonly permissionService: ApiPermissionService;
   /** Vault token service used for local-only token persistence. */
   readonly vaultTokenService: ApiVaultTokenService;
+  /** Provider OAuth service used for external provider connection start and callback. */
+  readonly providerOAuthService: ApiProviderOAuthService;
   /** Runtime router service used for external MCP tools. */
   readonly runtimeRouterService: ApiRuntimeRouterService;
   /** Releases resources created by the factory, such as database and Redis clients. */
@@ -154,6 +165,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'permissionService'
   | 'vaultTokenService'
   | 'runtimeRouterService'
+  | 'providerOAuthService'
 > &
   Partial<
     Pick<
@@ -162,6 +174,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'connectionService'
       | 'permissionService'
       | 'runtimeRouterService'
+      | 'providerOAuthService'
     >
   > & {
     readonly vaultTokenService?: Pick<
@@ -186,9 +199,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
   return () => {
     const db = createDatabase(config.database.url);
     const durableAuditWriter = new KyselyAuditEventWriter(db);
-    const auditWriter = config.audit.enabled
-      ? durableAuditWriter
-      : createDisabledAuditWriter();
+    const auditWriter = config.audit.enabled ? durableAuditWriter : createDisabledAuditWriter();
     const registryRepository = new KyselyRegistryRepository(db);
     const connectionRepository = new KyselyConnectionRepository(db);
     const vaultTokenRepository = new KyselyVaultTokenRepository(db);
@@ -210,6 +221,22 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       repository: vaultTokenRepository,
       auditWriter,
     });
+    const connectionService = new ConnectionService({
+      repository: connectionRepository,
+      auditWriter,
+      now: () => new Date(),
+    });
+    const providerOAuthService = new ProviderOAuthService({
+      config,
+      registryRepository,
+      configResolver: new PineConfigProviderOAuthConfigResolver(config),
+      stateStore: new RedisProviderOAuthStateStore(redis),
+      oauthClient: new FetchProviderOAuthClient(),
+      connectionService,
+      vaultTokenService,
+      auditWriter,
+      now: () => new Date(),
+    });
 
     return {
       authService: new PineAuthService(authOptions),
@@ -230,11 +257,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         ttlSeconds: config.deepLinks.ttlSeconds,
       }),
       keycloakAuthStateStore: new RedisKeycloakAuthStateStore(redis),
-      connectionService: new ConnectionService({
-        repository: connectionRepository,
-        auditWriter,
-        now: () => new Date(),
-      }),
+      connectionService,
       permissionService: new PermissionService({
         permissionRepository,
         connectionRepository,
@@ -242,6 +265,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         now: () => new Date(),
       }),
       vaultTokenService,
+      providerOAuthService,
       runtimeRouterService: createRuntimeRouterService({
         config,
         registryRepository,

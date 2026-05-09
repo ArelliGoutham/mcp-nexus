@@ -43,6 +43,87 @@ describe('loadConfigFromEnv', () => {
     expect(config.provider.callMaxRetries).toBe(1);
   });
 
+  it('parses provider OAuth configs from JSON', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+        'provider-auth-config:swiggy': {
+          clientId: 'swiggy-client-id',
+          clientSecret: 'swiggy-client-secret',
+          authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
+          tokenUrl: 'https://auth.swiggy.example/oauth/token',
+          scopes: ['products.read'],
+        },
+      }),
+    });
+
+    expect(config.providerOAuth.configs['provider-auth-config:swiggy']).toMatchObject({
+      clientId: 'swiggy-client-id',
+      clientSecret: 'swiggy-client-secret',
+      authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
+      tokenUrl: 'https://auth.swiggy.example/oauth/token',
+      scopes: ['products.read'],
+    });
+  });
+
+  it('rejects provider OAuth config refs that do not match registry auth config refs', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+          'swiggy-provider': {
+            clientId: 'swiggy-client-id',
+            clientSecret: 'swiggy-client-secret',
+            authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
+            tokenUrl: 'https://auth.swiggy.example/oauth/token',
+            scopes: ['products.read'],
+          },
+        }),
+      }),
+    ).toThrow(/PROVIDER_OAUTH_CONFIGS_JSON/u);
+  });
+
+  it('rejects provider OAuth config URLs with embedded credentials or non-http protocols', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+          'provider-auth-config:swiggy': {
+            clientId: 'swiggy-client-id',
+            clientSecret: 'swiggy-client-secret',
+            authorizationUrl: 'https://user:pass@auth.swiggy.example/oauth/authorize',
+            tokenUrl: 'postgres://db.internal/token',
+            scopes: ['products.read'],
+          },
+        }),
+      }),
+    ).toThrow(/PROVIDER_OAUTH_CONFIGS_JSON/u);
+  });
+
+  it('requires https provider OAuth URLs outside local', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'uat',
+        AUTH_MODE: 'keycloak',
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.uat.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+        PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+          'provider-auth-config:swiggy': {
+            clientId: 'swiggy-client-id',
+            clientSecret: 'swiggy-client-secret',
+            authorizationUrl: 'http://auth.swiggy.example/oauth/authorize',
+            tokenUrl: 'http://auth.swiggy.example/oauth/token',
+            scopes: ['products.read'],
+          },
+        }),
+      }),
+    ).toThrow(/PROVIDER_OAUTH_CONFIGS_JSON/u);
+  });
+
   it('allows local no-auth MCP exposure and disabled audit only in local', () => {
     const config = loadConfigFromEnv({
       ...validEnv,

@@ -5,10 +5,12 @@ import {
   completeLocalConnection,
   consumeDeepLink,
   getConnectorApiErrorMessage,
+  getConnectorDetails,
   getConnectorPermissions,
   getSession,
   revokeConnectorToolPermission,
   setConnectorToolPermission,
+  startConnectorOAuth,
   type ConnectorConnectionStatusResponse,
   type ConnectorPermissionTool,
   type ConnectorPermissionsResponse,
@@ -52,9 +54,11 @@ export function ConnectorActionView(props: {
               if (cancelled) return;
               setResult(nextResult);
               if (props.action === 'connect_connector' && nextResult.valid) {
-                void completeLocalConnection(props.providerSlug, props.mcpServerSlug)
+                void completeConnectorConnection(props.providerSlug, props.mcpServerSlug)
                   .then((nextConnectionStatus) => {
-                    if (!cancelled) setConnectionStatus(nextConnectionStatus);
+                    if (!cancelled && nextConnectionStatus !== null) {
+                      setConnectionStatus(nextConnectionStatus);
+                    }
                   })
                   .catch((error: unknown) => {
                     if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
@@ -83,6 +87,25 @@ export function ConnectorActionView(props: {
       cancelled = true;
     };
   }, [props.action, props.providerSlug, props.mcpServerSlug, props.sessionToken]);
+
+  async function completeConnectorConnection(
+    providerSlug: string,
+    mcpServerSlug: string,
+  ): Promise<ConnectorConnectionStatusResponse | null> {
+    const details = await getConnectorDetails(providerSlug, mcpServerSlug);
+
+    if (details.connector.authType === 'none') {
+      return completeLocalConnection(providerSlug, mcpServerSlug);
+    }
+
+    if (details.connector.authType === 'oauth2') {
+      const oauth = await startConnectorOAuth(providerSlug, mcpServerSlug);
+      window.location.assign(oauth.authorizationUrl);
+      return null;
+    }
+
+    throw new Error('Unsupported connector auth type.');
+  }
 
   const title = props.action === 'connect_connector' ? 'Connect connector' : 'Manage permissions';
   const statusMessage =

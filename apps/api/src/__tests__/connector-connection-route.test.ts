@@ -24,6 +24,9 @@ type ConnectionServiceMock = {
   readonly completeLocalConnection: Mock<
     ApiServiceBundle['connectionService']['completeLocalConnection']
   >;
+  readonly completeOAuthConnection: Mock<
+    ApiServiceBundle['connectionService']['completeOAuthConnection']
+  >;
   readonly disconnect: Mock<ApiServiceBundle['connectionService']['disconnect']>;
 };
 
@@ -100,6 +103,8 @@ function createServices(
 
       return { connection };
     }),
+    completeOAuthConnection:
+      vi.fn<ApiServiceBundle['connectionService']['completeOAuthConnection']>(),
     disconnect: vi.fn<ApiServiceBundle['connectionService']['disconnect']>(async (input) => {
       const connection = createConnection({
         status: 'revoked_by_user',
@@ -254,6 +259,8 @@ interface RegistryConnectorOverrides {
   readonly serverStatus?: RegistryConnectorRecord['server']['status'];
   readonly endpointEnvironment?: RegistryConnectorRecord['endpoints'][number]['environment'];
   readonly endpointStatus?: RegistryConnectorRecord['endpoints'][number]['status'];
+  readonly authType?: RegistryConnectorRecord['endpoints'][number]['authType'];
+  readonly authConfigRef?: RegistryConnectorRecord['endpoints'][number]['authConfigRef'];
 }
 
 function createRegistryRepository(
@@ -300,8 +307,8 @@ function createRegistryConnector(
         environment: overrides.endpointEnvironment ?? 'local',
         endpointUrl: 'http://127.0.0.1:4010/mcp',
         transport: 'streamable_http' as const,
-        authType: 'none' as const,
-        authConfigRef: null,
+        authType: overrides.authType ?? 'none',
+        authConfigRef: overrides.authConfigRef === undefined ? null : overrides.authConfigRef,
         status: overrides.endpointStatus ?? 'active',
       },
     ],
@@ -474,6 +481,30 @@ describe('connector connection routes', () => {
       error: 'local_completion_unavailable',
       message: 'Local connector completion is available only in local dev-auth mode.',
     });
+    expect(services.connectionService.completeLocalConnection).not.toHaveBeenCalled();
+    expect(services.vaultTokenService.storeToken).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('does not local-complete oauth2 connectors', async () => {
+    const services = createServices({
+      registry: {
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+      },
+    });
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/connectors/local_test/echo/connection/local-complete',
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ error: 'local_completion_unavailable' });
     expect(services.connectionService.completeLocalConnection).not.toHaveBeenCalled();
     expect(services.vaultTokenService.storeToken).not.toHaveBeenCalled();
     await app.close();

@@ -48,56 +48,60 @@ export function registerConnectorConnectionRoute(
   config: PineConfig,
   services: ConnectorConnectionRouteServices,
 ): Promise<void> {
-  app.get('/connectors/:providerSlug/:mcpServerSlug/connection', {
-    attachValidation: true,
-    config: {
-      swaggerTransform: openApiResponses({
-        200: genericObjectResponseSchema,
-        400: errorResponseSchema,
-        401: errorResponseSchema,
-        403: errorResponseSchema,
-        404: errorResponseSchema,
-        503: errorResponseSchema,
-      }),
+  app.get(
+    '/connectors/:providerSlug/:mcpServerSlug/connection',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Connectors'],
+        summary: 'Read connector connection status',
+        security: [{ PineConnectSession: [] }],
+        params: connectorParamsJsonSchema,
+      },
     },
-    schema: {
-      tags: ['Connectors'],
-      summary: 'Read connector connection status',
-      security: [{ PineConnectSession: [] }],
-      params: connectorParamsJsonSchema,
+    async (request, reply) => {
+      const currentUser = await requireEndUser(request, config, services);
+      if (!currentUser.authenticated) {
+        return reply.code(currentUser.statusCode).send(currentUser.body);
+      }
+
+      const context = await resolveConnectorRequestContext(
+        request,
+        currentUser.user,
+        config,
+        services,
+      );
+      if (!context.ok) {
+        return reply.code(context.statusCode).send(context.body);
+      }
+
+      try {
+        const status = await services.connectionService.getConnectionStatus({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userId: currentUser.user.id,
+          providerId: context.connector.provider.id,
+          mcpServerId: context.connector.server.id,
+          authBoundary: context.connector.server.authBoundary,
+        });
+
+        return reply.send(toConnectionResponse(status.connection));
+      } catch (error) {
+        return sendConnectionServiceError(error, reply);
+      }
     },
-  }, async (request, reply) => {
-    const currentUser = await requireEndUser(request, config, services);
-    if (!currentUser.authenticated) {
-      return reply.code(currentUser.statusCode).send(currentUser.body);
-    }
-
-    const context = await resolveConnectorRequestContext(
-      request,
-      currentUser.user,
-      config,
-      services,
-    );
-    if (!context.ok) {
-      return reply.code(context.statusCode).send(context.body);
-    }
-
-    try {
-      const status = await services.connectionService.getConnectionStatus({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userId: currentUser.user.id,
-        providerId: context.connector.provider.id,
-        mcpServerId: context.connector.server.id,
-        authBoundary: context.connector.server.authBoundary,
-      });
-
-      return reply.send(toConnectionResponse(status.connection));
-    } catch (error) {
-      return sendConnectionServiceError(error, reply);
-    }
-  });
+  );
 
   app.post(
     '/connectors/:providerSlug/:mcpServerSlug/connection/local-complete',
@@ -143,6 +147,13 @@ export function registerConnectorConnectionRoute(
         return reply.code(context.statusCode).send(context.body);
       }
 
+      if (context.connector.activeEndpoint.authType !== 'none') {
+        return reply.code(403).send({
+          error: 'local_completion_unavailable',
+          message: 'Local connector completion is available only for no-auth local MCP endpoints.',
+        });
+      }
+
       const scopes = collectRequiredScopes(context.connector.tools);
       try {
         const result = await services.connectionService.completeLocalConnection({
@@ -177,78 +188,82 @@ export function registerConnectorConnectionRoute(
     },
   );
 
-  app.post('/connectors/:providerSlug/:mcpServerSlug/disconnect', {
-    attachValidation: true,
-    config: {
-      swaggerTransform: openApiResponses({
-        200: genericObjectResponseSchema,
-        400: errorResponseSchema,
-        401: errorResponseSchema,
-        403: errorResponseSchema,
-        404: errorResponseSchema,
-        503: errorResponseSchema,
-      }),
+  app.post(
+    '/connectors/:providerSlug/:mcpServerSlug/disconnect',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Connectors'],
+        summary: 'Disconnect a connector',
+        security: [{ PineConnectSession: [] }],
+        params: connectorParamsJsonSchema,
+      },
     },
-    schema: {
-      tags: ['Connectors'],
-      summary: 'Disconnect a connector',
-      security: [{ PineConnectSession: [] }],
-      params: connectorParamsJsonSchema,
-    },
-  }, async (request, reply) => {
-    const currentUser = await requireEndUser(request, config, services);
-    if (!currentUser.authenticated) {
-      return reply.code(currentUser.statusCode).send(currentUser.body);
-    }
-
-    const context = await resolveConnectorRequestContext(
-      request,
-      currentUser.user,
-      config,
-      services,
-    );
-    if (!context.ok) {
-      return reply.code(context.statusCode).send(context.body);
-    }
-
-    try {
-      const status = await services.connectionService.getConnectionStatus({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userId: currentUser.user.id,
-        providerId: context.connector.provider.id,
-        mcpServerId: context.connector.server.id,
-        authBoundary: context.connector.server.authBoundary,
-      });
-
-      if (!status.connection) {
-        return reply.send({ connected: false });
+    async (request, reply) => {
+      const currentUser = await requireEndUser(request, config, services);
+      if (!currentUser.authenticated) {
+        return reply.code(currentUser.statusCode).send(currentUser.body);
       }
 
-      const result = await services.connectionService.disconnect({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userConnectionId: status.connection.id,
-        providerSlug: context.params.providerSlug,
-        mcpServerSlug: context.params.mcpServerSlug,
-      });
-      await services.vaultTokenService.revokeTokensForConnection({
-        requestId: request.id,
-        environment: config.environment,
-        actorUserId: currentUser.user.id,
-        userConnectionId: status.connection.id,
-      });
+      const context = await resolveConnectorRequestContext(
+        request,
+        currentUser.user,
+        config,
+        services,
+      );
+      if (!context.ok) {
+        return reply.code(context.statusCode).send(context.body);
+      }
 
-      return reply.send({
-        connected: false,
-        status: result.connection.status,
-      });
-    } catch (error) {
-      return sendConnectionServiceError(error, reply);
-    }
-  });
+      try {
+        const status = await services.connectionService.getConnectionStatus({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userId: currentUser.user.id,
+          providerId: context.connector.provider.id,
+          mcpServerId: context.connector.server.id,
+          authBoundary: context.connector.server.authBoundary,
+        });
+
+        if (!status.connection) {
+          return reply.send({ connected: false });
+        }
+
+        const result = await services.connectionService.disconnect({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userConnectionId: status.connection.id,
+          providerSlug: context.params.providerSlug,
+          mcpServerSlug: context.params.mcpServerSlug,
+        });
+        await services.vaultTokenService.revokeTokensForConnection({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userConnectionId: status.connection.id,
+        });
+
+        return reply.send({
+          connected: false,
+          status: result.connection.status,
+        });
+      } catch (error) {
+        return sendConnectionServiceError(error, reply);
+      }
+    },
+  );
 
   return Promise.resolve();
 }

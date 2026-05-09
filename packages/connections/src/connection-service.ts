@@ -1,6 +1,10 @@
 import type { AuditEventWriter } from '@pine-connect/audit';
 import type { UserConnectionRepository } from './connection-ports.js';
-import type { ConnectionAuthBoundary, ConnectionEnvironment, UserConnection } from './connection-schemas.js';
+import type {
+  ConnectionAuthBoundary,
+  ConnectionEnvironment,
+  UserConnection,
+} from './connection-schemas.js';
 
 /**
  * Clock function injected into connection services for deterministic timestamps.
@@ -48,6 +52,28 @@ export interface CompleteLocalConnectionInput extends ConnectionRequestContext {
   /** Registry authorization boundary that decides connection scope. */
   readonly authBoundary: ConnectionAuthBoundary;
   /** External account reference returned by local provider simulation, never token material. */
+  readonly externalAccountRef: string | null;
+  /** Granted provider scopes represented by this connection. */
+  readonly scopes: readonly string[];
+}
+
+/**
+ * Input for completing an external provider OAuth connection.
+ */
+export interface CompleteOAuthConnectionInput extends ConnectionRequestContext {
+  /** Pine Connect user ID that owns the new connection. */
+  readonly userId: string;
+  /** Provider registry ID for the connection. */
+  readonly providerId: string;
+  /** Provider registry slug for safe audit metadata. */
+  readonly providerSlug: string;
+  /** MCP server registry ID from the selected connector. */
+  readonly mcpServerId: string;
+  /** MCP server registry slug for safe audit metadata. */
+  readonly mcpServerSlug: string;
+  /** Registry authorization boundary that decides connection scope. */
+  readonly authBoundary: ConnectionAuthBoundary;
+  /** External account reference returned by the provider, never token material. */
   readonly externalAccountRef: string | null;
   /** Granted provider scopes represented by this connection. */
   readonly scopes: readonly string[];
@@ -108,6 +134,7 @@ export type ConnectionServiceErrorCode = 'CONNECTION_REPOSITORY_FAILURE';
 export type ConnectionServiceOperation =
   | 'get_connection_status'
   | 'complete_local_connection'
+  | 'complete_oauth_connection'
   | 'disconnect';
 
 /**
@@ -161,17 +188,16 @@ export class ConnectionService {
         connection,
       };
     } catch {
-      throw new ConnectionServiceError(
-        'CONNECTION_REPOSITORY_FAILURE',
-        'get_connection_status',
-      );
+      throw new ConnectionServiceError('CONNECTION_REPOSITORY_FAILURE', 'get_connection_status');
     }
   }
 
   /**
    * Completes a local-only connection using the registry's authorization boundary.
    */
-  async completeLocalConnection(input: CompleteLocalConnectionInput): Promise<ConnectionServiceResult> {
+  async completeLocalConnection(
+    input: CompleteLocalConnectionInput,
+  ): Promise<ConnectionServiceResult> {
     const connectedAt = this.now();
     let connection: UserConnection;
     try {
@@ -206,6 +232,53 @@ export class ConnectionService {
         providerSlug: input.providerSlug,
         mcpServerSlug: input.mcpServerSlug,
         authBoundary: input.authBoundary,
+      },
+    });
+
+    return { connection };
+  }
+
+  /**
+   * Completes an external provider OAuth connection using the registry's authorization boundary.
+   */
+  async completeOAuthConnection(
+    input: CompleteOAuthConnectionInput,
+  ): Promise<ConnectionServiceResult> {
+    const connectedAt = this.now();
+    let connection: UserConnection;
+    try {
+      connection = await this.repository.createConnection({
+        userId: input.userId,
+        providerId: input.providerId,
+        mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
+        authBoundary: input.authBoundary,
+        environment: input.environment,
+        externalAccountRef: input.externalAccountRef,
+        status: 'active',
+        scopes: [...input.scopes],
+        connectedAt,
+      });
+    } catch {
+      throw new ConnectionServiceError(
+        'CONNECTION_REPOSITORY_FAILURE',
+        'complete_oauth_connection',
+      );
+    }
+
+    await this.auditWriter.write({
+      eventType: 'connection.oauth_completed',
+      actorUserId: input.actorUserId,
+      targetType: 'user_connection',
+      targetId: connection.id,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: 'provider_oauth_completed',
+      metadata: {
+        providerSlug: input.providerSlug,
+        mcpServerSlug: input.mcpServerSlug,
+        authBoundary: input.authBoundary,
+        scopeCount: input.scopes.length,
       },
     });
 

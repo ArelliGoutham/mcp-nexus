@@ -5,10 +5,7 @@ import type {
   ApiAuthServiceFactoryResult,
   ApiLegacyAuthService,
 } from '../auth/auth-service-factory.js';
-import {
-  createApiServiceFactory,
-  type ApiServiceBundle,
-} from '../runtime/api-service-factory.js';
+import { createApiServiceFactory, type ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
 const routerMocks = vi.hoisted(() => {
@@ -109,6 +106,7 @@ function createConnectionService(): ApiServiceBundle['connectionService'] {
   return {
     getConnectionStatus: vi.fn(),
     completeLocalConnection: vi.fn(),
+    completeOAuthConnection: vi.fn(),
     disconnect: vi.fn(),
   };
 }
@@ -136,9 +134,14 @@ function createRuntimeRouterService(): ApiServiceBundle['runtimeRouterService'] 
   };
 }
 
-function createCompleteServiceBundle(
-  overrides: Partial<ApiServiceBundle> = {},
-): ApiServiceBundle {
+function createProviderOAuthService(): ApiServiceBundle['providerOAuthService'] {
+  return {
+    start: vi.fn(),
+    completeCallback: vi.fn(),
+  };
+}
+
+function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}): ApiServiceBundle {
   return {
     authService: createAuthService(),
     registryRepository: createRegistryRepository(),
@@ -150,6 +153,7 @@ function createCompleteServiceBundle(
     permissionService: createPermissionService(),
     vaultTokenService: createVaultTokenService(),
     runtimeRouterService: createRuntimeRouterService(),
+    providerOAuthService: createProviderOAuthService(),
     ...overrides,
   };
 }

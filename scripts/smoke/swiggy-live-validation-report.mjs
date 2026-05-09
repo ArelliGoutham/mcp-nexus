@@ -14,9 +14,15 @@ export function buildSwiggyLivePreflight(env = process.env) {
     providerSlug: readSafeValue(env.SWIGGY_PROVIDER_SLUG),
     mcpServerSlug: readSafeValue(env.SWIGGY_MCP_SERVER_SLUG),
     approvedToolWireName: readSafeValue(env.SWIGGY_APPROVED_TOOL_WIRE_NAME),
+    approvedRequiredScope: readSafeValue(env.SWIGGY_APPROVED_REQUIRED_SCOPE),
     blockedToolWireName: readSafeValue(env.SWIGGY_BLOCKED_TOOL_WIRE_NAME),
+    authConfigRef: readSafeValue(env.SWIGGY_AUTH_CONFIG_REF) || 'provider-auth-config:swiggy',
     operator: readSafeValue(env.SWIGGY_VALIDATION_OPERATOR),
   };
+  const providerOAuthConfig = readProviderOAuthConfig(
+    env.PROVIDER_OAUTH_CONFIGS_JSON,
+    safeMetadata.authConfigRef,
+  );
 
   const checks = [
     requiredValue('pine_environment', 'Pine environment is selected', safeMetadata.environment),
@@ -56,16 +62,33 @@ export function buildSwiggyLivePreflight(env = process.env) {
       safeMetadata.blockedToolWireName,
     ),
     requiredValue('swiggy_operator', 'Validation operator is recorded', safeMetadata.operator),
+    requiredValue(
+      'swiggy_auth_config_ref',
+      'Swiggy OAuth auth config reference is selected',
+      safeMetadata.authConfigRef,
+    ),
+    providerOAuthConfigPresent(providerOAuthConfig),
     presenceOnly(
-      'swiggy_client_id_present',
-      'Swiggy OAuth client ID is present',
-      env.SWIGGY_OAUTH_CLIENT_ID,
+      'provider_oauth_client_id_present',
+      'Provider OAuth client ID is present in runtime config',
+      providerOAuthConfig?.clientId,
     ),
     presenceOnly(
-      'swiggy_client_secret_present',
-      'Swiggy OAuth confidential credential is present',
-      env.SWIGGY_OAUTH_CLIENT_SECRET,
+      'provider_oauth_client_secret_present',
+      'Provider OAuth confidential credential is present in runtime config',
+      providerOAuthConfig?.clientSecret,
     ),
+    providerOAuthUrlCheck(
+      'provider_oauth_authorization_url',
+      'Provider OAuth challenge URL is configured',
+      providerOAuthConfig?.authorizationUrl,
+    ),
+    providerOAuthUrlCheck(
+      'provider_oauth_token_url',
+      'Provider OAuth token URL is configured',
+      providerOAuthConfig?.tokenUrl,
+    ),
+    providerOAuthRequiredScopeCheck(providerOAuthConfig, safeMetadata.approvedRequiredScope),
     exactValue(
       'swiggy_callback_allowlist',
       'Swiggy callback allow-list is confirmed',
@@ -90,7 +113,12 @@ export function buildSwiggyLivePreflight(env = process.env) {
     status: checks.every((check) => check.status === 'pass') ? 'ready' : 'blocked',
     checks,
     safeMetadata,
-    sensitiveValues: [env.SWIGGY_OAUTH_CLIENT_ID, env.SWIGGY_OAUTH_CLIENT_SECRET],
+    sensitiveValues: [
+      env.SWIGGY_OAUTH_CLIENT_ID,
+      env.SWIGGY_OAUTH_CLIENT_SECRET,
+      providerOAuthConfig?.clientId,
+      providerOAuthConfig?.clientSecret,
+    ],
   };
 }
 
@@ -114,6 +142,7 @@ export function formatSwiggyLivePreflightReport(preflight) {
     `- Provider/MCP: ${formatProviderMcp(safeMetadata)}`,
     `- Approved tool: ${safeMetadata.approvedToolWireName || 'missing'}`,
     `- Blocked tool: ${safeMetadata.blockedToolWireName || 'missing'}`,
+    `- Auth config ref: ${safeMetadata.authConfigRef || 'missing'}`,
     `- Operator: ${safeMetadata.operator || 'missing'}`,
     '',
     'Checks:',
@@ -190,6 +219,38 @@ function exactValue(id, label, actual, expected) {
   };
 }
 
+function providerOAuthConfigPresent(config) {
+  return {
+    id: 'provider_oauth_config_present',
+    label: 'Provider OAuth runtime config is present',
+    status: config === null ? 'fail' : 'pass',
+  };
+}
+
+function providerOAuthUrlCheck(id, label, value) {
+  return {
+    id,
+    label,
+    status: readSafePublicUrl(value) === '' ? 'fail' : 'pass',
+  };
+}
+
+function providerOAuthRequiredScopeCheck(config, requiredScope) {
+  if (readSafeValue(requiredScope) === '') {
+    return {
+      id: 'provider_oauth_required_scope',
+      label: 'Provider OAuth scopes are configured for the approved tool',
+      status: 'pass',
+    };
+  }
+
+  return {
+    id: 'provider_oauth_required_scope',
+    label: 'Provider OAuth scopes include the approved tool required scope',
+    status: config?.scopes?.includes(requiredScope) ? 'pass' : 'fail',
+  };
+}
+
 function noAuthMcpDisabledGuard(env) {
   return {
     id: 'no_auth_mcp_disabled',
@@ -240,6 +301,37 @@ function readSafePublicUrl(value) {
   }
 }
 
+function readProviderOAuthConfig(rawJson, authConfigRef) {
+  const rawValue = readSafeValue(rawJson);
+  if (rawValue === '') {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(rawValue);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+
+    const config = parsed[authConfigRef];
+    if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+      return null;
+    }
+
+    return {
+      clientId: readSafeValue(config.clientId),
+      clientSecret: readSafeValue(config.clientSecret),
+      authorizationUrl: readSafeValue(config.authorizationUrl),
+      tokenUrl: readSafeValue(config.tokenUrl),
+      scopes: Array.isArray(config.scopes)
+        ? config.scopes.map(readSafeValue).filter((scope) => scope !== '')
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 function normalizeSensitiveValues(sensitiveValues) {
   if (!Array.isArray(sensitiveValues)) {
     return [];
@@ -280,7 +372,9 @@ function normalizeSafeMetadata(safeMetadata) {
     providerSlug: readSafeValue(safeMetadata?.providerSlug),
     mcpServerSlug: readSafeValue(safeMetadata?.mcpServerSlug),
     approvedToolWireName: readSafeValue(safeMetadata?.approvedToolWireName),
+    approvedRequiredScope: readSafeValue(safeMetadata?.approvedRequiredScope),
     blockedToolWireName: readSafeValue(safeMetadata?.blockedToolWireName),
+    authConfigRef: readSafeValue(safeMetadata?.authConfigRef),
     operator: readSafeValue(safeMetadata?.operator),
   };
 }

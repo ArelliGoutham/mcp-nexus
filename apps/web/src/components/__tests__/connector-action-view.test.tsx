@@ -35,6 +35,24 @@ describe('ConnectorActionView', () => {
         ok: true,
         json: () =>
           Promise.resolve({
+            connector: {
+              providerSlug: 'swiggy',
+              providerDisplayName: 'Swiggy',
+              mcpServerSlug: 'instamart',
+              mcpServerDisplayName: 'Instamart',
+              description: null,
+              categorySlug: 'quick_commerce',
+              authBoundary: 'mcp_server',
+              authType: 'none',
+              transport: 'streamable_http',
+            },
+            tools: [],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
             connected: true,
             status: 'active',
             authBoundary: 'mcp_server',
@@ -65,6 +83,79 @@ describe('ConnectorActionView', () => {
         expect.objectContaining({ credentials: 'include' }),
       );
     });
+  });
+
+  it('starts provider OAuth after a valid oauth2 connect deep link without rendering secrets', async () => {
+    const assign = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { assign },
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            valid: true,
+            action: 'connect_connector',
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            message: 'ok',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            connector: {
+              providerSlug: 'swiggy',
+              providerDisplayName: 'Swiggy',
+              mcpServerSlug: 'instamart',
+              mcpServerDisplayName: 'Instamart',
+              description: null,
+              categorySlug: 'quick_commerce',
+              authBoundary: 'provider',
+              authType: 'oauth2',
+              transport: 'streamable_http',
+            },
+            tools: [],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authorizationUrl: 'https://auth.swiggy.example/oauth/authorize?state=opaque-state',
+            expiresAt: '2026-05-09T12:00:00.000Z',
+            client_secret: 'raw-secret',
+          }),
+      });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+        sessionToken="opaque-token"
+      />,
+    );
+
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        'https://auth.swiggy.example/oauth/authorize?state=opaque-state',
+      ),
+    );
+    expect(document.body.textContent).not.toContain('raw-secret');
+    expect(document.body.textContent).not.toContain('opaque-state');
+    expect(screen.queryByText('opaque-token')).toBeNull();
   });
 
   it('loads persisted permissions after a valid permissions link and renders allow deny revoke controls', async () => {
@@ -279,20 +370,20 @@ describe('ConnectorActionView', () => {
     const sessionToken = 'expired-token';
     const fetchMock = vi
       .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
-        })
-        .mockResolvedValueOnce({
-          ok: false,
-          json: () =>
-            Promise.resolve({
-              valid: false,
-              error: 'deep_link_unavailable',
-              message:
-                'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
-            }),
-        });
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        json: () =>
+          Promise.resolve({
+            valid: false,
+            error: 'deep_link_unavailable',
+            message:
+              'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+          }),
+      });
     vi.stubGlobal('fetch', fetchMock);
 
     render(

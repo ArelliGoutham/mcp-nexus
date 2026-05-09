@@ -74,9 +74,7 @@ describe('OpenAPI generation', () => {
       expect(document.info.title).toBe('Pine Connect API');
       expect(document.paths).toHaveProperty('/health');
       expect(document.paths['/health']?.get?.tags).toEqual(['Health']);
-      expect(document.paths['/.well-known/oauth-protected-resource']?.get?.tags).toEqual([
-        'OAuth',
-      ]);
+      expect(document.paths['/.well-known/oauth-protected-resource']?.get?.tags).toEqual(['OAuth']);
       expect(document.paths['/.well-known/oauth-authorization-server']?.get?.tags).toEqual([
         'OAuth',
       ]);
@@ -88,17 +86,19 @@ describe('OpenAPI generation', () => {
       expect(document.paths['/connectors/{providerSlug}/{mcpServerSlug}']?.get?.tags).toEqual([
         'Connectors',
       ]);
-      expect(document.paths['/connector-deep-links/consume']?.post?.tags).toEqual([
-        'Connectors',
-      ]);
+      expect(document.paths['/connector-deep-links/consume']?.post?.tags).toEqual(['Connectors']);
       expect(
         document.paths['/connectors/{providerSlug}/{mcpServerSlug}/connection']?.get?.tags,
       ).toEqual(['Connectors']);
       expect(
-        document.paths[
-          '/connectors/{providerSlug}/{mcpServerSlug}/connection/local-complete'
-        ]?.post?.tags,
+        document.paths['/connectors/{providerSlug}/{mcpServerSlug}/connection/local-complete']?.post
+          ?.tags,
       ).toEqual(['Connectors']);
+      expect(
+        document.paths['/connectors/{providerSlug}/{mcpServerSlug}/connection/oauth/start']?.post
+          ?.tags,
+      ).toEqual(['Connectors']);
+      expect(document.paths['/provider-oauth/callback']?.get?.tags).toEqual(['Provider OAuth']);
       expect(
         document.paths['/connectors/{providerSlug}/{mcpServerSlug}/permissions']?.get?.tags,
       ).toEqual(['Connectors']);
@@ -129,16 +129,8 @@ describe('OpenAPI generation', () => {
         '302',
         '400',
       ]);
-      expect(responseCodes(document, '/auth/keycloak/start', 'get')).toEqual([
-        '302',
-        '400',
-        '503',
-      ]);
-      expect(responseCodes(document, '/oauth/authorize', 'get')).toEqual([
-        '302',
-        '400',
-        '503',
-      ]);
+      expect(responseCodes(document, '/auth/keycloak/start', 'get')).toEqual(['302', '400', '503']);
+      expect(responseCodes(document, '/oauth/authorize', 'get')).toEqual(['302', '400', '503']);
       expect(responseCodes(document, '/mcp', 'get')).toEqual(['405']);
       expect(responseCodes(document, '/mcp', 'delete')).toEqual(['405']);
       expect(responseCodes(document, '/mcp', 'post')).toEqual(['200', '401', '500', '503']);
@@ -199,9 +191,8 @@ describe('OpenAPI generation', () => {
     ).toEqual(['302', '400']);
     expect(
       Object.keys(
-        readGeneratedJson<GeneratedStatusCodesDocument>(
-          'reject-mcp-get-requests.StatusCodes.json',
-        ).responses,
+        readGeneratedJson<GeneratedStatusCodesDocument>('reject-mcp-get-requests.StatusCodes.json')
+          .responses,
       ),
     ).toEqual(['405']);
     expect(

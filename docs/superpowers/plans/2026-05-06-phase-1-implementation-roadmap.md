@@ -335,6 +335,32 @@ Verification:
 - Docs typecheck passes.
 - Live Swiggy remains pending until approved runtime execution evidence exists.
 
+### Slice 14: Provider OAuth Connections
+
+Goal: Complete external provider OAuth connection start and callback
+persistence for registered `oauth2` MCP endpoints.
+
+Deliverables:
+
+- Environment-driven provider OAuth config resolver using
+  `PROVIDER_OAUTH_CONFIGS_JSON`.
+- Provider OAuth start route for connector-specific browser challenges.
+- Provider OAuth callback route that consumes single-use state, exchanges the
+  provider code, stores provider tokens through the vault path, and redirects to
+  Pine Connect without callback values.
+- User portal flow that starts provider OAuth for `oauth2` connectors and keeps
+  local no-auth completion limited to no-auth local endpoints.
+- Swiggy preflight updates that validate provider OAuth runtime config presence
+  without printing credentials.
+
+Verification:
+
+- Provider OAuth start/callback route tests pass with no secret rendering.
+- Local completion rejects `oauth2` connectors.
+- OpenAPI artifacts include provider OAuth routes.
+- Web connector action tests pass for local no-auth and provider OAuth flows.
+- Live Swiggy remains pending until approved runtime execution evidence exists.
+
 ## Phase 1 Build Order
 
 - [x] Slice 1: Repository And Runtime Foundation
@@ -351,6 +377,7 @@ Verification:
 - [ ] Slice 11B: Local MCP And Swiggy Validation
 - [x] Slice 12: Demo Readiness And Swiggy Validation Prep
 - [x] Slice 13: Live Swiggy Validation Harness
+- [x] Slice 14: Provider OAuth Connections
 
 Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation.
 
@@ -361,6 +388,8 @@ Slice 11B is tracked in `docs/superpowers/plans/2026-05-09-slice-11b-local-mcp-s
 Slice 12 is tracked in `docs/superpowers/plans/2026-05-09-slice-12-demo-readiness-swiggy-prep.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for demo-report behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete by this readiness slice.
 
 Slice 13 is tracked in `docs/superpowers/plans/2026-05-09-slice-13-live-swiggy-validation-harness.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for preflight behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete until approved runtime execution evidence exists.
+
+Slice 14 is tracked in `docs/superpowers/plans/2026-05-09-slice-14-provider-oauth-connections.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for provider OAuth config, callback, vault, route, web, smoke, and docs behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete until approved runtime execution evidence exists.
 
 ## References
 

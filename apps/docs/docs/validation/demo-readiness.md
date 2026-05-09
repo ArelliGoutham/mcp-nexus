@@ -67,6 +67,13 @@ local MCP fixture. It does not prove live Swiggy. Before any live Swiggy run,
 execute `pnpm smoke:swiggy:preflight` in the approved target environment and
 store only sanitized evidence.
 
+Live Swiggy connection setup uses the provider OAuth flow added in Slice 14:
+Pine Connect opens the provider challenge page, the provider redirects to
+`${API_PUBLIC_URL}/provider-oauth/callback`, and Pine Connect returns the user to
+the connector detail page. Do not capture provider challenge URL query values,
+callback `code`, callback `state`, provider tokens, or credential JSON in demo
+evidence.
+
 ## Browser Walkthrough
 
 Use this after `pnpm smoke:demo:local` passes:

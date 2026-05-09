@@ -28,7 +28,9 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
   }
 
   findCurrentConnection(): Promise<UserConnection | null> {
-    const current = [...this.connections.values()].find((connection) => connection.revokedAt === null);
+    const current = [...this.connections.values()].find(
+      (connection) => connection.revokedAt === null,
+    );
 
     return Promise.resolve(current ?? null);
   }
@@ -212,6 +214,62 @@ describe('ConnectionService', () => {
     expectNoTokenFields(result);
   });
 
+  it('creates provider-level OAuth connections with masked audit metadata', async () => {
+    const { auditWriter, repository, service } = createService();
+
+    const result = await service.completeOAuthConnection({
+      requestId: 'request-oauth-complete',
+      environment: 'uat',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'swiggy',
+      mcpServerId,
+      mcpServerSlug: 'instamart',
+      authBoundary: 'provider',
+      externalAccountRef: 'swiggy-user-ref',
+      scopes: ['products.read'],
+    });
+
+    expect(repository.createdInputs[0]).toMatchObject({
+      userId,
+      providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'uat',
+      status: 'active',
+      scopes: ['products.read'],
+    });
+    expect(result.connection).toMatchObject({
+      userId,
+      providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      status: 'active',
+      scopes: ['products.read'],
+    });
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'connection.oauth_completed',
+        actorUserId: userId,
+        targetType: 'user_connection',
+        targetId: result.connection.id,
+        requestId: 'request-oauth-complete',
+        environment: 'uat',
+        decision: 'allow',
+        reason: 'provider_oauth_completed',
+        metadata: {
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          authBoundary: 'provider',
+          scopeCount: 1,
+        },
+      }),
+    );
+    expectNoTokenFields(result);
+    expect(JSON.stringify(auditWriter.events)).not.toMatch(/access-token|refresh-token|auth-code/u);
+  });
+
   it('disconnect marks a connection revoked by the user and audits the lifecycle change', async () => {
     const { auditWriter, service } = createService();
     const completed = await service.completeLocalConnection({
@@ -257,7 +315,9 @@ describe('ConnectionService', () => {
   });
 
   it('wraps repository failures in typed safe service errors', async () => {
-    const unsafeRepositoryError = new Error(`database failed for ${userId} ${providerId} ${mcpServerId}`);
+    const unsafeRepositoryError = new Error(
+      `database failed for ${userId} ${providerId} ${mcpServerId}`,
+    );
     const repository: UserConnectionRepository = {
       createConnection: () => Promise.reject(unsafeRepositoryError),
       findCurrentConnection: () => Promise.resolve(null),
