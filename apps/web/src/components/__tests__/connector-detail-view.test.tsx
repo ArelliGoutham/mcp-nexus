@@ -75,9 +75,15 @@ describe('ConnectorDetailView', () => {
         }),
     );
 
-    render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="instamart" />);
+    const { container } = render(
+      <ConnectorDetailView providerSlug="swiggy" mcpServerSlug="instamart" />,
+    );
 
     expect(await screen.findByRole('heading', { name: 'Instamart' })).toBeTruthy();
+    expect(container.querySelector('.pc-detail-hero')).toBeTruthy();
+    expect(container.querySelector('.pc-status-grid')).toBeTruthy();
+    expect(container.querySelector('.pc-tool-row')).toBeTruthy();
+    expect(screen.getByText('Visible tools')).toBeTruthy();
     expect(screen.getByText('Connected')).toBeTruthy();
     expect(screen.getByText('Search products')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe(
