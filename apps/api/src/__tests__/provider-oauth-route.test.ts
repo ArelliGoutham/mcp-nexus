@@ -195,6 +195,7 @@ async function createProviderOAuthHarness(
       scopes: ['products.read'],
       externalAccountRef: 'swiggy-user-ref',
     })),
+    refreshToken: vi.fn(),
   };
   const service = new ProviderOAuthService({
     config,
