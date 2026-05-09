@@ -134,6 +134,76 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
     expect(revokedCount).toBe(1);
     expect(found).toBeNull();
   });
+
+  it('returns the newest unrevoked rotated token after storing a replacement', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const { KyselyVaultTokenRepository } = await import(
+      '../vault/kysely-vault-token-repository.js'
+    );
+    const fixtures = await seedVaultFixtures(db);
+    const connectionRepository = new KyselyConnectionRepository(db);
+    const vaultRepository = new KyselyVaultTokenRepository(db);
+    const connection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'dev',
+      externalAccountRef: 'vault-account-1',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    const firstStored = await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'access_token',
+      encryptedToken: {
+        ciphertext: 'local:v1:YWNjZXNzMQ:bm9uY2Ux:Y2lwaGVydGV4dDE',
+        keyVersion: 'local-test-v1',
+      },
+      scopes: ['orders.read'],
+      expiresAt: new Date('2026-05-07T01:00:00.000Z'),
+      createdAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    const rotatedAt = new Date('2026-05-07T00:30:00.000Z');
+    const replacementStored = await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'access_token',
+      encryptedToken: {
+        ciphertext: 'local:v1:YWNjZXNzMg:bm9uY2Uy:Y2lwaGVydGV4dDI',
+        keyVersion: 'local-test-v2',
+      },
+      scopes: ['orders.read', 'inventory.read'],
+      expiresAt: new Date('2026-05-07T02:00:00.000Z'),
+      rotatedAt,
+      createdAt: new Date('2026-05-07T00:30:00.000Z'),
+    });
+
+    const found = await vaultRepository.findCurrentToken({
+      userConnectionId: connection.id,
+      tokenType: 'access_token',
+    });
+    const rows = await db
+      .selectFrom('vault_tokens')
+      .select(['id', 'revoked_at'])
+      .where('user_connection_id', '=', connection.id)
+      .where('token_type', '=', 'access_token')
+      .orderBy('created_at', 'asc')
+      .execute();
+
+    expect(found).toEqual(replacementStored);
+    expect(found?.rotatedAt).toEqual(rotatedAt);
+    expect(found?.encryptedToken).toEqual({
+      ciphertext: 'local:v1:YWNjZXNzMg:bm9uY2Uy:Y2lwaGVydGV4dDI',
+      keyVersion: 'local-test-v2',
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.id).toBe(firstStored.id);
+    expect(rows[0]?.revoked_at).toBeInstanceOf(Date);
+    expect(rows[1]).toEqual({ id: replacementStored.id, revoked_at: null });
+  });
 });
 
 async function seedVaultFixtures(db: Kysely<PineDatabase>): Promise<{

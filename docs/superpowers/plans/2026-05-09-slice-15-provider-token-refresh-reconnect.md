@@ -267,7 +267,7 @@ Expected: package tests pass. DB test can be skipped only if local PostgreSQL is
 - Modify: `packages/db/src/vault/kysely-vault-token-repository.ts`
 - Modify: `packages/db/src/__tests__/vault-token-repository.test.ts`
 
-- [ ] **Step 1: Write failing vault tests**
+- [x] **Step 1: Write failing vault tests**
 
 Add tests to `packages/vault/src/__tests__/vault-token-service.test.ts`:
 
@@ -324,7 +324,7 @@ it('stores rotated tokens with rotatedAt for refresh flows', async () => {
 });
 ```
 
-- [ ] **Step 2: Run failing vault tests**
+- [x] **Step 2: Run failing vault tests**
 
 ```bash
 pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
@@ -332,7 +332,7 @@ pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test
 
 Expected: fail because `readRefreshToken` and `rotatedAt` input are not supported.
 
-- [ ] **Step 3: Implement refresh-token read and rotatedAt input**
+- [x] **Step 3: Implement refresh-token read and rotatedAt input**
 
 In `StoreVaultTokenInput`, add:
 
@@ -344,7 +344,7 @@ In `storeToken()`, pass `rotatedAt: input.rotatedAt ?? null` to the repository.
 
 Add `ReadVaultRefreshTokenInput` and `ReadVaultRefreshTokenResult`, mirroring access-token reads but using `tokenType: 'refresh_token'`. Return `provider_refresh_token_expired` when the current refresh token has expired.
 
-- [ ] **Step 4: Update DB vault tests**
+- [x] **Step 4: Update DB vault tests**
 
 Add DB coverage proving `rotated_at` is persisted when supplied and that `findCurrentToken()` returns the newest unrevoked rotated token after `storeEncryptedToken()` revokes the previous current token.
 
@@ -356,7 +356,12 @@ RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- src/__tests__/vault-tok
 
 Expected: pass when PostgreSQL is available.
 
-- [ ] **Step 5: Verify vault package tests**
+Local verification note: attempted on 2026-05-09, but local PostgreSQL was unavailable
+(`connect ECONNREFUSED 127.0.0.1:5432` and `connect ECONNREFUSED ::1:5432`).
+Fallback checks passed with `pnpm --filter @pine-connect/db typecheck` and
+`pnpm --filter @pine-connect/db lint`.
+
+- [x] **Step 5: Verify vault package tests**
 
 ```bash
 pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts

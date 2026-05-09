@@ -20,6 +20,7 @@ class RecordingTokenCipher implements TokenCipher {
     readonly ciphertext: string;
     readonly context: TokenCipherContext;
   }> = [];
+  decryptedPlaintext = 'provider-access-token';
 
   encrypt(plaintext: string, context: TokenCipherContext): Promise<EncryptedTokenValue> {
     this.encryptedPlaintexts.push(plaintext);
@@ -32,7 +33,7 @@ class RecordingTokenCipher implements TokenCipher {
 
   decrypt(ciphertext: string, context: TokenCipherContext): Promise<string> {
     this.decryptInputs.push({ ciphertext, context });
-    return Promise.resolve('provider-access-token');
+    return Promise.resolve(this.decryptedPlaintext);
   }
 }
 
@@ -121,6 +122,23 @@ const createCurrentAccessToken = (overrides: Partial<VaultTokenRecord> = {}): Va
   ...overrides,
 });
 
+const createCurrentRefreshToken = (overrides: Partial<VaultTokenRecord> = {}): VaultTokenRecord => ({
+  id: '55555555-5555-4555-8555-555555555555',
+  userConnectionId,
+  tokenType: 'refresh_token',
+  encryptedToken: {
+    ciphertext: 'local:v1:encrypted-refresh:tag:value',
+    keyVersion: 'local-v1',
+  },
+  expiresAt: null,
+  scopes: ['offline_access'],
+  createdAt: new Date('2026-05-07T11:00:00.000Z'),
+  updatedAt: new Date('2026-05-07T11:00:00.000Z'),
+  rotatedAt: null,
+  revokedAt: null,
+  ...overrides,
+});
+
 describe('VaultTokenService', () => {
   it('encrypts raw token input before repository write and returns metadata only', async () => {
     const { cipher, repository, service } = createService();
@@ -194,6 +212,37 @@ describe('VaultTokenService', () => {
     expect(auditWriter.events).toEqual([]);
   });
 
+  it('reads a backend-only refresh token without exposing ciphertext in result metadata', async () => {
+    const { auditWriter, cipher, repository, service } = createService();
+    repository.currentToken = createCurrentRefreshToken();
+    cipher.decryptedPlaintext = 'provider-refresh-token';
+
+    const result = await service.readRefreshToken({
+      requestId: 'req-read-refresh-token',
+      environment: 'local',
+      actorUserId: '33333333-3333-4333-8333-333333333333',
+      userConnectionId,
+    });
+
+    expect(repository.findCurrentTokenInputs).toEqual([{ userConnectionId, tokenType: 'refresh_token' }]);
+    expect(cipher.decryptInputs).toEqual([
+      {
+        ciphertext: 'local:v1:encrypted-refresh:tag:value',
+        context: { userConnectionId, tokenType: 'refresh_token' },
+      },
+    ]);
+    expect(result).toEqual({
+      available: true,
+      rawToken: 'provider-refresh-token',
+      tokenType: 'refresh_token',
+      scopes: ['offline_access'],
+      expiresAt: null,
+    });
+    expect(JSON.stringify(result)).toContain('provider-refresh-token');
+    expect(JSON.stringify(result)).not.toMatch(/local:v1:encrypted-refresh:tag:value|ciphertext/iu);
+    expect(auditWriter.events).toEqual([]);
+  });
+
   it('returns missing_provider_token when no current access token exists', async () => {
     const { cipher, repository, service } = createService();
 
@@ -222,6 +271,21 @@ describe('VaultTokenService', () => {
 
     expect(cipher.decryptInputs).toEqual([]);
     expect(result).toEqual({ available: false, reason: 'provider_token_expired' });
+  });
+
+  it('returns provider_refresh_token_expired when the current refresh token is expired', async () => {
+    const { cipher, repository, service } = createService();
+    repository.currentToken = createCurrentRefreshToken({ expiresAt: now });
+
+    const result = await service.readRefreshToken({
+      requestId: 'req-read-expired-refresh-token',
+      environment: 'local',
+      actorUserId: '33333333-3333-4333-8333-333333333333',
+      userConnectionId,
+    });
+
+    expect(cipher.decryptInputs).toEqual([]);
+    expect(result).toEqual({ available: false, reason: 'provider_refresh_token_expired' });
   });
 
   it('does not write audit events directly while reading a backend access token', async () => {
@@ -253,6 +317,29 @@ describe('VaultTokenService', () => {
     });
 
     expect(JSON.stringify(result)).not.toContain('provider-access-token');
+  });
+
+  it('stores rotated tokens with rotatedAt for refresh flows', async () => {
+    const { repository, service } = createService();
+    const rotatedAt = new Date('2026-05-07T12:30:00.000Z');
+
+    await service.storeToken({
+      requestId: 'req-store-rotated-token',
+      environment: 'local',
+      actorUserId: '33333333-3333-4333-8333-333333333333',
+      userConnectionId,
+      tokenType: 'access_token',
+      rawToken: 'new-access-token',
+      scopes: ['catalog:read'],
+      expiresAt: new Date('2026-05-07T13:00:00.000Z'),
+      rotatedAt,
+    });
+
+    expect(repository.storedInputs[0]).toMatchObject({
+      userConnectionId,
+      tokenType: 'access_token',
+      rotatedAt,
+    });
   });
 
   it('writes vault token audit metadata without sensitive metadata keys', async () => {
