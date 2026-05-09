@@ -428,6 +428,12 @@ a {
   min-width: 0;
 }
 
+.pc-card-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
 .pc-entity-title {
   color: var(--pc-ink-strong);
   font-size: 17px;
@@ -668,6 +674,15 @@ a {
   border: 1px solid var(--pc-border);
   border-radius: 16px;
   background: var(--pc-surface);
+}
+
+.pc-admin-shell .pc-topbar {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.pc-admin-card h4,
+.pc-admin-card p {
+  margin: 0;
 }
 
 @media (max-width: 760px) {
