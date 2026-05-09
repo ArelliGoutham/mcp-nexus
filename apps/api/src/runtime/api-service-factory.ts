@@ -45,6 +45,7 @@ import { FetchProviderOAuthClient } from '../provider-oauth/provider-oauth-clien
 import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
 import { RedisProviderOAuthStateStore } from '../provider-oauth/redis-provider-oauth-state-store.js';
 import { ProviderOAuthService } from '../provider-oauth/provider-oauth-service.js';
+import { ProviderTokenRefreshService } from '../provider-oauth/provider-token-refresh-service.js';
 
 /**
  * Auth service surface used by API route handlers.
@@ -98,6 +99,9 @@ export type ApiVaultTokenService = Pick<
   VaultTokenService,
   'storeToken' | 'readAccessToken' | 'revokeTokensForConnection'
 >;
+
+type ApiProviderRefreshVaultTokenService = ApiVaultTokenService &
+  Pick<VaultTokenService, 'readRefreshToken'>;
 
 /**
  * Runtime router service surface used by the MCP gateway route for external tools.
@@ -270,6 +274,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         config,
         registryRepository,
         connectionRepository,
+        connectionService,
         permissionRepository,
         vaultTokenService,
         auditWriter,
@@ -287,13 +292,16 @@ function createVaultTokenService(input: {
   readonly config: PineConfig;
   readonly repository: KyselyVaultTokenRepository;
   readonly auditWriter: AuditEventWriter;
-}): ApiVaultTokenService {
+}): ApiProviderRefreshVaultTokenService {
   if (input.config.vault.encryptionMode !== 'local') {
     return {
       storeToken: () => {
         throw new Error('Vault token storage is unavailable until the KMS adapter is configured.');
       },
       readAccessToken: () => {
+        throw new Error('Vault token reads are unavailable until the KMS adapter is configured.');
+      },
+      readRefreshToken: () => {
         throw new Error('Vault token reads are unavailable until the KMS adapter is configured.');
       },
       revokeTokensForConnection: () => {
@@ -319,10 +327,15 @@ function createRuntimeRouterService(input: {
   readonly config: PineConfig;
   readonly registryRepository: RegistryRepository;
   readonly connectionRepository: KyselyConnectionRepository;
+  readonly connectionService: Pick<
+    ConnectionService,
+    'markReconnectRequired' | 'updateConnectionAfterRefresh'
+  >;
   readonly permissionRepository: KyselyPermissionRepository;
-  readonly vaultTokenService: ApiVaultTokenService;
+  readonly vaultTokenService: ApiProviderRefreshVaultTokenService;
   readonly auditWriter: AuditEventWriter;
 }): ApiRuntimeRouterService {
+  const now = () => new Date();
   const runtimePolicyService = new RuntimePolicyService({
     config: {
       environment: input.config.environment,
@@ -332,16 +345,25 @@ function createRuntimeRouterService(input: {
     connectionRepository: input.connectionRepository,
     permissionRepository: input.permissionRepository,
   });
+  const providerTokenResolver = new ProviderTokenRefreshService({
+    config: input.config,
+    configResolver: new PineConfigProviderOAuthConfigResolver(input.config),
+    oauthClient: new FetchProviderOAuthClient(),
+    vaultTokenService: input.vaultTokenService,
+    connectionService: input.connectionService,
+    auditWriter: input.auditWriter,
+    now,
+  });
   const router = new RuntimeRouterService({
     environment: input.config.environment,
     runtimePolicyService,
-    vaultTokenReader: input.vaultTokenService,
+    providerTokenResolver,
     providerClient: new HttpJsonRpcProviderMcpClient({
       timeoutMs: input.config.provider.callTimeoutMs,
       maxRetries: input.config.provider.callMaxRetries,
     }),
     auditWriter: input.auditWriter,
-    now: () => new Date(),
+    now,
   });
 
   return {
