@@ -129,6 +129,70 @@ describe('FetchProviderOAuthClient', () => {
     expect(thrown.cause).toBeUndefined();
     expect(JSON.stringify(thrown)).not.toMatch(/bad secret exchange json body/iu);
   });
+
+  it('does not expose refresh request secrets through fetch rejection cause', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.reject(
+          new Error('failed request with client_secret=swiggy-client-secret', {
+            cause: new Error('refresh_token=existing-refresh-token'),
+          }),
+        ),
+      ),
+    );
+    const client = new FetchProviderOAuthClient();
+
+    const thrown = await captureError(() =>
+      client.refreshToken({
+        tokenUrl: 'https://auth.swiggy.example/oauth/token',
+        clientId: 'swiggy-client-id',
+        clientSecret: 'swiggy-client-secret',
+        refreshToken: 'existing-refresh-token',
+        timeoutMs: 1000,
+      }),
+    );
+
+    expect(thrown.message).toBe('provider_oauth_token_refresh_failed');
+    expect(thrown.cause).toBeInstanceOf(Error);
+    expect((thrown.cause as Error).message).toBe('provider_oauth_token_request_failed');
+    expect(JSON.stringify(thrown)).not.toMatch(
+      /swiggy-client-id|swiggy-client-secret|existing-refresh-token/iu,
+    );
+  });
+
+  it('does not expose exchange request secrets through fetch rejection cause', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.reject(
+          new Error('failed request with code=provider-auth-code', {
+            cause: new Error('code_verifier=provider-code-verifier'),
+          }),
+        ),
+      ),
+    );
+    const client = new FetchProviderOAuthClient();
+
+    const thrown = await captureError(() =>
+      client.exchangeCode({
+        tokenUrl: 'https://auth.swiggy.example/oauth/token',
+        clientId: 'swiggy-client-id',
+        clientSecret: 'swiggy-client-secret',
+        code: 'provider-auth-code',
+        codeVerifier: 'provider-code-verifier',
+        redirectUri: 'http://127.0.0.1:4000/provider-oauth/callback',
+        timeoutMs: 1000,
+      }),
+    );
+
+    expect(thrown.message).toBe('provider_oauth_token_exchange_failed');
+    expect(thrown.cause).toBeInstanceOf(Error);
+    expect((thrown.cause as Error).message).toBe('provider_oauth_token_request_failed');
+    expect(JSON.stringify(thrown)).not.toMatch(
+      /swiggy-client-id|swiggy-client-secret|provider-auth-code|provider-code-verifier/iu,
+    );
+  });
 });
 
 async function captureError(operation: () => Promise<unknown>): Promise<Error> {
