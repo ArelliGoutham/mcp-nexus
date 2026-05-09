@@ -1,6 +1,6 @@
 import type { AuditEventWriter, JsonValue } from '@pine-connect/audit';
+import type { UserConnection } from '@pine-connect/connections';
 import type { EndpointEnvironment } from '@pine-connect/registry';
-import type { ReadVaultAccessTokenInput, ReadVaultAccessTokenResult } from '@pine-connect/vault';
 
 import { summarizeMaskedPayload } from './masking.js';
 import type { ProviderMcpClient, ProviderMcpSafeError } from './provider-mcp-client.js';
@@ -39,16 +39,34 @@ export interface RuntimeRouterToolCallResult {
 }
 
 /**
- * Backend-only vault token reader port used by the runtime router.
+ * Backend-only provider token resolver port used by the runtime router.
  */
-export interface VaultAccessTokenReader {
+export interface ProviderTokenResolver {
   /**
-   * Reads a current backend-only provider access token for one user connection.
+   * Resolves a backend-only provider access token for one user connection, refreshing when needed.
    *
-   * @param input - Request, actor, environment, and user connection reference.
-   * @returns Available raw access token or a safe unavailable reason.
+   * @param input - Request, actor, environment, connection, provider, server, and auth config context.
+   * @returns Available raw access token or a safe unavailable reason with optional reconnect URL.
    */
-  readAccessToken(input: ReadVaultAccessTokenInput): Promise<ReadVaultAccessTokenResult>;
+  resolveProviderToken(input: {
+    readonly requestId: string;
+    readonly environment: EndpointEnvironment;
+    readonly actorUserId: string;
+    readonly userConnection: UserConnection;
+    readonly providerSlug: string;
+    readonly mcpServerSlug: string;
+    readonly authConfigRef: string | null;
+  }): Promise<
+    | { readonly available: true; readonly rawToken: string | null }
+    | {
+        readonly available: false;
+        readonly reason:
+          | 'missing_provider_token'
+          | 'provider_token_expired'
+          | 'provider_reconnect_required';
+        readonly reconnectUrl?: string;
+      }
+  >;
 }
 
 /**
@@ -60,12 +78,12 @@ export type RuntimeRouterClock = () => Date;
  * Dependencies required by RuntimeRouterService.
  */
 export interface RuntimeRouterServiceOptions {
-  /** Runtime environment used for audit events and vault token reads. */
+  /** Runtime environment used for audit events and provider token resolution. */
   readonly environment: EndpointEnvironment;
   /** Policy service that performs registry, connection, scope, and permission decisions. */
   readonly runtimePolicyService: Pick<RuntimePolicyService, 'decide'>;
-  /** Backend-only token reader used for oauth2 provider endpoints. */
-  readonly vaultTokenReader: VaultAccessTokenReader;
+  /** Backend-only token resolver used for oauth2 provider endpoints. */
+  readonly providerTokenResolver: ProviderTokenResolver;
   /** Provider MCP client used after policy and token checks pass. */
   readonly providerClient: ProviderMcpClient;
   /** Audit writer used for runtime decision and provider outcome events. */
@@ -80,18 +98,18 @@ export interface RuntimeRouterServiceOptions {
 export class RuntimeRouterService {
   private readonly environment: EndpointEnvironment;
   private readonly runtimePolicyService: Pick<RuntimePolicyService, 'decide'>;
-  private readonly vaultTokenReader: VaultAccessTokenReader;
+  private readonly providerTokenResolver: ProviderTokenResolver;
   private readonly providerClient: ProviderMcpClient;
   private readonly auditWriter: AuditEventWriter;
   private readonly now: RuntimeRouterClock;
 
   /**
-   * Creates a runtime router service with replaceable policy, vault, provider, and audit ports.
+   * Creates a runtime router service with replaceable policy, token resolver, provider, and audit ports.
    */
   constructor(options: RuntimeRouterServiceOptions) {
     this.environment = options.environment;
     this.runtimePolicyService = options.runtimePolicyService;
-    this.vaultTokenReader = options.vaultTokenReader;
+    this.providerTokenResolver = options.providerTokenResolver;
     this.providerClient = options.providerClient;
     this.auditWriter = options.auditWriter;
     this.now = options.now;
@@ -122,7 +140,10 @@ export class RuntimeRouterService {
     if (!providerToken.available) {
       await this.writeTokenDeniedAudit(input, decision, providerToken.reason);
 
-      return safeErrorResult(providerToken.reason);
+      return safeErrorResult(
+        providerToken.reason,
+        providerToken.reconnectUrl === undefined ? {} : { reconnectUrl: providerToken.reconnectUrl },
+      );
     }
 
     await this.writeDecisionAudit(input, decision, 'runtime_policy_allowed');
@@ -184,24 +205,28 @@ export class RuntimeRouterService {
     decision: Extract<RuntimePolicyDecision, { readonly allowed: true }>,
   ): Promise<
     | { readonly available: true; readonly rawToken: string | null }
-    | { readonly available: false; readonly reason: 'missing_provider_token' | 'provider_token_expired' }
+    | {
+        readonly available: false;
+        readonly reason:
+          | 'missing_provider_token'
+          | 'provider_token_expired'
+          | 'provider_reconnect_required';
+        readonly reconnectUrl?: string;
+      }
   > {
     if (decision.target.activeEndpoint.authType === 'none') {
       return { available: true, rawToken: null };
     }
 
-    const token = await this.vaultTokenReader.readAccessToken({
+    return this.providerTokenResolver.resolveProviderToken({
       requestId: input.requestId,
       environment: this.environment,
       actorUserId: input.user.id,
-      userConnectionId: decision.target.connection.id,
+      userConnection: decision.target.connection,
+      providerSlug: decision.target.provider.slug,
+      mcpServerSlug: decision.target.server.slug,
+      authConfigRef: decision.target.activeEndpoint.authConfigRef,
     });
-
-    if (!token.available) {
-      return token;
-    }
-
-    return { available: true, rawToken: token.rawToken };
   }
 
   private async writeDecisionAudit(
@@ -225,7 +250,7 @@ export class RuntimeRouterService {
   private async writeTokenDeniedAudit(
     input: RuntimeRouterToolCallInput,
     decision: Extract<RuntimePolicyDecision, { readonly allowed: true }>,
-    reason: 'missing_provider_token' | 'provider_token_expired',
+    reason: 'missing_provider_token' | 'provider_token_expired' | 'provider_reconnect_required',
   ): Promise<void> {
     await this.auditWriter.write({
       eventType: 'mcp.tool_call_decision',
@@ -247,16 +272,28 @@ const parseNativeToolName = (wireName: string): string => {
   return nativeToolName ?? wireName;
 };
 
-const safeErrorResult = (reason: RuntimeDenialReason): RuntimeRouterToolCallResult => ({
-  isError: true,
-  content: [{ type: 'text', text: 'Pine Connect cannot route this tool call.' }],
-  structuredContent: {
-    error: {
-      code: reason,
-      reason,
-    },
-  },
-});
+const safeErrorResult = (
+  reason: RuntimeDenialReason,
+  options: { readonly reconnectUrl?: string } = {},
+): RuntimeRouterToolCallResult => {
+  const error =
+    reason === 'provider_reconnect_required'
+      ? {
+          code: reason,
+          reason,
+          ...(options.reconnectUrl === undefined ? {} : { reconnectUrl: options.reconnectUrl }),
+        }
+      : {
+          code: reason,
+          reason,
+        };
+
+  return {
+    isError: true,
+    content: [{ type: 'text', text: 'Pine Connect cannot route this tool call.' }],
+    structuredContent: { error },
+  };
+};
 
 const providerFailureResult = (error: ProviderMcpSafeError): RuntimeRouterToolCallResult => ({
   isError: true,

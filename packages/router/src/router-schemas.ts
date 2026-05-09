@@ -19,6 +19,7 @@ export const runtimeDenialReasons = [
   'permission_not_granted',
   'missing_provider_token',
   'provider_token_expired',
+  'provider_reconnect_required',
   'provider_call_failed',
 ] as const;
 
