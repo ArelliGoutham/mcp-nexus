@@ -43,8 +43,25 @@ The smoke command covers local dev-auth, authenticated catalog access, MCP
 connection completion, active connection status, and permission grant/revoke
 mutations for `local_test/echo`. After the local permission is explicitly
 allowed, the smoke also checks that the policy-gated external tool surface
-includes `local_test_echo__echo`. It does not call the downstream provider MCP
-tool in Slice 9.
+includes `local_test_echo__echo`.
+
+To validate the actual downstream local no-auth MCP call, start the fixture:
+
+```bash
+pnpm smoke:local:fixture
+```
+
+Then run:
+
+```bash
+set -a; . ./.env; set +a; pnpm smoke:local
+```
+
+For one-command fixture startup plus smoke execution:
+
+```bash
+set -a; . ./.env; set +a; pnpm smoke:local:with-fixture
+```
 
 ## Runtime Routing Flags
 
@@ -232,10 +249,11 @@ tool permission, `tools/list` can also include the policy-gated external tool:
 local_test_echo__echo
 ```
 
-Do not treat that listing as live provider-call validation. The local smoke
-proves Pine Connect request handling, persistence, permission state transitions,
-and policy-gated external tool exposure. Live external provider calls are a
-separate validation path.
+Slice 11B extends this path so the local smoke also calls
+`local_test_echo__echo` against the local no-auth MCP fixture after permission
+allow, then verifies an explicit deny blocks a direct external tool call before
+the downstream fixture. Live Swiggy provider calls remain a separate,
+credential-gated validation path.
 
 ## Call list_connectors
 
@@ -310,12 +328,12 @@ tokens, deep-link sessions, raw response bodies, database URLs, ciphertext, or
 secrets.
 
 Inserted Slice 10 completed Pine Connect Keycloak browser login, callback
-persistence, session creation, and MCP OAuth authorize resume. Slice 11 owns
-local no-auth downstream MCP fixture-call validation, live Swiggy validation,
-external provider token exchange, provider token refresh behavior, and live
-provider MCP calls. This local path validates Pine Connect request handling,
-persistence, audit-safe mutation behavior, permission state transitions, and
-policy-gated external tool exposure only.
+persistence, session creation, and MCP OAuth authorize resume. Slice 11B owns
+the local no-auth downstream MCP fixture-call validation and the live Swiggy
+validation runbook. The local path validates Pine Connect request handling,
+persistence, audit-safe mutation behavior, permission state transitions,
+policy-gated external tool exposure, approved local provider routing, and
+blocked local provider routing without using real provider credentials.
 
 ## HTTPS Tunnel
 

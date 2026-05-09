@@ -211,8 +211,8 @@ Implementation status note:
 - [x] Complete Slice 9 router, policy enforcement, audit, and masking.
 - [x] Complete inserted Slice 10 full Keycloak callback persistence. This completed Pine Connect Keycloak browser login, callback persistence, session cookie creation, and MCP OAuth authorize resume with safe audit and callback handling.
 - [x] Complete Slice 11A documentation portal and generated OpenAPI foundation.
-- [ ] Complete Slice 11B Phase 1 end-to-end validation.
-- [ ] Validate local no-auth MCP in local/dev as part of Slice 11B.
+- [ ] Complete Slice 11B Phase 1 end-to-end validation. Deterministic local no-auth validation is complete; live Swiggy execution remains pending approved target credentials, callback allow-lists, and active endpoints.
+- [x] Validate local no-auth MCP in local/dev as part of Slice 11B.
 - [ ] Validate live Swiggy MCP as part of Slice 11B.
-- [ ] Prepare UAT flow as part of Slice 11B.
-- [ ] Prepare production readiness checklist as part of Slice 11B.
+- [x] Prepare UAT flow as part of Slice 11B.
+- [x] Prepare production readiness checklist as part of Slice 11B.

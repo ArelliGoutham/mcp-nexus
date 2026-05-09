@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { connect } from 'node:net';
 import { test } from 'node:test';
 
 const expectedManagementTools = [
@@ -9,6 +10,183 @@ const expectedManagementTools = [
   'manage_connector_permissions',
 ];
 const expectedExternalTool = 'local_test_echo__echo';
+const echoValidationMessage = 'pine-connect-local-validation';
+
+test('local MCP fixture serves echo calls and records received calls', async () => {
+  const { createLocalMcpFixtureServer } = await import(
+    `./local-mcp-fixture.mjs?fixture-echo=${Date.now()}`
+  );
+  const fixture = await createLocalMcpFixtureServer({ host: '127.0.0.1', port: 0 });
+
+  try {
+    const response = await fetch(fixture.url, {
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'fixture-echo',
+        method: 'tools/call',
+        params: { name: 'echo', arguments: { message: 'hello' } },
+      }),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    });
+    const body = await response.json();
+
+    assert.equal(response.ok, true);
+    assert.equal(body.result.structuredContent.message, 'hello');
+    assert.equal(body.result.content[0].text, 'hello');
+    assert.equal(fixture.receivedCalls.length, 1);
+    assert.deepEqual(fixture.receivedCalls[0], {
+      name: 'echo',
+      arguments: { message: 'hello' },
+    });
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('local MCP fixture returns safe JSON-RPC errors for unsupported tools', async () => {
+  const { createLocalMcpFixtureServer } = await import(
+    `./local-mcp-fixture.mjs?fixture-error=${Date.now()}`
+  );
+  const fixture = await createLocalMcpFixtureServer({ host: '127.0.0.1', port: 0 });
+
+  try {
+    const response = await fetch(fixture.url, {
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'fixture-unsupported-tool',
+        method: 'tools/call',
+        params: { name: 'not_echo', arguments: { message: 'hello' } },
+      }),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    });
+    const body = await response.json();
+
+    assert.equal(response.ok, true);
+    assert.equal(body.jsonrpc, '2.0');
+    assert.equal(body.id, 'fixture-unsupported-tool');
+    assert.equal(body.error.code, -32602);
+    assert.match(body.error.message, /Unsupported tool/u);
+    assert.equal(JSON.stringify(body).includes('hello'), false);
+    assert.equal(fixture.receivedCalls.length, 0);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('local MCP fixture returns safe JSON-RPC errors for unsupported methods', async () => {
+  const { createLocalMcpFixtureServer } = await import(
+    `./local-mcp-fixture.mjs?fixture-method-error=${Date.now()}`
+  );
+  const fixture = await createLocalMcpFixtureServer({ host: '127.0.0.1', port: 0 });
+
+  try {
+    const response = await fetch(fixture.url, {
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'fixture-unsupported-method',
+        method: 'resources/list',
+        params: {},
+      }),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    });
+    const body = await response.json();
+
+    assert.equal(response.ok, true);
+    assert.equal(body.jsonrpc, '2.0');
+    assert.equal(body.id, 'fixture-unsupported-method');
+    assert.equal(body.error.code, -32601);
+    assert.match(body.error.message, /Unsupported JSON-RPC method/u);
+    assert.equal(fixture.receivedCalls.length, 0);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('local MCP fixture bounds request body size and recorded calls', async () => {
+  const { createLocalMcpFixtureServer } = await import(
+    `./local-mcp-fixture.mjs?fixture-bounds=${Date.now()}`
+  );
+  const fixture = await createLocalMcpFixtureServer({
+    host: '127.0.0.1',
+    port: 0,
+    maxBodyBytes: 256,
+    maxRecordedCalls: 2,
+  });
+
+  try {
+    const oversizedResponse = await fetch(fixture.url, {
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'oversized',
+        method: 'tools/call',
+        params: { name: 'echo', arguments: { message: 'x'.repeat(512) } },
+      }),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    });
+    const oversizedBody = await oversizedResponse.json();
+
+    assert.equal(oversizedResponse.ok, true);
+    assert.equal(oversizedBody.error.code, -32600);
+    assert.equal(fixture.receivedCalls.length, 0);
+
+    for (const message of ['one', 'two', 'three']) {
+      await fetch(fixture.url, {
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: message,
+          method: 'tools/call',
+          params: { name: 'echo', arguments: { message } },
+        }),
+        headers: { 'content-type': 'application/json' },
+        method: 'POST',
+      });
+    }
+
+    assert.equal(fixture.receivedCalls.length, 2);
+    assert.deepEqual(
+      fixture.receivedCalls.map((call) => call.arguments.message),
+      ['two', 'three'],
+    );
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('local MCP fixture returns a safe timeout error for slow request bodies', async () => {
+  const { createLocalMcpFixtureServer } = await import(
+    `./local-mcp-fixture.mjs?fixture-timeout=${Date.now()}`
+  );
+  const fixture = await createLocalMcpFixtureServer({
+    host: '127.0.0.1',
+    port: 0,
+    requestTimeoutMs: 50,
+  });
+
+  try {
+    const fixtureUrl = new URL(fixture.url);
+    const responseText = await sendPartialHttpRequest({
+      host: fixtureUrl.hostname,
+      port: Number(fixtureUrl.port),
+      request: [
+        'POST /mcp HTTP/1.1',
+        `Host: ${fixtureUrl.host}`,
+        'Content-Type: application/json',
+        'Content-Length: 512',
+        '',
+        '{"jsonrpc":"2.0",',
+      ].join('\r\n'),
+    });
+
+    assert.match(responseText, /JSON-RPC payload timed out/u);
+    assert.equal(fixture.receivedCalls.length, 0);
+  } finally {
+    await fixture.close();
+  }
+});
 
 test('local E2E smoke runner validates the management MCP tool surface and deep links', async () => {
   const { fetch, requests, state } = createLocalE2eSmokeFixture();
@@ -62,6 +240,8 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
     'get_connected_connectors',
     'start_connector_connection',
     'manage_connector_permissions',
+    'local_test_echo__echo',
+    'local_test_echo__echo',
   ]);
   assert.deepEqual(consumedActions, ['connect_connector', 'manage_permissions']);
   assert.deepEqual(connectorApiRequests, [
@@ -111,6 +291,27 @@ test('local E2E smoke runner rejects external tools exposed before connection an
         logger: { log: () => {} },
       }),
     /initial tool list should hide local_test_echo__echo before connection and permission allow/u,
+  );
+});
+
+test('local E2E smoke runner rejects denied calls that reach the local fixture', async () => {
+  const { runLocalE2eSmoke } = await import(
+    `./local-e2e-demo-smoke.mjs?denied-fixture-leak=${Date.now()}`
+  );
+  const { fetch } = createLocalE2eSmokeFixture({ leakDeniedEchoToFixture: true });
+
+  await assert.rejects(
+    () =>
+      runLocalE2eSmoke({
+        fetch,
+        env: {
+          API_PUBLIC_URL: 'http://localhost:4000',
+          MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
+          PINE_LOCAL_MCP_FIXTURE_AUTO_START: 'true',
+        },
+        logger: { log: () => {} },
+      }),
+    /denied local_test_echo__echo should not reach the downstream fixture/u,
   );
 });
 
@@ -190,6 +391,7 @@ function createSmokeFixtureState() {
   return {
     localCompletionAccepted: false,
     permissionAllowed: false,
+    downstreamEchoCalls: 0,
     toolListSnapshots: [],
   };
 }
@@ -333,16 +535,15 @@ function createLocalE2eSmokeFixture(options = {}) {
   return { fetch, requests, state };
 }
 
-function mcpResponse(payload, state, options = {}) {
+async function mcpResponse(payload, state, options = {}) {
   if (payload.method === 'tools/list') {
     const isInitialToolList = state.toolListSnapshots.length === 0;
     const exposeExternalTool =
       (isInitialToolList && options.exposeExternalToolInitially === true) ||
       (state.localCompletionAccepted && state.permissionAllowed);
-    const tools =
-      exposeExternalTool
-        ? [...expectedManagementTools, expectedExternalTool]
-        : expectedManagementTools;
+    const tools = exposeExternalTool
+      ? [...expectedManagementTools, expectedExternalTool]
+      : expectedManagementTools;
     state.toolListSnapshots.push(tools);
 
     return jsonResponse({
@@ -416,9 +617,58 @@ function mcpResponse(payload, state, options = {}) {
           },
         },
       });
+    case expectedExternalTool:
+      if (!state.permissionAllowed) {
+        if (options.leakDeniedEchoToFixture === true) {
+          await callLocalFixtureEcho(payload);
+        }
+        return jsonResponse({
+          jsonrpc: '2.0',
+          id: payload.id,
+          result: {
+            isError: true,
+            content: [{ type: 'text', text: 'Tool call denied by Pine Connect permissions.' }],
+          },
+        });
+      }
+      state.downstreamEchoCalls += 1;
+      assert.equal(payload.params.arguments.message, echoValidationMessage);
+      assert.equal(state.downstreamEchoCalls, 1, 'denied echo should not reach downstream fixture');
+      if (options.leakDeniedEchoToFixture === true) {
+        const fixtureResponse = await callLocalFixtureEcho(payload);
+        return jsonResponse(fixtureResponse);
+      }
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id: payload.id,
+        result: {
+          structuredContent: {
+            message: payload.params.arguments.message,
+          },
+          content: [{ type: 'text', text: payload.params.arguments.message }],
+        },
+      });
     default:
       throw new Error(`Unexpected MCP tool call: ${payload.params.name}`);
   }
+}
+
+async function callLocalFixtureEcho(payload) {
+  const response = await fetch('http://127.0.0.1:5050/mcp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: payload.id,
+      method: 'tools/call',
+      params: {
+        name: 'echo',
+        arguments: payload.params.arguments,
+      },
+    }),
+  });
+
+  return response.json();
 }
 
 function readRequest(url, init) {
@@ -434,6 +684,37 @@ function jsonResponse(body, init = {}) {
   return new Response(JSON.stringify(body), {
     status: 200,
     headers: { 'content-type': 'application/json', ...init.headers },
+  });
+}
+
+function sendPartialHttpRequest({ host, port, request }) {
+  return new Promise((resolve, reject) => {
+    let responseText = '';
+    const socket = connect({ host, port }, () => {
+      socket.write(request);
+    });
+    const timeout = setTimeout(() => {
+      socket.destroy();
+      reject(new Error('timed out waiting for fixture response'));
+    }, 1_000);
+
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk) => {
+      responseText += chunk;
+      if (responseText.includes('JSON-RPC payload timed out')) {
+        clearTimeout(timeout);
+        socket.end();
+        resolve(responseText);
+      }
+    });
+    socket.on('error', (error) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+    socket.on('end', () => {
+      clearTimeout(timeout);
+      resolve(responseText);
+    });
   });
 }
 

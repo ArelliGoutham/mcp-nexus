@@ -304,14 +304,14 @@ Verification:
 - [x] Slice 8: Connections, Vault, And Permissions
 - [x] Slice 9: Router, Policy Enforcement, Audit, And Masking
 - [x] Inserted Slice 10: Keycloak Callback Persistence
-- [ ] Slice 11A: Documentation Portal And Generated OpenAPI Foundation
+- [x] Slice 11A: Documentation Portal And Generated OpenAPI Foundation
 - [ ] Slice 11B: Local MCP And Swiggy Validation
 
-Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Generated API documentation remains Slice 11A work. External provider OAuth callbacks, Swiggy token exchange, live Swiggy validation, and downstream local no-auth MCP fixture-call validation remain Slice 11B work.
+Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation.
 
-## Next Detailed Plan To Write
+## Active Detailed Plan
 
-Create the Slice 11A plan for the Docusaurus documentation portal and generated OpenAPI foundation. It should follow `docs/engineering/agent-development-process.md`, use TDD where route/schema generation behavior is changed, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Slice 11B should be planned after 11A is reviewed and should validate local no-auth MCP behavior in local/dev, live Swiggy MCP registration and auth, approved and blocked tool calls through Pine Connect, UAT readiness, and the production readiness checklist.
+Slice 11B is tracked in `docs/superpowers/plans/2026-05-09-slice-11b-local-mcp-swiggy-validation.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for smoke and validation behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should be marked complete only after the target environment has approved credentials, callback allow-lists, active endpoints, and sanitized validation evidence.
 
 ## References
 
