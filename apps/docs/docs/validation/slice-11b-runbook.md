@@ -148,6 +148,58 @@ provider responses, database URLs, Redis URLs, or ciphertext.
 - Confirm application logs redact authorization, cookies, tokens, secrets, and
   provider response bodies.
 
+### Swiggy Preflight Command
+
+Run the preflight before opening a live Swiggy OAuth challenge:
+
+```bash
+set -a; . ./.env; set +a; pnpm smoke:swiggy:preflight
+```
+
+The command exits `0` only when safe metadata, runtime guardrails, secret
+presence, callback allow-list confirmation, active endpoint confirmation,
+audit, and logging prerequisites are ready.
+
+Expected ready final line:
+
+```text
+Pine Connect Swiggy live validation preflight passed
+```
+
+If the command prints `Status: BLOCKED`, do not start live Swiggy OAuth. Fix the
+listed prerequisite outside the repository, then rerun the preflight.
+
+Pine Connect runtime guardrails checked by the preflight:
+
+```text
+PINE_ENV
+API_PUBLIC_URL as an HTTP(S) URL without credentials, query string, or fragment
+APP_BASE_URL as an HTTP(S) URL without credentials, query string, or fragment
+AUTH_MODE=keycloak
+AUDIT_ENABLED=true
+LOGGING_ENABLED=true
+ALLOW_NO_AUTH_MCP=false
+TOKEN_ENCRYPTION_MODE=kms for UAT/prod
+```
+
+Operator-provided runtime inputs:
+
+```text
+SWIGGY_PROVIDER_SLUG
+SWIGGY_MCP_SERVER_SLUG
+SWIGGY_APPROVED_TOOL_WIRE_NAME
+SWIGGY_BLOCKED_TOOL_WIRE_NAME
+SWIGGY_VALIDATION_OPERATOR
+SWIGGY_OAUTH_CLIENT_ID
+SWIGGY_OAUTH_CLIENT_SECRET
+SWIGGY_CALLBACK_ALLOWLIST_CONFIRMED
+SWIGGY_MCP_ENDPOINT_ACTIVE_CONFIRMED
+SWIGGY_LOW_RISK_TOOL_CONFIRMED
+```
+
+Only presence of the Swiggy OAuth client ID and client secret is reported.
+Values must never be pasted into docs, logs, screenshots, or evidence notes.
+
 ### Swiggy User Flow Checklist
 
 - Sign in to Pine Connect with Keycloak.

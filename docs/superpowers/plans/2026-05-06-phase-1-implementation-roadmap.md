@@ -312,6 +312,29 @@ Verification:
 - Docs typecheck and production docs build pass.
 - Live Swiggy remains marked pending until approved evidence exists.
 
+### Slice 13: Live Swiggy Validation Harness
+
+Goal: Make live Swiggy validation safely executable in an approved target
+environment without committing secrets or unsafe evidence.
+
+Deliverables:
+
+- Swiggy live validation preflight command.
+- Secret-presence checks that never print secret values.
+- Runtime guardrail checks for Keycloak auth, audit, logging, production no-auth
+  behavior, and UAT/prod encryption mode.
+- Docusaurus runbook updates for preflight and evidence capture.
+- Sanitized evidence template updates.
+
+Verification:
+
+- Preflight blocks when required Swiggy prerequisites are missing.
+- Preflight passes only when all safe metadata, secret presence, callback
+  allow-list, endpoint, and runtime guardrails are confirmed.
+- Preflight report rejects sensitive text.
+- Docs typecheck passes.
+- Live Swiggy remains pending until approved runtime execution evidence exists.
+
 ## Phase 1 Build Order
 
 - [x] Slice 1: Repository And Runtime Foundation
@@ -327,6 +350,7 @@ Verification:
 - [x] Slice 11A: Documentation Portal And Generated OpenAPI Foundation
 - [ ] Slice 11B: Local MCP And Swiggy Validation
 - [x] Slice 12: Demo Readiness And Swiggy Validation Prep
+- [x] Slice 13: Live Swiggy Validation Harness
 
 Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation.
 
@@ -335,6 +359,8 @@ Slice 3 completion covered the auth foundation, local dev-auth, session persiste
 Slice 11B is tracked in `docs/superpowers/plans/2026-05-09-slice-11b-local-mcp-swiggy-validation.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for smoke and validation behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should be marked complete only after the target environment has approved credentials, callback allow-lists, active endpoints, and sanitized validation evidence.
 
 Slice 12 is tracked in `docs/superpowers/plans/2026-05-09-slice-12-demo-readiness-swiggy-prep.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for demo-report behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete by this readiness slice.
+
+Slice 13 is tracked in `docs/superpowers/plans/2026-05-09-slice-13-live-swiggy-validation-harness.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for preflight behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete until approved runtime execution evidence exists.
 
 ## References
 

@@ -60,6 +60,13 @@ Do not capture:
 - ciphertext
 - raw provider response bodies
 
+## Live Swiggy Boundary
+
+The local demo command proves Pine Connect routing and policy behavior with the
+local MCP fixture. It does not prove live Swiggy. Before any live Swiggy run,
+execute `pnpm smoke:swiggy:preflight` in the approved target environment and
+store only sanitized evidence.
+
 ## Browser Walkthrough
 
 Use this after `pnpm smoke:demo:local` passes:
