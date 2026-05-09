@@ -6,12 +6,11 @@ import type {
   McpToolRecord,
   ProviderRecord,
 } from '@pine-connect/registry';
-import type { ReadVaultAccessTokenResult } from '@pine-connect/vault';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ProviderMcpClient } from '../provider-mcp-client.js';
 import type { RuntimePolicyDecision } from '../runtime-policy-service.js';
-import { RuntimeRouterService, type VaultAccessTokenReader } from '../runtime-router-service.js';
+import { RuntimeRouterService, type ProviderTokenResolver } from '../runtime-router-service.js';
 
 const now = new Date('2026-05-07T00:00:00.000Z');
 
@@ -102,35 +101,31 @@ class InMemoryAuditWriter implements AuditEventWriter {
 
 class RuntimeRouterHarness {
   policyDecision: RuntimePolicyDecision = allowedDecision();
-  vaultResult: ReadVaultAccessTokenResult = {
+  tokenResult: Awaited<ReturnType<ProviderTokenResolver['resolveProviderToken']>> = {
     available: true,
     rawToken: 'raw-provider-token',
-    tokenType: 'access_token',
-    scopes: ['products.read'],
-    expiresAt: null,
   };
   readonly auditWriter = new InMemoryAuditWriter();
   readonly providerCallToolMock = vi
     .fn<ProviderMcpClient['callTool']>()
     .mockResolvedValue({ ok: true, result: { content: [{ type: 'text', text: 'ok' }] } });
-  readonly readAccessTokenMock = vi
-    .fn<VaultAccessTokenReader['readAccessToken']>()
-    .mockImplementation(() => Promise.resolve(this.vaultResult));
+  readonly resolveProviderTokenMock = vi
+    .fn<ProviderTokenResolver['resolveProviderToken']>()
+    .mockImplementation(() => Promise.resolve(this.tokenResult));
   readonly providerClient: ProviderMcpClient = {
     callTool: this.providerCallToolMock,
   };
   readonly policyService = {
     decide: vi.fn(() => Promise.resolve(this.policyDecision)),
   };
-  readonly vaultTokenReader: VaultAccessTokenReader = {
-    readAccessToken: this.readAccessTokenMock,
-  };
 
   createService() {
     return new RuntimeRouterService({
       environment: 'dev',
       runtimePolicyService: this.policyService,
-      vaultTokenReader: this.vaultTokenReader,
+      providerTokenResolver: {
+        resolveProviderToken: this.resolveProviderTokenMock,
+      },
       providerClient: this.providerClient,
       auditWriter: this.auditWriter,
       now: () => now,
@@ -148,6 +143,56 @@ class RuntimeRouterHarness {
 }
 
 describe('RuntimeRouterService', () => {
+  it('refreshes expired provider tokens through the resolver before calling the downstream MCP', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.resolveProviderTokenMock.mockResolvedValueOnce({
+      available: true,
+      rawToken: 'new-access-token',
+    });
+
+    const result = await harness.call({ query: 'milk' });
+
+    expect(result.isError).toBeUndefined();
+    expect(harness.resolveProviderTokenMock).toHaveBeenCalledWith({
+      requestId: 'req-router-1',
+      environment: 'dev',
+      actorUserId: connection.userId,
+      userConnection: connection,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      authConfigRef: oauthEndpoint.authConfigRef,
+    });
+    expect(harness.providerCallToolMock).toHaveBeenCalledWith(
+      expect.objectContaining({ providerToken: 'new-access-token' }),
+    );
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(/new-access-token/iu);
+  });
+
+  it('returns reconnect-required without calling downstream MCP when refresh cannot recover', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.resolveProviderTokenMock.mockResolvedValueOnce({
+      available: false,
+      reason: 'provider_reconnect_required',
+      reconnectUrl:
+        'https://app.dev.pineconnect.example/connectors/swiggy/instamart?intent=reconnect',
+    });
+
+    const result = await harness.call({ query: 'milk' });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'provider_reconnect_required',
+          reason: 'provider_reconnect_required',
+          reconnectUrl:
+            'https://app.dev.pineconnect.example/connectors/swiggy/instamart?intent=reconnect',
+        },
+      },
+    });
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+  });
+
   it('audits denied policy decisions and does not call the provider client', async () => {
     const harness = new RuntimeRouterHarness();
     harness.policyDecision = {
@@ -177,16 +222,19 @@ describe('RuntimeRouterService', () => {
     );
   });
 
-  it('reads a vault token for allowed oauth2 calls and passes the raw token only to the provider client', async () => {
+  it('resolves a provider token for allowed oauth2 calls and passes the raw token only to the provider client', async () => {
     const harness = new RuntimeRouterHarness();
 
     await harness.call({ query: 'milk' });
 
-    expect(harness.readAccessTokenMock).toHaveBeenCalledWith({
+    expect(harness.resolveProviderTokenMock).toHaveBeenCalledWith({
       requestId: 'req-router-1',
       environment: 'dev',
       actorUserId: connection.userId,
-      userConnectionId: connection.id,
+      userConnection: connection,
+      providerSlug: provider.slug,
+      mcpServerSlug: server.slug,
+      authConfigRef: oauthEndpoint.authConfigRef,
     });
     expect(harness.providerCallToolMock).toHaveBeenCalledWith({
       endpointUrl: oauthEndpoint.endpointUrl,
@@ -197,7 +245,7 @@ describe('RuntimeRouterService', () => {
     });
   });
 
-  it('skips vault reads for allowed no-auth calls and passes a null provider token', async () => {
+  it('skips token resolution for allowed no-auth calls and passes a null provider token', async () => {
     const harness = new RuntimeRouterHarness();
     harness.policyDecision = allowedDecision({
       ...oauthEndpoint,
@@ -208,7 +256,7 @@ describe('RuntimeRouterService', () => {
 
     await harness.call({ ping: true });
 
-    expect(harness.readAccessTokenMock).not.toHaveBeenCalled();
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
     expect(harness.providerCallToolMock).toHaveBeenCalledWith(
       expect.objectContaining({
         endpointUrl: 'https://local-provider.example/mcp',
@@ -218,9 +266,9 @@ describe('RuntimeRouterService', () => {
     );
   });
 
-  it('audits missing vault tokens as one deny decision and does not call the provider', async () => {
+  it('audits missing provider tokens as one deny decision and does not call the provider', async () => {
     const harness = new RuntimeRouterHarness();
-    harness.vaultResult = { available: false, reason: 'missing_provider_token' };
+    harness.tokenResult = { available: false, reason: 'missing_provider_token' };
 
     const result = await harness.call();
 
@@ -244,9 +292,9 @@ describe('RuntimeRouterService', () => {
     });
   });
 
-  it('audits expired vault tokens as one deny decision and does not call the provider', async () => {
+  it('audits expired provider tokens as one deny decision and does not call the provider', async () => {
     const harness = new RuntimeRouterHarness();
-    harness.vaultResult = { available: false, reason: 'provider_token_expired' };
+    harness.tokenResult = { available: false, reason: 'provider_token_expired' };
 
     const result = await harness.call();
 

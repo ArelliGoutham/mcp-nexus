@@ -582,7 +582,7 @@ Expected: pass.
 - Modify: `packages/router/src/runtime-router-service.ts`
 - Modify: `packages/router/src/__tests__/runtime-router-service.test.ts`
 
-- [ ] **Step 1: Write failing runtime router tests**
+- [x] **Step 1: Write failing runtime router tests**
 
 Add tests to `packages/router/src/__tests__/runtime-router-service.test.ts`:
 
@@ -637,7 +637,7 @@ it('returns reconnect-required without calling downstream MCP when refresh canno
 });
 ```
 
-- [ ] **Step 2: Run failing runtime router tests**
+- [x] **Step 2: Run failing runtime router tests**
 
 ```bash
 pnpm --filter @pine-connect/router test -- src/__tests__/runtime-router-service.test.ts
@@ -645,7 +645,7 @@ pnpm --filter @pine-connect/router test -- src/__tests__/runtime-router-service.
 
 Expected: fail because the router still calls `vaultTokenReader` directly and `provider_reconnect_required` is not a denial reason.
 
-- [ ] **Step 3: Replace vault reader port with provider token resolver port**
+- [x] **Step 3: Replace vault reader port with provider token resolver port**
 
 In `runtime-router-service.ts`, replace `VaultAccessTokenReader` with:
 
@@ -677,7 +677,7 @@ For no-auth endpoints, return `{ available: true, rawToken: null }` without call
 
 Add `provider_reconnect_required` to `runtimeDenialReasons`.
 
-- [ ] **Step 4: Add safe reconnect result**
+- [x] **Step 4: Add safe reconnect result**
 
 Update `safeErrorResult()` so `provider_reconnect_required` can include:
 
@@ -693,7 +693,7 @@ structuredContent: {
 
 Only include `reconnectUrl` when the resolver returned one. Do not include provider token state, token expiry timestamps, or auth config refs in model-visible content.
 
-- [ ] **Step 5: Verify runtime router tests**
+- [x] **Step 5: Verify runtime router tests**
 
 ```bash
 pnpm --filter @pine-connect/router test -- src/__tests__/runtime-router-service.test.ts src/__tests__/runtime-policy-service.test.ts
