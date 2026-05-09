@@ -194,7 +194,9 @@ export class ProviderTokenRefreshService {
         rotatedAt,
       });
 
-      if (refreshed.refreshToken !== null) {
+      const hasRotatedRefreshToken =
+        refreshed.refreshToken !== null && refreshed.refreshToken.trim().length > 0;
+      if (hasRotatedRefreshToken) {
         await this.vaultTokenService.storeToken({
           requestId: input.requestId,
           environment: input.environment,
@@ -220,7 +222,7 @@ export class ProviderTokenRefreshService {
 
       await this.writeRefreshAudit(input, 'allow', 'provider_token_refreshed', {
         scopeCount: scopes.length,
-        rotatedRefreshValue: refreshed.refreshToken !== null,
+        rotatedRefreshValue: hasRotatedRefreshToken,
       });
 
       return { available: true, rawToken: refreshed.accessToken };
