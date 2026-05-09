@@ -70,4 +70,32 @@ describe('HomePage', () => {
       '/connectors/swiggy/instamart',
     );
   });
+
+  it('renders the Pine Connect design-system customer shell', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: { id: 'u1', email: 'user@example.com', displayName: 'User', roles: ['end_user'] },
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ categories: [] }),
+        }),
+    );
+
+    const { container } = render(createElement(HomePage));
+
+    expect(await screen.findByRole('banner')).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Customer sections' })).toBeTruthy();
+    expect(container.querySelector('.pc-app-shell')).toBeTruthy();
+    expect(container.querySelector('.pc-topbar')).toBeTruthy();
+    expect(container.querySelector('.pc-sidebar-panel')).toBeTruthy();
+  });
 });
