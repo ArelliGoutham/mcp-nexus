@@ -50,13 +50,26 @@ Terminal 3, smoke check after both apps are serving requests:
 set -a; . ./.env; set +a; pnpm smoke:local
 ```
 
+For downstream local MCP call validation, run the no-auth fixture in another
+terminal before the smoke:
+
+```bash
+pnpm smoke:local:fixture
+```
+
+Or start the fixture and run the smoke in one command:
+
+```bash
+set -a; . ./.env; set +a; pnpm smoke:local:with-fixture
+```
+
 The expected local connector for this smoke path is `local_test/echo`.
 The smoke completes the local-only connection flow, verifies the persisted
 connection becomes active, reads the tool permission list, and exercises allow,
 deny, and revoke for one listed tool. After the allow mutation, it also checks
 that MCP `tools/list` includes the policy-gated external tool
-`local_test_echo__echo`. The smoke does not call the downstream provider MCP
-tool in Slice 9.
+`local_test_echo__echo`, calls that tool through Pine Connect when allowed, and
+verifies a direct call is blocked after explicit deny.
 
 ## Runtime Policy Configuration
 
@@ -233,13 +246,12 @@ Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active en
 External tool exposure is policy-gated. MCP `tools/list` includes external
 tools only after registry, endpoint, connection, scope, no-auth policy, and
 permission checks pass for the authenticated user. Inserted Slice 10 completed
-Pine Connect Keycloak browser login and MCP OAuth authorize resume. Slice 11
-owns local no-auth downstream MCP fixture-call validation, provider OAuth
-callback validation where required, Swiggy token exchange, live Swiggy MCP
-validation, UAT flow, and production readiness checklist completion. The local
-completion path proves Pine Connect persistence, vault boundaries, deep-link
-handling, permission mutation behavior, and external tool exposure without
-calling a real provider.
+Pine Connect Keycloak browser login and MCP OAuth authorize resume. Slice 11B
+validates the local no-auth downstream fixture call and documents the
+credential-gated Swiggy validation path. The local completion path proves Pine
+Connect persistence, vault boundaries, deep-link handling, permission mutation
+behavior, external tool exposure, approved local provider routing, and blocked
+local provider routing without using real provider credentials.
 
 ## Local Auth Note
 

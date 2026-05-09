@@ -18,3 +18,204 @@ Validation scope:
 - Audit events and logs remain masked.
 
 Do not record real Swiggy credentials or tokens in this document.
+
+## Local No-Auth MCP Validation
+
+The deterministic local validation path uses the seeded `local_test/echo`
+connector and the local no-auth MCP fixture.
+
+Start local infrastructure and seed the registry:
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm docker:up
+set -a; . ./.env; set +a; pnpm db:migrate
+set -a; . ./.env; set +a; pnpm db:seed:registry
+```
+
+Start Pine Connect API and web in separate terminals:
+
+```bash
+set -a; . ./.env; set +a; pnpm dev:api
+```
+
+```bash
+set -a; . ./.env; set +a; pnpm dev:web
+```
+
+Start the local downstream MCP fixture in another terminal:
+
+```bash
+pnpm smoke:local:fixture
+```
+
+Run the local smoke in a separate terminal:
+
+```bash
+set -a; . ./.env; set +a; pnpm smoke:local
+```
+
+For a single-process local validation path, use:
+
+```bash
+set -a; . ./.env; set +a; pnpm smoke:local:with-fixture
+```
+
+Expected final output:
+
+```text
+Pine Connect local E2E smoke passed
+```
+
+The smoke must prove all of these without printing cookies, bearer values,
+deep-link sessions, raw provider tokens, authorization codes, ciphertext,
+database URLs, Redis URLs, or local secrets:
+
+- local dev-auth creates a Pine Connect user session
+- connector catalog contains `local_test/echo`
+- MCP management tools are listed
+- `local_test_echo__echo` is hidden before local connection and permission allow
+- local connection completion activates the connector
+- permission allow exposes `local_test_echo__echo`
+- an approved `local_test_echo__echo` call reaches the downstream fixture
+- explicit permission deny blocks a direct `local_test_echo__echo` call
+- permission revoke returns the effective default decision
+
+## Production No-Auth Block
+
+No-auth MCP endpoints are allowed only for local/dev validation. Production
+startup configuration must reject no-auth exposure:
+
+```bash
+pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
+```
+
+Expected coverage:
+
+```text
+rejects no-auth MCP exposure outside local and dev
+```
+
+Runtime policy must also deny no-auth endpoints when the active environment
+does not allow them:
+
+```bash
+pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
+```
+
+Expected coverage:
+
+```text
+no_auth_mcp_blocked
+```
+
+Do not deploy registry records with `authType: none` for production endpoints.
+
+## Swiggy Validation
+
+Swiggy validation is credential-gated and must be run only in an approved target
+environment where Swiggy OAuth credentials, callback allow-lists, and active MCP
+endpoints are available.
+
+Before starting, record only safe metadata:
+
+```text
+Target environment:
+Pine Connect API public URL:
+Pine Connect app public URL:
+Swiggy provider slug:
+Swiggy MCP server slug:
+Swiggy tool wire name:
+Validation operator:
+Validation date:
+```
+
+Do not record client secrets, authorization codes, access tokens, refresh
+tokens, callback `state`, cookies, deep-link sessions, account identifiers, raw
+provider responses, database URLs, Redis URLs, or ciphertext.
+
+### Swiggy Setup Checklist
+
+- Confirm the Swiggy provider and MCP server registry records are active for
+  the target environment.
+- Confirm the selected endpoint has `authType: oauth2`.
+- Confirm the endpoint URL is an approved Swiggy MCP URL for that environment.
+- Confirm Swiggy OAuth client credentials are loaded through environment or a
+  secret manager, never committed to the repository.
+- Confirm Swiggy callback allow-list contains Pine Connect's target callback URL.
+- Confirm audit logging is enabled for non-local environments.
+- Confirm application logs redact authorization, cookies, tokens, secrets, and
+  provider response bodies.
+
+### Swiggy User Flow Checklist
+
+- Sign in to Pine Connect with Keycloak.
+- Open the connector catalog and select the target Swiggy MCP.
+- Start Swiggy connection from the Pine Connect connector portal or an MCP
+  management deep link.
+- Complete Swiggy OAuth in the provider challenge window.
+- Verify Pine Connect reports the connection as active.
+- Open permissions for the target Swiggy MCP.
+- Grant allow for one low-risk read-only tool.
+- Keep another Swiggy tool unapproved or explicitly denied.
+
+### Swiggy MCP Call Checklist
+
+Use ChatGPT, Claude, or an equivalent MCP client connected to Pine Connect:
+
+- Call `tools/list` and confirm only approved visible tools appear.
+- Call the approved Swiggy tool and confirm Pine Connect routes it.
+- Call the unapproved Swiggy tool by direct tool name and confirm Pine Connect
+  blocks it before the downstream provider call.
+- Confirm audit contains allow/deny decisions with request IDs and safe resource
+  IDs.
+- Confirm logs do not contain raw provider tokens, refresh tokens, auth codes,
+  cookies, callback state, or raw provider response bodies.
+
+### Sanitized Result Record
+
+Use this format for validation notes:
+
+```text
+Target environment:
+Provider/MCP:
+Approved tool wire name:
+Blocked tool wire name:
+Approved call result: pass/fail
+Blocked call result: pass/fail
+Audit masking check: pass/fail
+Log masking check: pass/fail
+Notes:
+```
+
+If Swiggy credentials or callback allow-lists are unavailable, record:
+
+```text
+Live Swiggy validation status: not executed
+Reason: credentials/callback allow-list/active endpoint unavailable
+Deterministic local substitute: local_test/echo smoke passed
+```
+
+## UAT Readiness Checklist
+
+- Keycloak login and callback work on UAT public URLs.
+- MCP OAuth registration and authorization work from the target MCP client.
+- Registry records are environment-scoped and do not mix dev, UAT, and prod data.
+- Audit is enabled.
+- Logs are structured and masked.
+- Local no-auth endpoints are absent from UAT unless explicitly approved for a
+  short validation window.
+- Rollback plan exists for disabling a provider endpoint.
+
+## Production Readiness Checklist
+
+- `ALLOW_NO_AUTH_MCP=false`.
+- `AUTH_MODE=keycloak`.
+- `TOKEN_ENCRYPTION_MODE=kms` or the approved production vault adapter.
+- `AUDIT_ENABLED=true`.
+- Provider secrets are loaded from the approved secret manager.
+- Provider endpoint activation requires admin review.
+- Emergency disable procedure exists for provider, MCP server, endpoint, and tool.
+- OpenAPI docs contain no secrets or live tokens.
+- Swiggy live validation evidence is sanitized before sharing.

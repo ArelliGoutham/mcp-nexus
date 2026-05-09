@@ -10,6 +10,7 @@ const expectedManagementTools = [
 ];
 const expectedExternalTools = ['local_test_echo__echo'];
 const successMessage = 'Pine Connect local E2E smoke passed';
+const echoValidationMessage = 'pine-connect-local-validation';
 
 export async function runLocalE2eSmoke(options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
@@ -17,312 +18,382 @@ export async function runLocalE2eSmoke(options = {}) {
   const logger = options.logger ?? console;
   const apiBaseUrl = env.API_PUBLIC_URL ?? 'http://localhost:4000';
   const mcpUrl = env.MCP_PUBLIC_URL ?? `${apiBaseUrl.replace(/\/$/u, '')}/mcp`;
+  const fixture = await maybeStartLocalMcpFixture(env);
 
-  await expectJson(fetchImpl, `${apiBaseUrl}/health`, undefined, (body) => body.status === 'ok');
+  try {
+    await expectJson(fetchImpl, `${apiBaseUrl}/health`, undefined, (body) => body.status === 'ok');
 
-  const authResponse = await fetchImpl(`${apiBaseUrl}/auth/dev/continue`, {
-    body: JSON.stringify({
-      clientName: 'Local E2E Smoke',
-      clientType: 'local_test',
-      requestedScopes: ['mcp:tools'],
-    }),
-    headers: { 'content-type': 'application/json' },
-    method: 'POST',
-  });
-  assert(authResponse.ok, 'local dev-auth should succeed');
-  const sessionCookie = readSessionCookie(authResponse);
-  assert(sessionCookie.length > 0, 'local dev-auth should set a session cookie');
-  const sessionHeaders = { cookie: `pine_connect_session=${sessionCookie}` };
+    const authResponse = await fetchImpl(`${apiBaseUrl}/auth/dev/continue`, {
+      body: JSON.stringify({
+        clientName: 'Local E2E Smoke',
+        clientType: 'local_test',
+        requestedScopes: ['mcp:tools'],
+      }),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    });
+    assert(authResponse.ok, 'local dev-auth should succeed');
+    const sessionCookie = readSessionCookie(authResponse);
+    assert(sessionCookie.length > 0, 'local dev-auth should set a session cookie');
+    const sessionHeaders = { cookie: `pine_connect_session=${sessionCookie}` };
 
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/auth/session`,
-    { headers: sessionHeaders },
-    (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
-  );
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/auth/session`,
+      { headers: sessionHeaders },
+      (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
+    );
 
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connectors/catalog`,
-    { headers: sessionHeaders },
-    (body) =>
-      Array.isArray(body.categories) &&
-      body.categories.some((category) =>
-        category.providers?.some((provider) =>
-          provider.connectors?.some(
-            (connector) =>
-              connector.providerSlug === 'local_test' && connector.mcpServerSlug === 'echo',
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connectors/catalog`,
+      { headers: sessionHeaders },
+      (body) =>
+        Array.isArray(body.categories) &&
+        body.categories.some((category) =>
+          category.providers?.some((provider) =>
+            provider.connectors?.some(
+              (connector) =>
+                connector.providerSlug === 'local_test' && connector.mcpServerSlug === 'echo',
+            ),
           ),
         ),
-      ),
-  );
+    );
 
-  const initialToolListResponse = await expectMcp(
-    fetchImpl,
-    mcpUrl,
-    sessionCookie,
-    {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/list',
-      params: {},
-    },
-    (body) =>
-      Array.isArray(body.result?.tools) &&
-      expectedManagementTools.every((toolName) =>
-        hasToolName(body.result.tools, toolName),
+    const initialToolListResponse = await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+        params: {},
+      },
+      (body) =>
+        Array.isArray(body.result?.tools) &&
+        expectedManagementTools.every((toolName) => hasToolName(body.result.tools, toolName)),
+      'management tool list should include the expected tool names',
+    );
+    assert(
+      expectedExternalTools.every(
+        (toolName) => !hasToolName(initialToolListResponse.result.tools, toolName),
       ),
-    'management tool list should include the expected tool names',
-  );
+      'initial tool list should hide local_test_echo__echo before connection and permission allow',
+    );
+
+    await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: {
+          name: 'list_connectors',
+          arguments: {},
+        },
+      },
+      (body) =>
+        Array.isArray(body.result?.structuredContent?.connectors) &&
+        body.result.structuredContent.connectors.some(isLocalEchoConnector),
+      'list_connectors should return local_test/echo',
+    );
+
+    await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: {
+          name: 'get_connector_details',
+          arguments: {
+            providerSlug: 'local_test',
+            mcpServerSlug: 'echo',
+          },
+        },
+      },
+      (body) => isLocalEchoConnector(body.result?.structuredContent?.connector),
+      'get_connector_details should return local_test/echo details',
+    );
+
+    await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: {
+          name: 'get_connected_connectors',
+          arguments: {},
+        },
+      },
+      (body) =>
+        body.result?.structuredContent?.connectionStateAvailable === false &&
+        Array.isArray(body.result.structuredContent.connections) &&
+        body.result.structuredContent.connections.length === 0,
+      'get_connected_connectors should return the current empty placeholder',
+    );
+
+    const linkResponse = await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 5,
+        method: 'tools/call',
+        params: {
+          name: 'start_connector_connection',
+          arguments: {
+            providerSlug: 'local_test',
+            mcpServerSlug: 'echo',
+          },
+        },
+      },
+      (body) => typeof body.result?.structuredContent?.connectionUrl === 'string',
+      'start_connector_connection should return a connection deep link',
+    );
+
+    const connectionSession = readDeepLinkSession(
+      linkResponse.result.structuredContent.connectionUrl,
+      'connection deep link should contain an opaque session value',
+    );
+
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connector-deep-links/consume`,
+      {
+        body: JSON.stringify({
+          action: 'connect_connector',
+          providerSlug: 'local_test',
+          mcpServerSlug: 'echo',
+          session: connectionSession,
+        }),
+        headers: {
+          'content-type': 'application/json',
+          ...sessionHeaders,
+        },
+        method: 'POST',
+      },
+      (body) => body.valid === true && body.action === 'connect_connector',
+    );
+
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connectors/local_test/echo/connection/local-complete`,
+      {
+        headers: sessionHeaders,
+        method: 'POST',
+      },
+      (body) => body.connected === true && body.status === 'active',
+      'local connection completion should activate local_test/echo',
+    );
+
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connectors/local_test/echo/connection`,
+      { headers: sessionHeaders },
+      (body) => body.connected === true && body.status === 'active',
+      'connection status should be active after local completion',
+    );
+
+    const permissionsResponse = await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 6,
+        method: 'tools/call',
+        params: {
+          name: 'manage_connector_permissions',
+          arguments: {
+            providerSlug: 'local_test',
+            mcpServerSlug: 'echo',
+          },
+        },
+      },
+      (body) => typeof body.result?.structuredContent?.permissionsUrl === 'string',
+      'manage_connector_permissions should return a permissions deep link',
+    );
+
+    const permissionsSession = readDeepLinkSession(
+      permissionsResponse.result.structuredContent.permissionsUrl,
+      'permissions deep link should contain an opaque session value',
+    );
+
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connector-deep-links/consume`,
+      {
+        body: JSON.stringify({
+          action: 'manage_permissions',
+          providerSlug: 'local_test',
+          mcpServerSlug: 'echo',
+          session: permissionsSession,
+        }),
+        headers: {
+          'content-type': 'application/json',
+          ...sessionHeaders,
+        },
+        method: 'POST',
+      },
+      (body) => body.valid === true && body.action === 'manage_permissions',
+    );
+
+    const permissionList = await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connectors/local_test/echo/permissions`,
+      { headers: sessionHeaders },
+      (body) =>
+        body.providerSlug === 'local_test' &&
+        body.mcpServerSlug === 'echo' &&
+        Array.isArray(body.tools) &&
+        body.tools.some((tool) => typeof tool.toolId === 'string' && tool.toolId.length > 0),
+      'permissions list should include tools for local_test/echo',
+    );
+    const permissionTool = permissionList.tools.find(
+      (tool) => typeof tool.toolId === 'string' && tool.toolId.length > 0,
+    );
+    assert(permissionTool, 'permissions list should include a tool id for local_test/echo');
+    const permissionToolId = encodeURIComponent(permissionTool.toolId);
+
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
+      {
+        body: JSON.stringify({ permission: 'allow' }),
+        headers: {
+          'content-type': 'application/json',
+          ...sessionHeaders,
+        },
+        method: 'PUT',
+      },
+      (body) => body.toolId === permissionTool.toolId && body.permission === 'allow',
+      'allow permission mutation should return the selected tool',
+    );
+
+    await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 7,
+        method: 'tools/list',
+        params: {},
+      },
+      (body) =>
+        Array.isArray(body.result?.tools) &&
+        expectedExternalTools.every((toolName) => hasToolName(body.result.tools, toolName)),
+      'policy-gated external tool list should include local_test_echo__echo after permission allow',
+    );
+
+    await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 8,
+        method: 'tools/call',
+        params: {
+          name: 'local_test_echo__echo',
+          arguments: { message: echoValidationMessage },
+        },
+      },
+      (body) => body.result?.structuredContent?.message === echoValidationMessage,
+      'local_test_echo__echo should echo the validation message after permission allow',
+    );
+    assertFixtureEchoCalls(
+      fixture,
+      1,
+      'allowed local_test_echo__echo should reach the downstream fixture exactly once',
+    );
+
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
+      {
+        body: JSON.stringify({ permission: 'deny' }),
+        headers: {
+          'content-type': 'application/json',
+          ...sessionHeaders,
+        },
+        method: 'PUT',
+      },
+      (body) => body.toolId === permissionTool.toolId && body.permission === 'deny',
+      'deny permission mutation should return the selected tool',
+    );
+
+    await expectMcp(
+      fetchImpl,
+      mcpUrl,
+      sessionCookie,
+      {
+        jsonrpc: '2.0',
+        id: 9,
+        method: 'tools/call',
+        params: {
+          name: 'local_test_echo__echo',
+          arguments: { message: echoValidationMessage },
+        },
+      },
+      (body) => body.result?.isError === true,
+      'local_test_echo__echo should return a safe MCP error after explicit deny',
+    );
+    assertFixtureEchoCalls(
+      fixture,
+      1,
+      'denied local_test_echo__echo should not reach the downstream fixture',
+    );
+
+    await expectJson(
+      fetchImpl,
+      `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
+      {
+        headers: sessionHeaders,
+        method: 'DELETE',
+      },
+      (body) => body.toolId === permissionTool.toolId && typeof body.permission === 'string',
+      'revoke permission mutation should return the selected tool',
+    );
+
+    assertNoSensitiveOutput([successMessage]);
+    logger.log(successMessage);
+  } finally {
+    await fixture?.close();
+  }
+}
+
+async function maybeStartLocalMcpFixture(env) {
+  if (env.PINE_LOCAL_MCP_FIXTURE_AUTO_START !== 'true') {
+    return undefined;
+  }
+
+  const { createLocalMcpFixtureServer } = await import('./local-mcp-fixture.mjs');
+  return createLocalMcpFixtureServer({ host: '127.0.0.1', port: 5050 });
+}
+
+function assertFixtureEchoCalls(fixture, expectedCount, message) {
+  if (fixture === undefined) {
+    return;
+  }
+
+  assert(fixture.receivedCalls.length === expectedCount, message);
+  const firstCall = fixture.receivedCalls[0];
+  assert(firstCall?.name === 'echo', 'local MCP fixture should receive native echo calls');
   assert(
-    expectedExternalTools.every(
-      (toolName) => !hasToolName(initialToolListResponse.result.tools, toolName),
-    ),
-    'initial tool list should hide local_test_echo__echo before connection and permission allow',
+    firstCall.arguments?.message === echoValidationMessage,
+    'local MCP fixture should receive the validation echo message',
   );
-
-  await expectMcp(
-    fetchImpl,
-    mcpUrl,
-    sessionCookie,
-    {
-      jsonrpc: '2.0',
-      id: 2,
-      method: 'tools/call',
-      params: {
-        name: 'list_connectors',
-        arguments: {},
-      },
-    },
-    (body) =>
-      Array.isArray(body.result?.structuredContent?.connectors) &&
-      body.result.structuredContent.connectors.some(isLocalEchoConnector),
-    'list_connectors should return local_test/echo',
-  );
-
-  await expectMcp(
-    fetchImpl,
-    mcpUrl,
-    sessionCookie,
-    {
-      jsonrpc: '2.0',
-      id: 3,
-      method: 'tools/call',
-      params: {
-        name: 'get_connector_details',
-        arguments: {
-          providerSlug: 'local_test',
-          mcpServerSlug: 'echo',
-        },
-      },
-    },
-    (body) => isLocalEchoConnector(body.result?.structuredContent?.connector),
-    'get_connector_details should return local_test/echo details',
-  );
-
-  await expectMcp(
-    fetchImpl,
-    mcpUrl,
-    sessionCookie,
-    {
-      jsonrpc: '2.0',
-      id: 4,
-      method: 'tools/call',
-      params: {
-        name: 'get_connected_connectors',
-        arguments: {},
-      },
-    },
-    (body) =>
-      body.result?.structuredContent?.connectionStateAvailable === false &&
-      Array.isArray(body.result.structuredContent.connections) &&
-      body.result.structuredContent.connections.length === 0,
-    'get_connected_connectors should return the current empty placeholder',
-  );
-
-  const linkResponse = await expectMcp(
-    fetchImpl,
-    mcpUrl,
-    sessionCookie,
-    {
-      jsonrpc: '2.0',
-      id: 5,
-      method: 'tools/call',
-      params: {
-        name: 'start_connector_connection',
-        arguments: {
-          providerSlug: 'local_test',
-          mcpServerSlug: 'echo',
-        },
-      },
-    },
-    (body) => typeof body.result?.structuredContent?.connectionUrl === 'string',
-    'start_connector_connection should return a connection deep link',
-  );
-
-  const connectionSession = readDeepLinkSession(
-    linkResponse.result.structuredContent.connectionUrl,
-    'connection deep link should contain an opaque session value',
-  );
-
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connector-deep-links/consume`,
-    {
-      body: JSON.stringify({
-        action: 'connect_connector',
-        providerSlug: 'local_test',
-        mcpServerSlug: 'echo',
-        session: connectionSession,
-      }),
-      headers: {
-        'content-type': 'application/json',
-        ...sessionHeaders,
-      },
-      method: 'POST',
-    },
-    (body) => body.valid === true && body.action === 'connect_connector',
-  );
-
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connectors/local_test/echo/connection/local-complete`,
-    {
-      headers: sessionHeaders,
-      method: 'POST',
-    },
-    (body) => body.connected === true && body.status === 'active',
-    'local connection completion should activate local_test/echo',
-  );
-
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connectors/local_test/echo/connection`,
-    { headers: sessionHeaders },
-    (body) => body.connected === true && body.status === 'active',
-    'connection status should be active after local completion',
-  );
-
-  const permissionsResponse = await expectMcp(
-    fetchImpl,
-    mcpUrl,
-    sessionCookie,
-    {
-      jsonrpc: '2.0',
-      id: 6,
-      method: 'tools/call',
-      params: {
-        name: 'manage_connector_permissions',
-        arguments: {
-          providerSlug: 'local_test',
-          mcpServerSlug: 'echo',
-        },
-      },
-    },
-    (body) => typeof body.result?.structuredContent?.permissionsUrl === 'string',
-    'manage_connector_permissions should return a permissions deep link',
-  );
-
-  const permissionsSession = readDeepLinkSession(
-    permissionsResponse.result.structuredContent.permissionsUrl,
-    'permissions deep link should contain an opaque session value',
-  );
-
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connector-deep-links/consume`,
-    {
-      body: JSON.stringify({
-        action: 'manage_permissions',
-        providerSlug: 'local_test',
-        mcpServerSlug: 'echo',
-        session: permissionsSession,
-      }),
-      headers: {
-        'content-type': 'application/json',
-        ...sessionHeaders,
-      },
-      method: 'POST',
-    },
-    (body) => body.valid === true && body.action === 'manage_permissions',
-  );
-
-  const permissionList = await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connectors/local_test/echo/permissions`,
-    { headers: sessionHeaders },
-    (body) =>
-      body.providerSlug === 'local_test' &&
-      body.mcpServerSlug === 'echo' &&
-      Array.isArray(body.tools) &&
-      body.tools.some((tool) => typeof tool.toolId === 'string' && tool.toolId.length > 0),
-    'permissions list should include tools for local_test/echo',
-  );
-  const permissionTool = permissionList.tools.find(
-    (tool) => typeof tool.toolId === 'string' && tool.toolId.length > 0,
-  );
-  assert(permissionTool, 'permissions list should include a tool id for local_test/echo');
-  const permissionToolId = encodeURIComponent(permissionTool.toolId);
-
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
-    {
-      body: JSON.stringify({ permission: 'allow' }),
-      headers: {
-        'content-type': 'application/json',
-        ...sessionHeaders,
-      },
-      method: 'PUT',
-    },
-    (body) => body.toolId === permissionTool.toolId && body.permission === 'allow',
-    'allow permission mutation should return the selected tool',
-  );
-
-  await expectMcp(
-    fetchImpl,
-    mcpUrl,
-    sessionCookie,
-    {
-      jsonrpc: '2.0',
-      id: 7,
-      method: 'tools/list',
-      params: {},
-    },
-    (body) =>
-      Array.isArray(body.result?.tools) &&
-      expectedExternalTools.every((toolName) => hasToolName(body.result.tools, toolName)),
-    'policy-gated external tool list should include local_test_echo__echo after permission allow',
-  );
-
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
-    {
-      body: JSON.stringify({ permission: 'deny' }),
-      headers: {
-        'content-type': 'application/json',
-        ...sessionHeaders,
-      },
-      method: 'PUT',
-    },
-    (body) => body.toolId === permissionTool.toolId && body.permission === 'deny',
-    'deny permission mutation should return the selected tool',
-  );
-
-  await expectJson(
-    fetchImpl,
-    `${apiBaseUrl}/connectors/local_test/echo/permissions/${permissionToolId}`,
-    {
-      headers: sessionHeaders,
-      method: 'DELETE',
-    },
-    (body) => body.toolId === permissionTool.toolId && typeof body.permission === 'string',
-    'revoke permission mutation should return the selected tool',
-  );
-
-  assertNoSensitiveOutput([successMessage]);
-  logger.log(successMessage);
 }
 
 async function expectJson(fetchImpl, url, init, predicate, message) {
