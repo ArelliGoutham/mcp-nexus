@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "docusaurus start --host 0.0.0.0 --port 3002",
+    "prebuild": "pnpm --dir ../.. docs:openapi",
     "build": "docusaurus build",
     "serve": "docusaurus serve --host 0.0.0.0 --port 3002",
     "clear": "docusaurus clear",
-    "openapi:docs": "docusaurus gen-api-docs pineConnectApi",
+    "openapi:docs": "docusaurus clean-api-docs pineConnectApi && docusaurus gen-api-docs pineConnectApi",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

@@ -1,13 +1,30 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 
 import { buildApiApp } from '../app.js';
 import { createOpenApiAuthServiceFactory } from '../openapi/openapi-auth-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
+interface OpenApiTestParameter {
+  readonly name: string;
+  readonly required?: boolean;
+}
+
 interface OpenApiTestOperation {
   readonly operationId?: string;
   readonly summary?: string;
   readonly tags?: readonly string[];
+  readonly responses?: Record<string, unknown>;
+  readonly parameters?: readonly OpenApiTestParameter[];
+  readonly requestBody?: {
+    readonly content?: {
+      readonly 'application/json'?: {
+        readonly schema?: {
+          readonly required?: readonly string[];
+        };
+      };
+    };
+  };
 }
 
 interface OpenApiTestDocument {
@@ -18,9 +35,33 @@ interface OpenApiTestDocument {
   readonly paths: Record<string, Record<string, OpenApiTestOperation>>;
 }
 
+interface GeneratedStatusCodesDocument {
+  readonly responses: Record<string, unknown>;
+}
+
+interface GeneratedRequestSchemaDocument {
+  readonly body?: {
+    readonly content?: {
+      readonly 'application/json'?: {
+        readonly schema?: {
+          readonly required?: readonly string[];
+        };
+      };
+    };
+  };
+}
+
+interface GeneratedParamsDocument {
+  readonly parameters: readonly OpenApiTestParameter[];
+}
+
 describe('OpenAPI generation', () => {
   it('generates a secret-free OpenAPI document from registered Fastify routes', async () => {
-    const config = createApiTestConfig();
+    const config = createApiTestConfig({
+      urls: {
+        apiPublicUrl: 'http://localhost:4000',
+      },
+    });
     const app = await buildApiApp(config, {
       authServiceFactory: createOpenApiAuthServiceFactory(),
     });
@@ -74,6 +115,115 @@ describe('OpenAPI generation', () => {
     }
   });
 
+  it('documents runtime status codes and optional OAuth default fields accurately', async () => {
+    const config = createApiTestConfig();
+    const app = await buildApiApp(config, {
+      authServiceFactory: createOpenApiAuthServiceFactory(),
+    });
+
+    try {
+      await app.ready();
+      const document = app.swagger() as OpenApiTestDocument;
+
+      expect(responseCodes(document, '/auth/pine-connect/authorize', 'get')).toEqual([
+        '302',
+        '400',
+      ]);
+      expect(responseCodes(document, '/auth/keycloak/start', 'get')).toEqual([
+        '302',
+        '400',
+        '503',
+      ]);
+      expect(responseCodes(document, '/oauth/authorize', 'get')).toEqual([
+        '302',
+        '400',
+        '503',
+      ]);
+      expect(responseCodes(document, '/mcp', 'get')).toEqual(['405']);
+      expect(responseCodes(document, '/mcp', 'delete')).toEqual(['405']);
+      expect(responseCodes(document, '/mcp', 'post')).toEqual(['200', '401', '500', '503']);
+      expect(responseCodes(document, '/connectors/catalog', 'get')).toEqual([
+        '200',
+        '401',
+        '403',
+        '503',
+      ]);
+
+      const registrationRequired =
+        document.paths['/oauth/register']?.post?.requestBody?.content?.['application/json']?.schema
+          ?.required;
+      expect(registrationRequired).toEqual(['redirect_uris']);
+
+      const authorizeScopeParameter = document.paths['/oauth/authorize']?.get?.parameters?.find(
+        (parameter) => parameter.name === 'scope',
+      );
+      expect(authorizeScopeParameter?.required).toBe(false);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('keeps the committed OpenAPI JSON artifact fresh with the generated document', async () => {
+    const config = createApiTestConfig({
+      urls: {
+        apiPublicUrl: 'http://localhost:4000',
+      },
+    });
+    const app = await buildApiApp(config, {
+      authServiceFactory: createOpenApiAuthServiceFactory(),
+    });
+
+    try {
+      await app.ready();
+      const document = app.swagger() as OpenApiTestDocument;
+      const committedArtifact = JSON.parse(
+        readFileSync(
+          new URL('../../../docs/static/openapi/pine-connect-api.json', import.meta.url),
+          'utf8',
+        ),
+      ) as OpenApiTestDocument;
+
+      expect(committedArtifact).toEqual(document);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('keeps generated Docusaurus API reference fragments fresh for critical contract details', () => {
+    expect(
+      Object.keys(
+        readGeneratedJson<GeneratedStatusCodesDocument>(
+          'start-pine-connect-browser-authorization.StatusCodes.json',
+        ).responses,
+      ).sort(),
+    ).toEqual(['302', '400']);
+    expect(
+      Object.keys(
+        readGeneratedJson<GeneratedStatusCodesDocument>(
+          'reject-mcp-get-requests.StatusCodes.json',
+        ).responses,
+      ),
+    ).toEqual(['405']);
+    expect(
+      Object.keys(
+        readGeneratedJson<GeneratedStatusCodesDocument>(
+          'handle-mcp-json-rpc-over-http.StatusCodes.json',
+        ).responses,
+      ).sort(),
+    ).toEqual(['200', '401', '500', '503']);
+
+    expect(
+      readGeneratedJson<GeneratedRequestSchemaDocument>(
+        'register-a-public-mcp-o-auth-client.RequestSchema.json',
+      ).body?.content?.['application/json']?.schema?.required,
+    ).toEqual(['redirect_uris']);
+
+    const authorizeScopeParameter = readGeneratedJson<GeneratedParamsDocument>(
+      'authorize-mcp-client-access-to-pine-connect.ParamsDetails.json',
+    ).parameters.find((parameter) => parameter.name === 'scope');
+    expect(authorizeScopeParameter?.required).toBe(false);
+  });
+
   it('prepares every OpenAPI operation for Docusaurus generation', async () => {
     const config = createApiTestConfig();
     const app = await buildApiApp(config, {
@@ -98,3 +248,20 @@ describe('OpenAPI generation', () => {
     }
   });
 });
+
+function responseCodes(
+  document: OpenApiTestDocument,
+  path: string,
+  method: string,
+): readonly string[] {
+  return Object.keys(document.paths[path]?.[method]?.responses ?? {}).sort();
+}
+
+function readGeneratedJson<T>(fileName: string): T {
+  return JSON.parse(
+    readFileSync(
+      new URL(`../../../docs/docs/api-reference/generated/${fileName}`, import.meta.url),
+      'utf8',
+    ),
+  ) as T;
+}

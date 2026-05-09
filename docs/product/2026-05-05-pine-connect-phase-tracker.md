@@ -210,7 +210,7 @@ Implementation status note:
 - [x] Add durable connection, vault, and permission foundation. Slice 8 added user provider/MCP connection records, encrypted local vault token storage, permission persistence, and local-only connection/permission testing. External provider OAuth callbacks, runtime routing enforcement, and Swiggy validation remain follow-up work.
 - [x] Complete Slice 9 router, policy enforcement, audit, and masking.
 - [x] Complete inserted Slice 10 full Keycloak callback persistence. This completed Pine Connect Keycloak browser login, callback persistence, session cookie creation, and MCP OAuth authorize resume with safe audit and callback handling.
-- [ ] Complete Slice 11A documentation portal and generated OpenAPI foundation.
+- [x] Complete Slice 11A documentation portal and generated OpenAPI foundation.
 - [ ] Complete Slice 11B Phase 1 end-to-end validation.
 - [ ] Validate local no-auth MCP in local/dev as part of Slice 11B.
 - [ ] Validate live Swiggy MCP as part of Slice 11B.

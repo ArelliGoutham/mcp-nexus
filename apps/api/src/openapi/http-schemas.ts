@@ -8,6 +8,26 @@ export const errorResponseSchema = {
   },
 } as const;
 
+export const genericObjectResponseSchema = {
+  type: 'object',
+  additionalProperties: true,
+} as const;
+
+export const redirectResponseSchema = {
+  'x-response-description': 'Redirect response. The response body is not used.',
+  description: 'Redirect response. The response body is not used.',
+} as const;
+
+export const authSessionResponseSchema = {
+  type: 'object',
+  additionalProperties: true,
+  required: ['authenticated'],
+  properties: {
+    authenticated: { type: 'boolean' },
+    user: genericObjectResponseSchema,
+  },
+} as const;
+
 export const healthResponseSchema = {
   type: 'object',
   additionalProperties: false,
@@ -27,7 +47,7 @@ export const oauthScopeSchema = {
 export const clientRegistrationRequestJsonSchema = {
   type: 'object',
   additionalProperties: true,
-  required: ['client_name', 'redirect_uris'],
+  required: ['redirect_uris'],
   properties: {
     client_name: { type: 'string', minLength: 1, maxLength: 200 },
     redirect_uris: {
@@ -74,7 +94,6 @@ export const authorizationQueryJsonSchema = {
     'code_challenge',
     'code_challenge_method',
     'resource',
-    'scope',
   ],
   properties: {
     response_type: { type: 'string', const: 'code' },
@@ -156,5 +175,48 @@ export const mcpJsonRpcRequestSchema = {
     id: { oneOf: [{ type: 'string' }, { type: 'number' }, { type: 'null' }] },
     method: { type: 'string' },
     params: { type: 'object', additionalProperties: true },
+  },
+} as const;
+
+const jsonRpcIdSchema = {
+  oneOf: [{ type: 'string' }, { type: 'number' }, { type: 'null' }],
+} as const;
+
+export const mcpJsonRpcResponseSchema = {
+  type: 'object',
+  additionalProperties: true,
+  required: ['jsonrpc', 'id'],
+  properties: {
+    jsonrpc: { type: 'string', const: '2.0' },
+    id: jsonRpcIdSchema,
+    result: {},
+    error: {
+      type: 'object',
+      additionalProperties: true,
+      required: ['code', 'message'],
+      properties: {
+        code: { type: 'integer' },
+        message: { type: 'string' },
+      },
+    },
+  },
+} as const;
+
+export const mcpJsonRpcErrorResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['jsonrpc', 'id', 'error'],
+  properties: {
+    jsonrpc: { type: 'string', const: '2.0' },
+    id: jsonRpcIdSchema,
+    error: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['code', 'message'],
+      properties: {
+        code: { type: 'integer' },
+        message: { type: 'string' },
+      },
+    },
   },
 } as const;

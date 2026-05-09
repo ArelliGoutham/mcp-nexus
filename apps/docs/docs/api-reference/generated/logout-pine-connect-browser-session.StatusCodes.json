@@ -1,1 +1,1 @@
-{"responses":{"200":{"description":"Default Response"}}}
+{"responses":{"200":{"description":"Default Response","content":{"application/json":{"schema":{"type":"object","additionalProperties":true,"required":["authenticated"],"properties":{"authenticated":{"type":"boolean"},"user":{"type":"object","additionalProperties":true}}}}}},"503":{"description":"Default Response","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["error","message"],"properties":{"error":{"type":"string"},"message":{"type":"string"}}}}}}}}

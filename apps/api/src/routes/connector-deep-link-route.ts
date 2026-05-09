@@ -7,6 +7,8 @@ import {
   type CurrentUserDetails,
 } from '../auth/current-user.js';
 import { writeDeepLinkAuditEvent } from '../deep-links/deep-link-audit.js';
+import { errorResponseSchema, genericObjectResponseSchema } from '../openapi/http-schemas.js';
+import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const consumeBodySchema = consumeDeepLinkInputSchema
@@ -38,6 +40,16 @@ export function registerConnectorDeepLinkRoute(
   services: ConnectorDeepLinkRouteServices,
 ): Promise<void> {
   app.post('/connector-deep-links/consume', {
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        410: genericObjectResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Connectors'],
       summary: 'Consume a connector management deep link',
