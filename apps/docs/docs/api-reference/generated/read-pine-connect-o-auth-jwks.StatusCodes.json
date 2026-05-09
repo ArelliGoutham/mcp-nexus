@@ -1,1 +1,1 @@
-{"responses":{"200":{"description":"Default Response"}}}
+{"responses":{"200":{"description":"Default Response","content":{"application/json":{"schema":{"type":"object","additionalProperties":true}}}}}}

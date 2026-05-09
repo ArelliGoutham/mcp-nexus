@@ -9,7 +9,12 @@ import { createPineMcpServer } from '../mcp/mcp-server-factory.js';
 import { createMcpToolSecurityMetadata } from '../mcp/mcp-tool-security.js';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
 import { createMcpAuthenticateChallenge } from '../oauth/mcp-authenticate-challenge.js';
-import { mcpJsonRpcRequestSchema } from '../openapi/http-schemas.js';
+import {
+  mcpJsonRpcErrorResponseSchema,
+  mcpJsonRpcRequestSchema,
+  mcpJsonRpcResponseSchema,
+} from '../openapi/http-schemas.js';
+import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 interface JsonRpcRequestShape {
@@ -34,6 +39,14 @@ export function registerMcpRoute(
 ): Promise<void> {
   app.post('/mcp', {
     attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: mcpJsonRpcResponseSchema,
+        401: mcpJsonRpcErrorResponseSchema,
+        500: mcpJsonRpcErrorResponseSchema,
+        503: mcpJsonRpcErrorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['MCP'],
       summary: 'Handle MCP JSON-RPC over HTTP',
@@ -126,6 +139,11 @@ export function registerMcpRoute(
   });
 
   app.get('/mcp', {
+    config: {
+      swaggerTransform: openApiResponses({
+        405: mcpJsonRpcErrorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['MCP'],
       summary: 'Reject MCP GET requests',
@@ -136,6 +154,11 @@ export function registerMcpRoute(
     return reply.code(405).send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
   });
   app.delete('/mcp', {
+    config: {
+      swaggerTransform: openApiResponses({
+        405: mcpJsonRpcErrorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['MCP'],
       summary: 'Reject MCP DELETE requests',

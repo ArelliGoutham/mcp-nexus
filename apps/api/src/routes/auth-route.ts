@@ -14,6 +14,12 @@ import {
   isSafeAuthScopeValue,
   resolveSafeAuthReturnTo,
 } from '../auth/auth-url-policy.js';
+import {
+  authSessionResponseSchema,
+  errorResponseSchema,
+  redirectResponseSchema,
+} from '../openapi/http-schemas.js';
+import { openApiResponses } from '../openapi/openapi-route-transform.js';
 
 const safeAuthorizeKeys = ['client_name', 'client_type', 'redirect_uri', 'scope', 'return_to'] as const;
 const validClientTypes = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
@@ -50,6 +56,12 @@ export function registerAuthRoute(
   dependencies: AuthRouteDependencies,
 ): Promise<void> {
   app.get('/auth/pine-connect/authorize', {
+    config: {
+      swaggerTransform: openApiResponses({
+        302: redirectResponseSchema,
+        400: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Auth'],
       summary: 'Start Pine Connect browser authorization',
@@ -84,6 +96,15 @@ export function registerAuthRoute(
   });
 
   app.post('/auth/dev/continue', {
+    config: {
+      swaggerTransform: openApiResponses({
+        200: authSessionResponseSchema,
+        302: redirectResponseSchema,
+        400: errorResponseSchema,
+        403: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Auth'],
       summary: 'Continue as local development user',
@@ -130,6 +151,13 @@ export function registerAuthRoute(
   });
 
   app.get('/auth/keycloak/start', {
+    config: {
+      swaggerTransform: openApiResponses({
+        302: redirectResponseSchema,
+        400: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Auth'],
       summary: 'Start Keycloak sign-in or registration',
@@ -205,6 +233,14 @@ export function registerAuthRoute(
   });
 
   app.get('/auth/keycloak/callback', {
+    config: {
+      swaggerTransform: openApiResponses({
+        302: redirectResponseSchema,
+        400: errorResponseSchema,
+        403: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Auth'],
       summary: 'Complete Keycloak callback',
@@ -336,6 +372,12 @@ export function registerAuthRoute(
   });
 
   app.get('/auth/session', {
+    config: {
+      swaggerTransform: openApiResponses({
+        200: authSessionResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Auth'],
       summary: 'Read Pine Connect browser session',
@@ -370,6 +412,12 @@ export function registerAuthRoute(
   });
 
   app.post('/auth/logout', {
+    config: {
+      swaggerTransform: openApiResponses({
+        200: authSessionResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Auth'],
       summary: 'Logout Pine Connect browser session',

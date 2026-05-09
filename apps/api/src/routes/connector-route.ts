@@ -8,7 +8,12 @@ import {
 } from '../auth/current-user.js';
 import { writeConnectorCatalogAuditEvent } from '../deep-links/deep-link-audit.js';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
-import { connectorParamsJsonSchema } from '../openapi/http-schemas.js';
+import {
+  connectorParamsJsonSchema,
+  errorResponseSchema,
+  genericObjectResponseSchema,
+} from '../openapi/http-schemas.js';
+import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 type ConnectorRouteServices = Pick<
@@ -44,6 +49,14 @@ export function registerConnectorRoute(
   const catalog = new RegistryConnectorCatalog(services.registryRepository);
 
   app.get('/connectors/catalog', {
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Connectors'],
       summary: 'List connector catalog for the authenticated end user',
@@ -75,6 +88,15 @@ export function registerConnectorRoute(
 
   app.get('/connectors/:providerSlug/:mcpServerSlug', {
     attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Connectors'],
       summary: 'Read connector details and tools',

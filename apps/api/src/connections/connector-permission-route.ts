@@ -13,9 +13,12 @@ import {
 } from '../mcp/registry-connector-resolution.js';
 import {
   connectorParamsJsonSchema,
+  errorResponseSchema,
+  genericObjectResponseSchema,
   setPermissionBodyJsonSchema,
   toolParamsJsonSchema,
 } from '../openapi/http-schemas.js';
+import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const connectorParamsSchema = z.object({
@@ -55,6 +58,16 @@ export function registerConnectorPermissionRoute(
 ): Promise<void> {
   app.get('/connectors/:providerSlug/:mcpServerSlug/permissions', {
     attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Connectors'],
       summary: 'List connector tool permissions',
@@ -108,6 +121,16 @@ export function registerConnectorPermissionRoute(
     '/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId',
     {
       attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
       schema: {
         tags: ['Connectors'],
         summary: 'Set a connector tool permission',
@@ -163,6 +186,16 @@ export function registerConnectorPermissionRoute(
     '/connectors/:providerSlug/:mcpServerSlug/permissions/:toolId',
     {
       attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
       schema: {
         tags: ['Connectors'],
         summary: 'Revoke an explicit connector tool permission',

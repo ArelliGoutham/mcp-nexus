@@ -1,8 +1,7 @@
 import type { ApiAuthServiceFactory } from '../auth/auth-service-factory.js';
 
-const unsupported = async (): Promise<never> => {
-  throw new Error('OpenAPI generation auth service must not execute route handlers.');
-};
+const unsupported = (): Promise<never> =>
+  Promise.reject(new Error('OpenAPI generation auth service must not execute route handlers.'));
 
 /**
  * Creates no-op auth dependencies for OpenAPI generation.

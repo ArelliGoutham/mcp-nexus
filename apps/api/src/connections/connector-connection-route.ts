@@ -11,7 +11,12 @@ import {
   resolveRegistryConnectorDetails,
   type ResolvedRegistryConnector,
 } from '../mcp/registry-connector-resolution.js';
-import { connectorParamsJsonSchema } from '../openapi/http-schemas.js';
+import {
+  connectorParamsJsonSchema,
+  errorResponseSchema,
+  genericObjectResponseSchema,
+} from '../openapi/http-schemas.js';
+import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const connectorParamsSchema = z.object({
@@ -45,6 +50,16 @@ export function registerConnectorConnectionRoute(
 ): Promise<void> {
   app.get('/connectors/:providerSlug/:mcpServerSlug/connection', {
     attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Connectors'],
       summary: 'Read connector connection status',
@@ -88,6 +103,16 @@ export function registerConnectorConnectionRoute(
     '/connectors/:providerSlug/:mcpServerSlug/connection/local-complete',
     {
       attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
       schema: {
         tags: ['Connectors'],
         summary: 'Complete a local development connector connection',
@@ -154,6 +179,16 @@ export function registerConnectorConnectionRoute(
 
   app.post('/connectors/:providerSlug/:mcpServerSlug/disconnect', {
     attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['Connectors'],
       summary: 'Disconnect a connector',

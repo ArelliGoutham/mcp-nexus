@@ -17,9 +17,12 @@ import {
   clientRegistrationRequestJsonSchema,
   clientRegistrationResponseJsonSchema,
   errorResponseSchema,
+  genericObjectResponseSchema,
+  redirectResponseSchema,
   tokenRequestJsonSchema,
   tokenResponseJsonSchema,
 } from '../openapi/http-schemas.js';
+import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 const supportedScopes = ['mcp:tools.read', 'mcp:tools.call'] as const;
@@ -45,6 +48,11 @@ export function registerMcpOAuthRoute(
   app.get(
     '/.well-known/oauth-protected-resource',
     {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+        }),
+      },
       schema: {
         tags: ['OAuth'],
         summary: 'Read MCP OAuth protected resource metadata',
@@ -61,6 +69,11 @@ export function registerMcpOAuthRoute(
   app.get(
     '/.well-known/oauth-authorization-server',
     {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+        }),
+      },
       schema: {
         tags: ['OAuth'],
         summary: 'Read MCP OAuth authorization server metadata',
@@ -83,6 +96,11 @@ export function registerMcpOAuthRoute(
   app.get(
     '/oauth/jwks',
     {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+        }),
+      },
       schema: {
         tags: ['OAuth'],
         summary: 'Read Pine Connect OAuth JWKS',
@@ -174,6 +192,13 @@ export function registerMcpOAuthRoute(
 
   app.get('/oauth/authorize', {
     attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        302: redirectResponseSchema,
+        400: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
     schema: {
       tags: ['OAuth'],
       summary: 'Authorize MCP client access to Pine Connect',
