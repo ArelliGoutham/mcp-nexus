@@ -23,7 +23,9 @@ describe('AdminDashboardView', () => {
     const adminManagementLinks = screen.getByRole('navigation', {
       name: 'Admin management links',
     });
-    expect(within(adminManagementLinks).getByRole('link', { name: 'Registry' })).toBeTruthy();
-    expect(within(adminManagementLinks).getByRole('link', { name: 'Tool Policy' })).toBeTruthy();
+    expect(within(adminManagementLinks).getByRole('link', { name: 'Dashboard' })).toBeTruthy();
+    expect(
+      within(adminManagementLinks).getByRole('link', { name: 'Discovered tools 124' }),
+    ).toBeTruthy();
   });
 });

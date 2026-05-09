@@ -65,7 +65,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Connectors' }).getAttribute('href')).toBe(
       '/connectors',
     );
-    expect(await screen.findByRole('heading', { name: 'Connectors' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Commerce connectors' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Instamart/u }).getAttribute('href')).toBe(
       '/connectors/swiggy/instamart',
     );
