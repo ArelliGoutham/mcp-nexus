@@ -57,6 +57,10 @@ export interface FetchProviderOAuthClientOptions {
   readonly now?: () => Date;
 }
 
+type ProviderOAuthFailureCode =
+  | 'provider_oauth_token_exchange_failed'
+  | 'provider_oauth_token_refresh_failed';
+
 /**
  * Fetch-based OAuth token client using form-encoded authorization-code exchange.
  */
@@ -68,47 +72,41 @@ export class FetchProviderOAuthClient implements ProviderOAuthClient {
   }
 
   async exchangeCode(input: ProviderTokenExchangeInput): Promise<ProviderTokenExchangeResult> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), input.timeoutMs);
-
-    try {
-      const response = await fetch(input.tokenUrl, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/x-www-form-urlencoded',
-          accept: 'application/json',
-        },
-        body: new URLSearchParams({
-          grant_type: 'authorization_code',
-          client_id: input.clientId,
-          client_secret: input.clientSecret,
-          code: input.code,
-          code_verifier: input.codeVerifier,
-          redirect_uri: input.redirectUri,
-        }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        throw new Error('provider_oauth_token_exchange_failed');
-      }
-
-      return parseProviderTokenResponse(
-        (await response.json()) as Record<string, unknown>,
-        this.now(),
-        'provider_oauth_token_exchange_failed',
-      );
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        await sleep(0);
-      }
-      throw new Error('provider_oauth_token_exchange_failed', { cause: error });
-    } finally {
-      clearTimeout(timeout);
-    }
+    return this.requestTokenGrant({
+      tokenUrl: input.tokenUrl,
+      timeoutMs: input.timeoutMs,
+      failureCode: 'provider_oauth_token_exchange_failed',
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: input.clientId,
+        client_secret: input.clientSecret,
+        code: input.code,
+        code_verifier: input.codeVerifier,
+        redirect_uri: input.redirectUri,
+      }),
+    });
   }
 
   async refreshToken(input: ProviderTokenRefreshInput): Promise<ProviderTokenExchangeResult> {
+    return this.requestTokenGrant({
+      tokenUrl: input.tokenUrl,
+      timeoutMs: input.timeoutMs,
+      failureCode: 'provider_oauth_token_refresh_failed',
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: input.clientId,
+        client_secret: input.clientSecret,
+        refresh_token: input.refreshToken,
+      }),
+    });
+  }
+
+  private async requestTokenGrant(input: {
+    readonly tokenUrl: string;
+    readonly timeoutMs: number;
+    readonly body: URLSearchParams;
+    readonly failureCode: ProviderOAuthFailureCode;
+  }): Promise<ProviderTokenExchangeResult> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), input.timeoutMs);
 
@@ -119,29 +117,27 @@ export class FetchProviderOAuthClient implements ProviderOAuthClient {
           'content-type': 'application/x-www-form-urlencoded',
           accept: 'application/json',
         },
-        body: new URLSearchParams({
-          grant_type: 'refresh_token',
-          client_id: input.clientId,
-          client_secret: input.clientSecret,
-          refresh_token: input.refreshToken,
-        }),
+        body: input.body,
         signal: controller.signal,
       });
 
       if (!response.ok) {
-        throw new Error('provider_oauth_token_refresh_failed');
+        throw new Error(input.failureCode);
       }
 
       return parseProviderTokenResponse(
-        (await response.json()) as Record<string, unknown>,
+        await parseProviderTokenResponseJson(response, input.failureCode),
         this.now(),
-        'provider_oauth_token_refresh_failed',
+        input.failureCode,
       );
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         await sleep(0);
       }
-      throw new Error('provider_oauth_token_refresh_failed', { cause: error });
+      if (error instanceof Error && error.message === input.failureCode) {
+        throw error;
+      }
+      throw new Error(input.failureCode, { cause: error });
     } finally {
       clearTimeout(timeout);
     }
@@ -151,7 +147,7 @@ export class FetchProviderOAuthClient implements ProviderOAuthClient {
 function parseProviderTokenResponse(
   response: Record<string, unknown>,
   now: Date,
-  failureCode: 'provider_oauth_token_exchange_failed' | 'provider_oauth_token_refresh_failed',
+  failureCode: ProviderOAuthFailureCode,
 ): ProviderTokenExchangeResult {
   const accessToken = typeof response.access_token === 'string' ? response.access_token : null;
   if (!accessToken) {
@@ -188,4 +184,23 @@ function parseProviderTokenResponse(
     scopes,
     externalAccountRef,
   };
+}
+
+async function parseProviderTokenResponseJson(
+  response: Response,
+  failureCode: ProviderOAuthFailureCode,
+): Promise<Record<string, unknown>> {
+  let responseBody: unknown;
+
+  try {
+    responseBody = await response.json();
+  } catch {
+    throw new Error(failureCode);
+  }
+
+  if (responseBody === null || typeof responseBody !== 'object' || Array.isArray(responseBody)) {
+    throw new Error(failureCode);
+  }
+
+  return responseBody as Record<string, unknown>;
 }
