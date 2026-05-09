@@ -189,6 +189,7 @@ Implementation status note:
 - The remaining original validation work is now tracked as Slice 11 to avoid duplicate Slice 10 meanings.
 - Slice 11 is split into Slice 11A documentation/OpenAPI foundation and Slice 11B local MCP plus Swiggy end-to-end validation.
 - Slice 12 prepares a presentable local demo and live Swiggy evidence workflow without marking live Swiggy validation complete.
+- Slice 13 adds a live Swiggy preflight and sanitized evidence harness. It does not mark live Swiggy validation complete until an approved target environment produces sanitized pass evidence.
 
 - [x] Finalize first product boundary.
 - [x] Document user stories and phase tracker.
@@ -220,3 +221,5 @@ Implementation status note:
 - [x] Complete Slice 12 demo readiness and Swiggy validation prep.
 - [x] Validate presentable local demo report.
 - [x] Prepare sanitized live Swiggy evidence template.
+- [x] Add live Swiggy validation preflight harness.
+- [ ] Execute live Swiggy validation in approved target environment.

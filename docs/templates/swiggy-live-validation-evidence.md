@@ -22,6 +22,13 @@
 - [ ] Pine Connect log masking enabled.
 - [ ] Emergency provider disable path known to operator.
 
+## Preflight Result
+
+- [ ] `pnpm smoke:swiggy:preflight` completed with `Status: READY`.
+- [ ] The preflight output did not include credentials, tokens, auth codes,
+      cookies, callback state, deep-link sessions, account identifiers, raw
+      provider responses, database URLs, Redis URLs, or ciphertext.
+
 ## Validation Result
 
 - [ ] User completed Pine Connect login.
