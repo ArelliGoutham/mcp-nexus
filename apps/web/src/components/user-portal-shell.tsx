@@ -25,6 +25,12 @@ export function UserPortalShell({ children }: { readonly children: ReactNode }) 
             Account
           </a>
         </nav>
+        <div className="pc-top-actions" aria-label="Customer session tools">
+          <span className="pc-search-pill">Search connectors</span>
+          <a className="auth-secondary-action" href="/auth/pine-connect">
+            Local user
+          </a>
+        </div>
       </header>
       <main className="pc-app-body">
         <aside className="pc-sidebar sidebar" aria-label="Customer workspace">

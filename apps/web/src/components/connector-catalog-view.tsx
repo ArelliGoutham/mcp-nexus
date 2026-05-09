@@ -142,7 +142,15 @@ export function ConnectorCatalogView() {
         </div>
       </section>
       <div className="connector-groups" id="connector-catalog">
-        <h3>Connectors</h3>
+        <header className="section-head">
+          <div>
+            <h3>Commerce connectors</h3>
+            <p>Connect services by provider and MCP server.</p>
+          </div>
+          <a className="ghost-btn" href="#connector-catalog">
+            View all
+          </a>
+        </header>
         {catalog.categories.map((category) => (
           <section className="connector-section" key={category.categorySlug}>
             <h4>{category.categorySlug.replaceAll('_', ' ')}</h4>
@@ -156,18 +164,24 @@ export function ConnectorCatalogView() {
                       href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}`}
                       key={`${connector.providerSlug}/${connector.mcpServerSlug}`}
                     >
-                      <span className="pc-card-top">
-                        <span className="pc-entity-icon" aria-hidden="true">
-                          {getConnectorInitials(connector.mcpServerDisplayName)}
-                        </span>
-                        <span>
-                          <strong className="pc-entity-title">
-                            {connector.mcpServerDisplayName}
-                          </strong>
-                          <span className="pc-card-description">
-                            {connector.description ?? 'No description available'}
+                      <span className="pc-card-top pc-card-top-between">
+                        <span className="pc-card-top">
+                          <span className="pc-entity-icon" aria-hidden="true">
+                            {getConnectorInitials(connector.mcpServerDisplayName)}
+                          </span>
+                          <span>
+                            <strong className="pc-entity-title">
+                              {connector.mcpServerDisplayName}
+                            </strong>
+                            <span className="pc-card-description">
+                              {connector.providerSlug} / {connector.mcpServerSlug}
+                            </span>
                           </span>
                         </span>
+                        <span className="pc-badge">Available</span>
+                      </span>
+                      <span className="pc-card-description">
+                        {connector.description ?? 'No description available'}
                       </span>
                       <span className="pc-card-top" aria-label="Connector metadata">
                         <span className="pc-badge pc-badge-success">
@@ -177,6 +191,10 @@ export function ConnectorCatalogView() {
                         <span className="pc-badge pc-badge-warning">
                           {connector.transport} / {connector.authBoundary}
                         </span>
+                      </span>
+                      <span className="connector-actions">
+                        <span className="auth-primary-action">View connector</span>
+                        <span className="auth-secondary-action">Permissions</span>
                       </span>
                     </a>
                   ))}
