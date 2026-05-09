@@ -708,7 +708,7 @@ Expected: pass.
 - Modify: `apps/api/src/runtime/api-service-factory.ts`
 - Modify: `apps/api/src/__tests__/api-service-factory.test.ts`
 
-- [ ] **Step 1: Write failing API factory wiring tests**
+- [x] **Step 1: Write failing API factory wiring tests**
 
 Update `apps/api/src/__tests__/api-service-factory.test.ts` to assert:
 
@@ -724,7 +724,7 @@ expect(routerMocks.RuntimeRouterService).toHaveBeenCalledWith(
 
 Also assert the resolver receives the provider OAuth config resolver, OAuth client, connection service, vault service, and config-driven app base URL.
 
-- [ ] **Step 2: Run failing factory tests**
+- [x] **Step 2: Run failing factory tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts
@@ -732,7 +732,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.t
 
 Expected: fail because the factory still wires `vaultTokenService` directly into `RuntimeRouterService`.
 
-- [ ] **Step 3: Wire `ProviderTokenRefreshService`**
+- [x] **Step 3: Wire `ProviderTokenRefreshService`**
 
 In `apps/api/src/runtime/api-service-factory.ts`:
 
@@ -747,7 +747,7 @@ In `apps/api/src/runtime/api-service-factory.ts`:
   - `now`
 - Pass it as `providerTokenResolver` to `RuntimeRouterService`.
 
-- [ ] **Step 4: Verify API factory tests**
+- [x] **Step 4: Verify API factory tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts

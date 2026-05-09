@@ -29,10 +29,25 @@ const routerMocks = vi.hoisted(() => {
   };
 });
 
+const providerTokenRefreshMocks = vi.hoisted(() => {
+  const providerTokenResolver = { resolveProviderToken: vi.fn() };
+
+  return {
+    providerTokenResolver,
+    ProviderTokenRefreshService: vi.fn(function ProviderTokenRefreshServiceMock(_options: unknown) {
+      return providerTokenResolver;
+    }),
+  };
+});
+
 vi.mock('@pine-connect/router', () => ({
   RuntimePolicyService: routerMocks.RuntimePolicyService,
   HttpJsonRpcProviderMcpClient: routerMocks.HttpJsonRpcProviderMcpClient,
   RuntimeRouterService: routerMocks.RuntimeRouterService,
+}));
+
+vi.mock('../provider-oauth/provider-token-refresh-service.js', () => ({
+  ProviderTokenRefreshService: providerTokenRefreshMocks.ProviderTokenRefreshService,
 }));
 
 const config = createApiTestConfig();
@@ -50,6 +65,12 @@ void legacyAuthServiceFactoryResult;
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+function firstMockCallArgument(mock: {
+  readonly mock: { readonly calls: readonly (readonly unknown[])[] };
+}): unknown {
+  return mock.mock.calls[0]?.[0];
+}
 
 function createAuthService(): ApiAuthService {
   return {
@@ -210,6 +231,55 @@ describe('createApiServiceFactory runtime router wiring', () => {
           runtimePolicyService: routerMocks.runtimePolicyService,
           providerClient: routerMocks.providerClient,
         }),
+      );
+      const routerOptions = firstMockCallArgument(routerMocks.RuntimeRouterService) as
+        | {
+            readonly providerTokenResolver?: {
+              readonly resolveProviderToken?: unknown;
+            };
+          }
+        | undefined;
+      expect(typeof routerOptions?.providerTokenResolver?.resolveProviderToken).toBe('function');
+
+      const refreshOptions = firstMockCallArgument(
+        providerTokenRefreshMocks.ProviderTokenRefreshService,
+      ) as
+        | {
+            readonly config?: typeof factoryConfig;
+            readonly configResolver?: { readonly resolve?: unknown };
+            readonly oauthClient?: {
+              readonly exchangeCode?: unknown;
+              readonly refreshToken?: unknown;
+            };
+            readonly vaultTokenService?: {
+              readonly storeToken?: unknown;
+              readonly readAccessToken?: unknown;
+              readonly readRefreshToken?: unknown;
+            };
+            readonly connectionService?: {
+              readonly markReconnectRequired?: unknown;
+              readonly updateConnectionAfterRefresh?: unknown;
+            };
+            readonly auditWriter?: { readonly write?: unknown };
+            readonly now?: unknown;
+          }
+        | undefined;
+      expect(refreshOptions?.config).toBe(factoryConfig);
+      expect(typeof refreshOptions?.configResolver?.resolve).toBe('function');
+      expect(typeof refreshOptions?.oauthClient?.exchangeCode).toBe('function');
+      expect(typeof refreshOptions?.oauthClient?.refreshToken).toBe('function');
+      expect(typeof refreshOptions?.vaultTokenService?.storeToken).toBe('function');
+      expect(typeof refreshOptions?.vaultTokenService?.readAccessToken).toBe('function');
+      expect(typeof refreshOptions?.vaultTokenService?.readRefreshToken).toBe('function');
+      expect(typeof refreshOptions?.connectionService?.markReconnectRequired).toBe('function');
+      expect(typeof refreshOptions?.connectionService?.updateConnectionAfterRefresh).toBe(
+        'function',
+      );
+      expect(typeof refreshOptions?.auditWriter?.write).toBe('function');
+      expect(typeof refreshOptions?.now).toBe('function');
+      expect(refreshOptions?.config?.urls.appBaseUrl).toBe(factoryConfig.urls.appBaseUrl);
+      expect(routerOptions?.providerTokenResolver).toBe(
+        providerTokenRefreshMocks.providerTokenResolver,
       );
     } finally {
       await bundle.close?.();
