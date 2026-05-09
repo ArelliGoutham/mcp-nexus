@@ -137,7 +137,8 @@ export class FetchProviderOAuthClient implements ProviderOAuthClient {
       if (error instanceof Error && error.message === input.failureCode) {
         throw error;
       }
-      throw new Error(input.failureCode, { cause: error });
+      // eslint-disable-next-line preserve-caught-error -- token request errors can contain OAuth secrets.
+      throw new Error(input.failureCode, { cause: createProviderTokenRequestFailureCause() });
     } finally {
       clearTimeout(timeout);
     }
@@ -203,4 +204,8 @@ async function parseProviderTokenResponseJson(
   }
 
   return responseBody as Record<string, unknown>;
+}
+
+function createProviderTokenRequestFailureCause(): Error {
+  return new Error('provider_oauth_token_request_failed');
 }
