@@ -866,7 +866,7 @@ Expected: pass. A known non-blocking Docusaurus `SchemaTabs` warning may appear 
 
 - All changed files from Tasks 1-8.
 
-- [ ] **Step 1: Run focused tests**
+- [x] **Step 1: Run focused tests**
 
 ```bash
 pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
@@ -877,7 +877,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test
 
 Expected: pass.
 
-- [ ] **Step 2: Run broader checks**
+- [x] **Step 2: Run broader checks**
 
 ```bash
 pnpm --filter './packages/**' --workspace-concurrency=1 --if-present build
@@ -891,7 +891,7 @@ git diff --check
 
 Expected: pass.
 
-- [ ] **Step 3: Spec compliance review**
+- [x] **Step 3: Spec compliance review**
 
 Required result:
 
@@ -899,7 +899,7 @@ Required result:
 Spec compliance: passed. Expired provider access tokens refresh server-side when refresh tokens are available; failed or unavailable refresh marks the connection reconnect-required; reconnect preserves Pine Connect tool permissions while rotating vault tokens.
 ```
 
-- [ ] **Step 4: Audit and observability compliance review**
+- [x] **Step 4: Audit and observability compliance review**
 
 This slice is audit and observability eligible because it changes provider token refresh, reconnect-required state transitions, vault token reads/writes, external OAuth token calls, and runtime routing behavior.
 
@@ -912,7 +912,7 @@ Observability eligibility: applicable.
 Observability compliance: passed. Provider refresh calls use bounded timeout, safe error reasons, request IDs, and no token/client-secret/ciphertext/provider-body logging.
 ```
 
-- [ ] **Step 5: Code quality review**
+- [x] **Step 5: Code quality review**
 
 Check:
 
@@ -923,7 +923,7 @@ Check:
 - Route handlers remain unchanged unless required by tests.
 - No raw access tokens, refresh tokens, authorization codes, callback state, cookies, client secrets, ciphertext, or provider response bodies are returned to browser JavaScript, MCP clients, logs, or audit metadata.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/connections/src/connection-ports.ts \
