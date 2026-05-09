@@ -482,7 +482,7 @@ Expected: pass.
 - Create: `apps/api/src/provider-oauth/provider-token-refresh-service.ts`
 - Create: `apps/api/src/__tests__/provider-token-refresh-service.test.ts`
 
-- [ ] **Step 1: Write failing refresh-service tests**
+- [x] **Step 1: Write failing refresh-service tests**
 
 Create `apps/api/src/__tests__/provider-token-refresh-service.test.ts` with tests for:
 
@@ -516,7 +516,7 @@ expect(JSON.stringify(auditEvents)).not.toMatch(
 );
 ```
 
-- [ ] **Step 2: Run failing refresh-service tests**
+- [x] **Step 2: Run failing refresh-service tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts
@@ -524,7 +524,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-ser
 
 Expected: fail because `ProviderTokenRefreshService` does not exist.
 
-- [ ] **Step 3: Implement refresh service**
+- [x] **Step 3: Implement refresh service**
 
 Create `ProviderTokenRefreshService` with:
 
@@ -566,7 +566,7 @@ Behavior:
   - `provider.token_refresh_completed`
   - `provider.token_refresh_failed`
 
-- [ ] **Step 4: Verify refresh-service tests**
+- [x] **Step 4: Verify refresh-service tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts
