@@ -81,4 +81,64 @@ describe('FetchProviderOAuthClient', () => {
       /swiggy-client-id|swiggy-client-secret|existing-refresh-token|bad secret raw response/iu,
     );
   });
+
+  it('does not expose invalid refresh response bodies through error cause', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('bad secret invalid json body', { status: 200 }))),
+    );
+    const client = new FetchProviderOAuthClient();
+
+    const thrown = await captureError(() =>
+      client.refreshToken({
+        tokenUrl: 'https://auth.swiggy.example/oauth/token',
+        clientId: 'swiggy-client-id',
+        clientSecret: 'swiggy-client-secret',
+        refreshToken: 'existing-refresh-token',
+        timeoutMs: 1000,
+      }),
+    );
+
+    expect(thrown).toBeInstanceOf(Error);
+    expect(thrown.message).toBe('provider_oauth_token_refresh_failed');
+    expect(thrown.cause).toBeUndefined();
+    expect(JSON.stringify(thrown)).not.toMatch(/bad secret invalid json body/iu);
+  });
+
+  it('does not expose invalid exchange response bodies through error cause', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('bad secret exchange json body', { status: 200 }))),
+    );
+    const client = new FetchProviderOAuthClient();
+
+    const thrown = await captureError(() =>
+      client.exchangeCode({
+        tokenUrl: 'https://auth.swiggy.example/oauth/token',
+        clientId: 'swiggy-client-id',
+        clientSecret: 'swiggy-client-secret',
+        code: 'provider-auth-code',
+        codeVerifier: 'provider-code-verifier',
+        redirectUri: 'http://127.0.0.1:4000/provider-oauth/callback',
+        timeoutMs: 1000,
+      }),
+    );
+
+    expect(thrown).toBeInstanceOf(Error);
+    expect(thrown.message).toBe('provider_oauth_token_exchange_failed');
+    expect(thrown.cause).toBeUndefined();
+    expect(JSON.stringify(thrown)).not.toMatch(/bad secret exchange json body/iu);
+  });
 });
+
+async function captureError(operation: () => Promise<unknown>): Promise<Error> {
+  try {
+    await operation();
+  } catch (error) {
+    if (error instanceof Error) {
+      return error;
+    }
+  }
+
+  throw new Error('expected operation to throw');
+}
