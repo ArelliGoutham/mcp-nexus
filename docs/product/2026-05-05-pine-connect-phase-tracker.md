@@ -188,6 +188,7 @@ Implementation status note:
 - During execution, full Keycloak callback persistence was split out as an inserted Slice 10 because Slice 3 had intentionally deferred callback persistence.
 - The remaining original validation work is now tracked as Slice 11 to avoid duplicate Slice 10 meanings.
 - Slice 11 is split into Slice 11A documentation/OpenAPI foundation and Slice 11B local MCP plus Swiggy end-to-end validation.
+- Slice 12 prepares a presentable local demo and live Swiggy evidence workflow without marking live Swiggy validation complete.
 
 - [x] Finalize first product boundary.
 - [x] Document user stories and phase tracker.
@@ -216,3 +217,6 @@ Implementation status note:
 - [ ] Validate live Swiggy MCP as part of Slice 11B.
 - [x] Prepare UAT flow as part of Slice 11B.
 - [x] Prepare production readiness checklist as part of Slice 11B.
+- [ ] Complete Slice 12 demo readiness and Swiggy validation prep.
+- [ ] Validate presentable local demo report.
+- [ ] Prepare sanitized live Swiggy evidence template.
