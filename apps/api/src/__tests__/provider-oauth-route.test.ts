@@ -16,6 +16,7 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const providerId = '22222222-2222-4222-8222-222222222222';
 const mcpServerId = '33333333-3333-4333-8333-333333333333';
 const connectionId = '44444444-4444-4444-8444-444444444444';
+const newConnectionId = '45454545-4545-4545-8545-454545454545';
 const tokenId = '55555555-5555-4555-8555-555555555555';
 const now = new Date('2026-05-09T09:00:00.000Z');
 
@@ -25,6 +26,9 @@ type RegistryConnectorRecord = NonNullable<
 
 interface ProviderOAuthHarness {
   readonly app: Awaited<ReturnType<typeof Fastify>>;
+  readonly auditWriter: AuditEventWriter & {
+    readonly write: Mock;
+  };
   readonly connectionService: {
     readonly completeOAuthConnection: Mock;
   };
@@ -122,6 +126,54 @@ describe('provider OAuth route', () => {
     await harness.app.close();
   });
 
+  it('reconnects an existing provider OAuth connection and stores rotated tokens against the same connection', async () => {
+    const harness = await createProviderOAuthHarness({
+      existingConnectionStatus: 'reconnect_required',
+    });
+    const start = await harness.app.inject({
+      method: 'POST',
+      url: '/connectors/swiggy/instamart/connection/oauth/start',
+      headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
+    });
+    const state = new URL(start.json().authorizationUrl).searchParams.get('state');
+
+    const response = await harness.app.inject({
+      method: 'GET',
+      url: `/provider-oauth/callback?code=provider-auth-code&state=${state}`,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(harness.connectionService.completeOAuthConnection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+      }),
+    );
+    expect(harness.vaultTokenService.storeToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userConnectionId: connectionId,
+        tokenType: 'access_token',
+      }),
+    );
+    expect(harness.vaultTokenService.storeToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userConnectionId: connectionId,
+        tokenType: 'refresh_token',
+      }),
+    );
+    expect(response.headers.location).not.toMatch(
+      /provider-auth-code|state=|provider-access-token|provider-refresh-token|swiggy-client-secret|ciphertext/iu,
+    );
+    expect(response.body).not.toMatch(
+      /provider-auth-code|provider-access-token|provider-refresh-token|swiggy-client-secret|ciphertext/iu,
+    );
+    expect(JSON.stringify(harness.auditWriter.write.mock.calls)).not.toMatch(
+      /provider-auth-code|provider-access-token|provider-refresh-token|swiggy-client-secret|ciphertext/iu,
+    );
+
+    await harness.app.close();
+  });
+
   it('rejects invalid provider OAuth state without leaking callback values', async () => {
     const harness = await createProviderOAuthHarness();
 
@@ -140,12 +192,27 @@ describe('provider OAuth route', () => {
   });
 });
 
+interface ProviderOAuthHarnessOptions {
+  readonly authType?: RegistryConnectorRecord['endpoints'][number]['authType'];
+  readonly authConfigRef?: RegistryConnectorRecord['endpoints'][number]['authConfigRef'];
+  readonly existingConnectionStatus?: UserConnection['status'];
+}
+
 async function createProviderOAuthHarness(
-  endpointOverrides: {
+  endpointOverrides: ProviderOAuthHarnessOptions = {},
+): Promise<ProviderOAuthHarness> {
+  const {
+    authType,
+    authConfigRef,
+    existingConnectionStatus,
+  } = endpointOverrides;
+  const registryOverrides: {
     readonly authType?: RegistryConnectorRecord['endpoints'][number]['authType'];
     readonly authConfigRef?: RegistryConnectorRecord['endpoints'][number]['authConfigRef'];
-  } = {},
-): Promise<ProviderOAuthHarness> {
+  } = {
+    ...(authType === undefined ? {} : { authType }),
+    ...(authConfigRef === undefined ? {} : { authConfigRef }),
+  };
   const config = createApiTestConfig({
     providerOAuth: {
       configs: {
@@ -163,6 +230,7 @@ async function createProviderOAuthHarness(
   const connectionService = {
     completeOAuthConnection: vi.fn(async (input) => ({
       connection: createConnection({
+        id: existingConnectionStatus ? connectionId : newConnectionId,
         authBoundary: input.authBoundary,
         mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
         externalAccountRef: input.externalAccountRef,
@@ -199,7 +267,7 @@ async function createProviderOAuthHarness(
   };
   const service = new ProviderOAuthService({
     config,
-    registryRepository: createRegistryRepository(endpointOverrides),
+    registryRepository: createRegistryRepository(registryOverrides),
     configResolver: new PineConfigProviderOAuthConfigResolver(config),
     stateStore: new InMemoryProviderOAuthStateStore(),
     oauthClient,
@@ -216,7 +284,7 @@ async function createProviderOAuthHarness(
     providerOAuthService: service,
   });
 
-  return { app, connectionService, vaultTokenService, oauthClient };
+  return { app, auditWriter, connectionService, vaultTokenService, oauthClient };
 }
 
 function createAuthService(): Pick<ApiServiceBundle['authService'], 'resolveSession'> {
@@ -344,7 +412,7 @@ function createConnection(
   };
 }
 
-function createAuditWriter(): AuditEventWriter {
+function createAuditWriter(): AuditEventWriter & { readonly write: Mock } {
   return {
     write: vi.fn((event) => {
       auditEventSchema.parse(event);

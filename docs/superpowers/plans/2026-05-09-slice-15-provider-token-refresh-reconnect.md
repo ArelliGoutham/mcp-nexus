@@ -762,7 +762,7 @@ Expected: pass.
 - Modify: `apps/api/src/provider-oauth/provider-oauth-service.ts`
 - Modify: `apps/api/src/__tests__/provider-oauth-route.test.ts`
 
-- [ ] **Step 1: Write failing reconnect callback test**
+- [x] **Step 1: Write failing reconnect callback test**
 
 Add a route test proving OAuth callback reuses the existing connection:
 
@@ -799,7 +799,7 @@ it('reconnects an existing provider OAuth connection and stores rotated tokens a
 });
 ```
 
-- [ ] **Step 2: Run failing provider OAuth route tests**
+- [x] **Step 2: Run failing provider OAuth route tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
@@ -807,11 +807,11 @@ pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.
 
 Expected: fail until connection service reconnect behavior and test harness support are updated.
 
-- [ ] **Step 3: Update callback service only if required**
+- [x] **Step 3: Update callback service only if required**
 
 Prefer keeping `ProviderOAuthService` unchanged if `ConnectionService.completeOAuthConnection()` now returns the existing connection for reconnect. Only adjust provider OAuth callback orchestration if tests prove it cannot pass with the connection-service change.
 
-- [ ] **Step 4: Verify provider OAuth route tests**
+- [x] **Step 4: Verify provider OAuth route tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
