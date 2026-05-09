@@ -31,7 +31,11 @@ const sidebars = {
     {
       type: 'category',
       label: 'Validation',
-      items: ['validation/overview', 'validation/slice-11b-runbook'],
+      items: [
+        'validation/overview',
+        'validation/demo-readiness',
+        'validation/slice-11b-runbook',
+      ],
     },
   ],
 };

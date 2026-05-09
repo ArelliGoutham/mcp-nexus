@@ -20,6 +20,7 @@
     "db:migrate": "pnpm --filter @pine-connect/db migrate",
     "db:seed:registry": "pnpm --filter @pine-connect/db seed:registry",
     "docs:openapi": "node -e \"const { readFileSync } = require('node:fs'); const pkg = JSON.parse(readFileSync('apps/api/package.json', 'utf8')); if (!pkg.scripts?.['openapi:generate']) { console.error('@pine-connect/api is missing script openapi:generate. Task 2 must implement OpenAPI generation before docs:openapi can run.'); process.exit(1); }\" && pnpm --filter @pine-connect/api --fail-if-no-match run openapi:generate && pnpm --filter @pine-connect/docs openapi:docs",
+    "smoke:demo:local": "node scripts/smoke/demo-readiness-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",

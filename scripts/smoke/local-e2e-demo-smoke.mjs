@@ -16,12 +16,14 @@ export async function runLocalE2eSmoke(options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
   const env = options.env ?? process.env;
   const logger = options.logger ?? console;
+  const onStep = options.onStep;
   const apiBaseUrl = env.API_PUBLIC_URL ?? 'http://localhost:4000';
   const mcpUrl = env.MCP_PUBLIC_URL ?? `${apiBaseUrl.replace(/\/$/u, '')}/mcp`;
   const fixture = await maybeStartLocalMcpFixture(env);
 
   try {
     await expectJson(fetchImpl, `${apiBaseUrl}/health`, undefined, (body) => body.status === 'ok');
+    recordDemoStep(onStep, 'api_health', 'API health check responded');
 
     const authResponse = await fetchImpl(`${apiBaseUrl}/auth/dev/continue`, {
       body: JSON.stringify({
@@ -43,6 +45,7 @@ export async function runLocalE2eSmoke(options = {}) {
       { headers: sessionHeaders },
       (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
     );
+    recordDemoStep(onStep, 'dev_auth_session', 'Local development session created');
 
     await expectJson(
       fetchImpl,
@@ -59,6 +62,7 @@ export async function runLocalE2eSmoke(options = {}) {
           ),
         ),
     );
+    recordDemoStep(onStep, 'connector_catalog', 'Connector catalog includes expected local connector');
 
     const initialToolListResponse = await expectMcp(
       fetchImpl,
@@ -80,6 +84,16 @@ export async function runLocalE2eSmoke(options = {}) {
         (toolName) => !hasToolName(initialToolListResponse.result.tools, toolName),
       ),
       'initial tool list should hide local_test_echo__echo before connection and permission allow',
+    );
+    recordDemoStep(
+      onStep,
+      'management_tools_visible',
+      'Pine Connect management MCP tools are visible',
+    );
+    recordDemoStep(
+      onStep,
+      'external_tool_hidden_before_permission',
+      'External tool is hidden before connection and permission allow',
     );
 
     await expectMcp(
@@ -184,6 +198,11 @@ export async function runLocalE2eSmoke(options = {}) {
       },
       (body) => body.valid === true && body.action === 'connect_connector',
     );
+    recordDemoStep(
+      onStep,
+      'connector_deep_link_created',
+      'Connector connection deep link was created and consumed',
+    );
 
     await expectJson(
       fetchImpl,
@@ -203,6 +222,7 @@ export async function runLocalE2eSmoke(options = {}) {
       (body) => body.connected === true && body.status === 'active',
       'connection status should be active after local completion',
     );
+    recordDemoStep(onStep, 'local_connection_active', 'Local connector connection is active');
 
     const permissionsResponse = await expectMcp(
       fetchImpl,
@@ -247,6 +267,11 @@ export async function runLocalE2eSmoke(options = {}) {
       },
       (body) => body.valid === true && body.action === 'manage_permissions',
     );
+    recordDemoStep(
+      onStep,
+      'permission_deep_link_created',
+      'Connector permission deep link was created and consumed',
+    );
 
     const permissionList = await expectJson(
       fetchImpl,
@@ -279,6 +304,11 @@ export async function runLocalE2eSmoke(options = {}) {
       (body) => body.toolId === permissionTool.toolId && body.permission === 'allow',
       'allow permission mutation should return the selected tool',
     );
+    recordDemoStep(
+      onStep,
+      'permission_allow_saved',
+      'Allow permission was saved for selected connector',
+    );
 
     await expectMcp(
       fetchImpl,
@@ -294,6 +324,11 @@ export async function runLocalE2eSmoke(options = {}) {
         Array.isArray(body.result?.tools) &&
         expectedExternalTools.every((toolName) => hasToolName(body.result.tools, toolName)),
       'policy-gated external tool list should include local_test_echo__echo after permission allow',
+    );
+    recordDemoStep(
+      onStep,
+      'external_tool_visible_after_allow',
+      'External tool is visible after permission allow',
     );
 
     await expectMcp(
@@ -317,6 +352,11 @@ export async function runLocalE2eSmoke(options = {}) {
       1,
       'allowed local_test_echo__echo should reach the downstream fixture exactly once',
     );
+    recordDemoStep(
+      onStep,
+      'allowed_external_call_routed',
+      'Allowed external call routed through Pine Connect',
+    );
 
     await expectJson(
       fetchImpl,
@@ -332,6 +372,7 @@ export async function runLocalE2eSmoke(options = {}) {
       (body) => body.toolId === permissionTool.toolId && body.permission === 'deny',
       'deny permission mutation should return the selected tool',
     );
+    recordDemoStep(onStep, 'permission_deny_saved', 'Deny permission was saved for selected connector');
 
     await expectMcp(
       fetchImpl,
@@ -354,6 +395,11 @@ export async function runLocalE2eSmoke(options = {}) {
       1,
       'denied local_test_echo__echo should not reach the downstream fixture',
     );
+    recordDemoStep(
+      onStep,
+      'denied_external_call_blocked',
+      'Denied external call was blocked before downstream execution',
+    );
 
     await expectJson(
       fetchImpl,
@@ -365,6 +411,7 @@ export async function runLocalE2eSmoke(options = {}) {
       (body) => body.toolId === permissionTool.toolId && typeof body.permission === 'string',
       'revoke permission mutation should return the selected tool',
     );
+    recordDemoStep(onStep, 'permission_revoke_saved', 'Explicit permission was revoked');
 
     assertNoSensitiveOutput([successMessage]);
     logger.log(successMessage);
@@ -441,6 +488,16 @@ function readSessionCookie(response) {
   const setCookie = response.headers.get('set-cookie') ?? '';
   const match = /pine_connect_session=([^;]+)/u.exec(setCookie);
   return match?.[1] ?? '';
+}
+
+function recordDemoStep(onStep, id, label) {
+  if (typeof onStep !== 'function') {
+    return;
+  }
+
+  const step = { id, label, status: 'pass' };
+  assertNoSensitiveOutput([step]);
+  onStep(step);
 }
 
 function assert(condition, message) {

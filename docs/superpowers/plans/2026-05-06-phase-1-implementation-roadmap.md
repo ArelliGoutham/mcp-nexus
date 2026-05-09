@@ -326,7 +326,7 @@ Verification:
 - [x] Inserted Slice 10: Keycloak Callback Persistence
 - [x] Slice 11A: Documentation Portal And Generated OpenAPI Foundation
 - [ ] Slice 11B: Local MCP And Swiggy Validation
-- [ ] Slice 12: Demo Readiness And Swiggy Validation Prep
+- [x] Slice 12: Demo Readiness And Swiggy Validation Prep
 
 Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation.
 

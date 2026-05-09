@@ -2,4 +2,10 @@
 title: Validation Overview
 ---
 
-Slice 11B uses these docs and the generated OpenAPI contract as the runbook for local no-auth MCP validation, Swiggy validation, UAT readiness, and production readiness.
+Validation docs cover deterministic local demo readiness, local no-auth MCP
+validation, credential-gated Swiggy validation, UAT readiness, and production
+readiness.
+
+- [Demo Readiness](demo-readiness.md) is the local presentable demo path.
+- [Slice 11B Validation Runbook](slice-11b-runbook.md) is the detailed local
+  MCP and Swiggy validation runbook.

@@ -63,6 +63,16 @@ Or start the fixture and run the smoke in one command:
 set -a; . ./.env; set +a; pnpm smoke:local:with-fixture
 ```
 
+For a presentable local demo report, use:
+
+```bash
+set -a; . ./.env; set +a; pnpm smoke:demo:local
+```
+
+This runs the local fixture-backed smoke path and prints sanitized pass/fail
+demo steps. Treat this as the default local demo proof before recording any
+browser walkthrough.
+
 The expected local connector for this smoke path is `local_test/echo`.
 The smoke completes the local-only connection flow, verifies the persisted
 connection becomes active, reads the tool permission list, and exercises allow,
@@ -88,9 +98,9 @@ connection and an effective allow permission. It must stay disabled outside
 local/dev; production config validation rejects it.
 
 `PROVIDER_CALL_TIMEOUT_MS` and `PROVIDER_CALL_MAX_RETRIES` bound downstream MCP
-provider calls made by the runtime router. These settings affect provider call
-attempts only; the Slice 9 local smoke stops after proving dynamic exposure and
-does not validate a real local provider fixture.
+provider calls made by the runtime router. The current fixture-backed local
+smoke and demo report validate both approved downstream routing and denied-call
+blocking for the seeded local no-auth MCP fixture.
 
 `AUDIT_ENABLED=false` is valid only for local development. Runtime allow, deny,
 and provider-call outcomes are audit-eligible behavior, and non-local
