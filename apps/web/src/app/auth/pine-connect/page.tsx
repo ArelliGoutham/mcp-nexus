@@ -137,15 +137,25 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
 
   return (
     <main className="auth-shell">
-      <section className="auth-workspace" aria-label="Pine Connect authorization">
+      <section className="auth-workspace pc-auth-card" aria-label="Pine Connect authorization">
         <header className="auth-header">
-          <p className="eyebrow">Authorization</p>
+          <p className="eyebrow">Secure MCP authorization</p>
           <h1>Connect Pine Connect</h1>
           <p>
-            Continue with Pine Connect to let <strong>{clientName}</strong> request access to
-            available MCP tools.
+            Continue with Pine Connect to review this request and choose how to authenticate.
           </p>
         </header>
+
+        <section className="pc-auth-summary" aria-label="Authorization request summary">
+          <article>
+            <span>Client</span>
+            <strong>{clientName}</strong>
+          </article>
+          <article>
+            <span>Scopes</span>
+            <strong>{scope}</strong>
+          </article>
+        </section>
 
         {publicAuthMode === 'keycloak' ? (
           <section className="auth-actions" aria-label="Account actions">

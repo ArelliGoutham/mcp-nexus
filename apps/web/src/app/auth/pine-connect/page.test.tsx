@@ -36,8 +36,11 @@ describe('PineConnectAuthPage', () => {
 
     render(element);
 
+    expect(screen.getByText('Secure MCP authorization')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
     expect(screen.getByText('ChatGPT')).toBeTruthy();
+    expect(document.querySelector('.pc-auth-card')).toBeTruthy();
+    expect(document.querySelector('.pc-auth-summary')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain(
       '/auth/keycloak/start?mode=login',
     );
