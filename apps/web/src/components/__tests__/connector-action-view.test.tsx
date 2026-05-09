@@ -201,7 +201,7 @@ describe('ConnectorActionView', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(
+    const { container } = render(
       <ConnectorActionView
         action="manage_permissions"
         providerSlug="swiggy"
@@ -212,6 +212,8 @@ describe('ConnectorActionView', () => {
 
     expect(await screen.findByText('Permissions loaded')).toBeTruthy();
     expect(screen.getByText('Search')).toBeTruthy();
+    expect(container.querySelector('.pc-action-panel')).toBeTruthy();
+    expect(container.querySelector('.pc-permission-row')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Allow Search' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Deny Search' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Revoke Search' })).toBeTruthy();

@@ -188,49 +188,51 @@ export function ConnectorActionView(props: {
         </p>
         <h2>{title}</h2>
       </header>
-      <section className="status-panel">
-        <span>Status</span>
-        <strong>{statusMessage}</strong>
-      </section>
-      {props.action === 'manage_permissions' && permissions !== null ? (
-        <section className="tool-table" aria-label="Tool permissions">
-          <h3>Tools</h3>
-          {permissions.tools.map((tool) => (
-            <article className="tool-row" key={tool.toolId}>
-              <strong>{tool.displayName}</strong>
-              <span>
-                {tool.permission} - {tool.source}
-              </span>
-              <small>
-                {tool.riskLevel} - {tool.defaultPermission}
-              </small>
-              <div className="connector-actions">
-                <button
-                  className="auth-secondary-action"
-                  type="button"
-                  onClick={() => void handlePermissionChange(tool, 'allow')}
-                >
-                  Allow {tool.displayName}
-                </button>
-                <button
-                  className="auth-secondary-action"
-                  type="button"
-                  onClick={() => void handlePermissionChange(tool, 'deny')}
-                >
-                  Deny {tool.displayName}
-                </button>
-                <button
-                  className="auth-secondary-action"
-                  type="button"
-                  onClick={() => void handlePermissionChange(tool, null)}
-                >
-                  Revoke {tool.displayName}
-                </button>
-              </div>
-            </article>
-          ))}
+      <section className="pc-action-panel">
+        <section className="status-panel">
+          <span>Status</span>
+          <strong>{statusMessage}</strong>
         </section>
-      ) : null}
+        {props.action === 'manage_permissions' && permissions !== null ? (
+          <section className="tool-table" aria-label="Tool permissions">
+            <h3>Tools</h3>
+            {permissions.tools.map((tool) => (
+              <article className="tool-row pc-permission-row" key={tool.toolId}>
+                <strong>{tool.displayName}</strong>
+                <span>
+                  {tool.permission} - {tool.source}
+                </span>
+                <small>
+                  {tool.riskLevel} - {tool.defaultPermission}
+                </small>
+                <div className="connector-actions">
+                  <button
+                    className="auth-secondary-action"
+                    type="button"
+                    onClick={() => void handlePermissionChange(tool, 'allow')}
+                  >
+                    Allow {tool.displayName}
+                  </button>
+                  <button
+                    className="auth-secondary-action"
+                    type="button"
+                    onClick={() => void handlePermissionChange(tool, 'deny')}
+                  >
+                    Deny {tool.displayName}
+                  </button>
+                  <button
+                    className="auth-secondary-action"
+                    type="button"
+                    onClick={() => void handlePermissionChange(tool, null)}
+                  >
+                    Revoke {tool.displayName}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </section>
+        ) : null}
+      </section>
       <a
         className="auth-secondary-action"
         href={`/connectors/${props.providerSlug}/${props.mcpServerSlug}`}
