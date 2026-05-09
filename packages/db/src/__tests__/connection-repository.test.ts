@@ -107,6 +107,50 @@ describe.skipIf(!runDatabaseTests)('KyselyConnectionRepository', () => {
     expect(revokedProvider.revokedAt).toEqual(revokedAt);
     expect(providerAfterRevoke).toBeNull();
   });
+
+  it('updates tokenless connection details during reconnect without changing the connection id', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const fixtures = await seedConnectionFixtures(db);
+    const repository = new KyselyConnectionRepository(db);
+    const originalConnectedAt = new Date('2026-05-07T00:00:00.000Z');
+    const reconnectedAt = new Date('2026-05-07T00:10:00.000Z');
+    const existing = await repository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: fixtures.serverScopedMcpServerId,
+      authBoundary: 'mcp_server',
+      environment: 'dev',
+      externalAccountRef: 'server-account-old',
+      status: 'reconnect_required',
+      scopes: ['dineout.read'],
+      connectedAt: originalConnectedAt,
+    });
+
+    const updated = await repository.updateConnectionDetails({
+      id: existing.id,
+      status: 'active',
+      externalAccountRef: 'server-account-new',
+      scopes: ['dineout.read', 'inventory.read'],
+      connectedAt: reconnectedAt,
+      revokedAt: null,
+    });
+
+    expect(updated).toMatchObject({
+      id: existing.id,
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: fixtures.serverScopedMcpServerId,
+      authBoundary: 'mcp_server',
+      environment: 'dev',
+      externalAccountRef: 'server-account-new',
+      status: 'active',
+      scopes: ['dineout.read', 'inventory.read'],
+      connectedAt: reconnectedAt,
+      revokedAt: null,
+    });
+  });
 });
 
 async function seedConnectionFixtures(db: Kysely<PineDatabase>): Promise<{

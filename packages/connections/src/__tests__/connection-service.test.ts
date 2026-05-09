@@ -1,5 +1,5 @@
 import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CreateUserConnectionInput, UserConnectionRepository } from '../connection-ports.js';
 import type { UserConnection } from '../connection-schemas.js';
 import { ConnectionService, ConnectionServiceError } from '../connection-service.js';
@@ -8,6 +8,40 @@ const now = new Date('2026-05-07T12:00:00.000Z');
 const userId = '22222222-2222-4222-8222-222222222222';
 const providerId = '33333333-3333-4333-8333-333333333333';
 const mcpServerId = '44444444-4444-4444-8444-444444444444';
+
+const createConnection = (overrides: Partial<UserConnection> = {}): UserConnection => ({
+  id: '11111111-1111-4111-8111-000000000001',
+  userId,
+  providerId,
+  mcpServerId,
+  authBoundary: 'mcp_server',
+  environment: 'dev',
+  externalAccountRef: 'swiggy-user-ref',
+  status: 'active',
+  scopes: ['products.read'],
+  connectedAt: now,
+  createdAt: now,
+  updatedAt: now,
+  revokedAt: null,
+  ...overrides,
+});
+
+const createConnectionHarness = () => {
+  const repository = {
+    createConnection: vi.fn(),
+    findCurrentConnection: vi.fn(),
+    updateConnectionStatus: vi.fn(),
+    updateConnectionDetails: vi.fn(),
+  };
+  const auditWriter = new InMemoryAuditWriter();
+  const service = new ConnectionService({
+    repository,
+    auditWriter,
+    now: () => now,
+  });
+
+  return { auditWriter, repository, service };
+};
 
 class InMemoryConnectionRepository implements UserConnectionRepository {
   readonly createdInputs: CreateUserConnectionInput[] = [];
@@ -33,6 +67,32 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
     );
 
     return Promise.resolve(current ?? null);
+  }
+
+  updateConnectionDetails(input: {
+    readonly id: string;
+    readonly status: UserConnection['status'];
+    readonly externalAccountRef: string | null;
+    readonly scopes: readonly string[];
+    readonly connectedAt: Date;
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection> {
+    const connection = this.connections.get(input.id);
+    if (!connection) {
+      throw new Error(`Connection not found: ${input.id}`);
+    }
+
+    const updated: UserConnection = {
+      ...connection,
+      status: input.status,
+      externalAccountRef: input.externalAccountRef,
+      scopes: [...input.scopes],
+      connectedAt: input.connectedAt,
+      revokedAt: input.revokedAt,
+      updatedAt: input.connectedAt,
+    };
+    this.connections.set(updated.id, updated);
+    return Promise.resolve(updated);
   }
 
   updateConnectionStatus(input: {
@@ -270,6 +330,90 @@ describe('ConnectionService', () => {
     expect(JSON.stringify(auditWriter.events)).not.toMatch(/access-token|refresh-token|auth-code/u);
   });
 
+  it('marks an active OAuth connection as reconnect required with masked audit metadata', async () => {
+    const harness = createConnectionHarness();
+    const connection = createConnection({ status: 'active' });
+    harness.repository.updateConnectionStatus.mockResolvedValueOnce({
+      ...connection,
+      status: 'reconnect_required',
+      revokedAt: null,
+    });
+
+    const result = await harness.service.markReconnectRequired({
+      requestId: 'request-1',
+      environment: 'dev',
+      actorUserId: userId,
+      userConnectionId: connection.id,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      reason: 'provider_refresh_token_missing',
+    });
+
+    expect(result.connection.status).toBe('reconnect_required');
+    expect(harness.repository.updateConnectionStatus).toHaveBeenCalledWith({
+      id: connection.id,
+      status: 'reconnect_required',
+      revokedAt: null,
+    });
+    const reconnectEvent = harness.auditWriter.events.find(
+      (event) => event.eventType === 'connection.reconnect_required',
+    );
+    expect(reconnectEvent).toEqual(
+      expect.objectContaining({
+        eventType: 'connection.reconnect_required',
+        actorUserId: userId,
+        targetId: connection.id,
+        decision: 'deny',
+        reason: 'provider_refresh_token_missing',
+      }),
+    );
+    expect(reconnectEvent?.metadata).toMatchObject({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+    });
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(
+      /access-token|refresh-token|client-secret|auth-code|ciphertext/iu,
+    );
+  });
+
+  it('reactivates an existing OAuth connection during reconnect without changing the connection id', async () => {
+    const harness = createConnectionHarness();
+    const existing = createConnection({ status: 'reconnect_required', scopes: ['products.read'] });
+    harness.repository.findCurrentConnection.mockResolvedValueOnce(existing);
+    harness.repository.updateConnectionDetails.mockResolvedValueOnce({
+      ...existing,
+      status: 'active',
+      scopes: ['products.read', 'inventory.read'],
+      externalAccountRef: 'swiggy-user-ref-2',
+    });
+
+    const result = await harness.service.completeOAuthConnection({
+      requestId: 'request-1',
+      environment: 'dev',
+      actorUserId: userId,
+      userId,
+      providerId,
+      providerSlug: 'swiggy',
+      mcpServerId,
+      mcpServerSlug: 'instamart',
+      authBoundary: 'mcp_server',
+      externalAccountRef: 'swiggy-user-ref-2',
+      scopes: ['products.read', 'inventory.read'],
+    });
+
+    expect(result.connection.id).toBe(existing.id);
+    expect(result.connection.status).toBe('active');
+    expect(harness.repository.createConnection).not.toHaveBeenCalled();
+    expect(harness.repository.updateConnectionDetails).toHaveBeenCalledWith({
+      id: existing.id,
+      status: 'active',
+      externalAccountRef: 'swiggy-user-ref-2',
+      scopes: ['products.read', 'inventory.read'],
+      connectedAt: now,
+      revokedAt: null,
+    });
+  });
+
   it('disconnect marks a connection revoked by the user and audits the lifecycle change', async () => {
     const { auditWriter, service } = createService();
     const completed = await service.completeLocalConnection({
@@ -321,6 +465,7 @@ describe('ConnectionService', () => {
     const repository: UserConnectionRepository = {
       createConnection: () => Promise.reject(unsafeRepositoryError),
       findCurrentConnection: () => Promise.resolve(null),
+      updateConnectionDetails: () => Promise.reject(new Error('not used')),
       updateConnectionStatus: () => Promise.reject(new Error('not used')),
     };
     const auditWriter = new InMemoryAuditWriter();

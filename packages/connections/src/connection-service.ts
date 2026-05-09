@@ -106,6 +106,20 @@ export interface DisconnectConnectionInput extends ConnectionRequestContext {
 }
 
 /**
+ * Input for marking an OAuth connection as requiring user reconnect.
+ */
+export interface MarkReconnectRequiredInput extends ConnectionRequestContext {
+  /** User connection ID to mark reconnect-required. */
+  readonly userConnectionId: string;
+  /** Provider registry slug for safe audit metadata. */
+  readonly providerSlug: string;
+  /** MCP server registry slug for safe audit metadata. */
+  readonly mcpServerSlug: string;
+  /** Safe reconnect reason for audit metadata and downstream decisions. */
+  readonly reason: 'provider_refresh_token_missing' | 'provider_token_refresh_failed';
+}
+
+/**
  * Safe connection service result with no provider token material.
  */
 export interface ConnectionServiceResult {
@@ -135,6 +149,7 @@ export type ConnectionServiceOperation =
   | 'get_connection_status'
   | 'complete_local_connection'
   | 'complete_oauth_connection'
+  | 'mark_reconnect_required'
   | 'disconnect';
 
 /**
@@ -245,19 +260,32 @@ export class ConnectionService {
     input: CompleteOAuthConnectionInput,
   ): Promise<ConnectionServiceResult> {
     const connectedAt = this.now();
+    const target = {
+      userId: input.userId,
+      providerId: input.providerId,
+      mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
+      authBoundary: input.authBoundary,
+      environment: input.environment,
+    };
     let connection: UserConnection;
     try {
-      connection = await this.repository.createConnection({
-        userId: input.userId,
-        providerId: input.providerId,
-        mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
-        authBoundary: input.authBoundary,
-        environment: input.environment,
-        externalAccountRef: input.externalAccountRef,
-        status: 'active',
-        scopes: [...input.scopes],
-        connectedAt,
-      });
+      const existing = await this.repository.findCurrentConnection(target);
+      connection = existing
+        ? await this.repository.updateConnectionDetails({
+            id: existing.id,
+            status: 'active',
+            externalAccountRef: input.externalAccountRef,
+            scopes: [...input.scopes],
+            connectedAt,
+            revokedAt: null,
+          })
+        : await this.repository.createConnection({
+            ...target,
+            externalAccountRef: input.externalAccountRef,
+            status: 'active',
+            scopes: [...input.scopes],
+            connectedAt,
+          });
     } catch {
       throw new ConnectionServiceError(
         'CONNECTION_REPOSITORY_FAILURE',
@@ -279,6 +307,45 @@ export class ConnectionService {
         mcpServerSlug: input.mcpServerSlug,
         authBoundary: input.authBoundary,
         scopeCount: input.scopes.length,
+      },
+    });
+
+    return { connection };
+  }
+
+  /**
+   * Marks an OAuth connection as requiring user reconnect after provider token refresh cannot proceed.
+   */
+  async markReconnectRequired(
+    input: MarkReconnectRequiredInput,
+  ): Promise<ConnectionServiceResult> {
+    let connection: UserConnection;
+    try {
+      connection = await this.repository.updateConnectionStatus({
+        id: input.userConnectionId,
+        status: 'reconnect_required',
+        revokedAt: null,
+      });
+    } catch {
+      throw new ConnectionServiceError(
+        'CONNECTION_REPOSITORY_FAILURE',
+        'mark_reconnect_required',
+      );
+    }
+
+    await this.auditWriter.write({
+      eventType: 'connection.reconnect_required',
+      actorUserId: input.actorUserId,
+      targetType: 'user_connection',
+      targetId: connection.id,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'deny',
+      reason: input.reason,
+      metadata: {
+        providerSlug: input.providerSlug,
+        mcpServerSlug: input.mcpServerSlug,
+        authBoundary: connection.authBoundary,
       },
     });
 

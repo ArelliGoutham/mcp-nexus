@@ -87,7 +87,7 @@ Live Swiggy remains unchecked until the approved target environment runs the san
 - Modify: `packages/db/src/connections/kysely-connection-repository.ts`
 - Modify: `packages/db/src/__tests__/connection-repository.test.ts`
 
-- [ ] **Step 1: Write failing connection service tests**
+- [x] **Step 1: Write failing connection service tests**
 
 Add tests to `packages/connections/src/__tests__/connection-service.test.ts`:
 
@@ -174,7 +174,7 @@ it('reactivates an existing OAuth connection during reconnect without changing t
 });
 ```
 
-- [ ] **Step 2: Run failing connection tests**
+- [x] **Step 2: Run failing connection tests**
 
 ```bash
 pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
@@ -182,7 +182,7 @@ pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service
 
 Expected: fail because `markReconnectRequired` and `updateConnectionDetails` do not exist.
 
-- [ ] **Step 3: Add repository and service contracts**
+- [x] **Step 3: Add repository and service contracts**
 
 In `packages/connections/src/connection-ports.ts`, extend `UserConnectionRepository`:
 
@@ -213,7 +213,7 @@ Then update `completeOAuthConnection()` to first call `findCurrentConnection()` 
 
 Add `markReconnectRequired(input)` that updates status to `reconnect_required`, keeps `revokedAt: null`, and writes `connection.reconnect_required` with safe provider/MCP slugs and no token material.
 
-- [ ] **Step 4: Implement Kysely connection adapter update**
+- [x] **Step 4: Implement Kysely connection adapter update**
 
 In `packages/db/src/connections/kysely-connection-repository.ts`, implement `updateConnectionDetails()`:
 
@@ -248,7 +248,7 @@ async updateConnectionDetails(input: {
 }
 ```
 
-- [ ] **Step 5: Verify connection tests**
+- [x] **Step 5: Verify connection tests**
 
 ```bash
 pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
