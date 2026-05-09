@@ -237,6 +237,31 @@ Use ChatGPT, Claude, or an equivalent MCP client connected to Pine Connect:
   cookies, callback state, provider challenge URL query values, or raw provider
   response bodies.
 
+### Provider Token Refresh And Reconnect Checklist
+
+Provider token refresh is a backend runtime behavior only. MCP clients, browser
+JavaScript, documentation evidence, screenshots, logs, traces, and audit
+metadata must not receive raw provider access tokens, refresh tokens, auth
+config values, callback codes, callback `state`, ciphertext, or provider
+response bodies.
+
+During an approved Swiggy runtime validation:
+
+- Confirm expired provider access tokens are refreshed server-side before the
+  downstream MCP call.
+- Confirm refresh tokens are read only inside the backend runtime and are never
+  returned through public APIs, browser responses, MCP tool results, logs, or
+  audit metadata.
+- Confirm a successful refresh rotates vault tokens and the original MCP tool
+  call continues to the downstream provider.
+- Confirm a missing or failed refresh marks the connection
+  `reconnect_required` and blocks the downstream MCP call with safe reconnect
+  action metadata.
+- Confirm reconnect repeats provider OAuth for the existing Pine Connect
+  connection and preserves existing Pine Connect tool permissions.
+- Confirm any missing provider scopes after reconnect still block tools through
+  the normal runtime scope and permission checks.
+
 ### Sanitized Result Record
 
 Use `docs/templates/swiggy-live-validation-evidence.md` for repository-local
@@ -254,6 +279,7 @@ Approved call result: pass/fail
 Blocked call result: pass/fail
 Audit masking check: pass/fail
 Log masking check: pass/fail
+Refresh/reconnect check: pass/fail/not executed
 Notes:
 ```
 

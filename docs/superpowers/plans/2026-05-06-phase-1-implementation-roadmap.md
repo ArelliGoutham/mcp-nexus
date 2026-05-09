@@ -407,7 +407,7 @@ Verification:
 - [x] Slice 12: Demo Readiness And Swiggy Validation Prep
 - [x] Slice 13: Live Swiggy Validation Harness
 - [x] Slice 14: Provider OAuth Connections
-- [ ] Slice 15: Provider Token Refresh And Reconnect
+- [x] Slice 15: Provider Token Refresh And Reconnect
 
 Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation.
 

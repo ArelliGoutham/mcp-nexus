@@ -828,7 +828,7 @@ Expected: pass.
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
-- [ ] **Step 1: Update docs for refresh and reconnect behavior**
+- [x] **Step 1: Update docs for refresh and reconnect behavior**
 
 Document:
 
@@ -839,7 +839,7 @@ Document:
 - Reconnect repeats provider OAuth and preserves existing Pine Connect tool permissions.
 - Evidence must not include raw access tokens, refresh tokens, auth config values, callback codes, callback state, ciphertext, or provider response bodies.
 
-- [ ] **Step 2: Update roadmap and tracker**
+- [x] **Step 2: Update roadmap and tracker**
 
 Add Slice 15 after Slice 14:
 
@@ -851,7 +851,7 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 
 Keep live Swiggy validation unchecked until target-environment evidence exists.
 
-- [ ] **Step 3: Verify docs**
+- [x] **Step 3: Verify docs**
 
 ```bash
 pnpm --filter @pine-connect/docs typecheck
