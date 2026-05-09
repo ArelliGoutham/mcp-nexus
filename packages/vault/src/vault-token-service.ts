@@ -47,6 +47,8 @@ export interface StoreVaultTokenInput extends VaultRequestContext {
   readonly scopes: readonly string[];
   /** Optional upstream token expiry timestamp. */
   readonly expiresAt: Date | null;
+  /** Optional timestamp when this value rotated from an older value. */
+  readonly rotatedAt?: Date | null;
 }
 
 /**
@@ -86,6 +88,37 @@ export type ReadVaultAccessTokenResult =
       readonly available: false;
       /** Safe reason explaining why no backend access token is available. */
       readonly reason: 'missing_provider_token' | 'provider_token_expired';
+    };
+
+/**
+ * Input for reading a backend-only provider refresh token for refresh flows.
+ */
+export interface ReadVaultRefreshTokenInput extends VaultRequestContext {
+  /** User connection ID that owns the provider refresh token. */
+  readonly userConnectionId: string;
+}
+
+/**
+ * Backend-only provider refresh-token read result.
+ */
+export type ReadVaultRefreshTokenResult =
+  | {
+      /** Indicates the provider refresh token was found, current, and decrypted. */
+      readonly available: true;
+      /** Raw provider refresh token for backend refresh use only. */
+      readonly rawToken: string;
+      /** Provider token category returned by this backend read path. */
+      readonly tokenType: 'refresh_token';
+      /** Provider scopes represented by this token. */
+      readonly scopes: readonly string[];
+      /** Optional upstream token expiry timestamp. */
+      readonly expiresAt: Date | null;
+    }
+  | {
+      /** Indicates a provider refresh token cannot be used for refresh. */
+      readonly available: false;
+      /** Safe reason explaining why no backend refresh token is available. */
+      readonly reason: 'missing_provider_token' | 'provider_refresh_token_expired';
     };
 
 /**
@@ -163,6 +196,7 @@ export class VaultTokenService {
       encryptedToken,
       scopes: [...input.scopes],
       expiresAt: input.expiresAt,
+      rotatedAt: input.rotatedAt ?? null,
       createdAt: this.now(),
     });
 
@@ -201,6 +235,38 @@ export class VaultTokenService {
 
     if (record.expiresAt !== null && record.expiresAt <= this.now()) {
       return { available: false, reason: 'provider_token_expired' };
+    }
+
+    const rawToken = await this.cipher.decrypt(record.encryptedToken.ciphertext, {
+      userConnectionId: input.userConnectionId,
+      tokenType,
+    });
+
+    return {
+      available: true,
+      rawToken,
+      tokenType,
+      scopes: [...record.scopes],
+      expiresAt: record.expiresAt,
+    };
+  }
+
+  /**
+   * Reads and decrypts a backend-only current provider refresh token for token refresh.
+   */
+  async readRefreshToken(input: ReadVaultRefreshTokenInput): Promise<ReadVaultRefreshTokenResult> {
+    const tokenType = 'refresh_token';
+    const record = await this.repository.findCurrentToken({
+      userConnectionId: input.userConnectionId,
+      tokenType,
+    });
+
+    if (record === null) {
+      return { available: false, reason: 'missing_provider_token' };
+    }
+
+    if (record.expiresAt !== null && record.expiresAt <= this.now()) {
+      return { available: false, reason: 'provider_refresh_token_expired' };
     }
 
     const rawToken = await this.cipher.decrypt(record.encryptedToken.ciphertext, {
