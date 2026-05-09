@@ -59,8 +59,9 @@ const config: Config = {
       title: 'Pine Connect',
       items: [
         { type: 'docSidebar', sidebarId: 'mainSidebar', position: 'left', label: 'Docs' },
-        { to: '/api-reference/overview', label: 'API', position: 'left' },
+        { to: '/api-reference/overview', label: 'API Reference', position: 'left' },
         { to: '/validation/overview', label: 'Validation', position: 'left' },
+        { to: '/operations/overview', label: 'Operations', position: 'left' },
       ],
     },
     footer: {
