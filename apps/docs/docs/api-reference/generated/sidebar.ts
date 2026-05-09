@@ -144,6 +144,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/start-external-provider-o-auth-for-a-connector",
+          label: "Start external provider OAuth for a connector",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-connector-tool-permissions",
           label: "List connector tool permissions",
           className: "api-method get",
@@ -183,6 +189,18 @@ const sidebar: SidebarsConfig = {
           id: "api-reference/generated/reject-mcp-delete-requests",
           label: "Reject MCP DELETE requests",
           className: "api-method delete",
+        },
+      ],
+    },
+    {
+      type: "category",
+      label: "Provider OAuth",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/handle-external-provider-o-auth-callback",
+          label: "Handle external provider OAuth callback",
+          className: "api-method get",
         },
       ],
     },

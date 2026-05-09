@@ -19,12 +19,10 @@ import {
   createKeycloakAuthAdapter,
   type KeycloakAuthAdapter,
 } from './auth/keycloak-auth-adapter.js';
-import {
-  isSafeAuthScopeValue,
-  isSensitiveAuthQueryKey,
-} from './auth/auth-url-policy.js';
+import { isSafeAuthScopeValue, isSensitiveAuthQueryKey } from './auth/auth-url-policy.js';
 import { registerConnectorConnectionRoute } from './connections/connector-connection-route.js';
 import { registerConnectorPermissionRoute } from './connections/connector-permission-route.js';
+import { registerProviderOAuthRoute } from './provider-oauth/provider-oauth-route.js';
 import { registerAuthRoute } from './routes/auth-route.js';
 import { registerConnectorDeepLinkRoute } from './routes/connector-deep-link-route.js';
 import { registerConnectorRoute } from './routes/connector-route.js';
@@ -96,6 +94,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'vaultTokenService',
   'runtimeRouterService',
   'keycloakAuthStateStore',
+  'providerOAuthService',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -127,6 +126,7 @@ const REQUIRED_MCP_OAUTH_SERVICE_METHODS = [
 const REQUIRED_CONNECTION_SERVICE_METHODS = [
   'getConnectionStatus',
   'completeLocalConnection',
+  'completeOAuthConnection',
   'disconnect',
 ] as const satisfies readonly (keyof ApiServiceBundle['connectionService'])[];
 const REQUIRED_PERMISSION_SERVICE_METHODS = [
@@ -143,6 +143,10 @@ const REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS = [
   'listExternalTools',
   'callExternalTool',
 ] as const satisfies readonly (keyof ApiServiceBundle['runtimeRouterService'])[];
+const REQUIRED_PROVIDER_OAUTH_SERVICE_METHODS = [
+  'start',
+  'completeCallback',
+] as const satisfies readonly (keyof ApiServiceBundle['providerOAuthService'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -155,7 +159,10 @@ export interface ApiAppOverrides {
   /** Deprecated compatibility override for auth-only tests. */
   readonly authServiceFactory?:
     | ApiAuthServiceFactory
-    | (() => Promise<ApiAuthService | ApiLegacyAuthService> | ApiAuthService | ApiLegacyAuthService);
+    | (() =>
+        | Promise<ApiAuthService | ApiLegacyAuthService>
+        | ApiAuthService
+        | ApiLegacyAuthService);
   /** Keycloak adapter used by auth routes. */
   readonly keycloakAuthAdapter?: KeycloakAuthAdapter;
 }
@@ -384,7 +391,9 @@ export async function buildApiApp(
   });
   const serviceBundle = overrides.serviceFactory
     ? await normalizeServiceFactory(overrides.serviceFactory)
-    : await normalizeAuthServiceFactory(overrides.authServiceFactory ?? createApiServiceFactory(config));
+    : await normalizeAuthServiceFactory(
+        overrides.authServiceFactory ?? createApiServiceFactory(config),
+      );
 
   await app.register(helmet);
   await app.register(cors, {
@@ -418,6 +427,10 @@ export async function buildApiApp(
     registryRepository: serviceBundle.registryRepository,
     connectionService: serviceBundle.connectionService,
     vaultTokenService: serviceBundle.vaultTokenService,
+  });
+  await registerProviderOAuthRoute(app, config, {
+    authService: serviceBundle.authService,
+    providerOAuthService: serviceBundle.providerOAuthService,
   });
   await registerConnectorPermissionRoute(app, config, {
     authService: serviceBundle.authService,
@@ -470,9 +483,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
 
       if (
         'vaultTokenService' in result &&
-        !isVaultTokenService(
-          (result as { readonly vaultTokenService?: unknown }).vaultTokenService,
-        )
+        !isVaultTokenService((result as { readonly vaultTokenService?: unknown }).vaultTokenService)
       ) {
         throw new Error('Pine Connect API service factory returned an invalid service bundle.');
       }
@@ -486,15 +497,26 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
         throw new Error('Pine Connect API service factory returned an invalid service bundle.');
       }
 
+      if (
+        'providerOAuthService' in result &&
+        !isProviderOAuthService(
+          (result as { readonly providerOAuthService?: unknown }).providerOAuthService,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
       return {
         ...result,
         authService,
         keycloakAuthStateStore: isKeycloakAuthStateStore(
           (result as { readonly keycloakAuthStateStore?: unknown }).keycloakAuthStateStore,
         )
-          ? (result as {
-              readonly keycloakAuthStateStore: ApiServiceBundle['keycloakAuthStateStore'];
-            }).keycloakAuthStateStore
+          ? (
+              result as {
+                readonly keycloakAuthStateStore: ApiServiceBundle['keycloakAuthStateStore'];
+              }
+            ).keycloakAuthStateStore
           : createUnsupportedKeycloakAuthStateStore(),
         connectionService: isConnectionService(
           (result as { readonly connectionService?: unknown }).connectionService,
@@ -520,6 +542,12 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
           ? (result as { readonly runtimeRouterService: ApiServiceBundle['runtimeRouterService'] })
               .runtimeRouterService
           : createUnsupportedRuntimeRouterService(),
+        providerOAuthService: isProviderOAuthService(
+          (result as { readonly providerOAuthService?: unknown }).providerOAuthService,
+        )
+          ? (result as { readonly providerOAuthService: ApiServiceBundle['providerOAuthService'] })
+              .providerOAuthService
+          : createUnsupportedProviderOAuthService(),
       };
     }
 
@@ -559,6 +587,7 @@ async function normalizeAuthServiceFactory(
       permissionService: createUnsupportedPermissionService(),
       vaultTokenService: createUnsupportedVaultTokenService(),
       runtimeRouterService: createUnsupportedRuntimeRouterService(),
+      providerOAuthService: createUnsupportedProviderOAuthService(),
     };
   }
   const authService = normalizeApiAuthService(result);
@@ -577,6 +606,7 @@ async function normalizeAuthServiceFactory(
     permissionService: createUnsupportedPermissionService(),
     vaultTokenService: createUnsupportedVaultTokenService(),
     runtimeRouterService: createUnsupportedRuntimeRouterService(),
+    providerOAuthService: createUnsupportedProviderOAuthService(),
   };
 }
 
@@ -608,6 +638,10 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
     'runtimeRouterService' in value &&
     isRuntimeRouterService(
       (value as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
+    ) &&
+    'providerOAuthService' in value &&
+    isProviderOAuthService(
+      (value as { readonly providerOAuthService?: unknown }).providerOAuthService,
     )
   );
 }
@@ -683,7 +717,9 @@ function isRegistryRepository(value: unknown): value is ApiServiceBundle['regist
   }
 
   const candidate = value as Record<PropertyKey, unknown>;
-  return REQUIRED_REGISTRY_REPOSITORY_METHODS.every((method) => typeof candidate[method] === 'function');
+  return REQUIRED_REGISTRY_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isDeepLinkService(value: unknown): value is ApiServiceBundle['deepLinkService'] {
@@ -692,7 +728,9 @@ function isDeepLinkService(value: unknown): value is ApiServiceBundle['deepLinkS
   }
 
   const candidate = value as Record<PropertyKey, unknown>;
-  return REQUIRED_DEEP_LINK_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+  return REQUIRED_DEEP_LINK_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isKeycloakAuthStateStore(
@@ -723,7 +761,9 @@ function isMcpOAuthService(value: unknown): value is ApiServiceBundle['mcpOAuthS
   }
 
   const candidate = value as Record<PropertyKey, unknown>;
-  return REQUIRED_MCP_OAUTH_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+  return REQUIRED_MCP_OAUTH_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isConnectionService(value: unknown): value is ApiServiceBundle['connectionService'] {
@@ -732,7 +772,9 @@ function isConnectionService(value: unknown): value is ApiServiceBundle['connect
   }
 
   const candidate = value as Record<PropertyKey, unknown>;
-  return REQUIRED_CONNECTION_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+  return REQUIRED_CONNECTION_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isPermissionService(value: unknown): value is ApiServiceBundle['permissionService'] {
@@ -741,7 +783,9 @@ function isPermissionService(value: unknown): value is ApiServiceBundle['permiss
   }
 
   const candidate = value as Record<PropertyKey, unknown>;
-  return REQUIRED_PERMISSION_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+  return REQUIRED_PERMISSION_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isVaultTokenService(value: unknown): value is ApiServiceBundle['vaultTokenService'] {
@@ -750,7 +794,9 @@ function isVaultTokenService(value: unknown): value is ApiServiceBundle['vaultTo
   }
 
   const candidate = value as Record<PropertyKey, unknown>;
-  return REQUIRED_VAULT_TOKEN_SERVICE_METHODS.every((method) => typeof candidate[method] === 'function');
+  return REQUIRED_VAULT_TOKEN_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isRuntimeRouterService(value: unknown): value is ApiServiceBundle['runtimeRouterService'] {
@@ -764,13 +810,26 @@ function isRuntimeRouterService(value: unknown): value is ApiServiceBundle['runt
   );
 }
 
+function isProviderOAuthService(value: unknown): value is ApiServiceBundle['providerOAuthService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_PROVIDER_OAUTH_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
 
 function createUnsupportedRegistryRepository(): ApiServiceBundle['registryRepository'] {
   const fail = () => {
-    throw new Error('Registry repository is unavailable for deprecated authServiceFactory overrides.');
+    throw new Error(
+      'Registry repository is unavailable for deprecated authServiceFactory overrides.',
+    );
   };
 
   return {
@@ -787,7 +846,9 @@ function createUnsupportedRegistryRepository(): ApiServiceBundle['registryReposi
 
 function createUnsupportedDeepLinkService(): ApiServiceBundle['deepLinkService'] {
   const fail = () => {
-    throw new Error('Deep-link service is unavailable for deprecated authServiceFactory overrides.');
+    throw new Error(
+      'Deep-link service is unavailable for deprecated authServiceFactory overrides.',
+    );
   };
 
   return {
@@ -827,7 +888,9 @@ function createUnsupportedAuditWriter(): ApiServiceBundle['auditWriter'] {
 
 function createUnsupportedMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
   const fail = () => {
-    throw new Error('MCP OAuth service is unavailable for deprecated authServiceFactory overrides.');
+    throw new Error(
+      'MCP OAuth service is unavailable for deprecated authServiceFactory overrides.',
+    );
   };
 
   return {
@@ -846,6 +909,7 @@ function createUnsupportedConnectionService(): ApiServiceBundle['connectionServi
   return {
     getConnectionStatus: fail,
     completeLocalConnection: fail,
+    completeOAuthConnection: fail,
     disconnect: fail,
   };
 }
@@ -882,5 +946,16 @@ function createUnsupportedRuntimeRouterService(): ApiServiceBundle['runtimeRoute
   return {
     listExternalTools: () => Promise.resolve([]),
     callExternalTool: fail,
+  };
+}
+
+function createUnsupportedProviderOAuthService(): ApiServiceBundle['providerOAuthService'] {
+  const fail = () => {
+    throw new Error('Provider OAuth service is unavailable for deprecated service overrides.');
+  };
+
+  return {
+    start: fail,
+    completeCallback: fail,
   };
 }

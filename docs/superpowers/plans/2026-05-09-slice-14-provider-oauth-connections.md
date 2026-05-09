@@ -86,7 +86,7 @@ Live Swiggy remains unchecked until the approved target environment uses this fl
 - Modify: `packages/config/src/config-schema.ts`
 - Modify: `packages/config/src/__tests__/config-schema.test.ts`
 
-- [ ] **Step 1: Write failing config tests**
+- [x] **Step 1: Write failing config tests**
 
 Add tests to `packages/config/src/__tests__/config-schema.test.ts`:
 
@@ -157,7 +157,7 @@ it('requires https provider OAuth URLs outside local', () => {
 });
 ```
 
-- [ ] **Step 2: Run failing config tests**
+- [x] **Step 2: Run failing config tests**
 
 ```bash
 pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
@@ -165,7 +165,7 @@ pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
 
 Expected: fail because `PROVIDER_OAUTH_CONFIGS_JSON` is not parsed.
 
-- [ ] **Step 3: Implement provider OAuth config parsing**
+- [x] **Step 3: Implement provider OAuth config parsing**
 
 In `packages/config/src/config-schema.ts`:
 
@@ -196,7 +196,7 @@ readonly providerOAuth: {
 };
 ```
 
-- [ ] **Step 4: Verify config tests**
+- [x] **Step 4: Verify config tests**
 
 ```bash
 pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
@@ -214,7 +214,7 @@ Expected: pass.
 - Create: `apps/api/src/provider-oauth/provider-oauth-service.ts`
 - Create: `apps/api/src/__tests__/provider-oauth-route.test.ts`
 
-- [ ] **Step 1: Write failing service tests through API route harness**
+- [x] **Step 1: Write failing service tests through API route harness**
 
 Create `apps/api/src/__tests__/provider-oauth-route.test.ts` with route-level tests that use in-memory service doubles first:
 
@@ -304,7 +304,7 @@ it('rejects invalid, missing, or reused provider OAuth state without leaking cal
 });
 ```
 
-- [ ] **Step 2: Run failing API tests**
+- [x] **Step 2: Run failing API tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
@@ -312,7 +312,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.
 
 Expected: fail because provider OAuth route/module does not exist.
 
-- [ ] **Step 3: Implement provider OAuth config resolver**
+- [x] **Step 3: Implement provider OAuth config resolver**
 
 Create `apps/api/src/provider-oauth/provider-oauth-config.ts`:
 
@@ -332,7 +332,7 @@ export class PineConfigProviderOAuthConfigResolver implements ProviderOAuthConfi
 }
 ```
 
-- [ ] **Step 4: Implement OAuth state store port and Redis store**
+- [x] **Step 4: Implement OAuth state store port and Redis store**
 
 Create `apps/api/src/provider-oauth/provider-oauth-state-store.ts` with:
 
@@ -364,7 +364,7 @@ export function hashProviderOAuthState(state: string): string;
 
 Create `apps/api/src/provider-oauth/redis-provider-oauth-state-store.ts` similar to `RedisKeycloakAuthStateStore`, storing records under `provider-oauth-state:${stateHash}` with TTL and deleting on consume. Store only the hash, never the raw state.
 
-- [ ] **Step 5: Implement provider OAuth token client**
+- [x] **Step 5: Implement provider OAuth token client**
 
 Create `apps/api/src/provider-oauth/provider-oauth-client.ts`:
 
@@ -394,7 +394,7 @@ export interface ProviderOAuthClient {
 
 Implement `FetchProviderOAuthClient` using `fetch` and `application/x-www-form-urlencoded`. Parse `access_token`, optional `refresh_token`, `expires_in`, optional `scope`, optional `id_token` only as an opaque account-ref source if needed. Never log request or response bodies.
 
-- [ ] **Step 6: Implement ProviderOAuthService**
+- [x] **Step 6: Implement ProviderOAuthService**
 
 Create `apps/api/src/provider-oauth/provider-oauth-service.ts` with methods:
 
@@ -418,7 +418,7 @@ Responsibilities:
 - Write audit events for start success/failure and callback success/failure.
 - Return only safe statuses and resource slugs.
 
-- [ ] **Step 7: Verify service tests**
+- [x] **Step 7: Verify service tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
@@ -433,7 +433,7 @@ Expected: pass.
 - Modify: `packages/connections/src/connection-service.ts`
 - Modify: `packages/connections/src/__tests__/connection-service.test.ts`
 
-- [ ] **Step 1: Write failing connection service tests**
+- [x] **Step 1: Write failing connection service tests**
 
 Add tests:
 
@@ -479,7 +479,7 @@ it('creates provider-level OAuth connections with masked audit metadata', async 
 });
 ```
 
-- [ ] **Step 2: Run failing connection tests**
+- [x] **Step 2: Run failing connection tests**
 
 ```bash
 pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
@@ -487,7 +487,7 @@ pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service
 
 Expected: fail because `completeOAuthConnection` does not exist.
 
-- [ ] **Step 3: Implement `completeOAuthConnection`**
+- [x] **Step 3: Implement `completeOAuthConnection`**
 
 Add:
 
@@ -519,7 +519,7 @@ metadata: {
 }
 ```
 
-- [ ] **Step 4: Verify connection tests**
+- [x] **Step 4: Verify connection tests**
 
 ```bash
 pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
@@ -538,7 +538,7 @@ Expected: pass.
 - Modify: `apps/api/src/__tests__/connector-connection-route.test.ts`
 - Modify: `apps/api/src/__tests__/openapi-generation.test.ts`
 
-- [ ] **Step 1: Add provider OAuth service to API service bundle**
+- [x] **Step 1: Add provider OAuth service to API service bundle**
 
 Extend `ApiServiceBundle` with:
 
@@ -555,7 +555,7 @@ Factory wiring:
 - `FetchProviderOAuthClient`
 - `ProviderOAuthService`
 
-- [ ] **Step 2: Register routes**
+- [x] **Step 2: Register routes**
 
 In `apps/api/src/app.ts`, register `registerProviderOAuthRoute(app, config, services)`.
 
@@ -568,7 +568,7 @@ GET  /provider-oauth/callback
 
 OpenAPI tags: `Connectors` for start, `Provider OAuth` for callback.
 
-- [ ] **Step 3: Update local completion safety**
+- [x] **Step 3: Update local completion safety**
 
 Keep `/connection/local-complete` local/dev-only and reject `oauth2` endpoints even in local dev unless the endpoint is the local no-auth fixture. This prevents accidentally treating Swiggy OAuth as locally complete.
 
@@ -590,7 +590,7 @@ it('does not local-complete oauth2 connectors', async () => {
 });
 ```
 
-- [ ] **Step 4: Update OpenAPI tests**
+- [x] **Step 4: Update OpenAPI tests**
 
 Add assertions in `openapi-generation.test.ts` for:
 
@@ -599,7 +599,7 @@ Add assertions in `openapi-generation.test.ts` for:
 /provider-oauth/callback
 ```
 
-- [ ] **Step 5: Verify API route tests**
+- [x] **Step 5: Verify API route tests**
 
 ```bash
 pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts src/__tests__/connector-connection-route.test.ts src/__tests__/openapi-generation.test.ts
@@ -615,7 +615,7 @@ Expected: pass.
 - Modify: `apps/web/src/components/connector-action-view.tsx`
 - Modify: `apps/web/src/components/__tests__/connector-action-view.test.tsx`
 
-- [ ] **Step 1: Write failing web tests**
+- [x] **Step 1: Write failing web tests**
 
 Add tests:
 
@@ -692,7 +692,7 @@ it('starts provider OAuth after a valid oauth2 connect deep link without renderi
 });
 ```
 
-- [ ] **Step 2: Run failing web tests**
+- [x] **Step 2: Run failing web tests**
 
 ```bash
 pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-action-view.test.tsx
@@ -700,7 +700,7 @@ pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-actio
 
 Expected: fail because the UI always calls local completion.
 
-- [ ] **Step 3: Add client API function**
+- [x] **Step 3: Add client API function**
 
 In `connector-api-client.ts` add:
 
@@ -718,7 +718,7 @@ export async function startConnectorOAuth(
 
 Sanitize response to only `authorizationUrl` and `expiresAt`.
 
-- [ ] **Step 4: Update `ConnectorActionView`**
+- [x] **Step 4: Update `ConnectorActionView`**
 
 For `connect_connector`:
 
@@ -728,7 +728,7 @@ For `connect_connector`:
 4. If `connector.authType === 'oauth2'`, call `startConnectorOAuth` and then `window.location.assign(authorizationUrl)`.
 5. Do not render authorization URLs, state, code, token, or secret values.
 
-- [ ] **Step 5: Verify web tests**
+- [x] **Step 5: Verify web tests**
 
 ```bash
 pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-action-view.test.tsx
@@ -747,7 +747,7 @@ Expected: pass.
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
-- [ ] **Step 1: Update Swiggy preflight for provider OAuth configs**
+- [x] **Step 1: Update Swiggy preflight for provider OAuth configs**
 
 The preflight should also check that `PROVIDER_OAUTH_CONFIGS_JSON` contains the configured `SWIGGY_AUTH_CONFIG_REF`, defaulting to `provider-auth-config:swiggy`, and that the config has:
 
@@ -759,7 +759,7 @@ The preflight should also check that `PROVIDER_OAUTH_CONFIGS_JSON` contains the 
 
 Add tests that ready preflight fails when provider OAuth config is absent.
 
-- [ ] **Step 2: Update docs**
+- [x] **Step 2: Update docs**
 
 Runbook additions:
 
@@ -768,7 +768,7 @@ Runbook additions:
 - The browser flow is: Pine Connect connector page -> provider challenge URL -> `/provider-oauth/callback` -> Pine Connect connector detail.
 - Evidence must not include provider authorization URL query values.
 
-- [ ] **Step 3: Update tracker and roadmap**
+- [x] **Step 3: Update tracker and roadmap**
 
 Add Slice 14 after Slice 13:
 
@@ -780,7 +780,7 @@ Goal: Complete external provider OAuth connection start and callback persistence
 
 Keep live Swiggy execution unchecked.
 
-- [ ] **Step 4: Verify docs and smoke tests**
+- [x] **Step 4: Verify docs and smoke tests**
 
 ```bash
 node --test scripts/smoke/*.test.mjs
@@ -795,7 +795,7 @@ Expected: pass.
 
 - All changed files from Tasks 1-6.
 
-- [ ] **Step 1: Run focused tests**
+- [x] **Step 1: Run focused tests**
 
 ```bash
 pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
@@ -807,7 +807,7 @@ node --test scripts/smoke/*.test.mjs
 
 Expected: pass.
 
-- [ ] **Step 2: Run broader checks**
+- [x] **Step 2: Run broader checks**
 
 ```bash
 pnpm --filter './packages/**' --workspace-concurrency=1 --if-present build
@@ -820,7 +820,7 @@ git diff --check
 
 Expected: pass. A known non-blocking Docusaurus `SchemaTabs` warning may appear during production docs build; the command must still exit `0`.
 
-- [ ] **Step 3: Spec compliance review**
+- [x] **Step 3: Spec compliance review**
 
 Required result:
 
@@ -828,7 +828,7 @@ Required result:
 Spec compliance: passed. Provider OAuth start/callback persists encrypted provider tokens and enables live Swiggy validation readiness without committing or executing real Swiggy credentials.
 ```
 
-- [ ] **Step 4: Audit and observability compliance review**
+- [x] **Step 4: Audit and observability compliance review**
 
 This slice is audit and observability eligible because it changes provider OAuth, token creation, user connections, callback error handling, and external provider calls.
 
@@ -841,7 +841,7 @@ Observability eligibility: applicable.
 Observability compliance: passed. Provider token exchange uses bounded timeout, safe errors, structured request IDs, and no token/code/state/client secret logging.
 ```
 
-- [ ] **Step 5: Code quality review**
+- [x] **Step 5: Code quality review**
 
 Check:
 
@@ -852,7 +852,13 @@ Check:
 - No raw tokens, authorization codes, state, cookies, client secrets, ciphertext, or provider response bodies are returned to browser JavaScript, MCP clients, logs, or audit metadata.
 - Web UI never renders challenge URLs or state tokens.
 
-- [ ] **Step 6: Commit**
+Result:
+
+```text
+Code quality: passed. Routes stay thin, provider OAuth orchestration is isolated behind service/adapter/state-store ports, and browser/API surfaces avoid exposing provider OAuth secrets or transient credentials.
+```
+
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/config/src/config-schema.ts \

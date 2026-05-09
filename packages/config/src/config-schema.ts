@@ -49,6 +49,18 @@ const ttlSecondsSchema = z.coerce
   .max(60 * 60 * 24 * 30);
 const providerCallTimeoutMsSchema = z.coerce.number().int().min(100).max(30000);
 const providerCallMaxRetriesSchema = z.coerce.number().int().min(0).max(3);
+const providerOAuthConfigRefPattern =
+  /^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$/u;
+const sensitiveProviderOAuthQueryKeyPattern =
+  /(^|[_-])(access[_-]?token|auth[_-]?code|client[_-]?secret|code|password|refresh[_-]?token|secret|token)([_-]|$)/iu;
+
+const providerOAuthRuntimeConfigSchema = z.object({
+  clientId: z.string().min(1),
+  clientSecret: z.string().min(1),
+  authorizationUrl: z.string().url(),
+  tokenUrl: z.string().url(),
+  scopes: z.array(z.string().trim().min(1)).default([]),
+});
 
 const rawConfigSchema = z
   .object({
@@ -82,6 +94,7 @@ const rawConfigSchema = z
     ALLOW_NO_AUTH_MCP: booleanStringSchema.default('false'),
     PROVIDER_CALL_TIMEOUT_MS: providerCallTimeoutMsSchema.default(5000),
     PROVIDER_CALL_MAX_RETRIES: providerCallMaxRetriesSchema.default(1),
+    PROVIDER_OAUTH_CONFIGS_JSON: z.string().default('{}'),
   })
   .superRefine((value, ctx) => {
     if (value.PINE_ENV !== 'local' && value.AUTH_MODE === 'dev') {
@@ -187,11 +200,7 @@ const rawConfigSchema = z
       });
     }
 
-    if (
-      value.ALLOW_NO_AUTH_MCP &&
-      value.PINE_ENV !== 'local' &&
-      value.PINE_ENV !== 'dev'
-    ) {
+    if (value.ALLOW_NO_AUTH_MCP && value.PINE_ENV !== 'local' && value.PINE_ENV !== 'dev') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['ALLOW_NO_AUTH_MCP'],
@@ -209,6 +218,17 @@ export type PineEnvironment = z.infer<typeof environmentSchema>;
  * Supported authentication modes for Pine Connect startup configuration.
  */
 export type AuthMode = z.infer<typeof authModeSchema>;
+
+/**
+ * Runtime OAuth configuration for an external MCP provider auth reference.
+ */
+export interface ProviderOAuthRuntimeConfig {
+  readonly clientId: string;
+  readonly clientSecret: string;
+  readonly authorizationUrl: string;
+  readonly tokenUrl: string;
+  readonly scopes: readonly string[];
+}
 
 /**
  * Parsed and validated Pine Connect runtime configuration.
@@ -270,6 +290,9 @@ export interface PineConfig {
     readonly callTimeoutMs: number;
     readonly callMaxRetries: number;
   };
+  readonly providerOAuth: {
+    readonly configs: Readonly<Record<string, ProviderOAuthRuntimeConfig>>;
+  };
 }
 
 /**
@@ -277,6 +300,10 @@ export interface PineConfig {
  */
 export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string>): PineConfig {
   const parsed = rawConfigSchema.parse(env);
+  const providerOAuthConfigs = parseProviderOAuthConfigs(
+    parsed.PROVIDER_OAUTH_CONFIGS_JSON,
+    parsed.PINE_ENV,
+  );
 
   return {
     environment: parsed.PINE_ENV,
@@ -315,7 +342,9 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     vault: {
       encryptionMode: parsed.TOKEN_ENCRYPTION_MODE,
       localSecret:
-        parsed.TOKEN_ENCRYPTION_MODE === 'local' ? parsed.TOKEN_ENCRYPTION_LOCAL_SECRET ?? null : null,
+        parsed.TOKEN_ENCRYPTION_MODE === 'local'
+          ? (parsed.TOKEN_ENCRYPTION_LOCAL_SECRET ?? null)
+          : null,
       keyVersion: parsed.TOKEN_ENCRYPTION_KEY_VERSION,
     },
     session: {
@@ -336,9 +365,81 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       callTimeoutMs: parsed.PROVIDER_CALL_TIMEOUT_MS,
       callMaxRetries: parsed.PROVIDER_CALL_MAX_RETRIES,
     },
+    providerOAuth: {
+      configs: providerOAuthConfigs,
+    },
   };
 }
 
 function isLoopbackHostname(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+}
+
+function parseProviderOAuthConfigs(
+  rawJson: string,
+  environment: PineEnvironment,
+): Readonly<Record<string, ProviderOAuthRuntimeConfig>> {
+  let parsedJson: unknown;
+
+  try {
+    parsedJson = JSON.parse(rawJson);
+  } catch {
+    throw new Error('PROVIDER_OAUTH_CONFIGS_JSON must be valid JSON');
+  }
+
+  if (!isPlainRecord(parsedJson)) {
+    throw new Error('PROVIDER_OAUTH_CONFIGS_JSON must be a JSON object');
+  }
+
+  const configs: Record<string, ProviderOAuthRuntimeConfig> = {};
+
+  for (const [authConfigRef, rawConfig] of Object.entries(parsedJson)) {
+    if (!providerOAuthConfigRefPattern.test(authConfigRef)) {
+      throw new Error('PROVIDER_OAUTH_CONFIGS_JSON contains an invalid auth config reference');
+    }
+
+    const config = providerOAuthRuntimeConfigSchema.safeParse(rawConfig);
+    if (!config.success) {
+      throw new Error('PROVIDER_OAUTH_CONFIGS_JSON contains an invalid provider OAuth config');
+    }
+
+    validateProviderOAuthUrl(config.data.authorizationUrl, environment);
+    validateProviderOAuthUrl(config.data.tokenUrl, environment);
+
+    configs[authConfigRef] = {
+      clientId: config.data.clientId,
+      clientSecret: config.data.clientSecret,
+      authorizationUrl: config.data.authorizationUrl,
+      tokenUrl: config.data.tokenUrl,
+      scopes: config.data.scopes,
+    };
+  }
+
+  return configs;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateProviderOAuthUrl(value: string, environment: PineEnvironment): void {
+  const url = new URL(value);
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('PROVIDER_OAUTH_CONFIGS_JSON URLs must use http or https');
+  }
+
+  if (environment !== 'local' && url.protocol !== 'https:') {
+    throw new Error('PROVIDER_OAUTH_CONFIGS_JSON URLs must use https outside local');
+  }
+
+  if (url.username !== '' || url.password !== '') {
+    throw new Error('PROVIDER_OAUTH_CONFIGS_JSON URLs must not include credentials');
+  }
+
+  for (const key of url.searchParams.keys()) {
+    if (sensitiveProviderOAuthQueryKeyPattern.test(key)) {
+      throw new Error('PROVIDER_OAUTH_CONFIGS_JSON URLs must not include secret query parameters');
+    }
+  }
 }
