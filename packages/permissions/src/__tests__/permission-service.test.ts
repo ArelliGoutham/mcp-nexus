@@ -1,7 +1,7 @@
 import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
 import type {
   UserConnection,
-  UserConnectionRepository,
+  UserConnectionReader,
   UserConnectionTarget,
 } from '@pine-connect/connections';
 import { describe, expect, it } from 'vitest';
@@ -203,12 +203,8 @@ class InMemoryPermissionRepository implements UserToolPermissionRepository {
   }
 }
 
-class InMemoryConnectionRepository implements UserConnectionRepository {
+class InMemoryConnectionRepository implements UserConnectionReader {
   readonly connections: UserConnection[] = [];
-
-  createConnection(): Promise<UserConnection> {
-    throw new Error('createConnection should not be used by PermissionService');
-  }
 
   findCurrentConnection(target: UserConnectionTarget): Promise<UserConnection | null> {
     const connection = this.connections.find(
@@ -222,10 +218,6 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
     );
 
     return Promise.resolve(connection ?? null);
-  }
-
-  updateConnectionStatus(): Promise<UserConnection> {
-    throw new Error('updateConnectionStatus should not be used by PermissionService');
   }
 }
 
@@ -653,10 +645,8 @@ describe('PermissionService', () => {
   it('wraps connection lookup failures in typed safe service errors', async () => {
     const permissionRepository = new InMemoryPermissionRepository();
     const unsafeConnectionError = new Error(`connection lookup failed for ${userId} ${providerId}`);
-    const connectionRepository: UserConnectionRepository = {
-      createConnection: () => Promise.reject(new Error('not used')),
+    const connectionRepository: UserConnectionReader = {
       findCurrentConnection: () => Promise.reject(unsafeConnectionError),
-      updateConnectionStatus: () => Promise.reject(new Error('not used')),
     };
     const auditWriter = new InMemoryAuditWriter();
     const service = new PermissionService({

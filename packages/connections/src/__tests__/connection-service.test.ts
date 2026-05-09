@@ -72,9 +72,9 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
   updateConnectionDetails(input: {
     readonly id: string;
     readonly status: UserConnection['status'];
-    readonly externalAccountRef: string | null;
+    readonly externalAccountRef?: string | null;
     readonly scopes: readonly string[];
-    readonly connectedAt: Date;
+    readonly connectedAt?: Date;
     readonly revokedAt: Date | null;
   }): Promise<UserConnection> {
     const connection = this.connections.get(input.id);
@@ -85,11 +85,14 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
     const updated: UserConnection = {
       ...connection,
       status: input.status,
-      externalAccountRef: input.externalAccountRef,
+      externalAccountRef:
+        input.externalAccountRef === undefined
+          ? connection.externalAccountRef
+          : input.externalAccountRef,
       scopes: [...input.scopes],
-      connectedAt: input.connectedAt,
+      connectedAt: input.connectedAt ?? connection.connectedAt,
       revokedAt: input.revokedAt,
-      updatedAt: input.connectedAt,
+      updatedAt: input.connectedAt ?? connection.updatedAt,
     };
     this.connections.set(updated.id, updated);
     return Promise.resolve(updated);
@@ -412,6 +415,56 @@ describe('ConnectionService', () => {
       connectedAt: now,
       revokedAt: null,
     });
+  });
+
+  it('marks a refreshed OAuth connection active with masked audit metadata', async () => {
+    const harness = createConnectionHarness();
+    const connection = createConnection({
+      status: 'token_expired',
+      scopes: ['products.read', 'inventory.read'],
+    });
+    harness.repository.updateConnectionDetails.mockResolvedValueOnce({
+      ...connection,
+      status: 'active',
+      revokedAt: null,
+    });
+
+    const result = await harness.service.updateConnectionAfterRefresh({
+      requestId: 'request-refresh-1',
+      environment: 'dev',
+      actorUserId: userId,
+      userConnectionId: connection.id,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      scopes: ['products.read', 'inventory.read'],
+    });
+
+    expect(result.connection.status).toBe('active');
+    expect(harness.repository.updateConnectionDetails).toHaveBeenCalledWith({
+      id: connection.id,
+      status: 'active',
+      scopes: ['products.read', 'inventory.read'],
+      revokedAt: null,
+    });
+    expect(harness.auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'connection.refresh_completed',
+        actorUserId: userId,
+        targetId: connection.id,
+        requestId: 'request-refresh-1',
+        environment: 'dev',
+        decision: 'allow',
+        reason: 'provider_token_refreshed',
+        metadata: {
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          scopeCount: 2,
+        },
+      }),
+    );
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(
+      /access-token|refresh-token|client-secret|auth-code|ciphertext/iu,
+    );
   });
 
   it('disconnect marks a connection revoked by the user and audits the lifecycle change', async () => {

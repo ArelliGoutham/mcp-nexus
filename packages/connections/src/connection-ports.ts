@@ -31,22 +31,39 @@ export interface CreateUserConnectionInput extends UserConnectionTarget {
 }
 
 /**
- * Persistence port for user connection records.
+ * Read-only port for resolving user connection records.
  */
-export interface UserConnectionRepository {
-  /** Creates a user connection record without storing token material. */
-  createConnection(input: CreateUserConnectionInput): Promise<UserConnection>;
+export interface UserConnectionReader {
   /** Finds the current connection for a user, provider, environment, and optional MCP server. */
   findCurrentConnection(target: UserConnectionTarget): Promise<UserConnection | null>;
+}
+
+/**
+ * Input accepted when updating tokenless connection details after reconnect or refresh.
+ */
+export interface UpdateUserConnectionDetailsInput {
+  /** User connection ID to update. */
+  readonly id: string;
+  /** Lifecycle status to set after the upstream OAuth operation succeeds. */
+  readonly status: ConnectionStatus;
+  /** External account reference returned by reconnect; omitted during refresh to preserve it. */
+  readonly externalAccountRef?: string | null;
+  /** Granted provider scopes to persist. */
+  readonly scopes: readonly string[];
+  /** Timestamp when a reconnect completed; omitted during refresh to preserve it. */
+  readonly connectedAt?: Date;
+  /** Revocation timestamp to set or clear. */
+  readonly revokedAt: Date | null;
+}
+
+/**
+ * Persistence port for user connection records.
+ */
+export interface UserConnectionRepository extends UserConnectionReader {
+  /** Creates a user connection record without storing token material. */
+  createConnection(input: CreateUserConnectionInput): Promise<UserConnection>;
   /** Updates tokenless connection details when provider OAuth reconnect or refresh succeeds. */
-  updateConnectionDetails(input: {
-    readonly id: string;
-    readonly status: ConnectionStatus;
-    readonly externalAccountRef: string | null;
-    readonly scopes: readonly string[];
-    readonly connectedAt: Date;
-    readonly revokedAt: Date | null;
-  }): Promise<UserConnection>;
+  updateConnectionDetails(input: UpdateUserConnectionDetailsInput): Promise<UserConnection>;
   /** Updates a connection lifecycle status and optional revocation timestamp. */
   updateConnectionStatus(input: {
     readonly id: string;
