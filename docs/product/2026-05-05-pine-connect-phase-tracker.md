@@ -191,7 +191,15 @@ Implementation status note:
 - Slice 12 prepares a presentable local demo and live Swiggy evidence workflow without marking live Swiggy validation complete.
 - Slice 13 adds a live Swiggy preflight and sanitized evidence harness. It does not mark live Swiggy validation complete until an approved target environment produces sanitized pass evidence.
 - Slice 14 adds the generic external provider OAuth connection start/callback path. It enables Swiggy account connection once the approved target environment has provider OAuth config and callback allow-lists, but it does not mark live Swiggy execution complete.
-- Slice 15 plans provider token refresh and reconnect-required behavior. It is required for the Phase 1 token lifecycle promise but still does not mark live Swiggy execution complete.
+- Slice 15 adds provider token refresh and reconnect-required behavior. It completes the Phase 1 token lifecycle promise while still not marking live Swiggy execution complete.
+
+### Slice 14: Provider OAuth Connections
+
+Goal: Complete external provider OAuth connection start and callback persistence for registered `oauth2` MCP endpoints.
+
+### Slice 15: Provider Token Refresh And Reconnect
+
+Goal: Refresh expired provider access tokens server-side when possible and mark connections reconnect-required when refresh is unavailable or fails.
 
 - [x] Finalize first product boundary.
 - [x] Document user stories and phase tracker.
@@ -225,5 +233,5 @@ Implementation status note:
 - [x] Prepare sanitized live Swiggy evidence template.
 - [x] Add live Swiggy validation preflight harness.
 - [x] Add generic provider OAuth connection start and callback persistence.
-- [ ] Add provider token refresh and reconnect-required handling.
+- [x] Add provider token refresh and reconnect-required handling.
 - [ ] Execute live Swiggy validation in approved target environment.

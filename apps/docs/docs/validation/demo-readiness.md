@@ -74,6 +74,19 @@ the connector detail page. Do not capture provider challenge URL query values,
 callback `code`, callback `state`, provider tokens, or credential JSON in demo
 evidence.
 
+Provider token refresh and reconnect behavior are also live-provider validation
+concerns, not local demo claims. Runtime refresh happens server-side only:
+refresh tokens are read only inside the backend runtime, a successful refresh
+rotates vault tokens and continues the MCP tool call, and a missing or failed
+refresh marks the connection `reconnect_required`. Reconnect repeats provider
+OAuth against the existing Pine Connect connection, so previously granted Pine
+Connect tool permissions remain in place unless provider scopes no longer cover
+the tool.
+
+Demo or live-provider evidence must not include raw access tokens, refresh
+tokens, auth config values, callback codes, callback `state`, ciphertext, or
+provider response bodies.
+
 ## Browser Walkthrough
 
 Use this after `pnpm smoke:demo:local` passes:
