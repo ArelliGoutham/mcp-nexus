@@ -292,6 +292,26 @@ Verification:
 - ChatGPT can call an approved Swiggy tool through Pine Connect.
 - Pine Connect blocks an unapproved Swiggy tool.
 
+### Slice 12: Demo Readiness And Swiggy Validation Prep
+
+Goal: Make the local Pine Connect flow presentable and make the live Swiggy
+validation path executable once credentials and callback allow-lists are
+available.
+
+Deliverables:
+
+- Sanitized local demo readiness report command.
+- Demo readiness Docusaurus page.
+- Swiggy live validation evidence template.
+- Updated local runtime and validation runbooks.
+
+Verification:
+
+- `pnpm smoke:demo:local` prints sanitized pass/fail demo steps.
+- Local no-auth MCP fixture path still validates approved and denied calls.
+- Docs typecheck and production docs build pass.
+- Live Swiggy remains marked pending until approved evidence exists.
+
 ## Phase 1 Build Order
 
 - [x] Slice 1: Repository And Runtime Foundation
@@ -306,12 +326,15 @@ Verification:
 - [x] Inserted Slice 10: Keycloak Callback Persistence
 - [x] Slice 11A: Documentation Portal And Generated OpenAPI Foundation
 - [ ] Slice 11B: Local MCP And Swiggy Validation
+- [ ] Slice 12: Demo Readiness And Swiggy Validation Prep
 
 Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation.
 
 ## Active Detailed Plan
 
 Slice 11B is tracked in `docs/superpowers/plans/2026-05-09-slice-11b-local-mcp-swiggy-validation.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for smoke and validation behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should be marked complete only after the target environment has approved credentials, callback allow-lists, active endpoints, and sanitized validation evidence.
+
+Slice 12 is tracked in `docs/superpowers/plans/2026-05-09-slice-12-demo-readiness-swiggy-prep.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for demo-report behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete by this readiness slice.
 
 ## References
 
