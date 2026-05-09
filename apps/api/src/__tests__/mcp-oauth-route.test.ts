@@ -161,7 +161,7 @@ describe('MCP OAuth routes', () => {
       payload: {
         client_name: 'ChatGPT Developer Mode',
         redirect_uris: ['https://chat.openai.com/aip/pine-connect/callback'],
-        grant_types: ['authorization_code'],
+        grant_types: ['authorization_code', 'refresh_token'],
         response_types: ['code'],
         token_endpoint_auth_method: 'none',
         scope: 'mcp:tools.read mcp:tools.call',

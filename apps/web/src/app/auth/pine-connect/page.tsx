@@ -16,7 +16,7 @@ type PineConnectAuthPageProps = {
 };
 
 const DEFAULT_CLIENT_NAME = 'AI client';
-const DEFAULT_SCOPE = 'mcp:tools';
+const DEFAULT_SCOPE = 'mcp:tools.read mcp:tools.call';
 const API_CLIENT_TYPES = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
 
 function firstValue(value: SearchParamValue): string | undefined {

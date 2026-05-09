@@ -25,12 +25,12 @@ describe('McpOAuthService', () => {
       grant_types: ['authorization_code'],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
-      scope: 'mcp:tools',
+      scope: 'mcp:tools.read mcp:tools.call',
     });
 
     expect(client.clientId).toMatch(/^pc_client_/u);
     expect(client.redirectUris).toEqual([redirectUri]);
-    expect(client.scope).toEqual(['mcp:tools']);
+    expect(client.scope).toEqual(['mcp:tools.read', 'mcp:tools.call']);
   });
 
   it('rejects authorization for an unregistered redirect URI', async () => {
@@ -41,7 +41,7 @@ describe('McpOAuthService', () => {
       grant_types: ['authorization_code'],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
-      scope: 'mcp:tools',
+      scope: 'mcp:tools.read mcp:tools.call',
     });
 
     await expect(
@@ -53,7 +53,7 @@ describe('McpOAuthService', () => {
           code_challenge: createPkceChallenge('verifier-value-for-test'.repeat(3)),
           code_challenge_method: 'S256',
           resource: audience,
-          scope: 'mcp:tools',
+          scope: 'mcp:tools.read',
         },
         userId,
         roles: ['end_user'],
@@ -70,7 +70,7 @@ describe('McpOAuthService', () => {
       grant_types: ['authorization_code'],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
-      scope: 'mcp:tools',
+      scope: 'mcp:tools.read mcp:tools.call',
     });
     const authorization = await service.createAuthorizationCode({
       request: {
@@ -80,7 +80,7 @@ describe('McpOAuthService', () => {
         code_challenge: createPkceChallenge(verifier),
         code_challenge_method: 'S256',
         resource: audience,
-        scope: 'mcp:tools',
+        scope: 'mcp:tools.read mcp:tools.call',
         state: 'state-value',
       },
       userId,
@@ -103,7 +103,7 @@ describe('McpOAuthService', () => {
 
     expect(token.tokenType).toBe('Bearer');
     expect(token.expiresIn).toBe(3600);
-    expect(token.scope).toBe('mcp:tools');
+    expect(token.scope).toBe('mcp:tools.read mcp:tools.call');
     await expect(
       service.exchangeAuthorizationCode({
         grant_type: 'authorization_code',
@@ -125,7 +125,7 @@ describe('McpOAuthService', () => {
       grant_types: ['authorization_code'],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
-      scope: 'mcp:tools',
+      scope: 'mcp:tools.read mcp:tools.call',
     });
     const authorization = await service.createAuthorizationCode({
       request: {
@@ -135,7 +135,7 @@ describe('McpOAuthService', () => {
         code_challenge: createPkceChallenge(verifier),
         code_challenge_method: 'S256',
         resource: audience,
-        scope: 'mcp:tools',
+        scope: 'mcp:tools.read',
       },
       userId,
       roles: ['end_user'],

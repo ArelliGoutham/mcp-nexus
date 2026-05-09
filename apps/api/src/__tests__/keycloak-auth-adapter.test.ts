@@ -2,18 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiTestConfig } from './api-test-config.js';
 
 const openIdClient = vi.hoisted(() => ({
+  authorizationCodeGrant: vi.fn(),
   discovery: vi.fn(() => Promise.resolve({})),
   buildAuthorizationUrl: vi.fn(() => new URL('http://keycloak.local/authorize')),
   clientSecretPost: vi.fn(() => vi.fn()),
+  fetchUserInfo: vi.fn(),
   allowInsecureRequests: vi.fn(),
 }));
 
 vi.mock('openid-client', () => ({
-  authorizationCodeGrant: vi.fn(),
+  authorizationCodeGrant: openIdClient.authorizationCodeGrant,
   buildAuthorizationUrl: openIdClient.buildAuthorizationUrl,
   ClientSecretPost: openIdClient.clientSecretPost,
   discovery: openIdClient.discovery,
-  fetchUserInfo: vi.fn(),
+  fetchUserInfo: openIdClient.fetchUserInfo,
   allowInsecureRequests: openIdClient.allowInsecureRequests,
 }));
 
@@ -31,8 +33,10 @@ const baseConfig = createApiTestConfig({
 
 beforeEach(() => {
   openIdClient.discovery.mockClear();
+  openIdClient.authorizationCodeGrant.mockClear();
   openIdClient.buildAuthorizationUrl.mockClear();
   openIdClient.clientSecretPost.mockClear();
+  openIdClient.fetchUserInfo.mockClear();
   openIdClient.allowInsecureRequests.mockClear();
 });
 
@@ -98,5 +102,31 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
       expect.any(Function),
       undefined,
     );
+  });
+
+  it('passes Keycloak issuer and session state through callback validation', async () => {
+    openIdClient.authorizationCodeGrant.mockResolvedValueOnce({
+      claims: () => ({
+        sub: 'keycloak-subject',
+        email: 'local-user@pineconnect.local',
+        name: 'Local User',
+      }),
+    });
+    const adapter = new OpenIdClientKeycloakAuthAdapter(baseConfig);
+
+    await adapter.handleCallback({
+      code: 'opaque-code',
+      state: 'stored-state',
+      expectedState: 'stored-state',
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+      issuer: 'http://localhost:8080/realms/pine-connect',
+      sessionState: 'keycloak-session',
+    });
+
+    const callbackUrl = openIdClient.authorizationCodeGrant.mock.calls[0]?.[1] as URL | undefined;
+    expect(callbackUrl?.searchParams.get('code')).toBe('opaque-code');
+    expect(callbackUrl?.searchParams.get('state')).toBe('stored-state');
+    expect(callbackUrl?.searchParams.get('iss')).toBe('http://localhost:8080/realms/pine-connect');
+    expect(callbackUrl?.searchParams.get('session_state')).toBe('keycloak-session');
   });
 });

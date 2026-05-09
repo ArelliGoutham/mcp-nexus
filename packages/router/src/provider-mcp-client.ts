@@ -175,6 +175,7 @@ export class HttpJsonRpcProviderMcpClient implements ProviderMcpClient {
 
 const buildHeaders = (providerToken: string | null): Record<string, string> => {
   const headers: Record<string, string> = {
+    accept: 'application/json, text/event-stream',
     'content-type': 'application/json',
   };
 
@@ -196,7 +197,7 @@ const readJsonResponse = async (
   | { readonly ok: false; readonly error: ProviderMcpSafeError }
 > => {
   try {
-    return { ok: true, value: await response.json() };
+    return { ok: true, value: parseProviderResponseBody(await response.text(), response.headers) };
   } catch {
     return {
       ok: false,
@@ -208,6 +209,33 @@ const readJsonResponse = async (
       },
     };
   }
+};
+
+const parseProviderResponseBody = (body: string, headers: Headers): unknown => {
+  const contentType = headers.get('content-type') ?? '';
+
+  if (contentType.includes('text/event-stream')) {
+    return parseEventStreamJson(body);
+  }
+
+  return JSON.parse(body) as unknown;
+};
+
+const parseEventStreamJson = (body: string): unknown => {
+  for (const event of body.split(/\r?\n\r?\n/u)) {
+    const data = event
+      .split(/\r?\n/u)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice('data:'.length).trimStart())
+      .join('\n')
+      .trim();
+
+    if (data.length > 0 && data !== '[DONE]') {
+      return JSON.parse(data) as unknown;
+    }
+  }
+
+  throw new SyntaxError('No JSON-RPC event data found.');
 };
 
 const parseJsonRpcResponse = (

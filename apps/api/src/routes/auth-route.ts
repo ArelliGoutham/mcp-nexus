@@ -309,6 +309,8 @@ export function registerAuthRoute(
         state: parsed.state,
         expectedState: parsed.state,
         redirectUri: stored.redirectUri,
+        ...(parsed.issuer ? { issuer: parsed.issuer } : {}),
+        ...(parsed.sessionState ? { sessionState: parsed.sessionState } : {}),
       });
     } catch {
       await writeKeycloakCallbackDenied({
@@ -758,7 +760,13 @@ function toAuthServiceAiClient(aiClient: KeycloakAuthStateAiClient): {
 }
 
 function parseKeycloakCallbackQuery(query: unknown):
-  | { readonly valid: true; readonly code: string; readonly state: string }
+  | {
+      readonly valid: true;
+      readonly code: string;
+      readonly state: string;
+      readonly issuer?: string;
+      readonly sessionState?: string;
+    }
   | { readonly valid: false } {
   if (!query || typeof query !== 'object') {
     return { valid: false };
@@ -767,11 +775,22 @@ function parseKeycloakCallbackQuery(query: unknown):
   const source = query as Record<string, unknown>;
   const code = readOptionalString(source.code);
   const state = readOptionalString(source.state);
+  const issuer = readOptionalString(source.iss);
+  const sessionState = readOptionalString(source.session_state);
   if (!code || !state) {
     return { valid: false };
   }
+  if (issuer === null || sessionState === null) {
+    return { valid: false };
+  }
 
-  return { valid: true, code, state };
+  return {
+    valid: true,
+    code,
+    state,
+    ...(issuer ? { issuer } : {}),
+    ...(sessionState ? { sessionState } : {}),
+  };
 }
 
 function isFormRequest(request: FastifyRequest): boolean {

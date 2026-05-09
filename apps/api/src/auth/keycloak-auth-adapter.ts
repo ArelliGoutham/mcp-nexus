@@ -34,6 +34,8 @@ export interface KeycloakAuthAdapter {
     readonly state: string;
     readonly expectedState: string;
     readonly redirectUri: string;
+    readonly issuer?: string;
+    readonly sessionState?: string;
   }): Promise<AuthenticatedIdentity>;
 }
 
@@ -76,6 +78,8 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     readonly state: string;
     readonly expectedState: string;
     readonly redirectUri: string;
+    readonly issuer?: string;
+    readonly sessionState?: string;
   }): Promise<AuthenticatedIdentity> {
     assertExpectedState({
       state: input.state,
@@ -86,6 +90,12 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     const currentUrl = new URL(input.redirectUri);
     currentUrl.searchParams.set('code', input.code);
     currentUrl.searchParams.set('state', input.state);
+    if (input.issuer) {
+      currentUrl.searchParams.set('iss', input.issuer);
+    }
+    if (input.sessionState) {
+      currentUrl.searchParams.set('session_state', input.sessionState);
+    }
 
     const tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
       expectedState: input.expectedState,
