@@ -45,6 +45,18 @@ interface ExternalProviderCall {
 }
 
 const config = createApiTestConfig();
+const signedMcpAccessToken = 'signed-mcp-access-token';
+
+function expectedMcpChallenge(scope = 'mcp:tools.read mcp:tools.call'): string {
+  return `Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource", scope="${scope}"`;
+}
+
+function mcpBearerHeaders(token = signedMcpAccessToken): Record<string, string> {
+  return {
+    authorization: `Bearer ${token}`,
+    accept: 'application/json, text/event-stream',
+  };
+}
 
 function createServices(
   overrides: {
@@ -174,6 +186,27 @@ function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
     createAuthorizationCode: vi.fn(),
     exchangeAuthorizationCode: vi.fn(),
     verifyAccessToken: vi.fn(() => Promise.reject(new Error('Invalid MCP access token'))),
+  };
+}
+
+function createVerifiedMcpOAuthService(
+  scope: readonly string[] = ['mcp:tools.read', 'mcp:tools.call'],
+): ApiServiceBundle['mcpOAuthService'] {
+  return {
+    ...createMcpOAuthService(),
+    verifyAccessToken: vi.fn(({ token }: { readonly token: string }) => {
+      if (token !== signedMcpAccessToken) {
+        return Promise.reject(new Error('Invalid MCP access token'));
+      }
+
+      return Promise.resolve({
+        userId: '99999999-9999-4999-8999-999999999999',
+        clientId: 'pc_client_test',
+        roles: ['end_user' as const],
+        scope,
+        expiresAt: new Date('2026-05-07T01:00:00.000Z'),
+      });
+    }),
   };
 }
 
@@ -309,9 +342,7 @@ describe('/mcp route', () => {
       },
     });
     expect(response.body).not.toContain('signed-session-cookie-value');
-    expect(response.headers['www-authenticate']).toBe(
-      'Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource"',
-    );
+    expect(response.headers['www-authenticate']).toBe(expectedMcpChallenge());
 
     await app.close();
   });
@@ -342,9 +373,7 @@ describe('/mcp route', () => {
       },
     });
     expect(bearerResponse.body).not.toContain(invalidBearer);
-    expect(bearerResponse.headers['www-authenticate']).toBe(
-      'Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource"',
-    );
+    expect(bearerResponse.headers['www-authenticate']).toBe(expectedMcpChallenge());
 
     const invalidCookie = 'invalid-cookie-session-secret';
     const cookieResponse = await app.inject({
@@ -367,23 +396,13 @@ describe('/mcp route', () => {
       },
     });
     expect(cookieResponse.body).not.toContain(invalidCookie);
-    expect(cookieResponse.headers['www-authenticate']).toBe(
-      'Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource"',
-    );
+    expect(cookieResponse.headers['www-authenticate']).toBe(expectedMcpChallenge());
 
     await app.close();
   });
 
-  it('authenticates MCP requests with Pine Connect MCP OAuth bearer tokens', async () => {
-    const verifyAccessToken = vi.fn(() =>
-      Promise.resolve({
-        userId: '99999999-9999-4999-8999-999999999999',
-        clientId: 'pc_client_test',
-        roles: ['end_user' as const],
-        scope: ['mcp:tools.read'],
-        expiresAt: new Date('2026-05-07T01:00:00.000Z'),
-      }),
-    );
+  it('authenticates MCP read requests with Pine Connect MCP OAuth bearer tokens', async () => {
+    const mcpOAuthService = createVerifiedMcpOAuthService(['mcp:tools.read']);
     const resolveSession = vi.fn(() => {
       throw new Error('Invalid Pine Connect session');
     });
@@ -391,10 +410,102 @@ describe('/mcp route', () => {
       serviceFactory: () =>
         createServices({
           resolveSession,
-          mcpOAuthService: {
-            ...createMcpOAuthService(),
-            verifyAccessToken,
-          },
+          mcpOAuthService,
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: mcpBearerHeaders(),
+      payload: { jsonrpc: '2.0', id: 'oauth-token', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(mcpOAuthService.verifyAccessToken).toHaveBeenCalledWith({
+      token: signedMcpAccessToken,
+      audience: 'http://localhost:4000/mcp',
+    });
+    expect(resolveSession).not.toHaveBeenCalled();
+
+    await app.close();
+  });
+
+  it('rejects MCP read requests when the bearer token has only call scope', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          mcpOAuthService: createVerifiedMcpOAuthService(['mcp:tools.call']),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: mcpBearerHeaders(),
+      payload: { jsonrpc: '2.0', id: 'read-scope-required', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 'read-scope-required',
+      error: {
+        code: -32003,
+        message: 'Pine Connect MCP token does not include the required scope.',
+      },
+    });
+    expect(response.headers['www-authenticate']).toBe(
+      `${expectedMcpChallenge('mcp:tools.read')}, error="insufficient_scope"`,
+    );
+
+    await app.close();
+  });
+
+  it('rejects MCP tool calls when the bearer token has only read scope', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          mcpOAuthService: createVerifiedMcpOAuthService(['mcp:tools.read']),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: mcpBearerHeaders(),
+      payload: {
+        jsonrpc: '2.0',
+        id: 'call-scope-required',
+        method: 'tools/call',
+        params: {
+          name: 'list_connectors',
+          arguments: {},
+        },
+      },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 'call-scope-required',
+      error: {
+        code: -32003,
+        message: 'Pine Connect MCP token does not include the required scope.',
+      },
+    });
+    expect(response.headers['www-authenticate']).toBe(
+      `${expectedMcpChallenge('mcp:tools.call')}, error="insufficient_scope"`,
+    );
+
+    await app.close();
+  });
+
+  it('rejects MCP requests from untrusted browser origins before handling JSON-RPC', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          mcpOAuthService: createVerifiedMcpOAuthService(),
         }),
     });
 
@@ -402,18 +513,44 @@ describe('/mcp route', () => {
       method: 'POST',
       url: '/mcp',
       headers: {
-        authorization: 'Bearer signed-mcp-access-token',
-        accept: 'application/json, text/event-stream',
+        ...mcpBearerHeaders(),
+        origin: 'https://evil.example',
       },
-      payload: { jsonrpc: '2.0', id: 'oauth-token', method: 'tools/list', params: {} },
+      payload: { jsonrpc: '2.0', id: 'bad-origin', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 'bad-origin',
+      error: {
+        code: -32004,
+        message: 'Pine Connect MCP origin is not allowed.',
+      },
+    });
+
+    await app.close();
+  });
+
+  it('accepts MCP requests from the configured web origin', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          mcpOAuthService: createVerifiedMcpOAuthService(['mcp:tools.read']),
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        ...mcpBearerHeaders(),
+        origin: config.urls.appBaseUrl,
+      },
+      payload: { jsonrpc: '2.0', id: 'trusted-origin', method: 'tools/list', params: {} },
     });
 
     expect(response.statusCode).toBe(200);
-    expect(verifyAccessToken).toHaveBeenCalledWith({
-      token: 'signed-mcp-access-token',
-      audience: 'http://localhost:4000/mcp',
-    });
-    expect(resolveSession).not.toHaveBeenCalled();
 
     await app.close();
   });
@@ -525,7 +662,7 @@ describe('/mcp route', () => {
     await app.close();
   });
 
-  it('authenticates MCP requests with the Pine Connect session cookie', async () => {
+  it('rejects MCP requests that only provide the Pine Connect browser session cookie', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices(),
     });
@@ -540,9 +677,15 @@ describe('/mcp route', () => {
       payload: { jsonrpc: '2.0', id: 'cookie-auth', method: 'tools/list', params: {} },
     });
 
-    expect(response.statusCode).toBe(200);
-    const body = response.json<ToolsListResponse>();
-    expect(body.result.tools.map((tool) => tool.name)).toContain('list_connectors');
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: 'cookie-auth',
+      error: {
+        code: -32001,
+        message: 'Pine Connect MCP authentication is required.',
+      },
+    });
 
     await app.close();
   });

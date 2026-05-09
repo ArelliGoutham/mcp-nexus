@@ -33,6 +33,7 @@ describe('HttpJsonRpcProviderMcpClient', () => {
     expect(fetchMock).toHaveBeenCalledWith('https://provider.example/mcp', {
       method: 'POST',
       headers: {
+        accept: 'application/json, text/event-stream',
         'content-type': 'application/json',
         authorization: 'Bearer raw-provider-token',
       },
@@ -69,6 +70,40 @@ describe('HttpJsonRpcProviderMcpClient', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
       headers: { 'content-type': 'application/json' },
+    });
+  });
+
+  it('parses streamable HTTP event-stream JSON-RPC responses', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        'event: message\n' +
+          'data: {"jsonrpc":"2.0","id":"req-sse","result":{"content":[{"type":"text","text":"ok"}]}}\n\n',
+        {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 1000, maxRetries: 0 });
+
+    const result = await client.callTool({
+      endpointUrl: 'https://provider.example/sse',
+      requestId: 'req-sse',
+      nativeToolName: 'search_products',
+      arguments: { query: 'milk' },
+      providerToken: null,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      result: { content: [{ type: 'text', text: 'ok' }] },
+    });
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: {
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+      },
     });
   });
 

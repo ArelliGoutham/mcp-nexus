@@ -58,6 +58,13 @@ export function registerMcpRoute(
   }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_request_start');
 
+    if (!isAllowedMcpOrigin(request.headers.origin, config)) {
+      request.log.info({ requestId: request.id }, 'mcp_origin_denied');
+      return reply
+        .code(403)
+        .send(jsonRpcError(request.body, -32004, 'Pine Connect MCP origin is not allowed.'));
+    }
+
     let currentUser: Awaited<ReturnType<typeof resolveMcpCurrentUser>>;
     try {
       currentUser = await resolveMcpCurrentUser({
@@ -93,6 +100,27 @@ export function registerMcpRoute(
         .header('WWW-Authenticate', createMcpAuthenticateChallenge(config))
         .code(401)
         .send(jsonRpcError(request.body, -32001, 'Pine Connect MCP authentication is required.'));
+    }
+
+    const requiredScope = requiredMcpScopeForRequest(request.body);
+    if (!currentUser.mcpScopes.includes(requiredScope)) {
+      request.log.info({ requestId: request.id, requiredScope }, 'mcp_scope_denied');
+      return reply
+        .header(
+          'WWW-Authenticate',
+          createMcpAuthenticateChallenge(config, {
+            scope: requiredScope,
+            error: 'insufficient_scope',
+          }),
+        )
+        .code(403)
+        .send(
+          jsonRpcError(
+            request.body,
+            -32003,
+            'Pine Connect MCP token does not include the required scope.',
+          ),
+        );
     }
 
     const gateway = new McpGatewayService({
@@ -210,6 +238,49 @@ function readJsonRpcId(body: unknown): JsonRpcRequestShape['id'] {
   }
 
   return null;
+}
+
+function requiredMcpScopeForRequest(body: unknown): 'mcp:tools.read' | 'mcp:tools.call' {
+  if (
+    body !== null &&
+    typeof body === 'object' &&
+    'method' in body &&
+    (body as { readonly method?: unknown }).method === 'tools/call'
+  ) {
+    return 'mcp:tools.call';
+  }
+
+  return 'mcp:tools.read';
+}
+
+function isAllowedMcpOrigin(origin: string | undefined, config: PineConfig): boolean {
+  if (!origin) {
+    return true;
+  }
+
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  const allowedOrigins = new Set([
+    new URL(config.urls.appBaseUrl).origin,
+    new URL(config.urls.apiPublicUrl).origin,
+  ]);
+  if (allowedOrigins.has(parsedOrigin.origin)) {
+    return true;
+  }
+
+  return config.environment === 'local' && isLoopbackOrigin(parsedOrigin);
+}
+
+function isLoopbackOrigin(url: URL): boolean {
+  return (
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]')
+  );
 }
 
 interface NodeServerSocketCompatibilityRequest {

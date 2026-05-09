@@ -23,6 +23,11 @@ const validEnv = {
   LOGGING_ENABLED: 'false',
 };
 
+const nonLocalHttpsUrls = {
+  MCP_PUBLIC_URL: 'https://api.pineconnect.example/mcp',
+  KEYCLOAK_ISSUER_URL: 'https://auth.pineconnect.example/realms/pine-connect',
+};
+
 describe('loadConfigFromEnv', () => {
   it('parses a complete local environment', () => {
     const config = loadConfigFromEnv(validEnv);
@@ -111,6 +116,7 @@ describe('loadConfigFromEnv', () => {
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.uat.pineconnect.example',
         API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+        ...nonLocalHttpsUrls,
         PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
           'provider-auth-config:swiggy': {
             clientId: 'swiggy-client-id',
@@ -147,6 +153,7 @@ describe('loadConfigFromEnv', () => {
       SESSION_COOKIE_SECURE: 'true',
       APP_BASE_URL: 'https://app.dev.pineconnect.example',
       API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+      ...nonLocalHttpsUrls,
       TOKEN_ENCRYPTION_MODE: 'local',
       ALLOW_NO_AUTH_MCP: 'true',
     });
@@ -164,6 +171,7 @@ describe('loadConfigFromEnv', () => {
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.pineconnect.example',
         API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
         TOKEN_ENCRYPTION_MODE: 'kms',
         TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
         ALLOW_NO_AUTH_MCP: 'true',
@@ -180,6 +188,7 @@ describe('loadConfigFromEnv', () => {
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.uat.pineconnect.example',
         API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+        ...nonLocalHttpsUrls,
         TOKEN_ENCRYPTION_MODE: 'kms',
         TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
         AUDIT_ENABLED: 'false',
@@ -273,6 +282,7 @@ describe('loadConfigFromEnv', () => {
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.pineconnect.example',
         API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
         TOKEN_ENCRYPTION_MODE: 'local',
         TOKEN_ENCRYPTION_LOCAL_SECRET: 'local-development-vault-secret-change-me-0001',
         TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
@@ -313,6 +323,7 @@ describe('loadConfigFromEnv', () => {
       SESSION_COOKIE_SECURE: 'true',
       APP_BASE_URL: 'https://app.pineconnect.example',
       API_PUBLIC_URL: 'https://api.pineconnect.example',
+      ...nonLocalHttpsUrls,
       TOKEN_ENCRYPTION_MODE: 'kms',
       TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
       TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
@@ -393,6 +404,8 @@ describe('loadConfigFromEnv', () => {
         PINE_ENV: 'uat',
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'http://localhost:3000',
+        API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+        ...nonLocalHttpsUrls,
         SESSION_COOKIE_SECURE: 'true',
       }),
     ).toThrow();
@@ -406,6 +419,7 @@ describe('loadConfigFromEnv', () => {
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'https://app.uat.pineconnect.example',
         API_PUBLIC_URL: 'http://api.uat.pineconnect.example',
+        ...nonLocalHttpsUrls,
         SESSION_COOKIE_SECURE: 'true',
       }),
     ).toThrow(/API_PUBLIC_URL/);
@@ -420,6 +434,7 @@ describe('loadConfigFromEnv', () => {
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'https://app.pineconnect.example',
         API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
         SESSION_COOKIE_SECURE: 'false',
       }),
     ).toThrow(/SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local/);
@@ -443,6 +458,8 @@ describe('loadConfigFromEnv', () => {
       AUTH_MODE: 'keycloak',
       APP_BASE_URL: 'https://app.dev.pineconnect.example',
       API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+      MCP_PUBLIC_URL: 'https://api.dev.pineconnect.example/mcp',
+      KEYCLOAK_ISSUER_URL: 'https://auth.dev.pineconnect.example/realms/pine-connect',
       SESSION_COOKIE_SECURE: 'true',
     });
 
@@ -451,6 +468,37 @@ describe('loadConfigFromEnv', () => {
     expect(config.session.cookieSecure).toBe(true);
     expect(config.urls.appBaseUrl).toBe('https://app.dev.pineconnect.example');
     expect(config.urls.apiPublicUrl).toBe('https://api.dev.pineconnect.example');
+    expect(config.urls.mcpPublicUrl).toBe('https://api.dev.pineconnect.example/mcp');
+  });
+
+  it('rejects non-local public MCP URLs that are not HTTPS', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'dev',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'https://app.dev.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+        MCP_PUBLIC_URL: 'http://api.dev.pineconnect.example/mcp',
+        KEYCLOAK_ISSUER_URL: 'https://auth.dev.pineconnect.example/realms/pine-connect',
+        SESSION_COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/MCP_PUBLIC_URL/);
+  });
+
+  it('rejects non-local Keycloak issuer URLs that are not HTTPS', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'dev',
+        AUTH_MODE: 'keycloak',
+        APP_BASE_URL: 'https://app.dev.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+        MCP_PUBLIC_URL: 'https://api.dev.pineconnect.example/mcp',
+        KEYCLOAK_ISSUER_URL: 'http://auth.dev.pineconnect.example/realms/pine-connect',
+        SESSION_COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/KEYCLOAK_ISSUER_URL/);
   });
 
   it('rejects invalid public MCP URL values', () => {
@@ -496,6 +544,12 @@ describe('loadConfigFromEnv', () => {
         PINE_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'dev',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
+        SESSION_COOKIE_SECURE: 'true',
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
       }),
     ).toThrow(/AUTH_MODE=dev is allowed only when PINE_ENV=local/);
   });

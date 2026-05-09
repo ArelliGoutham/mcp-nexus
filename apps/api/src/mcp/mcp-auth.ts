@@ -1,6 +1,18 @@
 import type { PineConfig } from '@pine-connect/config';
-import { resolveCurrentUser, type CurrentUser } from '../auth/current-user.js';
+import { resolveCurrentUser, type CurrentUserDetails } from '../auth/current-user.js';
 import type { ApiAuthService, ApiMcpOAuthService } from '../runtime/api-service-factory.js';
+
+const localDevMcpScopes = ['mcp:tools.read', 'mcp:tools.call'] as const;
+
+export type McpCurrentUser =
+  | {
+      readonly authenticated: true;
+      readonly user: CurrentUserDetails;
+      readonly mcpScopes: readonly string[];
+    }
+  | {
+      readonly authenticated: false;
+    };
 
 /**
  * Input required to resolve the current Pine Connect user for an MCP request.
@@ -16,7 +28,7 @@ export interface ResolveMcpCurrentUserInput {
   readonly requestId: string;
   /** Raw Authorization header value from the MCP request. */
   readonly authorizationHeader: string | string[] | undefined;
-  /** Raw Pine Connect session cookie value, if present. */
+  /** Deprecated browser session cookie value. Intentionally ignored for MCP resource access. */
   readonly sessionCookieValue: string | null | undefined;
 }
 
@@ -28,7 +40,7 @@ export interface ResolveMcpCurrentUserInput {
  */
 export async function resolveMcpCurrentUser(
   input: ResolveMcpCurrentUserInput,
-): Promise<CurrentUser> {
+): Promise<McpCurrentUser> {
   const bearerValue = parseBearerValue(input.authorizationHeader);
   if (bearerValue) {
     try {
@@ -45,19 +57,30 @@ export async function resolveMcpCurrentUser(
           displayName: 'MCP OAuth User',
           roles: claims.roles,
         },
+        mcpScopes: claims.scope,
       };
     } catch {
       // Invalid OAuth bearer values may still be local bearer-session bridge values.
     }
   }
 
-  const bearerSessionValue = input.config.environment === 'local' ? bearerValue : null;
-  return resolveCurrentUser({
-    config: input.config,
-    authService: input.authService,
-    requestId: input.requestId,
-    sessionCookieValue: bearerSessionValue ?? input.sessionCookieValue,
-  });
+  if (input.config.environment === 'local' && input.config.auth.mode === 'dev' && bearerValue) {
+    const localUser = await resolveCurrentUser({
+      config: input.config,
+      authService: input.authService,
+      requestId: input.requestId,
+      sessionCookieValue: bearerValue,
+    });
+    if (localUser.authenticated) {
+      return {
+        authenticated: true,
+        user: localUser.user,
+        mcpScopes: localDevMcpScopes,
+      };
+    }
+  }
+
+  return { authenticated: false };
 }
 
 function parseBearerValue(header: string | string[] | undefined): string | null {

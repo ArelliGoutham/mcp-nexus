@@ -39,6 +39,8 @@ type TestKeycloakAuthAdapter = {
       readonly state: string;
       readonly expectedState: string;
       readonly redirectUri: string;
+      readonly issuer?: string;
+      readonly sessionState?: string;
     }) => Promise<unknown>
   >;
 };
@@ -66,6 +68,8 @@ type BuildApiAppWithAuthOverrides = (
         readonly state: string;
         readonly expectedState: string;
         readonly redirectUri: string;
+        readonly issuer?: string;
+        readonly sessionState?: string;
       }) => Promise<unknown>;
     };
   },
@@ -2405,7 +2409,7 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/keycloak/callback?code=opaque-code&state=${state}`,
+      url: `/auth/keycloak/callback?code=opaque-code&state=${state}&iss=http%3A%2F%2Flocalhost%3A8080%2Frealms%2Fpine-connect&session_state=keycloak-session`,
     });
 
     expect(response.statusCode).toBe(302);
@@ -2416,6 +2420,8 @@ describe('auth routes', () => {
       state,
       expectedState: state,
       redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+      issuer: 'http://localhost:8080/realms/pine-connect',
+      sessionState: 'keycloak-session',
     });
     const continueWithIdentityCall = authService.continueWithIdentity.mock.calls[0]?.[0] as
       | {

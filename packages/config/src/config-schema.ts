@@ -173,6 +173,22 @@ const rawConfigSchema = z
       });
     }
 
+    if (value.PINE_ENV !== 'local' && new URL(value.MCP_PUBLIC_URL).protocol !== 'https:') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MCP_PUBLIC_URL'],
+        message: 'MCP_PUBLIC_URL must use HTTPS outside local',
+      });
+    }
+
+    if (value.PINE_ENV !== 'local' && new URL(value.KEYCLOAK_ISSUER_URL).protocol !== 'https:') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['KEYCLOAK_ISSUER_URL'],
+        message: 'KEYCLOAK_ISSUER_URL must use HTTPS outside local',
+      });
+    }
+
     if (value.PINE_ENV === 'local' && !value.SESSION_COOKIE_SECURE) {
       const appUrl = new URL(value.APP_BASE_URL);
       const apiUrl = new URL(value.API_PUBLIC_URL);

@@ -65,10 +65,11 @@ describe('resolveMcpCurrentUser', () => {
         displayName: 'Local Test User',
         roles: ['end_user'],
       },
+      mcpScopes: ['mcp:tools.read', 'mcp:tools.call'],
     });
   });
 
-  it('falls back to the Pine Connect session cookie', async () => {
+  it('does not use the Pine Connect browser session cookie for MCP auth', async () => {
     await expect(
       resolveMcpCurrentUser({
         config,
@@ -78,7 +79,7 @@ describe('resolveMcpCurrentUser', () => {
         authorizationHeader: undefined,
         sessionCookieValue: 'signed-session-cookie-value',
       }),
-    ).resolves.toMatchObject({ authenticated: true });
+    ).resolves.toEqual({ authenticated: false });
   });
 
   it('rejects missing or invalid auth without leaking raw values', async () => {
@@ -107,7 +108,7 @@ describe('resolveMcpCurrentUser', () => {
     ).resolves.toEqual({ authenticated: false });
   });
 
-  it('uses the Pine Connect session cookie outside local environments when bearer is invalid', async () => {
+  it('does not use the Pine Connect session cookie outside local environments when bearer is invalid', async () => {
     await expect(
       resolveMcpCurrentUser({
         config: devConfig,
@@ -117,7 +118,7 @@ describe('resolveMcpCurrentUser', () => {
         authorizationHeader: 'Bearer invalid-secret',
         sessionCookieValue: 'signed-session-cookie-value',
       }),
-    ).resolves.toMatchObject({ authenticated: true });
+    ).resolves.toEqual({ authenticated: false });
   });
 
   it('resolves Pine Connect MCP OAuth bearer access tokens before session fallback', async () => {
@@ -148,6 +149,7 @@ describe('resolveMcpCurrentUser', () => {
         displayName: 'MCP OAuth User',
         roles: ['end_user'],
       },
+      mcpScopes: ['mcp:tools.read'],
     });
     expect(verifyAccessToken).toHaveBeenCalledWith({
       token: 'signed-mcp-access-token',

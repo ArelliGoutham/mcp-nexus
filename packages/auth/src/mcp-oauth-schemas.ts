@@ -30,7 +30,11 @@ const scopeSchema = z
   .trim()
   .min(1)
   .max(500)
-  .refine(isSafeAuthScopeValue, { message: 'Scope contains unsafe values.' });
+  .refine(isSafeAuthScopeValue, { message: 'Scope contains unsafe values.' })
+  .refine(isSupportedMcpScopeValue, { message: 'Scope contains unsupported MCP values.' });
+
+export const mcpOAuthSupportedScopes = ['mcp:tools.read', 'mcp:tools.call'] as const;
+export const defaultMcpOAuthScope = mcpOAuthSupportedScopes.join(' ');
 
 /**
  * Validates OAuth 2.0 Dynamic Client Registration requests from public MCP clients.
@@ -38,10 +42,16 @@ const scopeSchema = z
 export const clientRegistrationRequestSchema = z.object({
   client_name: z.string().trim().min(1).max(200).default('MCP client'),
   redirect_uris: z.array(httpsOrLocalhostRedirectSchema).min(1).max(20),
-  grant_types: z.array(z.literal('authorization_code')).default(['authorization_code']),
+  grant_types: z
+    .array(z.enum(['authorization_code', 'refresh_token']))
+    .min(1)
+    .refine((value) => value.includes('authorization_code'), {
+      message: 'Dynamic MCP clients must support authorization_code.',
+    })
+    .default(['authorization_code']),
   response_types: z.array(z.literal('code')).default(['code']),
   token_endpoint_auth_method: z.literal('none').default('none'),
-  scope: scopeSchema.default('mcp:tools'),
+  scope: scopeSchema.default(defaultMcpOAuthScope),
 });
 
 /**
@@ -54,7 +64,7 @@ export const authorizationRequestSchema = z.object({
   code_challenge: pkceChallengeSchema,
   code_challenge_method: z.literal('S256'),
   resource: absoluteResourceUriSchema,
-  scope: scopeSchema.default('mcp:tools'),
+  scope: scopeSchema.default(defaultMcpOAuthScope),
   state: z.string().trim().min(1).max(500).optional(),
 });
 
@@ -84,3 +94,11 @@ export type AuthorizationRequest = z.infer<typeof authorizationRequestSchema>;
  * Token request accepted by Pine Connect MCP OAuth.
  */
 export type TokenRequest = z.infer<typeof tokenRequestSchema>;
+
+function isSupportedMcpScopeValue(value: string): boolean {
+  const supportedScopes = new Set<string>(mcpOAuthSupportedScopes);
+  return value
+    .trim()
+    .split(/\s+/u)
+    .every((scope) => supportedScopes.has(scope));
+}

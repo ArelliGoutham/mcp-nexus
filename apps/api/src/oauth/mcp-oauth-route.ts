@@ -2,6 +2,7 @@ import {
   type AuthorizationRequest,
   authorizationRequestSchema,
   clientRegistrationRequestSchema,
+  mcpOAuthSupportedScopes,
   pineRoleSchema,
   tokenRequestSchema,
 } from '@pine-connect/auth';
@@ -25,7 +26,7 @@ import {
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
-const supportedScopes = ['mcp:tools.read', 'mcp:tools.call'] as const;
+const supportedScopes = mcpOAuthSupportedScopes;
 
 type McpOAuthRouteServices = Pick<
   ApiServiceBundle,

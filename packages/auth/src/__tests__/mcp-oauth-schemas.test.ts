@@ -19,7 +19,7 @@ describe('MCP OAuth schemas', () => {
   it('accepts a PKCE authorization-code request with resource binding', () => {
     const parsed = authorizationRequestSchema.parse({
       ...baseAuthorizationRequest,
-      scope: 'mcp:tools',
+      scope: 'mcp:tools.read mcp:tools.call',
     });
 
     expect(parsed.resource).toBe('https://demo.pineconnect.example/mcp');
@@ -30,7 +30,7 @@ describe('MCP OAuth schemas', () => {
       ...baseAuthorizationRequest,
       redirect_uri: 'https://chat.openai.com/aip/plugin?keyboard=qwerty',
       resource: 'https://demo.pineconnect.example/mcp?filter=store/123&author=goutham',
-      scope: 'mcp:tools',
+      scope: 'mcp:tools.read',
     });
 
     expect(parsed.redirect_uri).toBe('https://chat.openai.com/aip/plugin?keyboard=qwerty');
@@ -56,12 +56,10 @@ describe('MCP OAuth schemas', () => {
   });
 
   it.each([
-    'mcp:tools',
     'mcp:tools.read',
     'mcp:tools.call',
-    'mcp:tools mcp:resources',
-    'openid email profile',
-  ])('accepts existing safe authorization scope value %s', (scope) => {
+    'mcp:tools.read mcp:tools.call',
+  ])('accepts supported MCP authorization scope value %s', (scope) => {
     const parsed = authorizationRequestSchema.parse({
       ...baseAuthorizationRequest,
       scope,
@@ -71,6 +69,9 @@ describe('MCP OAuth schemas', () => {
   });
 
   it.each([
+    'mcp:tools',
+    'mcp:resources',
+    'openid email profile',
     'https://evil.example/callback?access_token=raw-scope-token',
     'mcp:tools/read',
     'mcp:tools?access_token=raw-scope-token',
@@ -111,10 +112,34 @@ describe('MCP OAuth schemas', () => {
       grant_types: ['authorization_code'],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
-      scope: 'mcp:tools',
+      scope: 'mcp:tools.read mcp:tools.call',
     });
 
     expect(parsed.token_endpoint_auth_method).toBe('none');
+  });
+
+  it('defaults dynamic client registration and authorization requests to read and call scopes', () => {
+    const registration = clientRegistrationRequestSchema.parse({
+      client_name: 'mcp-remote',
+      redirect_uris: ['http://localhost:11206/callback'],
+    });
+    const authorization = authorizationRequestSchema.parse(baseAuthorizationRequest);
+
+    expect(registration.scope).toBe('mcp:tools.read mcp:tools.call');
+    expect(authorization.scope).toBe('mcp:tools.read mcp:tools.call');
+  });
+
+  it('accepts mcp-remote dynamic client registration with refresh-token grant metadata', () => {
+    const parsed = clientRegistrationRequestSchema.parse({
+      client_name: 'mcp-remote',
+      redirect_uris: ['http://localhost:11206/callback'],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none',
+      scope: 'mcp:tools.read mcp:tools.call',
+    });
+
+    expect(parsed.grant_types).toEqual(['authorization_code', 'refresh_token']);
   });
 
   it('rejects dynamic client registration redirect URIs with sensitive query data', () => {
@@ -125,7 +150,7 @@ describe('MCP OAuth schemas', () => {
         grant_types: ['authorization_code'],
         response_types: ['code'],
         token_endpoint_auth_method: 'none',
-        scope: 'mcp:tools',
+        scope: 'mcp:tools.read',
       }),
     ).toThrow();
   });
