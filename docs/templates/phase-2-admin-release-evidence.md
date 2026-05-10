@@ -1,6 +1,6 @@
 # Phase 2 Admin Release Evidence
 
-Generated at: 2026-05-10T23:03:33.614Z
+Generated at: 2026-05-10T23:13:19.882Z
 Phase 2 admin release status: pass
 Phase 2 admin command evidence status: pending
 
@@ -20,7 +20,7 @@ Phase 2 admin command evidence status: pending
 | Admin route separation and route registration | pass | Admin APIs are registered under the /admin route group. |
 | Server-side RBAC tests | pass | Admin route tests cover required admin and end-user roles. |
 | Read-only admin mutation denial evidence | pass | Read-only admin mutation denial is covered by route and test artifacts. |
-| Generated OpenAPI admin docs | pass | Generated API docs cover admin session, audit events, and operations summary. |
+| Generated OpenAPI admin docs | pass | Generated API docs cover admin session, registry, audit, operations, and mutation endpoints. |
 | Admin operations documentation | pass | Admin operations documentation covers Phase 2 admin slices. |
 | Phase tracker completion for Slices 21-26 | pass | Phase tracker marks Slices 21-26 complete. |
 | Phase 2 product release criteria and Slice 27 definition | pass | Phase 2 product document defines release criteria and Slice 27 gate. |

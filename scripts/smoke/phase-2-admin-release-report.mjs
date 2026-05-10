@@ -7,6 +7,7 @@ const safeValidationErrorMessage =
 const defaultPendingEvidence = 'Caller-supplied Phase 2 admin command evidence pending';
 const safeMissingMarkerEvidence =
   'Missing one or more required committed artifact markers for this release check.';
+const endpointUrlWithQueryPattern = /\bhttps?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*/iu;
 const sensitiveEvidencePattern =
   /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|raw\s+bearer(?:\s+values?)?|(?:provider|refresh)\s+tokens?|token|cookies?|auth(?:orization)?\s+codes?|callback\s+state|provider\s+response(?:\s+bod(?:y|ies))?|database\s+URLs?|Redis\s+URLs?|credentials?(?:[-\s]+in[-\s]+URLs?)?|user_id=|tenant_id=|account_id=|client_id=|client_secret=|provider_token=|postgres:\/\/|postgresql:\/\/|redis:\/\/)\b|[?&\s](?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|^(?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|\bhttps?:\/\/[^\s/?#]+:[^\s/?#]+@/iu;
 const sensitiveKeyValuePattern =
@@ -259,6 +260,18 @@ async function readPhase2AdminArtifacts({ fileSystem, sourceRoot }) {
       'apps/docs/docs/api-reference/generated/list-masked-audit-events-for-admin-security-views.api.mdx',
     operationsSummaryOpenapi:
       'apps/docs/docs/api-reference/generated/read-safe-operations-health-summary-for-admin-views.api.mdx',
+    registrySummaryOpenapi:
+      'apps/docs/docs/api-reference/generated/read-admin-registry-aggregate-counts.api.mdx',
+    registryProvidersOpenapi:
+      'apps/docs/docs/api-reference/generated/list-provider-companies-for-admin-registry-views.api.mdx',
+    createProviderOpenapi:
+      'apps/docs/docs/api-reference/generated/create-a-provider-company-in-the-admin-registry.api.mdx',
+    discoverMcpToolsOpenapi:
+      'apps/docs/docs/api-reference/generated/discover-mcp-tools-from-one-configured-endpoint.api.mdx',
+    updateProviderStatusOpenapi:
+      'apps/docs/docs/api-reference/generated/update-provider-company-status.api.mdx',
+    updateMcpToolStatusOpenapi:
+      'apps/docs/docs/api-reference/generated/update-mcp-tool-status.api.mdx',
   };
   const entries = await Promise.all(
     Object.entries(paths).map(async ([key, relativePath]) => [
@@ -296,9 +309,39 @@ function buildReleaseChecksFromArtifacts(artifacts) {
     sourceCheck({
       id: 'openapi_admin_docs',
       label: 'Generated OpenAPI admin docs',
-      source: `${artifacts.adminSessionOpenapi}\n${artifacts.auditEventsOpenapi}\n${artifacts.operationsSummaryOpenapi}\n${artifacts.openapiGenerationTest}`,
-      requiredTerms: ['/admin/session', '/admin/audit-events', '/admin/operations/summary'],
-      evidence: 'Generated API docs cover admin session, audit events, and operations summary.',
+      source: [
+        artifacts.adminSessionOpenapi,
+        artifacts.registrySummaryOpenapi,
+        artifacts.registryProvidersOpenapi,
+        artifacts.auditEventsOpenapi,
+        artifacts.operationsSummaryOpenapi,
+        artifacts.createProviderOpenapi,
+        artifacts.discoverMcpToolsOpenapi,
+        artifacts.updateProviderStatusOpenapi,
+        artifacts.updateMcpToolStatusOpenapi,
+        artifacts.openapiGenerationTest,
+      ].join('\n'),
+      requiredTerms: [
+        'read-current-admin-session-and-capabilities',
+        '/admin/session',
+        'read-admin-registry-aggregate-counts',
+        '/admin/registry/summary',
+        'list-provider-companies-for-admin-registry-views',
+        '/admin/providers',
+        'list-masked-audit-events-for-admin-security-views',
+        '/admin/audit-events',
+        'read-safe-operations-health-summary-for-admin-views',
+        '/admin/operations/summary',
+        'create-a-provider-company-in-the-admin-registry',
+        'discover-mcp-tools-from-one-configured-endpoint',
+        '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/tools/discover',
+        'update-provider-company-status',
+        '/admin/providers/{providerSlug}/status',
+        'update-mcp-tool-status',
+        '/admin/tools/{toolId}/status',
+      ],
+      evidence:
+        'Generated API docs cover admin session, registry, audit, operations, and mutation endpoints.',
     }),
     sourceCheck({
       id: 'admin_operations_documentation',
@@ -426,7 +469,11 @@ function assertNoSensitiveText(value) {
 
 function containsSensitiveText(value) {
   const text = String(value);
-  return sensitiveEvidencePattern.test(text) || sensitiveKeyValuePattern.test(text);
+  return (
+    endpointUrlWithQueryPattern.test(text) ||
+    sensitiveEvidencePattern.test(text) ||
+    sensitiveKeyValuePattern.test(text)
+  );
 }
 
 function escapeMarkdownTableCell(value) {
