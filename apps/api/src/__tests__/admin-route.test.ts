@@ -16,6 +16,9 @@ function createServices(
     readonly updateAdminProvider?: ApiServiceBundle['registryRepository']['updateAdminProvider'];
     readonly createAdminMcpServer?: ApiServiceBundle['registryRepository']['createAdminMcpServer'];
     readonly updateAdminMcpServer?: ApiServiceBundle['registryRepository']['updateAdminMcpServer'];
+    readonly listAdminMcpEndpoints?: ApiServiceBundle['registryRepository']['listAdminMcpEndpoints'];
+    readonly createAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['createAdminMcpEndpoint'];
+    readonly updateAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['updateAdminMcpEndpoint'];
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
   } = {},
@@ -180,6 +183,54 @@ function createServices(
           },
         ]),
       ),
+      listAdminMcpEndpoints:
+        overrides.listAdminMcpEndpoints ??
+        vi.fn(() =>
+          Promise.resolve([
+            {
+              id: '44444444-4444-4444-8444-444444444444',
+              providerSlug: 'pinecommerce',
+              mcpServerSlug: 'swiggy-mock',
+              environment: 'local' as const,
+              endpointHost: 'provider.example',
+              endpointPath: '/mcp',
+              transport: 'streamable_http' as const,
+              authType: 'oauth2' as const,
+              hasAuthConfigRef: true,
+              status: 'active' as const,
+              endpointUrl: 'https://provider.example/mcp?token=raw-token',
+              authConfigRef: 'provider-auth-config:pinecommerce',
+            },
+          ]),
+        ),
+      createAdminMcpEndpoint:
+        overrides.createAdminMcpEndpoint ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '44444444-4444-4444-8444-444444444444',
+            mcpServerId: 'mcp-server-id',
+            environment: 'uat' as const,
+            endpointUrl: 'https://provider.example/mcp?secret=raw-secret',
+            transport: 'streamable_http' as const,
+            authType: 'oauth2' as const,
+            authConfigRef: 'provider-auth-config:pinecommerce',
+            status: 'draft' as const,
+          }),
+        ),
+      updateAdminMcpEndpoint:
+        overrides.updateAdminMcpEndpoint ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '44444444-4444-4444-8444-444444444444',
+            mcpServerId: 'mcp-server-id',
+            environment: 'uat' as const,
+            endpointUrl: 'https://provider.example/mcp?code=raw-code&state=raw-state',
+            transport: 'streamable_http' as const,
+            authType: 'oauth2' as const,
+            authConfigRef: 'provider-auth-config:pinecommerce',
+            status: 'active' as const,
+          }),
+        ),
       listProviderServers: vi.fn(),
       listMcpServerCatalog: vi.fn(),
       getMcpServerWithTools: vi.fn(),
@@ -760,6 +811,353 @@ describe('admin routes', () => {
       message: 'Pine Connect could not validate that registry mutation request.',
     });
     expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('returns safe MCP endpoint summaries for one provider server', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      endpoints: [
+        {
+          id: '44444444-4444-4444-8444-444444444444',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'swiggy-mock',
+          environment: 'local',
+          endpointHost: 'provider.example',
+          endpointPath: '/mcp',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          hasAuthConfigRef: true,
+          status: 'active',
+        },
+      ],
+    });
+    expect(services.registryRepository.listAdminMcpEndpoints).toHaveBeenCalledWith(
+      'pinecommerce',
+      'swiggy-mock',
+    );
+    expect(response.body).not.toMatch(
+      /"endpointUrl"|"authConfigRef"|raw-token|raw-secret|raw-code|raw-state|vault/iu,
+    );
+    await app.close();
+  });
+
+  it('allows pine_admin to create an MCP endpoint and returns a safe summary', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        environment: 'uat',
+        endpointUrl: 'https://provider.example/mcp?secret=raw-secret',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:pinecommerce',
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({
+      endpoint: {
+        id: '44444444-4444-4444-8444-444444444444',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        environment: 'uat',
+        endpointHost: 'provider.example',
+        endpointPath: '/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        hasAuthConfigRef: true,
+        status: 'draft',
+      },
+    });
+    expect(services.registryRepository.createAdminMcpEndpoint).toHaveBeenCalledWith({
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+      environment: 'uat',
+      endpointUrl: 'https://provider.example/mcp?secret=raw-secret',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:pinecommerce',
+      status: 'draft',
+    });
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'admin.mcp_endpoint_created',
+        targetType: 'mcp_endpoint',
+        metadata: expect.objectContaining({
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'swiggy-mock',
+          endpointEnvironment: 'uat',
+          endpointHost: 'provider.example',
+          endpointPath: '/mcp',
+          hasAuthConfigRef: true,
+          newStatus: 'draft',
+        }),
+      }),
+    );
+    expect(response.body).not.toMatch(
+      /"endpointUrl"|"authConfigRef"|raw-token|raw-secret|raw-code|raw-state|vault/iu,
+    );
+    expect(JSON.stringify(vi.mocked(services.auditWriter.write).mock.calls)).not.toMatch(
+      /"endpointUrl"|"authConfigRef"|raw-token|raw-secret|raw-code|raw-state|vault/iu,
+    );
+    await app.close();
+  });
+
+  it('allows pine_admin to update an MCP endpoint and returns a safe summary', async () => {
+    const services = createServices({
+      listAdminMcpEndpoints: vi.fn(() =>
+        Promise.resolve([
+          {
+            id: '44444444-4444-4444-8444-444444444444',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            environment: 'uat' as const,
+            endpointHost: 'provider.example',
+            endpointPath: '/old',
+            transport: 'streamable_http' as const,
+            authType: 'oauth2' as const,
+            hasAuthConfigRef: true,
+            status: 'draft' as const,
+          },
+        ]),
+      ),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/uat',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        endpointUrl: 'https://provider.example/mcp?code=raw-code&state=raw-state',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:pinecommerce',
+        status: 'active',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      endpoint: {
+        id: '44444444-4444-4444-8444-444444444444',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        environment: 'uat',
+        endpointHost: 'provider.example',
+        endpointPath: '/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        hasAuthConfigRef: true,
+        status: 'active',
+      },
+    });
+    expect(services.registryRepository.updateAdminMcpEndpoint).toHaveBeenCalledWith(
+      'pinecommerce',
+      'swiggy-mock',
+      'uat',
+      {
+        endpointUrl: 'https://provider.example/mcp?code=raw-code&state=raw-state',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:pinecommerce',
+        status: 'active',
+      },
+    );
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'admin.mcp_endpoint_updated',
+        metadata: expect.objectContaining({
+          previousStatus: 'draft',
+          newStatus: 'active',
+        }),
+      }),
+    );
+    expect(response.body).not.toMatch(
+      /"endpointUrl"|"authConfigRef"|raw-token|raw-secret|raw-code|raw-state|vault/iu,
+    );
+    await app.close();
+  });
+
+  it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies PineRole[])(
+    'blocks %s from mutating MCP endpoints before repository calls',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const createResponse = await app.inject({
+        method: 'POST',
+        url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints',
+        headers: { cookie: sessionCookieHeader() },
+        payload: {
+          environment: 'uat',
+          endpointUrl: 'https://provider.example/mcp',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          authConfigRef: 'provider-auth-config:pinecommerce',
+          status: 'draft',
+        },
+      });
+      const updateResponse = await app.inject({
+        method: 'PATCH',
+        url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/uat',
+        headers: { cookie: sessionCookieHeader() },
+        payload: {
+          endpointUrl: 'https://provider.example/mcp',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          authConfigRef: 'provider-auth-config:pinecommerce',
+          status: 'active',
+        },
+      });
+
+      expect(createResponse.statusCode).toBe(403);
+      expect(updateResponse.statusCode).toBe(403);
+      expect(services.registryRepository.createAdminMcpEndpoint).not.toHaveBeenCalled();
+      expect(services.registryRepository.updateAdminMcpEndpoint).not.toHaveBeenCalled();
+      expect(services.auditWriter.write).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
+
+  it('rejects prod no-auth MCP endpoint creation before repository calls', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        environment: 'prod',
+        endpointUrl: 'https://provider.example/mcp',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: null,
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_registry_mutation_input',
+      message: 'Pine Connect could not validate that registry mutation request.',
+    });
+    expect(services.registryRepository.createAdminMcpEndpoint).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('maps duplicate MCP endpoint creation to 409', async () => {
+    const services = createServices({
+      createAdminMcpEndpoint: vi.fn(() =>
+        Promise.reject(new Error('MCP endpoint already exists: pinecommerce/swiggy-mock/uat')),
+      ),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        environment: 'uat',
+        endpointUrl: 'https://provider.example/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:pinecommerce',
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({
+      error: 'registry_object_already_exists',
+      message: 'Pine Connect already has a registry object with that slug.',
+    });
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('returns 404 without success audit when MCP endpoint update target is missing', async () => {
+    const services = createServices({
+      updateAdminMcpEndpoint: vi.fn(() => Promise.resolve(null)),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/uat',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        endpointUrl: 'https://provider.example/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:pinecommerce',
+        status: 'active',
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: 'mcp_endpoint_not_found',
+      message: 'Pine Connect could not find that MCP endpoint.',
+    });
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('maps MCP endpoint auth-boundary conflicts to safe 409 responses', async () => {
+    const services = createServices({
+      createAdminMcpEndpoint: vi.fn(() =>
+        Promise.reject(
+          new Error(
+            'MCP endpoint auth config ref conflicts with MCP server auth boundary: pinecommerce/swiggy-mock/uat',
+          ),
+        ),
+      ),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        environment: 'uat',
+        endpointUrl: 'https://provider.example/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:pinecommerce',
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({
+      error: 'registry_mutation_conflict',
+      message:
+        'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
+    });
+    expect(response.body).not.toMatch(
+      /"endpointUrl"|"authConfigRef"|raw-token|raw-secret|raw-code|raw-state|vault/iu,
+    );
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
   });

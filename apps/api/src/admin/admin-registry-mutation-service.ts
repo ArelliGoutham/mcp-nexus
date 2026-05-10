@@ -1,6 +1,10 @@
 import type { AuditEventWriter } from '@pine-connect/audit';
 import type { PineEnvironment } from '@pine-connect/config';
 import type {
+  EndpointEnvironment,
+  McpEndpointInput,
+  McpEndpointRecord,
+  McpEndpointUpdateInput,
   McpServerInput,
   McpServerRecord,
   McpServerUpdateInput,
@@ -10,6 +14,7 @@ import type {
   RegistryRepository,
 } from '@pine-connect/registry';
 import {
+  writeAdminMcpEndpointAuditEvent,
   writeAdminMcpServerAuditEvent,
   writeAdminProviderAuditEvent,
 } from './admin-registry-audit.js';
@@ -22,6 +27,9 @@ type AdminRegistryMutationRepository = Pick<
   | 'updateAdminMcpServer'
   | 'getAdminProvider'
   | 'listAdminMcpServers'
+  | 'listAdminMcpEndpoints'
+  | 'createAdminMcpEndpoint'
+  | 'updateAdminMcpEndpoint'
 >;
 
 /**
@@ -72,6 +80,23 @@ export interface UpdateAdminMcpServerInput extends AdminRegistryMutationContext 
   readonly input: McpServerUpdateInput;
 }
 
+/**
+ * Input accepted when creating an MCP endpoint from the admin surface.
+ */
+export interface CreateAdminMcpEndpointInput extends AdminRegistryMutationContext {
+  readonly input: McpEndpointInput;
+}
+
+/**
+ * Input accepted when updating an MCP endpoint from the admin surface.
+ */
+export interface UpdateAdminMcpEndpointInput extends AdminRegistryMutationContext {
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly environment: EndpointEnvironment;
+  readonly input: McpEndpointUpdateInput;
+}
+
 const providerCreateFields = ['slug', 'displayName', 'description', 'status'] as const;
 const providerUpdateFields = ['displayName', 'description', 'status'] as const;
 const mcpServerCreateFields = [
@@ -87,6 +112,23 @@ const mcpServerUpdateFields = [
   'description',
   'categorySlug',
   'authBoundary',
+  'status',
+] as const;
+const mcpEndpointCreateFields = [
+  'environment',
+  'endpointHost',
+  'endpointPath',
+  'transport',
+  'authType',
+  'hasAuthConfigRef',
+  'status',
+] as const;
+const mcpEndpointUpdateFields = [
+  'endpointHost',
+  'endpointPath',
+  'transport',
+  'authType',
+  'hasAuthConfigRef',
   'status',
 ] as const;
 
@@ -218,4 +260,88 @@ export class AdminRegistryMutationService {
 
     return mcpServer;
   }
+
+  /**
+   * Creates an MCP endpoint and audits the successful admin mutation.
+   */
+  async createMcpEndpoint(input: CreateAdminMcpEndpointInput): Promise<McpEndpointRecord> {
+    const mcpEndpoint = await this.registryRepository.createAdminMcpEndpoint(input.input);
+    const endpointSummary = toSafeEndpointParts(mcpEndpoint);
+
+    await writeAdminMcpEndpointAuditEvent({
+      writer: this.auditWriter,
+      eventType: 'admin.mcp_endpoint_created',
+      actorUserId: input.actorUserId,
+      targetId: mcpEndpoint.id,
+      requestId: input.requestId,
+      environment: this.environment,
+      providerSlug: input.input.providerSlug,
+      mcpServerSlug: input.input.mcpServerSlug,
+      endpointEnvironment: mcpEndpoint.environment,
+      endpointHost: endpointSummary.endpointHost,
+      endpointPath: endpointSummary.endpointPath,
+      transport: mcpEndpoint.transport,
+      authType: mcpEndpoint.authType,
+      hasAuthConfigRef: mcpEndpoint.authConfigRef !== null,
+      changedFields: mcpEndpointCreateFields,
+      newStatus: mcpEndpoint.status,
+    });
+
+    return mcpEndpoint;
+  }
+
+  /**
+   * Updates an MCP endpoint and audits only successful mutations.
+   */
+  async updateMcpEndpoint(input: UpdateAdminMcpEndpointInput): Promise<McpEndpointRecord | null> {
+    const previousEndpoint = (
+      await this.registryRepository.listAdminMcpEndpoints(
+        input.providerSlug,
+        input.mcpServerSlug,
+      )
+    ).find((endpoint) => endpoint.environment === input.environment);
+    const mcpEndpoint = await this.registryRepository.updateAdminMcpEndpoint(
+      input.providerSlug,
+      input.mcpServerSlug,
+      input.environment,
+      input.input,
+    );
+    if (mcpEndpoint === null) {
+      return null;
+    }
+    const endpointSummary = toSafeEndpointParts(mcpEndpoint);
+
+    await writeAdminMcpEndpointAuditEvent({
+      writer: this.auditWriter,
+      eventType: 'admin.mcp_endpoint_updated',
+      actorUserId: input.actorUserId,
+      targetId: mcpEndpoint.id,
+      requestId: input.requestId,
+      environment: this.environment,
+      providerSlug: input.providerSlug,
+      mcpServerSlug: input.mcpServerSlug,
+      endpointEnvironment: mcpEndpoint.environment,
+      endpointHost: endpointSummary.endpointHost,
+      endpointPath: endpointSummary.endpointPath,
+      transport: mcpEndpoint.transport,
+      authType: mcpEndpoint.authType,
+      hasAuthConfigRef: mcpEndpoint.authConfigRef !== null,
+      changedFields: mcpEndpointUpdateFields,
+      previousStatus: previousEndpoint?.status ?? null,
+      newStatus: mcpEndpoint.status,
+    });
+
+    return mcpEndpoint;
+  }
+}
+
+function toSafeEndpointParts(endpoint: Pick<McpEndpointRecord, 'endpointUrl'>): {
+  readonly endpointHost: string;
+  readonly endpointPath: string;
+} {
+  const parsedUrl = new URL(endpoint.endpointUrl);
+  return {
+    endpointHost: parsedUrl.host,
+    endpointPath: parsedUrl.pathname,
+  };
 }
