@@ -11,6 +11,9 @@ function createServices(
   overrides: {
     readonly roles?: readonly PineRole[];
     readonly resolveSession?: ApiServiceBundle['authService']['resolveSession'];
+    readonly createAdminProvider?: ApiServiceBundle['registryRepository']['createAdminProvider'];
+    readonly updateAdminProvider?: ApiServiceBundle['registryRepository']['updateAdminProvider'];
+    readonly createAdminMcpServer?: ApiServiceBundle['registryRepository']['createAdminMcpServer'];
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
   } = {},
 ): ApiLegacyServiceBundle {
@@ -55,9 +58,44 @@ function createServices(
       upsertMcpServer: vi.fn(),
       upsertMcpEndpoint: vi.fn(),
       upsertMcpTool: vi.fn(),
-      createAdminProvider: vi.fn(),
-      updateAdminProvider: vi.fn(),
-      createAdminMcpServer: vi.fn(),
+      createAdminProvider:
+        overrides.createAdminProvider ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: 'provider-id',
+            slug: 'zomato',
+            displayName: 'Zomato',
+            description: 'Food delivery MCP services.',
+            status: 'draft' as const,
+          }),
+        ),
+      updateAdminProvider:
+        overrides.updateAdminProvider ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: 'provider-id',
+            slug: 'zomato',
+            displayName: 'Zomato Platform',
+            description: 'Food delivery and dining MCP services.',
+            status: 'active' as const,
+          }),
+        ),
+      createAdminMcpServer:
+        overrides.createAdminMcpServer ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: 'mcp-server-id',
+            providerId: 'provider-id',
+            categoryId: 'category-id',
+            slug: 'instamart',
+            displayName: 'Instamart MCP',
+            description: 'Quick commerce MCP server.',
+            authBoundary: 'provider' as const,
+            status: 'draft' as const,
+            endpointUrl: 'https://provider.example/mcp?token=raw-token',
+            authConfigRef: 'vault/provider-secret',
+          }),
+        ),
       updateAdminMcpServer: vi.fn(),
       getAdminRegistrySummary: vi.fn(() =>
         Promise.resolve({
@@ -334,6 +372,220 @@ describe('admin routes', () => {
       ],
     });
     expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie/iu);
+    await app.close();
+  });
+
+  it('allows pine_admin to create a provider and writes a safe audit event', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        slug: 'zomato',
+        displayName: 'Zomato',
+        description: 'Food delivery MCP services.',
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({
+      provider: {
+        id: 'provider-id',
+        providerSlug: 'zomato',
+        providerDisplayName: 'Zomato',
+        description: 'Food delivery MCP services.',
+        status: 'draft',
+      },
+    });
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'admin.provider_created',
+        actorUserId: '11111111-1111-4111-8111-111111111111',
+        decision: 'allow',
+        metadata: expect.objectContaining({
+          providerSlug: 'zomato',
+          changedFields: ['slug', 'displayName', 'description', 'status'],
+          newStatus: 'draft',
+        }),
+      }),
+    );
+    expect(response.body).not.toMatch(
+      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
+    );
+    expect(JSON.stringify(vi.mocked(services.auditWriter.write).mock.calls)).not.toMatch(
+      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
+    );
+    await app.close();
+  });
+
+  it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies PineRole[])(
+    'blocks %s from creating providers',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/providers',
+        headers: { cookie: sessionCookieHeader() },
+        payload: {
+          slug: 'blocked-provider',
+          displayName: 'Blocked Provider',
+          description: null,
+          status: 'draft',
+        },
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
+      expect(services.auditWriter.write).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
+
+  it('blocks unauthenticated provider creation before repository calls', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers',
+      payload: {
+        slug: 'blocked-provider',
+        displayName: 'Blocked Provider',
+        description: null,
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('allows pine_admin to create an MCP server under a provider', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers/swiggy/mcp-servers',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        slug: 'instamart',
+        displayName: 'Instamart MCP',
+        description: 'Quick commerce MCP server.',
+        categorySlug: 'quick_commerce',
+        authBoundary: 'provider',
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({
+      mcpServer: {
+        id: 'mcp-server-id',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        mcpServerDisplayName: 'Instamart MCP',
+        description: 'Quick commerce MCP server.',
+        categorySlug: 'quick_commerce',
+        authBoundary: 'provider',
+        status: 'draft',
+      },
+    });
+    expect(services.registryRepository.createAdminMcpServer).toHaveBeenCalledWith({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: 'Quick commerce MCP server.',
+      categorySlug: 'quick_commerce',
+      authBoundary: 'provider',
+      status: 'draft',
+    });
+    expect(response.body).not.toMatch(
+      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
+    );
+    await app.close();
+  });
+
+  it('returns 404 without success audit when provider update target is missing', async () => {
+    const services = createServices({
+      updateAdminProvider: vi.fn(() => Promise.resolve(null)),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/missing-provider',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        displayName: 'Missing Provider',
+        description: null,
+        status: 'active',
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: 'provider_not_found',
+      message: 'Pine Connect could not find that provider.',
+    });
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('maps duplicate provider creation to 409', async () => {
+    const services = createServices({
+      createAdminProvider: vi.fn(() => Promise.reject(new Error('Provider already exists: zomato'))),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        slug: 'zomato',
+        displayName: 'Zomato',
+        description: null,
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({
+      error: 'registry_object_already_exists',
+      message: 'Pine Connect already has a registry object with that slug.',
+    });
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('returns 400 for invalid provider creation body before repository calls', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        slug: 'Invalid Provider Slug',
+        displayName: 'Invalid Provider',
+        description: null,
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
   });
 });
