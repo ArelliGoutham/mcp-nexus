@@ -191,6 +191,9 @@ function createRegistryRepository(
     getAdminProvider: vi.fn(),
     listAdminMcpServers: vi.fn(),
     listAdminMcpEndpoints: vi.fn(),
+    recordDiscoveredMcpTools: vi.fn(),
+    listAdminMcpTools: vi.fn(),
+    updateAdminMcpTool: vi.fn(),
     createAdminMcpEndpoint: vi.fn(),
     updateAdminMcpEndpoint: vi.fn(),
     getMcpServerWithTools: vi.fn(() => Promise.resolve(createRegistryConnector(overrides))),
@@ -246,6 +249,7 @@ function createRegistryConnector(
         defaultPermission: 'ask_user' as const,
         defaultVisibility: 'visible' as const,
         status: 'active' as const,
+        discoveredAt: null,
       },
       {
         id: hiddenToolId,
@@ -261,6 +265,7 @@ function createRegistryConnector(
         defaultPermission: 'deny' as const,
         defaultVisibility: 'hidden' as const,
         status: 'active' as const,
+        discoveredAt: null,
       },
       {
         id: inactiveToolId,
@@ -276,6 +281,7 @@ function createRegistryConnector(
         defaultPermission: 'ask_user' as const,
         defaultVisibility: 'visible' as const,
         status: 'disabled' as const,
+        discoveredAt: null,
       },
       {
         id: '99999999-9999-4999-8999-999999999999',
@@ -291,6 +297,7 @@ function createRegistryConnector(
         defaultPermission: 'allow_after_connection' as const,
         defaultVisibility: 'visible' as const,
         status: 'active' as const,
+        discoveredAt: null,
       },
     ],
   };
