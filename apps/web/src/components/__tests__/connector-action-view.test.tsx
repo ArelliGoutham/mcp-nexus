@@ -338,6 +338,168 @@ describe('ConnectorActionView', () => {
     });
   });
 
+  it('directly completes no-auth connector connection from the dashboard without a deep-link session', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authenticated: true,
+            user: { email: 'user@example.com', roles: ['end_user'] },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            connector: {
+              providerSlug: 'local_test',
+              providerDisplayName: 'Local Test Provider',
+              mcpServerSlug: 'echo',
+              mcpServerDisplayName: 'Local Echo MCP',
+              description: null,
+              categorySlug: 'local_testing',
+              authBoundary: 'mcp_server',
+              authType: 'none',
+              transport: 'streamable_http',
+            },
+            tools: [],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({ connected: true, status: 'active', authBoundary: 'mcp_server' }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="local_test"
+        mcpServerSlug="echo"
+      />,
+    );
+
+    expect(await screen.findByText('Connected')).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://localhost:4000/connector-deep-links/consume',
+      expect.anything(),
+    );
+  });
+
+  it('directly starts OAuth connector authorization from the dashboard without a deep-link session', async () => {
+    const assign = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { assign },
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authenticated: true,
+            user: { email: 'user@example.com', roles: ['end_user'] },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            connector: {
+              providerSlug: 'swiggy',
+              providerDisplayName: 'Swiggy',
+              mcpServerSlug: 'instamart',
+              mcpServerDisplayName: 'Instamart',
+              description: null,
+              categorySlug: 'quick_commerce',
+              authBoundary: 'mcp_server',
+              authType: 'oauth2',
+              transport: 'streamable_http',
+            },
+            tools: [],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authorizationUrl: 'https://auth.swiggy.example/oauth/authorize?state=safe',
+            expiresAt: '2026-05-07T12:10:00.000Z',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith('https://auth.swiggy.example/oauth/authorize?state=safe');
+    });
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://localhost:4000/connector-deep-links/consume',
+      expect.anything(),
+    );
+  });
+
+  it('directly loads connector permissions from the dashboard without a deep-link session', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authenticated: true,
+            user: { email: 'user@example.com', roles: ['end_user'] },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            tools: [
+              {
+                toolId: '44444444-4444-4444-8444-444444444444',
+                name: 'search',
+                wireName: 'swiggy.search',
+                displayName: 'Search',
+                riskLevel: 'low',
+                defaultPermission: 'ask_user',
+                permission: 'deny',
+                source: 'default_ask_user',
+              },
+            ],
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="manage_permissions"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+      />,
+    );
+
+    expect(await screen.findByText('Permissions loaded')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Allow Search' })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://localhost:4000/connector-deep-links/consume',
+      expect.anything(),
+    );
+  });
+
   it('shows a safe error when a successful consume response is missing action metadata', async () => {
     vi.stubGlobal(
       'fetch',

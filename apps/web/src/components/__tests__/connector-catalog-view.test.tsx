@@ -26,9 +26,9 @@ describe('ConnectorCatalogView', () => {
     render(<ConnectorCatalogView />);
 
     expect(await screen.findByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href')).toBe(
-      '/auth/pine-connect',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href'),
+    ).toBe('/auth/pine-connect');
   });
 
   it('shows a safe unavailable message when the session API fails', async () => {
@@ -81,11 +81,16 @@ describe('ConnectorCatalogView', () => {
   });
 
   it('shows a stable local API unavailable message when the session check cannot reach the API', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('fetch failed'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('fetch failed'))),
+    );
 
     render(<ConnectorCatalogView />);
 
-    expect(await screen.findByText('Pine Connect API is unavailable. Try again shortly.')).toBeTruthy();
+    expect(
+      await screen.findByText('Pine Connect API is unavailable. Try again shortly.'),
+    ).toBeTruthy();
   });
 
   it('shows a safe unavailable message when an OK catalog response is not JSON', async () => {
@@ -98,7 +103,12 @@ describe('ConnectorCatalogView', () => {
           json: () =>
             Promise.resolve({
               authenticated: true,
-              user: { id: 'u1', email: 'user@example.com', displayName: 'User', roles: ['end_user'] },
+              user: {
+                id: 'u1',
+                email: 'user@example.com',
+                displayName: 'User',
+                roles: ['end_user'],
+              },
             }),
         })
         .mockResolvedValueOnce({
@@ -158,7 +168,9 @@ describe('ConnectorCatalogView', () => {
 
     render(<ConnectorCatalogView />);
 
-    expect(await screen.findByText('No connectors are available in this environment.')).toBeTruthy();
+    expect(
+      await screen.findByText('No connectors are available in this environment.'),
+    ).toBeTruthy();
   });
 
   it('renders grouped connectors for authenticated end users', async () => {
@@ -171,7 +183,12 @@ describe('ConnectorCatalogView', () => {
           json: () =>
             Promise.resolve({
               authenticated: true,
-              user: { id: 'u1', email: 'user@example.com', displayName: 'User', roles: ['end_user'] },
+              user: {
+                id: 'u1',
+                email: 'user@example.com',
+                displayName: 'User',
+                roles: ['end_user'],
+              },
             }),
         })
         .mockResolvedValueOnce({
@@ -209,9 +226,7 @@ describe('ConnectorCatalogView', () => {
 
     const { container } = render(<ConnectorCatalogView />);
 
-    expect(
-      await screen.findByText('Connect approved MCP services to your AI client'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Connect approved MCP services to your AI client')).toBeTruthy();
     expect(container.querySelector('.pc-hero-panel')).toBeTruthy();
     expect(container.querySelector('.pc-stat-grid')).toBeTruthy();
     expect(container.querySelector('.pc-connector-card')).toBeTruthy();
@@ -219,10 +234,51 @@ describe('ConnectorCatalogView', () => {
     expect(screen.getByRole('link', { name: /Instamart/u }).getAttribute('href')).toBe(
       '/connectors/swiggy/instamart',
     );
+    expect(screen.getByRole('link', { name: 'Permissions' }).getAttribute('href')).toBe(
+      '/permissions',
+    );
+    expect(screen.getByRole('link', { name: 'Activity' }).getAttribute('href')).toBe('/activity');
+    expect(screen.getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('/account');
+    expect(
+      screen.getByRole('link', { name: 'Workspace connected connectors' }).getAttribute('href'),
+    ).toBe('/connected');
+    expect(screen.getByRole('link', { name: 'Workspace permissions' }).getAttribute('href')).toBe(
+      '/permissions',
+    );
+    expect(screen.getByRole('link', { name: 'Workspace account' }).getAttribute('href')).toBe(
+      '/account',
+    );
+    expect(screen.getByText('user@example.com')).toBeTruthy();
+    expect(screen.queryByText('Local user')).toBeNull();
+
+    const shell = container.querySelector('.pc-app-shell');
+    expect(shell).toBeTruthy();
+    expect(shell?.classList.contains('pc-app-shell-full-bleed')).toBe(true);
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith('http://localhost:4000/auth/session', {
         credentials: 'include',
       });
     });
+  });
+
+  it('keeps only the customer shell marker full bleed instead of changing all app shells', async () => {
+    const [{ readFile }, { resolve }] = await Promise.all([
+      import('node:fs/promises'),
+      import('node:path'),
+    ]);
+    const css = await readFile(resolve(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const shellRule = css.match(/\.pc-app-shell,\s*\n\.app-shell\s*\{(?<body>[^}]+)\}/u)?.groups
+      ?.body;
+    const fullBleedRule = css.match(/\.pc-app-shell-full-bleed\s*\{(?<body>[^}]+)\}/u)?.groups
+      ?.body;
+
+    expect(css).toContain('.pc-app-shell');
+    expect(shellRule).not.toContain('margin: 0');
+    expect(shellRule).not.toContain('box-shadow: none');
+    expect(fullBleedRule).toContain('width: 100%');
+    expect(fullBleedRule).toContain('min-height: 100vh');
+    expect(fullBleedRule).toContain('margin: 0');
+    expect(fullBleedRule).toContain('border-radius: 0');
+    expect(fullBleedRule).toContain('box-shadow: none');
   });
 });

@@ -130,10 +130,10 @@ export function registerConnectorConnectionRoute(
         return reply.code(currentUser.statusCode).send(currentUser.body);
       }
 
-      if (config.environment !== 'local' || config.auth.mode !== 'dev') {
+      if (config.environment !== 'local') {
         return reply.code(403).send({
           error: 'local_completion_unavailable',
-          message: 'Local connector completion is available only in local dev-auth mode.',
+          message: 'Local connector completion is available only in local environments.',
         });
       }
 

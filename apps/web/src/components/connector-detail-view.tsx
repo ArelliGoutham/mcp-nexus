@@ -57,7 +57,7 @@ export function ConnectorDetailView(props: {
 
   if (errorMessage !== null) {
     return (
-      <UserPortalShell>
+      <UserPortalShell currentUser={session?.user}>
         <p className="muted">{errorMessage}</p>
       </UserPortalShell>
     );
@@ -68,7 +68,7 @@ export function ConnectorDetailView(props: {
     (session.authenticated && (details === null || connectionStatus === null))
   ) {
     return (
-      <UserPortalShell>
+      <UserPortalShell currentUser={session?.user}>
         <p className="muted">Loading connector</p>
       </UserPortalShell>
     );
@@ -76,7 +76,7 @@ export function ConnectorDetailView(props: {
 
   if (!session.authenticated) {
     return (
-      <UserPortalShell>
+      <UserPortalShell currentUser={session.user}>
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
           <h2>Connect Pine Connect</h2>
@@ -92,7 +92,7 @@ export function ConnectorDetailView(props: {
   const currentConnectionStatus = connectionStatus;
   if (detailResponse === null || currentConnectionStatus === null) {
     return (
-      <UserPortalShell>
+      <UserPortalShell currentUser={session.user}>
         <p className="muted">{getConnectorApiErrorMessage(null)}</p>
       </UserPortalShell>
     );
@@ -111,7 +111,7 @@ export function ConnectorDetailView(props: {
   }
 
   return (
-    <UserPortalShell>
+    <UserPortalShell currentUser={session.user}>
       <header className="pc-detail-hero">
         <p className="eyebrow">{connector.providerDisplayName}</p>
         <h2>{connector.mcpServerDisplayName}</h2>
