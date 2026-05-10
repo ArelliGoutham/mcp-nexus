@@ -22,7 +22,7 @@ function createServices(
       continueWithIdentity: vi.fn(),
       resolveSession:
         overrides.resolveSession ??
-        vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
+        vi.fn<ApiServiceBundle['authService']['resolveSession']>(({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
             throw new Error('Invalid Pine Connect session');
           }
@@ -275,6 +275,29 @@ describe('admin routes', () => {
       error: 'provider_not_found',
       message: 'Pine Connect could not find that provider.',
     });
+    await app.close();
+  });
+
+  it('rejects invalid provider slug params before admin registry reads', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+    const invalidProviderSlug = 'a'.repeat(81);
+
+    const providerResponse = await app.inject({
+      method: 'GET',
+      url: `/admin/providers/${invalidProviderSlug}`,
+      headers: { cookie: sessionCookieHeader() },
+    });
+    const mcpServerResponse = await app.inject({
+      method: 'GET',
+      url: `/admin/providers/${invalidProviderSlug}/mcp-servers`,
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(providerResponse.statusCode).toBe(400);
+    expect(mcpServerResponse.statusCode).toBe(400);
+    expect(services.registryRepository.getAdminProvider).not.toHaveBeenCalled();
+    expect(services.registryRepository.listAdminMcpServers).not.toHaveBeenCalled();
     await app.close();
   });
 
