@@ -95,6 +95,39 @@ describe('registry schemas', () => {
     });
   });
 
+  it('allows discovered provider tool names that differ from Pine Connect wire names', () => {
+    const discoveredTool = discoveredMcpToolInputSchema.parse({
+      name: 'search.products',
+      wireName: 'swiggy_instamart__search_products_a1b2c3d4',
+      displayName: 'Search Products',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: [],
+    });
+
+    expect(discoveredTool.name).toBe('search.products');
+    expect(() =>
+      adminMcpToolSummarySchema.parse({
+        id: '11111111-1111-4111-8111-111111111111',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        name: 'search/products',
+        wireName: 'swiggy_instamart__search_products_d4c3b2a1',
+        displayName: 'Search Products',
+        description: null,
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: [],
+        riskLevel: 'medium',
+        defaultPermission: 'ask_user',
+        defaultVisibility: 'hidden',
+        status: 'draft',
+        discoveredAt: null,
+      }),
+    ).not.toThrow();
+  });
+
   it('blocks no-auth production endpoints at registry validation', () => {
     expect(() =>
       mcpEndpointInputSchema.parse({

@@ -643,6 +643,27 @@ describe('admin routes', () => {
     await app.close();
   });
 
+  it('returns 404 when listing admin MCP tools for a missing provider server', async () => {
+    const services = createServices({
+      getMcpServerWithTools: vi.fn(() => Promise.resolve(null)),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/admin/providers/pinecommerce/mcp-servers/missing-server/tools',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: 'mcp_server_not_found',
+      message: 'Pine Connect could not find that MCP server.',
+    });
+    expect(services.registryRepository.listAdminMcpTools).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   it('allows pine_admin to discover tools and returns safe persisted metadata', async () => {
     const services = createServices();
     const app = await buildApiApp(config, { serviceFactory: () => services });

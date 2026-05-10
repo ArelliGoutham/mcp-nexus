@@ -25,6 +25,14 @@ export interface JsonObject {
 }
 
 const trimmedText = z.string().trim().min(1).max(240);
+const nativeMcpToolNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(240)
+  .refine((value) => !/[\u0000-\u001f\u007f]/u.test(value), {
+    message: 'MCP tool names cannot contain control characters.',
+  });
 const optionalDescription = z
   .string()
   .trim()
@@ -54,7 +62,7 @@ export const wireNameSchema = z
   .string()
   .trim()
   .min(3)
-  .max(160)
+  .max(240)
   .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
 
 export const authConfigRefSchema = z
@@ -303,7 +311,7 @@ export const adminMcpToolSummarySchema = z
     id: z.string().uuid(),
     providerSlug: slugSchema,
     mcpServerSlug: slugSchema,
-    name: slugSchema,
+    name: nativeMcpToolNameSchema,
     wireName: wireNameSchema,
     displayName: trimmedText,
     description: optionalDescription,
@@ -320,7 +328,7 @@ export const adminMcpToolSummarySchema = z
 
 export const discoveredMcpToolInputSchema = z
   .object({
-    name: slugSchema,
+    name: nativeMcpToolNameSchema,
     wireName: wireNameSchema,
     displayName: trimmedText,
     description: optionalDescription,

@@ -77,7 +77,9 @@ const connection: UserConnection = {
   revokedAt: null,
 };
 
-const allowedDecision = (endpoint: McpEndpointRecord = oauthEndpoint): RuntimePolicyDecision => ({
+type AllowedRuntimePolicyDecision = Extract<RuntimePolicyDecision, { readonly allowed: true }>;
+
+const allowedDecision = (endpoint: McpEndpointRecord = oauthEndpoint): AllowedRuntimePolicyDecision => ({
   allowed: true,
   reason: 'runtime_policy_allowed',
   target: {
@@ -244,6 +246,67 @@ describe('RuntimeRouterService', () => {
       arguments: { query: 'milk' },
       providerToken: 'raw-provider-token',
     });
+  });
+
+  it('calls the provider with the stored native tool name instead of parsing the wire name', async () => {
+    const harness = new RuntimeRouterHarness();
+    const nativeTool: McpToolRecord = {
+      ...tool,
+      name: 'search.products',
+      wireName: 'swiggy_instamart__search_products_a1b2c3d4',
+    };
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: nativeTool,
+        requiredScopes: nativeTool.requiredScopes,
+      },
+    };
+
+    await harness.createService().callExternalTool({
+      requestId: 'req-router-1',
+      user: { id: connection.userId, roles: ['end_user'] },
+      toolName: nativeTool.wireName,
+      arguments: { query: 'milk' },
+    });
+
+    expect(harness.providerCallToolMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nativeToolName: 'search.products',
+      }),
+    );
+  });
+
+  it('does not audit provider-native tool names for allowed calls', async () => {
+    const harness = new RuntimeRouterHarness();
+    const nativeTool: McpToolRecord = {
+      ...tool,
+      name: 'lookup.raw-provider-token',
+      wireName: 'swiggy_instamart__lookup_raw_provider_token_1234abcd',
+    };
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: nativeTool,
+        requiredScopes: nativeTool.requiredScopes,
+      },
+    };
+
+    await harness.createService().callExternalTool({
+      requestId: 'req-router-1',
+      user: { id: connection.userId, roles: ['end_user'] },
+      toolName: nativeTool.wireName,
+      arguments: { query: 'milk' },
+    });
+
+    expect(harness.providerCallToolMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nativeToolName: 'lookup.raw-provider-token',
+      }),
+    );
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(/lookup\.raw-provider-token/iu);
   });
 
   it('skips token resolution for allowed no-auth calls and passes a null provider token', async () => {
