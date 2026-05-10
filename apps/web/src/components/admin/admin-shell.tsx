@@ -27,6 +27,7 @@ export function AdminShell({ children, currentUser, role }: AdminShellProps) {
           <a href="/admin">Providers</a>
           <a href="/admin">MCP Servers</a>
           <a href="/admin">Tool Policy</a>
+          <a href="/admin">Operations</a>
           <a href="/admin">Audit</a>
         </nav>
         <div className="pc-top-actions" aria-label="Admin session tools">
@@ -51,6 +52,9 @@ export function AdminShell({ children, currentUser, role }: AdminShellProps) {
             </a>
             <a className="pc-sidebar-link" href="/admin">
               Discovered tools
+            </a>
+            <a className="pc-sidebar-link" href="/admin">
+              Operations
             </a>
             <a className="pc-sidebar-link" href="/admin">
               Audit log

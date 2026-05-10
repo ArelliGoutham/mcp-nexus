@@ -8,6 +8,15 @@ import { createApiTestConfig } from './api-test-config.js';
 const config = createApiTestConfig();
 const signedSessionCookie = 'signed-session-cookie-value';
 
+type TestAuditEventReader = {
+  readonly listAuditEvents: ReturnType<
+    typeof vi.fn<NonNullable<ApiServiceBundle['auditEventReader']>['listAuditEvents']>
+  >;
+  readonly getOperationsSummary: ReturnType<
+    typeof vi.fn<NonNullable<ApiServiceBundle['auditEventReader']>['getOperationsSummary']>
+  >;
+};
+
 function createServices(
   overrides: {
     readonly roles?: readonly PineRole[];
@@ -30,8 +39,9 @@ function createServices(
     readonly providerMcpClient?: ApiServiceBundle['providerMcpClient'];
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
+    readonly auditEventReader?: TestAuditEventReader;
   } = {},
-): ApiLegacyServiceBundle {
+): ApiLegacyServiceBundle & { readonly auditEventReader: TestAuditEventReader } {
   const roles = overrides.roles ?? (['pine_admin'] satisfies PineRole[]);
 
   return {
@@ -420,6 +430,86 @@ function createServices(
     auditWriter: overrides.auditWriter ?? {
       write: vi.fn(() => Promise.resolve()),
     },
+    auditEventReader:
+      overrides.auditEventReader ??
+      ({
+        listAuditEvents: vi.fn(() =>
+          Promise.resolve({
+            events: [
+              {
+                id: 'event_abc123def456',
+                eventType: 'runtime.tool_call_denied',
+                actorUserId: 'user_abc123def456',
+                targetType: 'provider',
+                targetId: 'target_abc123def456',
+                requestId: 'request-1',
+                environment: 'local',
+                decision: 'deny',
+                reason: 'policy_denied',
+                metadata: {
+                  providerSlug: 'pinecommerce',
+                  redacted_1: '[redacted]',
+                  nested: {
+                    redacted_0: '[redacted]',
+                  },
+                },
+                createdAt: '2026-05-10T12:00:00.000Z',
+              },
+            ],
+            limit: 50,
+          }),
+        ),
+        getOperationsSummary: vi.fn(() =>
+          Promise.resolve({
+            environment: 'local',
+            generatedAt: '2026-05-10T12:05:00.000Z',
+            totals: {
+              providerCount: 2,
+              mcpServerCount: 2,
+              endpointCount: 2,
+              toolCount: 4,
+              healthyProviderCount: 1,
+              degradedProviderCount: 1,
+              unavailableProviderCount: 0,
+            },
+            providers: [
+              {
+                providerId: 'provider_abc123def456',
+                providerSlug: 'pinecommerce',
+                displayName: 'Pine Commerce',
+                environment: 'local',
+                status: 'degraded',
+                enabled: true,
+                mcpServerCount: 1,
+                endpointCount: 1,
+                toolCount: 2,
+                recentDenyCount: 1,
+                recentErrorCount: 0,
+                lastSignal: {
+                  eventType: 'runtime.tool_call_denied',
+                  decision: 'deny',
+                  reason: 'policy_denied',
+                  createdAt: '2026-05-10T12:00:00.000Z',
+                },
+              },
+              {
+                providerId: 'provider_def456abc123',
+                providerSlug: 'shopmock',
+                displayName: 'Shop Mock',
+                environment: 'local',
+                status: 'healthy',
+                enabled: true,
+                mcpServerCount: 1,
+                endpointCount: 1,
+                toolCount: 2,
+                recentDenyCount: 0,
+                recentErrorCount: 0,
+                lastSignal: null,
+              },
+            ],
+          }),
+        ),
+      } satisfies TestAuditEventReader),
     mcpOAuthService: {
       registerClient: vi.fn(),
       createAuthorizationCode: vi.fn(),
@@ -545,6 +635,200 @@ describe('admin routes', () => {
         },
       });
       expect(summaryResponse.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie/iu);
+      await app.close();
+    },
+  );
+
+  it.each(['pine_admin', 'pine_security_admin'] satisfies PineRole[])(
+    'allows %s to read masked admin audit events',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/audit-events?environment=local&decision=deny&limit=25',
+        headers: { cookie: sessionCookieHeader() },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        events: [
+          {
+            id: 'event_abc123def456',
+            eventType: 'runtime.tool_call_denied',
+            actorUserId: 'user_abc123def456',
+            targetType: 'provider',
+            targetId: 'target_abc123def456',
+            requestId: 'request-1',
+            environment: 'local',
+            decision: 'deny',
+            reason: 'policy_denied',
+            metadata: {
+              providerSlug: 'pinecommerce',
+              redacted_1: '[redacted]',
+              nested: {
+                redacted_0: '[redacted]',
+              },
+            },
+            createdAt: '2026-05-10T12:00:00.000Z',
+          },
+        ],
+        limit: 50,
+      });
+      expect(services.auditEventReader.listAuditEvents).toHaveBeenCalledWith({
+        environment: 'local',
+        decision: 'deny',
+        limit: 25,
+      });
+      await app.close();
+    },
+  );
+
+  it('blocks pine_readonly_admin from reading admin audit events', async () => {
+    const services = createServices({ roles: ['pine_readonly_admin'] });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/admin/audit-events',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      error: 'insufficient_admin_role',
+      message: 'Your Pine Connect account cannot view admin security events.',
+    });
+    expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('returns admin audit events without unsafe secret or provider response details', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/admin/audit-events',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toMatch(
+      /token|secret|cookie|code|state|endpointUrl|https:\/\/provider\.example|provider response body|raw-token|raw-secret|raw-cookie|raw-code|raw-state/iu,
+    );
+    await app.close();
+  });
+
+  it.each(['pine_admin', 'pine_security_admin', 'pine_readonly_admin'] satisfies PineRole[])(
+    'allows %s to read operations summary with safe health and error summaries',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/operations/summary',
+        headers: { cookie: sessionCookieHeader() },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        environment: 'local',
+        generatedAt: '2026-05-10T12:05:00.000Z',
+        totals: {
+          providerCount: 2,
+          mcpServerCount: 2,
+          endpointCount: 2,
+          toolCount: 4,
+          healthyProviderCount: 1,
+          degradedProviderCount: 1,
+          unavailableProviderCount: 0,
+        },
+        providers: [
+          {
+            providerId: 'provider_abc123def456',
+            providerSlug: 'pinecommerce',
+            displayName: 'Pine Commerce',
+            environment: 'local',
+            status: 'degraded',
+            enabled: true,
+            mcpServerCount: 1,
+            endpointCount: 1,
+            toolCount: 2,
+            recentDenyCount: 1,
+            recentErrorCount: 0,
+            lastSignal: {
+              eventType: 'runtime.tool_call_denied',
+              decision: 'deny',
+              reason: 'policy_denied',
+              createdAt: '2026-05-10T12:00:00.000Z',
+            },
+          },
+          {
+            providerId: 'provider_def456abc123',
+            providerSlug: 'shopmock',
+            displayName: 'Shop Mock',
+            environment: 'local',
+            status: 'healthy',
+            enabled: true,
+            mcpServerCount: 1,
+            endpointCount: 1,
+            toolCount: 2,
+            recentDenyCount: 0,
+            recentErrorCount: 0,
+            lastSignal: null,
+          },
+        ],
+      });
+      expect(services.auditEventReader.getOperationsSummary).toHaveBeenCalledWith('local');
+      expect(response.body).not.toMatch(
+        /token|secret|cookie|code|state|endpointUrl|provider response body|raw-token|raw-secret/iu,
+      );
+      await app.close();
+    },
+  );
+
+  it('returns safe validation response for invalid audit event filters', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/admin/audit-events?environment=prod-secret-provider&token=raw-token&decision=deny',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_audit_event_filter',
+      message: 'Pine Connect could not validate that audit event request.',
+    });
+    expect(response.body).not.toMatch(/prod-secret-provider|raw-token|environment|token/iu);
+    expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it.each(['not-a-date', '0', '2026-02-30T00:00:00.000Z'])(
+    'returns safe validation response for invalid audit date filter %s',
+    async (createdAfter) => {
+      const services = createServices();
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/admin/audit-events?createdAfter=${encodeURIComponent(createdAfter)}`,
+        headers: { cookie: sessionCookieHeader() },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({
+        error: 'invalid_audit_event_filter',
+        message: 'Pine Connect could not validate that audit event request.',
+      });
+      expect(response.body).not.toContain(createdAfter);
+      expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
       await app.close();
     },
   );

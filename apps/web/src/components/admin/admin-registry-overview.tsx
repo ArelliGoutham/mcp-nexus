@@ -8,8 +8,10 @@ import {
   createAdminProvider,
   discoverAdminMcpTools,
   getAdminApiErrorMessage,
+  getAdminOperationsSummary,
   getAdminRegistrySummary,
   getAdminSession,
+  listAdminAuditEvents,
   listAdminMcpEndpoints,
   listAdminMcpServers,
   listAdminMcpTools,
@@ -22,9 +24,11 @@ import {
   updateAdminMcpToolStatus,
   updateAdminProvider,
   updateAdminProviderStatus,
+  type AdminMaskedAuditEvent,
   type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
   type AdminMcpToolSummary,
+  type AdminOperationsSummary,
   type AdminProviderSummary,
   type AdminRegistrySummary,
   type AdminSessionResponse,
@@ -40,6 +44,10 @@ interface LoadedAdminRegistry {
   readonly endpointsByServer: ReadonlyMap<string, readonly AdminMcpEndpointSummary[]>;
   readonly toolsByServer: ReadonlyMap<string, readonly AdminMcpToolSummary[]>;
   readonly loadErrorsByServer: ReadonlyMap<string, ServerLoadErrors>;
+  readonly operationsSummary: AdminOperationsSummary | null;
+  readonly operationsError: string | null;
+  readonly auditEvents: readonly AdminMaskedAuditEvent[] | null;
+  readonly auditError: string | null;
 }
 
 interface ServerLoadErrors {
@@ -154,6 +162,16 @@ export function AdminRegistryOverview() {
         }),
       ),
     );
+    const operationsResult = await loadSafeAdminSection(
+      getAdminOperationsSummary,
+      'Pine Connect could not load operations summary. Try again shortly.',
+    );
+    const auditResult = session.adminAccess.canViewSecurity
+      ? await loadSafeAdminSection(
+          () => listAdminAuditEvents({ limit: 25 }),
+          'Pine Connect could not load masked audit events. Try again shortly.',
+        )
+      : null;
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -180,6 +198,10 @@ export function AdminRegistryOverview() {
       ),
       toolsByServer: new Map(toolResults.map((result) => [result.key, result.tools] as const)),
       loadErrorsByServer: new Map(loadErrorEntries),
+      operationsSummary: operationsResult.data,
+      operationsError: operationsResult.error,
+      auditEvents: auditResult?.data?.events ?? null,
+      auditError: auditResult?.error ?? null,
     };
   }, []);
 
@@ -924,6 +946,17 @@ export function AdminRegistryOverview() {
         <RegistryStat label="Disabled objects" value={registry.summary.disabledObjectCount} />
       </section>
 
+      <OperationsSummarySection
+        error={registry.operationsError}
+        summary={registry.operationsSummary}
+      />
+
+      <AuditEventsSection
+        canViewSecurity={registry.session.adminAccess.canViewSecurity}
+        error={registry.auditError}
+        events={registry.auditEvents}
+      />
+
       {registry.providers.length === 0 ? (
         <p className="muted">No providers are registered in this environment.</p>
       ) : (
@@ -1350,6 +1383,17 @@ function mcpToolEditForm(tool: AdminMcpToolSummary): McpToolFormState {
   };
 }
 
+async function loadSafeAdminSection<T>(
+  load: () => Promise<T>,
+  error: string,
+): Promise<{ readonly data: T; readonly error: null } | { readonly data: null; readonly error: string }> {
+  try {
+    return { data: await load(), error: null };
+  } catch {
+    return { data: null, error };
+  }
+}
+
 function getServerKey(providerSlug: string, mcpServerSlug: string): string {
   return `${providerSlug}/${mcpServerSlug}`;
 }
@@ -1388,6 +1432,138 @@ function RegistryStat({ label, value }: { readonly label: string; readonly value
       <span>{label}</span>
       <strong>{value}</strong>
     </div>
+  );
+}
+
+function OperationsSummarySection({
+  error,
+  summary,
+}: {
+  readonly error: string | null;
+  readonly summary: AdminOperationsSummary | null;
+}) {
+  return (
+    <section className="connector-section">
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">Operations</p>
+          <h3>Operations summary</h3>
+          {summary === null ? null : (
+            <p>
+              {summary.environment} generated {formatTimestamp(summary.generatedAt)}
+            </p>
+          )}
+        </div>
+      </header>
+      {error === null ? null : <p className="auth-error">{error}</p>}
+      {summary === null ? null : (
+        <>
+          <section className="pc-stat-grid" aria-label="Operations totals">
+            <RegistryStat label="Healthy providers" value={summary.totals.healthyProviderCount} />
+            <RegistryStat label="Degraded providers" value={summary.totals.degradedProviderCount} />
+            <RegistryStat
+              label="Unavailable providers"
+              value={summary.totals.unavailableProviderCount}
+            />
+            <RegistryStat label="MCP servers" value={summary.totals.mcpServerCount} />
+            <RegistryStat label="Endpoints" value={summary.totals.endpointCount} />
+            <RegistryStat label="Tools" value={summary.totals.toolCount} />
+          </section>
+          <div className="pc-connector-grid" role="region" aria-label="Provider operations summary">
+            {summary.providers.map((provider) => (
+              <article className="pc-connector-card pc-admin-card" key={provider.providerId}>
+                <div className="pc-card-top pc-card-top-between">
+                  <div className="pc-card-copy">
+                    <h4 className="pc-entity-title">{provider.displayName}</h4>
+                    <p className="pc-card-description">{provider.providerSlug}</p>
+                  </div>
+                  <span className={getOperationsStatusClassName(provider.status)}>
+                    {provider.status}
+                  </span>
+                </div>
+                <div className="pc-card-top" aria-label={`${provider.displayName} operations`}>
+                  <span className="pc-badge">{provider.mcpServerCount} MCP servers</span>
+                  <span className="pc-badge">{provider.endpointCount} endpoints</span>
+                  <span className="pc-badge">{provider.toolCount} tools</span>
+                  <span className="pc-badge pc-badge-warning">
+                    {provider.recentDenyCount} recent denies
+                  </span>
+                  <span className="pc-badge pc-badge-warning">
+                    {provider.recentErrorCount} recent errors
+                  </span>
+                </div>
+                {provider.lastSignal === null ? (
+                  <p className="pc-card-description">No recent deny or error signals.</p>
+                ) : (
+                  <div className="pc-stat-card">
+                    <span>Last signal</span>
+                    <strong>{provider.lastSignal.eventType}</strong>
+                    <span>{provider.lastSignal.decision}</span>
+                    <span>{provider.lastSignal.reason}</span>
+                    <span>{formatTimestamp(provider.lastSignal.createdAt)}</span>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function AuditEventsSection({
+  canViewSecurity,
+  error,
+  events,
+}: {
+  readonly canViewSecurity: boolean;
+  readonly error: string | null;
+  readonly events: readonly AdminMaskedAuditEvent[] | null;
+}) {
+  return (
+    <section className="connector-section">
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">Security</p>
+          <h3>Audit events</h3>
+        </div>
+      </header>
+      {!canViewSecurity ? (
+        <p className="pc-card-description">Security audit access required</p>
+      ) : error !== null ? (
+        <p className="auth-error">{error}</p>
+      ) : events === null || events.length === 0 ? (
+        <p className="pc-card-description">No masked audit events returned.</p>
+      ) : (
+        <div className="pc-connector-grid" role="region" aria-label="Masked audit log">
+          {events.map((event) => (
+            <article className="pc-connector-card pc-admin-card" key={event.id}>
+              <div className="pc-card-top pc-card-top-between">
+                <div className="pc-card-copy">
+                  <h4 className="pc-entity-title">{event.eventType}</h4>
+                  <p className="pc-card-description">{formatTimestamp(event.createdAt)}</p>
+                </div>
+                <span className={getDecisionClassName(event.decision)}>{event.decision}</span>
+              </div>
+              <div className="pc-card-top" aria-label={`${event.eventType} audit details`}>
+                <span className="pc-badge">{event.environment}</span>
+                <span className="pc-badge">{event.targetType}</span>
+                {event.actorUserId === null ? null : (
+                  <span className="pc-badge">{event.actorUserId}</span>
+                )}
+                <span className="pc-badge">{event.requestId}</span>
+              </div>
+              <p className="pc-card-description">{event.reason}</p>
+              <div className="pc-stat-card">
+                <span>Metadata</span>
+                <strong>{formatAuditMetadata(event.metadata)}</strong>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -1436,8 +1612,39 @@ function getStatusClassName(status: string): string {
   return status === 'active' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning';
 }
 
+function getOperationsStatusClassName(status: AdminOperationsSummary['providers'][number]['status']): string {
+  if (status === 'healthy') return 'pc-badge pc-badge-success';
+  if (status === 'degraded') return 'pc-badge pc-badge-warning';
+
+  return 'pc-badge auth-error';
+}
+
+function getDecisionClassName(decision: string): string {
+  return decision === 'allow' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning';
+}
+
 function formatStatus(status: string): string {
   return status.replaceAll('_', ' ');
+}
+
+function formatTimestamp(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'unknown date';
+
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
+  }).format(date);
+}
+
+function formatAuditMetadata(metadata: Record<string, unknown>): string {
+  const text = JSON.stringify(metadata);
+  return text === undefined || text === '{}' ? 'No metadata' : text;
 }
 
 const registryStatusOptions = ['draft', 'active', 'disabled', 'archived'] as const;
