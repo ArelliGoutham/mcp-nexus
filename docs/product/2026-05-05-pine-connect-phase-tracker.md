@@ -196,6 +196,7 @@ Implementation status note:
 - Slice 17 applies the Pine Connect customer/admin/docs design system foundation.
 - Slice 18 completes the customer portal surfaces needed for Keycloak login/logout, direct connector management, connected connectors, and permission entry points.
 - Slice 19 adds local Keycloak QA logout, force-login support, and MCP OAuth metadata aliases for Claude/`mcp-remote` compatibility.
+- Slice 20 captures local validation evidence and defines the final Phase 1 release gate. Local validation can be completed by Codex automation. Live Swiggy validation remains user/operator-owned because it requires approved Swiggy credentials, OTP/provider challenge completion, callback allow-list confirmation, and sanitized runtime evidence.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -243,4 +244,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete customer portal account, connected connector, direct connect, and permission entry points.
 - [x] Create Slice 19 dev auth QA and MCP client hardening plan.
 - [x] Complete Slice 19 dev auth QA and MCP client hardening.
+- [ ] Complete Slice 20 local validation evidence and release gate. Local validation evidence and release gate are in progress; live Swiggy evidence remains user/operator-owned.
 - [ ] Execute live Swiggy validation in approved target environment.
