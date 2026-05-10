@@ -424,6 +424,7 @@ export async function buildApiApp(
   await registerAdminRoute(app, config, {
     authService: serviceBundle.authService,
     registryRepository: serviceBundle.registryRepository,
+    auditWriter: serviceBundle.auditWriter,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
