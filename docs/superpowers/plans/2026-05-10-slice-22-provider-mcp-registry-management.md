@@ -1,6 +1,6 @@
 # Slice 22 Provider And MCP Server Registry Management Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, code quality review, audit eligibility review, observability eligibility review, verification, and final confirmation.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. All workers must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, code quality review, audit eligibility review, observability eligibility review, verification, and final confirmation.
 
 **Goal:** Let `pine_admin` create and update provider companies and MCP server metadata from the admin dashboard while blocking mutation access for readonly, security-only, end-user, and unauthenticated users.
 
@@ -206,7 +206,7 @@ Audit metadata must never include `endpointUrl`, `authConfigRef`, `token`, `secr
 - Test: `packages/db/src/__tests__/registry-repository.test.ts`
 - Modify: `packages/db/src/registry/kysely-registry-repository.ts`
 
-- [ ] **Step 1: Write failing DB tests for strict provider create/update**
+- [x] **Step 1: Write failing DB tests for strict provider create/update**
 
 Add these tests inside `describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', ...)` in `packages/db/src/__tests__/registry-repository.test.ts`:
 
@@ -252,7 +252,7 @@ it('creates and updates provider metadata without exposing upsert semantics to a
 });
 ```
 
-- [ ] **Step 2: Write failing DB tests for strict MCP server create/update**
+- [x] **Step 2: Write failing DB tests for strict MCP server create/update**
 
 Add:
 
@@ -322,7 +322,7 @@ it('creates and updates MCP server metadata under an existing provider', async (
 });
 ```
 
-- [ ] **Step 3: Run DB tests to verify failure**
+- [x] **Step 3: Run DB tests to verify failure**
 
 Run:
 
@@ -332,7 +332,7 @@ RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.tes
 
 Expected: fail because `createAdminProvider`, `updateAdminProvider`, `createAdminMcpServer`, and `updateAdminMcpServer` do not exist.
 
-- [ ] **Step 4: Add update schemas and repository methods**
+- [x] **Step 4: Add update schemas and repository methods**
 
 In `packages/registry/src/registry-schemas.ts`, add:
 
@@ -371,7 +371,7 @@ updateAdminMcpServer(
 ): Promise<McpServerRecord | null>;
 ```
 
-- [ ] **Step 5: Implement strict methods in Kysely repository**
+- [x] **Step 5: Implement strict methods in Kysely repository**
 
 In `packages/db/src/registry/kysely-registry-repository.ts`, import:
 
@@ -496,7 +496,7 @@ async updateAdminMcpServer(
 }
 ```
 
-- [ ] **Step 6: Run DB tests**
+- [x] **Step 6: Run DB tests**
 
 Run:
 
@@ -506,7 +506,7 @@ RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.tes
 
 Expected: pass.
 
-- [ ] **Step 7: Commit registry contract changes**
+- [x] **Step 7: Commit registry contract changes**
 
 ```bash
 git add packages/registry/src/registry-schemas.ts \
@@ -524,7 +524,7 @@ git commit -m "feat: add strict admin registry mutations"
 - Create: `apps/api/src/admin/admin-registry-mutation-service.ts`
 - Test: `apps/api/src/admin/__tests__/admin-registry-mutation-service.test.ts`
 
-- [ ] **Step 1: Write failing service tests**
+- [x] **Step 1: Write failing service tests**
 
 Create `apps/api/src/admin/__tests__/admin-registry-mutation-service.test.ts`:
 
@@ -652,7 +652,7 @@ describe('AdminRegistryMutationService', () => {
 });
 ```
 
-- [ ] **Step 2: Run service tests to verify failure**
+- [x] **Step 2: Run service tests to verify failure**
 
 Run:
 
@@ -662,7 +662,7 @@ pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-regist
 
 Expected: fail because the service and audit helper do not exist.
 
-- [ ] **Step 3: Add audit helper**
+- [x] **Step 3: Add audit helper**
 
 Create `apps/api/src/admin/admin-registry-audit.ts`:
 
@@ -736,7 +736,7 @@ export async function writeAdminMcpServerAudit(input: AdminMcpServerAuditInput):
 }
 ```
 
-- [ ] **Step 4: Add mutation service**
+- [x] **Step 4: Add mutation service**
 
 Create `apps/api/src/admin/admin-registry-mutation-service.ts`:
 
@@ -866,7 +866,7 @@ export class AdminRegistryMutationService {
 }
 ```
 
-- [ ] **Step 5: Run service tests**
+- [x] **Step 5: Run service tests**
 
 Run:
 
@@ -876,7 +876,7 @@ pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-regist
 
 Expected: pass.
 
-- [ ] **Step 6: Commit service and audit helper**
+- [x] **Step 6: Commit service and audit helper**
 
 ```bash
 git add apps/api/src/admin/admin-registry-audit.ts \
@@ -893,7 +893,7 @@ git commit -m "feat: add admin registry mutation service"
 - Modify: `apps/api/src/__tests__/admin-route.test.ts`
 - Modify: API test stubs that construct `registryRepository`
 
-- [ ] **Step 1: Extend admin route service dependencies**
+- [x] **Step 1: Extend admin route service dependencies**
 
 Change:
 
@@ -915,7 +915,7 @@ auditWriter: {
 },
 ```
 
-- [ ] **Step 2: Write failing route tests for provider mutation RBAC**
+- [x] **Step 2: Write failing route tests for provider mutation RBAC**
 
 Add to `apps/api/src/__tests__/admin-route.test.ts`:
 
@@ -986,7 +986,7 @@ it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies Pin
 
 The provider response in this test intentionally returns only safe mutation fields. It does not include aggregate counts because create/update mutation responses should not rely on post-mutation aggregate reads.
 
-- [ ] **Step 3: Write failing route tests for MCP server mutation**
+- [x] **Step 3: Write failing route tests for MCP server mutation**
 
 Add:
 
@@ -1029,7 +1029,7 @@ it('allows pine_admin to create an MCP server under a provider', async () => {
 });
 ```
 
-- [ ] **Step 4: Run route tests to verify failure**
+- [x] **Step 4: Run route tests to verify failure**
 
 Run:
 
@@ -1039,7 +1039,7 @@ pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.t
 
 Expected: fail because mutation routes do not exist.
 
-- [ ] **Step 5: Add route schemas and mutation handlers**
+- [x] **Step 5: Add route schemas and mutation handlers**
 
 In `apps/api/src/routes/admin-route.ts`, add body schemas:
 
@@ -1106,7 +1106,7 @@ Add handlers that:
 - map `null` updates to `404`
 - whitelist response fields through route mapper functions
 
-- [ ] **Step 6: Add safe mutation DTO mappers**
+- [x] **Step 6: Add safe mutation DTO mappers**
 
 Add route-local mappers:
 
@@ -1139,7 +1139,7 @@ function toAdminMcpServerMutationResponse(
 }
 ```
 
-- [ ] **Step 7: Run route tests**
+- [x] **Step 7: Run route tests**
 
 Run:
 
@@ -1149,7 +1149,7 @@ pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.t
 
 Expected: pass.
 
-- [ ] **Step 8: Generate OpenAPI**
+- [x] **Step 8: Generate OpenAPI**
 
 Run:
 
@@ -1177,7 +1177,7 @@ pnpm docs:openapi
 
 Expected: OpenAPI generation succeeds and admin mutation endpoints appear.
 
-- [ ] **Step 9: Strip generated MDX trailing whitespace if needed**
+- [x] **Step 9: Strip generated MDX trailing whitespace if needed**
 
 Run:
 
@@ -1188,7 +1188,7 @@ git diff --check
 
 Expected: no whitespace errors.
 
-- [ ] **Step 10: Commit API mutation routes**
+- [x] **Step 10: Commit API mutation routes**
 
 ```bash
 git add apps/api/src/routes/admin-route.ts \
@@ -1207,7 +1207,7 @@ git commit -m "feat: add admin registry mutation routes"
 - Create: `apps/web/src/components/admin/admin-registry-management.test.tsx`
 - Modify: `apps/web/src/app/globals.css`
 
-- [ ] **Step 1: Write failing web tests for mutation controls**
+- [x] **Step 1: Write failing web tests for mutation controls**
 
 Create `apps/web/src/components/admin/admin-registry-management.test.tsx`:
 
@@ -1319,7 +1319,7 @@ describe('AdminRegistryOverview management controls', () => {
 });
 ```
 
-- [ ] **Step 2: Run web tests to verify failure**
+- [x] **Step 2: Run web tests to verify failure**
 
 Run:
 
@@ -1329,7 +1329,7 @@ pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
 
 Expected: fail because the controls and client methods do not exist.
 
-- [ ] **Step 3: Add admin API client mutation methods**
+- [x] **Step 3: Add admin API client mutation methods**
 
 In `apps/web/src/lib/admin-api-client.ts`, add:
 
@@ -1354,7 +1354,7 @@ export async function createAdminProvider(
 
 Add matching `updateAdminProvider`, `createAdminMcpServer`, and `updateAdminMcpServer` methods. Validate mutation responses with safe DTO validators that do not accept endpoint URLs or auth config refs.
 
-- [ ] **Step 4: Add UI controls**
+- [x] **Step 4: Add UI controls**
 
 In `AdminRegistryOverview`, add:
 
@@ -1372,7 +1372,7 @@ In `AdminRegistryOverview`, add:
 
 Keep forms inline and utilitarian. Do not add a modal unless the existing admin UI already has a modal pattern.
 
-- [ ] **Step 5: Run web tests**
+- [x] **Step 5: Run web tests**
 
 Run:
 
@@ -1382,7 +1382,7 @@ pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
 
 Expected: pass.
 
-- [ ] **Step 6: Run full web checks**
+- [x] **Step 6: Run full web checks**
 
 Run:
 
@@ -1394,7 +1394,7 @@ pnpm --filter @pine-connect/web lint
 
 Expected: all pass.
 
-- [ ] **Step 7: Commit web mutation controls**
+- [x] **Step 7: Commit web mutation controls**
 
 ```bash
 git add apps/web/src/lib/admin-api-client.ts \
@@ -1412,7 +1412,7 @@ git commit -m "feat: add admin registry management controls"
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 - Modify: `docs/superpowers/plans/2026-05-10-slice-22-provider-mcp-registry-management.md`
 
-- [ ] **Step 1: Update operations docs**
+- [x] **Step 1: Update operations docs**
 
 Add a Slice 22 section to `apps/docs/docs/operations/admin-dashboard.md`:
 
@@ -1424,7 +1424,7 @@ Add a Slice 22 section to `apps/docs/docs/operations/admin-dashboard.md`:
 Readonly and security-admin roles can inspect registry state but cannot mutate it. Provider and MCP server changes write masked audit events and do not expose endpoint URLs, auth config references, provider tokens, auth codes, cookies, or callback state.
 ```
 
-- [ ] **Step 2: Update tracker**
+- [x] **Step 2: Update tracker**
 
 Append these tracker items under Active Tracker:
 
@@ -1435,7 +1435,7 @@ Append these tracker items under Active Tracker:
 
 During implementation, keep the completion item unchecked until final verification passes.
 
-- [ ] **Step 3: Run full verification**
+- [x] **Step 3: Run full verification**
 
 Run:
 
@@ -1451,7 +1451,7 @@ git diff --check
 
 Expected: all pass.
 
-- [ ] **Step 4: Build docs without leaking secrets**
+- [x] **Step 4: Build docs without leaking secrets**
 
 Run:
 
@@ -1479,7 +1479,7 @@ pnpm --filter @pine-connect/docs build
 
 Expected: docs build succeeds. Warnings are acceptable only if they match existing Docusaurus warnings and do not indicate broken generated admin docs.
 
-- [ ] **Step 5: Run audit and observability compliance checks**
+- [x] **Step 5: Run audit and observability compliance checks**
 
 Audit compliance:
 
@@ -1494,7 +1494,7 @@ Observability compliance:
 - Confirm no raw request body is logged.
 - Confirm no new telemetry dependency is required for this slice.
 
-- [ ] **Step 6: Commit docs and completion marker**
+- [x] **Step 6: Commit docs and completion marker**
 
 ```bash
 git add docs/product/2026-05-05-pine-connect-phase-tracker.md \
@@ -1505,28 +1505,28 @@ git commit -m "docs: mark slice 22 complete"
 
 ## Spec Compliance Checklist
 
-- [ ] Provider create/update APIs exist and require `pine_admin`.
-- [ ] MCP server create/update APIs exist and require `pine_admin`.
-- [ ] `pine_readonly_admin`, `pine_security_admin`, `end_user`, and unauthenticated requests cannot mutate.
-- [ ] Duplicate create returns `409`.
-- [ ] Missing update target returns `404`.
-- [ ] Mutation responses are whitelisted and safe.
-- [ ] Audit events are written for provider and MCP server mutations.
-- [ ] Audit metadata contains no secrets, tokens, endpoint URLs, auth config refs, cookies, codes, or state.
-- [ ] Admin UI mutation controls are visible only to mutation-capable admins.
-- [ ] Read-only admin UI still loads and remains read-only.
-- [ ] Generated OpenAPI docs include the new mutation endpoints.
-- [ ] `docs/engineering/agent-development-process.md` was followed.
+- [x] Provider create/update APIs exist and require `pine_admin`.
+- [x] MCP server create/update APIs exist and require `pine_admin`.
+- [x] `pine_readonly_admin`, `pine_security_admin`, `end_user`, and unauthenticated requests cannot mutate.
+- [x] Duplicate create returns `409`.
+- [x] Missing update target returns `404`.
+- [x] Mutation responses are whitelisted and safe.
+- [x] Audit events are written for provider and MCP server mutations.
+- [x] Audit metadata contains no secrets, tokens, endpoint URLs, auth config refs, cookies, codes, or state.
+- [x] Admin UI mutation controls are visible only to mutation-capable admins.
+- [x] Read-only admin UI still loads and remains read-only.
+- [x] Generated OpenAPI docs include the new mutation endpoints.
+- [x] `docs/engineering/agent-development-process.md` was followed.
 
 ## Code Quality Review Checklist
 
-- [ ] Route handlers remain thin; mutation orchestration lives in the admin service.
-- [ ] Registry package owns registry contracts.
-- [ ] DB package owns persistence logic.
-- [ ] Web client validates mutation responses before rendering.
-- [ ] No hardcoded demo provider data is added to admin UI.
-- [ ] Existing read-only admin behavior is preserved.
-- [ ] Tests cover RBAC, validation, masking, audit, duplicate, and missing-target behavior.
+- [x] Route handlers remain thin; mutation orchestration lives in the admin service.
+- [x] Registry package owns registry contracts.
+- [x] DB package owns persistence logic.
+- [x] Web client validates mutation responses before rendering.
+- [x] No hardcoded demo provider data is added to admin UI.
+- [x] Existing read-only admin behavior is preserved.
+- [x] Tests cover RBAC, validation, masking, audit, duplicate, and missing-target behavior.
 
 ## Execution Strategy
 
