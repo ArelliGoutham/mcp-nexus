@@ -396,10 +396,11 @@ git commit -m "docs: document admin audit and operations views"
 Review remediation notes:
 
 - Audit target IDs, provider IDs, UUID-like metadata, URL-like values, and ID-like metadata keys are now redacted or converted to stable aliases before leaving the audit read boundary.
+- Audit event IDs are now converted to stable aliases before read-side exposure.
 - Operations summary reasons are sanitized before API/UI exposure, and provider health signals now include provider, MCP server, and MCP tool audit targets.
 - Endpoint coverage counts only active endpoints under active MCP servers so disabled or draft endpoints do not create false healthy signals.
-- Invalid audit date filters now fail with a safe 400 response instead of reaching persistence with invalid dates.
-- The new admin audit and operations endpoints now emit concrete OpenAPI response schemas and audit query parameter documentation.
+- Invalid audit date filters now require strict UTC ISO date-times and fail with a safe 400 response instead of reaching persistence with invalid dates.
+- The new admin audit and operations endpoints now emit concrete OpenAPI response schemas and audit query parameter documentation, with generated docs verifying the route/schema mapping.
 
 - [x] Re-run final verification.
 - [ ] Merge `slice-26-audit-operations-views` into `main` with a no-ff merge commit.

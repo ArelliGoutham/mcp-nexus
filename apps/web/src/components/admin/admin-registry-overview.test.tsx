@@ -353,7 +353,7 @@ describe('AdminRegistryOverview', () => {
             Promise.resolve({
               events: [
                 {
-                  id: 'audit-event-unsafe',
+                  id: 'event_abc123def456',
                   eventType: 'runtime.tool_call_denied',
                   actorUserId: 'user_abc123def456',
                   targetType: 'provider',
@@ -608,7 +608,7 @@ function adminAuditEventsResponse() {
       Promise.resolve({
         events: [
           {
-            id: 'audit-event-1',
+            id: 'event_abc123def456',
             eventType: 'runtime.tool_call_denied',
             actorUserId: 'user_abc123def456',
             targetType: 'provider',

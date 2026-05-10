@@ -13,8 +13,10 @@ const rawUuidValuePattern =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/iu;
 const authConfigRefValuePattern = /provider-auth-config:|auth[_-]?config/iu;
 const maskedActorIdPattern = /^user_[a-f0-9]{12}$/u;
+const maskedEventIdPattern = /^event_[a-f0-9]{12}$/u;
 const maskedTargetIdPattern = /^target_[a-f0-9]{12}$/u;
 const maskedProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
+const utcIsoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u;
 
 const clampLimit = (value: unknown): unknown => {
   if (value === undefined) {
@@ -25,13 +27,29 @@ const clampLimit = (value: unknown): unknown => {
   return Number.isFinite(limit) && limit > 100 ? 100 : value;
 };
 
+const isStrictUtcIsoDateTime = (value: string): boolean => {
+  if (!utcIsoDateTimePattern.test(value)) {
+    return false;
+  }
+
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.getTime())) {
+    return false;
+  }
+
+  const normalizedValue = value.includes('.')
+    ? parsedDate.toISOString()
+    : parsedDate.toISOString().replace('.000Z', 'Z');
+  return normalizedValue === value;
+};
+
 const isoDateStringSchema = z
   .union([
     z
       .string()
       .min(1)
-      .refine((value) => !Number.isNaN(Date.parse(value)), {
-        message: 'Expected a valid ISO date string.',
+      .refine(isStrictUtcIsoDateTime, {
+        message: 'Expected a valid ISO UTC date-time string.',
       }),
     z.date(),
   ])
@@ -107,6 +125,17 @@ export const maskAuditActorId = (actorUserId: string | null): string | null => {
 };
 
 /**
+ * Masks a raw audit event UUID into a deterministic short read-side identifier.
+ */
+export const maskAuditEventId = (eventId: string): string => {
+  if (maskedEventIdPattern.test(eventId)) {
+    return eventId;
+  }
+
+  return maskStableIdentifier('event', eventId);
+};
+
+/**
  * Masks a raw audit target identifier into a deterministic short read-side identifier.
  */
 export const maskAuditTargetId = (targetId: string | null): string | null => {
@@ -157,7 +186,7 @@ export const auditEventReadFilterSchema = z.object({
  * Validates and masks an audit event read DTO.
  */
 export const maskedAuditEventSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).transform(maskAuditEventId),
   eventType: z.string().regex(/^[a-z]+(?:\.[a-z_]+)+$/u),
   actorUserId: z
     .union([z.uuid(), z.string().regex(maskedActorIdPattern)])

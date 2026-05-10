@@ -38,6 +38,7 @@ const unsafeAdminResponseKeys = new Set([
 
 const unsafeAuditMetadataKeyPattern =
   /token|secret|password|cookie|authorization|auth[\s_-]?code|\bcode\b|api[\s_-]?key|jwt|bearer|client[\s_-]?assertion|credentials?|state|endpointurl|providerresponse/iu;
+const maskedEventIdPattern = /^event_[a-f0-9]{12}$/u;
 const maskedTargetIdPattern = /^target_[a-f0-9]{12}$/u;
 const maskedProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
 
@@ -848,6 +849,7 @@ function isAdminMaskedAuditEvent(value: unknown): value is AdminMaskedAuditEvent
   return (
     isJsonObject(value) &&
     typeof value.id === 'string' &&
+    maskedEventIdPattern.test(value.id) &&
     typeof value.eventType === 'string' &&
     (value.actorUserId === null || isMaskedActorId(value.actorUserId)) &&
     typeof value.targetType === 'string' &&

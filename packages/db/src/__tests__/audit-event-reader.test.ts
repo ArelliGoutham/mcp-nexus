@@ -78,6 +78,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     expect(result.limit).toBe(1);
     expect(result.events).toEqual([
       expect.objectContaining({
+        id: expect.stringMatching(/^event_[a-f0-9]{12}$/u),
         eventType: 'runtime.tool_decision',
         targetType: 'mcp_tool',
         targetId: expect.stringMatching(/^target_[a-f0-9]{12}$/u),
@@ -88,6 +89,9 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
         createdAt: '2026-05-10T10:00:00.000Z',
       }),
     ]);
+    expect(result.events[0]?.id).not.toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+    );
     expect(result.events[0]?.actorUserId).toMatch(/^user_[a-f0-9]{12}$/u);
     expect(result.events[0]?.actorUserId).not.toBe(actorId);
     expect(result.events[0]?.targetId).not.toBe('tool-2');

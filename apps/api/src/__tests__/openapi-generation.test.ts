@@ -13,6 +13,8 @@ interface OpenApiTestParameter {
 interface OpenApiTestSchema {
   readonly required?: readonly string[];
   readonly properties?: Record<string, unknown>;
+  readonly items?: unknown;
+  readonly pattern?: string;
 }
 
 interface OpenApiTestResponse {
@@ -190,6 +192,26 @@ describe('OpenAPI generation', () => {
       expect(toolStatusProperties).toHaveProperty('wireName');
       expect(toolStatusProperties).toHaveProperty('previousStatus');
       expect(toolStatusProperties).toHaveProperty('newStatus');
+      expect(responseSchema(document, '/admin/session', 'get')?.required).toEqual([
+        'authenticated',
+        'user',
+        'adminAccess',
+      ]);
+      const adminAuditEventsSchema = responseSchema(document, '/admin/audit-events', 'get');
+      expect(adminAuditEventsSchema?.required).toEqual(['events', 'limit']);
+      const adminAuditEventProperties = nestedSchemaProperties(
+        (adminAuditEventsSchema?.properties?.events as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(adminAuditEventProperties?.id).toMatchObject({ pattern: '^event_[a-f0-9]{12}$' });
+      expect(adminAuditEventProperties?.targetId).toMatchObject({
+        anyOf: [{ type: 'string', pattern: '^target_[a-f0-9]{12}$' }, { type: 'null' }],
+      });
+      expect(responseSchema(document, '/admin/operations/summary', 'get')?.required).toEqual([
+        'environment',
+        'generatedAt',
+        'totals',
+        'providers',
+      ]);
       expect(document.paths['/mcp']?.post?.tags).toEqual(['MCP']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);

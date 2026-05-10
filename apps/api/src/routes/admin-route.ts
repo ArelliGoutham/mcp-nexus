@@ -151,6 +151,38 @@ const auditEventReadQueryJsonSchema = {
   },
 } as const;
 
+const adminSessionResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['authenticated', 'user', 'adminAccess'],
+  properties: {
+    authenticated: { type: 'boolean', const: true },
+    user: {
+      type: 'object',
+      additionalProperties: true,
+      required: ['roles'],
+      properties: {
+        id: { type: 'string' },
+        email: { type: 'string' },
+        displayName: { type: 'string' },
+        roles: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    adminAccess: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['isAdmin', 'canReadRegistry', 'canMutateRegistry', 'canViewSecurity', 'role'],
+      properties: {
+        isAdmin: { type: 'boolean' },
+        canReadRegistry: { type: 'boolean' },
+        canMutateRegistry: { type: 'boolean' },
+        canViewSecurity: { type: 'boolean' },
+        role: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      },
+    },
+  },
+} as const;
+
 const maskedAuditEventsResponseJsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -175,7 +207,7 @@ const maskedAuditEventsResponseJsonSchema = {
           'createdAt',
         ],
         properties: {
-          id: { type: 'string' },
+          id: { type: 'string', pattern: '^event_[a-f0-9]{12}$' },
           eventType: { type: 'string' },
           actorUserId: { anyOf: [{ type: 'string', pattern: '^user_[a-f0-9]{12}$' }, { type: 'null' }] },
           targetType: { type: 'string' },
@@ -537,7 +569,7 @@ export function registerAdminRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          200: maskedAuditEventsResponseJsonSchema,
+          200: adminSessionResponseJsonSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
           503: errorResponseSchema,
@@ -599,7 +631,7 @@ export function registerAdminRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
+          200: maskedAuditEventsResponseJsonSchema,
           400: errorResponseSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
