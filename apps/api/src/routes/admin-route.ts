@@ -454,6 +454,7 @@ export function registerAdminRoute(
         401: errorResponseSchema,
         403: errorResponseSchema,
         404: errorResponseSchema,
+        409: errorResponseSchema,
         503: errorResponseSchema,
       }),
     },
@@ -649,6 +650,14 @@ function duplicateRegistryObjectBody() {
   };
 }
 
+function registryMutationConflictBody() {
+  return {
+    error: 'registry_mutation_conflict',
+    message:
+      'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
+  };
+}
+
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -670,9 +679,21 @@ function isDuplicateRegistryObjectError(error: unknown): error is Error {
   );
 }
 
+function isRegistryMutationConflictError(error: unknown): error is Error {
+  return (
+    isErrorWithMessage(error) &&
+    /^MCP server auth boundary conflicts with existing endpoint auth config refs:/u.test(
+      error.message,
+    )
+  );
+}
+
 function sendRegistryMutationError(reply: FastifyReply, error: unknown) {
   if (isDuplicateRegistryObjectError(error)) {
     return reply.code(409).send(duplicateRegistryObjectBody());
+  }
+  if (isRegistryMutationConflictError(error)) {
+    return reply.code(409).send(registryMutationConflictBody());
   }
 
   if (isErrorWithMessage(error)) {

@@ -15,6 +15,7 @@ interface AdminRegistryAuditBaseInput {
   readonly requestId: string;
   readonly environment: PineEnvironment;
   readonly changedFields: readonly string[];
+  readonly previousStatus?: ProviderStatus | null;
   readonly newStatus: ProviderStatus;
 }
 
@@ -43,6 +44,20 @@ export interface AdminMcpServerAuditInput extends AdminRegistryAuditBaseInput {
 export async function writeAdminProviderAuditEvent(
   input: AdminProviderAuditInput,
 ): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+  } = {
+    providerSlug: input.providerSlug,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
   await input.writer.write({
     eventType: input.eventType,
     actorUserId: input.actorUserId,
@@ -52,11 +67,7 @@ export async function writeAdminProviderAuditEvent(
     environment: input.environment,
     decision: 'allow',
     reason: input.eventType,
-    metadata: {
-      providerSlug: input.providerSlug,
-      changedFields: [...input.changedFields],
-      newStatus: input.newStatus,
-    },
+    metadata,
   });
 }
 
@@ -66,6 +77,26 @@ export async function writeAdminProviderAuditEvent(
 export async function writeAdminMcpServerAuditEvent(
   input: AdminMcpServerAuditInput,
 ): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+    authBoundary: AuthBoundary;
+    categorySlug: string | null;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+    authBoundary: input.authBoundary,
+    categorySlug: input.categorySlug,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
   await input.writer.write({
     eventType: input.eventType,
     actorUserId: input.actorUserId,
@@ -75,13 +106,6 @@ export async function writeAdminMcpServerAuditEvent(
     environment: input.environment,
     decision: 'allow',
     reason: input.eventType,
-    metadata: {
-      providerSlug: input.providerSlug,
-      mcpServerSlug: input.mcpServerSlug,
-      changedFields: [...input.changedFields],
-      newStatus: input.newStatus,
-      authBoundary: input.authBoundary,
-      categorySlug: input.categorySlug,
-    },
+    metadata,
   });
 }

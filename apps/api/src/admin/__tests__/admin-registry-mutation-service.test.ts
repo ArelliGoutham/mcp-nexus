@@ -19,6 +19,17 @@ function createHarness() {
       description: 'Food, quick commerce, and dining.',
       status: 'active' as const,
     })),
+    getAdminProvider: vi.fn<RegistryRepository['getAdminProvider']>(async () => ({
+      id: 'provider-id',
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      description: 'Food and quick commerce.',
+      status: 'draft' as const,
+      mcpServerCount: 1,
+      activeMcpServerCount: 0,
+      toolCount: 0,
+      endpointEnvironmentCount: 0,
+    })),
     createAdminMcpServer: vi.fn<RegistryRepository['createAdminMcpServer']>(async () => ({
       id: 'mcp-server-id',
       providerId: 'provider-id',
@@ -39,6 +50,22 @@ function createHarness() {
       authBoundary: 'mcp_server' as const,
       status: 'active' as const,
     })),
+    listAdminMcpServers: vi.fn<RegistryRepository['listAdminMcpServers']>(async () => [
+      {
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        mcpServerDisplayName: 'Instamart MCP',
+        description: 'Quick commerce.',
+        categorySlug: null,
+        authBoundary: 'provider' as const,
+        status: 'draft' as const,
+        endpointCount: 1,
+        activeEndpointCount: 1,
+        toolCount: 0,
+        highRiskToolCount: 0,
+        restrictedToolCount: 0,
+      },
+    ]),
   };
   const auditWriter = { write: vi.fn<AuditEventWriter['write']>(async () => undefined) };
   const service = new AdminRegistryMutationService({
@@ -122,9 +149,44 @@ describe('AdminRegistryMutationService', () => {
           providerSlug: 'swiggy',
           mcpServerSlug: 'instamart',
           changedFields: ['displayName', 'description', 'categorySlug', 'authBoundary', 'status'],
+          previousStatus: 'draft',
           newStatus: 'active',
           authBoundary: 'mcp_server',
           categorySlug: null,
+        },
+      }),
+    );
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
+      /token|secret|cookie|code|state|endpointUrl|authConfigRef/iu,
+    );
+  });
+
+  it('updates providers and writes previous and new status audit metadata', async () => {
+    const { auditWriter, repository, service } = createHarness();
+
+    const input = {
+      displayName: 'Swiggy Platform',
+      description: 'Food, quick commerce, and dining.',
+      status: 'active' as const,
+    };
+    const result = await service.updateProvider({
+      actorUserId: 'admin-user-id',
+      requestId: 'request-id',
+      providerSlug: 'swiggy',
+      input,
+    });
+
+    expect(result?.slug).toBe('swiggy');
+    expect(repository.getAdminProvider).toHaveBeenCalledWith('swiggy', 'local');
+    expect(repository.updateAdminProvider).toHaveBeenCalledWith('swiggy', input);
+    expect(auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'admin.provider_updated',
+        metadata: {
+          providerSlug: 'swiggy',
+          changedFields: ['displayName', 'description', 'status'],
+          previousStatus: 'draft',
+          newStatus: 'active',
         },
       }),
     );
