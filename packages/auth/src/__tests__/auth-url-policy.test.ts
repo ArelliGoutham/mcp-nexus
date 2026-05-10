@@ -68,9 +68,22 @@ describe('auth URL policy', () => {
     expect(isSafeAuthReturnTo(publicUrls, '/connectors?author=goutham')).toBe(true);
   });
 
+  it('allows the Pine Connect auth page as a safe force-login return target', () => {
+    expect(resolveSafeAuthReturnTo(publicUrls, '/auth/pine-connect?force_login=true')).toBe(
+      'http://localhost:3000/auth/pine-connect?force_login=true',
+    );
+    expect(
+      resolveSafeAuthReturnTo(
+        publicUrls,
+        'http://localhost:3000/auth/pine-connect?force_login=true',
+      ),
+    ).toBe('http://localhost:3000/auth/pine-connect?force_login=true');
+  });
+
   it('still rejects nested navigation and sensitive connector return targets', () => {
     expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?next=admin/path')).toBeNull();
     expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?private_key=raw-key')).toBeNull();
+    expect(resolveSafeAuthReturnTo(publicUrls, '/auth/pine-connect?token=raw-token')).toBeNull();
   });
 
   it('allows ordinary path-like OAuth URL values while rejecting nested redirects and secrets', () => {

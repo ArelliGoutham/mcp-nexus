@@ -1,4 +1,5 @@
 const DEFAULT_RETURN_PATH = '/connectors';
+const AUTH_PAGE_RETURN_PATH = '/auth/pine-connect';
 const OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
 const MAX_NESTED_AUTH_URL_DEPTH = 3;
 const MAX_URL_VALUE_DECODE_PASSES = 2;
@@ -298,7 +299,11 @@ function parseAuthReturnToCandidate(config: AuthReturnToConfig, value: string): 
 }
 
 function isAllowedAppReturnPath(pathname: string): boolean {
-  return pathname === DEFAULT_RETURN_PATH || pathname.startsWith(`${DEFAULT_RETURN_PATH}/`);
+  return (
+    pathname === DEFAULT_RETURN_PATH ||
+    pathname.startsWith(`${DEFAULT_RETURN_PATH}/`) ||
+    pathname === AUTH_PAGE_RETURN_PATH
+  );
 }
 
 function isSafeOauthAuthorizeReturnTo(url: URL): boolean {
