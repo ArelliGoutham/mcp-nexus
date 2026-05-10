@@ -6,10 +6,12 @@ import type {
   JsonObject,
   McpEndpointInput,
   McpServerInput,
+  McpServerUpdateInput,
   McpToolInput,
   ProviderCategoryInput,
   ProviderInput,
   ProviderStatus,
+  ProviderUpdateInput,
   ToolDefaultPermission,
   ToolDefaultVisibility,
   ToolRiskLevel,
@@ -169,6 +171,21 @@ export interface RegistryRepository {
   upsertMcpServer(input: McpServerInput): Promise<McpServerRecord>;
   upsertMcpEndpoint(input: McpEndpointInput): Promise<McpEndpointRecord>;
   upsertMcpTool(input: McpToolInput): Promise<McpToolRecord>;
+  /** Creates a provider company for admin-managed registry workflows. */
+  createAdminProvider(input: ProviderInput): Promise<ProviderRecord>;
+  /** Updates an existing provider company without creating missing providers. */
+  updateAdminProvider(
+    providerSlug: string,
+    input: ProviderUpdateInput,
+  ): Promise<ProviderRecord | null>;
+  /** Creates an MCP server under an existing provider for admin-managed registry workflows. */
+  createAdminMcpServer(input: McpServerInput): Promise<McpServerRecord>;
+  /** Updates an existing MCP server without creating missing servers. */
+  updateAdminMcpServer(
+    providerSlug: string,
+    mcpServerSlug: string,
+    input: McpServerUpdateInput,
+  ): Promise<McpServerRecord | null>;
   /** Returns aggregate registry counts for admin overview screens. */
   getAdminRegistrySummary(environment: string): Promise<AdminRegistrySummary>;
   /** Lists providers with admin-visible aggregate counts. */
