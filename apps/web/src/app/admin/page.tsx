@@ -1,5 +1,5 @@
-import { AdminDashboardView } from '../../components/admin-dashboard-view.js';
+import { AdminRegistryOverview } from '../../components/admin/admin-registry-overview.js';
 
 export default function AdminPage() {
-  return <AdminDashboardView />;
+  return <AdminRegistryOverview />;
 }
