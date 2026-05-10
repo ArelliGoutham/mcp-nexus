@@ -102,3 +102,13 @@ Use this after `pnpm smoke:demo:local` passes:
 
 The browser walkthrough is a product demo aid. The scripted smoke remains the
 source of truth for deterministic validation.
+
+## Keycloak QA Logout
+
+For local Keycloak testing, use **Reset login session** on the Account page when
+you need the next sign-in to show the Keycloak login page. **Sign out** clears
+only the Pine Connect browser session and may keep Keycloak SSO active.
+
+Use the reset action before recording first-login or Claude Desktop
+authorization evidence. Do not capture Keycloak cookies, callback query values,
+authorization codes, OAuth `state`, or MCP bearer tokens.

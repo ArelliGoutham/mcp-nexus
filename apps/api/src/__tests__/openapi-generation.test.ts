@@ -10,18 +10,30 @@ interface OpenApiTestParameter {
   readonly required?: boolean;
 }
 
+interface OpenApiTestSchema {
+  readonly required?: readonly string[];
+  readonly properties?: Record<string, unknown>;
+}
+
+interface OpenApiTestResponse {
+  readonly content?: {
+    readonly 'application/json'?: {
+      readonly schema?: OpenApiTestSchema;
+    };
+  };
+}
+
 interface OpenApiTestOperation {
   readonly operationId?: string;
   readonly summary?: string;
   readonly tags?: readonly string[];
-  readonly responses?: Record<string, unknown>;
+  readonly responses?: Record<string, OpenApiTestResponse>;
   readonly parameters?: readonly OpenApiTestParameter[];
   readonly requestBody?: {
+    readonly required?: boolean;
     readonly content?: {
       readonly 'application/json'?: {
-        readonly schema?: {
-          readonly required?: readonly string[];
-        };
+        readonly schema?: OpenApiTestSchema;
       };
     };
   };
@@ -35,20 +47,19 @@ interface OpenApiTestDocument {
   readonly paths: Record<string, Record<string, OpenApiTestOperation>>;
 }
 
-interface GeneratedStatusCodesDocument {
-  readonly responses: Record<string, unknown>;
-}
-
 interface GeneratedRequestSchemaDocument {
   readonly body?: {
+    readonly required?: boolean;
     readonly content?: {
       readonly 'application/json'?: {
-        readonly schema?: {
-          readonly required?: readonly string[];
-        };
+        readonly schema?: OpenApiTestSchema;
       };
     };
   };
+}
+
+interface GeneratedStatusCodesDocument {
+  readonly responses: Record<string, OpenApiTestResponse>;
 }
 
 interface GeneratedParamsDocument {
@@ -150,6 +161,19 @@ describe('OpenAPI generation', () => {
         (parameter) => parameter.name === 'scope',
       );
       expect(authorizeScopeParameter?.required).toBe(false);
+
+      const keycloakLogoutOperation = document.paths['/auth/keycloak/logout']?.post;
+      const keycloakLogoutResponseSchema =
+        keycloakLogoutOperation?.responses?.['200']?.content?.['application/json']?.schema;
+      expect(keycloakLogoutResponseSchema?.required).toEqual([
+        'authenticated',
+        'keycloakLogoutUrl',
+      ]);
+      expect(keycloakLogoutResponseSchema?.properties).toHaveProperty('keycloakLogoutUrl');
+      expect(
+        keycloakLogoutOperation?.requestBody?.content?.['application/json']?.schema?.properties,
+      ).toHaveProperty('returnTo');
+      expect(keycloakLogoutOperation?.requestBody?.required).toBe(false);
     } finally {
       await app.close();
     }
@@ -213,6 +237,21 @@ describe('OpenAPI generation', () => {
       'authorize-mcp-client-access-to-pine-connect.ParamsDetails.json',
     ).parameters.find((parameter) => parameter.name === 'scope');
     expect(authorizeScopeParameter?.required).toBe(false);
+
+    const keycloakLogoutGeneratedRequest = readGeneratedJson<GeneratedRequestSchemaDocument>(
+      'logout-pine-connect-and-keycloak-browser-sessions.RequestSchema.json',
+    );
+    expect(
+      keycloakLogoutGeneratedRequest.body?.content?.['application/json']?.schema?.properties,
+    ).toHaveProperty('returnTo');
+    expect(keycloakLogoutGeneratedRequest.body?.required).toBe(false);
+    const keycloakLogoutGeneratedSchema = readGeneratedJson<GeneratedStatusCodesDocument>(
+      'logout-pine-connect-and-keycloak-browser-sessions.StatusCodes.json',
+    ).responses['200']?.content?.['application/json']?.schema;
+    expect(keycloakLogoutGeneratedSchema?.required).toEqual([
+      'authenticated',
+      'keycloakLogoutUrl',
+    ]);
   });
 
   it('prepares every OpenAPI operation for Docusaurus generation', async () => {

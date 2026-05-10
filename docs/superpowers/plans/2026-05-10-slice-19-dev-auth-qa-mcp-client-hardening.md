@@ -48,7 +48,7 @@ This slice improves developer and QA reliability only. It does not add provider 
 - Modify: `apps/api/src/__tests__/mcp-oauth-route.test.ts`
 - Modify: `apps/api/src/__tests__/openapi-generation.test.ts`
 
-- [ ] **Step 1: Write failing tests for path-scoped metadata aliases**
+- [x] **Step 1: Write failing tests for path-scoped metadata aliases**
 
 Add tests in `apps/api/src/__tests__/mcp-oauth-route.test.ts`:
 
@@ -99,7 +99,7 @@ pnpm --filter @pine-connect/api test -- --run src/__tests__/mcp-oauth-route.test
 
 Expected: tests fail because the alias routes return `404`.
 
-- [ ] **Step 2: Implement metadata builders and alias route registration**
+- [x] **Step 2: Implement metadata builders and alias route registration**
 
 In `apps/api/src/oauth/mcp-oauth-route.ts`, extract metadata response builders:
 
@@ -151,7 +151,7 @@ for (const path of [
 
 Only the canonical paths need to be included in generated OpenAPI docs. If alias routes appear in OpenAPI, mark them with a clear summary such as `Read MCP OAuth authorization server metadata alias`.
 
-- [ ] **Step 3: Verify focused API tests**
+- [x] **Step 3: Verify focused API tests**
 
 Run:
 
@@ -172,7 +172,7 @@ Expected: both commands pass.
 - Modify: `apps/web/src/app/auth/pine-connect/page.tsx`
 - Modify: `apps/web/src/app/auth/pine-connect/page.test.tsx`
 
-- [ ] **Step 1: Write failing API tests for `prompt=login`**
+- [x] **Step 1: Write failing API tests for `prompt=login`**
 
 Add tests in `apps/api/src/__tests__/auth-route.test.ts`:
 
@@ -216,7 +216,7 @@ pnpm --filter @pine-connect/api test -- --run src/__tests__/auth-route.test.ts
 
 Expected: tests fail because `prompt` is not parsed or passed to the adapter.
 
-- [ ] **Step 2: Implement safe `prompt=login` parsing**
+- [x] **Step 2: Implement safe `prompt=login` parsing**
 
 In `apps/api/src/routes/auth-route.ts`, extend `ParsedKeycloakStartQuery`:
 
@@ -258,7 +258,7 @@ Do not audit or log raw query strings. Audit metadata may include only:
 promptLogin: parsed.promptLogin,
 ```
 
-- [ ] **Step 3: Add adapter support**
+- [x] **Step 3: Add adapter support**
 
 In `apps/api/src/auth/keycloak-auth-adapter.ts`, update the interface:
 
@@ -284,7 +284,7 @@ const authorizationUrl = buildAuthorizationUrl(configuration, {
 });
 ```
 
-- [ ] **Step 4: Add web tests for force-login propagation**
+- [x] **Step 4: Add web tests for force-login propagation**
 
 In `apps/web/src/app/auth/pine-connect/page.test.tsx`, add:
 
@@ -312,7 +312,7 @@ it('adds prompt login to the Keycloak sign-in URL when force_login is requested'
 
 Expected failure: `prompt=login` is absent.
 
-- [ ] **Step 5: Implement web force-login propagation**
+- [x] **Step 5: Implement web force-login propagation**
 
 In `apps/web/src/app/auth/pine-connect/page.tsx`, resolve a safe boolean:
 
@@ -334,7 +334,7 @@ if (mode === 'login' && fields.forceLogin) {
 }
 ```
 
-- [ ] **Step 6: Verify focused auth tests**
+- [x] **Step 6: Verify focused auth tests**
 
 Run:
 
@@ -356,7 +356,7 @@ Expected: both commands pass.
 - Modify: `apps/web/src/components/account-view.tsx`
 - Modify: `apps/web/src/components/__tests__/account-view.test.tsx`
 
-- [ ] **Step 1: Write failing API tests for Keycloak logout URL**
+- [x] **Step 1: Write failing API tests for Keycloak logout URL**
 
 Add tests in `apps/api/src/__tests__/auth-route.test.ts`:
 
@@ -407,7 +407,7 @@ pnpm --filter @pine-connect/api test -- --run src/__tests__/auth-route.test.ts
 
 Expected: tests fail because `/auth/keycloak/logout` does not exist.
 
-- [ ] **Step 2: Add adapter logout URL builder**
+- [x] **Step 2: Add adapter logout URL builder**
 
 In `apps/api/src/auth/keycloak-auth-adapter.ts`, extend `KeycloakAuthAdapter`:
 
@@ -433,7 +433,7 @@ async buildEndSessionUrl(input: { readonly postLogoutRedirectUri: string }): Pro
 
 If the realm name must not be hardcoded, derive the logout URL from `new URL(this.config.keycloak.issuerUrl)` by appending `/protocol/openid-connect/logout` to the issuer path.
 
-- [ ] **Step 3: Add `/auth/keycloak/logout` route**
+- [x] **Step 3: Add `/auth/keycloak/logout` route**
 
 In `apps/api/src/routes/auth-route.ts`, add:
 
@@ -480,7 +480,7 @@ new URL('/auth/pine-connect?force_login=true', config.urls.appBaseUrl).toString(
 
 Validate `returnTo` through `resolveSafeAuthReturnTo`.
 
-- [ ] **Step 4: Write failing web tests for reset login session**
+- [x] **Step 4: Write failing web tests for reset login session**
 
 In `apps/web/src/components/__tests__/account-view.test.tsx`, add:
 
@@ -531,7 +531,7 @@ it('resets the Keycloak login session from the account page', async () => {
 
 Expected failure: button and API client method do not exist.
 
-- [ ] **Step 5: Implement web API client and Account action**
+- [x] **Step 5: Implement web API client and Account action**
 
 In `apps/web/src/lib/connector-api-client.ts`, add:
 
@@ -574,7 +574,7 @@ In `AccountView`, add a second button:
 `handleKeycloakLogout` calls `logoutKeycloakSession()` and redirects to
 `result.keycloakLogoutUrl`.
 
-- [ ] **Step 6: Verify focused logout tests**
+- [x] **Step 6: Verify focused logout tests**
 
 Run:
 
@@ -594,7 +594,7 @@ Expected: both commands pass.
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Modify: this plan file
 
-- [ ] **Step 1: Update validation docs**
+- [x] **Step 1: Update validation docs**
 
 Update `apps/docs/docs/validation/customer-mcp-oauth-local-evidence.md` with:
 
@@ -605,7 +605,7 @@ Update `apps/docs/docs/validation/customer-mcp-oauth-local-evidence.md` with:
 
 Do not include any real authorization code, OAuth `state`, token, cookie, or cached file contents.
 
-- [ ] **Step 2: Update demo readiness docs**
+- [x] **Step 2: Update demo readiness docs**
 
 Update `apps/docs/docs/validation/demo-readiness.md` with a short section:
 
@@ -617,7 +617,7 @@ you need the next sign-in to show the Keycloak login page. **Sign out** clears
 only the Pine Connect browser session and may keep Keycloak SSO active.
 ```
 
-- [ ] **Step 3: Update phase tracker**
+- [x] **Step 3: Update phase tracker**
 
 Add to the active tracker:
 
@@ -625,7 +625,7 @@ Add to the active tracker:
 - Slice 19 adds local Keycloak QA logout, force-login support, and MCP OAuth metadata aliases for Claude/`mcp-remote` compatibility.
 ```
 
-- [ ] **Step 4: Run docs verification**
+- [x] **Step 4: Run docs verification**
 
 Run:
 
@@ -642,7 +642,7 @@ Expected: both commands pass.
 
 - All files changed by Tasks 1-4.
 
-- [ ] **Step 1: Run API verification**
+- [x] **Step 1: Run API verification**
 
 ```bash
 pnpm --filter @pine-connect/api test
@@ -652,7 +652,7 @@ pnpm --filter @pine-connect/api lint
 
 Expected: all commands pass.
 
-- [ ] **Step 2: Run web verification**
+- [x] **Step 2: Run web verification**
 
 ```bash
 pnpm --filter @pine-connect/web test
@@ -663,7 +663,7 @@ pnpm --filter @pine-connect/web build
 
 Expected: all commands pass.
 
-- [ ] **Step 3: Run compliance reviews**
+- [x] **Step 3: Run compliance reviews**
 
 Record in this plan:
 
@@ -676,7 +676,18 @@ Spec compliance: passed only if every success criterion in this plan is implemen
 Code quality review: passed only if route aliases share metadata builders and UI logout logic does not duplicate unsafe redirect handling.
 ```
 
-- [ ] **Step 4: Commit**
+Recorded result:
+
+```text
+Audit eligibility: applicable because this slice changes auth logout and OAuth metadata behavior.
+Audit compliance: passed. Keycloak start records only safe boolean prompt-login metadata; Keycloak SSO reset reuses the existing session logout path when a Pine Connect session cookie is present; static metadata aliases do not create audit-relevant state changes.
+Observability eligibility: applicable because this slice changes API auth routes and MCP OAuth metadata route compatibility.
+Observability compliance: passed. No raw query strings, auth codes, OAuth state, session cookies, bearer tokens, provider tokens, or cached token file contents are logged or documented; Fastify request logging remains the route/request boundary.
+Spec compliance: passed. Subagent spec reviewers passed metadata aliases, Keycloak logout/force-login API behavior, and customer portal/docs behavior.
+Code quality review: passed for Slice 19 scope after review fixes. Metadata aliases share builders, alias OpenAPI output is hidden, UI logout/reset behavior uses the API client instead of duplicating redirect validation, stale Pine Connect session cookies are cleared during Keycloak SSO reset, and the generated OpenAPI logout request body is explicitly optional.
+```
+
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/api apps/web apps/docs docs/product docs/superpowers/plans/2026-05-10-slice-19-dev-auth-qa-mcp-client-hardening.md

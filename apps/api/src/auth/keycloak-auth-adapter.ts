@@ -27,6 +27,11 @@ export interface KeycloakAuthAdapter {
     readonly mode: 'login' | 'register';
     readonly state: string;
     readonly redirectUri: string;
+    readonly promptLogin?: boolean;
+  }): Promise<string>;
+  /** Builds a Keycloak end-session URL that redirects back to Pine Connect after SSO logout. */
+  buildEndSessionUrl(input: {
+    readonly postLogoutRedirectUri: string;
   }): Promise<string>;
   /** Exchanges a Keycloak callback authorization code for a safe Pine Connect identity. */
   handleCallback(input: {
@@ -57,6 +62,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     readonly mode: 'login' | 'register';
     readonly state: string;
     readonly redirectUri: string;
+    readonly promptLogin?: boolean;
   }): Promise<string> {
     const configuration = await this.getConfiguration();
     const authorizationUrl = buildAuthorizationUrl(configuration, {
@@ -65,9 +71,26 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       state: input.state,
       response_type: 'code',
       ...(input.mode === 'register' ? { kc_action: 'register' } : {}),
+      ...(input.promptLogin ? { prompt: 'login' } : {}),
     });
 
     return authorizationUrl.toString();
+  }
+
+  /**
+   * Builds a Keycloak end-session URL from the configured issuer path.
+   */
+  buildEndSessionUrl(input: {
+    readonly postLogoutRedirectUri: string;
+  }): Promise<string> {
+    const endSessionUrl = new URL(
+      `${new URL(this.config.keycloak.issuerUrl).pathname.replace(/\/$/, '')}/protocol/openid-connect/logout`,
+      this.config.keycloak.issuerUrl,
+    );
+    endSessionUrl.searchParams.set('client_id', this.config.keycloak.clientId);
+    endSessionUrl.searchParams.set('post_logout_redirect_uri', input.postLogoutRedirectUri);
+
+    return Promise.resolve(endSessionUrl.toString());
   }
 
   /**

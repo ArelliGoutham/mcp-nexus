@@ -48,5 +48,32 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
         },
       },
     },
+    transformObject: (documentObject) => {
+      if ('openapiObject' in documentObject) {
+        const transformedDocument =
+          documentObject.openapiObject as OpenApiDocumentWithMutablePaths;
+        markOptionalKeycloakLogoutRequestBody(transformedDocument);
+        return documentObject.openapiObject;
+      }
+
+      return documentObject.swaggerObject;
+    },
   });
+}
+
+interface OpenApiDocumentWithMutablePaths {
+  readonly paths?: Record<string, Record<string, OpenApiOperationWithRequestBody>>;
+}
+
+interface OpenApiOperationWithRequestBody {
+  readonly requestBody?: {
+    required?: boolean;
+  };
+}
+
+function markOptionalKeycloakLogoutRequestBody(document: OpenApiDocumentWithMutablePaths): void {
+  const requestBody = document.paths?.['/auth/keycloak/logout']?.post?.requestBody;
+  if (requestBody) {
+    requestBody.required = false;
+  }
 }

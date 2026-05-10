@@ -33,6 +33,12 @@ export interface SessionResponse {
   };
 }
 
+/** Safe Keycloak SSO logout response consumed only for browser redirection. */
+export interface KeycloakLogoutResponse {
+  readonly authenticated: false;
+  readonly keycloakLogoutUrl: string;
+}
+
 export interface ConnectorCatalogResponse {
   readonly categories: readonly ConnectorCategory[];
 }
@@ -166,6 +172,11 @@ export async function getSession(): Promise<SessionResponse> {
 /** Revokes the current Pine Connect browser session and clears the session cookie. */
 export async function logoutSession(): Promise<SessionResponse> {
   return fetchJson('/auth/logout', { method: 'POST' }, isSessionResponse);
+}
+
+/** Revokes the Pine Connect session and returns the Keycloak SSO logout URL. */
+export async function logoutKeycloakSession(): Promise<KeycloakLogoutResponse> {
+  return fetchJson('/auth/keycloak/logout', { method: 'POST' }, isKeycloakLogoutResponse);
 }
 
 export async function getConnectorCatalog(): Promise<ConnectorCatalogResponse> {
@@ -451,6 +462,15 @@ function isSessionResponse(value: unknown): value is SessionResponse {
     isOptionalString(value.user.email) &&
     isOptionalString(value.user.displayName) &&
     isStringArray(value.user.roles)
+  );
+}
+
+function isKeycloakLogoutResponse(value: unknown): value is KeycloakLogoutResponse {
+  return (
+    isJsonObject(value) &&
+    value.authenticated === false &&
+    typeof value.keycloakLogoutUrl === 'string' &&
+    value.keycloakLogoutUrl.trim().length > 0
   );
 }
 

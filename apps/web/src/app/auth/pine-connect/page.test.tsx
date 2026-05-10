@@ -88,6 +88,26 @@ describe('PineConnectAuthPage', () => {
     expect(screen.queryByRole('button', { name: 'Continue as local test user' })).toBeNull();
   });
 
+  it('adds prompt login only to the Keycloak sign-in URL when force login is requested', async () => {
+    process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
+
+    const element = await PineConnectAuthPage({
+      searchParams: Promise.resolve({
+        client_name: 'Claude Desktop',
+        force_login: 'true',
+      }),
+    });
+
+    render(element);
+
+    const signInHref = screen.getByRole('link', { name: 'Sign in' }).getAttribute('href') ?? '';
+    const createHref =
+      screen.getByRole('link', { name: 'Create account' }).getAttribute('href') ?? '';
+
+    expect(signInHref).toContain('prompt=login');
+    expect(createHref).not.toContain('prompt=login');
+  });
+
   it('uses safe defaults and does not expose sensitive OAuth values', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 

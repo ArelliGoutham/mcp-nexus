@@ -58,6 +58,12 @@ const sidebar: SidebarsConfig = {
           label: "Logout Pine Connect browser session",
           className: "api-method post",
         },
+        {
+          type: "doc",
+          id: "api-reference/generated/logout-pine-connect-and-keycloak-browser-sessions",
+          label: "Logout Pine Connect and Keycloak browser sessions",
+          className: "api-method post",
+        },
       ],
     },
     {

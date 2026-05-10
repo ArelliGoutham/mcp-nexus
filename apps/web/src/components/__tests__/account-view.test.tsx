@@ -76,4 +76,47 @@ describe('AccountView', () => {
     });
     expect(assign).toHaveBeenCalledWith('/auth/pine-connect');
   });
+
+  it('resets the Keycloak login session from the account page', async () => {
+    const assign = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { assign },
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authenticated: true,
+            user: { email: 'user@example.com', displayName: 'User Example', roles: ['end_user'] },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authenticated: false,
+            keycloakLogoutUrl:
+              'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AccountView />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reset login session' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/auth/keycloak/logout',
+        expect.objectContaining({ method: 'POST', credentials: 'include' }),
+      );
+    });
+    expect(assign).toHaveBeenCalledWith(
+      'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+    );
+  });
 });
