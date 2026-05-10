@@ -23,6 +23,7 @@
     "smoke:demo:local": "node scripts/smoke/demo-readiness-report.mjs",
     "smoke:swiggy:preflight": "node scripts/smoke/swiggy-live-validation-report.mjs",
     "smoke:phase1:local-evidence": "node scripts/smoke/phase-1-local-validation-report.mjs",
+    "smoke:phase2:admin-release": "node scripts/smoke/phase-2-admin-release-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",

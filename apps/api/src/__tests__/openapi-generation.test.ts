@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 import { buildApiApp } from '../app.js';
+import { buildOpenApiGenerationEnv } from '../openapi/generate-openapi.js';
 import { createOpenApiAuthServiceFactory } from '../openapi/openapi-auth-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
@@ -69,6 +70,38 @@ interface GeneratedParamsDocument {
 }
 
 describe('OpenAPI generation', () => {
+  it('uses fallback environment values when runtime env omits required OpenAPI generation keys', () => {
+    const env = buildOpenApiGenerationEnv(
+      {
+        API_PUBLIC_URL: 'https://api.example.test',
+      },
+      {
+        DATABASE_URL: 'postgres://fallback.example.test/pine',
+        SESSION_SECRET: 'fallback-session-secret',
+      },
+    );
+
+    expect(env.API_PUBLIC_URL).toBe('https://api.example.test');
+    expect(env.DATABASE_URL).toBe('postgres://fallback.example.test/pine');
+    expect(env.SESSION_SECRET).toBe('fallback-session-secret');
+  });
+
+  it('lets caller-provided OpenAPI generation env values override fallbacks', () => {
+    const env = buildOpenApiGenerationEnv(
+      {
+        DATABASE_URL: 'postgres://runtime.example.test/pine',
+        SESSION_SECRET: 'runtime-session-secret',
+      },
+      {
+        DATABASE_URL: 'postgres://fallback.example.test/pine',
+        SESSION_SECRET: 'fallback-session-secret',
+      },
+    );
+
+    expect(env.DATABASE_URL).toBe('postgres://runtime.example.test/pine');
+    expect(env.SESSION_SECRET).toBe('runtime-session-secret');
+  });
+
   it('generates a secret-free OpenAPI document from registered Fastify routes', async () => {
     const config = createApiTestConfig({
       urls: {
