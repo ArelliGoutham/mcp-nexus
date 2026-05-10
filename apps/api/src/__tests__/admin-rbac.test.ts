@@ -1,0 +1,100 @@
+import type { PineRole } from '@pine-connect/auth';
+import { describe, expect, it } from 'vitest';
+import { resolveAdminAccess } from '../admin/admin-rbac.js';
+import type { CurrentUserDetails } from '../auth/current-user.js';
+
+type ExpectedAdminAccess = {
+  readonly isAdmin: boolean;
+  readonly canReadRegistry: boolean;
+  readonly canMutateRegistry: boolean;
+  readonly canViewSecurity: boolean;
+  readonly role: PineRole | null;
+};
+
+function createCurrentUser(roles: readonly string[]): CurrentUserDetails {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    email: 'admin-rbac@pineconnect.local',
+    displayName: 'Admin RBAC Test User',
+    roles,
+  };
+}
+
+describe('resolveAdminAccess', () => {
+  const cases: ReadonlyArray<{
+    readonly name: string;
+    readonly roles: readonly string[];
+    readonly expected: ExpectedAdminAccess;
+  }> = [
+    {
+      name: 'pine_admin',
+      roles: ['pine_admin'],
+      expected: {
+        isAdmin: true,
+        canReadRegistry: true,
+        canMutateRegistry: true,
+        canViewSecurity: true,
+        role: 'pine_admin',
+      },
+    },
+    {
+      name: 'pine_security_admin',
+      roles: ['pine_security_admin'],
+      expected: {
+        isAdmin: true,
+        canReadRegistry: true,
+        canMutateRegistry: false,
+        canViewSecurity: true,
+        role: 'pine_security_admin',
+      },
+    },
+    {
+      name: 'pine_readonly_admin',
+      roles: ['pine_readonly_admin'],
+      expected: {
+        isAdmin: true,
+        canReadRegistry: true,
+        canMutateRegistry: false,
+        canViewSecurity: false,
+        role: 'pine_readonly_admin',
+      },
+    },
+    {
+      name: 'end_user',
+      roles: ['end_user'],
+      expected: {
+        isAdmin: false,
+        canReadRegistry: false,
+        canMutateRegistry: false,
+        canViewSecurity: false,
+        role: null,
+      },
+    },
+    {
+      name: 'pine_admin as strongest mixed role',
+      roles: ['end_user', 'pine_readonly_admin', 'pine_security_admin', 'pine_admin'],
+      expected: {
+        isAdmin: true,
+        canReadRegistry: true,
+        canMutateRegistry: true,
+        canViewSecurity: true,
+        role: 'pine_admin',
+      },
+    },
+    {
+      name: 'pine_security_admin over readonly mixed role',
+      roles: ['end_user', 'pine_readonly_admin', 'pine_security_admin'],
+      expected: {
+        isAdmin: true,
+        canReadRegistry: true,
+        canMutateRegistry: false,
+        canViewSecurity: true,
+        role: 'pine_security_admin',
+      },
+    },
+  ];
+
+  it.each(cases)('resolves $name access', ({ roles, expected }) => {
+    expect(resolveAdminAccess(createCurrentUser(roles))).toEqual(expected);
+  });
+});

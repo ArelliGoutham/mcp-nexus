@@ -4,6 +4,11 @@ import {
   mcpToolInputSchema,
   providerCategoryInputSchema,
   providerInputSchema,
+  type AdminMcpServerSummary,
+  type AdminProviderDetails,
+  type AdminProviderSummary,
+  type AdminRegistrySummary,
+  type AuthBoundary,
   type McpServerCatalogQuery,
   type McpServerCatalogRecord,
   type McpEndpointRecord,
@@ -13,6 +18,7 @@ import {
   type ProviderCategoryRecord,
   type ProviderRecord,
   type ProviderServerSummary,
+  type ProviderStatus,
   type RegistryRepository,
 } from '@pine-connect/registry';
 import { sql, type Kysely, type Selectable } from 'kysely';
@@ -30,6 +36,34 @@ type ProviderRow = Selectable<ProviderTable>;
 type McpServerRow = Selectable<McpServerTable>;
 type McpEndpointRow = Selectable<McpEndpointTable>;
 type McpToolRow = Selectable<McpToolTable>;
+type CountValue = string | number | bigint;
+
+interface AdminProviderSummaryRow {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly description: string | null;
+  readonly status: ProviderStatus;
+  readonly mcpServerCount: CountValue;
+  readonly activeMcpServerCount: CountValue;
+  readonly toolCount: CountValue;
+  readonly endpointEnvironmentCount: CountValue;
+}
+
+interface AdminMcpServerSummaryRow {
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: AuthBoundary;
+  readonly status: ProviderStatus;
+  readonly endpointCount: CountValue;
+  readonly activeEndpointCount: CountValue;
+  readonly toolCount: CountValue;
+  readonly highRiskToolCount: CountValue;
+  readonly restrictedToolCount: CountValue;
+}
 
 /**
  * Kysely-backed persistence adapter for admin-managed registry metadata.
@@ -194,6 +228,208 @@ export class KyselyRegistryRepository implements RegistryRepository {
       .executeTakeFirstOrThrow();
 
     return mapMcpTool(row);
+  }
+
+  async getAdminRegistrySummary(environment: string): Promise<AdminRegistrySummary> {
+    const [
+      providerCount,
+      mcpServerCount,
+      endpointCount,
+      toolCount,
+      disabledProviderCount,
+      disabledMcpServerCount,
+      disabledEndpointCount,
+      disabledToolCount,
+    ] = await Promise.all([
+      this.db
+        .selectFrom('providers')
+        .select((eb) => eb.fn.count<string>('providers.id').as('count'))
+        .executeTakeFirstOrThrow(),
+      this.db
+        .selectFrom('mcp_servers')
+        .select((eb) => eb.fn.count<string>('mcp_servers.id').as('count'))
+        .executeTakeFirstOrThrow(),
+      this.db
+        .selectFrom('mcp_endpoints')
+        .select((eb) => eb.fn.count<string>('mcp_endpoints.id').as('count'))
+        .where('mcp_endpoints.environment', '=', environment as McpEndpointTable['environment'])
+        .executeTakeFirstOrThrow(),
+      this.db
+        .selectFrom('mcp_tools')
+        .select((eb) => eb.fn.count<string>('mcp_tools.id').as('count'))
+        .executeTakeFirstOrThrow(),
+      this.db
+        .selectFrom('providers')
+        .select((eb) => eb.fn.count<string>('providers.id').as('count'))
+        .where('providers.status', '=', 'disabled')
+        .executeTakeFirstOrThrow(),
+      this.db
+        .selectFrom('mcp_servers')
+        .select((eb) => eb.fn.count<string>('mcp_servers.id').as('count'))
+        .where('mcp_servers.status', '=', 'disabled')
+        .executeTakeFirstOrThrow(),
+      this.db
+        .selectFrom('mcp_endpoints')
+        .select((eb) => eb.fn.count<string>('mcp_endpoints.id').as('count'))
+        .where('mcp_endpoints.environment', '=', environment as McpEndpointTable['environment'])
+        .where('mcp_endpoints.status', '=', 'disabled')
+        .executeTakeFirstOrThrow(),
+      this.db
+        .selectFrom('mcp_tools')
+        .select((eb) => eb.fn.count<string>('mcp_tools.id').as('count'))
+        .where('mcp_tools.status', '=', 'disabled')
+        .executeTakeFirstOrThrow(),
+    ]);
+
+    return {
+      environment,
+      providerCount: parseCount(providerCount.count),
+      mcpServerCount: parseCount(mcpServerCount.count),
+      endpointCount: parseCount(endpointCount.count),
+      toolCount: parseCount(toolCount.count),
+      disabledObjectCount:
+        parseCount(disabledProviderCount.count) +
+        parseCount(disabledMcpServerCount.count) +
+        parseCount(disabledEndpointCount.count) +
+        parseCount(disabledToolCount.count),
+    };
+  }
+
+  async listAdminProviders(environment: string): Promise<readonly AdminProviderSummary[]> {
+    const rows = await this.db
+      .selectFrom('providers')
+      .select([
+        'providers.id as id',
+        'providers.slug as providerSlug',
+        'providers.display_name as providerDisplayName',
+        'providers.description as description',
+        'providers.status as status',
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          where mcp_servers.provider_id = providers.id
+        )`.as('mcpServerCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          where mcp_servers.provider_id = providers.id
+            and mcp_servers.status = 'active'
+        )`.as('activeMcpServerCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          inner join mcp_tools on mcp_tools.mcp_server_id = mcp_servers.id
+          where mcp_servers.provider_id = providers.id
+        )`.as('toolCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          inner join mcp_endpoints on mcp_endpoints.mcp_server_id = mcp_servers.id
+          where mcp_servers.provider_id = providers.id
+            and mcp_endpoints.environment = ${environment}
+        )`.as('endpointEnvironmentCount'),
+      ])
+      .orderBy('providers.slug', 'asc')
+      .execute();
+
+    return rows.map((row) => mapAdminProviderSummary(row));
+  }
+
+  async getAdminProvider(
+    providerSlug: string,
+    environment: string,
+  ): Promise<AdminProviderDetails | null> {
+    const row = await this.db
+      .selectFrom('providers')
+      .select([
+        'providers.id as id',
+        'providers.slug as providerSlug',
+        'providers.display_name as providerDisplayName',
+        'providers.description as description',
+        'providers.status as status',
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          where mcp_servers.provider_id = providers.id
+        )`.as('mcpServerCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          where mcp_servers.provider_id = providers.id
+            and mcp_servers.status = 'active'
+        )`.as('activeMcpServerCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          inner join mcp_tools on mcp_tools.mcp_server_id = mcp_servers.id
+          where mcp_servers.provider_id = providers.id
+        )`.as('toolCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_servers
+          inner join mcp_endpoints on mcp_endpoints.mcp_server_id = mcp_servers.id
+          where mcp_servers.provider_id = providers.id
+            and mcp_endpoints.environment = ${environment}
+        )`.as('endpointEnvironmentCount'),
+      ])
+      .where('providers.slug', '=', providerSlug)
+      .executeTakeFirst();
+
+    return row ? mapAdminProviderDetails(row) : null;
+  }
+
+  async listAdminMcpServers(
+    providerSlug: string,
+    environment: string,
+  ): Promise<readonly AdminMcpServerSummary[]> {
+    const rows = await this.db
+      .selectFrom('mcp_servers')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .leftJoin('provider_categories', 'provider_categories.id', 'mcp_servers.category_id')
+      .select([
+        'providers.slug as providerSlug',
+        'mcp_servers.slug as mcpServerSlug',
+        'mcp_servers.display_name as mcpServerDisplayName',
+        'mcp_servers.description as description',
+        'provider_categories.slug as categorySlug',
+        'mcp_servers.auth_boundary as authBoundary',
+        'mcp_servers.status as status',
+        sql<string>`(
+          select count(*)
+          from mcp_endpoints
+          where mcp_endpoints.mcp_server_id = mcp_servers.id
+            and mcp_endpoints.environment = ${environment}
+        )`.as('endpointCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_endpoints
+          where mcp_endpoints.mcp_server_id = mcp_servers.id
+            and mcp_endpoints.environment = ${environment}
+            and mcp_endpoints.status = 'active'
+        )`.as('activeEndpointCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_tools
+          where mcp_tools.mcp_server_id = mcp_servers.id
+        )`.as('toolCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_tools
+          where mcp_tools.mcp_server_id = mcp_servers.id
+            and mcp_tools.risk_level = 'high'
+        )`.as('highRiskToolCount'),
+        sql<string>`(
+          select count(*)
+          from mcp_tools
+          where mcp_tools.mcp_server_id = mcp_servers.id
+            and mcp_tools.risk_level = 'restricted'
+        )`.as('restrictedToolCount'),
+      ])
+      .where('providers.slug', '=', providerSlug)
+      .orderBy('mcp_servers.slug', 'asc')
+      .execute();
+
+    return rows.map((row) => mapAdminMcpServerSummary(row));
   }
 
   async listProviderServers(providerSlug: string): Promise<readonly ProviderServerSummary[]> {
@@ -411,6 +647,43 @@ function mapProvider(row: ProviderRow): ProviderRecord {
   };
 }
 
+function mapAdminProviderSummary(row: AdminProviderSummaryRow): AdminProviderSummary {
+  return {
+    providerSlug: row.providerSlug,
+    providerDisplayName: row.providerDisplayName,
+    description: row.description,
+    status: row.status,
+    mcpServerCount: parseCount(row.mcpServerCount),
+    activeMcpServerCount: parseCount(row.activeMcpServerCount),
+    toolCount: parseCount(row.toolCount),
+    endpointEnvironmentCount: parseCount(row.endpointEnvironmentCount),
+  };
+}
+
+function mapAdminProviderDetails(row: AdminProviderSummaryRow): AdminProviderDetails {
+  return {
+    id: row.id,
+    ...mapAdminProviderSummary(row),
+  };
+}
+
+function mapAdminMcpServerSummary(row: AdminMcpServerSummaryRow): AdminMcpServerSummary {
+  return {
+    providerSlug: row.providerSlug,
+    mcpServerSlug: row.mcpServerSlug,
+    mcpServerDisplayName: row.mcpServerDisplayName,
+    description: row.description,
+    categorySlug: row.categorySlug,
+    authBoundary: row.authBoundary,
+    status: row.status,
+    endpointCount: parseCount(row.endpointCount),
+    activeEndpointCount: parseCount(row.activeEndpointCount),
+    toolCount: parseCount(row.toolCount),
+    highRiskToolCount: parseCount(row.highRiskToolCount),
+    restrictedToolCount: parseCount(row.restrictedToolCount),
+  };
+}
+
 function mapMcpServer(row: McpServerRow): McpServerRecord {
   return {
     id: row.id,
@@ -422,6 +695,10 @@ function mapMcpServer(row: McpServerRow): McpServerRecord {
     authBoundary: row.auth_boundary,
     status: row.status,
   };
+}
+
+function parseCount(value: CountValue): number {
+  return Number(value);
 }
 
 function mapMcpEndpoint(row: McpEndpointRow): McpEndpointRecord {
