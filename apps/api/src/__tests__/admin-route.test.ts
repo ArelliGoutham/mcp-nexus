@@ -1128,7 +1128,7 @@ describe('admin routes', () => {
       createAdminMcpEndpoint: vi.fn(() =>
         Promise.reject(
           new Error(
-            'MCP endpoint auth config ref conflicts with MCP server auth boundary: pinecommerce/swiggy-mock/uat',
+            'Endpoint auth config ref does not match auth boundary: pinecommerce/swiggy-mock',
           ),
         ),
       ),

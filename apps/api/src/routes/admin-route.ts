@@ -955,6 +955,7 @@ function isRegistryMutationConflictError(error: unknown): error is Error {
     (/^MCP server auth boundary conflicts with existing endpoint auth config refs:/u.test(
       error.message,
     ) ||
+      /^Endpoint auth config ref does not match auth boundary:/u.test(error.message) ||
       /^MCP endpoint auth config ref conflicts with MCP server auth boundary:/u.test(
         error.message,
       ))
