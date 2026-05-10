@@ -104,6 +104,57 @@ export interface McpServerCatalogRecord {
   readonly toolCount: number;
 }
 
+/**
+ * Aggregate registry counts for admin overview screens in one endpoint environment.
+ */
+export interface AdminRegistrySummary {
+  readonly environment: string;
+  readonly providerCount: number;
+  readonly mcpServerCount: number;
+  readonly endpointCount: number;
+  readonly toolCount: number;
+  readonly disabledObjectCount: number;
+}
+
+/**
+ * Provider row and aggregate counts for admin registry screens.
+ */
+export interface AdminProviderSummary {
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly description: string | null;
+  readonly status: ProviderStatus;
+  readonly mcpServerCount: number;
+  readonly activeMcpServerCount: number;
+  readonly toolCount: number;
+  readonly endpointEnvironmentCount: number;
+}
+
+/**
+ * Provider details for admin screens, including the stable provider id.
+ */
+export interface AdminProviderDetails extends AdminProviderSummary {
+  readonly id: string;
+}
+
+/**
+ * MCP server row and aggregate counts for admin provider detail screens.
+ */
+export interface AdminMcpServerSummary {
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: AuthBoundary;
+  readonly status: ProviderStatus;
+  readonly endpointCount: number;
+  readonly activeEndpointCount: number;
+  readonly toolCount: number;
+  readonly highRiskToolCount: number;
+  readonly restrictedToolCount: number;
+}
+
 export interface McpServerWithTools {
   readonly provider: ProviderRecord;
   readonly server: McpServerRecord;
@@ -118,6 +169,20 @@ export interface RegistryRepository {
   upsertMcpServer(input: McpServerInput): Promise<McpServerRecord>;
   upsertMcpEndpoint(input: McpEndpointInput): Promise<McpEndpointRecord>;
   upsertMcpTool(input: McpToolInput): Promise<McpToolRecord>;
+  /** Returns aggregate registry counts for admin overview screens. */
+  getAdminRegistrySummary(environment: string): Promise<AdminRegistrySummary>;
+  /** Lists providers with admin-visible aggregate counts. */
+  listAdminProviders(environment: string): Promise<readonly AdminProviderSummary[]>;
+  /** Returns one provider with admin-visible aggregate counts, or null when missing. */
+  getAdminProvider(
+    providerSlug: string,
+    environment: string,
+  ): Promise<AdminProviderDetails | null>;
+  /** Lists MCP servers under one provider with admin-visible aggregate counts. */
+  listAdminMcpServers(
+    providerSlug: string,
+    environment: string,
+  ): Promise<readonly AdminMcpServerSummary[]>;
   listProviderServers(providerSlug: string): Promise<readonly ProviderServerSummary[]>;
   listMcpServerCatalog(
     query: McpServerCatalogQuery,

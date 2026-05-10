@@ -1,4 +1,5 @@
 import type { Kysely } from 'kysely';
+import type { RegistryRepository } from '@pine-connect/registry';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../database.js';
 import { createMigrator } from '../migrator.js';
@@ -458,12 +459,338 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
       'local_test_echo__echo',
     ]);
   });
+
+  it('returns an admin registry summary including inactive objects and requested-environment endpoints only', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const summary = await repository.getAdminRegistrySummary('local');
+
+    expect(summary).toEqual({
+      environment: 'local',
+      providerCount: 3,
+      mcpServerCount: 4,
+      endpointCount: 3,
+      toolCount: 5,
+      disabledObjectCount: 4,
+    });
+  });
+
+  it('lists admin provider summaries including disabled providers and requested-environment counts', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const providers = await repository.listAdminProviders('local');
+
+    expect(providers).toEqual([
+      {
+        providerSlug: 'disabled_provider',
+        providerDisplayName: 'Disabled Provider',
+        description: 'Temporarily off',
+        status: 'disabled',
+        mcpServerCount: 1,
+        activeMcpServerCount: 1,
+        toolCount: 1,
+        endpointEnvironmentCount: 1,
+      },
+      {
+        providerSlug: 'draft_provider',
+        providerDisplayName: 'Draft Provider',
+        description: null,
+        status: 'draft',
+        mcpServerCount: 1,
+        activeMcpServerCount: 0,
+        toolCount: 1,
+        endpointEnvironmentCount: 0,
+      },
+      {
+        providerSlug: 'swiggy',
+        providerDisplayName: 'Swiggy',
+        description: 'Food and grocery',
+        status: 'active',
+        mcpServerCount: 2,
+        activeMcpServerCount: 1,
+        toolCount: 3,
+        endpointEnvironmentCount: 2,
+      },
+    ]);
+  });
+
+  it('returns admin provider details for an existing provider and null for a missing provider', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const provider = await repository.getAdminProvider('swiggy', 'local');
+    const missingProvider = await repository.getAdminProvider('missing_provider', 'local');
+
+    expect(provider).toEqual({
+      id: expect.any(String),
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      description: 'Food and grocery',
+      status: 'active',
+      mcpServerCount: 2,
+      activeMcpServerCount: 1,
+      toolCount: 3,
+      endpointEnvironmentCount: 2,
+    });
+    expect(missingProvider).toBeNull();
+  });
+
+  it('lists admin MCP server summaries including disabled servers and high or restricted risk counts', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const servers = await repository.listAdminMcpServers('swiggy', 'local');
+
+    expect(servers).toEqual([
+      {
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'dineout',
+        mcpServerDisplayName: 'Swiggy Dineout',
+        description: null,
+        categorySlug: 'quick_commerce',
+        authBoundary: 'mcp_server',
+        status: 'disabled',
+        endpointCount: 1,
+        activeEndpointCount: 0,
+        toolCount: 1,
+        highRiskToolCount: 0,
+        restrictedToolCount: 1,
+      },
+      {
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        mcpServerDisplayName: 'Swiggy Instamart',
+        description: 'Groceries and household items',
+        categorySlug: 'quick_commerce',
+        authBoundary: 'provider',
+        status: 'active',
+        endpointCount: 1,
+        activeEndpointCount: 1,
+        toolCount: 2,
+        highRiskToolCount: 1,
+        restrictedToolCount: 0,
+      },
+    ]);
+    for (const server of servers) {
+      expect(server).not.toHaveProperty('endpointUrl');
+      expect(server).not.toHaveProperty('authConfigRef');
+    }
+  });
 });
 
+async function seedAdminRegistryFixture(repository: RegistryRepository): Promise<void> {
+  await repository.upsertCategory({
+    slug: 'quick_commerce',
+    displayName: 'Quick Commerce',
+    description: null,
+    status: 'active',
+  });
+  await repository.upsertProvider({
+    slug: 'swiggy',
+    displayName: 'Swiggy',
+    description: 'Food and grocery',
+    status: 'active',
+  });
+  await repository.upsertProvider({
+    slug: 'disabled_provider',
+    displayName: 'Disabled Provider',
+    description: 'Temporarily off',
+    status: 'disabled',
+  });
+  await repository.upsertProvider({
+    slug: 'draft_provider',
+    displayName: 'Draft Provider',
+    description: null,
+    status: 'draft',
+  });
+  await repository.upsertMcpServer({
+    providerSlug: 'swiggy',
+    slug: 'instamart',
+    displayName: 'Swiggy Instamart',
+    description: 'Groceries and household items',
+    categorySlug: 'quick_commerce',
+    authBoundary: 'provider',
+    status: 'active',
+  });
+  await repository.upsertMcpServer({
+    providerSlug: 'swiggy',
+    slug: 'dineout',
+    displayName: 'Swiggy Dineout',
+    description: null,
+    categorySlug: 'quick_commerce',
+    authBoundary: 'mcp_server',
+    status: 'disabled',
+  });
+  await repository.upsertMcpServer({
+    providerSlug: 'disabled_provider',
+    slug: 'checkout',
+    displayName: 'Disabled Checkout',
+    description: null,
+    categorySlug: null,
+    authBoundary: 'provider',
+    status: 'active',
+  });
+  await repository.upsertMcpServer({
+    providerSlug: 'draft_provider',
+    slug: 'echo',
+    displayName: 'Draft Echo',
+    description: null,
+    categorySlug: null,
+    authBoundary: 'mcp_server',
+    status: 'draft',
+  });
+  await repository.upsertMcpEndpoint({
+    providerSlug: 'swiggy',
+    mcpServerSlug: 'instamart',
+    environment: 'local',
+    endpointUrl: 'http://127.0.0.1:9001/mcp',
+    transport: 'streamable_http',
+    authType: 'none',
+    authConfigRef: null,
+    status: 'active',
+  });
+  await repository.upsertMcpEndpoint({
+    providerSlug: 'swiggy',
+    mcpServerSlug: 'instamart',
+    environment: 'uat',
+    endpointUrl: 'https://mcp.swiggy.example/instamart',
+    transport: 'streamable_http',
+    authType: 'oauth2',
+    authConfigRef: 'provider-auth-config:swiggy',
+    status: 'disabled',
+  });
+  await repository.upsertMcpEndpoint({
+    providerSlug: 'swiggy',
+    mcpServerSlug: 'dineout',
+    environment: 'local',
+    endpointUrl: 'http://127.0.0.1:9002/mcp',
+    transport: 'streamable_http',
+    authType: 'none',
+    authConfigRef: null,
+    status: 'disabled',
+  });
+  await repository.upsertMcpEndpoint({
+    providerSlug: 'disabled_provider',
+    mcpServerSlug: 'checkout',
+    environment: 'local',
+    endpointUrl: 'http://127.0.0.1:9003/mcp',
+    transport: 'streamable_http',
+    authType: 'none',
+    authConfigRef: null,
+    status: 'draft',
+  });
+  await repository.upsertMcpEndpoint({
+    providerSlug: 'draft_provider',
+    mcpServerSlug: 'echo',
+    environment: 'dev',
+    endpointUrl: 'http://127.0.0.1:9004/mcp',
+    transport: 'streamable_http',
+    authType: 'none',
+    authConfigRef: null,
+    status: 'active',
+  });
+  await repository.upsertMcpTool({
+    providerSlug: 'swiggy',
+    mcpServerSlug: 'instamart',
+    name: 'search_products',
+    wireName: 'swiggy_instamart__search_products',
+    displayName: 'Search products',
+    description: null,
+    inputSchema: { type: 'object' },
+    outputSchema: { type: 'object' },
+    requiredScopes: ['products.read'],
+    riskLevel: 'low',
+    defaultPermission: 'allow_after_connection',
+    defaultVisibility: 'visible',
+    status: 'active',
+  });
+  await repository.upsertMcpTool({
+    providerSlug: 'swiggy',
+    mcpServerSlug: 'instamart',
+    name: 'export_inventory',
+    wireName: 'swiggy_instamart__export_inventory',
+    displayName: 'Export inventory',
+    description: null,
+    inputSchema: { type: 'object' },
+    outputSchema: { type: 'object' },
+    requiredScopes: ['inventory.read'],
+    riskLevel: 'high',
+    defaultPermission: 'ask_user',
+    defaultVisibility: 'hidden',
+    status: 'active',
+  });
+  await repository.upsertMcpTool({
+    providerSlug: 'swiggy',
+    mcpServerSlug: 'dineout',
+    name: 'delete_booking',
+    wireName: 'swiggy_dineout__delete_booking',
+    displayName: 'Delete booking',
+    description: null,
+    inputSchema: { type: 'object' },
+    outputSchema: { type: 'object' },
+    requiredScopes: ['booking.write'],
+    riskLevel: 'restricted',
+    defaultPermission: 'deny',
+    defaultVisibility: 'hidden',
+    status: 'disabled',
+  });
+  await repository.upsertMcpTool({
+    providerSlug: 'disabled_provider',
+    mcpServerSlug: 'checkout',
+    name: 'create_checkout',
+    wireName: 'disabled_provider_checkout__create_checkout',
+    displayName: 'Create checkout',
+    description: null,
+    inputSchema: { type: 'object' },
+    outputSchema: { type: 'object' },
+    requiredScopes: ['checkout.write'],
+    riskLevel: 'medium',
+    defaultPermission: 'ask_user',
+    defaultVisibility: 'visible',
+    status: 'draft',
+  });
+  await repository.upsertMcpTool({
+    providerSlug: 'draft_provider',
+    mcpServerSlug: 'echo',
+    name: 'echo_message',
+    wireName: 'draft_provider_echo__echo_message',
+    displayName: 'Echo message',
+    description: null,
+    inputSchema: { type: 'object' },
+    outputSchema: { type: 'object' },
+    requiredScopes: [],
+    riskLevel: 'restricted',
+    defaultPermission: 'deny',
+    defaultVisibility: 'visible',
+    status: 'active',
+  });
+}
+
 async function clearRegistryTables(db: Kysely<PineDatabase>): Promise<void> {
+  await db.deleteFrom('vault_tokens').execute();
+  await db.deleteFrom('user_connections').execute();
+  await db.deleteFrom('user_tool_permissions').execute();
   await db.deleteFrom('mcp_tools').execute();
   await db.deleteFrom('mcp_endpoints').execute();
   await db.deleteFrom('mcp_servers').execute();
   await db.deleteFrom('providers').execute();
   await db.deleteFrom('provider_categories').execute();
+  await db.deleteFrom('audit_events').execute();
+  await db.deleteFrom('ai_client_connections').execute();
+  await db.deleteFrom('pine_sessions').execute();
+  await db.deleteFrom('pine_users').execute();
 }

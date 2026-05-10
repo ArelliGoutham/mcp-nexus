@@ -26,7 +26,7 @@ const sidebars = {
     {
       type: 'category',
       label: 'Operations',
-      items: ['operations/overview'],
+      items: ['operations/overview', 'operations/admin-dashboard'],
     },
     {
       type: 'category',
