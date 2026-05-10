@@ -1,0 +1,1 @@
+{"parameters":[{"schema":{"type":"string","minLength":1,"maxLength":80},"in":"path","name":"providerSlug","required":true},{"schema":{"type":"string","minLength":1,"maxLength":80},"in":"path","name":"mcpServerSlug","required":true},{"schema":{"type":"string","enum":["local","dev","uat","prod"]},"in":"path","name":"environment","required":true}]}

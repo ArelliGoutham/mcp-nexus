@@ -1,10 +1,12 @@
 import type {
   AuthBoundary,
+  AdminMcpEndpointSummary,
   EndpointAuthType,
   EndpointEnvironment,
   EndpointTransport,
   JsonObject,
   McpEndpointInput,
+  McpEndpointUpdateInput,
   McpServerInput,
   McpServerUpdateInput,
   McpToolInput,
@@ -200,6 +202,20 @@ export interface RegistryRepository {
     providerSlug: string,
     environment: string,
   ): Promise<readonly AdminMcpServerSummary[]>;
+  /** Lists safe MCP endpoint summaries under one provider MCP server. */
+  listAdminMcpEndpoints(
+    providerSlug: string,
+    mcpServerSlug: string,
+  ): Promise<readonly AdminMcpEndpointSummary[]>;
+  /** Creates an MCP endpoint under an existing provider MCP server without upsert semantics. */
+  createAdminMcpEndpoint(input: McpEndpointInput): Promise<McpEndpointRecord>;
+  /** Updates an existing MCP endpoint without creating missing providers, servers, or endpoints. */
+  updateAdminMcpEndpoint(
+    providerSlug: string,
+    mcpServerSlug: string,
+    environment: EndpointEnvironment,
+    input: McpEndpointUpdateInput,
+  ): Promise<McpEndpointRecord | null>;
   listProviderServers(providerSlug: string): Promise<readonly ProviderServerSummary[]>;
   listMcpServerCatalog(
     query: McpServerCatalogQuery,

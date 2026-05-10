@@ -3,15 +3,19 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   AdminApiError,
+  createAdminMcpEndpoint,
   createAdminMcpServer,
   createAdminProvider,
   getAdminApiErrorMessage,
   getAdminRegistrySummary,
   getAdminSession,
+  listAdminMcpEndpoints,
   listAdminMcpServers,
   listAdminProviders,
+  updateAdminMcpEndpoint,
   updateAdminMcpServer,
   updateAdminProvider,
+  type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
   type AdminProviderSummary,
   type AdminRegistrySummary,
@@ -25,6 +29,7 @@ interface LoadedAdminRegistry {
   readonly summary: AdminRegistrySummary;
   readonly providers: readonly AdminProviderSummary[];
   readonly mcpServersByProvider: ReadonlyMap<string, readonly AdminMcpServerSummary[]>;
+  readonly endpointsByServer: ReadonlyMap<string, readonly AdminMcpEndpointSummary[]>;
 }
 
 interface ProviderFormState {
@@ -48,6 +53,19 @@ interface McpServerFormState {
   readonly status: string;
 }
 
+interface McpEndpointFormState {
+  readonly mode: 'create' | 'edit';
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly originalEnvironment: string | null;
+  readonly environment: string;
+  readonly endpointUrl: string;
+  readonly transport: string;
+  readonly authType: string;
+  readonly authConfigRef: string;
+  readonly status: string;
+}
+
 /** Loads and renders the read-only admin registry overview from live admin APIs. */
 export function AdminRegistryOverview() {
   const [registry, setRegistry] = useState<LoadedAdminRegistry | null>(null);
@@ -57,6 +75,7 @@ export function AdminRegistryOverview() {
   }>({ kind: 'loading' });
   const [providerForm, setProviderForm] = useState<ProviderFormState | null>(null);
   const [mcpServerForm, setMcpServerForm] = useState<McpServerFormState | null>(null);
+  const [mcpEndpointForm, setMcpEndpointForm] = useState<McpEndpointFormState | null>(null);
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [submittingMutation, setSubmittingMutation] = useState(false);
@@ -71,12 +90,28 @@ export function AdminRegistryOverview() {
         return [provider.providerSlug, servers.mcpServers] as const;
       }),
     );
+    const endpointEntries = await Promise.all(
+      serverEntries.flatMap(([providerSlug, servers]) =>
+        servers.map(async (server) => {
+          try {
+            const endpoints = await listAdminMcpEndpoints(providerSlug, server.mcpServerSlug);
+            return [
+              getServerEndpointKey(providerSlug, server.mcpServerSlug),
+              endpoints.endpoints,
+            ] as const;
+          } catch {
+            return [getServerEndpointKey(providerSlug, server.mcpServerSlug), []] as const;
+          }
+        }),
+      ),
+    );
 
     return {
       session,
       summary: summaryResponse.summary,
       providers: providersResponse.providers,
       mcpServersByProvider: new Map(serverEntries),
+      endpointsByServer: new Map(endpointEntries),
     };
   }, []);
 
@@ -145,6 +180,7 @@ export function AdminRegistryOverview() {
       }
 
       setProviderForm(null);
+      setMcpEndpointForm(null);
       await refreshRegistryData();
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
@@ -182,6 +218,49 @@ export function AdminRegistryOverview() {
       }
 
       setMcpServerForm(null);
+      setMcpEndpointForm(null);
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function submitMcpEndpointForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mcpEndpointForm === null) return;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      const input = {
+        endpointUrl: mcpEndpointForm.endpointUrl.trim(),
+        transport: mcpEndpointForm.transport,
+        authType: mcpEndpointForm.authType,
+        authConfigRef: nullableText(mcpEndpointForm.authConfigRef),
+        status: mcpEndpointForm.status,
+      };
+
+      if (mcpEndpointForm.mode === 'create') {
+        await createAdminMcpEndpoint(mcpEndpointForm.providerSlug, mcpEndpointForm.mcpServerSlug, {
+          environment: mcpEndpointForm.environment,
+          ...input,
+        });
+        setMutationMessage('Endpoint created.');
+      } else if (mcpEndpointForm.originalEnvironment !== null) {
+        await updateAdminMcpEndpoint(
+          mcpEndpointForm.providerSlug,
+          mcpEndpointForm.mcpServerSlug,
+          mcpEndpointForm.originalEnvironment,
+          input,
+        );
+        setMutationMessage('Endpoint updated.');
+      }
+
+      setMcpEndpointForm(null);
       await refreshRegistryData();
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
@@ -220,6 +299,7 @@ export function AdminRegistryOverview() {
               onClick={() => {
                 setProviderForm(emptyProviderForm());
                 setMcpServerForm(null);
+                setMcpEndpointForm(null);
                 setMutationError(null);
                 setMutationMessage(null);
               }}
@@ -420,6 +500,131 @@ export function AdminRegistryOverview() {
         </form>
       )}
 
+      {mcpEndpointForm === null ? null : (
+        <form
+          className="pc-admin-form"
+          onSubmit={(event) => {
+            void submitMcpEndpointForm(event);
+          }}
+        >
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">
+                {mcpEndpointForm.providerSlug} / {mcpEndpointForm.mcpServerSlug}
+              </p>
+              <h3>{mcpEndpointForm.mode === 'create' ? 'Create endpoint' : 'Edit endpoint'}</h3>
+            </div>
+          </div>
+          <div className="pc-admin-form-grid">
+            <label>
+              Environment
+              <select
+                disabled={mcpEndpointForm.mode === 'edit'}
+                name="endpointEnvironment"
+                value={mcpEndpointForm.environment}
+                onChange={(event) =>
+                  setMcpEndpointForm({
+                    ...mcpEndpointForm,
+                    environment: event.currentTarget.value,
+                  })
+                }
+              >
+                <option value="local">local</option>
+                <option value="dev">dev</option>
+                <option value="uat">uat</option>
+                <option value="prod">prod</option>
+              </select>
+            </label>
+            <label>
+              Endpoint URL
+              <input
+                name="endpointUrl"
+                required
+                value={mcpEndpointForm.endpointUrl}
+                onChange={(event) =>
+                  setMcpEndpointForm({
+                    ...mcpEndpointForm,
+                    endpointUrl: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Transport
+              <select
+                name="endpointTransport"
+                value={mcpEndpointForm.transport}
+                onChange={(event) =>
+                  setMcpEndpointForm({
+                    ...mcpEndpointForm,
+                    transport: event.currentTarget.value,
+                  })
+                }
+              >
+                <option value="streamable_http">streamable_http</option>
+                <option value="sse">sse</option>
+              </select>
+            </label>
+            <label>
+              Auth type
+              <select
+                name="endpointAuthType"
+                value={mcpEndpointForm.authType}
+                onChange={(event) =>
+                  setMcpEndpointForm({
+                    ...mcpEndpointForm,
+                    authType: event.currentTarget.value,
+                  })
+                }
+              >
+                <option value="none">none</option>
+                <option value="oauth2">oauth2</option>
+              </select>
+            </label>
+            <label>
+              Auth config ref
+              <input
+                name="endpointAuthConfigRef"
+                value={mcpEndpointForm.authConfigRef}
+                onChange={(event) =>
+                  setMcpEndpointForm({
+                    ...mcpEndpointForm,
+                    authConfigRef: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Status
+              <select
+                name="endpointStatus"
+                value={mcpEndpointForm.status}
+                onChange={(event) =>
+                  setMcpEndpointForm({ ...mcpEndpointForm, status: event.currentTarget.value })
+                }
+              >
+                <option value="draft">draft</option>
+                <option value="active">active</option>
+                <option value="disabled">disabled</option>
+                <option value="archived">archived</option>
+              </select>
+            </label>
+          </div>
+          <div className="connector-actions">
+            <button className="auth-primary-action" disabled={submittingMutation} type="submit">
+              {mcpEndpointForm.mode === 'create' ? 'Create endpoint' : 'Update endpoint'}
+            </button>
+            <button
+              className="auth-secondary-action"
+              type="button"
+              onClick={() => setMcpEndpointForm(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
       <section className="pc-stat-grid" aria-label="Registry summary">
         <RegistryStat label="Environment" value={registry.summary.environment} />
         <RegistryStat label="Providers" value={registry.summary.providerCount} />
@@ -450,24 +655,26 @@ export function AdminRegistryOverview() {
                       <button
                         className="auth-secondary-action"
                         type="button"
-                        onClick={() => {
-                          setProviderForm(providerEditForm(provider));
-                          setMcpServerForm(null);
-                          setMutationError(null);
-                          setMutationMessage(null);
-                        }}
+                          onClick={() => {
+                            setProviderForm(providerEditForm(provider));
+                            setMcpServerForm(null);
+                            setMcpEndpointForm(null);
+                            setMutationError(null);
+                            setMutationMessage(null);
+                          }}
                       >
                         Edit provider
                       </button>
                       <button
                         className="auth-primary-action"
                         type="button"
-                        onClick={() => {
-                          setMcpServerForm(emptyMcpServerForm(provider.providerSlug));
-                          setProviderForm(null);
-                          setMutationError(null);
-                          setMutationMessage(null);
-                        }}
+                          onClick={() => {
+                            setMcpServerForm(emptyMcpServerForm(provider.providerSlug));
+                            setProviderForm(null);
+                            setMcpEndpointForm(null);
+                            setMutationError(null);
+                            setMutationMessage(null);
+                          }}
                       >
                         New MCP server
                       </button>
@@ -532,14 +739,77 @@ export function AdminRegistryOverview() {
                         {server.restrictedToolCount} restricted
                       </span>
                     </div>
+                    <div aria-label={`${server.mcpServerDisplayName} endpoints`}>
+                      <p className="eyebrow">Endpoint environments</p>
+                      {(
+                        registry.endpointsByServer.get(
+                          getServerEndpointKey(server.providerSlug, server.mcpServerSlug),
+                        ) ?? []
+                      ).length === 0 ? (
+                        <p className="pc-card-description">No endpoint environments configured.</p>
+                      ) : (
+                        <div className="pc-card-top">
+                          {(
+                            registry.endpointsByServer.get(
+                              getServerEndpointKey(server.providerSlug, server.mcpServerSlug),
+                            ) ?? []
+                          ).map((endpoint) => (
+                            <div className="pc-stat-card" key={endpoint.environment}>
+                              <span>{endpoint.environment}</span>
+                              <strong>{endpoint.endpointHost}</strong>
+                              <span>{endpoint.endpointPath}</span>
+                              <span>{endpoint.transport}</span>
+                              <span>{endpoint.authType}</span>
+                              <span>
+                                {endpoint.hasAuthConfigRef ? 'auth config' : 'no auth config'}
+                              </span>
+                              <span className={getStatusClassName(endpoint.status)}>
+                                {formatStatus(endpoint.status)}
+                              </span>
+                              {canMutateRegistry ? (
+                                <button
+                                  className="auth-secondary-action"
+                                  type="button"
+                                  onClick={() => {
+                                    setMcpEndpointForm(mcpEndpointEditForm(endpoint));
+                                    setProviderForm(null);
+                                    setMcpServerForm(null);
+                                    setMutationError(null);
+                                    setMutationMessage(null);
+                                  }}
+                                >
+                                  Edit endpoint
+                                </button>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     {canMutateRegistry ? (
                       <div className="connector-actions">
+                        <button
+                          className="auth-primary-action"
+                          type="button"
+                          onClick={() => {
+                            setMcpEndpointForm(
+                              emptyMcpEndpointForm(server.providerSlug, server.mcpServerSlug),
+                            );
+                            setProviderForm(null);
+                            setMcpServerForm(null);
+                            setMutationError(null);
+                            setMutationMessage(null);
+                          }}
+                        >
+                          New endpoint
+                        </button>
                         <button
                           className="auth-secondary-action"
                           type="button"
                           onClick={() => {
                             setMcpServerForm(mcpServerEditForm(server));
                             setProviderForm(null);
+                            setMcpEndpointForm(null);
                             setMutationError(null);
                             setMutationMessage(null);
                           }}
@@ -607,6 +877,40 @@ function mcpServerEditForm(server: AdminMcpServerSummary): McpServerFormState {
     authBoundary: server.authBoundary,
     status: server.status,
   };
+}
+
+function emptyMcpEndpointForm(providerSlug: string, mcpServerSlug: string): McpEndpointFormState {
+  return {
+    mode: 'create',
+    providerSlug,
+    mcpServerSlug,
+    originalEnvironment: null,
+    environment: 'dev',
+    endpointUrl: '',
+    transport: 'streamable_http',
+    authType: 'oauth2',
+    authConfigRef: '',
+    status: 'draft',
+  };
+}
+
+function mcpEndpointEditForm(endpoint: AdminMcpEndpointSummary): McpEndpointFormState {
+  return {
+    mode: 'edit',
+    providerSlug: endpoint.providerSlug,
+    mcpServerSlug: endpoint.mcpServerSlug,
+    originalEnvironment: endpoint.environment,
+    environment: endpoint.environment,
+    endpointUrl: '',
+    transport: endpoint.transport,
+    authType: endpoint.authType,
+    authConfigRef: '',
+    status: endpoint.status,
+  };
+}
+
+function getServerEndpointKey(providerSlug: string, mcpServerSlug: string): string {
+  return `${providerSlug}/${mcpServerSlug}`;
 }
 
 function nullableText(value: string): string | null {

@@ -100,6 +100,37 @@ const httpEndpointUrlSchema = z
     { message: 'Endpoint URL must use http or https and must not include credentials.' },
   );
 
+const mcpEndpointAuthRules = (
+  value: { readonly authType: EndpointAuthType; readonly authConfigRef: string | null },
+  context: z.RefinementCtx,
+): void => {
+  if (value.authType === 'oauth2' && value.authConfigRef === null) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['authConfigRef'],
+      message: 'OAuth endpoints require an auth config reference.',
+    });
+  }
+
+  if (value.authType === 'none' && value.authConfigRef !== null) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['authConfigRef'],
+      message: 'No-auth endpoints cannot have an auth config reference.',
+    });
+  }
+};
+
+const mcpEndpointEditableInputSchema = z
+  .object({
+    endpointUrl: httpEndpointUrlSchema,
+    transport: z.enum(endpointTransports),
+    authType: z.enum(endpointAuthTypes),
+    authConfigRef: authConfigRefSchema.nullable().optional().default(null),
+    status: z.enum(providerStatuses),
+  })
+  .superRefine(mcpEndpointAuthRules);
+
 export const providerCategoryInputSchema = z.object({
   slug: slugSchema,
   displayName: trimmedText,
@@ -158,22 +189,25 @@ export const mcpEndpointInputSchema = z
       });
     }
 
-    if (value.authType === 'oauth2' && value.authConfigRef === null) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['authConfigRef'],
-        message: 'OAuth endpoints require an auth config reference.',
-      });
-    }
-
-    if (value.authType === 'none' && value.authConfigRef !== null) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['authConfigRef'],
-        message: 'No-auth endpoints cannot have an auth config reference.',
-      });
-    }
+    mcpEndpointAuthRules(value, context);
   });
+
+export const mcpEndpointUpdateInputSchema = mcpEndpointEditableInputSchema;
+
+export const adminMcpEndpointSafeSummarySchema = z
+  .object({
+    id: z.string().uuid(),
+    providerSlug: slugSchema,
+    mcpServerSlug: slugSchema,
+    environment: z.enum(endpointEnvironments),
+    endpointHost: z.string().min(1).max(253),
+    endpointPath: z.string().min(1).max(2048).regex(/^\//u),
+    transport: z.enum(endpointTransports),
+    authType: z.enum(endpointAuthTypes),
+    hasAuthConfigRef: z.boolean(),
+    status: z.enum(providerStatuses),
+  })
+  .strict();
 
 export const mcpToolInputSchema = z.object({
   providerSlug: slugSchema,
@@ -197,4 +231,6 @@ export type ProviderUpdateInput = z.infer<typeof providerUpdateInputSchema>;
 export type McpServerInput = z.infer<typeof mcpServerInputSchema>;
 export type McpServerUpdateInput = z.infer<typeof mcpServerUpdateInputSchema>;
 export type McpEndpointInput = z.infer<typeof mcpEndpointInputSchema>;
+export type McpEndpointUpdateInput = z.infer<typeof mcpEndpointUpdateInputSchema>;
+export type AdminMcpEndpointSummary = z.infer<typeof adminMcpEndpointSafeSummarySchema>;
 export type McpToolInput = z.infer<typeof mcpToolInputSchema>;
