@@ -6,8 +6,27 @@ const genericAdminApiErrorMessage =
 const safeAdminApiErrorMessages = new Set([
   'Sign in to Pine Connect to access admin management.',
   'Your Pine Connect account cannot access admin management.',
+  'Your Pine Connect account cannot mutate admin registry objects.',
   'Pine Connect could not verify your admin session. Try again shortly.',
+  'Pine Connect could not validate that registry mutation request.',
   'Pine Connect could not find that provider.',
+  'Pine Connect could not find that MCP server.',
+  'Pine Connect could not find that provider category.',
+  'Pine Connect already has a registry object with that slug.',
+]);
+
+const unsafeAdminResponseKeys = new Set([
+  'authConfigRef',
+  'authorizationCode',
+  'code',
+  'cookie',
+  'endpointUrl',
+  'password',
+  'refreshToken',
+  'secret',
+  'sessionToken',
+  'state',
+  'token',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -72,6 +91,27 @@ export interface AdminMcpServerSummary {
   readonly restrictedToolCount: number;
 }
 
+/** Provider metadata returned by admin registry mutation routes. */
+export interface AdminProviderDetails {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly description: string | null;
+  readonly status: string;
+}
+
+/** MCP server metadata returned by admin registry mutation routes. */
+export interface AdminMcpServerDetails {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: string;
+  readonly status: string;
+}
+
 /** API response wrapper for admin registry aggregate counts. */
 export interface AdminRegistrySummaryResponse {
   readonly summary: AdminRegistrySummary;
@@ -85,6 +125,50 @@ export interface AdminProvidersResponse {
 /** API response wrapper for admin MCP server rows. */
 export interface AdminMcpServersResponse {
   readonly mcpServers: readonly AdminMcpServerSummary[];
+}
+
+/** API response wrapper for provider mutation results. */
+export interface AdminProviderMutationResponse {
+  readonly provider: AdminProviderDetails;
+}
+
+/** API response wrapper for MCP server mutation results. */
+export interface AdminMcpServerMutationResponse {
+  readonly mcpServer: AdminMcpServerDetails;
+}
+
+/** Admin provider creation payload accepted by registry mutation routes. */
+export interface CreateAdminProviderInput {
+  readonly slug: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly status: string;
+}
+
+/** Admin provider update payload accepted by registry mutation routes. */
+export interface UpdateAdminProviderInput {
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly status: string;
+}
+
+/** Admin MCP server creation payload accepted by registry mutation routes. */
+export interface CreateAdminMcpServerInput {
+  readonly slug: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: string;
+  readonly status: string;
+}
+
+/** Admin MCP server update payload accepted by registry mutation routes. */
+export interface UpdateAdminMcpServerInput {
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: string;
+  readonly status: string;
 }
 
 /** Error thrown for non-OK or invalid admin API responses after unsafe fields are discarded. */
@@ -137,6 +221,64 @@ export async function listAdminMcpServers(
     {},
     isAdminMcpServersResponse,
   );
+}
+
+/** Creates a provider company in the admin registry. */
+export async function createAdminProvider(
+  input: CreateAdminProviderInput,
+): Promise<AdminProviderMutationResponse> {
+  return fetchAdminJson(
+    '/admin/providers',
+    jsonMutationInit('POST', input),
+    isAdminProviderMutationResponse,
+  );
+}
+
+/** Updates provider company metadata in the admin registry. */
+export async function updateAdminProvider(
+  providerSlug: string,
+  input: UpdateAdminProviderInput,
+): Promise<AdminProviderMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}`,
+    jsonMutationInit('PATCH', input),
+    isAdminProviderMutationResponse,
+  );
+}
+
+/** Creates an MCP server under one provider in the admin registry. */
+export async function createAdminMcpServer(
+  providerSlug: string,
+  input: CreateAdminMcpServerInput,
+): Promise<AdminMcpServerMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers`,
+    jsonMutationInit('POST', input),
+    isAdminMcpServerMutationResponse,
+  );
+}
+
+/** Updates MCP server metadata in the admin registry. */
+export async function updateAdminMcpServer(
+  providerSlug: string,
+  mcpServerSlug: string,
+  input: UpdateAdminMcpServerInput,
+): Promise<AdminMcpServerMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}`,
+    jsonMutationInit('PATCH', input),
+    isAdminMcpServerMutationResponse,
+  );
+}
+
+function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
+  return {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  };
 }
 
 async function fetchAdminJson<T>(
@@ -271,6 +413,68 @@ function isAdminMcpServerSummary(value: unknown): value is AdminMcpServerSummary
     typeof value.toolCount === 'number' &&
     typeof value.highRiskToolCount === 'number' &&
     typeof value.restrictedToolCount === 'number'
+  );
+}
+
+function isAdminProviderMutationResponse(value: unknown): value is AdminProviderMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminProviderDetails(value.provider)
+  );
+}
+
+function isAdminMcpServerMutationResponse(
+  value: unknown,
+): value is AdminMcpServerMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminMcpServerDetails(value.mcpServer)
+  );
+}
+
+function isAdminProviderDetails(value: unknown): value is AdminProviderDetails {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.providerDisplayName === 'string' &&
+    isNullableString(value.description) &&
+    typeof value.status === 'string'
+  );
+}
+
+function isAdminMcpServerDetails(value: unknown): value is AdminMcpServerDetails {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.mcpServerDisplayName === 'string' &&
+    isNullableString(value.description) &&
+    isNullableString(value.categorySlug) &&
+    typeof value.authBoundary === 'string' &&
+    typeof value.status === 'string'
+  );
+}
+
+function isSafeAdminMutationResponse(value: unknown): boolean {
+  return !hasUnsafeAdminResponseKey(value);
+}
+
+function hasUnsafeAdminResponseKey(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(hasUnsafeAdminResponseKey);
+  }
+
+  if (!isJsonObject(value)) {
+    return false;
+  }
+
+  return Object.entries(value).some(
+    ([key, nestedValue]) =>
+      unsafeAdminResponseKeys.has(key) || hasUnsafeAdminResponseKey(nestedValue),
   );
 }
 

@@ -1,9 +1,11 @@
 import {
   mcpEndpointInputSchema,
   mcpServerInputSchema,
+  mcpServerUpdateInputSchema,
   mcpToolInputSchema,
   providerCategoryInputSchema,
   providerInputSchema,
+  providerUpdateInputSchema,
   type AdminMcpServerSummary,
   type AdminProviderDetails,
   type AdminProviderSummary,
@@ -228,6 +230,119 @@ export class KyselyRegistryRepository implements RegistryRepository {
       .executeTakeFirstOrThrow();
 
     return mapMcpTool(row);
+  }
+
+  async createAdminProvider(input: unknown): Promise<ProviderRecord> {
+    const provider = providerInputSchema.parse(input);
+    const row = await this.db
+      .insertInto('providers')
+      .values({
+        slug: provider.slug,
+        display_name: provider.displayName,
+        description: provider.description,
+        status: provider.status,
+      })
+      .onConflict((oc) => oc.column('slug').doNothing())
+      .returningAll()
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new Error(`Provider already exists: ${provider.slug}`);
+    }
+
+    return mapProvider(row);
+  }
+
+  async updateAdminProvider(
+    providerSlug: string,
+    input: unknown,
+  ): Promise<ProviderRecord | null> {
+    const provider = providerUpdateInputSchema.parse(input);
+    const row = await this.db
+      .updateTable('providers')
+      .set({
+        display_name: provider.displayName,
+        description: provider.description,
+        status: provider.status,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('slug', '=', providerSlug)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row ? mapProvider(row) : null;
+  }
+
+  async createAdminMcpServer(input: unknown): Promise<McpServerRecord> {
+    const server = mcpServerInputSchema.parse(input);
+    const provider = await this.requireProvider(server.providerSlug);
+    const categoryId = server.categorySlug
+      ? (await this.requireCategory(server.categorySlug)).id
+      : null;
+    const row = await this.db
+      .insertInto('mcp_servers')
+      .values({
+        provider_id: provider.id,
+        category_id: categoryId,
+        slug: server.slug,
+        display_name: server.displayName,
+        description: server.description,
+        auth_boundary: server.authBoundary,
+        status: server.status,
+      })
+      .onConflict((oc) => oc.columns(['provider_id', 'slug']).doNothing())
+      .returningAll()
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new Error(`MCP server already exists: ${server.providerSlug}/${server.slug}`);
+    }
+
+    return mapMcpServer(row);
+  }
+
+  async updateAdminMcpServer(
+    providerSlug: string,
+    mcpServerSlug: string,
+    input: unknown,
+  ): Promise<McpServerRecord | null> {
+    const server = mcpServerUpdateInputSchema.parse(input);
+    const provider = await this.findProvider(providerSlug);
+    if (!provider) {
+      return null;
+    }
+
+    const existingServer = await this.findMcpServer(provider.id, mcpServerSlug);
+    if (!existingServer) {
+      return null;
+    }
+
+    const categoryId = server.categorySlug
+      ? (await this.requireCategory(server.categorySlug)).id
+      : null;
+    await this.validateMcpServerAuthBoundaryForExistingEndpoints(
+      providerSlug,
+      mcpServerSlug,
+      existingServer.id,
+      server.authBoundary,
+    );
+
+    const row = await this.db
+      .updateTable('mcp_servers')
+      .set({
+        category_id: categoryId,
+        display_name: server.displayName,
+        description: server.description,
+        auth_boundary: server.authBoundary,
+        status: server.status,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('provider_id', '=', provider.id)
+      .where('slug', '=', mcpServerSlug)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row ? mapMcpServer(row) : null;
   }
 
   async getAdminRegistrySummary(environment: string): Promise<AdminRegistrySummary> {
@@ -602,6 +717,34 @@ export class KyselyRegistryRepository implements RegistryRepository {
     if (!endpoint.authConfigRef?.startsWith(expectedPrefix)) {
       throw new Error(
         `Endpoint auth config ref does not match auth boundary: ${endpoint.providerSlug}/${endpoint.mcpServerSlug}`,
+      );
+    }
+  }
+
+  private async validateMcpServerAuthBoundaryForExistingEndpoints(
+    providerSlug: string,
+    mcpServerSlug: string,
+    mcpServerId: string,
+    authBoundary: AuthBoundary,
+  ): Promise<void> {
+    const expectedPrefix =
+      authBoundary === 'provider' ? 'provider-auth-config:' : 'mcp-auth-config:';
+    const conflictingEndpoint = await this.db
+      .selectFrom('mcp_endpoints')
+      .select(['auth_type', 'auth_config_ref'])
+      .where('mcp_server_id', '=', mcpServerId)
+      .where('auth_type', '=', 'oauth2')
+      .where((eb) =>
+        eb.or([
+          eb('auth_config_ref', 'is', null),
+          eb('auth_config_ref', 'not like', `${expectedPrefix}%`),
+        ]),
+      )
+      .executeTakeFirst();
+
+    if (conflictingEndpoint) {
+      throw new Error(
+        `MCP server auth boundary conflicts with existing endpoint auth config refs: ${providerSlug}/${mcpServerSlug}`,
       );
     }
   }
