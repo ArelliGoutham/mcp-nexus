@@ -462,6 +462,27 @@ Verification:
 - Web tests cover force-login URL generation and Account-page reset login session behavior.
 - Docs build passes and evidence docs avoid auth codes, OAuth state, cookies, MCP tokens, provider tokens, and cached token file contents.
 
+### Slice 20: Phase 1 Validation Evidence And Release Gate
+
+Goal: Capture sanitized local validation evidence, keep live Swiggy validation credential-gated, and define the final Phase 1 release gate before Phase 2 admin-dashboard work starts.
+
+Deliverables:
+
+- Phase 1 local validation evidence script and sanitized report.
+- Docusaurus release gate documentation and navigation.
+- Reconciled phase tracker and implementation roadmap.
+- Local validation execution for the Phase 1 release gate.
+- Live Swiggy evidence remains user/operator-owned because it requires approved credentials and runtime challenge completion.
+
+Verification:
+
+- Local evidence script tests pass.
+- Docs build and typecheck pass.
+- Local smoke and OAuth metadata checks pass.
+- Config and router safety tests pass.
+- Diff check passes.
+- No sensitive evidence is committed or rendered in docs.
+
 ## Phase 1 Build Order
 
 - [x] Slice 1: Repository And Runtime Foundation
@@ -484,8 +505,9 @@ Verification:
 - [x] Slice 17: UI And Docs Design System
 - [x] Slice 18: Customer Portal Completion
 - [x] Slice 19: Dev Auth QA And MCP Client Hardening
+- [ ] Slice 20: Phase 1 Validation Evidence And Release Gate
 
-Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation. Slice 18 completes the user-facing portal surfaces needed to test Keycloak logout/login, direct connector connection, and tool permission management from the dashboard. Slice 19 has completed the local Keycloak QA logout, forced login testing, and MCP client metadata compatibility work.
+Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation. Slice 18 completes the user-facing portal surfaces needed to test Keycloak logout/login, direct connector connection, and tool permission management from the dashboard. Slice 19 has completed the local Keycloak QA logout, forced login testing, and MCP client metadata compatibility work. Slice 20 captures sanitized local validation evidence and defines the final release gate before Phase 2 admin-dashboard work starts.
 
 ## Active Detailed Plan
 
@@ -507,7 +529,7 @@ Slice 18 is tracked in `docs/superpowers/plans/2026-05-10-slice-18-customer-port
 
 Slice 19 is tracked in `docs/superpowers/plans/2026-05-10-slice-19-dev-auth-qa-mcp-client-hardening.md` and is complete. It followed `docs/engineering/agent-development-process.md`, used TDD for auth route, MCP OAuth metadata, and customer Account-page behavior, ran spec compliance and code-quality reviews, and explicitly checked audit and observability eligibility.
 
-The current Phase 1 execution focus is end-to-end validation: run the local Keycloak + Claude + local MCP path, capture sanitized evidence, and then execute live Swiggy validation only in an approved target environment with credentials, callback allow-lists, active endpoints, and sanitized pass evidence.
+Slice 20 is tracked in `docs/superpowers/plans/2026-05-10-slice-20-phase-1-validation-evidence-release-gate.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for local validation evidence and release-gate behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Local validation evidence and the release gate are in progress; live Swiggy evidence remains user/operator-owned because it requires approved credentials, runtime challenge completion, callback allow-list confirmation, and sanitized runtime evidence.
 
 ## References
 

@@ -8,12 +8,17 @@ hide_title: true
   <h1>Validate the Pine Connect gateway loop</h1>
   <p>Validation covers local no-auth MCP testing, Swiggy/live-gated evidence, OAuth client flow checks, and audit/observability review before demo or release sign-off.</p>
   <div className="pc-doc-actions">
-    <a className="pc-doc-primary" href="/validation/demo-readiness">Demo readiness</a>
+    <a className="pc-doc-primary" href="/validation/phase-1-release-gate">Phase 1 release gate</a>
+    <a className="pc-doc-secondary" href="/validation/demo-readiness">Demo readiness</a>
     <a className="pc-doc-secondary" href="/validation/slice-11b-runbook">Slice 11B runbook</a>
   </div>
 </section>
 
 <section className="pc-doc-grid">
+  <a className="pc-doc-card" href="/validation/phase-1-release-gate">
+    <strong>Phase 1 release gate</strong>
+    <span>Separate Codex-owned local evidence from user-owned live Swiggy checks before release sign-off.</span>
+  </a>
   <a className="pc-doc-card" href="/validation/demo-readiness">
     <strong>Demo readiness</strong>
     <span>Use the local presentable demo path to verify Claude, Keycloak, gateway startup, MCP routing, and evidence capture.</span>
@@ -35,6 +40,10 @@ hide_title: true
     <span>Check audit eligibility, safe logging, masking, and operational evidence for validation runs.</span>
   </a>
 </section>
+
+## Phase 1 Release Gate
+
+Use the [Phase 1 Release Gate](/validation/phase-1-release-gate) to separate automated local evidence from user-owned live Swiggy evidence.
 
 ## Validation coverage
 
