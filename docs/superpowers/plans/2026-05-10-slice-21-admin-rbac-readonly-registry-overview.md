@@ -1431,12 +1431,32 @@ git commit -m "fix: stabilize admin registry overview"
 
 ## Self-Review Checklist
 
-- [ ] The plan follows `docs/engineering/agent-development-process.md`.
-- [ ] All admin authorization is server-side.
-- [ ] End users are denied from admin APIs.
-- [ ] Read-only admin APIs do not expose endpoint URLs, auth config refs, tokens, cookies, auth codes, callback state, or provider raw responses.
-- [ ] UI no longer depends on hardcoded admin dashboard data.
-- [ ] Slice 21 does not add mutations.
-- [ ] Audit eligibility is explicitly reviewed.
-- [ ] Observability eligibility is explicitly reviewed.
-- [ ] Tests cover `pine_admin`, `pine_security_admin`, `pine_readonly_admin`, `end_user`, and unauthenticated access.
+- [x] The plan follows `docs/engineering/agent-development-process.md`.
+- [x] All admin authorization is server-side.
+- [x] End users are denied from admin APIs.
+- [x] Read-only admin APIs do not expose endpoint URLs, auth config refs, tokens, cookies, auth codes, callback state, or provider raw responses.
+- [x] UI no longer depends on hardcoded admin dashboard data.
+- [x] Slice 21 does not add mutations.
+- [x] Audit eligibility is explicitly reviewed.
+- [x] Observability eligibility is explicitly reviewed.
+- [x] Tests cover `pine_admin`, `pine_security_admin`, `pine_readonly_admin`, `end_user`, and unauthenticated access.
+
+## Implementation Result
+
+Status: complete.
+
+Verification completed:
+
+- `pnpm --filter @pine-connect/api test`
+- `pnpm --filter @pine-connect/web test`
+- `pnpm --filter @pine-connect/web typecheck`
+- `pnpm --filter @pine-connect/web lint`
+- `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts`
+- `PINE_ENV=local ... pnpm --filter @pine-connect/docs build`
+
+Compliance notes:
+
+- Spec compliance passed: Slice 21 delivers server-side admin RBAC, read-only admin registry APIs, generated OpenAPI admin docs, and an API-backed admin registry overview UI.
+- Audit eligibility reviewed: this slice is read-only and adds no admin mutations. Auth denial and route failure observability remain route-level concerns.
+- Observability compliance passed: admin denial and session resolution failures are logged server-side without sensitive payloads.
+- Data masking compliance passed: admin route tests enforce route-boundary filtering for rogue endpoint URLs, auth config refs, tokens, cookies, auth codes, and callback state.
