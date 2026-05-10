@@ -69,8 +69,10 @@ function createServices(
       upsertMcpTool: vi.fn(),
       createAdminProvider: vi.fn(),
       updateAdminProvider: vi.fn(),
+      updateAdminProviderStatus: vi.fn(),
       createAdminMcpServer: vi.fn(),
       updateAdminMcpServer: vi.fn(),
+      updateAdminMcpServerStatus: vi.fn(),
       listProviderServers: vi.fn(),
       listMcpServerCatalog: vi.fn(() =>
         Promise.resolve([
@@ -96,8 +98,10 @@ function createServices(
     recordDiscoveredMcpTools: vi.fn(),
     listAdminMcpTools: vi.fn(),
     updateAdminMcpTool: vi.fn(),
+    updateAdminMcpToolStatus: vi.fn(),
     createAdminMcpEndpoint: vi.fn(),
     updateAdminMcpEndpoint: vi.fn(),
+    updateAdminMcpEndpointStatus: vi.fn(),
       getMcpServerWithTools:
         overrides.getMcpServerWithTools ??
         vi.fn(() =>

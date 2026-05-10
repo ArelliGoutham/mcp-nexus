@@ -240,6 +240,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/update-provider-company-status",
+          label: "Update provider company status",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-mcp-servers-under-one-provider-for-admin-registry-views",
           label: "List MCP servers under one provider for admin registry views",
           className: "api-method get",
@@ -254,6 +260,12 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api-reference/generated/update-an-mcp-server-in-the-admin-registry",
           label: "Update an MCP server in the admin registry",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-mcp-server-status",
+          label: "Update MCP server status",
           className: "api-method patch",
         },
         {
@@ -276,6 +288,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/update-mcp-endpoint-status",
+          label: "Update MCP endpoint status",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-safe-mcp-tool-summaries-for-one-provider-mcp-server",
           label: "List safe MCP tool summaries for one provider MCP server",
           className: "api-method get",
@@ -290,6 +308,12 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api-reference/generated/update-reviewed-mcp-tool-metadata",
           label: "Update reviewed MCP tool metadata",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-mcp-tool-status",
+          label: "Update MCP tool status",
           className: "api-method patch",
         },
       ],
