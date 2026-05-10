@@ -35,6 +35,7 @@ const sidebars = {
         'validation/overview',
         'validation/demo-readiness',
         'validation/slice-11b-runbook',
+        'validation/customer-mcp-oauth-local-evidence',
       ],
     },
   ],

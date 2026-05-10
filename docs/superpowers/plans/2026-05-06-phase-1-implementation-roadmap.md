@@ -444,6 +444,24 @@ Verification:
 - API tests prove local no-auth completion works in local Keycloak mode and remains blocked outside local environments.
 - Typecheck and lint pass for changed web/API files.
 
+### Slice 19: Dev Auth QA And MCP Client Hardening
+
+Goal: Make local Keycloak QA and Claude/`mcp-remote` MCP OAuth compatibility reliable after the customer portal is usable.
+
+Deliverables:
+
+- Keycloak login QA path that can force the next Keycloak login screen.
+- Account-page action to clear Pine Connect session state and Keycloak SSO state for local testing.
+- MCP OAuth metadata aliases for clients that probe canonical and path-scoped well-known URLs.
+- Documentation for Pine Connect app logout, Keycloak SSO reset, and `mcp-remote` cache reset.
+- Sanitized local evidence capture for customer portal plus MCP OAuth validation.
+
+Verification:
+
+- API tests cover metadata alias compatibility, forced login parameters, and Keycloak logout URL behavior.
+- Web tests cover force-login URL generation and Account-page reset login session behavior.
+- Docs build passes and evidence docs avoid auth codes, OAuth state, cookies, MCP tokens, provider tokens, and cached token file contents.
+
 ## Phase 1 Build Order
 
 - [x] Slice 1: Repository And Runtime Foundation
@@ -465,8 +483,9 @@ Verification:
 - [x] Slice 16: MCP OAuth Security Hardening
 - [x] Slice 17: UI And Docs Design System
 - [x] Slice 18: Customer Portal Completion
+- [ ] Slice 19: Dev Auth QA And MCP Client Hardening
 
-Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation. Slice 18 completes the user-facing portal surfaces needed to test Keycloak logout/login, direct connector connection, and tool permission management from the dashboard.
+Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation. Slice 18 completes the user-facing portal surfaces needed to test Keycloak logout/login, direct connector connection, and tool permission management from the dashboard. Slice 19 is the next planned reliability slice for local Keycloak QA logout, forced login testing, and MCP client metadata compatibility.
 
 ## Active Detailed Plan
 
@@ -485,6 +504,8 @@ Slice 16 is tracked in `docs/superpowers/plans/2026-05-09-slice-16-mcp-oauth-sec
 Slice 17 is tracked in `docs/superpowers/plans/2026-05-09-slice-17-ui-docs-design-system.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for web UI behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility.
 
 Slice 18 is tracked in `docs/superpowers/plans/2026-05-10-slice-18-customer-portal-completion.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for customer portal behavior and local Keycloak/no-auth completion behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility.
+
+Slice 19 is tracked in `docs/superpowers/plans/2026-05-10-slice-19-dev-auth-qa-mcp-client-hardening.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for auth route, MCP OAuth metadata, and customer Account-page behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility.
 
 ## References
 
