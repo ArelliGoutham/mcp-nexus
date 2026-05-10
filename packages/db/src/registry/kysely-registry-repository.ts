@@ -1,13 +1,17 @@
 import {
+  adminMcpToolSummarySchema,
+  discoveredMcpToolInputSchema,
   mcpEndpointInputSchema,
   mcpEndpointUpdateInputSchema,
   mcpServerInputSchema,
   mcpServerUpdateInputSchema,
   mcpToolInputSchema,
+  mcpToolUpdateInputSchema,
   providerCategoryInputSchema,
   providerInputSchema,
   providerUpdateInputSchema,
   type AdminMcpEndpointSummary,
+  type AdminMcpToolSummary,
   type AdminMcpServerSummary,
   type AdminProviderDetails,
   type AdminProviderSummary,
@@ -19,6 +23,7 @@ import {
   type McpServerRecord,
   type McpServerWithTools,
   type McpToolRecord,
+  type McpToolUpdateInput,
   type ProviderCategoryRecord,
   type ProviderRecord,
   type ProviderServerSummary,
@@ -79,6 +84,24 @@ interface AdminMcpEndpointSummaryRow {
   readonly authType: McpEndpointTable['auth_type'];
   readonly authConfigRef: string | null;
   readonly status: ProviderStatus;
+}
+
+interface AdminMcpToolSummaryRow {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly name: string;
+  readonly wireName: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly inputSchema: McpToolRow['input_schema'];
+  readonly outputSchema: McpToolRow['output_schema'];
+  readonly requiredScopes: McpToolRow['required_scopes'];
+  readonly riskLevel: McpToolTable['risk_level'];
+  readonly defaultPermission: McpToolTable['default_permission'];
+  readonly defaultVisibility: McpToolTable['default_visibility'];
+  readonly status: ProviderStatus;
+  readonly discoveredAt: Date | null;
 }
 
 /**
@@ -588,6 +611,111 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return rows.map((row) => mapAdminMcpEndpointSummary(row));
   }
 
+  async recordDiscoveredMcpTools(
+    providerSlug: string,
+    mcpServerSlug: string,
+    tools: readonly unknown[],
+    discoveredAt: Date,
+  ): Promise<readonly AdminMcpToolSummary[]> {
+    const server = await this.requireMcpServer(providerSlug, mcpServerSlug);
+    const discoveredTools = tools.map((tool) => discoveredMcpToolInputSchema.parse(tool));
+
+    for (const tool of discoveredTools) {
+      await this.db
+        .insertInto('mcp_tools')
+        .values({
+          mcp_server_id: server.id,
+          name: tool.name,
+          wire_name: tool.wireName,
+          display_name: tool.displayName,
+          description: tool.description,
+          input_schema: sql`${JSON.stringify(tool.inputSchema)}::jsonb`,
+          output_schema: sql`${JSON.stringify(tool.outputSchema)}::jsonb`,
+          required_scopes: sql`${JSON.stringify(tool.requiredScopes)}::jsonb`,
+          risk_level: 'medium',
+          default_permission: 'ask_user',
+          default_visibility: 'hidden',
+          status: 'draft',
+          discovered_at: discoveredAt,
+        })
+        .onConflict((oc) =>
+          oc.columns(['mcp_server_id', 'name']).doUpdateSet({
+            wire_name: tool.wireName,
+            display_name: tool.displayName,
+            description: tool.description,
+            input_schema: sql`${JSON.stringify(tool.inputSchema)}::jsonb`,
+            output_schema: sql`${JSON.stringify(tool.outputSchema)}::jsonb`,
+            required_scopes: sql`${JSON.stringify(tool.requiredScopes)}::jsonb`,
+            discovered_at: discoveredAt,
+            updated_at: sql<Date>`now()`,
+          }),
+        )
+        .execute();
+    }
+
+    return this.listAdminMcpTools(providerSlug, mcpServerSlug);
+  }
+
+  async listAdminMcpTools(
+    providerSlug: string,
+    mcpServerSlug: string,
+  ): Promise<readonly AdminMcpToolSummary[]> {
+    const rows = await this.db
+      .selectFrom('mcp_tools')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_tools.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_tools.id as id',
+        'providers.slug as providerSlug',
+        'mcp_servers.slug as mcpServerSlug',
+        'mcp_tools.name as name',
+        'mcp_tools.wire_name as wireName',
+        'mcp_tools.display_name as displayName',
+        'mcp_tools.description as description',
+        'mcp_tools.input_schema as inputSchema',
+        'mcp_tools.output_schema as outputSchema',
+        'mcp_tools.required_scopes as requiredScopes',
+        'mcp_tools.risk_level as riskLevel',
+        'mcp_tools.default_permission as defaultPermission',
+        'mcp_tools.default_visibility as defaultVisibility',
+        'mcp_tools.status as status',
+        'mcp_tools.discovered_at as discoveredAt',
+      ])
+      .where('providers.slug', '=', providerSlug)
+      .where('mcp_servers.slug', '=', mcpServerSlug)
+      .orderBy('mcp_tools.name', 'asc')
+      .execute();
+
+    return rows.map((row) => mapAdminMcpToolSummary(row));
+  }
+
+  async updateAdminMcpTool(
+    toolId: string,
+    input: unknown,
+  ): Promise<AdminMcpToolSummary | null> {
+    const update: McpToolUpdateInput = mcpToolUpdateInputSchema.parse(input);
+    const row = await this.db
+      .updateTable('mcp_tools')
+      .set({
+        display_name: update.displayName,
+        description: update.description,
+        risk_level: update.riskLevel,
+        default_permission: update.defaultPermission,
+        default_visibility: update.defaultVisibility,
+        status: update.status,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('id', '=', toolId)
+      .returning('id')
+      .executeTakeFirst();
+
+    if (!row) {
+      return null;
+    }
+
+    return this.getAdminMcpToolById(row.id);
+  }
+
   async createAdminMcpEndpoint(input: unknown): Promise<McpEndpointRecord> {
     const endpoint = mcpEndpointInputSchema.parse(input);
     const server = await this.requireMcpServer(endpoint.providerSlug, endpoint.mcpServerSlug);
@@ -797,6 +925,34 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return provider;
   }
 
+  private async getAdminMcpToolById(toolId: string): Promise<AdminMcpToolSummary | null> {
+    const row = await this.db
+      .selectFrom('mcp_tools')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_tools.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_tools.id as id',
+        'providers.slug as providerSlug',
+        'mcp_servers.slug as mcpServerSlug',
+        'mcp_tools.name as name',
+        'mcp_tools.wire_name as wireName',
+        'mcp_tools.display_name as displayName',
+        'mcp_tools.description as description',
+        'mcp_tools.input_schema as inputSchema',
+        'mcp_tools.output_schema as outputSchema',
+        'mcp_tools.required_scopes as requiredScopes',
+        'mcp_tools.risk_level as riskLevel',
+        'mcp_tools.default_permission as defaultPermission',
+        'mcp_tools.default_visibility as defaultVisibility',
+        'mcp_tools.status as status',
+        'mcp_tools.discovered_at as discoveredAt',
+      ])
+      .where('mcp_tools.id', '=', toolId)
+      .executeTakeFirst();
+
+    return row ? mapAdminMcpToolSummary(row) : null;
+  }
+
   private async requireCategory(slug: string): Promise<ProviderCategoryRow> {
     const category = await this.db
       .selectFrom('provider_categories')
@@ -976,6 +1132,26 @@ function mapAdminMcpEndpointSummary(
   };
 }
 
+function mapAdminMcpToolSummary(row: AdminMcpToolSummaryRow): AdminMcpToolSummary {
+  return adminMcpToolSummarySchema.parse({
+    id: row.id,
+    providerSlug: row.providerSlug,
+    mcpServerSlug: row.mcpServerSlug,
+    name: row.name,
+    wireName: row.wireName,
+    displayName: row.displayName,
+    description: row.description,
+    inputSchema: row.inputSchema,
+    outputSchema: row.outputSchema,
+    requiredScopes: row.requiredScopes,
+    riskLevel: row.riskLevel,
+    defaultPermission: row.defaultPermission,
+    defaultVisibility: row.defaultVisibility,
+    status: row.status,
+    discoveredAt: row.discoveredAt,
+  });
+}
+
 function mapMcpServer(row: McpServerRow): McpServerRecord {
   return {
     id: row.id,
@@ -1021,5 +1197,6 @@ function mapMcpTool(row: McpToolRow): McpToolRecord {
     defaultPermission: row.default_permission,
     defaultVisibility: row.default_visibility,
     status: row.status,
+    discoveredAt: row.discovered_at,
   };
 }

@@ -58,6 +58,7 @@ const tool: McpToolRecord = {
   defaultPermission: 'allow_after_connection',
   defaultVisibility: 'visible',
   status: 'active',
+  discoveredAt: null,
 };
 
 const connection: UserConnection = {

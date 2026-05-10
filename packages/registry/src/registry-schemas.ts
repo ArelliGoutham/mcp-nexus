@@ -131,6 +131,68 @@ const mcpEndpointEditableInputSchema = z
   })
   .superRefine(mcpEndpointAuthRules);
 
+const sensitiveSchemaValueKeys = new Set(['example', 'examples', 'default', 'const']);
+const rawSecretValues = new Set([
+  'raw-token',
+  'raw-secret',
+  'raw-cookie',
+  'raw-code',
+  'raw-state',
+]);
+
+const tokenLikeStringPattern =
+  /(?:^raw-(?:token|secret|cookie|code|state)$|sk_(?:live|test)_[a-z0-9]{8,}|gh[pousr]_[a-z0-9_]{20,}|bearer\s+[a-z0-9._~+/=-]{12,}|[a-z0-9+/=._-]{32,})/iu;
+
+const isTokenLikeString = (value: string): boolean =>
+  rawSecretValues.has(value.toLowerCase()) || tokenLikeStringPattern.test(value);
+
+const sanitizeJsonValue = (value: JsonValue): JsonValue | undefined => {
+  if (typeof value === 'string') {
+    return isTokenLikeString(value) ? undefined : value;
+  }
+
+  if (Array.isArray(value)) {
+    const sanitizedArray = value
+      .map((item) => sanitizeJsonValue(item))
+      .filter((item): item is JsonValue => item !== undefined);
+    return sanitizedArray;
+  }
+
+  if (value && typeof value === 'object') {
+    const sanitizedObject: Record<string, JsonValue> = {};
+    for (const [key, childValue] of Object.entries(value)) {
+      if (sensitiveSchemaValueKeys.has(key)) {
+        continue;
+      }
+
+      if (key === 'enum' && Array.isArray(childValue)) {
+        const enumValues = childValue.filter(
+          (item): item is JsonValue =>
+            typeof item !== 'string' || !isTokenLikeString(item),
+        );
+        if (enumValues.length > 0) {
+          sanitizedObject[key] = enumValues;
+        }
+        continue;
+      }
+
+      const sanitizedChildValue = sanitizeJsonValue(childValue);
+      if (sanitizedChildValue !== undefined) {
+        sanitizedObject[key] = sanitizedChildValue;
+      }
+    }
+
+    return sanitizedObject;
+  }
+
+  return value;
+};
+
+const sanitizedJsonObjectSchema = jsonObjectSchema.transform((value) => {
+  const sanitizedValue = sanitizeJsonValue(value);
+  return isPlainObject(sanitizedValue) ? sanitizedValue : {};
+});
+
 export const providerCategoryInputSchema = z.object({
   slug: slugSchema,
   displayName: trimmedText,
@@ -225,6 +287,49 @@ export const mcpToolInputSchema = z.object({
   status: z.enum(providerStatuses).default('draft'),
 });
 
+export const mcpToolUpdateInputSchema = z
+  .object({
+    displayName: trimmedText,
+    description: optionalDescription,
+    riskLevel: z.enum(toolRiskLevels),
+    defaultPermission: z.enum(toolDefaultPermissions),
+    defaultVisibility: z.enum(toolDefaultVisibilities),
+    status: z.enum(providerStatuses),
+  })
+  .strict();
+
+export const adminMcpToolSummarySchema = z
+  .object({
+    id: z.string().uuid(),
+    providerSlug: slugSchema,
+    mcpServerSlug: slugSchema,
+    name: slugSchema,
+    wireName: wireNameSchema,
+    displayName: trimmedText,
+    description: optionalDescription,
+    inputSchema: jsonObjectSchema,
+    outputSchema: jsonObjectSchema,
+    requiredScopes: z.array(z.string().trim().min(1).max(160)),
+    riskLevel: z.enum(toolRiskLevels),
+    defaultPermission: z.enum(toolDefaultPermissions),
+    defaultVisibility: z.enum(toolDefaultVisibilities),
+    status: z.enum(providerStatuses),
+    discoveredAt: z.date().nullable(),
+  })
+  .strict();
+
+export const discoveredMcpToolInputSchema = z
+  .object({
+    name: slugSchema,
+    wireName: wireNameSchema,
+    displayName: trimmedText,
+    description: optionalDescription,
+    inputSchema: sanitizedJsonObjectSchema.default({}),
+    outputSchema: sanitizedJsonObjectSchema.default({}),
+    requiredScopes: z.array(z.string().trim().min(1).max(160)).default([]),
+  })
+  .strict();
+
 export type ProviderCategoryInput = z.infer<typeof providerCategoryInputSchema>;
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ProviderUpdateInput = z.infer<typeof providerUpdateInputSchema>;
@@ -234,3 +339,6 @@ export type McpEndpointInput = z.infer<typeof mcpEndpointInputSchema>;
 export type McpEndpointUpdateInput = z.infer<typeof mcpEndpointUpdateInputSchema>;
 export type AdminMcpEndpointSummary = z.infer<typeof adminMcpEndpointSafeSummarySchema>;
 export type McpToolInput = z.infer<typeof mcpToolInputSchema>;
+export type McpToolUpdateInput = z.infer<typeof mcpToolUpdateInputSchema>;
+export type AdminMcpToolSummary = z.infer<typeof adminMcpToolSummarySchema>;
+export type DiscoveredMcpToolInput = z.infer<typeof discoveredMcpToolInputSchema>;

@@ -836,6 +836,243 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     }
   });
 
+  it('records newly discovered MCP tools with conservative review defaults', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await createDiscoveryFixture(repository);
+
+    const discoveredAt = new Date('2026-05-10T07:30:00.000Z');
+    await repository.recordDiscoveredMcpTools('swiggy', 'instamart', [
+      {
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: 'Searches grocery products.',
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: ['products.read'],
+      },
+    ], discoveredAt);
+
+    const tools = await repository.listAdminMcpTools('swiggy', 'instamart');
+
+    expect(tools).toEqual([
+      {
+        id: tools[0]?.id,
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: 'Searches grocery products.',
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: ['products.read'],
+        riskLevel: 'medium',
+        defaultPermission: 'ask_user',
+        defaultVisibility: 'hidden',
+        status: 'draft',
+        discoveredAt,
+      },
+    ]);
+  });
+
+  it('preserves reviewed classification while rediscovery refreshes discovered metadata', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await createDiscoveryFixture(repository);
+
+    await repository.recordDiscoveredMcpTools('swiggy', 'instamart', [
+      {
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: 'Old description.',
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: ['products.read'],
+      },
+    ], new Date('2026-05-10T07:30:00.000Z'));
+    const [tool] = await repository.listAdminMcpTools('swiggy', 'instamart');
+    if (!tool) {
+      throw new Error('Expected discovered tool to exist.');
+    }
+
+    await repository.updateAdminMcpTool(tool.id, {
+      displayName: 'Reviewed search products',
+      description: 'Reviewed description.',
+      riskLevel: 'restricted',
+      defaultPermission: 'deny',
+      defaultVisibility: 'visible',
+      status: 'active',
+    });
+
+    const rediscoveredAt = new Date('2026-05-10T08:45:00.000Z');
+    await repository.recordDiscoveredMcpTools('swiggy', 'instamart', [
+      {
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products_v2',
+        displayName: 'Search products v2',
+        description: 'Fresh provider description.',
+        inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+        outputSchema: { type: 'object', properties: { products: { type: 'array' } } },
+        requiredScopes: ['products.read', 'catalog.read'],
+      },
+    ], rediscoveredAt);
+
+    const [rediscovered] = await repository.listAdminMcpTools('swiggy', 'instamart');
+
+    expect(rediscovered).toMatchObject({
+      id: tool.id,
+      wireName: 'swiggy_instamart__search_products_v2',
+      displayName: 'Search products v2',
+      description: 'Fresh provider description.',
+      inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+      outputSchema: { type: 'object', properties: { products: { type: 'array' } } },
+      requiredScopes: ['products.read', 'catalog.read'],
+      riskLevel: 'restricted',
+      defaultPermission: 'deny',
+      defaultVisibility: 'visible',
+      status: 'active',
+      discoveredAt: rediscoveredAt,
+    });
+  });
+
+  it('lists safe admin MCP tool summaries scoped to one provider server', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await createDiscoveryFixture(repository);
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'dineout',
+      displayName: 'Dineout MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    const discoveredAt = new Date('2026-05-10T07:30:00.000Z');
+    await repository.recordDiscoveredMcpTools('swiggy', 'instamart', [
+      {
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: null,
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: [],
+      },
+    ], discoveredAt);
+    await repository.recordDiscoveredMcpTools('swiggy', 'dineout', [
+      {
+        name: 'search_restaurants',
+        wireName: 'swiggy_dineout__search_restaurants',
+        displayName: 'Search restaurants',
+        description: null,
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: [],
+      },
+    ], discoveredAt);
+
+    const tools = await repository.listAdminMcpTools('swiggy', 'instamart');
+
+    expect(tools).toHaveLength(1);
+    expect(tools[0]).toMatchObject({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'search_products',
+      discoveredAt,
+    });
+    expect(tools[0]).not.toHaveProperty('mcpServerId');
+    expect(tools[0]).not.toHaveProperty('createdAt');
+    expect(tools[0]).not.toHaveProperty('updatedAt');
+  });
+
+  it('returns null when updating missing admin MCP tool metadata', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await createDiscoveryFixture(repository);
+
+    const update = await repository.updateAdminMcpTool(
+      '8f8b5f45-937e-44e2-b9f8-3b09700ad2b7',
+      {
+        displayName: 'Missing tool',
+        description: null,
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+        defaultVisibility: 'visible',
+        status: 'active',
+      },
+    );
+
+    expect(update).toBeNull();
+    expect(await repository.listAdminMcpTools('swiggy', 'instamart')).toEqual([]);
+  });
+
+  it('sanitizes discovered tool schemas before storing them', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await createDiscoveryFixture(repository);
+
+    await repository.recordDiscoveredMcpTools('swiggy', 'instamart', [
+      {
+        name: 'search_products',
+        wireName: 'swiggy_instamart__search_products',
+        displayName: 'Search products',
+        description: null,
+        inputSchema: {
+          type: 'object',
+          properties: {
+            query: {
+              type: 'string',
+              examples: ['milk', 'FAKE_STRIPE_TEST_KEY_51MxTOKENSECRET'],
+              default: 'raw-token',
+              const: 'raw-secret',
+              enum: ['safe_value', 'ghp_1234567890abcdef1234567890abcdef1234'],
+            },
+          },
+        },
+        outputSchema: {
+          type: 'object',
+          example: {
+            cookie: 'raw-cookie',
+            code: 'raw-code',
+            state: 'raw-state',
+          },
+        },
+        requiredScopes: [],
+      },
+    ], new Date('2026-05-10T07:30:00.000Z'));
+
+    const [tool] = await repository.listAdminMcpTools('swiggy', 'instamart');
+    if (!tool) {
+      throw new Error('Expected sanitized tool to exist.');
+    }
+
+    expect(tool.inputSchema).toEqual({
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          enum: ['safe_value'],
+        },
+      },
+    });
+    expect(tool.outputSchema).toEqual({ type: 'object' });
+  });
+
   it('creates admin MCP endpoints and rejects duplicate environments', async () => {
     const { KyselyRegistryRepository } = await import(
       '../registry/kysely-registry-repository.js'
@@ -1058,6 +1295,24 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     );
   });
 });
+
+async function createDiscoveryFixture(repository: RegistryRepository): Promise<void> {
+  await repository.createAdminProvider({
+    slug: 'swiggy',
+    displayName: 'Swiggy',
+    description: null,
+    status: 'active',
+  });
+  await repository.createAdminMcpServer({
+    providerSlug: 'swiggy',
+    slug: 'instamart',
+    displayName: 'Instamart MCP',
+    description: null,
+    categorySlug: null,
+    authBoundary: 'provider',
+    status: 'active',
+  });
+}
 
 async function seedAdminRegistryFixture(repository: RegistryRepository): Promise<void> {
   await repository.upsertCategory({

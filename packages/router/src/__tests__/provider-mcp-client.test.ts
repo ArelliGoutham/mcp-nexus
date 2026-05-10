@@ -159,4 +159,227 @@ describe('HttpJsonRpcProviderMcpClient', () => {
     });
     expect(JSON.stringify(result)).not.toContain('raw secret upstream body');
   });
+
+  it('posts JSON-RPC tools/list without params and without bearer auth when provider token is null', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ jsonrpc: '2.0', id: 'req-list-1', result: { tools: [] } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const timeoutSignal = AbortSignal.abort();
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeoutSignal);
+    const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 2500, maxRetries: 0 });
+
+    const result = await client.listTools({
+      endpointUrl: 'https://provider.example/mcp',
+      requestId: 'req-list-1',
+      providerToken: null,
+    });
+
+    expect(result).toEqual({ ok: true, tools: [] });
+    expect(timeoutSpy).toHaveBeenCalledWith(2500);
+    expect(fetchMock).toHaveBeenCalledWith('https://provider.example/mcp', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'req-list-1',
+        method: 'tools/list',
+      }),
+      signal: timeoutSignal,
+    });
+  });
+
+  it('sends bearer auth for tools/list when a provider token is present', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ jsonrpc: '2.0', id: 'req-list-2', result: { tools: [] } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 1000, maxRetries: 0 });
+
+    await client.listTools({
+      endpointUrl: 'https://provider.example/mcp',
+      requestId: 'req-list-2',
+      providerToken: 'raw-provider-token',
+    });
+
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: {
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+        authorization: 'Bearer raw-provider-token',
+      },
+    });
+  });
+
+  it('parses JSON tools/list responses into safe tool metadata', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 'req-list-json',
+          result: {
+            tools: [
+              {
+                name: 'search_products',
+                title: 'Search products',
+                displayName: 'Provider Search',
+                description: 'Find matching products.',
+                inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+                outputSchema: { type: 'object' },
+                ignoredUnsafeField: 'raw-secret',
+              },
+            ],
+          },
+        }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 1000, maxRetries: 0 });
+
+    const result = await client.listTools({
+      endpointUrl: 'https://provider.example/mcp',
+      requestId: 'req-list-json',
+      providerToken: null,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      tools: [
+        {
+          name: 'search_products',
+          title: 'Search products',
+          displayName: 'Provider Search',
+          description: 'Find matching products.',
+          inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+          outputSchema: { type: 'object' },
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('raw-secret');
+  });
+
+  it('parses event-stream tools/list responses', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        'event: message\n' +
+          'data: {"jsonrpc":"2.0","id":"req-list-sse","result":{"tools":[{"name":"ping","description":"Ping provider"}]}}\n\n',
+        {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 1000, maxRetries: 0 });
+
+    const result = await client.listTools({
+      endpointUrl: 'https://provider.example/sse',
+      requestId: 'req-list-sse',
+      providerToken: null,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      tools: [{ name: 'ping', description: 'Ping provider' }],
+    });
+  });
+
+  it('returns safe tools/list failures without echoing raw provider data', async () => {
+    const unsafeText = 'raw-token raw-secret cookie auth-code callback-state provider body';
+    const cases = [
+      {
+        response: () => Promise.resolve(new Response(unsafeText, { status: 502 })),
+        expectedCode: 'provider_http_error',
+      },
+      {
+        response: () => Promise.reject(new TypeError(unsafeText)),
+        expectedCode: 'provider_network_error',
+      },
+      {
+        response: () =>
+          Promise.resolve(
+            new Response(`{"broken":"${unsafeText}"`, {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+          ),
+        expectedCode: 'provider_invalid_json',
+      },
+      {
+        response: () =>
+          Promise.resolve(
+            new Response(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                id: 'req-list-fail',
+                error: { code: -32000, message: unsafeText },
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            ),
+          ),
+        expectedCode: 'provider_json_rpc_error',
+      },
+      {
+        response: () =>
+          Promise.resolve(
+            new Response(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                id: 'req-list-fail',
+                result: { tools: [{ title: unsafeText }] },
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            ),
+          ),
+        expectedCode: 'provider_invalid_json',
+      },
+    ] as const;
+
+    for (const [index, testCase] of cases.entries()) {
+      const fetchMock = vi.fn().mockImplementation(testCase.response);
+      vi.stubGlobal('fetch', fetchMock);
+      const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 1000, maxRetries: 0 });
+
+      const result = await client.listTools({
+        endpointUrl: 'https://provider.example/fail',
+        requestId: `req-list-fail-${index}`,
+        providerToken: null,
+      });
+
+      expect(result.ok).toBe(false);
+      expect(result).toMatchObject({
+        ok: false,
+        error: {
+          code: testCase.expectedCode,
+          message: 'Provider MCP tool discovery failed.',
+          retryable: expect.any(Boolean),
+          attempts: 1,
+        },
+      });
+      const serialized = JSON.stringify(result);
+      for (const forbidden of [
+        'raw-token',
+        'raw-secret',
+        'cookie',
+        'auth-code',
+        'callback-state',
+        'provider body',
+      ]) {
+        expect(serialized).not.toContain(forbidden);
+      }
+    }
+  });
 });
