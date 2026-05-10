@@ -696,6 +696,68 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     });
     expect(missing).toBeNull();
   });
+
+  it('returns null when updating an MCP server under a missing provider', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    const missing = await repository.updateAdminMcpServer('missing-provider', 'instamart', {
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    expect(missing).toBeNull();
+  });
+
+  it('rejects MCP server auth boundary updates that conflict with existing endpoint auth refs', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'dev',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'active',
+    });
+
+    await expect(
+      repository.updateAdminMcpServer('swiggy', 'instamart', {
+        displayName: 'Instamart MCP',
+        description: null,
+        categorySlug: null,
+        authBoundary: 'mcp_server',
+        status: 'active',
+      }),
+    ).rejects.toThrow(
+      'MCP server auth boundary conflicts with existing endpoint auth config refs: swiggy/instamart',
+    );
+  });
 });
 
 async function seedAdminRegistryFixture(repository: RegistryRepository): Promise<void> {

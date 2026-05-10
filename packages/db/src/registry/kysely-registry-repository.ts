@@ -234,11 +234,6 @@ export class KyselyRegistryRepository implements RegistryRepository {
 
   async createAdminProvider(input: unknown): Promise<ProviderRecord> {
     const provider = providerInputSchema.parse(input);
-    const existing = await this.findProvider(provider.slug);
-    if (existing) {
-      throw new Error(`Provider already exists: ${provider.slug}`);
-    }
-
     const row = await this.db
       .insertInto('providers')
       .values({
@@ -247,8 +242,13 @@ export class KyselyRegistryRepository implements RegistryRepository {
         description: provider.description,
         status: provider.status,
       })
+      .onConflict((oc) => oc.column('slug').doNothing())
       .returningAll()
-      .executeTakeFirstOrThrow();
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new Error(`Provider already exists: ${provider.slug}`);
+    }
 
     return mapProvider(row);
   }
@@ -276,11 +276,6 @@ export class KyselyRegistryRepository implements RegistryRepository {
   async createAdminMcpServer(input: unknown): Promise<McpServerRecord> {
     const server = mcpServerInputSchema.parse(input);
     const provider = await this.requireProvider(server.providerSlug);
-    const existing = await this.findMcpServer(provider.id, server.slug);
-    if (existing) {
-      throw new Error(`MCP server already exists: ${server.providerSlug}/${server.slug}`);
-    }
-
     const categoryId = server.categorySlug
       ? (await this.requireCategory(server.categorySlug)).id
       : null;
@@ -295,8 +290,13 @@ export class KyselyRegistryRepository implements RegistryRepository {
         auth_boundary: server.authBoundary,
         status: server.status,
       })
+      .onConflict((oc) => oc.columns(['provider_id', 'slug']).doNothing())
       .returningAll()
-      .executeTakeFirstOrThrow();
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new Error(`MCP server already exists: ${server.providerSlug}/${server.slug}`);
+    }
 
     return mapMcpServer(row);
   }
@@ -307,10 +307,26 @@ export class KyselyRegistryRepository implements RegistryRepository {
     input: unknown,
   ): Promise<McpServerRecord | null> {
     const server = mcpServerUpdateInputSchema.parse(input);
-    const provider = await this.requireProvider(providerSlug);
+    const provider = await this.findProvider(providerSlug);
+    if (!provider) {
+      return null;
+    }
+
+    const existingServer = await this.findMcpServer(provider.id, mcpServerSlug);
+    if (!existingServer) {
+      return null;
+    }
+
     const categoryId = server.categorySlug
       ? (await this.requireCategory(server.categorySlug)).id
       : null;
+    await this.validateMcpServerAuthBoundaryForExistingEndpoints(
+      providerSlug,
+      mcpServerSlug,
+      existingServer.id,
+      server.authBoundary,
+    );
+
     const row = await this.db
       .updateTable('mcp_servers')
       .set({
@@ -701,6 +717,34 @@ export class KyselyRegistryRepository implements RegistryRepository {
     if (!endpoint.authConfigRef?.startsWith(expectedPrefix)) {
       throw new Error(
         `Endpoint auth config ref does not match auth boundary: ${endpoint.providerSlug}/${endpoint.mcpServerSlug}`,
+      );
+    }
+  }
+
+  private async validateMcpServerAuthBoundaryForExistingEndpoints(
+    providerSlug: string,
+    mcpServerSlug: string,
+    mcpServerId: string,
+    authBoundary: AuthBoundary,
+  ): Promise<void> {
+    const expectedPrefix =
+      authBoundary === 'provider' ? 'provider-auth-config:' : 'mcp-auth-config:';
+    const conflictingEndpoint = await this.db
+      .selectFrom('mcp_endpoints')
+      .select(['auth_type', 'auth_config_ref'])
+      .where('mcp_server_id', '=', mcpServerId)
+      .where('auth_type', '=', 'oauth2')
+      .where((eb) =>
+        eb.or([
+          eb('auth_config_ref', 'is', null),
+          eb('auth_config_ref', 'not like', `${expectedPrefix}%`),
+        ]),
+      )
+      .executeTakeFirst();
+
+    if (conflictingEndpoint) {
+      throw new Error(
+        `MCP server auth boundary conflicts with existing endpoint auth config refs: ${providerSlug}/${mcpServerSlug}`,
       );
     }
   }
