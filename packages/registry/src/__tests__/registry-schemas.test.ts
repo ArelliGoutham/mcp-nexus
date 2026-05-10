@@ -478,18 +478,12 @@ describe('registry schemas', () => {
       id: '8f8b5f45-937e-44e2-b9f8-3b09700ad2b7',
       providerSlug: 'swiggy',
       mcpServerSlug: 'instamart',
-      name: 'search_products',
       wireName: 'swiggy_instamart__search_products',
       displayName: 'Search products',
-      description: null,
-      inputSchema: { type: 'object' },
-      outputSchema: { type: 'object' },
-      requiredScopes: ['products.read'],
       riskLevel: 'medium',
       defaultPermission: 'ask_user',
       defaultVisibility: 'hidden',
       status: 'disabled',
-      discoveredAt: new Date('2026-05-10T07:30:00.000Z'),
       previousStatus: 'active',
       newStatus: 'disabled',
     });
@@ -509,6 +503,10 @@ describe('registry schemas', () => {
     expect(endpointMutation).not.toHaveProperty('token');
     expect(toolMutation).not.toHaveProperty('endpointUrl');
     expect(toolMutation).not.toHaveProperty('authConfigRef');
+    expect(toolMutation).not.toHaveProperty('name');
+    expect(toolMutation).not.toHaveProperty('inputSchema');
+    expect(toolMutation).not.toHaveProperty('outputSchema');
+    expect(toolMutation).not.toHaveProperty('requiredScopes');
     expect(toolMutation).not.toHaveProperty('secret');
     expect(toolMutation).not.toHaveProperty('rawProviderResponse');
 
@@ -523,6 +521,8 @@ describe('registry schemas', () => {
     expect(() =>
       adminMcpToolStatusMutationSchema.parse({
         ...toolMutation,
+        inputSchema: { type: 'object', default: 'raw-token' },
+        outputSchema: { type: 'object', examples: ['raw-cookie'] },
         secret: 'raw-secret',
         rawProviderResponse: { token: 'raw-token' },
       }),

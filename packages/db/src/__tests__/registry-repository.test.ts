@@ -1261,7 +1261,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
 
     const before = await db
       .selectFrom('providers')
-      .select(['id', 'slug', 'display_name', 'description', 'status'])
+      .select(['id', 'slug', 'display_name', 'description', 'status', 'updated_at'])
       .where('slug', '=', 'swiggy')
       .executeTakeFirstOrThrow();
 
@@ -1269,7 +1269,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     const missing = await repository.updateAdminProviderStatus('missing-provider', 'active');
     const after = await db
       .selectFrom('providers')
-      .select(['id', 'slug', 'display_name', 'description', 'status'])
+      .select(['id', 'slug', 'display_name', 'description', 'status', 'updated_at'])
       .where('slug', '=', 'swiggy')
       .executeTakeFirstOrThrow();
 
@@ -1311,6 +1311,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
         'mcp_servers.description',
         'mcp_servers.auth_boundary',
         'mcp_servers.status',
+        'mcp_servers.updated_at',
       ])
       .where('providers.slug', '=', 'swiggy')
       .where('mcp_servers.slug', '=', 'instamart')
@@ -1343,6 +1344,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
         'mcp_servers.description',
         'mcp_servers.auth_boundary',
         'mcp_servers.status',
+        'mcp_servers.updated_at',
       ])
       .where('providers.slug', '=', 'swiggy')
       .where('mcp_servers.slug', '=', 'instamart')
@@ -1391,6 +1393,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
         'mcp_endpoints.auth_type',
         'mcp_endpoints.auth_config_ref',
         'mcp_endpoints.status',
+        'mcp_endpoints.updated_at',
       ])
       .where('providers.slug', '=', 'swiggy')
       .where('mcp_servers.slug', '=', 'instamart')
@@ -1434,6 +1437,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
         'mcp_endpoints.auth_type',
         'mcp_endpoints.auth_config_ref',
         'mcp_endpoints.status',
+        'mcp_endpoints.updated_at',
       ])
       .where('providers.slug', '=', 'swiggy')
       .where('mcp_servers.slug', '=', 'instamart')
@@ -1499,6 +1503,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
         'mcp_tools.default_visibility',
         'mcp_tools.status',
         'mcp_tools.discovered_at',
+        'mcp_tools.updated_at',
       ])
       .where('providers.slug', '=', 'swiggy')
       .where('mcp_servers.slug', '=', 'instamart')
@@ -1533,6 +1538,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
         'mcp_tools.default_visibility',
         'mcp_tools.status',
         'mcp_tools.discovered_at',
+        'mcp_tools.updated_at',
       ])
       .where('providers.slug', '=', 'swiggy')
       .where('mcp_servers.slug', '=', 'instamart')
@@ -1543,18 +1549,12 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
       id: target.id,
       providerSlug: 'swiggy',
       mcpServerSlug: 'instamart',
-      name: 'search_products',
       wireName: 'swiggy_instamart__search_products',
       displayName: 'Search products',
-      description: null,
-      inputSchema: { type: 'object' },
-      outputSchema: { type: 'object' },
-      requiredScopes: ['products.read'],
       riskLevel: 'low',
       defaultPermission: 'allow_after_connection',
       defaultVisibility: 'visible',
       status: 'disabled',
-      discoveredAt: null,
       previousStatus: 'active',
       newStatus: 'disabled',
     });
@@ -1571,6 +1571,10 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     );
     expect(updated).not.toHaveProperty('endpointUrl');
     expect(updated).not.toHaveProperty('authConfigRef');
+    expect(updated).not.toHaveProperty('name');
+    expect(updated).not.toHaveProperty('inputSchema');
+    expect(updated).not.toHaveProperty('outputSchema');
+    expect(updated).not.toHaveProperty('requiredScopes');
     expect(updated).not.toHaveProperty('secret');
     expect(updated).not.toHaveProperty('rawProviderResponse');
   });

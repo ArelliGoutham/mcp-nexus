@@ -367,8 +367,19 @@ export const adminMcpToolSummarySchema = z
   })
   .strict();
 
-export const adminMcpToolStatusMutationSchema = adminMcpToolSummarySchema
-  .extend(statusMutationFields)
+export const adminMcpToolStatusMutationSchema = z
+  .object({
+    id: z.string().uuid(),
+    providerSlug: slugSchema,
+    mcpServerSlug: slugSchema,
+    wireName: wireNameSchema,
+    displayName: trimmedText,
+    riskLevel: z.enum(toolRiskLevels),
+    defaultPermission: z.enum(toolDefaultPermissions),
+    defaultVisibility: z.enum(toolDefaultVisibilities),
+    status: z.enum(providerStatuses),
+    ...statusMutationFields,
+  })
   .strict();
 
 export const discoveredMcpToolInputSchema = z
