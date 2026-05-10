@@ -6,7 +6,11 @@ import {
   PineAuthService,
   type PineAuthServiceOptions,
 } from '@pine-connect/auth';
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type {
+  AuditEventWriter,
+  MaskedAuditEventList,
+  OperationsSummary,
+} from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import { ConnectionService } from '@pine-connect/connections';
 import { DeepLinkService } from '@pine-connect/deep-links';
@@ -18,6 +22,7 @@ import type {
 } from '@pine-connect/mcp-gateway';
 import {
   createDatabase,
+  KyselyAuditEventReader,
   KyselyAuditEventWriter,
   KyselyAuthRepository,
   KyselyConnectionRepository,
@@ -136,6 +141,21 @@ export type ApiProviderOAuthService = Pick<ProviderOAuthService, 'start' | 'comp
 export type ApiProviderMcpClient = Pick<ProviderMcpClient, 'callTool' | 'listTools'>;
 
 /**
+ * Audit event reader surface used by admin audit and operations views.
+ */
+export interface ApiAuditEventReader {
+  /**
+   * Lists masked audit events for security admin views.
+   */
+  listAuditEvents(input: unknown): Promise<MaskedAuditEventList>;
+
+  /**
+   * Reads a safe operations health summary for one environment.
+   */
+  getOperationsSummary(environment: string): Promise<OperationsSummary>;
+}
+
+/**
  * Shared API dependency bundle used by route handlers.
  */
 export interface ApiServiceBundle {
@@ -149,6 +169,8 @@ export interface ApiServiceBundle {
   readonly keycloakAuthStateStore: ApiKeycloakAuthStateStore;
   /** Durable audit event writer used by API routes and services. */
   readonly auditWriter: AuditEventWriter;
+  /** Masked audit event reader used by admin audit and operations routes. */
+  readonly auditEventReader?: ApiAuditEventReader;
   /** MCP OAuth service used for client registration, PKCE exchange, and token checks. */
   readonly mcpOAuthService: ApiMcpOAuthService;
   /** Connection service used for user connector connection lifecycle APIs. */
@@ -214,6 +236,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
     const db = createDatabase(config.database.url);
     const durableAuditWriter = new KyselyAuditEventWriter(db);
     const auditWriter = config.audit.enabled ? durableAuditWriter : createDisabledAuditWriter();
+    const auditEventReader = new KyselyAuditEventReader(db);
     const registryRepository = new KyselyRegistryRepository(db);
     const connectionRepository = new KyselyConnectionRepository(db);
     const vaultTokenRepository = new KyselyVaultTokenRepository(db);
@@ -264,6 +287,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         now: () => new Date(),
       }),
       registryRepository,
+      auditEventReader,
       deepLinkService: new DeepLinkService({
         store: new RedisDeepLinkStore(redis),
         targetResolver: new RegistryConnectorTargetResolver(registryRepository),

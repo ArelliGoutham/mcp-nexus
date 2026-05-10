@@ -190,7 +190,7 @@ Task 2 notes: Added a Kysely-backed masked audit reader with filter parsing, new
 - Modify: `apps/api/src/routes/admin-route.ts`
 - Test: `apps/api/src/__tests__/admin-route.test.ts`
 
-- [ ] **Step 1: Write failing API tests**
+- [x] **Step 1: Write failing API tests**
 
 Add tests proving:
 
@@ -208,7 +208,7 @@ set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --fi
 
 Expected: fail because routes and service bundle field are missing.
 
-- [ ] **Step 2: Add service bundle field**
+- [x] **Step 2: Add service bundle field**
 
 Add `auditEventReader` to `ApiServiceBundle`, legacy normalization, runtime factory, and service validation. Production wiring uses:
 
@@ -218,7 +218,7 @@ const auditEventReader = new KyselyAuditEventReader(db);
 
 Legacy test overrides should receive an unsupported reader unless supplied.
 
-- [ ] **Step 3: Add admin route handlers**
+- [x] **Step 3: Add admin route handlers**
 
 Add:
 
@@ -233,7 +233,7 @@ Policies:
 - On filter parse failure, return safe 400 without echoing raw query values.
 - Operational failures log safe request ID/reason and return safe 503.
 
-- [ ] **Step 4: Verify API tests**
+- [x] **Step 4: Verify API tests**
 
 Run:
 
@@ -243,12 +243,14 @@ set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --fi
 
 Expected: pass.
 
-- [ ] **Step 5: Commit Task 3**
+- [x] **Step 5: Commit Task 3**
 
 ```bash
 git add apps/api/src/runtime/api-service-factory.ts apps/api/src/app.ts apps/api/src/routes/admin-route.ts apps/api/src/__tests__/admin-route.test.ts
 git commit -m "feat: expose masked admin audit and operations APIs"
 ```
+
+Task 3 notes: Added `auditEventReader` service wiring with production `KyselyAuditEventReader` and legacy unsupported fallback, exposed masked `GET /admin/audit-events` for `pine_admin` and `pine_security_admin`, and exposed `GET /admin/operations/summary` for all admin roles. Route validation/logging uses safe request-id/reason-only diagnostics and tests cover RBAC, safe audit/operations responses, and invalid filter responses. Scoped admin route tests and API typecheck pass; the broader package test command still reports the generated OpenAPI artifact as stale for the new paths, and API lint reports pre-existing admin test lint violations outside this task's implementation changes.
 
 ## Task 4: Admin UI Audit And Operations Views
 
