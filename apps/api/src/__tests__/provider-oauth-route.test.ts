@@ -400,6 +400,7 @@ function createRegistryConnector(
         defaultPermission: 'ask_user',
         defaultVisibility: 'visible',
         status: 'active',
+        discoveredAt: null,
       },
     ],
   };

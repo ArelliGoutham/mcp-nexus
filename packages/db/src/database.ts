@@ -120,6 +120,7 @@ export interface McpToolTable {
   readonly default_permission: ToolDefaultPermission;
   readonly default_visibility: ToolDefaultVisibility;
   readonly status: ProviderStatus;
+  readonly discovered_at: NullableTimestampColumn;
   readonly created_at: TimestampColumn;
   readonly updated_at: TimestampColumn;
 }

@@ -1,12 +1,15 @@
 import type { PineConfig } from '@pine-connect/config';
 import {
+  discoveredMcpToolInputSchema,
   mcpEndpointInputSchema,
   mcpEndpointUpdateInputSchema,
   mcpServerInputSchema,
   mcpServerUpdateInputSchema,
+  mcpToolUpdateInputSchema,
   providerInputSchema,
   providerUpdateInputSchema,
   slugSchema,
+  type AdminMcpToolSummary,
   type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
   type AdminProviderDetails,
@@ -20,6 +23,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
 import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
+import { AdminToolDiscoveryService } from '../admin/admin-tool-discovery-service.js';
 import {
   CurrentUserResolutionError,
   resolveCurrentUser,
@@ -31,7 +35,7 @@ import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 type AdminRouteServices = Pick<
   ApiServiceBundle,
-  'authService' | 'registryRepository' | 'auditWriter'
+  'authService' | 'registryRepository' | 'auditWriter' | 'providerMcpClient'
 >;
 
 type AdminResolution =
@@ -77,6 +81,15 @@ const mcpEndpointParamsJsonSchema = {
     providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
     mcpServerSlug: { type: 'string', minLength: 1, maxLength: 80 },
     environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+  },
+} as const;
+
+const toolParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['toolId'],
+  properties: {
+    toolId: { type: 'string', format: 'uuid' },
   },
 } as const;
 
@@ -157,6 +170,36 @@ const mcpEndpointUpdateBodyJsonSchema = {
   },
 } as const;
 
+const toolDiscoverBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['environment'],
+  properties: {
+    environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+  },
+} as const;
+
+const mcpToolUpdateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'displayName',
+    'description',
+    'riskLevel',
+    'defaultPermission',
+    'defaultVisibility',
+    'status',
+  ],
+  properties: {
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    riskLevel: { type: 'string', enum: ['low', 'medium', 'high', 'restricted'] },
+    defaultPermission: { type: 'string', enum: ['allow_after_connection', 'ask_user', 'deny'] },
+    defaultVisibility: { type: 'string', enum: ['visible', 'hidden'] },
+    status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
+  },
+} as const;
+
 /**
  * Registers authenticated admin management routes.
  */
@@ -169,6 +212,13 @@ export function registerAdminRoute(
     registryRepository: services.registryRepository,
     auditWriter: services.auditWriter,
     environment: config.environment,
+  });
+  const toolDiscoveryService = new AdminToolDiscoveryService({
+    registryRepository: services.registryRepository,
+    providerClient: services.providerMcpClient,
+    auditWriter: services.auditWriter,
+    environment: config.environment,
+    now: () => new Date(),
   });
 
   app.get('/admin/session', {
@@ -306,7 +356,6 @@ export function registerAdminRoute(
         400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
-        404: errorResponseSchema,
         503: errorResponseSchema,
       }),
     },
@@ -562,6 +611,7 @@ export function registerAdminRoute(
         400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
+        404: errorResponseSchema,
         503: errorResponseSchema,
       }),
     },
@@ -739,6 +789,163 @@ export function registerAdminRoute(
     }
   });
 
+  app.get('/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools', {
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'List safe MCP tool summaries for one provider MCP server',
+      security: [{ PineConnectSession: [] }],
+      params: mcpServerParamsJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+
+    const params = request.params as {
+      readonly providerSlug: string;
+      readonly mcpServerSlug: string;
+    };
+    const providerSlug = slugSchema.safeParse(params.providerSlug);
+    const mcpServerSlug = slugSchema.safeParse(params.mcpServerSlug);
+    if (!providerSlug.success || !mcpServerSlug.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const server = await services.registryRepository.getMcpServerWithTools(
+      providerSlug.data,
+      mcpServerSlug.data,
+    );
+    if (server === null) {
+      return reply.code(404).send(mcpServerNotFoundBody());
+    }
+
+    return reply.send({
+      tools: (
+        await services.registryRepository.listAdminMcpTools(
+          providerSlug.data,
+          mcpServerSlug.data,
+        )
+      ).map(toAdminMcpToolSummary),
+    });
+  });
+
+  app.post('/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools/discover', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        424: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Discover MCP tools from one configured endpoint',
+      security: [{ PineConnectSession: [] }],
+      params: mcpServerParamsJsonSchema,
+      body: toolDiscoverBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request) || !isPlainRecord(request.body)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as {
+      readonly providerSlug: string;
+      readonly mcpServerSlug: string;
+    };
+    const providerSlug = slugSchema.safeParse(params.providerSlug);
+    const mcpServerSlug = slugSchema.safeParse(params.mcpServerSlug);
+    const endpointEnvironment = parseEndpointEnvironment(request.body.environment);
+    if (!providerSlug.success || !mcpServerSlug.success || endpointEnvironment === null) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const result = await toolDiscoveryService.discoverTools({
+      actorUserId: currentAdmin.user.id,
+      requestId: request.id,
+      providerSlug: providerSlug.data,
+      mcpServerSlug: mcpServerSlug.data,
+      endpointEnvironment,
+    });
+    if (!result.ok) {
+      return sendDiscoveryError(reply, result.error);
+    }
+
+    return reply.send({ tools: result.tools.map(toAdminMcpToolSummary) });
+  });
+
+  app.patch('/admin/tools/:toolId', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Update reviewed MCP tool metadata',
+      security: [{ PineConnectSession: [] }],
+      params: toolParamsJsonSchema,
+      body: mcpToolUpdateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as { readonly toolId: string };
+    const input = mcpToolUpdateInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const tool = await toolDiscoveryService.updateToolMetadata({
+      actorUserId: currentAdmin.user.id,
+      requestId: request.id,
+      toolId: params.toolId,
+      input: input.data,
+    });
+    if (tool === null) {
+      return reply.code(404).send(toolNotFoundBody());
+    }
+
+    return reply.send({ tool: toAdminMcpToolSummary(tool) });
+  });
+
   return Promise.resolve();
 }
 
@@ -802,6 +1009,36 @@ function toAdminMcpEndpointSummary(endpoint: AdminMcpEndpointSummary): AdminMcpE
     authType: endpoint.authType,
     hasAuthConfigRef: endpoint.hasAuthConfigRef,
     status: endpoint.status,
+  };
+}
+
+function toAdminMcpToolSummary(tool: AdminMcpToolSummary): AdminMcpToolSummary {
+  const sanitized = discoveredMcpToolInputSchema.parse({
+    name: tool.name,
+    wireName: tool.wireName,
+    displayName: tool.displayName,
+    description: tool.description,
+    inputSchema: tool.inputSchema,
+    outputSchema: tool.outputSchema,
+    requiredScopes: tool.requiredScopes,
+  });
+
+  return {
+    id: tool.id,
+    providerSlug: tool.providerSlug,
+    mcpServerSlug: tool.mcpServerSlug,
+    name: sanitized.name,
+    wireName: sanitized.wireName,
+    displayName: sanitized.displayName,
+    description: sanitized.description,
+    inputSchema: sanitized.inputSchema,
+    outputSchema: sanitized.outputSchema,
+    requiredScopes: sanitized.requiredScopes,
+    riskLevel: tool.riskLevel,
+    defaultPermission: tool.defaultPermission,
+    defaultVisibility: tool.defaultVisibility,
+    status: tool.status,
+    discoveredAt: tool.discoveredAt,
   };
 }
 
@@ -905,6 +1142,13 @@ function mcpEndpointNotFoundBody() {
   };
 }
 
+function toolNotFoundBody() {
+  return {
+    error: 'mcp_tool_not_found',
+    message: 'Pine Connect could not find that MCP tool.',
+  };
+}
+
 function providerCategoryNotFoundBody() {
   return {
     error: 'provider_category_not_found',
@@ -929,6 +1173,14 @@ function registryMutationConflictBody() {
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseEndpointEnvironment(value: unknown): EndpointEnvironment | null {
+  if (value === 'local' || value === 'dev' || value === 'uat' || value === 'prod') {
+    return value;
+  }
+
+  return null;
 }
 
 function isErrorWithMessage(error: unknown): error is Error {
@@ -983,6 +1235,29 @@ function sendRegistryMutationError(reply: FastifyReply, error: unknown) {
   }
 
   throw error;
+}
+
+function sendDiscoveryError(
+  reply: FastifyReply,
+  error: {
+    readonly code: string;
+    readonly message: string;
+    readonly retryable: boolean;
+  },
+) {
+  if (error.code === 'mcp_server_not_found') {
+    return reply.code(404).send(mcpServerNotFoundBody());
+  }
+
+  if (error.code === 'mcp_endpoint_not_found') {
+    return reply.code(404).send(mcpEndpointNotFoundBody());
+  }
+
+  return reply.code(424).send({
+    error: error.code,
+    message: error.message,
+    retryable: error.retryable,
+  });
 }
 
 async function requireAdmin(

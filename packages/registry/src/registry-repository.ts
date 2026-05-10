@@ -1,6 +1,8 @@
 import type {
   AuthBoundary,
   AdminMcpEndpointSummary,
+  AdminMcpToolSummary,
+  DiscoveredMcpToolInput,
   EndpointAuthType,
   EndpointEnvironment,
   EndpointTransport,
@@ -10,6 +12,7 @@ import type {
   McpServerInput,
   McpServerUpdateInput,
   McpToolInput,
+  McpToolUpdateInput,
   ProviderCategoryInput,
   ProviderInput,
   ProviderStatus,
@@ -71,6 +74,7 @@ export interface McpToolRecord {
   readonly defaultPermission: ToolDefaultPermission;
   readonly defaultVisibility: ToolDefaultVisibility;
   readonly status: ProviderStatus;
+  readonly discoveredAt: Date | null;
 }
 
 export interface ProviderServerSummary {
@@ -207,6 +211,23 @@ export interface RegistryRepository {
     providerSlug: string,
     mcpServerSlug: string,
   ): Promise<readonly AdminMcpEndpointSummary[]>;
+  /** Records sanitized tool discovery metadata with conservative defaults for new tools. */
+  recordDiscoveredMcpTools(
+    providerSlug: string,
+    mcpServerSlug: string,
+    tools: readonly DiscoveredMcpToolInput[],
+    discoveredAt: Date,
+  ): Promise<readonly AdminMcpToolSummary[]>;
+  /** Lists safe MCP tool summaries under one provider MCP server for admin review. */
+  listAdminMcpTools(
+    providerSlug: string,
+    mcpServerSlug: string,
+  ): Promise<readonly AdminMcpToolSummary[]>;
+  /** Updates reviewed MCP tool metadata without creating missing tools. */
+  updateAdminMcpTool(
+    toolId: string,
+    input: McpToolUpdateInput,
+  ): Promise<AdminMcpToolSummary | null>;
   /** Creates an MCP endpoint under an existing provider MCP server without upsert semantics. */
   createAdminMcpEndpoint(input: McpEndpointInput): Promise<McpEndpointRecord>;
   /** Updates an existing MCP endpoint without creating missing providers, servers, or endpoints. */

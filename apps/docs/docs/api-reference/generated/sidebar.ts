@@ -274,6 +274,24 @@ const sidebar: SidebarsConfig = {
           label: "Update an MCP endpoint under a provider MCP server",
           className: "api-method patch",
         },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-safe-mcp-tool-summaries-for-one-provider-mcp-server",
+          label: "List safe MCP tool summaries for one provider MCP server",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/discover-mcp-tools-from-one-configured-endpoint",
+          label: "Discover MCP tools from one configured endpoint",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-reviewed-mcp-tool-metadata",
+          label: "Update reviewed MCP tool metadata",
+          className: "api-method patch",
+        },
       ],
     },
     {

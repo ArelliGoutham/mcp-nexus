@@ -6,17 +6,21 @@ import {
   createAdminMcpEndpoint,
   createAdminMcpServer,
   createAdminProvider,
+  discoverAdminMcpTools,
   getAdminApiErrorMessage,
   getAdminRegistrySummary,
   getAdminSession,
   listAdminMcpEndpoints,
   listAdminMcpServers,
+  listAdminMcpTools,
   listAdminProviders,
   updateAdminMcpEndpoint,
   updateAdminMcpServer,
+  updateAdminMcpTool,
   updateAdminProvider,
   type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
+  type AdminMcpToolSummary,
   type AdminProviderSummary,
   type AdminRegistrySummary,
   type AdminSessionResponse,
@@ -30,6 +34,13 @@ interface LoadedAdminRegistry {
   readonly providers: readonly AdminProviderSummary[];
   readonly mcpServersByProvider: ReadonlyMap<string, readonly AdminMcpServerSummary[]>;
   readonly endpointsByServer: ReadonlyMap<string, readonly AdminMcpEndpointSummary[]>;
+  readonly toolsByServer: ReadonlyMap<string, readonly AdminMcpToolSummary[]>;
+  readonly loadErrorsByServer: ReadonlyMap<string, ServerLoadErrors>;
+}
+
+interface ServerLoadErrors {
+  readonly endpoints?: string;
+  readonly tools?: string;
 }
 
 interface ProviderFormState {
@@ -66,6 +77,16 @@ interface McpEndpointFormState {
   readonly status: string;
 }
 
+interface McpToolFormState {
+  readonly toolId: string;
+  readonly displayName: string;
+  readonly description: string;
+  readonly riskLevel: string;
+  readonly defaultPermission: string;
+  readonly defaultVisibility: string;
+  readonly status: string;
+}
+
 /** Loads and renders the read-only admin registry overview from live admin APIs. */
 export function AdminRegistryOverview() {
   const [registry, setRegistry] = useState<LoadedAdminRegistry | null>(null);
@@ -76,9 +97,13 @@ export function AdminRegistryOverview() {
   const [providerForm, setProviderForm] = useState<ProviderFormState | null>(null);
   const [mcpServerForm, setMcpServerForm] = useState<McpServerFormState | null>(null);
   const [mcpEndpointForm, setMcpEndpointForm] = useState<McpEndpointFormState | null>(null);
+  const [mcpToolForm, setMcpToolForm] = useState<McpToolFormState | null>(null);
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [submittingMutation, setSubmittingMutation] = useState(false);
+  const [discoveryEnvironmentByServer, setDiscoveryEnvironmentByServer] = useState<
+    Record<string, string>
+  >({});
 
   const loadRegistry = useCallback(async () => {
     const session = await getAdminSession();
@@ -90,28 +115,66 @@ export function AdminRegistryOverview() {
         return [provider.providerSlug, servers.mcpServers] as const;
       }),
     );
-    const endpointEntries = await Promise.all(
+    const endpointResults = await Promise.all(
       serverEntries.flatMap(([providerSlug, servers]) =>
         servers.map(async (server) => {
+          const key = getServerKey(providerSlug, server.mcpServerSlug);
           try {
             const endpoints = await listAdminMcpEndpoints(providerSlug, server.mcpServerSlug);
-            return [
-              getServerEndpointKey(providerSlug, server.mcpServerSlug),
-              endpoints.endpoints,
-            ] as const;
+            return { key, endpoints: endpoints.endpoints, error: null } as const;
           } catch {
-            return [getServerEndpointKey(providerSlug, server.mcpServerSlug), []] as const;
+            return {
+              key,
+              endpoints: [],
+              error: 'Pine Connect could not load endpoint data for this MCP server.',
+            } as const;
           }
         }),
       ),
     );
+    const toolResults = await Promise.all(
+      serverEntries.flatMap(([providerSlug, servers]) =>
+        servers.map(async (server) => {
+          const key = getServerKey(providerSlug, server.mcpServerSlug);
+          try {
+            const tools = await listAdminMcpTools(providerSlug, server.mcpServerSlug);
+            return { key, tools: tools.tools, error: null } as const;
+          } catch {
+            return {
+              key,
+              tools: [],
+              error: 'Pine Connect could not load tool data for this MCP server.',
+            } as const;
+          }
+        }),
+      ),
+    );
+    const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
+      Array<readonly [string, ServerLoadErrors]>
+    >((entries, result) => {
+      if (result.error === null) {
+        return entries;
+      }
+
+      const current = entries.find(([key]) => key === result.key)?.[1] ?? {};
+      const next =
+        'endpoints' in result
+          ? { ...current, endpoints: result.error }
+          : { ...current, tools: result.error };
+      const withoutCurrent = entries.filter(([key]) => key !== result.key);
+      return [...withoutCurrent, [result.key, next] as const];
+    }, []);
 
     return {
       session,
       summary: summaryResponse.summary,
       providers: providersResponse.providers,
       mcpServersByProvider: new Map(serverEntries),
-      endpointsByServer: new Map(endpointEntries),
+      endpointsByServer: new Map(
+        endpointResults.map((result) => [result.key, result.endpoints] as const),
+      ),
+      toolsByServer: new Map(toolResults.map((result) => [result.key, result.tools] as const)),
+      loadErrorsByServer: new Map(loadErrorEntries),
     };
   }, []);
 
@@ -181,6 +244,7 @@ export function AdminRegistryOverview() {
 
       setProviderForm(null);
       setMcpEndpointForm(null);
+      setMcpToolForm(null);
       await refreshRegistryData();
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
@@ -219,6 +283,7 @@ export function AdminRegistryOverview() {
 
       setMcpServerForm(null);
       setMcpEndpointForm(null);
+      setMcpToolForm(null);
       await refreshRegistryData();
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
@@ -261,6 +326,50 @@ export function AdminRegistryOverview() {
       }
 
       setMcpEndpointForm(null);
+      setMcpToolForm(null);
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function discoverTools(providerSlug: string, mcpServerSlug: string, environment: string) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await discoverAdminMcpTools(providerSlug, mcpServerSlug, environment);
+      setMutationMessage('Tool discovery completed.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function submitMcpToolForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mcpToolForm === null) return;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await updateAdminMcpTool(mcpToolForm.toolId, {
+        displayName: mcpToolForm.displayName.trim(),
+        description: nullableText(mcpToolForm.description),
+        riskLevel: mcpToolForm.riskLevel,
+        defaultPermission: mcpToolForm.defaultPermission,
+        defaultVisibility: mcpToolForm.defaultVisibility,
+        status: mcpToolForm.status,
+      });
+      setMutationMessage('Tool metadata updated.');
+      setMcpToolForm(null);
       await refreshRegistryData();
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
@@ -300,6 +409,7 @@ export function AdminRegistryOverview() {
                 setProviderForm(emptyProviderForm());
                 setMcpServerForm(null);
                 setMcpEndpointForm(null);
+                setMcpToolForm(null);
                 setMutationError(null);
                 setMutationMessage(null);
               }}
@@ -625,6 +735,120 @@ export function AdminRegistryOverview() {
         </form>
       )}
 
+      {mcpToolForm === null ? null : (
+        <form
+          className="pc-admin-form"
+          onSubmit={(event) => {
+            void submitMcpToolForm(event);
+          }}
+        >
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Discovered tool</p>
+              <h3>Edit tool metadata</h3>
+            </div>
+          </div>
+          <div className="pc-admin-form-grid">
+            <label>
+              Tool display name
+              <input
+                name="toolDisplayName"
+                required
+                value={mcpToolForm.displayName}
+                onChange={(event) =>
+                  setMcpToolForm({ ...mcpToolForm, displayName: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              Tool description
+              <textarea
+                name="toolDescription"
+                value={mcpToolForm.description}
+                onChange={(event) =>
+                  setMcpToolForm({ ...mcpToolForm, description: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              Risk level
+              <select
+                name="toolRiskLevel"
+                value={mcpToolForm.riskLevel}
+                onChange={(event) =>
+                  setMcpToolForm({ ...mcpToolForm, riskLevel: event.currentTarget.value })
+                }
+              >
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="restricted">restricted</option>
+              </select>
+            </label>
+            <label>
+              Default permission
+              <select
+                name="toolDefaultPermission"
+                value={mcpToolForm.defaultPermission}
+                onChange={(event) =>
+                  setMcpToolForm({
+                    ...mcpToolForm,
+                    defaultPermission: event.currentTarget.value,
+                  })
+                }
+              >
+                <option value="allow_after_connection">allow_after_connection</option>
+                <option value="ask_user">ask_user</option>
+                <option value="deny">deny</option>
+              </select>
+            </label>
+            <label>
+              Default visibility
+              <select
+                name="toolDefaultVisibility"
+                value={mcpToolForm.defaultVisibility}
+                onChange={(event) =>
+                  setMcpToolForm({
+                    ...mcpToolForm,
+                    defaultVisibility: event.currentTarget.value,
+                  })
+                }
+              >
+                <option value="visible">visible</option>
+                <option value="hidden">hidden</option>
+              </select>
+            </label>
+            <label>
+              Tool status
+              <select
+                name="toolStatus"
+                value={mcpToolForm.status}
+                onChange={(event) =>
+                  setMcpToolForm({ ...mcpToolForm, status: event.currentTarget.value })
+                }
+              >
+                <option value="draft">draft</option>
+                <option value="active">active</option>
+                <option value="disabled">disabled</option>
+                <option value="archived">archived</option>
+              </select>
+            </label>
+          </div>
+          <div className="connector-actions">
+            <button className="auth-primary-action" disabled={submittingMutation} type="submit">
+              Update tool
+            </button>
+            <button
+              className="auth-secondary-action"
+              type="button"
+              onClick={() => setMcpToolForm(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
       <section className="pc-stat-grid" aria-label="Registry summary">
         <RegistryStat label="Environment" value={registry.summary.environment} />
         <RegistryStat label="Providers" value={registry.summary.providerCount} />
@@ -659,6 +883,7 @@ export function AdminRegistryOverview() {
                             setProviderForm(providerEditForm(provider));
                             setMcpServerForm(null);
                             setMcpEndpointForm(null);
+                            setMcpToolForm(null);
                             setMutationError(null);
                             setMutationMessage(null);
                           }}
@@ -672,6 +897,7 @@ export function AdminRegistryOverview() {
                             setMcpServerForm(emptyMcpServerForm(provider.providerSlug));
                             setProviderForm(null);
                             setMcpEndpointForm(null);
+                            setMcpToolForm(null);
                             setMutationError(null);
                             setMutationMessage(null);
                           }}
@@ -695,6 +921,18 @@ export function AdminRegistryOverview() {
               <div className="pc-connector-grid">
                 {(registry.mcpServersByProvider.get(provider.providerSlug) ?? []).map((server) => (
                   <article className="pc-connector-card pc-admin-card" key={server.mcpServerSlug}>
+                    {(() => {
+                      const serverKey = getServerKey(server.providerSlug, server.mcpServerSlug);
+                      const endpoints = registry.endpointsByServer.get(serverKey) ?? [];
+                      const tools = registry.toolsByServer.get(serverKey) ?? [];
+                      const loadErrors = registry.loadErrorsByServer.get(serverKey);
+                      const selectedDiscoveryEnvironment =
+                        discoveryEnvironmentByServer[serverKey] ??
+                        endpoints[0]?.environment ??
+                        'dev';
+
+                      return (
+                        <>
                     <div className="pc-card-top pc-card-top-between">
                       <div className="pc-card-top">
                         <span className="pc-entity-icon" aria-hidden="true">
@@ -741,19 +979,14 @@ export function AdminRegistryOverview() {
                     </div>
                     <div aria-label={`${server.mcpServerDisplayName} endpoints`}>
                       <p className="eyebrow">Endpoint environments</p>
-                      {(
-                        registry.endpointsByServer.get(
-                          getServerEndpointKey(server.providerSlug, server.mcpServerSlug),
-                        ) ?? []
-                      ).length === 0 ? (
+                      {loadErrors?.endpoints === undefined ? null : (
+                        <p className="auth-error">{loadErrors.endpoints}</p>
+                      )}
+                      {loadErrors?.endpoints !== undefined ? null : endpoints.length === 0 ? (
                         <p className="pc-card-description">No endpoint environments configured.</p>
                       ) : (
                         <div className="pc-card-top">
-                          {(
-                            registry.endpointsByServer.get(
-                              getServerEndpointKey(server.providerSlug, server.mcpServerSlug),
-                            ) ?? []
-                          ).map((endpoint) => (
+                          {endpoints.map((endpoint) => (
                             <div className="pc-stat-card" key={endpoint.environment}>
                               <span>{endpoint.environment}</span>
                               <strong>{endpoint.endpointHost}</strong>
@@ -774,11 +1007,102 @@ export function AdminRegistryOverview() {
                                     setMcpEndpointForm(mcpEndpointEditForm(endpoint));
                                     setProviderForm(null);
                                     setMcpServerForm(null);
+                                    setMcpToolForm(null);
                                     setMutationError(null);
                                     setMutationMessage(null);
                                   }}
                                 >
                                   Edit endpoint
+                                </button>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div aria-label={`${server.mcpServerDisplayName} tools`}>
+                      <div className="pc-card-top pc-card-top-between">
+                        <p className="eyebrow">Discovered tools</p>
+                        {canMutateRegistry ? (
+                          <div className="connector-actions">
+                            <label>
+                              <span className="sr-only">Discovery environment</span>
+                              <select
+                                value={selectedDiscoveryEnvironment}
+                                onChange={(event) =>
+                                  setDiscoveryEnvironmentByServer({
+                                    ...discoveryEnvironmentByServer,
+                                    [serverKey]: event.currentTarget.value,
+                                  })
+                                }
+                              >
+                                {(endpoints.length === 0
+                                  ? ['dev']
+                                  : endpoints.map((endpoint) => endpoint.environment)
+                                ).map((environment) => (
+                                  <option key={environment} value={environment}>
+                                    {environment}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              className="auth-primary-action"
+                              disabled={submittingMutation}
+                              type="button"
+                              onClick={() => {
+                                void discoverTools(
+                                  server.providerSlug,
+                                  server.mcpServerSlug,
+                                  selectedDiscoveryEnvironment,
+                                );
+                              }}
+                            >
+                              Discover tools
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                      {loadErrors?.tools === undefined ? null : (
+                        <p className="auth-error">{loadErrors.tools}</p>
+                      )}
+                      {loadErrors?.tools !== undefined ? null : tools.length === 0 ? (
+                        <p className="pc-card-description">No tools discovered for this server.</p>
+                      ) : (
+                        <div className="pc-card-top">
+                          {tools.map((tool) => (
+                            <div className="pc-stat-card" key={tool.id}>
+                              <span>{tool.name}</span>
+                              <strong>{tool.displayName}</strong>
+                              <span>{tool.wireName}</span>
+                              {tool.description === null ? null : <span>{tool.description}</span>}
+                              <span className="pc-badge pc-badge-warning">
+                                {formatStatus(tool.riskLevel)} risk
+                              </span>
+                              <span>{formatStatus(tool.defaultPermission)}</span>
+                              <span>{formatStatus(tool.defaultVisibility)}</span>
+                              <span className={getStatusClassName(tool.status)}>
+                                {formatStatus(tool.status)}
+                              </span>
+                              <span>{formatSchemaSummary(tool.inputSchema, 'input')}</span>
+                              <span>{formatSchemaSummary(tool.outputSchema, 'output')}</span>
+                              {tool.discoveredAt === null ? null : (
+                                <span>Discovered {formatDiscoveredAt(tool.discoveredAt)}</span>
+                              )}
+                              {canMutateRegistry ? (
+                                <button
+                                  className="auth-secondary-action"
+                                  type="button"
+                                  onClick={() => {
+                                    setMcpToolForm(mcpToolEditForm(tool));
+                                    setProviderForm(null);
+                                    setMcpServerForm(null);
+                                    setMcpEndpointForm(null);
+                                    setMutationError(null);
+                                    setMutationMessage(null);
+                                  }}
+                                >
+                                  Edit tool
                                 </button>
                               ) : null}
                             </div>
@@ -797,6 +1121,7 @@ export function AdminRegistryOverview() {
                             );
                             setProviderForm(null);
                             setMcpServerForm(null);
+                            setMcpToolForm(null);
                             setMutationError(null);
                             setMutationMessage(null);
                           }}
@@ -810,6 +1135,7 @@ export function AdminRegistryOverview() {
                             setMcpServerForm(mcpServerEditForm(server));
                             setProviderForm(null);
                             setMcpEndpointForm(null);
+                            setMcpToolForm(null);
                             setMutationError(null);
                             setMutationMessage(null);
                           }}
@@ -818,6 +1144,9 @@ export function AdminRegistryOverview() {
                         </button>
                       </div>
                     ) : null}
+                        </>
+                      );
+                    })()}
                   </article>
                 ))}
               </div>
@@ -909,8 +1238,43 @@ function mcpEndpointEditForm(endpoint: AdminMcpEndpointSummary): McpEndpointForm
   };
 }
 
-function getServerEndpointKey(providerSlug: string, mcpServerSlug: string): string {
+function mcpToolEditForm(tool: AdminMcpToolSummary): McpToolFormState {
+  return {
+    toolId: tool.id,
+    displayName: tool.displayName,
+    description: tool.description ?? '',
+    riskLevel: tool.riskLevel,
+    defaultPermission: tool.defaultPermission,
+    defaultVisibility: tool.defaultVisibility,
+    status: tool.status,
+  };
+}
+
+function getServerKey(providerSlug: string, mcpServerSlug: string): string {
   return `${providerSlug}/${mcpServerSlug}`;
+}
+
+function formatSchemaSummary(schema: Record<string, unknown>, label: 'input' | 'output'): string {
+  const propertyCount = isRecord(schema.properties) ? Object.keys(schema.properties).length : 0;
+  if (propertyCount === 0) return `No ${label} schema fields`;
+
+  return `${propertyCount} ${label} ${propertyCount === 1 ? 'field' : 'fields'}`;
+}
+
+function formatDiscoveredAt(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'unknown date';
+
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function nullableText(value: string): string | null {

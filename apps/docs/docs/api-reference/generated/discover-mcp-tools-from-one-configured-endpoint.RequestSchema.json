@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["environment"],"properties":{"environment":{"type":"string","enum":["local","dev","uat","prod"]}}}}}}}

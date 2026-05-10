@@ -151,7 +151,7 @@ export class RuntimeRouterService {
     const providerResult = await this.providerClient.callTool({
       endpointUrl: decision.target.activeEndpoint.endpointUrl,
       requestId: input.requestId,
-      nativeToolName: parseNativeToolName(input.toolName),
+      nativeToolName: decision.target.tool.name,
       arguments: input.arguments,
       providerToken: providerToken.rawToken,
     });
@@ -266,12 +266,6 @@ export class RuntimeRouterService {
   }
 }
 
-const parseNativeToolName = (wireName: string): string => {
-  const [, nativeToolName] = wireName.split('__');
-
-  return nativeToolName ?? wireName;
-};
-
 const safeErrorResult = (
   reason: RuntimeDenialReason,
   options: { readonly reconnectUrl?: string } = {},
@@ -336,7 +330,6 @@ const allowedTargetMetadata = (
   endpointAuthType: decision.target.activeEndpoint.authType,
   endpointTransport: decision.target.activeEndpoint.transport,
   toolWireName: decision.target.tool.wireName,
-  nativeToolName: decision.target.tool.name,
   authBoundary: decision.target.authBoundary,
   userConnectionId: decision.target.connection.id,
   requiredScopeCount: decision.target.requiredScopes.length,
