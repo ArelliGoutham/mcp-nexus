@@ -249,4 +249,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 20 local validation evidence and release gate. Local validation evidence is complete; live Swiggy evidence remains user/operator-owned.
 - [ ] Execute live Swiggy validation in approved target environment.
 - [x] Create Phase 2 management dashboard product documentation.
-- [ ] Create Slice 21 Admin RBAC And Read-Only Registry Overview implementation plan.
+- [x] Create Slice 21 Admin RBAC And Read-Only Registry Overview implementation plan.
+- [ ] Complete Slice 21 Admin RBAC And Read-Only Registry Overview.
