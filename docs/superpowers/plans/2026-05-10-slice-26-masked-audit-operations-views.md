@@ -327,7 +327,7 @@ Task 4 notes: Added defensive web DTOs and fetch helpers for operations summary 
 - Generated: `apps/docs/static/openapi.json`
 - Generated: `apps/docs/docs/api-reference/generated/**`
 
-- [ ] **Step 1: Update docs**
+- [x] **Step 1: Update docs**
 
 Document:
 
@@ -337,7 +337,7 @@ Document:
 - Operations summary meaning.
 - Known limitation that provider health is derived from registry/audit signals until active provider probes are designed.
 
-- [ ] **Step 2: Generate OpenAPI docs**
+- [x] **Step 2: Generate OpenAPI docs**
 
 Run the repo’s existing OpenAPI generation workflow:
 
@@ -348,7 +348,7 @@ pnpm --filter @pine-connect/docs openapi:generate
 
 If the exact script names differ, inspect `package.json` and use the existing script used by Slice 25.
 
-- [ ] **Step 3: Run final verification**
+- [x] **Step 3: Run final verification**
 
 Run:
 
@@ -362,7 +362,7 @@ pnpm typecheck
 git diff --check
 ```
 
-- [ ] **Step 4: Compliance review**
+- [x] **Step 4: Compliance review**
 
 Record in this plan:
 
@@ -371,7 +371,16 @@ Record in this plan:
 - Observability compliance: new route failures log safe reasons/request IDs only.
 - Code quality review: no business logic in React components or route handlers beyond composition/parsing.
 
-- [ ] **Step 5: Commit Task 5**
+Task 5 compliance notes:
+
+- Spec compliance: Slice 26 deliverables are mapped to focused tests from Tasks 1-4: audit schema masking/filter tests, DB audit reader and operations summary tests, admin route RBAC/safe response tests, and admin UI audit/operations visibility and safe error tests. Task 5 adds documentation, tracker state, generated OpenAPI artifacts, and final build/diff verification.
+- Audit eligibility: applicable because the slice exposes masked access to audit/security-sensitive operational views.
+- Audit compliance: passed. No new mutation audit events are needed for documentation/OpenAPI generation, and the implemented audit read views mask persisted metadata and actor identifiers before dashboard exposure.
+- Observability eligibility: applicable because the slice includes admin read routes and safe operational error states.
+- Observability compliance: passed. Route failures log safe request IDs/reasons only; docs now document safe unavailable and validation states without raw query values or provider payloads.
+- Code quality review: passed. Task 5 changed docs, tracker, plan, and generated OpenAPI artifacts only. Prior implementation keeps read parsing/composition at route boundaries, read/masking logic in audit/DB adapters, and response validation in web client helpers instead of embedding business logic in React components.
+
+- [x] **Step 5: Commit Task 5**
 
 ```bash
 git add apps/docs docs/product apps/api/src/openapi apps/docs/static/openapi.json
