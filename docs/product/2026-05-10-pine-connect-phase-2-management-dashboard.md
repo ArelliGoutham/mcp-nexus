@@ -73,6 +73,9 @@ The recommended first implementation slice is:
 Slice 21: Admin RBAC And Read-Only Registry Overview
 ```
 
+The detailed Slice 21 implementation plan is tracked at
+`docs/superpowers/plans/2026-05-10-slice-21-admin-rbac-readonly-registry-overview.md`.
+
 ### Every Admin Mutation Is Audit-Eligible
 
 Admin changes affect what external MCPs can be exposed to users and which tools can be routed through Pine Connect. Therefore admin mutations are audit-eligible by default.
