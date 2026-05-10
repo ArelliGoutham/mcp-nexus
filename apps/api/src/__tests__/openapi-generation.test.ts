@@ -124,6 +124,36 @@ describe('OpenAPI generation', () => {
           'get',
         ),
       ).toContain('404');
+      expect(responseCodes(document, '/admin/providers/{providerSlug}/status', 'patch')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '503',
+      ]);
+      expect(
+        responseCodes(
+          document,
+          '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/status',
+          'patch',
+        ),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
+      expect(
+        responseCodes(
+          document,
+          '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/endpoints/{environment}/status',
+          'patch',
+        ),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
+      expect(responseCodes(document, '/admin/tools/{toolId}/status', 'patch')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '503',
+      ]);
       expect(document.paths['/mcp']?.post?.tags).toEqual(['MCP']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);

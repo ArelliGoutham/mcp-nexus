@@ -11,12 +11,16 @@ import type {
 type AdminRegistryAuditEventType =
   | 'admin.provider_created'
   | 'admin.provider_updated'
+  | 'admin.provider_status_updated'
   | 'admin.mcp_server_created'
   | 'admin.mcp_server_updated'
+  | 'admin.mcp_server_status_updated'
   | 'admin.mcp_endpoint_created'
   | 'admin.mcp_endpoint_updated'
+  | 'admin.mcp_endpoint_status_updated'
   | 'admin.mcp_tools_discovered'
-  | 'admin.mcp_tool_metadata_updated';
+  | 'admin.mcp_tool_metadata_updated'
+  | 'admin.mcp_tool_status_updated';
 
 interface AdminRegistryAuditBaseInput {
   readonly writer: AuditEventWriter;
@@ -96,6 +100,13 @@ export interface AdminMcpToolMetadataUpdateAuditInput {
   readonly changedFields: readonly string[];
   readonly previousStatus?: ProviderStatus | null;
   readonly newStatus: ProviderStatus;
+}
+
+/**
+ * Safe audit input for MCP tool status-only updates.
+ */
+export interface AdminMcpToolStatusAuditInput extends AdminMcpToolMetadataUpdateAuditInput {
+  readonly eventType: 'admin.mcp_tool_status_updated';
 }
 
 /**
@@ -291,6 +302,43 @@ export async function writeAdminMcpToolMetadataUpdateAuditEvent(
     environment: input.environment,
     decision: 'allow',
     reason: 'admin.mcp_tool_metadata_updated',
+    metadata,
+  });
+}
+
+/**
+ * Writes a masked MCP tool status update audit event without schemas or provider payloads.
+ */
+export async function writeAdminMcpToolStatusAuditEvent(
+  input: AdminMcpToolStatusAuditInput,
+): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    wireName: string;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    wireName: input.wireName,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
+  await input.writer.write({
+    eventType: input.eventType,
+    actorUserId: input.actorUserId,
+    targetType: 'mcp_tool',
+    targetId: input.targetId,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'allow',
+    reason: input.eventType,
     metadata,
   });
 }

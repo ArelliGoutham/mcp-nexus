@@ -9,11 +9,16 @@ import {
   providerInputSchema,
   providerUpdateInputSchema,
   slugSchema,
+  statusUpdateInputSchema,
+  type AdminMcpEndpointStatusMutation,
   type AdminMcpToolSummary,
+  type AdminMcpToolStatusMutation,
   type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
+  type AdminMcpServerStatusMutation,
   type AdminProviderDetails,
   type AdminProviderSummary,
+  type AdminProviderStatusMutation,
   type AdminRegistrySummary,
   type EndpointEnvironment,
   type McpEndpointRecord,
@@ -23,6 +28,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
 import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
+import { AdminStatusService } from '../admin/admin-status-service.js';
 import { AdminToolDiscoveryService } from '../admin/admin-tool-discovery-service.js';
 import {
   CurrentUserResolutionError,
@@ -112,6 +118,15 @@ const providerUpdateBodyJsonSchema = {
   properties: {
     displayName: { type: 'string', minLength: 1, maxLength: 240 },
     description: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
+  },
+} as const;
+
+const statusUpdateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['status'],
+  properties: {
     status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
   },
 } as const;
@@ -209,6 +224,11 @@ export function registerAdminRoute(
   services: AdminRouteServices,
 ): Promise<void> {
   const mutationService = new AdminRegistryMutationService({
+    registryRepository: services.registryRepository,
+    auditWriter: services.auditWriter,
+    environment: config.environment,
+  });
+  const statusService = new AdminStatusService({
     registryRepository: services.registryRepository,
     auditWriter: services.auditWriter,
     environment: config.environment,
@@ -441,6 +461,57 @@ export function registerAdminRoute(
     }
   });
 
+  app.patch('/admin/providers/:providerSlug/status', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Update provider company status',
+      security: [{ PineConnectSession: [] }],
+      params: providerParamsJsonSchema,
+      body: statusUpdateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as { readonly providerSlug: string };
+    const providerSlug = slugSchema.safeParse(params.providerSlug);
+    const input = statusUpdateInputSchema.safeParse(request.body);
+    if (!providerSlug.success || !input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const provider = await statusService.updateProviderStatus({
+      actorUserId: currentAdmin.user.id,
+      requestId: request.id,
+      providerSlug: providerSlug.data,
+      status: input.data.status,
+    });
+    if (provider === null) {
+      return reply.code(404).send(providerNotFoundBody());
+    }
+
+    return reply.send({ provider: toAdminProviderStatusMutationResponse(provider) });
+  });
+
   app.get('/admin/providers/:providerSlug/mcp-servers', {
     config: {
       swaggerTransform: openApiResponses({
@@ -602,6 +673,62 @@ export function registerAdminRoute(
     } catch (error) {
       return sendRegistryMutationError(reply, error);
     }
+  });
+
+  app.patch('/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/status', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Update MCP server status',
+      security: [{ PineConnectSession: [] }],
+      params: mcpServerParamsJsonSchema,
+      body: statusUpdateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as {
+      readonly providerSlug: string;
+      readonly mcpServerSlug: string;
+    };
+    const providerSlug = slugSchema.safeParse(params.providerSlug);
+    const mcpServerSlug = slugSchema.safeParse(params.mcpServerSlug);
+    const input = statusUpdateInputSchema.safeParse(request.body);
+    if (!providerSlug.success || !mcpServerSlug.success || !input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const mcpServer = await statusService.updateMcpServerStatus({
+      actorUserId: currentAdmin.user.id,
+      requestId: request.id,
+      providerSlug: providerSlug.data,
+      mcpServerSlug: mcpServerSlug.data,
+      status: input.data.status,
+    });
+    if (mcpServer === null) {
+      return reply.code(404).send(mcpServerNotFoundBody());
+    }
+
+    return reply.send({ mcpServer: toAdminMcpServerStatusMutationResponse(mcpServer) });
   });
 
   app.get('/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints', {
@@ -789,6 +916,68 @@ export function registerAdminRoute(
     }
   });
 
+  app.patch(
+    '/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints/:environment/status',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Update MCP endpoint status',
+        security: [{ PineConnectSession: [] }],
+        params: mcpEndpointParamsJsonSchema,
+        body: statusUpdateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+      }
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      const params = request.params as {
+        readonly providerSlug: string;
+        readonly mcpServerSlug: string;
+        readonly environment: EndpointEnvironment;
+      };
+      const providerSlug = slugSchema.safeParse(params.providerSlug);
+      const mcpServerSlug = slugSchema.safeParse(params.mcpServerSlug);
+      const input = statusUpdateInputSchema.safeParse(request.body);
+      if (!providerSlug.success || !mcpServerSlug.success || !input.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      const endpoint = await statusService.updateMcpEndpointStatus({
+        actorUserId: currentAdmin.user.id,
+        requestId: request.id,
+        providerSlug: providerSlug.data,
+        mcpServerSlug: mcpServerSlug.data,
+        environment: params.environment,
+        status: input.data.status,
+      });
+      if (endpoint === null) {
+        return reply.code(404).send(mcpEndpointNotFoundBody());
+      }
+
+      return reply.send({ endpoint: toAdminMcpEndpointStatusMutationResponse(endpoint) });
+    },
+  );
+
   app.get('/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools', {
     config: {
       swaggerTransform: openApiResponses({
@@ -946,6 +1135,56 @@ export function registerAdminRoute(
     return reply.send({ tool: toAdminMcpToolSummary(tool) });
   });
 
+  app.patch('/admin/tools/:toolId/status', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Update MCP tool status',
+      security: [{ PineConnectSession: [] }],
+      params: toolParamsJsonSchema,
+      body: statusUpdateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as { readonly toolId: string };
+    const input = statusUpdateInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const tool = await statusService.updateMcpToolStatus({
+      actorUserId: currentAdmin.user.id,
+      requestId: request.id,
+      toolId: params.toolId,
+      status: input.data.status,
+    });
+    if (tool === null) {
+      return reply.code(404).send(toolNotFoundBody());
+    }
+
+    return reply.send({ tool: toAdminMcpToolStatusMutationResponse(tool) });
+  });
+
   return Promise.resolve();
 }
 
@@ -1052,6 +1291,18 @@ function toAdminProviderMutationResponse(provider: ProviderRecord) {
   };
 }
 
+function toAdminProviderStatusMutationResponse(provider: AdminProviderStatusMutation) {
+  return {
+    id: provider.id,
+    providerSlug: provider.providerSlug,
+    providerDisplayName: provider.providerDisplayName,
+    description: provider.description,
+    status: provider.status,
+    previousStatus: provider.previousStatus,
+    newStatus: provider.newStatus,
+  };
+}
+
 function toAdminMcpServerMutationResponse(
   providerSlug: string,
   server: McpServerRecord,
@@ -1066,6 +1317,21 @@ function toAdminMcpServerMutationResponse(
     categorySlug,
     authBoundary: server.authBoundary,
     status: server.status,
+  };
+}
+
+function toAdminMcpServerStatusMutationResponse(server: AdminMcpServerStatusMutation) {
+  return {
+    id: server.id,
+    providerSlug: server.providerSlug,
+    mcpServerSlug: server.mcpServerSlug,
+    mcpServerDisplayName: server.mcpServerDisplayName,
+    description: server.description,
+    categorySlug: server.categorySlug,
+    authBoundary: server.authBoundary,
+    status: server.status,
+    previousStatus: server.previousStatus,
+    newStatus: server.newStatus,
   };
 }
 
@@ -1086,6 +1352,39 @@ function toAdminMcpEndpointMutationResponse(
     authType: endpoint.authType,
     hasAuthConfigRef: endpoint.authConfigRef !== null,
     status: endpoint.status,
+  };
+}
+
+function toAdminMcpEndpointStatusMutationResponse(endpoint: AdminMcpEndpointStatusMutation) {
+  return {
+    id: endpoint.id,
+    providerSlug: endpoint.providerSlug,
+    mcpServerSlug: endpoint.mcpServerSlug,
+    environment: endpoint.environment,
+    endpointHost: endpoint.endpointHost,
+    endpointPath: endpoint.endpointPath,
+    transport: endpoint.transport,
+    authType: endpoint.authType,
+    hasAuthConfigRef: endpoint.hasAuthConfigRef,
+    status: endpoint.status,
+    previousStatus: endpoint.previousStatus,
+    newStatus: endpoint.newStatus,
+  };
+}
+
+function toAdminMcpToolStatusMutationResponse(tool: AdminMcpToolStatusMutation) {
+  return {
+    id: tool.id,
+    providerSlug: tool.providerSlug,
+    mcpServerSlug: tool.mcpServerSlug,
+    wireName: tool.wireName,
+    displayName: tool.displayName,
+    riskLevel: tool.riskLevel,
+    defaultPermission: tool.defaultPermission,
+    defaultVisibility: tool.defaultVisibility,
+    status: tool.status,
+    previousStatus: tool.previousStatus,
+    newStatus: tool.newStatus,
   };
 }
 
