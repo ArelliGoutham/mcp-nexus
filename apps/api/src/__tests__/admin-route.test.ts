@@ -1,4 +1,5 @@
 import type { PineRole } from '@pine-connect/auth';
+import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -185,6 +186,21 @@ function createServices(
 
 function sessionCookieHeader(): string {
   return `${config.session.cookieName}=${signedSessionCookie}`;
+}
+
+function createLogCaptureStream() {
+  const chunks: string[] = [];
+  const stream = new Writable({
+    write(chunk: Buffer | string, _encoding, callback) {
+      chunks.push(chunk.toString());
+      callback();
+    },
+  });
+
+  return {
+    stream,
+    output: () => chunks.join(''),
+  };
 }
 
 describe('admin routes', () => {
@@ -447,6 +463,53 @@ describe('admin routes', () => {
       await app.close();
     },
   );
+
+  it('logs safe registry mutation denials with request and role context', async () => {
+    const logs = createLogCaptureStream();
+    const services = createServices({ roles: ['pine_readonly_admin'] });
+    const app = await buildApiApp(
+      createApiTestConfig({ logging: { enabled: true, level: 'warn' } }),
+      {
+        serviceFactory: () => services,
+        loggerStream: logs.stream,
+      },
+    );
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        slug: 'blocked-provider',
+        displayName: 'Blocked Provider',
+        description: null,
+        status: 'draft',
+      },
+    });
+
+    const logRecords = logs.output()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    const denialLog = logRecords.find(
+      (record) => record.reason === 'admin_registry_mutation_denied',
+    );
+
+    expect(response.statusCode).toBe(403);
+    expect(denialLog).toEqual(
+      expect.objectContaining({
+        actorUserId: '11111111-1111-4111-8111-111111111111',
+        reason: 'admin_registry_mutation_denied',
+        role: 'pine_readonly_admin',
+        roles: ['pine_readonly_admin'],
+        requestId: expect.any(String),
+      }),
+    );
+    expect(logs.output()).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
+    expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
 
   it('blocks unauthenticated provider creation before repository calls', async () => {
     const services = createServices();
