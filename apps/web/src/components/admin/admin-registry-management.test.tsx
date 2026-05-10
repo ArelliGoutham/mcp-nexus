@@ -1,6 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AdminApiError, listAdminMcpEndpoints } from '../../lib/admin-api-client.js';
+import {
+  AdminApiError,
+  listAdminMcpEndpoints,
+  listAdminMcpTools,
+} from '../../lib/admin-api-client.js';
 import { AdminRegistryOverview } from './admin-registry-overview.js';
 
 const originalFetch = globalThis.fetch;
@@ -10,6 +14,13 @@ interface MockFetchOptions {
   readonly providers?: readonly unknown[];
   readonly mcpServers?: readonly unknown[];
   readonly endpoints?: readonly unknown[];
+  readonly tools?: readonly unknown[];
+  readonly endpointLoadFailure?: boolean;
+  readonly toolLoadFailure?: boolean;
+  readonly discoverFailure?: {
+    readonly message: string;
+    readonly token?: string;
+  };
 }
 
 beforeEach(() => {
@@ -27,6 +38,10 @@ function mockFetch({
   providers = [],
   mcpServers = [],
   endpoints = [],
+  tools = [],
+  endpointLoadFailure = false,
+  toolLoadFailure = false,
+  discoverFailure,
 }: MockFetchOptions) {
   const calls: string[] = [];
 
@@ -156,11 +171,71 @@ function mockFetch({
     }
 
     if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+      if (endpointLoadFailure) {
+        return Promise.resolve(Response.json(
+          {
+            error: 'provider_http_error',
+            message: 'Endpoint details could not load raw-token.',
+          },
+          { status: 503 },
+        ));
+      }
+
       return Promise.resolve(Response.json({ endpoints }));
+    }
+
+    if (
+      url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools/discover') &&
+      method === 'POST'
+    ) {
+      if (discoverFailure !== undefined) {
+        return Promise.resolve(Response.json(
+          {
+            error: 'provider_auth_required_for_discovery',
+            message: discoverFailure.message,
+            token: discoverFailure.token,
+          },
+          { status: 424 },
+        ));
+      }
+
+      return Promise.resolve(Response.json({ tools }));
+    }
+
+    if (url.endsWith('/admin/tools/tool-checkout-create') && method === 'PATCH') {
+      return Promise.resolve(Response.json({
+        tool: {
+          ...(tools[0] as Record<string, unknown>),
+          displayName: 'Create Checkout Session',
+          description: 'Creates a reviewed checkout session.',
+          riskLevel: 'high',
+          defaultPermission: 'deny',
+          defaultVisibility: 'visible',
+          status: 'active',
+        },
+      }));
+    }
+
+    if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+      if (toolLoadFailure) {
+        return Promise.resolve(Response.json(
+          {
+            error: 'provider_http_error',
+            message: 'Tool details could not load raw-secret.',
+          },
+          { status: 503 },
+        ));
+      }
+
+      return Promise.resolve(Response.json({ tools }));
     }
 
     if (url.includes('/endpoints')) {
       return Promise.resolve(Response.json({ endpoints: [] }));
+    }
+
+    if (url.includes('/tools')) {
+      return Promise.resolve(Response.json({ tools: [] }));
     }
 
     return Promise.resolve(Response.json({ mcpServers: [] }));
@@ -215,6 +290,35 @@ describe('AdminRegistryOverview management controls', () => {
     status: 'active',
   };
 
+  const checkoutTool = {
+    id: 'tool-checkout-create',
+    providerSlug: 'pinecommerce',
+    mcpServerSlug: 'checkout',
+    name: 'create_checkout',
+    wireName: 'checkout.create',
+    displayName: 'Create checkout',
+    description: 'Creates a checkout session.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        amount: { type: 'number' },
+        currency: { type: 'string' },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        checkoutId: { type: 'string' },
+      },
+    },
+    requiredScopes: ['checkout:write'],
+    riskLevel: 'medium',
+    defaultPermission: 'ask_user',
+    defaultVisibility: 'hidden',
+    status: 'draft',
+    discoveredAt: '2026-05-10T08:00:00.000Z',
+  };
+
   it('hides mutation controls when the admin cannot mutate the registry', async () => {
     mockFetch({ canMutateRegistry: false });
 
@@ -245,6 +349,166 @@ describe('AdminRegistryOverview management controls', () => {
     expect(screen.getByText('auth config')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /new endpoint/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /edit endpoint/i })).toBeNull();
+  });
+
+  it('calls the tools endpoint while loading registry data', async () => {
+    const calls = mockFetch({
+      canMutateRegistry: false,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    expect(await screen.findByText('Create checkout')).toBeTruthy();
+    expect(calls).toContain(
+      'GET http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/tools',
+    );
+  });
+
+  it('shows safe partial load errors instead of silently hiding endpoint and tool data', async () => {
+    mockFetch({
+      canMutateRegistry: false,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpointLoadFailure: true,
+      toolLoadFailure: true,
+    });
+
+    render(<AdminRegistryOverview />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load endpoint data for this MCP server.'),
+    ).toBeTruthy();
+    expect(screen.getByText('Pine Connect could not load tool data for this MCP server.')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/raw-token|raw-secret|provider_http_error/iu);
+  });
+
+  it('shows safe tool metadata to read-only admins without discovery or edit controls', async () => {
+    mockFetch({
+      canMutateRegistry: false,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    expect(await screen.findByText('Create checkout')).toBeTruthy();
+    expect(screen.getByText('create_checkout')).toBeTruthy();
+    expect(screen.getByText('checkout.create')).toBeTruthy();
+    expect(screen.getByText('medium risk')).toBeTruthy();
+    expect(screen.getByText('ask user')).toBeTruthy();
+    expect(screen.getByText('hidden')).toBeTruthy();
+    expect(screen.getByText('draft')).toBeTruthy();
+    expect(screen.getByText(/Discovered May 10, 2026/i)).toBeTruthy();
+    expect(screen.getByText('2 input fields')).toBeTruthy();
+    expect(screen.getByText('1 output field')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /discover tools/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /edit tool/i })).toBeNull();
+  });
+
+  it('lets pine_admin trigger tool discovery and refreshes registry data', async () => {
+    const calls = mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /discover tools/i }));
+
+    await waitFor(() => {
+      expect(calls).toContain(
+        'POST http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/tools/discover',
+      );
+      expect(
+        calls.filter(
+          (call) =>
+            call ===
+            'GET http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/tools',
+        ).length,
+      ).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it('renders safe discovery failures without raw provider details', async () => {
+    mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+      discoverFailure: {
+        message: 'Provider MCP tool discovery failed.',
+        token: 'raw-provider-token',
+      },
+    });
+
+    render(<AdminRegistryOverview />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /discover tools/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Provider MCP tool discovery failed.',
+    );
+    expect(document.body.textContent).not.toContain('raw-provider-token');
+  });
+
+  it('lets pine_admin edit reviewed tool metadata through the tool mutation route', async () => {
+    const calls = mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /edit tool/i }));
+    fireEvent.change(screen.getByLabelText(/tool display name/i), {
+      target: { value: 'Create Checkout Session' },
+    });
+    fireEvent.change(screen.getByLabelText(/tool description/i), {
+      target: { value: 'Creates a reviewed checkout session.' },
+    });
+    fireEvent.change(screen.getByLabelText(/risk level/i), { target: { value: 'high' } });
+    fireEvent.change(screen.getByLabelText(/default permission/i), {
+      target: { value: 'deny' },
+    });
+    fireEvent.change(screen.getByLabelText(/default visibility/i), {
+      target: { value: 'visible' },
+    });
+    fireEvent.change(screen.getByLabelText(/tool status/i), { target: { value: 'active' } });
+    fireEvent.click(screen.getByRole('button', { name: /update tool/i }));
+
+    await waitFor(() => {
+      expect(calls).toContain('PATCH http://localhost:4000/admin/tools/tool-checkout-create');
+    });
+
+    const patchCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.find((call) => {
+      const input = call[0] as RequestInfo | URL;
+      const init = call[1] as RequestInit | undefined;
+      return (
+        getRequestUrl(input) === 'http://localhost:4000/admin/tools/tool-checkout-create' &&
+        init?.method === 'PATCH'
+      );
+    });
+    expect(JSON.parse(String((patchCall?.[1] as RequestInit | undefined)?.body))).toEqual({
+      displayName: 'Create Checkout Session',
+      description: 'Creates a reviewed checkout session.',
+      riskLevel: 'high',
+      defaultPermission: 'deny',
+      defaultVisibility: 'visible',
+      status: 'active',
+    });
   });
 
   it('lets pine_admin create a provider through the admin mutation endpoint', async () => {
@@ -384,5 +648,63 @@ describe('AdminRegistryOverview management controls', () => {
     await expect(listAdminMcpEndpoints('pinecommerce', 'checkout')).rejects.toBeInstanceOf(
       AdminApiError,
     );
+  });
+
+  it('rejects unsafe tool response fields and token-like schema values', async () => {
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(Response.json({
+        tools: [
+          {
+            ...checkoutTool,
+            endpointUrl: 'https://checkout.dev.pinecommerce.example/mcp?token=secret',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                apiKey: {
+                  type: 'string',
+                  default: 'FAKE_STRIPE_TEST_KEY_raw_provider_secret',
+                },
+              },
+            },
+          },
+        ],
+      })),
+    );
+
+    await expect(listAdminMcpTools('pinecommerce', 'checkout')).rejects.toBeInstanceOf(
+      AdminApiError,
+    );
+  });
+
+  it('does not render token-like schema values from malformed tool responses', async () => {
+    mockFetch({
+      canMutateRegistry: false,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [
+        {
+          ...checkoutTool,
+          inputSchema: {
+            type: 'object',
+            properties: {
+              authorization: {
+                type: 'string',
+                example: 'Bearer raw-provider-token',
+              },
+            },
+          },
+        },
+      ],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    expect(await screen.findByText('Checkout MCP')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Bearer raw-provider-token');
+    expect(document.body.textContent).not.toContain('authorization');
+    expect(
+      screen.getByText('Pine Connect could not load tool data for this MCP server.'),
+    ).toBeTruthy();
   });
 });

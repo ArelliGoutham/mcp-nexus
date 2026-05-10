@@ -14,7 +14,9 @@ type AdminRegistryAuditEventType =
   | 'admin.mcp_server_created'
   | 'admin.mcp_server_updated'
   | 'admin.mcp_endpoint_created'
-  | 'admin.mcp_endpoint_updated';
+  | 'admin.mcp_endpoint_updated'
+  | 'admin.mcp_tools_discovered'
+  | 'admin.mcp_tool_metadata_updated';
 
 interface AdminRegistryAuditBaseInput {
   readonly writer: AuditEventWriter;
@@ -59,6 +61,41 @@ export interface AdminMcpEndpointAuditInput extends AdminRegistryAuditBaseInput 
   readonly transport: EndpointTransport;
   readonly authType: EndpointAuthType;
   readonly hasAuthConfigRef: boolean;
+}
+
+/**
+ * Safe audit input for MCP tool discovery outcomes.
+ */
+export interface AdminMcpToolDiscoveryAuditInput {
+  readonly writer: AuditEventWriter;
+  readonly actorUserId: string | null;
+  readonly targetId: string;
+  readonly requestId: string;
+  readonly environment: PineEnvironment;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly endpointEnvironment: EndpointEnvironment;
+  readonly status: 'success' | 'failure';
+  readonly discoveredToolCount: number;
+  readonly persistedToolCount: number;
+  readonly failureCode?: string;
+}
+
+/**
+ * Safe audit input for reviewed MCP tool metadata updates.
+ */
+export interface AdminMcpToolMetadataUpdateAuditInput {
+  readonly writer: AuditEventWriter;
+  readonly actorUserId: string | null;
+  readonly targetId: string;
+  readonly requestId: string;
+  readonly environment: PineEnvironment;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly wireName: string;
+  readonly changedFields: readonly string[];
+  readonly previousStatus?: ProviderStatus | null;
+  readonly newStatus: ProviderStatus;
 }
 
 /**
@@ -176,6 +213,84 @@ export async function writeAdminMcpEndpointAuditEvent(
     environment: input.environment,
     decision: 'allow',
     reason: input.eventType,
+    metadata,
+  });
+}
+
+/**
+ * Writes a masked MCP tool discovery audit event with safe counts and slugs only.
+ */
+export async function writeAdminMcpToolDiscoveryAuditEvent(
+  input: AdminMcpToolDiscoveryAuditInput,
+): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    endpointEnvironment: EndpointEnvironment;
+    requestId: string;
+    status: 'success' | 'failure';
+    discoveredToolCount: number;
+    persistedToolCount: number;
+    failureCode?: string;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    endpointEnvironment: input.endpointEnvironment,
+    requestId: input.requestId,
+    status: input.status,
+    discoveredToolCount: input.discoveredToolCount,
+    persistedToolCount: input.persistedToolCount,
+  };
+  if (input.failureCode !== undefined) {
+    metadata.failureCode = input.failureCode;
+  }
+
+  await input.writer.write({
+    eventType: 'admin.mcp_tools_discovered',
+    actorUserId: input.actorUserId,
+    targetType: 'mcp_server',
+    targetId: input.targetId,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'allow',
+    reason: 'admin.mcp_tools_discovered',
+    metadata,
+  });
+}
+
+/**
+ * Writes a masked MCP tool metadata update audit event without schemas or provider payloads.
+ */
+export async function writeAdminMcpToolMetadataUpdateAuditEvent(
+  input: AdminMcpToolMetadataUpdateAuditInput,
+): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    wireName: string;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    wireName: input.wireName,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
+  await input.writer.write({
+    eventType: 'admin.mcp_tool_metadata_updated',
+    actorUserId: input.actorUserId,
+    targetType: 'mcp_tool',
+    targetId: input.targetId,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'allow',
+    reason: 'admin.mcp_tool_metadata_updated',
     metadata,
   });
 }

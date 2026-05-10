@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   adminMcpEndpointSafeSummarySchema,
+  adminMcpToolSummarySchema,
+  discoveredMcpToolInputSchema,
   mcpEndpointInputSchema,
   mcpEndpointUpdateInputSchema,
   mcpServerInputSchema,
   mcpToolInputSchema,
+  mcpToolUpdateInputSchema,
   providerInputSchema,
 } from '../registry-schemas.js';
 
@@ -90,6 +93,39 @@ describe('registry schemas', () => {
       defaultVisibility: 'visible',
       status: 'draft',
     });
+  });
+
+  it('allows discovered provider tool names that differ from Pine Connect wire names', () => {
+    const discoveredTool = discoveredMcpToolInputSchema.parse({
+      name: 'search.products',
+      wireName: 'swiggy_instamart__search_products_a1b2c3d4',
+      displayName: 'Search Products',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: [],
+    });
+
+    expect(discoveredTool.name).toBe('search.products');
+    expect(() =>
+      adminMcpToolSummarySchema.parse({
+        id: '11111111-1111-4111-8111-111111111111',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        name: 'search/products',
+        wireName: 'swiggy_instamart__search_products_d4c3b2a1',
+        displayName: 'Search Products',
+        description: null,
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: [],
+        riskLevel: 'medium',
+        defaultPermission: 'ask_user',
+        defaultVisibility: 'hidden',
+        status: 'draft',
+        discoveredAt: null,
+      }),
+    ).not.toThrow();
   });
 
   it('blocks no-auth production endpoints at registry validation', () => {
@@ -446,5 +482,89 @@ describe('registry schemas', () => {
         defaultPermission: 'allow_after_connection',
       }),
     ).toThrow();
+  });
+
+  it('accepts reviewed admin MCP tool metadata updates', () => {
+    const update = mcpToolUpdateInputSchema.parse({
+      displayName: 'Search products',
+      description: 'Find products visible to the connected customer.',
+      riskLevel: 'high',
+      defaultPermission: 'ask_user',
+      defaultVisibility: 'hidden',
+      status: 'active',
+    });
+
+    expect(update).toEqual({
+      displayName: 'Search products',
+      description: 'Find products visible to the connected customer.',
+      riskLevel: 'high',
+      defaultPermission: 'ask_user',
+      defaultVisibility: 'hidden',
+      status: 'active',
+    });
+  });
+
+  it('accepts safe admin MCP tool summaries with discovery metadata only', () => {
+    const summary = adminMcpToolSummarySchema.parse({
+      id: '8f8b5f45-937e-44e2-b9f8-3b09700ad2b7',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'search_products',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search products',
+      description: 'Searches grocery products.',
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: ['products.read'],
+      riskLevel: 'medium',
+      defaultPermission: 'ask_user',
+      defaultVisibility: 'hidden',
+      status: 'draft',
+      discoveredAt: new Date('2026-05-10T07:30:00.000Z'),
+    });
+
+    expect(summary.providerSlug).toBe('swiggy');
+    expect(summary.discoveredAt?.toISOString()).toBe('2026-05-10T07:30:00.000Z');
+    expect(summary).not.toHaveProperty('endpointUrl');
+    expect(summary).not.toHaveProperty('authConfigRef');
+  });
+
+  it('sanitizes discovered tool schemas before persistence', () => {
+    const discovered = discoveredMcpToolInputSchema.parse({
+      name: 'search_products',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search products',
+      description: 'Searches grocery products.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: {
+            type: 'string',
+            examples: ['normal query', 'FAKE_STRIPE_TEST_KEY_51MxTOKENSECRET'],
+            default: 'raw-token',
+            const: 'raw-secret',
+            enum: ['safe_value', 'ghp_1234567890abcdef1234567890abcdef1234'],
+          },
+        },
+      },
+      outputSchema: {
+        type: 'object',
+        example: {
+          cookie: 'raw-cookie',
+        },
+      },
+      requiredScopes: ['products.read'],
+    });
+
+    expect(discovered.inputSchema).toEqual({
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          enum: ['safe_value'],
+        },
+      },
+    });
+    expect(discovered.outputSchema).toEqual({ type: 'object' });
   });
 });

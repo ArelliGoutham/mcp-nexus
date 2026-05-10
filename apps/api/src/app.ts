@@ -96,6 +96,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'runtimeRouterService',
   'keycloakAuthStateStore',
   'providerOAuthService',
+  'providerMcpClient',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -115,6 +116,9 @@ const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'getAdminProvider',
   'listAdminMcpServers',
   'listAdminMcpEndpoints',
+  'recordDiscoveredMcpTools',
+  'listAdminMcpTools',
+  'updateAdminMcpTool',
   'createAdminMcpEndpoint',
   'updateAdminMcpEndpoint',
 ] as const satisfies readonly (keyof ApiServiceBundle['registryRepository'])[];
@@ -159,6 +163,9 @@ const REQUIRED_PROVIDER_OAUTH_SERVICE_METHODS = [
   'start',
   'completeCallback',
 ] as const satisfies readonly (keyof ApiServiceBundle['providerOAuthService'])[];
+const REQUIRED_PROVIDER_MCP_CLIENT_METHODS = [
+  'callTool',
+] as const satisfies readonly (keyof ApiServiceBundle['providerMcpClient'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -428,6 +435,7 @@ export async function buildApiApp(
     authService: serviceBundle.authService,
     registryRepository: serviceBundle.registryRepository,
     auditWriter: serviceBundle.auditWriter,
+    providerMcpClient: serviceBundle.providerMcpClient,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -523,6 +531,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
         throw new Error('Pine Connect API service factory returned an invalid service bundle.');
       }
 
+      if (
+        'providerMcpClient' in result &&
+        !isProviderMcpClient(
+          (result as { readonly providerMcpClient?: unknown }).providerMcpClient,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
       return {
         ...result,
         authService,
@@ -565,6 +582,12 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
           ? (result as { readonly providerOAuthService: ApiServiceBundle['providerOAuthService'] })
               .providerOAuthService
           : createUnsupportedProviderOAuthService(),
+        providerMcpClient: isProviderMcpClient(
+          (result as { readonly providerMcpClient?: unknown }).providerMcpClient,
+        )
+          ? (result as { readonly providerMcpClient: ApiServiceBundle['providerMcpClient'] })
+              .providerMcpClient
+          : createUnsupportedProviderMcpClient(),
       };
     }
 
@@ -605,6 +628,7 @@ async function normalizeAuthServiceFactory(
       vaultTokenService: createUnsupportedVaultTokenService(),
       runtimeRouterService: createUnsupportedRuntimeRouterService(),
       providerOAuthService: createUnsupportedProviderOAuthService(),
+      providerMcpClient: createUnsupportedProviderMcpClient(),
     };
   }
   const authService = normalizeApiAuthService(result);
@@ -624,6 +648,7 @@ async function normalizeAuthServiceFactory(
     vaultTokenService: createUnsupportedVaultTokenService(),
     runtimeRouterService: createUnsupportedRuntimeRouterService(),
     providerOAuthService: createUnsupportedProviderOAuthService(),
+    providerMcpClient: createUnsupportedProviderMcpClient(),
   };
 }
 
@@ -659,7 +684,9 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
     'providerOAuthService' in value &&
     isProviderOAuthService(
       (value as { readonly providerOAuthService?: unknown }).providerOAuthService,
-    )
+    ) &&
+    'providerMcpClient' in value &&
+    isProviderMcpClient((value as { readonly providerMcpClient?: unknown }).providerMcpClient)
   );
 }
 
@@ -838,6 +865,17 @@ function isProviderOAuthService(value: unknown): value is ApiServiceBundle['prov
   );
 }
 
+function isProviderMcpClient(value: unknown): value is ApiServiceBundle['providerMcpClient'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_PROVIDER_MCP_CLIENT_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -867,6 +905,9 @@ function createUnsupportedRegistryRepository(): ApiServiceBundle['registryReposi
     getAdminProvider: fail,
     listAdminMcpServers: fail,
     listAdminMcpEndpoints: fail,
+    recordDiscoveredMcpTools: fail,
+    listAdminMcpTools: fail,
+    updateAdminMcpTool: fail,
     createAdminMcpEndpoint: fail,
     updateAdminMcpEndpoint: fail,
   };
@@ -985,5 +1026,16 @@ function createUnsupportedProviderOAuthService(): ApiServiceBundle['providerOAut
   return {
     start: fail,
     completeCallback: fail,
+  };
+}
+
+function createUnsupportedProviderMcpClient(): ApiServiceBundle['providerMcpClient'] {
+  const fail = () => {
+    throw new Error('Provider MCP client is unavailable for deprecated service overrides.');
+  };
+
+  return {
+    callTool: fail,
+    listTools: fail,
   };
 }

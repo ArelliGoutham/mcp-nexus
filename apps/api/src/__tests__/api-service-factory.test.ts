@@ -100,6 +100,9 @@ function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
     getAdminProvider: vi.fn(),
     listAdminMcpServers: vi.fn(),
     listAdminMcpEndpoints: vi.fn(),
+    recordDiscoveredMcpTools: vi.fn(),
+    listAdminMcpTools: vi.fn(),
+    updateAdminMcpTool: vi.fn(),
     createAdminMcpEndpoint: vi.fn(),
     updateAdminMcpEndpoint: vi.fn(),
   };
@@ -173,6 +176,13 @@ function createProviderOAuthService(): ApiServiceBundle['providerOAuthService'] 
   };
 }
 
+function createProviderMcpClient(): ApiServiceBundle['providerMcpClient'] {
+  return {
+    callTool: vi.fn(),
+    listTools: vi.fn(),
+  };
+}
+
 function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}): ApiServiceBundle {
   return {
     authService: createAuthService(),
@@ -186,6 +196,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     vaultTokenService: createVaultTokenService(),
     runtimeRouterService: createRuntimeRouterService(),
     providerOAuthService: createProviderOAuthService(),
+    providerMcpClient: createProviderMcpClient(),
     ...overrides,
   };
 }
