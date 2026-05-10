@@ -1,11 +1,13 @@
 import {
   mcpEndpointInputSchema,
+  mcpEndpointUpdateInputSchema,
   mcpServerInputSchema,
   mcpServerUpdateInputSchema,
   mcpToolInputSchema,
   providerCategoryInputSchema,
   providerInputSchema,
   providerUpdateInputSchema,
+  type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
   type AdminProviderDetails,
   type AdminProviderSummary,
@@ -65,6 +67,18 @@ interface AdminMcpServerSummaryRow {
   readonly toolCount: CountValue;
   readonly highRiskToolCount: CountValue;
   readonly restrictedToolCount: CountValue;
+}
+
+interface AdminMcpEndpointSummaryRow {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly environment: McpEndpointTable['environment'];
+  readonly endpointUrl: string;
+  readonly transport: McpEndpointTable['transport'];
+  readonly authType: McpEndpointTable['auth_type'];
+  readonly authConfigRef: string | null;
+  readonly status: ProviderStatus;
 }
 
 /**
@@ -547,6 +561,110 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return rows.map((row) => mapAdminMcpServerSummary(row));
   }
 
+  async listAdminMcpEndpoints(
+    providerSlug: string,
+    mcpServerSlug: string,
+  ): Promise<readonly AdminMcpEndpointSummary[]> {
+    const rows = await this.db
+      .selectFrom('mcp_endpoints')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_endpoints.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_endpoints.id as id',
+        'providers.slug as providerSlug',
+        'mcp_servers.slug as mcpServerSlug',
+        'mcp_endpoints.environment as environment',
+        'mcp_endpoints.endpoint_url as endpointUrl',
+        'mcp_endpoints.transport as transport',
+        'mcp_endpoints.auth_type as authType',
+        'mcp_endpoints.auth_config_ref as authConfigRef',
+        'mcp_endpoints.status as status',
+      ])
+      .where('providers.slug', '=', providerSlug)
+      .where('mcp_servers.slug', '=', mcpServerSlug)
+      .orderBy('mcp_endpoints.environment', 'asc')
+      .execute();
+
+    return rows.map((row) => mapAdminMcpEndpointSummary(row));
+  }
+
+  async createAdminMcpEndpoint(input: unknown): Promise<McpEndpointRecord> {
+    const endpoint = mcpEndpointInputSchema.parse(input);
+    const server = await this.requireMcpServer(endpoint.providerSlug, endpoint.mcpServerSlug);
+    this.validateEndpointAuthConfigBoundary(endpoint, server);
+
+    const row = await this.db
+      .insertInto('mcp_endpoints')
+      .values({
+        mcp_server_id: server.id,
+        environment: endpoint.environment,
+        endpoint_url: endpoint.endpointUrl,
+        transport: endpoint.transport,
+        auth_type: endpoint.authType,
+        auth_config_ref: endpoint.authConfigRef,
+        status: endpoint.status,
+      })
+      .onConflict((oc) => oc.columns(['mcp_server_id', 'environment']).doNothing())
+      .returningAll()
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new Error(
+        `MCP endpoint already exists: ${endpoint.providerSlug}/${endpoint.mcpServerSlug}/${endpoint.environment}`,
+      );
+    }
+
+    return mapMcpEndpoint(row);
+  }
+
+  async updateAdminMcpEndpoint(
+    providerSlug: string,
+    mcpServerSlug: string,
+    environment: McpEndpointTable['environment'],
+    input: unknown,
+  ): Promise<McpEndpointRecord | null> {
+    const update = mcpEndpointUpdateInputSchema.parse(input);
+    const endpointForValidation = mcpEndpointInputSchema.parse({
+      ...update,
+      providerSlug,
+      mcpServerSlug,
+      environment,
+    });
+
+    const provider = await this.findProvider(providerSlug);
+    if (!provider) {
+      return null;
+    }
+
+    const server = await this.findMcpServer(provider.id, mcpServerSlug);
+    if (!server) {
+      return null;
+    }
+
+    const existingEndpoint = await this.findMcpEndpoint(server.id, environment);
+    if (!existingEndpoint) {
+      return null;
+    }
+
+    this.validateEndpointAuthConfigBoundary(endpointForValidation, server);
+
+    const row = await this.db
+      .updateTable('mcp_endpoints')
+      .set({
+        endpoint_url: update.endpointUrl,
+        transport: update.transport,
+        auth_type: update.authType,
+        auth_config_ref: update.authConfigRef,
+        status: update.status,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('id', '=', existingEndpoint.id)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row ? mapMcpEndpoint(row) : null;
+  }
+
   async listProviderServers(providerSlug: string): Promise<readonly ProviderServerSummary[]> {
     const rows = await this.db
       .selectFrom('mcp_servers')
@@ -768,6 +886,18 @@ export class KyselyRegistryRepository implements RegistryRepository {
       .where('slug', '=', mcpServerSlug)
       .executeTakeFirst();
   }
+
+  private async findMcpEndpoint(
+    mcpServerId: string,
+    environment: McpEndpointTable['environment'],
+  ): Promise<McpEndpointRow | undefined> {
+    return this.db
+      .selectFrom('mcp_endpoints')
+      .selectAll()
+      .where('mcp_server_id', '=', mcpServerId)
+      .where('environment', '=', environment)
+      .executeTakeFirst();
+  }
 }
 
 function mapCategory(row: ProviderCategoryRow): ProviderCategoryRecord {
@@ -824,6 +954,25 @@ function mapAdminMcpServerSummary(row: AdminMcpServerSummaryRow): AdminMcpServer
     toolCount: parseCount(row.toolCount),
     highRiskToolCount: parseCount(row.highRiskToolCount),
     restrictedToolCount: parseCount(row.restrictedToolCount),
+  };
+}
+
+function mapAdminMcpEndpointSummary(
+  row: AdminMcpEndpointSummaryRow,
+): AdminMcpEndpointSummary {
+  const endpointUrl = new URL(row.endpointUrl);
+
+  return {
+    id: row.id,
+    providerSlug: row.providerSlug,
+    mcpServerSlug: row.mcpServerSlug,
+    environment: row.environment,
+    endpointHost: endpointUrl.host,
+    endpointPath: endpointUrl.pathname,
+    transport: row.transport,
+    authType: row.authType,
+    hasAuthConfigRef: row.authConfigRef !== null,
+    status: row.status,
   };
 }
 
