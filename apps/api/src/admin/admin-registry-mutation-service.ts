@@ -20,6 +20,8 @@ type AdminRegistryMutationRepository = Pick<
   | 'updateAdminProvider'
   | 'createAdminMcpServer'
   | 'updateAdminMcpServer'
+  | 'getAdminProvider'
+  | 'listAdminMcpServers'
 >;
 
 /**
@@ -130,6 +132,10 @@ export class AdminRegistryMutationService {
    * Updates a provider company and audits only successful mutations.
    */
   async updateProvider(input: UpdateAdminProviderInput): Promise<ProviderRecord | null> {
+    const previousProvider = await this.registryRepository.getAdminProvider(
+      input.providerSlug,
+      this.environment,
+    );
     const provider = await this.registryRepository.updateAdminProvider(
       input.providerSlug,
       input.input,
@@ -147,6 +153,7 @@ export class AdminRegistryMutationService {
       environment: this.environment,
       providerSlug: provider.slug,
       changedFields: providerUpdateFields,
+      previousStatus: previousProvider?.status ?? null,
       newStatus: provider.status,
     });
 
@@ -181,6 +188,9 @@ export class AdminRegistryMutationService {
    * Updates an MCP server and audits only successful mutations.
    */
   async updateMcpServer(input: UpdateAdminMcpServerInput): Promise<McpServerRecord | null> {
+    const previousMcpServer = (
+      await this.registryRepository.listAdminMcpServers(input.providerSlug, this.environment)
+    ).find((mcpServer) => mcpServer.mcpServerSlug === input.mcpServerSlug);
     const mcpServer = await this.registryRepository.updateAdminMcpServer(
       input.providerSlug,
       input.mcpServerSlug,
@@ -200,6 +210,7 @@ export class AdminRegistryMutationService {
       providerSlug: input.providerSlug,
       mcpServerSlug: mcpServer.slug,
       changedFields: mcpServerUpdateFields,
+      previousStatus: previousMcpServer?.status ?? null,
       newStatus: mcpServer.status,
       authBoundary: mcpServer.authBoundary,
       categorySlug: input.input.categorySlug,

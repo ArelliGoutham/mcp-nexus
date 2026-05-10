@@ -15,6 +15,7 @@ function createServices(
     readonly createAdminProvider?: ApiServiceBundle['registryRepository']['createAdminProvider'];
     readonly updateAdminProvider?: ApiServiceBundle['registryRepository']['updateAdminProvider'];
     readonly createAdminMcpServer?: ApiServiceBundle['registryRepository']['createAdminMcpServer'];
+    readonly updateAdminMcpServer?: ApiServiceBundle['registryRepository']['updateAdminMcpServer'];
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
   } = {},
@@ -98,7 +99,22 @@ function createServices(
             authConfigRef: 'vault/provider-secret',
           }),
         ),
-      updateAdminMcpServer: vi.fn(),
+      updateAdminMcpServer:
+        overrides.updateAdminMcpServer ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: 'mcp-server-id',
+            providerId: 'provider-id',
+            categoryId: null,
+            slug: 'instamart',
+            displayName: 'Instamart MCP',
+            description: 'Quick commerce MCP server.',
+            authBoundary: 'mcp_server' as const,
+            status: 'active' as const,
+            endpointUrl: 'https://provider.example/mcp?token=raw-token',
+            authConfigRef: 'vault/provider-secret',
+          }),
+        ),
       getAdminRegistrySummary: vi.fn(() =>
         Promise.resolve({
           environment: 'local',
@@ -600,6 +616,44 @@ describe('admin routes', () => {
       error: 'provider_not_found',
       message: 'Pine Connect could not find that provider.',
     });
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('maps MCP server auth-boundary conflicts to safe 409 responses', async () => {
+    const services = createServices({
+      updateAdminMcpServer: vi.fn(() =>
+        Promise.reject(
+          new Error(
+            'MCP server auth boundary conflicts with existing endpoint auth config refs: swiggy/instamart',
+          ),
+        ),
+      ),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/swiggy/mcp-servers/instamart',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        displayName: 'Instamart MCP',
+        description: null,
+        categorySlug: null,
+        authBoundary: 'mcp_server',
+        status: 'active',
+      },
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({
+      error: 'registry_mutation_conflict',
+      message:
+        'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
+    });
+    expect(response.body).not.toMatch(
+      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
+    );
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
   });
