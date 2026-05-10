@@ -1252,6 +1252,329 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     expect(missingEndpoint).toBeNull();
   });
 
+  it('updates only provider status and returns safe previous status metadata', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const before = await db
+      .selectFrom('providers')
+      .select(['id', 'slug', 'display_name', 'description', 'status'])
+      .where('slug', '=', 'swiggy')
+      .executeTakeFirstOrThrow();
+
+    const updated = await repository.updateAdminProviderStatus('swiggy', 'disabled');
+    const missing = await repository.updateAdminProviderStatus('missing-provider', 'active');
+    const after = await db
+      .selectFrom('providers')
+      .select(['id', 'slug', 'display_name', 'description', 'status'])
+      .where('slug', '=', 'swiggy')
+      .executeTakeFirstOrThrow();
+
+    expect(updated).toEqual({
+      id: before.id,
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      description: 'Food and grocery',
+      status: 'disabled',
+      previousStatus: 'active',
+      newStatus: 'disabled',
+    });
+    expect(missing).toBeNull();
+    expect(after).toEqual({
+      ...before,
+      status: 'disabled',
+    });
+    expect(updated).not.toHaveProperty('endpointUrl');
+    expect(updated).not.toHaveProperty('authConfigRef');
+    expect(updated).not.toHaveProperty('rawProviderResponse');
+  });
+
+  it('updates only MCP server status and returns safe previous status metadata', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const before = await db
+      .selectFrom('mcp_servers')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_servers.id',
+        'mcp_servers.provider_id',
+        'mcp_servers.category_id',
+        'mcp_servers.slug',
+        'mcp_servers.display_name',
+        'mcp_servers.description',
+        'mcp_servers.auth_boundary',
+        'mcp_servers.status',
+      ])
+      .where('providers.slug', '=', 'swiggy')
+      .where('mcp_servers.slug', '=', 'instamart')
+      .executeTakeFirstOrThrow();
+
+    const updated = await repository.updateAdminMcpServerStatus(
+      'swiggy',
+      'instamart',
+      'archived',
+    );
+    const missingProvider = await repository.updateAdminMcpServerStatus(
+      'missing-provider',
+      'instamart',
+      'active',
+    );
+    const missingServer = await repository.updateAdminMcpServerStatus(
+      'swiggy',
+      'missing-server',
+      'active',
+    );
+    const after = await db
+      .selectFrom('mcp_servers')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_servers.id',
+        'mcp_servers.provider_id',
+        'mcp_servers.category_id',
+        'mcp_servers.slug',
+        'mcp_servers.display_name',
+        'mcp_servers.description',
+        'mcp_servers.auth_boundary',
+        'mcp_servers.status',
+      ])
+      .where('providers.slug', '=', 'swiggy')
+      .where('mcp_servers.slug', '=', 'instamart')
+      .executeTakeFirstOrThrow();
+
+    expect(updated).toEqual({
+      id: before.id,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      mcpServerDisplayName: 'Swiggy Instamart',
+      description: 'Groceries and household items',
+      categorySlug: 'quick_commerce',
+      authBoundary: 'provider',
+      status: 'archived',
+      previousStatus: 'active',
+      newStatus: 'archived',
+    });
+    expect(missingProvider).toBeNull();
+    expect(missingServer).toBeNull();
+    expect(after).toEqual({
+      ...before,
+      status: 'archived',
+    });
+    expect(updated).not.toHaveProperty('endpointUrl');
+    expect(updated).not.toHaveProperty('authConfigRef');
+    expect(updated).not.toHaveProperty('rawProviderResponse');
+  });
+
+  it('updates only the selected endpoint environment status and returns safe metadata', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const before = await db
+      .selectFrom('mcp_endpoints')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_endpoints.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_endpoints.id',
+        'mcp_endpoints.mcp_server_id',
+        'mcp_endpoints.environment',
+        'mcp_endpoints.endpoint_url',
+        'mcp_endpoints.transport',
+        'mcp_endpoints.auth_type',
+        'mcp_endpoints.auth_config_ref',
+        'mcp_endpoints.status',
+      ])
+      .where('providers.slug', '=', 'swiggy')
+      .where('mcp_servers.slug', '=', 'instamart')
+      .orderBy('mcp_endpoints.environment', 'asc')
+      .execute();
+
+    const updated = await repository.updateAdminMcpEndpointStatus(
+      'swiggy',
+      'instamart',
+      'uat',
+      'archived',
+    );
+    const missingProvider = await repository.updateAdminMcpEndpointStatus(
+      'missing-provider',
+      'instamart',
+      'uat',
+      'active',
+    );
+    const missingServer = await repository.updateAdminMcpEndpointStatus(
+      'swiggy',
+      'missing-server',
+      'uat',
+      'active',
+    );
+    const missingEndpoint = await repository.updateAdminMcpEndpointStatus(
+      'swiggy',
+      'instamart',
+      'prod',
+      'active',
+    );
+    const after = await db
+      .selectFrom('mcp_endpoints')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_endpoints.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_endpoints.id',
+        'mcp_endpoints.mcp_server_id',
+        'mcp_endpoints.environment',
+        'mcp_endpoints.endpoint_url',
+        'mcp_endpoints.transport',
+        'mcp_endpoints.auth_type',
+        'mcp_endpoints.auth_config_ref',
+        'mcp_endpoints.status',
+      ])
+      .where('providers.slug', '=', 'swiggy')
+      .where('mcp_servers.slug', '=', 'instamart')
+      .orderBy('mcp_endpoints.environment', 'asc')
+      .execute();
+
+    expect(updated).toEqual({
+      id: before.find((endpoint) => endpoint.environment === 'uat')?.id,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointHost: 'mcp.swiggy.example',
+      endpointPath: '/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      hasAuthConfigRef: true,
+      status: 'archived',
+      previousStatus: 'disabled',
+      newStatus: 'archived',
+    });
+    expect(missingProvider).toBeNull();
+    expect(missingServer).toBeNull();
+    expect(missingEndpoint).toBeNull();
+    expect(after).toEqual(
+      before.map((endpoint) =>
+        endpoint.environment === 'uat'
+          ? {
+              ...endpoint,
+              status: 'archived',
+            }
+          : endpoint,
+      ),
+    );
+    expect(updated).not.toHaveProperty('endpointUrl');
+    expect(updated).not.toHaveProperty('authConfigRef');
+    expect(updated).not.toHaveProperty('token');
+    expect(updated).not.toHaveProperty('rawProviderResponse');
+  });
+
+  it('updates only the selected MCP tool status and returns safe previous status metadata', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await seedAdminRegistryFixture(repository);
+
+    const before = await db
+      .selectFrom('mcp_tools')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_tools.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_tools.id',
+        'mcp_tools.mcp_server_id',
+        'mcp_tools.name',
+        'mcp_tools.wire_name',
+        'mcp_tools.display_name',
+        'mcp_tools.description',
+        'mcp_tools.input_schema',
+        'mcp_tools.output_schema',
+        'mcp_tools.required_scopes',
+        'mcp_tools.risk_level',
+        'mcp_tools.default_permission',
+        'mcp_tools.default_visibility',
+        'mcp_tools.status',
+        'mcp_tools.discovered_at',
+      ])
+      .where('providers.slug', '=', 'swiggy')
+      .where('mcp_servers.slug', '=', 'instamart')
+      .orderBy('mcp_tools.name', 'asc')
+      .execute();
+    const target = before.find((tool) => tool.name === 'search_products');
+    if (!target) {
+      throw new Error('Expected search_products fixture tool.');
+    }
+
+    const updated = await repository.updateAdminMcpToolStatus(target.id, 'disabled');
+    const missing = await repository.updateAdminMcpToolStatus(
+      '8f8b5f45-937e-44e2-b9f8-3b09700ad2b7',
+      'active',
+    );
+    const after = await db
+      .selectFrom('mcp_tools')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_tools.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_tools.id',
+        'mcp_tools.mcp_server_id',
+        'mcp_tools.name',
+        'mcp_tools.wire_name',
+        'mcp_tools.display_name',
+        'mcp_tools.description',
+        'mcp_tools.input_schema',
+        'mcp_tools.output_schema',
+        'mcp_tools.required_scopes',
+        'mcp_tools.risk_level',
+        'mcp_tools.default_permission',
+        'mcp_tools.default_visibility',
+        'mcp_tools.status',
+        'mcp_tools.discovered_at',
+      ])
+      .where('providers.slug', '=', 'swiggy')
+      .where('mcp_servers.slug', '=', 'instamart')
+      .orderBy('mcp_tools.name', 'asc')
+      .execute();
+
+    expect(updated).toEqual({
+      id: target.id,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'search_products',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search products',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: ['products.read'],
+      riskLevel: 'low',
+      defaultPermission: 'allow_after_connection',
+      defaultVisibility: 'visible',
+      status: 'disabled',
+      discoveredAt: null,
+      previousStatus: 'active',
+      newStatus: 'disabled',
+    });
+    expect(missing).toBeNull();
+    expect(after).toEqual(
+      before.map((tool) =>
+        tool.id === target.id
+          ? {
+              ...tool,
+              status: 'disabled',
+            }
+          : tool,
+      ),
+    );
+    expect(updated).not.toHaveProperty('endpointUrl');
+    expect(updated).not.toHaveProperty('authConfigRef');
+    expect(updated).not.toHaveProperty('secret');
+    expect(updated).not.toHaveProperty('rawProviderResponse');
+  });
+
   it('rejects invalid admin MCP endpoint mutations at the repository boundary', async () => {
     const { KyselyRegistryRepository } = await import(
       '../registry/kysely-registry-repository.js'
