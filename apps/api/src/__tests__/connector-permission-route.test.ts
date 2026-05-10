@@ -182,8 +182,10 @@ function createRegistryRepository(
     upsertMcpTool: vi.fn(),
     createAdminProvider: vi.fn(),
     updateAdminProvider: vi.fn(),
+    updateAdminProviderStatus: vi.fn(),
     createAdminMcpServer: vi.fn(),
     updateAdminMcpServer: vi.fn(),
+    updateAdminMcpServerStatus: vi.fn(),
     listProviderServers: vi.fn(),
     listMcpServerCatalog: vi.fn(),
     getAdminRegistrySummary: vi.fn(),
@@ -194,8 +196,10 @@ function createRegistryRepository(
     recordDiscoveredMcpTools: vi.fn(),
     listAdminMcpTools: vi.fn(),
     updateAdminMcpTool: vi.fn(),
+    updateAdminMcpToolStatus: vi.fn(),
     createAdminMcpEndpoint: vi.fn(),
     updateAdminMcpEndpoint: vi.fn(),
+    updateAdminMcpEndpointStatus: vi.fn(),
     getMcpServerWithTools: vi.fn(() => Promise.resolve(createRegistryConnector(overrides))),
   };
 }

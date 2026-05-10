@@ -90,8 +90,10 @@ function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
     upsertMcpTool: vi.fn(),
     createAdminProvider: vi.fn(),
     updateAdminProvider: vi.fn(),
+    updateAdminProviderStatus: vi.fn(),
     createAdminMcpServer: vi.fn(),
     updateAdminMcpServer: vi.fn(),
+    updateAdminMcpServerStatus: vi.fn(),
     listProviderServers: vi.fn(),
     getMcpServerWithTools: vi.fn(),
     listMcpServerCatalog: vi.fn(),
@@ -103,8 +105,10 @@ function createRegistryRepository(): ApiServiceBundle['registryRepository'] {
     recordDiscoveredMcpTools: vi.fn(),
     listAdminMcpTools: vi.fn(),
     updateAdminMcpTool: vi.fn(),
+    updateAdminMcpToolStatus: vi.fn(),
     createAdminMcpEndpoint: vi.fn(),
     updateAdminMcpEndpoint: vi.fn(),
+    updateAdminMcpEndpointStatus: vi.fn(),
   };
 }
 

@@ -21,6 +21,12 @@ interface MockFetchOptions {
     readonly message: string;
     readonly token?: string;
   };
+  readonly statusMutationFailure?: {
+    readonly pathSuffix: string;
+    readonly status: number;
+    readonly message: string;
+    readonly token?: string;
+  };
 }
 
 beforeEach(() => {
@@ -42,6 +48,7 @@ function mockFetch({
   endpointLoadFailure = false,
   toolLoadFailure = false,
   discoverFailure,
+  statusMutationFailure,
 }: MockFetchOptions) {
   const calls: string[] = [];
 
@@ -51,49 +58,84 @@ function mockFetch({
     calls.push(`${method} ${url}`);
 
     if (url.endsWith('/admin/session')) {
-      return Promise.resolve(Response.json({
-        authenticated: true,
-        user: {
-          id: 'admin-user-id',
-          email: 'admin@pineconnect.local',
-          roles: canMutateRegistry ? ['pine_admin'] : ['pine_readonly_admin'],
-        },
-        adminAccess: {
-          isAdmin: true,
-          canReadRegistry: true,
-          canMutateRegistry,
-          canViewSecurity: true,
-          role: canMutateRegistry ? 'pine_admin' : 'pine_readonly_admin',
-        },
-      }));
+      return Promise.resolve(
+        Response.json({
+          authenticated: true,
+          user: {
+            id: 'admin-user-id',
+            email: 'admin@pineconnect.local',
+            roles: canMutateRegistry ? ['pine_admin'] : ['pine_readonly_admin'],
+          },
+          adminAccess: {
+            isAdmin: true,
+            canReadRegistry: true,
+            canMutateRegistry,
+            canViewSecurity: true,
+            role: canMutateRegistry ? 'pine_admin' : 'pine_readonly_admin',
+          },
+        }),
+      );
     }
 
     if (url.endsWith('/admin/registry/summary')) {
-      return Promise.resolve(Response.json({
-        summary: {
-          environment: 'local',
-          providerCount: providers.length,
-          mcpServerCount: mcpServers.length,
-          endpointCount: 0,
-          toolCount: 0,
-          disabledObjectCount: 0,
-        },
-      }));
+      return Promise.resolve(
+        Response.json({
+          summary: {
+            environment: 'local',
+            providerCount: providers.length,
+            mcpServerCount: mcpServers.length,
+            endpointCount: 0,
+            toolCount: 0,
+            disabledObjectCount: 0,
+          },
+        }),
+      );
     }
 
     if (url.endsWith('/admin/providers') && method === 'POST') {
-      return Promise.resolve(Response.json(
-        {
+      return Promise.resolve(
+        Response.json(
+          {
+            provider: {
+              id: 'provider-id',
+              providerSlug: 'zomato',
+              providerDisplayName: 'Zomato',
+              description: 'Food delivery.',
+              status: 'draft',
+            },
+          },
+          { status: 201 },
+        ),
+      );
+    }
+
+    if (url.endsWith('/admin/providers/pinecommerce/status') && method === 'PATCH') {
+      if (statusMutationFailure?.pathSuffix === '/admin/providers/pinecommerce/status') {
+        return Promise.resolve(
+          Response.json(
+            {
+              error: 'admin_registry_mutation_failed',
+              message: statusMutationFailure.message,
+              token: statusMutationFailure.token,
+            },
+            { status: statusMutationFailure.status },
+          ),
+        );
+      }
+
+      return Promise.resolve(
+        Response.json({
           provider: {
             id: 'provider-id',
-            providerSlug: 'zomato',
-            providerDisplayName: 'Zomato',
-            description: 'Food delivery.',
-            status: 'draft',
+            providerSlug: 'pinecommerce',
+            providerDisplayName: 'Pine Commerce',
+            description: 'Commerce provider registry row.',
+            status: 'disabled',
+            previousStatus: 'active',
+            newStatus: 'disabled',
           },
-        },
-        { status: 201 },
-      ));
+        }),
+      );
     }
 
     if (url.endsWith('/admin/providers')) {
@@ -101,26 +143,28 @@ function mockFetch({
     }
 
     if (url.endsWith('/admin/providers/pinecommerce/mcp-servers') && method === 'POST') {
-      return Promise.resolve(Response.json(
-        {
-          mcpServer: {
-            id: 'mcp-server-id',
-            providerSlug: 'pinecommerce',
-            mcpServerSlug: 'checkout',
-            mcpServerDisplayName: 'Checkout MCP',
-            description: 'Checkout tools.',
-            categorySlug: 'commerce_ops',
-            authBoundary: 'provider',
-            status: 'draft',
-            endpointCount: 0,
-            activeEndpointCount: 0,
-            toolCount: 0,
-            highRiskToolCount: 0,
-            restrictedToolCount: 0,
+      return Promise.resolve(
+        Response.json(
+          {
+            mcpServer: {
+              id: 'mcp-server-id',
+              providerSlug: 'pinecommerce',
+              mcpServerSlug: 'checkout',
+              mcpServerDisplayName: 'Checkout MCP',
+              description: 'Checkout tools.',
+              categorySlug: 'commerce_ops',
+              authBoundary: 'provider',
+              status: 'draft',
+              endpointCount: 0,
+              activeEndpointCount: 0,
+              toolCount: 0,
+              highRiskToolCount: 0,
+              restrictedToolCount: 0,
+            },
           },
-        },
-        { status: 201 },
-      ));
+          { status: 201 },
+        ),
+      );
     }
 
     if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
@@ -128,11 +172,58 @@ function mockFetch({
     }
 
     if (
+      url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/status') &&
+      method === 'PATCH'
+    ) {
+      return Promise.resolve(
+        Response.json({
+          mcpServer: {
+            id: 'mcp-server-id',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'checkout',
+            mcpServerDisplayName: 'Checkout MCP',
+            description: 'Checkout tools.',
+            categorySlug: 'commerce_ops',
+            authBoundary: 'mcp_server',
+            status: 'disabled',
+            previousStatus: 'active',
+            newStatus: 'disabled',
+          },
+        }),
+      );
+    }
+
+    if (
       url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints') &&
       method === 'POST'
     ) {
-      return Promise.resolve(Response.json(
-        {
+      return Promise.resolve(
+        Response.json(
+          {
+            endpoint: {
+              id: 'endpoint-id',
+              providerSlug: 'pinecommerce',
+              mcpServerSlug: 'checkout',
+              environment: 'dev',
+              endpointHost: 'checkout.dev.pinecommerce.example',
+              endpointPath: '/mcp',
+              transport: 'streamable_http',
+              authType: 'oauth2',
+              hasAuthConfigRef: true,
+              status: 'draft',
+            },
+          },
+          { status: 201 },
+        ),
+      );
+    }
+
+    if (
+      url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints/dev/status') &&
+      method === 'PATCH'
+    ) {
+      return Promise.resolve(
+        Response.json({
           endpoint: {
             id: 'endpoint-id',
             providerSlug: 'pinecommerce',
@@ -143,42 +234,47 @@ function mockFetch({
             transport: 'streamable_http',
             authType: 'oauth2',
             hasAuthConfigRef: true,
-            status: 'draft',
+            status: 'disabled',
+            previousStatus: 'active',
+            newStatus: 'disabled',
           },
-        },
-        { status: 201 },
-      ));
+        }),
+      );
     }
 
     if (
       url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints/dev') &&
       method === 'PATCH'
     ) {
-      return Promise.resolve(Response.json({
-        endpoint: {
-          id: 'endpoint-id',
-          providerSlug: 'pinecommerce',
-          mcpServerSlug: 'checkout',
-          environment: 'dev',
-          endpointHost: 'checkout.dev.pinecommerce.example',
-          endpointPath: '/mcp/v2',
-          transport: 'sse',
-          authType: 'oauth2',
-          hasAuthConfigRef: true,
-          status: 'active',
-        },
-      }));
+      return Promise.resolve(
+        Response.json({
+          endpoint: {
+            id: 'endpoint-id',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'checkout',
+            environment: 'dev',
+            endpointHost: 'checkout.dev.pinecommerce.example',
+            endpointPath: '/mcp/v2',
+            transport: 'sse',
+            authType: 'oauth2',
+            hasAuthConfigRef: true,
+            status: 'active',
+          },
+        }),
+      );
     }
 
     if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
       if (endpointLoadFailure) {
-        return Promise.resolve(Response.json(
-          {
-            error: 'provider_http_error',
-            message: 'Endpoint details could not load raw-token.',
-          },
-          { status: 503 },
-        ));
+        return Promise.resolve(
+          Response.json(
+            {
+              error: 'provider_http_error',
+              message: 'Endpoint details could not load raw-token.',
+            },
+            { status: 503 },
+          ),
+        );
       }
 
       return Promise.resolve(Response.json({ endpoints }));
@@ -189,42 +285,68 @@ function mockFetch({
       method === 'POST'
     ) {
       if (discoverFailure !== undefined) {
-        return Promise.resolve(Response.json(
-          {
-            error: 'provider_auth_required_for_discovery',
-            message: discoverFailure.message,
-            token: discoverFailure.token,
-          },
-          { status: 424 },
-        ));
+        return Promise.resolve(
+          Response.json(
+            {
+              error: 'provider_auth_required_for_discovery',
+              message: discoverFailure.message,
+              token: discoverFailure.token,
+            },
+            { status: 424 },
+          ),
+        );
       }
 
       return Promise.resolve(Response.json({ tools }));
     }
 
+    if (url.endsWith('/admin/tools/tool-checkout-create/status') && method === 'PATCH') {
+      return Promise.resolve(
+        Response.json({
+          tool: {
+            id: 'tool-checkout-create',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'checkout',
+            wireName: 'create_checkout',
+            displayName: 'Create checkout',
+            riskLevel: 'medium',
+            defaultPermission: 'ask_user',
+            defaultVisibility: 'hidden',
+            status: 'active',
+            previousStatus: 'draft',
+            newStatus: 'active',
+          },
+        }),
+      );
+    }
+
     if (url.endsWith('/admin/tools/tool-checkout-create') && method === 'PATCH') {
-      return Promise.resolve(Response.json({
-        tool: {
-          ...(tools[0] as Record<string, unknown>),
-          displayName: 'Create Checkout Session',
-          description: 'Creates a reviewed checkout session.',
-          riskLevel: 'high',
-          defaultPermission: 'deny',
-          defaultVisibility: 'visible',
-          status: 'active',
-        },
-      }));
+      return Promise.resolve(
+        Response.json({
+          tool: {
+            ...(tools[0] as Record<string, unknown>),
+            displayName: 'Create Checkout Session',
+            description: 'Creates a reviewed checkout session.',
+            riskLevel: 'high',
+            defaultPermission: 'deny',
+            defaultVisibility: 'visible',
+            status: 'active',
+          },
+        }),
+      );
     }
 
     if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
       if (toolLoadFailure) {
-        return Promise.resolve(Response.json(
-          {
-            error: 'provider_http_error',
-            message: 'Tool details could not load raw-secret.',
-          },
-          { status: 503 },
-        ));
+        return Promise.resolve(
+          Response.json(
+            {
+              error: 'provider_http_error',
+              message: 'Tool details could not load raw-secret.',
+            },
+            { status: 503 },
+          ),
+        );
       }
 
       return Promise.resolve(Response.json({ tools }));
@@ -382,7 +504,9 @@ describe('AdminRegistryOverview management controls', () => {
     expect(
       await screen.findByText('Pine Connect could not load endpoint data for this MCP server.'),
     ).toBeTruthy();
-    expect(screen.getByText('Pine Connect could not load tool data for this MCP server.')).toBeTruthy();
+    expect(
+      screen.getByText('Pine Connect could not load tool data for this MCP server.'),
+    ).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/raw-token|raw-secret|provider_http_error/iu);
   });
 
@@ -409,6 +533,114 @@ describe('AdminRegistryOverview management controls', () => {
     expect(screen.getByText('1 output field')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /discover tools/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /edit tool/i })).toBeNull();
+    expect(screen.queryByLabelText(/status control for provider/i)).toBeNull();
+    expect(screen.queryByLabelText(/status control for MCP server/i)).toBeNull();
+    expect(screen.queryByLabelText(/status control for endpoint/i)).toBeNull();
+    expect(screen.queryByLabelText(/status control for tool/i)).toBeNull();
+  });
+
+  it('shows compact status controls to pine_admin for provider, server, endpoint, and tool rows', async () => {
+    mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    expect(await screen.findByLabelText(/status control for provider Pine Commerce/i)).toBeTruthy();
+    expect(screen.getByLabelText(/status control for MCP server Checkout MCP/i)).toBeTruthy();
+    expect(screen.getByLabelText(/status control for endpoint dev/i)).toBeTruthy();
+    expect(screen.getByLabelText(/status control for tool Create checkout/i)).toBeTruthy();
+  });
+
+  it('updates each registry object through status-only routes and refreshes registry data', async () => {
+    const calls = mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    fireEvent.change(await screen.findByLabelText(/status control for provider Pine Commerce/i), {
+      target: { value: 'disabled' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain('PATCH http://localhost:4000/admin/providers/pinecommerce/status');
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(2);
+    });
+
+    fireEvent.change(screen.getByLabelText(/status control for MCP server Checkout MCP/i), {
+      target: { value: 'disabled' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain(
+        'PATCH http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/status',
+      );
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(3);
+    });
+
+    fireEvent.change(screen.getByLabelText(/status control for endpoint dev/i), {
+      target: { value: 'disabled' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain(
+        'PATCH http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/endpoints/dev/status',
+      );
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(4);
+    });
+
+    fireEvent.change(screen.getByLabelText(/status control for tool Create checkout/i), {
+      target: { value: 'active' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain(
+        'PATCH http://localhost:4000/admin/tools/tool-checkout-create/status',
+      );
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(5);
+    });
+  });
+
+  it.each([
+    'Pine Connect could not validate that registry mutation request.',
+    'Pine Connect could not find that MCP endpoint.',
+    'Your Pine Connect account cannot mutate admin registry objects.',
+  ])('renders safe status mutation failure "%s" without raw response details', async (message) => {
+    mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+      statusMutationFailure: {
+        pathSuffix: '/admin/providers/pinecommerce/status',
+        status: 400,
+        message,
+        token: 'raw-provider-token',
+      },
+    });
+
+    render(<AdminRegistryOverview />);
+
+    fireEvent.change(await screen.findByLabelText(/status control for provider Pine Commerce/i), {
+      target: { value: 'disabled' },
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(document.body.textContent).not.toContain('raw-provider-token');
   });
 
   it('lets pine_admin trigger tool discovery and refreshes registry data', async () => {
@@ -501,7 +733,9 @@ describe('AdminRegistryOverview management controls', () => {
         init?.method === 'PATCH'
       );
     });
-    expect(JSON.parse(String((patchCall?.[1] as RequestInit | undefined)?.body))).toEqual({
+    const patchBody = (patchCall?.[1] as RequestInit | undefined)?.body;
+    expect(typeof patchBody).toBe('string');
+    expect(JSON.parse(patchBody as string)).toEqual({
       displayName: 'Create Checkout Session',
       description: 'Creates a reviewed checkout session.',
       riskLevel: 'high',
@@ -634,15 +868,17 @@ describe('AdminRegistryOverview management controls', () => {
 
   it('rejects unsafe endpoint URL and auth config fields in endpoint responses', async () => {
     globalThis.fetch = vi.fn(() =>
-      Promise.resolve(Response.json({
-        endpoints: [
-          {
-            ...devEndpoint,
-            endpointUrl: 'https://checkout.dev.pinecommerce.example/mcp?token=secret',
-            authConfigRef: 'kms://secret/ref',
-          },
-        ],
-      })),
+      Promise.resolve(
+        Response.json({
+          endpoints: [
+            {
+              ...devEndpoint,
+              endpointUrl: 'https://checkout.dev.pinecommerce.example/mcp?token=secret',
+              authConfigRef: 'kms://secret/ref',
+            },
+          ],
+        }),
+      ),
     );
 
     await expect(listAdminMcpEndpoints('pinecommerce', 'checkout')).rejects.toBeInstanceOf(
@@ -652,23 +888,25 @@ describe('AdminRegistryOverview management controls', () => {
 
   it('rejects unsafe tool response fields and token-like schema values', async () => {
     globalThis.fetch = vi.fn(() =>
-      Promise.resolve(Response.json({
-        tools: [
-          {
-            ...checkoutTool,
-            endpointUrl: 'https://checkout.dev.pinecommerce.example/mcp?token=secret',
-            inputSchema: {
-              type: 'object',
-              properties: {
-                apiKey: {
-                  type: 'string',
-                  default: 'FAKE_STRIPE_TEST_KEY_raw_provider_secret',
+      Promise.resolve(
+        Response.json({
+          tools: [
+            {
+              ...checkoutTool,
+              endpointUrl: 'https://checkout.dev.pinecommerce.example/mcp?token=secret',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  apiKey: {
+                    type: 'string',
+                    default: 'FAKE_STRIPE_TEST_KEY_raw_provider_secret',
+                  },
                 },
               },
             },
-          },
-        ],
-      })),
+          ],
+        }),
+      ),
     );
 
     await expect(listAdminMcpTools('pinecommerce', 'checkout')).rejects.toBeInstanceOf(
