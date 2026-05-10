@@ -437,7 +437,7 @@ function createServices(
           Promise.resolve({
             events: [
               {
-                id: 'audit-event-1',
+                id: 'event_abc123def456',
                 eventType: 'runtime.tool_call_denied',
                 actorUserId: 'user_abc123def456',
                 targetType: 'provider',
@@ -655,7 +655,7 @@ describe('admin routes', () => {
       expect(response.json()).toEqual({
         events: [
           {
-            id: 'audit-event-1',
+            id: 'event_abc123def456',
             eventType: 'runtime.tool_call_denied',
             actorUserId: 'user_abc123def456',
             targetType: 'provider',
@@ -810,25 +810,28 @@ describe('admin routes', () => {
     await app.close();
   });
 
-  it('returns safe validation response for invalid audit date filters', async () => {
-    const services = createServices();
-    const app = await buildApiApp(config, { serviceFactory: () => services });
+  it.each(['not-a-date', '0', '2026-02-30T00:00:00.000Z'])(
+    'returns safe validation response for invalid audit date filter %s',
+    async (createdAfter) => {
+      const services = createServices();
+      const app = await buildApiApp(config, { serviceFactory: () => services });
 
-    const response = await app.inject({
-      method: 'GET',
-      url: '/admin/audit-events?createdAfter=not-a-date',
-      headers: { cookie: sessionCookieHeader() },
-    });
+      const response = await app.inject({
+        method: 'GET',
+        url: `/admin/audit-events?createdAfter=${encodeURIComponent(createdAfter)}`,
+        headers: { cookie: sessionCookieHeader() },
+      });
 
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({
-      error: 'invalid_audit_event_filter',
-      message: 'Pine Connect could not validate that audit event request.',
-    });
-    expect(response.body).not.toContain('not-a-date');
-    expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
-    await app.close();
-  });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({
+        error: 'invalid_audit_event_filter',
+        message: 'Pine Connect could not validate that audit event request.',
+      });
+      expect(response.body).not.toContain(createdAfter);
+      expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
 
   it('returns safe provider list without secrets or auth config refs', async () => {
     const app = await buildApiApp(config, { serviceFactory: () => createServices() });

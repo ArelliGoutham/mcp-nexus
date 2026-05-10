@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auditEventReadFilterSchema,
   maskAuditActorId,
+  maskAuditEventId,
   maskAuditMetadata,
   maskAuditProviderId,
   maskAuditTargetId,
@@ -65,14 +66,23 @@ describe('audit read schemas', () => {
     expect(auditEventReadFilterSchema.safeParse({ environment: 'production' }).success).toBe(false);
     expect(auditEventReadFilterSchema.safeParse({ decision: 'blocked' }).success).toBe(false);
     expect(auditEventReadFilterSchema.safeParse({ createdAfter: 'not-a-date' }).success).toBe(false);
+    expect(auditEventReadFilterSchema.safeParse({ createdAfter: '0' }).success).toBe(false);
+    expect(
+      auditEventReadFilterSchema.safeParse({ createdAfter: '2026-02-30T00:00:00.000Z' }).success,
+    ).toBe(false);
   });
 
-  it('masks returned actor, target, and provider identifiers without exposing raw IDs', () => {
+  it('masks returned event, actor, target, and provider identifiers without exposing raw IDs', () => {
+    const rawEventId = '99999999-9999-4999-8999-999999999999';
+    const maskedEventId = maskAuditEventId(rawEventId);
     const maskedActorId = maskAuditActorId(rawActorUserId);
     const rawTargetId = '11111111-1111-4111-8111-111111111111';
     const maskedTargetId = maskAuditTargetId(rawTargetId);
     const maskedProviderId = maskAuditProviderId(rawTargetId);
 
+    expect(maskedEventId).toMatch(/^event_[a-f0-9]{12}$/u);
+    expect(maskedEventId).toBe(maskAuditEventId(rawEventId));
+    expect(maskedEventId).not.toBe(rawEventId);
     expect(maskedActorId).toMatch(/^user_[a-f0-9]{12}$/u);
     expect(maskedActorId).toBe(maskAuditActorId(rawActorUserId));
     expect(maskedActorId).not.toContain(rawActorUserId);
@@ -86,8 +96,9 @@ describe('audit read schemas', () => {
   });
 
   it('parses masked audit event reads with safe metadata and masked identifiers', () => {
+    const rawEventId = '99999999-9999-4999-8999-999999999999';
     const parsed = maskedAuditEventSchema.parse({
-      id: 'audit_01',
+      id: rawEventId,
       eventType: 'mcp.tool_call_decision',
       actorUserId: rawActorUserId,
       targetType: 'registry_tool',
@@ -104,6 +115,8 @@ describe('audit read schemas', () => {
       createdAt: '2026-05-10T00:00:00.000Z',
     });
 
+    expect(parsed.id).toMatch(/^event_[a-f0-9]{12}$/u);
+    expect(parsed.id).not.toBe(rawEventId);
     expect(parsed.actorUserId).toMatch(/^user_[a-f0-9]{12}$/u);
     expect(parsed.actorUserId).not.toBe(rawActorUserId);
     expect(parsed.targetId).toMatch(/^target_[a-f0-9]{12}$/u);
