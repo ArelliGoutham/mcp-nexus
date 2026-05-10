@@ -258,3 +258,4 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Create Slice 24 Tool Discovery And Metadata Review implementation plan.
 - [x] Complete Slice 24 Tool Discovery And Metadata Review. Slice 24 added safe MCP tools/list discovery, sanitized tool persistence, admin tool review APIs, generated OpenAPI docs, audit-safe discovery events, and admin UI controls for discovery and metadata classification.
 - [x] Create Slice 25 Status Controls And Runtime Policy Integration implementation plan.
+- [x] Complete Slice 25 Status Controls And Runtime Policy Integration. Slice 25 added audited status-only admin mutations, dashboard status controls, runtime policy verification for disabled registry objects, and generated OpenAPI docs for status routes.
