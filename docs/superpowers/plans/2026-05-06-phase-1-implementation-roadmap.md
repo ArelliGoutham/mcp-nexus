@@ -390,6 +390,60 @@ Verification:
 - Existing Pine Connect tool permissions remain in place after reconnect.
 - Live Swiggy remains pending until approved runtime execution evidence exists.
 
+### Slice 16: MCP OAuth Security Hardening
+
+Goal: Align the Pine Connect MCP OAuth boundary with the MCP authorization security model before production-like client testing.
+
+Deliverables:
+
+- Harden OAuth metadata, dynamic client registration, authorize, token, and protected-resource behavior.
+- Preserve safe redirect, resource, scope, PKCE, and client metadata validation.
+- Keep local MCP client compatibility with `mcp-remote` and Claude Desktop.
+- Update tests and docs for the security-hardened flow.
+
+Verification:
+
+- MCP OAuth protocol tests pass.
+- Claude Desktop local auth can complete without unsafe metadata acceptance.
+- Tokens, auth codes, client secrets, and callback values remain absent from logs and responses.
+
+### Slice 17: UI And Docs Design System
+
+Goal: Apply the Pine Connect visual design system to the customer portal, admin foundation, and Docusaurus documentation.
+
+Deliverables:
+
+- Pine Connect CSS tokens and customer portal shell styling.
+- Admin dashboard visual foundation.
+- Docusaurus docs visual refresh and landing content.
+- Tests for semantic UI hooks and safe rendering.
+
+Verification:
+
+- Web tests pass.
+- Docs build passes.
+- Customer portal, admin foundation, and docs pages render with the approved Pine Connect visual language.
+
+### Slice 18: Customer Portal Completion
+
+Goal: Make the customer portal usable for production-like Keycloak/local MCP testing instead of only a catalog preview.
+
+Deliverables:
+
+- Full-bleed customer portal layout with no outer app card.
+- Account page with session state and logout.
+- Direct dashboard connect and permission management without requiring a deep-link session token.
+- Connected connectors page.
+- Permissions overview page.
+- Activity route placeholder with audit-safe product status until read-side audit APIs exist.
+- Local no-auth connector completion that works in local Keycloak mode.
+
+Verification:
+
+- Web tests cover account/logout, full-bleed shell, direct connect, direct permissions, connected connectors, permissions overview, and activity route behavior.
+- API tests prove local no-auth completion works in local Keycloak mode and remains blocked outside local environments.
+- Typecheck and lint pass for changed web/API files.
+
 ## Phase 1 Build Order
 
 - [x] Slice 1: Repository And Runtime Foundation
@@ -408,8 +462,11 @@ Verification:
 - [x] Slice 13: Live Swiggy Validation Harness
 - [x] Slice 14: Provider OAuth Connections
 - [x] Slice 15: Provider Token Refresh And Reconnect
+- [x] Slice 16: MCP OAuth Security Hardening
+- [x] Slice 17: UI And Docs Design System
+- [x] Slice 18: Customer Portal Completion
 
-Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation.
+Slice 3 completion covered the auth foundation, local dev-auth, session persistence, Keycloak start URL generation, and OAuth-facing auth page. Inserted Slice 10 has since completed full Keycloak callback persistence. Slice 11A has added Docusaurus documentation and generated OpenAPI reference. Slice 11B now tracks deterministic local no-auth MCP fixture-call validation plus credential-gated live Swiggy validation. Slice 18 completes the user-facing portal surfaces needed to test Keycloak logout/login, direct connector connection, and tool permission management from the dashboard.
 
 ## Active Detailed Plan
 
@@ -422,6 +479,12 @@ Slice 13 is tracked in `docs/superpowers/plans/2026-05-09-slice-13-live-swiggy-v
 Slice 14 is tracked in `docs/superpowers/plans/2026-05-09-slice-14-provider-oauth-connections.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for provider OAuth config, callback, vault, route, web, smoke, and docs behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete until approved runtime execution evidence exists.
 
 Slice 15 is tracked in `docs/superpowers/plans/2026-05-09-slice-15-provider-token-refresh-reconnect.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for connection status transitions, vault refresh-token reads, provider refresh-token grant behavior, runtime routing refresh decisions, reconnect callback behavior, and docs updates, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility. Live Swiggy execution remains credential-gated and should not be marked complete until approved runtime execution evidence exists.
+
+Slice 16 is tracked in `docs/superpowers/plans/2026-05-09-slice-16-mcp-oauth-security-hardening.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for MCP OAuth hardening behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility.
+
+Slice 17 is tracked in `docs/superpowers/plans/2026-05-09-slice-17-ui-docs-design-system.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for web UI behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility.
+
+Slice 18 is tracked in `docs/superpowers/plans/2026-05-10-slice-18-customer-portal-completion.md`. It must follow `docs/engineering/agent-development-process.md`, use TDD for customer portal behavior and local Keycloak/no-auth completion behavior, run spec compliance and code-quality reviews, and explicitly check audit and observability eligibility.
 
 ## References
 

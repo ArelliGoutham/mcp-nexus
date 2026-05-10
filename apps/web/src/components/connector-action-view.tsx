@@ -43,7 +43,37 @@ export function ConnectorActionView(props: {
       .then((nextSession) => {
         if (cancelled) return;
         setSession(nextSession);
-        if (nextSession.authenticated && props.sessionToken) {
+        if (!nextSession.authenticated) {
+          return;
+        }
+
+        if (!props.sessionToken) {
+          if (props.action === 'connect_connector') {
+            void completeConnectorConnection(props.providerSlug, props.mcpServerSlug)
+              .then((nextConnectionStatus) => {
+                if (!cancelled && nextConnectionStatus !== null) {
+                  setConnectionStatus(nextConnectionStatus);
+                }
+              })
+              .catch((error: unknown) => {
+                if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+              });
+          }
+
+          if (props.action === 'manage_permissions') {
+            void getConnectorPermissions(props.providerSlug, props.mcpServerSlug)
+              .then((nextPermissions) => {
+                if (!cancelled) setPermissions(nextPermissions);
+              })
+              .catch((error: unknown) => {
+                if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+              });
+          }
+
+          return;
+        }
+
+        if (props.sessionToken) {
           void consumeDeepLink({
             action: props.action,
             mcpServerSlug: props.mcpServerSlug,
@@ -168,7 +198,7 @@ export function ConnectorActionView(props: {
 
   if (session !== null && !session.authenticated) {
     return (
-      <UserPortalShell>
+      <UserPortalShell currentUser={session.user}>
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
           <h2>Connect Pine Connect</h2>
@@ -181,7 +211,10 @@ export function ConnectorActionView(props: {
   }
 
   return (
-    <UserPortalShell>
+    <UserPortalShell
+      activeSection={props.action === 'manage_permissions' ? 'permissions' : 'connectors'}
+      currentUser={session?.user}
+    >
       <header className="workspace-header">
         <p className="eyebrow">
           {props.providerSlug}/{props.mcpServerSlug}
@@ -258,16 +291,16 @@ function getConsumeStatusMessage(
   connectionStatus: ConnectorConnectionStatusResponse | null,
   permissions: ConnectorPermissionsResponse | null,
 ): string {
-  if (result === null) {
-    return getPendingMessage(sessionToken);
-  }
-
-  if (result.valid && action === 'connect_connector' && connectionStatus !== null) {
+  if (action === 'connect_connector' && connectionStatus !== null) {
     return connectionStatus.connected ? 'Connected' : 'Reconnect required';
   }
 
-  if (result.valid && action === 'manage_permissions' && permissions !== null) {
+  if (action === 'manage_permissions' && permissions !== null) {
     return 'Permissions loaded';
+  }
+
+  if (result === null) {
+    return getPendingMessage(sessionToken);
   }
 
   if (result.valid) {

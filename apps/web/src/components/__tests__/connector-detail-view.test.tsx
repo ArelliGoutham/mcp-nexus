@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectorDetailView } from '../connector-detail-view.js';
 
@@ -86,12 +86,13 @@ describe('ConnectorDetailView', () => {
     expect(screen.getByText('Visible tools')).toBeTruthy();
     expect(screen.getByText('Connected')).toBeTruthy();
     expect(screen.getByText('Search products')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe(
+    const connectorActions = screen.getByLabelText('Connector actions');
+    expect(within(connectorActions).getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe(
       '/connectors/swiggy/instamart/connect',
     );
-    expect(screen.getByRole('link', { name: 'Permissions' }).getAttribute('href')).toBe(
-      '/connectors/swiggy/instamart/permissions',
-    );
+    expect(
+      within(connectorActions).getByRole('link', { name: 'Permissions' }).getAttribute('href'),
+    ).toBe('/connectors/swiggy/instamart/permissions');
     expect(document.body.textContent).not.toContain('raw-provider-token');
     expect(document.body.textContent).not.toContain('encrypted-token-value');
     expect(document.body.textContent).not.toContain('unexpected-secret');
