@@ -111,7 +111,15 @@ export class KyselyAuditEventReader {
    */
   async getOperationsSummary(environment: string): Promise<OperationsSummary> {
     const parsedEnvironment = operationsSummarySchema.shape.environment.parse(environment);
-    const [providers, serverCounts, endpointCounts, toolCounts, signals] = await Promise.all([
+    const [
+      providers,
+      serverCounts,
+      endpointCounts,
+      toolCounts,
+      providerSignals,
+      serverSignals,
+      toolSignals,
+    ] = await Promise.all([
       this.db
         .selectFrom('providers')
         .select(['id', 'slug', 'display_name', 'status'])
@@ -127,6 +135,8 @@ export class KyselyAuditEventReader {
         .innerJoin('mcp_endpoints', 'mcp_endpoints.mcp_server_id', 'mcp_servers.id')
         .select(['mcp_servers.provider_id as providerId', sql<CountValue>`count(*)`.as('count')])
         .where('mcp_endpoints.environment', '=', parsedEnvironment)
+        .where('mcp_endpoints.status', '=', 'active')
+        .where('mcp_servers.status', '=', 'active')
         .groupBy('mcp_servers.provider_id')
         .execute(),
       this.db
@@ -151,12 +161,53 @@ export class KyselyAuditEventReader {
         .where('created_at', '>=', sql<Date>`now() - interval '7 days'`)
         .orderBy('created_at', 'desc')
         .execute(),
+      this.db
+        .selectFrom('audit_events')
+        .innerJoin('mcp_servers', (join) =>
+          join.on(sql<boolean>`mcp_servers.id::text = audit_events.target_id`),
+        )
+        .select([
+          'mcp_servers.provider_id as providerId',
+          'audit_events.event_type as eventType',
+          'audit_events.decision',
+          'audit_events.reason',
+          'audit_events.created_at as createdAt',
+        ])
+        .where('audit_events.target_type', '=', 'mcp_server')
+        .where('audit_events.environment', '=', parsedEnvironment)
+        .where('audit_events.decision', 'in', ['deny', 'error'])
+        .where('audit_events.created_at', '>=', sql<Date>`now() - interval '7 days'`)
+        .orderBy('audit_events.created_at', 'desc')
+        .execute(),
+      this.db
+        .selectFrom('audit_events')
+        .innerJoin('mcp_tools', (join) =>
+          join.on(sql<boolean>`mcp_tools.id::text = audit_events.target_id`),
+        )
+        .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_tools.mcp_server_id')
+        .select([
+          'mcp_servers.provider_id as providerId',
+          'audit_events.event_type as eventType',
+          'audit_events.decision',
+          'audit_events.reason',
+          'audit_events.created_at as createdAt',
+        ])
+        .where('audit_events.target_type', '=', 'mcp_tool')
+        .where('audit_events.environment', '=', parsedEnvironment)
+        .where('audit_events.decision', 'in', ['deny', 'error'])
+        .where('audit_events.created_at', '>=', sql<Date>`now() - interval '7 days'`)
+        .orderBy('audit_events.created_at', 'desc')
+        .execute(),
     ]);
 
     const serverCountByProvider = toCountMap(serverCounts);
     const endpointCountByProvider = toCountMap(endpointCounts);
     const toolCountByProvider = toCountMap(toolCounts);
-    const signalByProvider = summarizeSignals(signals as readonly AuditSignalRow[]);
+    const signalByProvider = summarizeSignals([
+      ...(providerSignals as readonly AuditSignalRow[]),
+      ...(serverSignals as readonly AuditSignalRow[]),
+      ...(toolSignals as readonly AuditSignalRow[]),
+    ]);
     const providerSummaries = providers
       .map((provider) =>
         mapProviderHealth({
@@ -266,7 +317,12 @@ function summarizeSignals(
       current.errorCount += 1;
     }
 
-    current.lastSignal ??= row;
+    if (
+      current.lastSignal === null ||
+      row.createdAt.getTime() > current.lastSignal.createdAt.getTime()
+    ) {
+      current.lastSignal = row;
+    }
     summary.set(row.providerId, current);
   }
 

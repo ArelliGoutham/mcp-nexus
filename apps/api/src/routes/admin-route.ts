@@ -134,6 +134,147 @@ const statusUpdateBodyJsonSchema = {
   },
 } as const;
 
+const auditEventReadQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    eventType: { type: 'string', description: 'Audit event type filter.' },
+    actorUserId: { type: 'string', description: 'Raw actor UUID filter; never returned raw.' },
+    targetType: { type: 'string', minLength: 1 },
+    targetId: { type: 'string', minLength: 1, description: 'Raw target identifier filter; never returned raw.' },
+    requestId: { type: 'string', minLength: 1, maxLength: 128 },
+    environment: { type: 'string', description: 'One of local, dev, uat, or prod.' },
+    decision: { type: 'string', description: 'One of allow, deny, or error.' },
+    createdAfter: { type: 'string', description: 'ISO date-time lower bound.' },
+    createdBefore: { type: 'string', description: 'ISO date-time upper bound.' },
+    limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+  },
+} as const;
+
+const maskedAuditEventsResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['events', 'limit'],
+  properties: {
+    events: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'id',
+          'eventType',
+          'actorUserId',
+          'targetType',
+          'targetId',
+          'requestId',
+          'environment',
+          'decision',
+          'reason',
+          'metadata',
+          'createdAt',
+        ],
+        properties: {
+          id: { type: 'string' },
+          eventType: { type: 'string' },
+          actorUserId: { anyOf: [{ type: 'string', pattern: '^user_[a-f0-9]{12}$' }, { type: 'null' }] },
+          targetType: { type: 'string' },
+          targetId: { anyOf: [{ type: 'string', pattern: '^target_[a-f0-9]{12}$' }, { type: 'null' }] },
+          requestId: { type: 'string' },
+          environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+          decision: { type: 'string', enum: ['allow', 'deny', 'error'] },
+          reason: { type: 'string' },
+          metadata: { type: 'object', additionalProperties: true },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+      },
+    },
+    limit: { type: 'integer', minimum: 1, maximum: 100 },
+  },
+} as const;
+
+const operationsSummaryResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['environment', 'generatedAt', 'totals', 'providers'],
+  properties: {
+    environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+    generatedAt: { type: 'string', format: 'date-time' },
+    totals: {
+      type: 'object',
+      additionalProperties: false,
+      required: [
+        'providerCount',
+        'mcpServerCount',
+        'endpointCount',
+        'toolCount',
+        'healthyProviderCount',
+        'degradedProviderCount',
+        'unavailableProviderCount',
+      ],
+      properties: {
+        providerCount: { type: 'integer', minimum: 0 },
+        mcpServerCount: { type: 'integer', minimum: 0 },
+        endpointCount: { type: 'integer', minimum: 0 },
+        toolCount: { type: 'integer', minimum: 0 },
+        healthyProviderCount: { type: 'integer', minimum: 0 },
+        degradedProviderCount: { type: 'integer', minimum: 0 },
+        unavailableProviderCount: { type: 'integer', minimum: 0 },
+      },
+    },
+    providers: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'providerId',
+          'providerSlug',
+          'displayName',
+          'environment',
+          'status',
+          'enabled',
+          'mcpServerCount',
+          'endpointCount',
+          'toolCount',
+          'recentDenyCount',
+          'recentErrorCount',
+          'lastSignal',
+        ],
+        properties: {
+          providerId: { type: 'string', pattern: '^provider_[a-f0-9]{12}$' },
+          providerSlug: { type: 'string' },
+          displayName: { type: 'string' },
+          environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+          status: { type: 'string', enum: ['healthy', 'degraded', 'unavailable'] },
+          enabled: { type: 'boolean' },
+          mcpServerCount: { type: 'integer', minimum: 0 },
+          endpointCount: { type: 'integer', minimum: 0 },
+          toolCount: { type: 'integer', minimum: 0 },
+          recentDenyCount: { type: 'integer', minimum: 0 },
+          recentErrorCount: { type: 'integer', minimum: 0 },
+          lastSignal: {
+            anyOf: [
+              {
+                type: 'object',
+                additionalProperties: false,
+                required: ['eventType', 'decision', 'reason', 'createdAt'],
+                properties: {
+                  eventType: { type: 'string' },
+                  decision: { type: 'string', enum: ['deny', 'error'] },
+                  reason: { type: 'string' },
+                  createdAt: { type: 'string', format: 'date-time' },
+                },
+              },
+              { type: 'null' },
+            ],
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 const providerStatusMutationResponseJsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -396,7 +537,7 @@ export function registerAdminRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
+          200: maskedAuditEventsResponseJsonSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
           503: errorResponseSchema,
@@ -469,6 +610,7 @@ export function registerAdminRoute(
         tags: ['Admin'],
         summary: 'List masked audit events for admin security views',
         security: [{ PineConnectSession: [] }],
+        querystring: auditEventReadQueryJsonSchema,
       },
     },
     async (request, reply) => {
@@ -520,7 +662,7 @@ export function registerAdminRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
+          200: operationsSummaryResponseJsonSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
           503: errorResponseSchema,

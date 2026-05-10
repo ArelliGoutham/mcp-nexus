@@ -441,7 +441,7 @@ function createServices(
                 eventType: 'runtime.tool_call_denied',
                 actorUserId: 'user_abc123def456',
                 targetType: 'provider',
-                targetId: 'provider-id',
+                targetId: 'target_abc123def456',
                 requestId: 'request-1',
                 environment: 'local',
                 decision: 'deny',
@@ -474,7 +474,7 @@ function createServices(
             },
             providers: [
               {
-                providerId: 'provider-id',
+                providerId: 'provider_abc123def456',
                 providerSlug: 'pinecommerce',
                 displayName: 'Pine Commerce',
                 environment: 'local',
@@ -493,7 +493,7 @@ function createServices(
                 },
               },
               {
-                providerId: 'provider-id-2',
+                providerId: 'provider_def456abc123',
                 providerSlug: 'shopmock',
                 displayName: 'Shop Mock',
                 environment: 'local',
@@ -659,7 +659,7 @@ describe('admin routes', () => {
             eventType: 'runtime.tool_call_denied',
             actorUserId: 'user_abc123def456',
             targetType: 'provider',
-            targetId: 'provider-id',
+            targetId: 'target_abc123def456',
             requestId: 'request-1',
             environment: 'local',
             decision: 'deny',
@@ -748,7 +748,7 @@ describe('admin routes', () => {
         },
         providers: [
           {
-            providerId: 'provider-id',
+            providerId: 'provider_abc123def456',
             providerSlug: 'pinecommerce',
             displayName: 'Pine Commerce',
             environment: 'local',
@@ -767,7 +767,7 @@ describe('admin routes', () => {
             },
           },
           {
-            providerId: 'provider-id-2',
+            providerId: 'provider_def456abc123',
             providerSlug: 'shopmock',
             displayName: 'Shop Mock',
             environment: 'local',
@@ -806,6 +806,26 @@ describe('admin routes', () => {
       message: 'Pine Connect could not validate that audit event request.',
     });
     expect(response.body).not.toMatch(/prod-secret-provider|raw-token|environment|token/iu);
+    expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('returns safe validation response for invalid audit date filters', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/admin/audit-events?createdAfter=not-a-date',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_audit_event_filter',
+      message: 'Pine Connect could not validate that audit event request.',
+    });
+    expect(response.body).not.toContain('not-a-date');
     expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
     await app.close();
   });
