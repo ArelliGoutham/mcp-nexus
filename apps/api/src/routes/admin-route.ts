@@ -1,3 +1,4 @@
+import { auditEventReadFilterSchema } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import {
   discoveredMcpToolInputSchema,
@@ -42,7 +43,9 @@ import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 type AdminRouteServices = Pick<
   ApiServiceBundle,
   'authService' | 'registryRepository' | 'auditWriter' | 'providerMcpClient'
->;
+> & {
+  readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
+};
 
 type AdminResolution =
   | {
@@ -447,6 +450,106 @@ export function registerAdminRoute(
           await services.registryRepository.getAdminRegistrySummary(config.environment),
         ),
       });
+    },
+  );
+
+  app.get(
+    '/admin/audit-events',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List masked audit events for admin security views',
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canViewSecurity) {
+        request.log.warn(
+          {
+            requestId: request.id,
+            reason: 'admin_audit_events_read_denied',
+          },
+          'Admin audit event read denied.',
+        );
+        return reply.code(403).send(securityReadForbiddenBody());
+      }
+
+      const filters = auditEventReadFilterSchema.safeParse(request.query);
+      if (!filters.success) {
+        request.log.warn(
+          {
+            requestId: request.id,
+            reason: 'invalid_audit_event_filter',
+          },
+          'Admin audit event filter validation failed.',
+        );
+        return reply.code(400).send(invalidAuditEventFilterBody());
+      }
+
+      try {
+        const { events, limit } = await services.auditEventReader.listAuditEvents(filters.data);
+        return reply.send({ events, limit });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'admin_audit_events_read_failed',
+          },
+          'Admin audit event read failed.',
+        );
+        return reply.code(503).send(auditEventReaderUnavailableBody());
+      }
+    },
+  );
+
+  app.get(
+    '/admin/operations/summary',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Read safe operations health summary for admin views',
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      try {
+        return reply.send(await services.auditEventReader.getOperationsSummary(config.environment));
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'admin_operations_summary_read_failed',
+          },
+          'Admin operations summary read failed.',
+        );
+        return reply.code(503).send(operationsSummaryUnavailableBody());
+      }
     },
   );
 
@@ -1630,6 +1733,34 @@ function invalidRegistryInputBody() {
   return {
     error: 'invalid_registry_mutation_input',
     message: 'Pine Connect could not validate that registry mutation request.',
+  };
+}
+
+function securityReadForbiddenBody() {
+  return {
+    error: 'insufficient_admin_role',
+    message: 'Your Pine Connect account cannot view admin security events.',
+  };
+}
+
+function invalidAuditEventFilterBody() {
+  return {
+    error: 'invalid_audit_event_filter',
+    message: 'Pine Connect could not validate that audit event request.',
+  };
+}
+
+function auditEventReaderUnavailableBody() {
+  return {
+    error: 'audit_events_unavailable',
+    message: 'Pine Connect could not read audit events. Try again shortly.',
+  };
+}
+
+function operationsSummaryUnavailableBody() {
+  return {
+    error: 'operations_summary_unavailable',
+    message: 'Pine Connect could not read operations summary. Try again shortly.',
   };
 }
 

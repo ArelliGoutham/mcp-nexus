@@ -38,6 +38,9 @@ import {
 } from './runtime/api-service-factory.js';
 import { registerOpenApi } from './openapi/openapi-plugin.js';
 
+type ApiResolvedServiceBundle = ApiServiceBundle &
+  Required<Pick<ApiServiceBundle, 'auditEventReader'>>;
+
 const REDACTED_LOG_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
@@ -137,6 +140,10 @@ const REQUIRED_KEYCLOAK_AUTH_STATE_STORE_METHODS = [
 const REQUIRED_AUDIT_WRITER_METHODS = [
   'write',
 ] as const satisfies readonly (keyof ApiServiceBundle['auditWriter'])[];
+const REQUIRED_AUDIT_EVENT_READER_METHODS = [
+  'listAuditEvents',
+  'getOperationsSummary',
+] as const satisfies readonly (keyof NonNullable<ApiServiceBundle['auditEventReader']>)[];
 const REQUIRED_MCP_OAUTH_SERVICE_METHODS = [
   'registerClient',
   'createAuthorizationCode',
@@ -439,6 +446,7 @@ export async function buildApiApp(
     authService: serviceBundle.authService,
     registryRepository: serviceBundle.registryRepository,
     auditWriter: serviceBundle.auditWriter,
+    auditEventReader: serviceBundle.auditEventReader,
     providerMcpClient: serviceBundle.providerMcpClient,
   });
   await registerConnectorRoute(app, config, {
@@ -489,7 +497,7 @@ export async function buildApiApp(
   return app;
 }
 
-async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiServiceBundle> {
+async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiResolvedServiceBundle> {
   const result = await factory();
   if (!isApiServiceBundle(result)) {
     if (!hasFullServiceBundleSurface(result) && isLegacyApiServiceBundle(result)) {
@@ -498,6 +506,13 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
       );
 
       if (!authService) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
+        'auditEventReader' in result &&
+        !isAuditEventReader((result as { readonly auditEventReader?: unknown }).auditEventReader)
+      ) {
         throw new Error('Pine Connect API service factory returned an invalid service bundle.');
       }
 
@@ -592,6 +607,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
           ? (result as { readonly providerMcpClient: ApiServiceBundle['providerMcpClient'] })
               .providerMcpClient
           : createUnsupportedProviderMcpClient(),
+        auditEventReader: isAuditEventReader(
+          (result as { readonly auditEventReader?: unknown }).auditEventReader,
+        )
+          ? (
+              result as {
+                readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
+              }
+            ).auditEventReader
+          : createUnsupportedAuditEventReader(),
       };
     }
 
@@ -603,7 +627,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiS
 
 async function normalizeAuthServiceFactory(
   factory: ApiAppOverrides['authServiceFactory'],
-): Promise<ApiServiceBundle> {
+): Promise<ApiResolvedServiceBundle> {
   if (!factory) {
     throw new Error('Pine Connect auth service factory is required.');
   }
@@ -626,6 +650,7 @@ async function normalizeAuthServiceFactory(
       deepLinkService: createUnsupportedDeepLinkService(),
       keycloakAuthStateStore: createUnsupportedKeycloakAuthStateStore(),
       auditWriter: createUnsupportedAuditWriter(),
+      auditEventReader: createUnsupportedAuditEventReader(),
       mcpOAuthService: createUnsupportedMcpOAuthService(),
       connectionService: createUnsupportedConnectionService(),
       permissionService: createUnsupportedPermissionService(),
@@ -646,6 +671,7 @@ async function normalizeAuthServiceFactory(
     deepLinkService: createUnsupportedDeepLinkService(),
     keycloakAuthStateStore: createUnsupportedKeycloakAuthStateStore(),
     auditWriter: createUnsupportedAuditWriter(),
+    auditEventReader: createUnsupportedAuditEventReader(),
     mcpOAuthService: createUnsupportedMcpOAuthService(),
     connectionService: createUnsupportedConnectionService(),
     permissionService: createUnsupportedPermissionService(),
@@ -656,7 +682,7 @@ async function normalizeAuthServiceFactory(
   };
 }
 
-function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
+function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
   return (
     value !== null &&
     typeof value === 'object' &&
@@ -673,6 +699,8 @@ function isApiServiceBundle(value: unknown): value is ApiServiceBundle {
     ) &&
     'auditWriter' in value &&
     isAuditWriter((value as { readonly auditWriter?: unknown }).auditWriter) &&
+    'auditEventReader' in value &&
+    isAuditEventReader((value as { readonly auditEventReader?: unknown }).auditEventReader) &&
     'mcpOAuthService' in value &&
     isMcpOAuthService((value as { readonly mcpOAuthService?: unknown }).mcpOAuthService) &&
     'connectionService' in value &&
@@ -801,6 +829,19 @@ function isAuditWriter(value: unknown): value is ApiServiceBundle['auditWriter']
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_AUDIT_WRITER_METHODS.every((method) => typeof candidate[method] === 'function');
+}
+
+function isAuditEventReader(
+  value: unknown,
+): value is NonNullable<ApiServiceBundle['auditEventReader']> {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_AUDIT_EVENT_READER_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
 }
 
 function isMcpOAuthService(value: unknown): value is ApiServiceBundle['mcpOAuthService'] {
@@ -960,6 +1001,17 @@ function createUnsupportedAuditWriter(): ApiServiceBundle['auditWriter'] {
     write: () => {
       throw new Error('Audit writer is unavailable for deprecated authServiceFactory overrides.');
     },
+  };
+}
+
+function createUnsupportedAuditEventReader(): NonNullable<ApiServiceBundle['auditEventReader']> {
+  const fail = () => {
+    throw new Error('Audit event reader is unavailable for deprecated service overrides.');
+  };
+
+  return {
+    listAuditEvents: fail,
+    getOperationsSummary: fail,
   };
 }
 
