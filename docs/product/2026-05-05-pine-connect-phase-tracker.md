@@ -1,6 +1,6 @@
 # Pine Connect Phase Tracker
 
-**Status:** Draft  
+**Status:** Draft
 **Date:** 2026-05-05
 
 ## Phase 1: Controlled Secure Gateway MVP
@@ -251,3 +251,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Create Phase 2 management dashboard product documentation.
 - [x] Create Slice 21 Admin RBAC And Read-Only Registry Overview implementation plan.
 - [x] Complete Slice 21 Admin RBAC And Read-Only Registry Overview. Slice 21 added server-side admin RBAC, read-only registry admin APIs, masked admin response boundaries, generated OpenAPI admin docs, and an API-backed admin registry overview UI with sign-in and access-denied states.
+- [x] Create Slice 22 Provider And MCP Server Registry Management implementation plan.
+- [ ] Complete Slice 22 Provider And MCP Server Registry Management.
