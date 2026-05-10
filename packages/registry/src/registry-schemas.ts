@@ -114,6 +114,12 @@ export const providerInputSchema = z.object({
   status: z.enum(providerStatuses).default('draft'),
 });
 
+export const providerUpdateInputSchema = z.object({
+  displayName: trimmedText,
+  description: optionalDescription,
+  status: z.enum(providerStatuses),
+});
+
 export const mcpServerInputSchema = z.object({
   providerSlug: slugSchema,
   slug: slugSchema,
@@ -122,6 +128,14 @@ export const mcpServerInputSchema = z.object({
   categorySlug: slugSchema.nullable().optional().default(null),
   authBoundary: z.enum(authBoundaries),
   status: z.enum(providerStatuses).default('draft'),
+});
+
+export const mcpServerUpdateInputSchema = z.object({
+  displayName: trimmedText,
+  description: optionalDescription,
+  categorySlug: slugSchema.nullable().optional().default(null),
+  authBoundary: z.enum(authBoundaries),
+  status: z.enum(providerStatuses),
 });
 
 export const mcpEndpointInputSchema = z
@@ -179,6 +193,8 @@ export const mcpToolInputSchema = z.object({
 
 export type ProviderCategoryInput = z.infer<typeof providerCategoryInputSchema>;
 export type ProviderInput = z.infer<typeof providerInputSchema>;
+export type ProviderUpdateInput = z.infer<typeof providerUpdateInputSchema>;
 export type McpServerInput = z.infer<typeof mcpServerInputSchema>;
+export type McpServerUpdateInput = z.infer<typeof mcpServerUpdateInputSchema>;
 export type McpEndpointInput = z.infer<typeof mcpEndpointInputSchema>;
 export type McpToolInput = z.infer<typeof mcpToolInputSchema>;
