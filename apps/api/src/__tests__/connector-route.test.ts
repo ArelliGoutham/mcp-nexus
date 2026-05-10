@@ -84,6 +84,10 @@ function createServices(
           },
         ]),
       ),
+      getAdminRegistrySummary: vi.fn(),
+      listAdminProviders: vi.fn(),
+      getAdminProvider: vi.fn(),
+      listAdminMcpServers: vi.fn(),
       getMcpServerWithTools:
         overrides.getMcpServerWithTools ??
         vi.fn(() =>
