@@ -4,10 +4,17 @@ import { auditDecisionSchema } from './audit-schemas.js';
 
 const environmentSchema = z.enum(['local', 'dev', 'uat', 'prod']);
 const unsafeKeyPattern =
-  /token|secret|password|cookie|authorization|auth[\s_-]?code|\bcode\b|api[\s_-]?key|jwt|bearer|client[\s_-]?assertion|credentials?|state/iu;
+  /token|secret|password|cookie|authorization|auth[\s_-]?code|\bcode\b|api[\s_-]?key|jwt|bearer|client[\s_-]?assertion|credentials?|state|endpoint[\s_-]?url|provider[\s_-]?response|response[\s_-]?body/iu;
+const unsafeIdentifierKeyPattern = /(^id$|ids$|id$)/iu;
 const tokenLikeValuePattern =
   /(?:bearer\s+[a-z0-9._~+/=-]{16,}|gh[pousr]_[a-z0-9_]{16,}|sk_(?:live|test)_[a-z0-9_]{16,}|eyj[a-z0-9_-]{16,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}|[a-z0-9+/_=-]{32,})/iu;
+const urlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
+const rawUuidValuePattern =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/iu;
+const authConfigRefValuePattern = /provider-auth-config:|auth[_-]?config/iu;
 const maskedActorIdPattern = /^user_[a-f0-9]{12}$/u;
+const maskedTargetIdPattern = /^target_[a-f0-9]{12}$/u;
+const maskedProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
 
 const clampLimit = (value: unknown): unknown => {
   if (value === undefined) {
@@ -19,10 +26,27 @@ const clampLimit = (value: unknown): unknown => {
 };
 
 const isoDateStringSchema = z
-  .union([z.string().min(1), z.date()])
-  .transform((value) => (value instanceof Date ? value.toISOString() : value));
+  .union([
+    z
+      .string()
+      .min(1)
+      .refine((value) => !Number.isNaN(Date.parse(value)), {
+        message: 'Expected a valid ISO date string.',
+      }),
+    z.date(),
+  ])
+  .transform((value) => new Date(value).toISOString());
 
-const maskStringValue = (value: string): string => (tokenLikeValuePattern.test(value) ? '[redacted]' : value);
+const maskStableIdentifier = (prefix: string, value: string): string =>
+  `${prefix}_${createHash('sha256').update(value).digest('hex').slice(0, 12)}`;
+
+const maskStringValue = (value: string): string =>
+  tokenLikeValuePattern.test(value) ||
+  urlLikeValuePattern.test(value) ||
+  rawUuidValuePattern.test(value) ||
+  authConfigRefValuePattern.test(value)
+    ? '[redacted]'
+    : value;
 
 const maskMetadataValue = (value: unknown): unknown => {
   if (Array.isArray(value)) {
@@ -32,7 +56,7 @@ const maskMetadataValue = (value: unknown): unknown => {
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([key, nestedValue], index) => {
-        if (unsafeKeyPattern.test(key)) {
+        if (unsafeKeyPattern.test(key) || unsafeIdentifierKeyPattern.test(key)) {
           return [`redacted_${index}`, '[redacted]'];
         }
 
@@ -79,8 +103,39 @@ export const maskAuditActorId = (actorUserId: string | null): string | null => {
     return actorUserId;
   }
 
-  return `user_${createHash('sha256').update(actorUserId).digest('hex').slice(0, 12)}`;
+  return maskStableIdentifier('user', actorUserId);
 };
+
+/**
+ * Masks a raw audit target identifier into a deterministic short read-side identifier.
+ */
+export const maskAuditTargetId = (targetId: string | null): string | null => {
+  if (targetId === null) {
+    return null;
+  }
+
+  if (maskedTargetIdPattern.test(targetId)) {
+    return targetId;
+  }
+
+  return maskStableIdentifier('target', targetId);
+};
+
+/**
+ * Masks a raw provider identifier into a deterministic short operations identifier.
+ */
+export const maskAuditProviderId = (providerId: string): string => {
+  if (maskedProviderIdPattern.test(providerId)) {
+    return providerId;
+  }
+
+  return maskStableIdentifier('provider', providerId);
+};
+
+/**
+ * Sanitizes free-text audit fields before rendering them in read-side admin views.
+ */
+export const sanitizeAuditText = (value: string): string => maskStringValue(value);
 
 /**
  * Validates audit event read filters accepted by admin audit views.
@@ -109,11 +164,11 @@ export const maskedAuditEventSchema = z.object({
     .nullable()
     .transform((value) => maskAuditActorId(value)),
   targetType: z.string().min(1),
-  targetId: z.string().min(1).nullable(),
+  targetId: z.string().min(1).nullable().transform((value) => maskAuditTargetId(value)),
   requestId: z.string().min(1).max(128),
   environment: environmentSchema,
   decision: auditDecisionSchema,
-  reason: z.string().min(1).max(256),
+  reason: z.string().min(1).max(256).transform(sanitizeAuditText),
   metadata: z.unknown().transform((value) => maskAuditMetadata(value)),
   createdAt: isoDateStringSchema,
 });
@@ -122,7 +177,7 @@ export const maskedAuditEventSchema = z.object({
  * Validates a provider-level operational health summary for admin views.
  */
 export const operationsProviderHealthSchema = z.object({
-  providerId: z.string().min(1),
+  providerId: z.string().min(1).transform(maskAuditProviderId),
   providerSlug: z.string().min(1),
   displayName: z.string().min(1),
   environment: environmentSchema,
@@ -137,7 +192,7 @@ export const operationsProviderHealthSchema = z.object({
     .object({
       eventType: z.string().regex(/^[a-z]+(?:\.[a-z_]+)+$/u),
       decision: auditDecisionSchema,
-      reason: z.string().min(1).max(256),
+      reason: z.string().min(1).max(256).transform(sanitizeAuditText),
       createdAt: isoDateStringSchema,
     })
     .nullable(),

@@ -38,11 +38,16 @@ const unsafeAdminResponseKeys = new Set([
 
 const unsafeAuditMetadataKeyPattern =
   /token|secret|password|cookie|authorization|auth[\s_-]?code|\bcode\b|api[\s_-]?key|jwt|bearer|client[\s_-]?assertion|credentials?|state|endpointurl|providerresponse/iu;
+const maskedTargetIdPattern = /^target_[a-f0-9]{12}$/u;
+const maskedProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
 
 const unsafeToolSchemaKeys = new Set(['const', 'default', 'example', 'examples']);
 
 const tokenLikeValuePattern =
   /(bearer\s+[a-z0-9._~+/-]+|sk_(?:live|test)_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+|ya29\.[a-z0-9._-]+|eyj[a-z0-9._-]+\.[a-z0-9._-]+\.[a-z0-9._-]+|token=|secret=|api[_-]?key)/iu;
+const urlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
+const rawUuidValuePattern =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/iu;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
@@ -798,6 +803,7 @@ function isAdminOperationsProviderHealth(value: unknown): value is AdminOperatio
   return (
     isJsonObject(value) &&
     typeof value.providerId === 'string' &&
+    maskedProviderIdPattern.test(value.providerId) &&
     typeof value.providerSlug === 'string' &&
     typeof value.displayName === 'string' &&
     typeof value.environment === 'string' &&
@@ -845,7 +851,8 @@ function isAdminMaskedAuditEvent(value: unknown): value is AdminMaskedAuditEvent
     typeof value.eventType === 'string' &&
     (value.actorUserId === null || isMaskedActorId(value.actorUserId)) &&
     typeof value.targetType === 'string' &&
-    isNullableString(value.targetId) &&
+    (value.targetId === null ||
+      (typeof value.targetId === 'string' && maskedTargetIdPattern.test(value.targetId))) &&
     typeof value.requestId === 'string' &&
     typeof value.environment === 'string' &&
     typeof value.decision === 'string' &&
@@ -1131,7 +1138,7 @@ function hasUnsafeAdminReadValue(value: unknown): boolean {
   }
 
   if (typeof value === 'string') {
-    return tokenLikeValuePattern.test(value);
+    return tokenLikeValuePattern.test(value) || urlLikeValuePattern.test(value) || rawUuidValuePattern.test(value);
   }
 
   if (!isJsonObject(value)) {

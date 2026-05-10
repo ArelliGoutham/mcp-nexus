@@ -613,7 +613,102 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": false,
+                  "required": [
+                    "events",
+                    "limit"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "eventType",
+                          "actorUserId",
+                          "targetType",
+                          "targetId",
+                          "requestId",
+                          "environment",
+                          "decision",
+                          "reason",
+                          "metadata",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "eventType": {
+                            "type": "string"
+                          },
+                          "actorUserId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^user_[a-f0-9]{12}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "targetType": {
+                            "type": "string"
+                          },
+                          "targetId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^target_[a-f0-9]{12}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "environment": {
+                            "type": "string",
+                            "enum": [
+                              "local",
+                              "dev",
+                              "uat",
+                              "prod"
+                            ]
+                          },
+                          "decision": {
+                            "type": "string",
+                            "enum": [
+                              "allow",
+                              "deny",
+                              "error"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  }
                 }
               }
             }
@@ -791,6 +886,102 @@
         "tags": [
           "Admin"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "eventType",
+            "required": false,
+            "description": "Audit event type filter."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "actorUserId",
+            "required": false,
+            "description": "Raw actor UUID filter; never returned raw."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "targetType",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "targetId",
+            "required": false,
+            "description": "Raw target identifier filter; never returned raw."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "in": "query",
+            "name": "requestId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "description": "One of local, dev, uat, or prod."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "decision",
+            "required": false,
+            "description": "One of allow, deny, or error."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "createdAfter",
+            "required": false,
+            "description": "ISO date-time lower bound."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "createdBefore",
+            "required": false,
+            "description": "ISO date-time upper bound."
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
         "security": [
           {
             "PineConnectSession": []
@@ -921,7 +1112,180 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": false,
+                  "required": [
+                    "environment",
+                    "generatedAt",
+                    "totals",
+                    "providers"
+                  ],
+                  "properties": {
+                    "environment": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "dev",
+                        "uat",
+                        "prod"
+                      ]
+                    },
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "totals": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "providerCount",
+                        "mcpServerCount",
+                        "endpointCount",
+                        "toolCount",
+                        "healthyProviderCount",
+                        "degradedProviderCount",
+                        "unavailableProviderCount"
+                      ],
+                      "properties": {
+                        "providerCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "mcpServerCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "endpointCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "toolCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "healthyProviderCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "degradedProviderCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "unavailableProviderCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "providerId",
+                          "providerSlug",
+                          "displayName",
+                          "environment",
+                          "status",
+                          "enabled",
+                          "mcpServerCount",
+                          "endpointCount",
+                          "toolCount",
+                          "recentDenyCount",
+                          "recentErrorCount",
+                          "lastSignal"
+                        ],
+                        "properties": {
+                          "providerId": {
+                            "type": "string",
+                            "pattern": "^provider_[a-f0-9]{12}$"
+                          },
+                          "providerSlug": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "environment": {
+                            "type": "string",
+                            "enum": [
+                              "local",
+                              "dev",
+                              "uat",
+                              "prod"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "healthy",
+                              "degraded",
+                              "unavailable"
+                            ]
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "mcpServerCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "endpointCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "toolCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "recentDenyCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "recentErrorCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "lastSignal": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "eventType",
+                                  "decision",
+                                  "reason",
+                                  "createdAt"
+                                ],
+                                "properties": {
+                                  "eventType": {
+                                    "type": "string"
+                                  },
+                                  "decision": {
+                                    "type": "string",
+                                    "enum": [
+                                      "deny",
+                                      "error"
+                                    ]
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

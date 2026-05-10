@@ -80,7 +80,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
       expect.objectContaining({
         eventType: 'runtime.tool_decision',
         targetType: 'mcp_tool',
-        targetId: 'tool-2',
+        targetId: expect.stringMatching(/^target_[a-f0-9]{12}$/u),
         requestId: 'request-2',
         environment: 'dev',
         decision: 'deny',
@@ -90,6 +90,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     ]);
     expect(result.events[0]?.actorUserId).toMatch(/^user_[a-f0-9]{12}$/u);
     expect(result.events[0]?.actorUserId).not.toBe(actorId);
+    expect(result.events[0]?.targetId).not.toBe('tool-2');
   });
 
   it('masks persisted unsafe metadata in audit read results', async () => {
@@ -109,8 +110,10 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
         nested: {
           authorization: 'Bearer abcdefghijklmnopqrstuvwxyz123456',
           state: 'oauth-state-value',
+          url: 'https://mcp.swiggy.example/instamart',
         },
         trace: 'FAKE_STRIPE_TEST_KEY_abcdefghijklmnopqrstuvwxyz123456',
+        providerId: '11111111-1111-4111-8111-111111111111',
       },
       createdAt: '2026-05-10T12:00:00.000Z',
     });
@@ -125,10 +128,12 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
       redacted_3: '[redacted]',
       redacted_4: '[redacted]',
       nested: {
-        redacted_0: '[redacted]',
         redacted_1: '[redacted]',
+        redacted_2: '[redacted]',
+        url: '[redacted]',
       },
       trace: '[redacted]',
+      redacted_5: '[redacted]',
     });
     expect(JSON.stringify(result)).not.toContain('Bearer abcdefghijklmnopqrstuvwxyz123456');
     expect(JSON.stringify(result)).not.toContain('oauth-state-value');
@@ -136,9 +141,10 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     expect(JSON.stringify(result)).not.toContain('https://mcp.swiggy.example');
     expect(JSON.stringify(result)).not.toContain('provider-auth-config:swiggy');
     expect(JSON.stringify(result)).not.toContain('raw upstream response body');
+    expect(JSON.stringify(result)).not.toContain('11111111-1111-4111-8111-111111111111');
   });
 
-  it('summarizes registry operations health from registry status and audit signals only', async () => {
+  it('summarizes registry operations health from active endpoints and audit signals only', async () => {
     const denySignalCreatedAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
     const errorSignalCreatedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const activeProviderId = await insertProvider(db, {
@@ -177,6 +183,12 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
       displayName: 'Search products',
       status: 'active',
     });
+    const checkoutToolId = await insertTool(db, activeServerId, {
+      name: 'checkout',
+      wireName: 'swiggy_instamart__checkout',
+      displayName: 'Checkout',
+      status: 'active',
+    });
     await insertTool(db, disabledServerId, {
       name: 'refund_payment',
       wireName: 'paused_pay_payments__refund_payment',
@@ -186,8 +198,8 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     await insertAuditEvent(db, {
       eventType: 'runtime.tool_decision',
       actorUserId: null,
-      targetType: 'provider',
-      targetId: activeProviderId,
+      targetType: 'mcp_tool',
+      targetId: checkoutToolId,
       requestId: 'request-deny',
       environment: 'dev',
       decision: 'deny',
@@ -202,12 +214,12 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     await insertAuditEvent(db, {
       eventType: 'runtime.tool_decision',
       actorUserId: null,
-      targetType: 'provider',
-      targetId: activeProviderId,
+      targetType: 'mcp_server',
+      targetId: activeServerId,
       requestId: 'request-error',
       environment: 'dev',
       decision: 'error',
-      reason: 'provider unavailable',
+      reason: 'provider unavailable at https://mcp.swiggy.example/instamart',
       metadata: {
         secret: 'do-not-return',
       },
@@ -222,15 +234,15 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     expect(summary.totals).toEqual({
       providerCount: 2,
       mcpServerCount: 2,
-      endpointCount: 2,
-      toolCount: 2,
+      endpointCount: 1,
+      toolCount: 3,
       healthyProviderCount: 0,
       degradedProviderCount: 1,
       unavailableProviderCount: 1,
     });
     expect(summary.providers).toEqual([
       expect.objectContaining({
-        providerId: activeProviderId,
+        providerId: expect.stringMatching(/^provider_[a-f0-9]{12}$/u),
         providerSlug: 'swiggy',
         displayName: 'Swiggy',
         environment: 'dev',
@@ -238,18 +250,18 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
         enabled: true,
         mcpServerCount: 1,
         endpointCount: 1,
-        toolCount: 1,
+        toolCount: 2,
         recentDenyCount: 1,
         recentErrorCount: 1,
         lastSignal: {
           eventType: 'runtime.tool_decision',
           decision: 'error',
-          reason: 'provider unavailable',
+          reason: '[redacted]',
           createdAt: errorSignalCreatedAt,
         },
       }),
       expect.objectContaining({
-        providerId: disabledProviderId,
+        providerId: expect.stringMatching(/^provider_[a-f0-9]{12}$/u),
         providerSlug: 'paused_pay',
         status: 'unavailable',
         enabled: false,
@@ -259,6 +271,38 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     expect(JSON.stringify(summary)).not.toContain('authConfigRef');
     expect(JSON.stringify(summary)).not.toContain('raw upstream body');
     expect(JSON.stringify(summary)).not.toContain('https://mcp.');
+    expect(JSON.stringify(summary)).not.toContain(activeProviderId);
+    expect(JSON.stringify(summary)).not.toContain(disabledProviderId);
+  });
+
+  it('marks active providers without active endpoints as degraded', async () => {
+    const providerId = await insertProvider(db, {
+      slug: 'draft_only',
+      displayName: 'Draft Only',
+      status: 'active',
+    });
+    const serverId = await insertMcpServer(db, providerId, {
+      slug: 'draft_server',
+      displayName: 'Draft Server',
+      status: 'active',
+    });
+    await insertEndpoint(db, serverId, {
+      environment: 'dev',
+      endpointUrl: 'https://mcp.draft-only.example/mcp',
+      status: 'disabled',
+    });
+
+    const reader = new KyselyAuditEventReader(db);
+
+    const summary = await reader.getOperationsSummary('dev');
+
+    expect(summary.providers).toEqual([
+      expect.objectContaining({
+        providerSlug: 'draft_only',
+        endpointCount: 0,
+        status: 'degraded',
+      }),
+    ]);
   });
 });
 
@@ -382,8 +426,8 @@ async function insertTool(
     readonly displayName: string;
     readonly status: ProviderStatus;
   },
-): Promise<void> {
-  await db
+): Promise<string> {
+  const row = await db
     .insertInto('mcp_tools')
     .values({
       mcp_server_id: mcpServerId,
@@ -399,7 +443,10 @@ async function insertTool(
       default_visibility: 'visible',
       status: seed.status,
     })
+    .returning('id')
     .executeTakeFirstOrThrow();
+
+  return row.id;
 }
 
 async function clearTables(db: Kysely<PineDatabase>): Promise<void> {

@@ -357,7 +357,7 @@ describe('AdminRegistryOverview', () => {
                   eventType: 'runtime.tool_call_denied',
                   actorUserId: 'user_abc123def456',
                   targetType: 'provider',
-                  targetId: 'provider-id',
+                  targetId: 'target_abc123def456',
                   requestId: 'request-1',
                   environment: 'local',
                   decision: 'deny',
@@ -578,7 +578,7 @@ function adminOperationsSummaryResponse() {
         },
         providers: [
           {
-            providerId: 'provider-id',
+            providerId: 'provider_abc123def456',
             providerSlug: 'pinecommerce',
             displayName: 'Pine Commerce',
             environment: 'local',
@@ -612,7 +612,7 @@ function adminAuditEventsResponse() {
             eventType: 'runtime.tool_call_denied',
             actorUserId: 'user_abc123def456',
             targetType: 'provider',
-            targetId: 'provider-id',
+            targetId: 'target_abc123def456',
             requestId: 'request-1',
             environment: 'local',
             decision: 'deny',

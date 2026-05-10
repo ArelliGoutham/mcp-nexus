@@ -389,10 +389,19 @@ git commit -m "docs: document admin audit and operations views"
 
 ## Final Review And Merge
 
-- [ ] Dispatch spec compliance reviewer for the full slice.
-- [ ] Dispatch code-quality reviewer for the full slice.
-- [ ] Fix any blocking findings with TDD.
-- [ ] Re-run final verification.
+- [x] Dispatch spec compliance reviewer for the full slice.
+- [x] Dispatch code-quality reviewer for the full slice.
+- [x] Fix any blocking findings with TDD.
+
+Review remediation notes:
+
+- Audit target IDs, provider IDs, UUID-like metadata, URL-like values, and ID-like metadata keys are now redacted or converted to stable aliases before leaving the audit read boundary.
+- Operations summary reasons are sanitized before API/UI exposure, and provider health signals now include provider, MCP server, and MCP tool audit targets.
+- Endpoint coverage counts only active endpoints under active MCP servers so disabled or draft endpoints do not create false healthy signals.
+- Invalid audit date filters now fail with a safe 400 response instead of reaching persistence with invalid dates.
+- The new admin audit and operations endpoints now emit concrete OpenAPI response schemas and audit query parameter documentation.
+
+- [x] Re-run final verification.
 - [ ] Merge `slice-26-audit-operations-views` into `main` with a no-ff merge commit.
 - [ ] Remove `.worktrees/slice-26-audit-operations-views`.
 - [ ] Delete the feature branch.
