@@ -21,6 +21,12 @@ interface MockFetchOptions {
     readonly message: string;
     readonly token?: string;
   };
+  readonly statusMutationFailure?: {
+    readonly pathSuffix: string;
+    readonly status: number;
+    readonly message: string;
+    readonly token?: string;
+  };
 }
 
 beforeEach(() => {
@@ -42,6 +48,7 @@ function mockFetch({
   endpointLoadFailure = false,
   toolLoadFailure = false,
   discoverFailure,
+  statusMutationFailure,
 }: MockFetchOptions) {
   const calls: string[] = [];
 
@@ -96,6 +103,30 @@ function mockFetch({
       ));
     }
 
+    if (url.endsWith('/admin/providers/pinecommerce/status') && method === 'PATCH') {
+      if (statusMutationFailure?.pathSuffix === '/admin/providers/pinecommerce/status') {
+        return Promise.resolve(Response.json(
+          {
+            error: 'admin_registry_mutation_failed',
+            message: statusMutationFailure.message,
+            token: statusMutationFailure.token,
+          },
+          { status: statusMutationFailure.status },
+        ));
+      }
+
+      return Promise.resolve(Response.json({
+        provider: {
+          id: 'provider-id',
+          providerSlug: 'pinecommerce',
+          providerDisplayName: 'Pine Commerce',
+          previousStatus: 'active',
+          newStatus: 'disabled',
+          status: 'disabled',
+        },
+      }));
+    }
+
     if (url.endsWith('/admin/providers')) {
       return Promise.resolve(Response.json({ providers }));
     }
@@ -128,6 +159,22 @@ function mockFetch({
     }
 
     if (
+      url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/status') &&
+      method === 'PATCH'
+    ) {
+      return Promise.resolve(Response.json({
+        mcpServer: {
+          id: 'mcp-server-id',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'checkout',
+          previousStatus: 'active',
+          newStatus: 'disabled',
+          status: 'disabled',
+        },
+      }));
+    }
+
+    if (
       url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints') &&
       method === 'POST'
     ) {
@@ -148,6 +195,23 @@ function mockFetch({
         },
         { status: 201 },
       ));
+    }
+
+    if (
+      url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints/dev/status') &&
+      method === 'PATCH'
+    ) {
+      return Promise.resolve(Response.json({
+        endpoint: {
+          id: 'endpoint-id',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'checkout',
+          environment: 'dev',
+          previousStatus: 'active',
+          newStatus: 'disabled',
+          status: 'disabled',
+        },
+      }));
     }
 
     if (
@@ -200,6 +264,19 @@ function mockFetch({
       }
 
       return Promise.resolve(Response.json({ tools }));
+    }
+
+    if (url.endsWith('/admin/tools/tool-checkout-create/status') && method === 'PATCH') {
+      return Promise.resolve(Response.json({
+        tool: {
+          id: 'tool-checkout-create',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'checkout',
+          previousStatus: 'draft',
+          newStatus: 'active',
+          status: 'active',
+        },
+      }));
     }
 
     if (url.endsWith('/admin/tools/tool-checkout-create') && method === 'PATCH') {
@@ -409,6 +486,114 @@ describe('AdminRegistryOverview management controls', () => {
     expect(screen.getByText('1 output field')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /discover tools/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /edit tool/i })).toBeNull();
+    expect(screen.queryByLabelText(/status control for provider/i)).toBeNull();
+    expect(screen.queryByLabelText(/status control for MCP server/i)).toBeNull();
+    expect(screen.queryByLabelText(/status control for endpoint/i)).toBeNull();
+    expect(screen.queryByLabelText(/status control for tool/i)).toBeNull();
+  });
+
+  it('shows compact status controls to pine_admin for provider, server, endpoint, and tool rows', async () => {
+    mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    expect(await screen.findByLabelText(/status control for provider Pine Commerce/i)).toBeTruthy();
+    expect(screen.getByLabelText(/status control for MCP server Checkout MCP/i)).toBeTruthy();
+    expect(screen.getByLabelText(/status control for endpoint dev/i)).toBeTruthy();
+    expect(screen.getByLabelText(/status control for tool Create checkout/i)).toBeTruthy();
+  });
+
+  it('updates each registry object through status-only routes and refreshes registry data', async () => {
+    const calls = mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+    });
+
+    render(<AdminRegistryOverview />);
+
+    fireEvent.change(await screen.findByLabelText(/status control for provider Pine Commerce/i), {
+      target: { value: 'disabled' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain('PATCH http://localhost:4000/admin/providers/pinecommerce/status');
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(2);
+    });
+
+    fireEvent.change(screen.getByLabelText(/status control for MCP server Checkout MCP/i), {
+      target: { value: 'disabled' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain(
+        'PATCH http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/status',
+      );
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(3);
+    });
+
+    fireEvent.change(screen.getByLabelText(/status control for endpoint dev/i), {
+      target: { value: 'disabled' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain(
+        'PATCH http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/endpoints/dev/status',
+      );
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(4);
+    });
+
+    fireEvent.change(screen.getByLabelText(/status control for tool Create checkout/i), {
+      target: { value: 'active' },
+    });
+    await waitFor(() => {
+      expect(calls).toContain(
+        'PATCH http://localhost:4000/admin/tools/tool-checkout-create/status',
+      );
+      expect(
+        calls.filter((call) => call === 'GET http://localhost:4000/admin/registry/summary'),
+      ).toHaveLength(5);
+    });
+  });
+
+  it.each([
+    'Pine Connect could not validate that registry mutation request.',
+    'Pine Connect could not find that MCP endpoint.',
+    'Your Pine Connect account cannot mutate admin registry objects.',
+  ])('renders safe status mutation failure "%s" without raw response details', async (message) => {
+    mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+      tools: [checkoutTool],
+      statusMutationFailure: {
+        pathSuffix: '/admin/providers/pinecommerce/status',
+        status: 400,
+        message,
+        token: 'raw-provider-token',
+      },
+    });
+
+    render(<AdminRegistryOverview />);
+
+    fireEvent.change(await screen.findByLabelText(/status control for provider Pine Commerce/i), {
+      target: { value: 'disabled' },
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(document.body.textContent).not.toContain('raw-provider-token');
   });
 
   it('lets pine_admin trigger tool discovery and refreshes registry data', async () => {
@@ -501,7 +686,9 @@ describe('AdminRegistryOverview management controls', () => {
         init?.method === 'PATCH'
       );
     });
-    expect(JSON.parse(String((patchCall?.[1] as RequestInit | undefined)?.body))).toEqual({
+    const patchBody = (patchCall?.[1] as RequestInit | undefined)?.body;
+    expect(typeof patchBody).toBe('string');
+    expect(JSON.parse(patchBody as string)).toEqual({
       displayName: 'Create Checkout Session',
       description: 'Creates a reviewed checkout session.',
       riskLevel: 'high',
