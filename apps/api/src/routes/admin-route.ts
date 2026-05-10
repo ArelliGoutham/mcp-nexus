@@ -209,6 +209,7 @@ export function registerAdminRoute(
   });
 
   app.post('/admin/providers', {
+    attachValidation: true,
     config: {
       swaggerTransform: openApiResponses({
         201: genericObjectResponseSchema,
@@ -232,6 +233,9 @@ export function registerAdminRoute(
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
       return reply.code(403).send(registryMutationForbiddenBody());
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
     }
 
     const input = providerInputSchema.safeParse(request.body);
@@ -290,6 +294,7 @@ export function registerAdminRoute(
   });
 
   app.patch('/admin/providers/:providerSlug', {
+    attachValidation: true,
     config: {
       swaggerTransform: openApiResponses({
         200: genericObjectResponseSchema,
@@ -314,6 +319,9 @@ export function registerAdminRoute(
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
       return reply.code(403).send(registryMutationForbiddenBody());
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
     }
 
     const params = request.params as { readonly providerSlug: string };
@@ -374,6 +382,7 @@ export function registerAdminRoute(
   });
 
   app.post('/admin/providers/:providerSlug/mcp-servers', {
+    attachValidation: true,
     config: {
       swaggerTransform: openApiResponses({
         201: genericObjectResponseSchema,
@@ -399,6 +408,9 @@ export function registerAdminRoute(
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
       return reply.code(403).send(registryMutationForbiddenBody());
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
     }
 
     const params = request.params as { readonly providerSlug: string };
@@ -433,6 +445,7 @@ export function registerAdminRoute(
   });
 
   app.patch('/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug', {
+    attachValidation: true,
     config: {
       swaggerTransform: openApiResponses({
         200: genericObjectResponseSchema,
@@ -457,6 +470,9 @@ export function registerAdminRoute(
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
       return reply.code(403).send(registryMutationForbiddenBody());
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
     }
 
     const params = request.params as {
@@ -622,8 +638,21 @@ function isErrorWithMessage(error: unknown): error is Error {
   return error instanceof Error;
 }
 
+function hasValidationError(request: FastifyRequest): boolean {
+  return (request as FastifyRequest & { readonly validationError?: unknown }).validationError !==
+    undefined;
+}
+
+function isDuplicateRegistryObjectError(error: unknown): error is Error {
+  return (
+    isErrorWithMessage(error) &&
+    (/^Provider already exists:/u.test(error.message) ||
+      /^MCP server already exists:/u.test(error.message))
+  );
+}
+
 function sendRegistryMutationError(reply: FastifyReply, error: unknown) {
-  if (isErrorWithMessage(error) && /already exists:/iu.test(error.message)) {
+  if (isDuplicateRegistryObjectError(error)) {
     return reply.code(409).send(duplicateRegistryObjectBody());
   }
 

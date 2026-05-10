@@ -15,6 +15,7 @@ function createServices(
     readonly updateAdminProvider?: ApiServiceBundle['registryRepository']['updateAdminProvider'];
     readonly createAdminMcpServer?: ApiServiceBundle['registryRepository']['createAdminMcpServer'];
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
+    readonly auditWriter?: ApiServiceBundle['auditWriter'];
   } = {},
 ): ApiLegacyServiceBundle {
   const roles = overrides.roles ?? (['pine_admin'] satisfies PineRole[]);
@@ -170,7 +171,7 @@ function createServices(
       create: vi.fn(),
       consume: vi.fn(),
     },
-    auditWriter: {
+    auditWriter: overrides.auditWriter ?? {
       write: vi.fn(() => Promise.resolve()),
     },
     mcpOAuthService: {
@@ -567,6 +568,34 @@ describe('admin routes', () => {
     await app.close();
   });
 
+  it('does not map unrelated already-exists failures to duplicate registry conflicts', async () => {
+    const services = createServices({
+      auditWriter: {
+        write: vi.fn(() => Promise.reject(new Error('Audit sink already exists: outage'))),
+      },
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        slug: 'zomato',
+        displayName: 'Zomato',
+        description: null,
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).not.toEqual({
+      error: 'registry_object_already_exists',
+      message: 'Pine Connect already has a registry object with that slug.',
+    });
+    await app.close();
+  });
+
   it('returns 400 for invalid provider creation body before repository calls', async () => {
     const services = createServices();
     const app = await buildApiApp(config, { serviceFactory: () => services });
@@ -584,6 +613,35 @@ describe('admin routes', () => {
     });
 
     expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_registry_mutation_input',
+      message: 'Pine Connect could not validate that registry mutation request.',
+    });
+    expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('returns documented 400 body when Fastify schema validation rejects mutation input', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        slug: 'zomato',
+        description: null,
+        status: 'draft',
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_registry_mutation_input',
+      message: 'Pine Connect could not validate that registry mutation request.',
+    });
     expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
