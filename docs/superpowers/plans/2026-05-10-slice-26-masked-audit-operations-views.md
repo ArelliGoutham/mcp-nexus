@@ -261,7 +261,7 @@ Task 3 notes: Added `auditEventReader` service wiring with production `KyselyAud
 - Modify: `apps/web/src/components/admin/admin-registry-overview.tsx`
 - Test: `apps/web/src/components/admin/admin-registry-overview.test.tsx`
 
-- [ ] **Step 1: Write failing web tests**
+- [x] **Step 1: Write failing web tests**
 
 Cover:
 
@@ -278,7 +278,7 @@ pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
 
 Expected: fail because client helpers and UI sections are missing.
 
-- [ ] **Step 2: Add client helpers**
+- [x] **Step 2: Add client helpers**
 
 Add:
 
@@ -288,7 +288,7 @@ Add:
 
 The validators must reject unsafe keys recursively and reject unsafe token-like values in metadata/error fields.
 
-- [ ] **Step 3: Render sections in admin overview**
+- [x] **Step 3: Render sections in admin overview**
 
 Add compact sections under the existing registry overview:
 
@@ -298,7 +298,7 @@ Add compact sections under the existing registry overview:
 
 Do not add hard-coded provider examples. Use API data only.
 
-- [ ] **Step 4: Verify web tests**
+- [x] **Step 4: Verify web tests**
 
 Run:
 
@@ -309,12 +309,14 @@ pnpm --filter @pine-connect/web test
 
 Expected: pass.
 
-- [ ] **Step 5: Commit Task 4**
+- [x] **Step 5: Commit Task 4**
 
 ```bash
 git add apps/web/src/lib/admin-api-client.ts apps/web/src/components/admin/admin-shell.tsx apps/web/src/components/admin/admin-registry-overview.tsx apps/web/src/components/admin/admin-registry-overview.test.tsx
 git commit -m "feat: render admin audit and operations views"
 ```
+
+Task 4 notes: Added defensive web DTOs and fetch helpers for operations summary and masked audit event reads, including recursive unsafe key/value rejection for audit metadata. The admin dashboard now renders operations health from API data, gates masked audit events on `canViewSecurity`, shows an explicit no-access state for read-only admins, and keeps operations/audit load failures scoped to safe section-level messages. The admin shell exposes Operations alongside Audit.
 
 ## Task 5: Docs, OpenAPI, Tracker, And Compliance
 
