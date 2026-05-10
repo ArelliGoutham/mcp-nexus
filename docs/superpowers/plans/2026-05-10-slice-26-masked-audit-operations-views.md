@@ -124,7 +124,7 @@ Task 1 notes: Read-side metadata masking recursively redacts unsafe keys and tok
 - Modify: `packages/db/src/index.ts`
 - Test: `packages/db/src/__tests__/audit-event-reader.test.ts`
 
-- [ ] **Step 1: Write failing DB reader tests**
+- [x] **Step 1: Write failing DB reader tests**
 
 Cover:
 
@@ -140,7 +140,7 @@ RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- audit-event-reader.test
 
 Expected: fail because the reader is missing.
 
-- [ ] **Step 2: Implement reader**
+- [x] **Step 2: Implement reader**
 
 Create a class:
 
@@ -161,7 +161,7 @@ Implementation requirements:
 - Join no auth/vault/session/token tables.
 - Operations summary may derive provider health from registry status and recent audit decisions only; no downstream provider call is performed in Slice 26.
 
-- [ ] **Step 3: Verify DB tests**
+- [x] **Step 3: Verify DB tests**
 
 Run:
 
@@ -172,12 +172,14 @@ RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- audit-event-writer.test
 
 Expected: pass.
 
-- [ ] **Step 4: Commit Task 2**
+- [x] **Step 4: Commit Task 2**
 
 ```bash
 git add packages/db/src/audit/kysely-audit-event-reader.ts packages/db/src/index.ts packages/db/src/__tests__/audit-event-reader.test.ts
 git commit -m "feat: add audit reader persistence adapter"
 ```
+
+Task 2 notes: Added a Kysely-backed masked audit reader with filter parsing, newest-first ordering, bounded limits, actor masking, persisted metadata masking, and registry-derived operations summaries. Operations health uses provider registry status plus recent provider-targeted audit deny/error signals only, and tests assert no raw metadata, endpoint URLs, auth config refs, or provider response bodies are returned.
 
 ## Task 3: Admin Audit And Operations API
 
