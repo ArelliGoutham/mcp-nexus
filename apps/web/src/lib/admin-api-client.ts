@@ -859,6 +859,7 @@ function isAdminMaskedAuditEvent(value: unknown): value is AdminMaskedAuditEvent
     typeof value.environment === 'string' &&
     typeof value.decision === 'string' &&
     typeof value.reason === 'string' &&
+    !hasUnsafeAdminReadValue(value.reason) &&
     isJsonObject(value.metadata) &&
     !hasUnsafeAdminReadValue(value.metadata) &&
     typeof value.createdAt === 'string'
