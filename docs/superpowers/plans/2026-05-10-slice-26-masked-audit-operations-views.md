@@ -61,7 +61,7 @@ Out of scope:
 - Modify: `packages/audit/src/index.ts`
 - Test: `packages/audit/src/__tests__/audit-read-schemas.test.ts`
 
-- [ ] **Step 1: Write failing schema tests**
+- [x] **Step 1: Write failing schema tests**
 
 Add tests that prove:
 
@@ -77,7 +77,7 @@ pnpm --filter @pine-connect/audit test -- audit-read-schemas.test.ts
 
 Expected: fail because `audit-read-schemas.ts` does not exist.
 
-- [ ] **Step 2: Implement masked read schemas**
+- [x] **Step 2: Implement masked read schemas**
 
 Create:
 
@@ -96,7 +96,7 @@ Rules:
 - Unknown metadata is rendered as `{}` instead of passed through.
 - Limits default to 50 and cap at 100.
 
-- [ ] **Step 3: Verify package tests**
+- [x] **Step 3: Verify package tests**
 
 Run:
 
@@ -107,12 +107,14 @@ pnpm --filter @pine-connect/audit test
 
 Expected: pass.
 
-- [ ] **Step 4: Commit Task 1**
+- [x] **Step 4: Commit Task 1**
 
 ```bash
 git add packages/audit/src/audit-read-schemas.ts packages/audit/src/index.ts packages/audit/src/__tests__/audit-read-schemas.test.ts
 git commit -m "feat: add masked audit read schemas"
 ```
+
+Task 1 notes: Read-side metadata masking recursively redacts unsafe keys and token-like values, renames unsafe keys to safe redaction keys, masks raw actor UUIDs with deterministic `user_` identifiers, defaults limits to 50, and caps limits at 100.
 
 ## Task 2: Kysely Audit Reader And Operations Summary
 
@@ -380,4 +382,3 @@ git commit -m "docs: document admin audit and operations views"
 - [ ] Remove `.worktrees/slice-26-audit-operations-views`.
 - [ ] Delete the feature branch.
 - [ ] Start Slice 27 only after `main` is clean.
-
