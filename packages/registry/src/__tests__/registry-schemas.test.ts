@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adminMcpEndpointStatusMutationSchema,
   adminMcpEndpointSafeSummarySchema,
+  adminMcpServerStatusMutationSchema,
   adminMcpToolSummarySchema,
+  adminMcpToolStatusMutationSchema,
+  adminProviderStatusMutationSchema,
   discoveredMcpToolInputSchema,
   mcpEndpointInputSchema,
   mcpEndpointUpdateInputSchema,
@@ -9,6 +13,7 @@ import {
   mcpToolInputSchema,
   mcpToolUpdateInputSchema,
   providerInputSchema,
+  statusUpdateInputSchema,
 } from '../registry-schemas.js';
 
 describe('registry schemas', () => {
@@ -58,6 +63,23 @@ describe('registry schemas', () => {
         slug: 'Swiggy Food',
         displayName: 'Swiggy',
         status: 'active',
+      }),
+    ).toThrow();
+  });
+
+  it('accepts only registry object statuses for status-only updates', () => {
+    for (const status of ['draft', 'active', 'disabled', 'archived'] as const) {
+      expect(statusUpdateInputSchema.parse({ status })).toEqual({ status });
+    }
+
+    for (const status of ['deleted', 'inactive', '', null]) {
+      expect(() => statusUpdateInputSchema.parse({ status })).toThrow();
+    }
+
+    expect(() =>
+      statusUpdateInputSchema.parse({
+        status: 'active',
+        displayName: 'Swiggy',
       }),
     ).toThrow();
   });
@@ -378,6 +400,131 @@ describe('registry schemas', () => {
         ...summary,
         endpointUrl: 'https://mcp.swiggy.example/instamart?token=secret',
         authConfigRef: 'provider-auth-config:swiggy',
+      }),
+    ).toThrow();
+  });
+
+  it('parses safe provider and MCP server status mutation responses', () => {
+    const providerMutation = adminProviderStatusMutationSchema.parse({
+      id: '3a9ce9fd-2e4a-4ab3-9d2e-68fc5d7f1f64',
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      description: 'Food and grocery',
+      status: 'disabled',
+      previousStatus: 'active',
+      newStatus: 'disabled',
+    });
+    const serverMutation = adminMcpServerStatusMutationSchema.parse({
+      id: 'b220777e-2533-459c-9b11-98104c7177bb',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      mcpServerDisplayName: 'Swiggy Instamart',
+      description: null,
+      categorySlug: 'quick_commerce',
+      authBoundary: 'provider',
+      status: 'archived',
+      previousStatus: 'disabled',
+      newStatus: 'archived',
+    });
+
+    expect(providerMutation).toMatchObject({
+      providerSlug: 'swiggy',
+      previousStatus: 'active',
+      newStatus: 'disabled',
+    });
+    expect(serverMutation).toMatchObject({
+      mcpServerSlug: 'instamart',
+      previousStatus: 'disabled',
+      newStatus: 'archived',
+    });
+    expect(providerMutation).not.toHaveProperty('endpointUrl');
+    expect(providerMutation).not.toHaveProperty('authConfigRef');
+    expect(providerMutation).not.toHaveProperty('rawProviderResponse');
+    expect(serverMutation).not.toHaveProperty('endpointUrl');
+    expect(serverMutation).not.toHaveProperty('authConfigRef');
+    expect(serverMutation).not.toHaveProperty('rawProviderResponse');
+
+    expect(() =>
+      adminProviderStatusMutationSchema.parse({
+        ...providerMutation,
+        rawProviderResponse: { token: 'raw-token' },
+      }),
+    ).toThrow();
+    expect(() =>
+      adminMcpServerStatusMutationSchema.parse({
+        ...serverMutation,
+        endpointUrl: 'https://mcp.swiggy.example/instamart',
+        authConfigRef: 'provider-auth-config:swiggy',
+      }),
+    ).toThrow();
+  });
+
+  it('parses safe endpoint and MCP tool status mutation responses', () => {
+    const endpointMutation = adminMcpEndpointStatusMutationSchema.parse({
+      id: 'a2a8b10f-a2db-4596-aad7-30e6869f0d83',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointHost: 'mcp.swiggy.example',
+      endpointPath: '/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      hasAuthConfigRef: true,
+      status: 'active',
+      previousStatus: 'draft',
+      newStatus: 'active',
+    });
+    const toolMutation = adminMcpToolStatusMutationSchema.parse({
+      id: '8f8b5f45-937e-44e2-b9f8-3b09700ad2b7',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'search_products',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search products',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: ['products.read'],
+      riskLevel: 'medium',
+      defaultPermission: 'ask_user',
+      defaultVisibility: 'hidden',
+      status: 'disabled',
+      discoveredAt: new Date('2026-05-10T07:30:00.000Z'),
+      previousStatus: 'active',
+      newStatus: 'disabled',
+    });
+
+    expect(endpointMutation).toMatchObject({
+      endpointHost: 'mcp.swiggy.example',
+      previousStatus: 'draft',
+      newStatus: 'active',
+    });
+    expect(toolMutation).toMatchObject({
+      wireName: 'swiggy_instamart__search_products',
+      previousStatus: 'active',
+      newStatus: 'disabled',
+    });
+    expect(endpointMutation).not.toHaveProperty('endpointUrl');
+    expect(endpointMutation).not.toHaveProperty('authConfigRef');
+    expect(endpointMutation).not.toHaveProperty('token');
+    expect(toolMutation).not.toHaveProperty('endpointUrl');
+    expect(toolMutation).not.toHaveProperty('authConfigRef');
+    expect(toolMutation).not.toHaveProperty('secret');
+    expect(toolMutation).not.toHaveProperty('rawProviderResponse');
+
+    expect(() =>
+      adminMcpEndpointStatusMutationSchema.parse({
+        ...endpointMutation,
+        endpointUrl: 'https://mcp.swiggy.example/instamart?token=secret',
+        authConfigRef: 'provider-auth-config:swiggy',
+        token: 'raw-token',
+      }),
+    ).toThrow();
+    expect(() =>
+      adminMcpToolStatusMutationSchema.parse({
+        ...toolMutation,
+        secret: 'raw-secret',
+        rawProviderResponse: { token: 'raw-token' },
       }),
     ).toThrow();
   });

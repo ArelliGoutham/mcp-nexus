@@ -1,5 +1,9 @@
 import {
+  adminMcpEndpointStatusMutationSchema,
   adminMcpToolSummarySchema,
+  adminMcpToolStatusMutationSchema,
+  adminMcpServerStatusMutationSchema,
+  adminProviderStatusMutationSchema,
   discoveredMcpToolInputSchema,
   mcpEndpointInputSchema,
   mcpEndpointUpdateInputSchema,
@@ -10,11 +14,16 @@ import {
   providerCategoryInputSchema,
   providerInputSchema,
   providerUpdateInputSchema,
+  statusUpdateInputSchema,
   type AdminMcpEndpointSummary,
+  type AdminMcpEndpointStatusMutation,
   type AdminMcpToolSummary,
+  type AdminMcpToolStatusMutation,
   type AdminMcpServerSummary,
+  type AdminMcpServerStatusMutation,
   type AdminProviderDetails,
   type AdminProviderSummary,
+  type AdminProviderStatusMutation,
   type AdminRegistrySummary,
   type AuthBoundary,
   type McpServerCatalogQuery,
@@ -72,6 +81,25 @@ interface AdminMcpServerSummaryRow {
   readonly toolCount: CountValue;
   readonly highRiskToolCount: CountValue;
   readonly restrictedToolCount: CountValue;
+}
+
+interface AdminProviderStatusMutationRow {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly description: string | null;
+  readonly status: ProviderStatus;
+}
+
+interface AdminMcpServerStatusMutationRow {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: AuthBoundary;
+  readonly status: ProviderStatus;
 }
 
 interface AdminMcpEndpointSummaryRow {
@@ -310,6 +338,48 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return row ? mapProvider(row) : null;
   }
 
+  async updateAdminProviderStatus(
+    providerSlug: string,
+    status: ProviderStatus,
+  ): Promise<AdminProviderStatusMutation | null> {
+    const update = statusUpdateInputSchema.parse({ status });
+
+    return this.db.transaction().execute(async (trx) => {
+      const existing = await trx
+        .selectFrom('providers')
+        .select([
+          'providers.id as id',
+          'providers.slug as providerSlug',
+          'providers.display_name as providerDisplayName',
+          'providers.description as description',
+          'providers.status as status',
+        ])
+        .where('providers.slug', '=', providerSlug)
+        .executeTakeFirst();
+
+      if (!existing) {
+        return null;
+      }
+
+      await trx
+        .updateTable('providers')
+        .set({
+          status: update.status,
+          updated_at: sql<Date>`now()`,
+        })
+        .where('id', '=', existing.id)
+        .executeTakeFirstOrThrow();
+
+      return mapAdminProviderStatusMutation(
+        {
+          ...existing,
+          status: update.status,
+        },
+        existing.status,
+      );
+    });
+  }
+
   async createAdminMcpServer(input: unknown): Promise<McpServerRecord> {
     const server = mcpServerInputSchema.parse(input);
     const provider = await this.requireProvider(server.providerSlug);
@@ -380,6 +450,55 @@ export class KyselyRegistryRepository implements RegistryRepository {
       .executeTakeFirst();
 
     return row ? mapMcpServer(row) : null;
+  }
+
+  async updateAdminMcpServerStatus(
+    providerSlug: string,
+    mcpServerSlug: string,
+    status: ProviderStatus,
+  ): Promise<AdminMcpServerStatusMutation | null> {
+    const update = statusUpdateInputSchema.parse({ status });
+
+    return this.db.transaction().execute(async (trx) => {
+      const existing = await trx
+        .selectFrom('mcp_servers')
+        .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+        .leftJoin('provider_categories', 'provider_categories.id', 'mcp_servers.category_id')
+        .select([
+          'mcp_servers.id as id',
+          'providers.slug as providerSlug',
+          'mcp_servers.slug as mcpServerSlug',
+          'mcp_servers.display_name as mcpServerDisplayName',
+          'mcp_servers.description as description',
+          'provider_categories.slug as categorySlug',
+          'mcp_servers.auth_boundary as authBoundary',
+          'mcp_servers.status as status',
+        ])
+        .where('providers.slug', '=', providerSlug)
+        .where('mcp_servers.slug', '=', mcpServerSlug)
+        .executeTakeFirst();
+
+      if (!existing) {
+        return null;
+      }
+
+      await trx
+        .updateTable('mcp_servers')
+        .set({
+          status: update.status,
+          updated_at: sql<Date>`now()`,
+        })
+        .where('id', '=', existing.id)
+        .executeTakeFirstOrThrow();
+
+      return mapAdminMcpServerStatusMutation(
+        {
+          ...existing,
+          status: update.status,
+        },
+        existing.status,
+      );
+    });
   }
 
   async getAdminRegistrySummary(environment: string): Promise<AdminRegistrySummary> {
@@ -721,6 +840,60 @@ export class KyselyRegistryRepository implements RegistryRepository {
     return this.getAdminMcpToolById(row.id);
   }
 
+  async updateAdminMcpToolStatus(
+    toolId: string,
+    status: ProviderStatus,
+  ): Promise<AdminMcpToolStatusMutation | null> {
+    const update = statusUpdateInputSchema.parse({ status });
+
+    return this.db.transaction().execute(async (trx) => {
+      const existing = await trx
+        .selectFrom('mcp_tools')
+        .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_tools.mcp_server_id')
+        .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+        .select([
+          'mcp_tools.id as id',
+          'providers.slug as providerSlug',
+          'mcp_servers.slug as mcpServerSlug',
+          'mcp_tools.name as name',
+          'mcp_tools.wire_name as wireName',
+          'mcp_tools.display_name as displayName',
+          'mcp_tools.description as description',
+          'mcp_tools.input_schema as inputSchema',
+          'mcp_tools.output_schema as outputSchema',
+          'mcp_tools.required_scopes as requiredScopes',
+          'mcp_tools.risk_level as riskLevel',
+          'mcp_tools.default_permission as defaultPermission',
+          'mcp_tools.default_visibility as defaultVisibility',
+          'mcp_tools.status as status',
+          'mcp_tools.discovered_at as discoveredAt',
+        ])
+        .where('mcp_tools.id', '=', toolId)
+        .executeTakeFirst();
+
+      if (!existing) {
+        return null;
+      }
+
+      await trx
+        .updateTable('mcp_tools')
+        .set({
+          status: update.status,
+          updated_at: sql<Date>`now()`,
+        })
+        .where('id', '=', existing.id)
+        .executeTakeFirstOrThrow();
+
+      return mapAdminMcpToolStatusMutation(
+        {
+          ...existing,
+          status: update.status,
+        },
+        existing.status,
+      );
+    });
+  }
+
   async createAdminMcpEndpoint(input: unknown): Promise<McpEndpointRecord> {
     const endpoint = mcpEndpointInputSchema.parse(input);
     const server = await this.requireMcpServer(endpoint.providerSlug, endpoint.mcpServerSlug);
@@ -796,6 +969,58 @@ export class KyselyRegistryRepository implements RegistryRepository {
       .executeTakeFirst();
 
     return row ? mapMcpEndpoint(row) : null;
+  }
+
+  async updateAdminMcpEndpointStatus(
+    providerSlug: string,
+    mcpServerSlug: string,
+    environment: McpEndpointTable['environment'],
+    status: ProviderStatus,
+  ): Promise<AdminMcpEndpointStatusMutation | null> {
+    const update = statusUpdateInputSchema.parse({ status });
+
+    return this.db.transaction().execute(async (trx) => {
+      const existing = await trx
+        .selectFrom('mcp_endpoints')
+        .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_endpoints.mcp_server_id')
+        .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+        .select([
+          'mcp_endpoints.id as id',
+          'providers.slug as providerSlug',
+          'mcp_servers.slug as mcpServerSlug',
+          'mcp_endpoints.environment as environment',
+          'mcp_endpoints.endpoint_url as endpointUrl',
+          'mcp_endpoints.transport as transport',
+          'mcp_endpoints.auth_type as authType',
+          'mcp_endpoints.auth_config_ref as authConfigRef',
+          'mcp_endpoints.status as status',
+        ])
+        .where('providers.slug', '=', providerSlug)
+        .where('mcp_servers.slug', '=', mcpServerSlug)
+        .where('mcp_endpoints.environment', '=', environment)
+        .executeTakeFirst();
+
+      if (!existing) {
+        return null;
+      }
+
+      await trx
+        .updateTable('mcp_endpoints')
+        .set({
+          status: update.status,
+          updated_at: sql<Date>`now()`,
+        })
+        .where('id', '=', existing.id)
+        .executeTakeFirstOrThrow();
+
+      return mapAdminMcpEndpointStatusMutation(
+        {
+          ...existing,
+          status: update.status,
+        },
+        existing.status,
+      );
+    });
   }
 
   async listProviderServers(providerSlug: string): Promise<readonly ProviderServerSummary[]> {
@@ -1118,6 +1343,39 @@ function mapAdminMcpServerSummary(row: AdminMcpServerSummaryRow): AdminMcpServer
   };
 }
 
+function mapAdminProviderStatusMutation(
+  row: AdminProviderStatusMutationRow,
+  previousStatus: ProviderStatus,
+): AdminProviderStatusMutation {
+  return adminProviderStatusMutationSchema.parse({
+    id: row.id,
+    providerSlug: row.providerSlug,
+    providerDisplayName: row.providerDisplayName,
+    description: row.description,
+    status: row.status,
+    previousStatus,
+    newStatus: row.status,
+  });
+}
+
+function mapAdminMcpServerStatusMutation(
+  row: AdminMcpServerStatusMutationRow,
+  previousStatus: ProviderStatus,
+): AdminMcpServerStatusMutation {
+  return adminMcpServerStatusMutationSchema.parse({
+    id: row.id,
+    providerSlug: row.providerSlug,
+    mcpServerSlug: row.mcpServerSlug,
+    mcpServerDisplayName: row.mcpServerDisplayName,
+    description: row.description,
+    categorySlug: row.categorySlug,
+    authBoundary: row.authBoundary,
+    status: row.status,
+    previousStatus,
+    newStatus: row.status,
+  });
+}
+
 function mapAdminMcpEndpointSummary(
   row: AdminMcpEndpointSummaryRow,
 ): AdminMcpEndpointSummary {
@@ -1137,6 +1395,17 @@ function mapAdminMcpEndpointSummary(
   };
 }
 
+function mapAdminMcpEndpointStatusMutation(
+  row: AdminMcpEndpointSummaryRow,
+  previousStatus: ProviderStatus,
+): AdminMcpEndpointStatusMutation {
+  return adminMcpEndpointStatusMutationSchema.parse({
+    ...mapAdminMcpEndpointSummary(row),
+    previousStatus,
+    newStatus: row.status,
+  });
+}
+
 function mapAdminMcpToolSummary(row: AdminMcpToolSummaryRow): AdminMcpToolSummary {
   return adminMcpToolSummarySchema.parse({
     id: row.id,
@@ -1154,6 +1423,17 @@ function mapAdminMcpToolSummary(row: AdminMcpToolSummaryRow): AdminMcpToolSummar
     defaultVisibility: row.defaultVisibility,
     status: row.status,
     discoveredAt: row.discoveredAt,
+  });
+}
+
+function mapAdminMcpToolStatusMutation(
+  row: AdminMcpToolSummaryRow,
+  previousStatus: ProviderStatus,
+): AdminMcpToolStatusMutation {
+  return adminMcpToolStatusMutationSchema.parse({
+    ...mapAdminMcpToolSummary(row),
+    previousStatus,
+    newStatus: row.status,
   });
 }
 

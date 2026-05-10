@@ -221,6 +221,28 @@ export const providerUpdateInputSchema = z.object({
   status: z.enum(providerStatuses),
 });
 
+export const statusUpdateInputSchema = z
+  .object({
+    status: z.enum(providerStatuses),
+  })
+  .strict();
+
+const statusMutationFields = {
+  previousStatus: z.enum(providerStatuses),
+  newStatus: z.enum(providerStatuses),
+} as const;
+
+export const adminProviderStatusMutationSchema = z
+  .object({
+    id: z.string().uuid(),
+    providerSlug: slugSchema,
+    providerDisplayName: trimmedText,
+    description: optionalDescription,
+    status: z.enum(providerStatuses),
+    ...statusMutationFields,
+  })
+  .strict();
+
 export const mcpServerInputSchema = z.object({
   providerSlug: slugSchema,
   slug: slugSchema,
@@ -238,6 +260,20 @@ export const mcpServerUpdateInputSchema = z.object({
   authBoundary: z.enum(authBoundaries),
   status: z.enum(providerStatuses),
 });
+
+export const adminMcpServerStatusMutationSchema = z
+  .object({
+    id: z.string().uuid(),
+    providerSlug: slugSchema,
+    mcpServerSlug: slugSchema,
+    mcpServerDisplayName: trimmedText,
+    description: optionalDescription,
+    categorySlug: slugSchema.nullable(),
+    authBoundary: z.enum(authBoundaries),
+    status: z.enum(providerStatuses),
+    ...statusMutationFields,
+  })
+  .strict();
 
 export const mcpEndpointInputSchema = z
   .object({
@@ -278,6 +314,11 @@ export const adminMcpEndpointSafeSummarySchema = z
     status: z.enum(providerStatuses),
   })
   .strict();
+
+export const adminMcpEndpointStatusMutationSchema =
+  adminMcpEndpointSafeSummarySchema
+    .extend(statusMutationFields)
+    .strict();
 
 export const mcpToolInputSchema = z.object({
   providerSlug: slugSchema,
@@ -326,6 +367,10 @@ export const adminMcpToolSummarySchema = z
   })
   .strict();
 
+export const adminMcpToolStatusMutationSchema = adminMcpToolSummarySchema
+  .extend(statusMutationFields)
+  .strict();
+
 export const discoveredMcpToolInputSchema = z
   .object({
     name: nativeMcpToolNameSchema,
@@ -341,12 +386,25 @@ export const discoveredMcpToolInputSchema = z
 export type ProviderCategoryInput = z.infer<typeof providerCategoryInputSchema>;
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ProviderUpdateInput = z.infer<typeof providerUpdateInputSchema>;
+export type StatusUpdateInput = z.infer<typeof statusUpdateInputSchema>;
+export type AdminProviderStatusMutation = z.infer<
+  typeof adminProviderStatusMutationSchema
+>;
 export type McpServerInput = z.infer<typeof mcpServerInputSchema>;
 export type McpServerUpdateInput = z.infer<typeof mcpServerUpdateInputSchema>;
+export type AdminMcpServerStatusMutation = z.infer<
+  typeof adminMcpServerStatusMutationSchema
+>;
 export type McpEndpointInput = z.infer<typeof mcpEndpointInputSchema>;
 export type McpEndpointUpdateInput = z.infer<typeof mcpEndpointUpdateInputSchema>;
 export type AdminMcpEndpointSummary = z.infer<typeof adminMcpEndpointSafeSummarySchema>;
+export type AdminMcpEndpointStatusMutation = z.infer<
+  typeof adminMcpEndpointStatusMutationSchema
+>;
 export type McpToolInput = z.infer<typeof mcpToolInputSchema>;
 export type McpToolUpdateInput = z.infer<typeof mcpToolUpdateInputSchema>;
 export type AdminMcpToolSummary = z.infer<typeof adminMcpToolSummarySchema>;
+export type AdminMcpToolStatusMutation = z.infer<
+  typeof adminMcpToolStatusMutationSchema
+>;
 export type DiscoveredMcpToolInput = z.infer<typeof discoveredMcpToolInputSchema>;

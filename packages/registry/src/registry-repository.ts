@@ -1,7 +1,11 @@
 import type {
   AuthBoundary,
   AdminMcpEndpointSummary,
+  AdminMcpEndpointStatusMutation,
   AdminMcpToolSummary,
+  AdminMcpToolStatusMutation,
+  AdminMcpServerStatusMutation,
+  AdminProviderStatusMutation,
   DiscoveredMcpToolInput,
   EndpointAuthType,
   EndpointEnvironment,
@@ -184,6 +188,11 @@ export interface RegistryRepository {
     providerSlug: string,
     input: ProviderUpdateInput,
   ): Promise<ProviderRecord | null>;
+  /** Updates only provider company status and returns a safe status mutation summary. */
+  updateAdminProviderStatus(
+    providerSlug: string,
+    status: ProviderStatus,
+  ): Promise<AdminProviderStatusMutation | null>;
   /** Creates an MCP server under an existing provider for admin-managed registry workflows. */
   createAdminMcpServer(input: McpServerInput): Promise<McpServerRecord>;
   /** Updates an existing MCP server without creating missing servers. */
@@ -192,6 +201,12 @@ export interface RegistryRepository {
     mcpServerSlug: string,
     input: McpServerUpdateInput,
   ): Promise<McpServerRecord | null>;
+  /** Updates only MCP server status and returns a safe status mutation summary. */
+  updateAdminMcpServerStatus(
+    providerSlug: string,
+    mcpServerSlug: string,
+    status: ProviderStatus,
+  ): Promise<AdminMcpServerStatusMutation | null>;
   /** Returns aggregate registry counts for admin overview screens. */
   getAdminRegistrySummary(environment: string): Promise<AdminRegistrySummary>;
   /** Lists providers with admin-visible aggregate counts. */
@@ -228,6 +243,11 @@ export interface RegistryRepository {
     toolId: string,
     input: McpToolUpdateInput,
   ): Promise<AdminMcpToolSummary | null>;
+  /** Updates only MCP tool status and returns a safe status mutation summary. */
+  updateAdminMcpToolStatus(
+    toolId: string,
+    status: ProviderStatus,
+  ): Promise<AdminMcpToolStatusMutation | null>;
   /** Creates an MCP endpoint under an existing provider MCP server without upsert semantics. */
   createAdminMcpEndpoint(input: McpEndpointInput): Promise<McpEndpointRecord>;
   /** Updates an existing MCP endpoint without creating missing providers, servers, or endpoints. */
@@ -237,6 +257,13 @@ export interface RegistryRepository {
     environment: EndpointEnvironment,
     input: McpEndpointUpdateInput,
   ): Promise<McpEndpointRecord | null>;
+  /** Updates only MCP endpoint status and returns a safe status mutation summary. */
+  updateAdminMcpEndpointStatus(
+    providerSlug: string,
+    mcpServerSlug: string,
+    environment: EndpointEnvironment,
+    status: ProviderStatus,
+  ): Promise<AdminMcpEndpointStatusMutation | null>;
   listProviderServers(providerSlug: string): Promise<readonly ProviderServerSummary[]>;
   listMcpServerCatalog(
     query: McpServerCatalogQuery,
