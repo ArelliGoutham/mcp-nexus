@@ -393,6 +393,8 @@ Deliverables:
 - Audit/masking evidence.
 - Docs and release gate page.
 
+Implementation note: Slice 27 is validated through `pnpm smoke:phase2:admin-release`, which writes sanitized evidence to `docs/templates/phase-2-admin-release-evidence.md` and links the release-gate runbook at `apps/docs/docs/validation/phase-2-admin-release-gate.md`.
+
 ## Phase 2 Release Criteria
 
 Phase 2 can be called complete when:
@@ -407,6 +409,8 @@ Phase 2 can be called complete when:
 - Admin mutations write masked audit events.
 - Audit and operational views do not reveal tokens, auth codes, cookies, callback state, provider response bodies, database URLs, Redis URLs, or unmasked user identifiers.
 - Docs and OpenAPI references are updated for admin endpoints.
+
+Release evidence is tracked in `docs/templates/phase-2-admin-release-evidence.md`. Command evidence rows must contain short sanitized summaries, never raw command output.
 
 ## Documentation And Testing Requirements
 
