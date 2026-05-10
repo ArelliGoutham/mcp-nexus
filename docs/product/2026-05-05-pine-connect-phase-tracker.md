@@ -195,6 +195,7 @@ Implementation status note:
 - Slice 16 hardens the MCP OAuth/security protocol boundary before production-like client testing.
 - Slice 17 applies the Pine Connect customer/admin/docs design system foundation.
 - Slice 18 completes the customer portal surfaces needed for Keycloak login/logout, direct connector management, connected connectors, and permission entry points.
+- Slice 19 is planned to harden local Keycloak QA logout, force-login testing, and Claude/`mcp-remote` MCP OAuth metadata compatibility.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -240,4 +241,6 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Harden MCP OAuth security protocol behavior.
 - [x] Apply customer/admin/docs design system foundation.
 - [x] Complete customer portal account, connected connector, direct connect, and permission entry points.
+- [x] Create Slice 19 dev auth QA and MCP client hardening plan.
+- [ ] Complete Slice 19 dev auth QA and MCP client hardening.
 - [ ] Execute live Swiggy validation in approved target environment.

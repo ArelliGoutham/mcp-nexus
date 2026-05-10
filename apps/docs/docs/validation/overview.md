@@ -22,6 +22,10 @@ hide_title: true
     <strong>Slice 11B runbook</strong>
     <span>Follow the detailed local MCP and Swiggy validation sequence, including gated live-provider evidence.</span>
   </a>
+  <a className="pc-doc-card" href="/validation/customer-mcp-oauth-local-evidence">
+    <strong>Customer MCP OAuth evidence</strong>
+    <span>Record sanitized Claude, Keycloak, customer portal, and MCP callback validation evidence.</span>
+  </a>
   <a className="pc-doc-card" href="/developer-guide/local-setup">
     <strong>Local no-auth MCP</strong>
     <span>Confirm local/dev-only MCP registration and tool calls without introducing production no-auth paths.</span>
