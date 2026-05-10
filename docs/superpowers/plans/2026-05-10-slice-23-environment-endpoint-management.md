@@ -334,4 +334,3 @@ Expected: all required checks pass. Docusaurus may emit the existing `SchemaTabs
 - [ ] **Step 4: Final reviews and merge**
 
 Run spec compliance review and code quality review for Slice 23. Fix all findings. Merge to `main`, remove `.worktrees/slice-23-endpoint-management`, delete the branch, then proceed to Slice 24.
-
