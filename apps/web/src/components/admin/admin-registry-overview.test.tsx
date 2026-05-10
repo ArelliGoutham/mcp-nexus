@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminRegistryOverview } from './admin-registry-overview.js';
 
@@ -262,4 +262,372 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('postgres://secret-db');
     expect(document.body.textContent).not.toContain('raw-token');
   });
+
+  it('shows operations summary and masked audit events for security admins', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce(adminAuditEventsResponse()),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Provider operations summary' }).textContent).toContain(
+      'Pine Commerce',
+    );
+    expect(screen.getByText('degraded')).toBeTruthy();
+    expect(screen.getAllByText('runtime.tool_call_denied').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('policy_denied').length).toBeGreaterThan(0);
+    expect(
+      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('link', {
+        name: 'Operations',
+      }),
+    ).toBeTruthy();
+
+    const auditLog = screen.getByRole('region', { name: 'Masked audit log' });
+    expect(auditLog.textContent).toContain('runtime.tool_call_denied');
+    expect(auditLog.textContent).toContain('user_abc123def456');
+    expect(auditLog.textContent).toContain('[redacted]');
+    expect(auditLog.textContent).not.toContain('raw-token');
+    expect(auditLog.textContent).not.toContain('endpointUrl');
+    expect(document.body.textContent).not.toContain('https://provider.example.com');
+
+    expect(fetch).toHaveBeenCalledWith('http://localhost:4000/admin/operations/summary', {
+      credentials: 'include',
+    });
+    expect(fetch).toHaveBeenCalledWith('http://localhost:4000/admin/audit-events?limit=25', {
+      credentials: 'include',
+    });
+  });
+
+  it('shows operations summary and an explicit no-access audit state for read-only admins', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: false }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse()),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
+    expect(screen.getByText('Security audit access required')).toBeTruthy();
+    expect(screen.getAllByText('Pine Commerce').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+    expect(fetch).not.toHaveBeenCalledWith(
+      'http://localhost:4000/admin/audit-events?limit=25',
+      expect.anything(),
+    );
+  });
+
+  it('rejects unmasked unsafe audit metadata without rendering raw values', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              events: [
+                {
+                  id: 'audit-event-unsafe',
+                  eventType: 'runtime.tool_call_denied',
+                  actorUserId: 'user_abc123def456',
+                  targetType: 'provider',
+                  targetId: 'provider-id',
+                  requestId: 'request-1',
+                  environment: 'local',
+                  decision: 'deny',
+                  reason: 'policy_denied',
+                  metadata: {
+                    token: 'raw-token',
+                    provider: 'pinecommerce',
+                  },
+                  createdAt: '2026-05-10T12:00:00.000Z',
+                },
+              ],
+              limit: 25,
+            }),
+        }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load masked audit events. Try again shortly.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+    expect(document.body.textContent).not.toContain('raw-token');
+    expect(document.body.textContent).not.toContain('token');
+  });
+
+  it('shows safe operations errors without raw provider details', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+          json: () =>
+            Promise.resolve({
+              error: 'admin_operations_summary_unavailable',
+              message: 'Pine Connect could not load operations summary. Try again shortly.',
+              endpointUrl: 'https://provider.example.com/mcp?token=raw-token',
+            }),
+        })
+        .mockResolvedValueOnce(adminAuditEventsResponse()),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load operations summary. Try again shortly.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Registry overview' })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('https://provider.example.com');
+    expect(document.body.textContent).not.toContain('raw-token');
+  });
 });
+
+function adminSessionResponse({
+  canViewSecurity,
+}: {
+  readonly canViewSecurity: boolean;
+}) {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        authenticated: true,
+        user: {
+          id: 'admin-1',
+          email: 'admin@example.com',
+          displayName: 'Admin User',
+          roles: [canViewSecurity ? 'pine_security_admin' : 'pine_readonly_admin'],
+        },
+        adminAccess: {
+          isAdmin: true,
+          canReadRegistry: true,
+          canMutateRegistry: false,
+          canViewSecurity,
+          role: canViewSecurity ? 'pine_security_admin' : 'pine_readonly_admin',
+        },
+      }),
+  };
+}
+
+function adminRegistrySummaryResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        summary: {
+          environment: 'local',
+          providerCount: 1,
+          mcpServerCount: 1,
+          endpointCount: 1,
+          toolCount: 1,
+          disabledObjectCount: 0,
+        },
+      }),
+  };
+}
+
+function adminProvidersResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        providers: [
+          {
+            providerSlug: 'pinecommerce',
+            providerDisplayName: 'Pine Commerce',
+            description: 'Commerce provider registry row.',
+            status: 'active',
+            mcpServerCount: 1,
+            activeMcpServerCount: 1,
+            toolCount: 1,
+            endpointEnvironmentCount: 1,
+          },
+        ],
+      }),
+  };
+}
+
+function adminMcpServersResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        mcpServers: [
+          {
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'checkout',
+            mcpServerDisplayName: 'Checkout MCP',
+            description: 'Checkout tools.',
+            categorySlug: 'commerce_ops',
+            authBoundary: 'mcp_server',
+            status: 'active',
+            endpointCount: 1,
+            activeEndpointCount: 1,
+            toolCount: 1,
+            highRiskToolCount: 0,
+            restrictedToolCount: 0,
+          },
+        ],
+      }),
+  };
+}
+
+function adminMcpEndpointsResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        endpoints: [
+          {
+            id: 'endpoint-1',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'checkout',
+            environment: 'local',
+            endpointHost: 'provider.example.com',
+            endpointPath: '/mcp',
+            transport: 'streamable_http',
+            authType: 'oauth2',
+            hasAuthConfigRef: true,
+            status: 'active',
+          },
+        ],
+      }),
+  };
+}
+
+function adminMcpToolsResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        tools: [
+          {
+            id: 'tool-1',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'checkout',
+            name: 'create_order',
+            wireName: 'create_order',
+            displayName: 'Create order',
+            description: 'Create an order.',
+            inputSchema: { type: 'object', properties: { orderId: { type: 'string' } } },
+            outputSchema: { type: 'object', properties: {} },
+            requiredScopes: ['orders.write'],
+            riskLevel: 'medium',
+            defaultPermission: 'ask_user',
+            defaultVisibility: 'visible',
+            status: 'active',
+            discoveredAt: '2026-05-10T12:00:00.000Z',
+          },
+        ],
+      }),
+  };
+}
+
+function adminOperationsSummaryResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        environment: 'local',
+        generatedAt: '2026-05-10T12:05:00.000Z',
+        totals: {
+          providerCount: 1,
+          mcpServerCount: 1,
+          endpointCount: 1,
+          toolCount: 1,
+          healthyProviderCount: 0,
+          degradedProviderCount: 1,
+          unavailableProviderCount: 0,
+        },
+        providers: [
+          {
+            providerId: 'provider-id',
+            providerSlug: 'pinecommerce',
+            displayName: 'Pine Commerce',
+            environment: 'local',
+            status: 'degraded',
+            enabled: true,
+            mcpServerCount: 1,
+            endpointCount: 1,
+            toolCount: 1,
+            recentDenyCount: 1,
+            recentErrorCount: 0,
+            lastSignal: {
+              eventType: 'runtime.tool_call_denied',
+              decision: 'deny',
+              reason: 'policy_denied',
+              createdAt: '2026-05-10T12:00:00.000Z',
+            },
+          },
+        ],
+      }),
+  };
+}
+
+function adminAuditEventsResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        events: [
+          {
+            id: 'audit-event-1',
+            eventType: 'runtime.tool_call_denied',
+            actorUserId: 'user_abc123def456',
+            targetType: 'provider',
+            targetId: 'provider-id',
+            requestId: 'request-1',
+            environment: 'local',
+            decision: 'deny',
+            reason: 'policy_denied',
+            metadata: {
+              providerSlug: 'pinecommerce',
+              redacted_1: '[redacted]',
+              nested: {
+                redacted_0: '[redacted]',
+              },
+            },
+            createdAt: '2026-05-10T12:00:00.000Z',
+          },
+        ],
+        limit: 25,
+      }),
+  };
+}
