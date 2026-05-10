@@ -11,8 +11,10 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not validate that registry mutation request.',
   'Pine Connect could not find that provider.',
   'Pine Connect could not find that MCP server.',
+  'Pine Connect could not find that MCP tool.',
   'Pine Connect could not find that provider category.',
   'Pine Connect already has a registry object with that slug.',
+  'Provider MCP tool discovery failed.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -28,6 +30,11 @@ const unsafeAdminResponseKeys = new Set([
   'state',
   'token',
 ]);
+
+const unsafeToolSchemaKeys = new Set(['const', 'default', 'example', 'examples']);
+
+const tokenLikeValuePattern =
+  /(bearer\s+[a-z0-9._~+/-]+|sk_(?:live|test)_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+|ya29\.[a-z0-9._-]+|eyj[a-z0-9._-]+\.[a-z0-9._-]+\.[a-z0-9._-]+|token=|secret=|api[_-]?key)/iu;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
@@ -126,6 +133,25 @@ export interface AdminMcpEndpointSummary {
   readonly status: string;
 }
 
+/** Safe reviewed/discovered MCP tool summary for admin registry review UI. */
+export interface AdminMcpToolSummary {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly name: string;
+  readonly wireName: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly inputSchema: JsonObject;
+  readonly outputSchema: JsonObject;
+  readonly requiredScopes: readonly string[];
+  readonly riskLevel: string;
+  readonly defaultPermission: string;
+  readonly defaultVisibility: string;
+  readonly status: string;
+  readonly discoveredAt: string | null;
+}
+
 /** API response wrapper for admin registry aggregate counts. */
 export interface AdminRegistrySummaryResponse {
   readonly summary: AdminRegistrySummary;
@@ -146,6 +172,11 @@ export interface AdminMcpEndpointsResponse {
   readonly endpoints: readonly AdminMcpEndpointSummary[];
 }
 
+/** API response wrapper for safe admin MCP tool summaries. */
+export interface AdminMcpToolsResponse {
+  readonly tools: readonly AdminMcpToolSummary[];
+}
+
 /** API response wrapper for provider mutation results. */
 export interface AdminProviderMutationResponse {
   readonly provider: AdminProviderDetails;
@@ -159,6 +190,16 @@ export interface AdminMcpServerMutationResponse {
 /** API response wrapper for MCP endpoint mutation results. */
 export interface AdminMcpEndpointMutationResponse {
   readonly endpoint: AdminMcpEndpointSummary;
+}
+
+/** API response wrapper for MCP tool discovery. */
+export interface AdminToolDiscoveryResponse {
+  readonly tools: readonly AdminMcpToolSummary[];
+}
+
+/** API response wrapper for reviewed MCP tool metadata mutations. */
+export interface AdminMcpToolMutationResponse {
+  readonly tool: AdminMcpToolSummary;
 }
 
 /** Admin provider creation payload accepted by registry mutation routes. */
@@ -211,6 +252,16 @@ export interface UpdateAdminMcpEndpointInput {
   readonly transport: string;
   readonly authType: string;
   readonly authConfigRef: string | null;
+  readonly status: string;
+}
+
+/** Admin MCP tool metadata review payload. */
+export interface UpdateAdminMcpToolInput {
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly riskLevel: string;
+  readonly defaultPermission: string;
+  readonly defaultVisibility: string;
   readonly status: string;
 }
 
@@ -277,6 +328,20 @@ export async function listAdminMcpEndpoints(
     )}/endpoints`,
     {},
     isAdminMcpEndpointsResponse,
+  );
+}
+
+/** Lists safe reviewed/discovered tool summaries under one provider MCP server. */
+export async function listAdminMcpTools(
+  providerSlug: string,
+  mcpServerSlug: string,
+): Promise<AdminMcpToolsResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}/tools`,
+    {},
+    isAdminMcpToolsResponse,
   );
 }
 
@@ -358,6 +423,33 @@ export async function updateAdminMcpEndpoint(
     )}/endpoints/${encodeURIComponent(environment)}`,
     jsonMutationInit('PATCH', input),
     isAdminMcpEndpointMutationResponse,
+  );
+}
+
+/** Discovers tools from one configured MCP endpoint environment. */
+export async function discoverAdminMcpTools(
+  providerSlug: string,
+  mcpServerSlug: string,
+  environment: string,
+): Promise<AdminToolDiscoveryResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}/tools/discover`,
+    jsonMutationInit('POST', { environment }),
+    isAdminToolDiscoveryResponse,
+  );
+}
+
+/** Updates reviewed MCP tool metadata in the admin registry. */
+export async function updateAdminMcpTool(
+  toolId: string,
+  input: UpdateAdminMcpToolInput,
+): Promise<AdminMcpToolMutationResponse> {
+  return fetchAdminJson(
+    `/admin/tools/${encodeURIComponent(toolId)}`,
+    jsonMutationInit('PATCH', input),
+    isAdminMcpToolMutationResponse,
   );
 }
 
@@ -495,6 +587,15 @@ function isAdminMcpEndpointsResponse(value: unknown): value is AdminMcpEndpoints
   );
 }
 
+function isAdminMcpToolsResponse(value: unknown): value is AdminMcpToolsResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    Array.isArray(value.tools) &&
+    value.tools.every(isAdminMcpToolSummary)
+  );
+}
+
 function isAdminMcpServerSummary(value: unknown): value is AdminMcpServerSummary {
   return (
     isJsonObject(value) &&
@@ -541,6 +642,18 @@ function isAdminMcpEndpointMutationResponse(
   );
 }
 
+function isAdminToolDiscoveryResponse(value: unknown): value is AdminToolDiscoveryResponse {
+  return isAdminMcpToolsResponse(value);
+}
+
+function isAdminMcpToolMutationResponse(value: unknown): value is AdminMcpToolMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminMcpToolSummary(value.tool)
+  );
+}
+
 function isAdminProviderDetails(value: unknown): value is AdminProviderDetails {
   return (
     isJsonObject(value) &&
@@ -582,6 +695,29 @@ function isAdminMcpEndpointSummary(value: unknown): value is AdminMcpEndpointSum
   );
 }
 
+function isAdminMcpToolSummary(value: unknown): value is AdminMcpToolSummary {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.wireName === 'string' &&
+    typeof value.displayName === 'string' &&
+    isNullableString(value.description) &&
+    isJsonObject(value.inputSchema) &&
+    !hasUnsafeToolSchemaValue(value.inputSchema) &&
+    isJsonObject(value.outputSchema) &&
+    !hasUnsafeToolSchemaValue(value.outputSchema) &&
+    isStringArray(value.requiredScopes) &&
+    typeof value.riskLevel === 'string' &&
+    typeof value.defaultPermission === 'string' &&
+    typeof value.defaultVisibility === 'string' &&
+    typeof value.status === 'string' &&
+    isNullableString(value.discoveredAt)
+  );
+}
+
 function isSafeAdminMutationResponse(value: unknown): boolean {
   return !hasUnsafeAdminResponseKey(value);
 }
@@ -598,6 +734,25 @@ function hasUnsafeAdminResponseKey(value: unknown): boolean {
   return Object.entries(value).some(
     ([key, nestedValue]) =>
       unsafeAdminResponseKeys.has(key) || hasUnsafeAdminResponseKey(nestedValue),
+  );
+}
+
+function hasUnsafeToolSchemaValue(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(hasUnsafeToolSchemaValue);
+  }
+
+  if (typeof value === 'string') {
+    return tokenLikeValuePattern.test(value);
+  }
+
+  if (!isJsonObject(value)) {
+    return false;
+  }
+
+  return Object.entries(value).some(
+    ([key, nestedValue]) =>
+      unsafeToolSchemaKeys.has(key) || hasUnsafeToolSchemaValue(nestedValue),
   );
 }
 
