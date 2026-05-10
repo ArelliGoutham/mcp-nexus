@@ -18,6 +18,7 @@ export type {
 } from './database.js';
 export { createDatabase } from './database.js';
 export { createMigrationProvider, createMigrator } from './migrator.js';
+export { KyselyAuditEventReader } from './audit/kysely-audit-event-reader.js';
 export { KyselyAuditEventWriter } from './audit/kysely-audit-event-writer.js';
 export { KyselyAuthRepository } from './auth/kysely-auth-repository.js';
 export { KyselyConnectionRepository } from './connections/kysely-connection-repository.js';
