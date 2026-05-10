@@ -4,7 +4,7 @@ title: Admin Dashboard
 
 The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
 
-Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools.
+Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary.
 
 ## Roles
 
@@ -13,10 +13,14 @@ Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice
 - `pine_readonly_admin`: can read admin views without mutation rights.
 - `end_user`: cannot access admin dashboard APIs or admin pages.
 
+Audit event viewing is protected by the server-side `canViewSecurity` capability. In Slice 26, `pine_admin` and `pine_security_admin` can read masked audit events, while `pine_readonly_admin` can read operational summaries but cannot view audit event rows. React component visibility is not the authorization boundary; the API enforces the role and capability checks.
+
 ## Read-only APIs
 
 - `GET /admin/session`
 - `GET /admin/registry/summary`
+- `GET /admin/audit-events`
+- `GET /admin/operations/summary`
 - `GET /admin/providers`
 - `GET /admin/providers/:providerSlug`
 - `GET /admin/providers/:providerSlug/mcp-servers`
@@ -74,6 +78,20 @@ Status changes write masked audit events with safe slugs or IDs, request ID, run
 
 Forbidden status mutation attempts do not write mutation audit events because no registry state changed. They follow the existing admin mutation-denial observability path and emit safe structured warning logs with request ID, actor, and role context.
 
+## Audit Viewer And Operations Summary
+
+The admin dashboard can show a masked audit event viewer for security-capable admins and an operations summary for admin roles. The audit viewer reads `GET /admin/audit-events`, which requires `canViewSecurity`. The operations summary reads `GET /admin/operations/summary`, which is available to admin roles with normal admin dashboard read access.
+
+Audit filters are parsed server-side and reject invalid values without echoing raw query input. Supported filters include event type, target type, environment, decision, actor alias/source value, created-after, created-before, and a bounded limit. The default limit is 50 and the API caps the limit at 100.
+
+Audit and operations load failures use safe operational states. Invalid filters return a safe validation error. Audit or operations reader failures return a safe unavailable state with request context suitable for support, but without provider payloads, endpoint URLs, credentials, cookies, auth codes, callback state, or raw metadata.
+
+The audit read model masks persisted metadata before returning it to the dashboard. Metadata may include safe slugs, target identifiers, environment, decision, status names, field names, counts, and redaction markers. It must not expose provider tokens, refresh tokens, authorization codes, cookies, callback state, endpoint URLs, provider response bodies, database URLs, Redis URLs, auth config references, or raw user identifiers. Actor identifiers are returned as deterministic aliases instead of raw user IDs.
+
+The operations summary reports registry and recent audit-signal-derived health for the current runtime environment. It is useful for seeing configured provider/server/endpoint/tool totals, active/degraded/unavailable provider counts, and the most recent denied/error audit signal that may explain degraded health.
+
+Known limitation: Slice 26 does not perform live credentialed provider health probes. Provider health is derived from registry status plus recent masked audit decisions and error signals. Active provider probing, provider-specific credentials, probe scheduling, alerting, and immutable audit storage remain later production hardening work.
+
 ## Mutation APIs
 
 - `POST /admin/providers`
@@ -91,4 +109,4 @@ Forbidden status mutation attempts do not write mutation audit events because no
 
 ## Masking boundary
 
-The admin dashboard overview must not expose provider tokens, refresh tokens, auth codes, session cookies, callback state, raw provider response bodies, raw endpoint URLs, endpoint query strings, URL credentials, auth config references, or raw schema example/default/const values.
+The admin dashboard overview must not expose provider tokens, refresh tokens, auth codes, session cookies, callback state, raw provider response bodies, raw endpoint URLs, endpoint query strings, URL credentials, auth config references, database URLs, Redis URLs, raw user identifiers, or raw schema example/default/const values.
