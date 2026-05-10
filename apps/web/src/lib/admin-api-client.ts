@@ -112,6 +112,20 @@ export interface AdminMcpServerDetails {
   readonly status: string;
 }
 
+/** Safe environment-specific MCP endpoint summary rendered in admin registry cards. */
+export interface AdminMcpEndpointSummary {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly environment: string;
+  readonly endpointHost: string;
+  readonly endpointPath: string;
+  readonly transport: string;
+  readonly authType: string;
+  readonly hasAuthConfigRef: boolean;
+  readonly status: string;
+}
+
 /** API response wrapper for admin registry aggregate counts. */
 export interface AdminRegistrySummaryResponse {
   readonly summary: AdminRegistrySummary;
@@ -127,6 +141,11 @@ export interface AdminMcpServersResponse {
   readonly mcpServers: readonly AdminMcpServerSummary[];
 }
 
+/** API response wrapper for safe admin MCP endpoint summaries. */
+export interface AdminMcpEndpointsResponse {
+  readonly endpoints: readonly AdminMcpEndpointSummary[];
+}
+
 /** API response wrapper for provider mutation results. */
 export interface AdminProviderMutationResponse {
   readonly provider: AdminProviderDetails;
@@ -135,6 +154,11 @@ export interface AdminProviderMutationResponse {
 /** API response wrapper for MCP server mutation results. */
 export interface AdminMcpServerMutationResponse {
   readonly mcpServer: AdminMcpServerDetails;
+}
+
+/** API response wrapper for MCP endpoint mutation results. */
+export interface AdminMcpEndpointMutationResponse {
+  readonly endpoint: AdminMcpEndpointSummary;
 }
 
 /** Admin provider creation payload accepted by registry mutation routes. */
@@ -168,6 +192,25 @@ export interface UpdateAdminMcpServerInput {
   readonly description: string | null;
   readonly categorySlug: string | null;
   readonly authBoundary: string;
+  readonly status: string;
+}
+
+/** Admin MCP endpoint creation payload; raw URL and auth ref are write-only. */
+export interface CreateAdminMcpEndpointInput {
+  readonly environment: string;
+  readonly endpointUrl: string;
+  readonly transport: string;
+  readonly authType: string;
+  readonly authConfigRef: string | null;
+  readonly status: string;
+}
+
+/** Admin MCP endpoint update payload; raw URL and auth ref are write-only. */
+export interface UpdateAdminMcpEndpointInput {
+  readonly endpointUrl: string;
+  readonly transport: string;
+  readonly authType: string;
+  readonly authConfigRef: string | null;
   readonly status: string;
 }
 
@@ -223,6 +266,20 @@ export async function listAdminMcpServers(
   );
 }
 
+/** Lists safe endpoint summaries under one provider MCP server. */
+export async function listAdminMcpEndpoints(
+  providerSlug: string,
+  mcpServerSlug: string,
+): Promise<AdminMcpEndpointsResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}/endpoints`,
+    {},
+    isAdminMcpEndpointsResponse,
+  );
+}
+
 /** Creates a provider company in the admin registry. */
 export async function createAdminProvider(
   input: CreateAdminProviderInput,
@@ -258,6 +315,21 @@ export async function createAdminMcpServer(
   );
 }
 
+/** Creates environment-specific endpoint metadata for one admin MCP server. */
+export async function createAdminMcpEndpoint(
+  providerSlug: string,
+  mcpServerSlug: string,
+  input: CreateAdminMcpEndpointInput,
+): Promise<AdminMcpEndpointMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}/endpoints`,
+    jsonMutationInit('POST', input),
+    isAdminMcpEndpointMutationResponse,
+  );
+}
+
 /** Updates MCP server metadata in the admin registry. */
 export async function updateAdminMcpServer(
   providerSlug: string,
@@ -270,6 +342,22 @@ export async function updateAdminMcpServer(
     )}`,
     jsonMutationInit('PATCH', input),
     isAdminMcpServerMutationResponse,
+  );
+}
+
+/** Updates environment-specific endpoint metadata for one admin MCP server. */
+export async function updateAdminMcpEndpoint(
+  providerSlug: string,
+  mcpServerSlug: string,
+  environment: string,
+  input: UpdateAdminMcpEndpointInput,
+): Promise<AdminMcpEndpointMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}/endpoints/${encodeURIComponent(environment)}`,
+    jsonMutationInit('PATCH', input),
+    isAdminMcpEndpointMutationResponse,
   );
 }
 
@@ -398,6 +486,15 @@ function isAdminMcpServersResponse(value: unknown): value is AdminMcpServersResp
   );
 }
 
+function isAdminMcpEndpointsResponse(value: unknown): value is AdminMcpEndpointsResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    Array.isArray(value.endpoints) &&
+    value.endpoints.every(isAdminMcpEndpointSummary)
+  );
+}
+
 function isAdminMcpServerSummary(value: unknown): value is AdminMcpServerSummary {
   return (
     isJsonObject(value) &&
@@ -434,6 +531,16 @@ function isAdminMcpServerMutationResponse(
   );
 }
 
+function isAdminMcpEndpointMutationResponse(
+  value: unknown,
+): value is AdminMcpEndpointMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminMcpEndpointSummary(value.endpoint)
+  );
+}
+
 function isAdminProviderDetails(value: unknown): value is AdminProviderDetails {
   return (
     isJsonObject(value) &&
@@ -455,6 +562,22 @@ function isAdminMcpServerDetails(value: unknown): value is AdminMcpServerDetails
     isNullableString(value.description) &&
     isNullableString(value.categorySlug) &&
     typeof value.authBoundary === 'string' &&
+    typeof value.status === 'string'
+  );
+}
+
+function isAdminMcpEndpointSummary(value: unknown): value is AdminMcpEndpointSummary {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.environment === 'string' &&
+    typeof value.endpointHost === 'string' &&
+    typeof value.endpointPath === 'string' &&
+    typeof value.transport === 'string' &&
+    typeof value.authType === 'string' &&
+    typeof value.hasAuthConfigRef === 'boolean' &&
     typeof value.status === 'string'
   );
 }
