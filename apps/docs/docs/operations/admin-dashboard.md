@@ -4,7 +4,7 @@ title: Admin Dashboard
 
 The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
 
-Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review.
+Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools.
 
 ## Roles
 
@@ -60,16 +60,32 @@ The admin dashboard does not render raw input or output schemas. It shows safe s
 
 Tool discovery and metadata updates write masked audit events. Audit metadata contains safe slugs, environment, endpoint environment, status, counts, failure code, changed field names, and request ID. It must not contain endpoint URLs, auth config refs, provider tokens, provider response bodies, cookies, auth codes, callback state, or raw schema examples/defaults.
 
+## Status Controls And Runtime Enforcement
+
+`pine_admin` can change lifecycle status without opening full metadata edit forms. Status controls are available for provider companies, MCP servers, environment endpoints, and individual tools.
+
+Status-only mutations accept only `draft`, `active`, `disabled`, or `archived`. Mutation responses return safe identifiers, display fields, `previousStatus`, and `newStatus`. They do not return raw endpoint URLs, auth config references, provider payloads, tokens, cookies, auth codes, callback state, or raw schema bodies.
+
+`pine_readonly_admin` and `pine_security_admin` can inspect status labels but cannot change them. End users cannot access admin status APIs.
+
+Runtime routing enforces registry status before downstream provider MCP calls. A provider, MCP server, endpoint, or tool must be `active` before a tool call can proceed. Disabled, draft, or archived records are denied before provider connection, permission, token vault, or downstream MCP execution work is attempted.
+
+Status changes write masked audit events with safe slugs or IDs, request ID, runtime environment, `changedFields: ['status']`, `previousStatus`, and `newStatus`. Endpoint audit metadata may include safe host/path, transport, auth type, endpoint environment, and auth-config presence, but not the raw endpoint URL or auth config reference.
+
 ## Mutation APIs
 
 - `POST /admin/providers`
 - `PATCH /admin/providers/:providerSlug`
+- `PATCH /admin/providers/:providerSlug/status`
 - `POST /admin/providers/:providerSlug/mcp-servers`
 - `PATCH /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug`
+- `PATCH /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/status`
 - `POST /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints`
 - `PATCH /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints/:environment`
+- `PATCH /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints/:environment/status`
 - `POST /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools/discover`
 - `PATCH /admin/tools/:toolId`
+- `PATCH /admin/tools/:toolId/status`
 
 ## Masking boundary
 
