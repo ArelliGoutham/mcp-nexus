@@ -73,7 +73,7 @@ export function ConnectorCatalogView() {
 
   if (catalog === null) {
     return (
-      <UserPortalShell>
+      <UserPortalShell currentUser={session.user}>
         <p className="muted">Loading connectors</p>
       </UserPortalShell>
     );
@@ -81,7 +81,7 @@ export function ConnectorCatalogView() {
 
   if (catalog.categories.length === 0) {
     return (
-      <UserPortalShell>
+      <UserPortalShell currentUser={session.user}>
         <header className="workspace-header">
           <p className="eyebrow">User portal</p>
           <h2>Connectors</h2>
@@ -106,19 +106,19 @@ export function ConnectorCatalogView() {
   );
 
   return (
-    <UserPortalShell>
+    <UserPortalShell currentUser={session.user}>
       <header className="pc-hero-panel">
         <p className="eyebrow">User portal</p>
         <h2>Connect approved MCP services to your AI client</h2>
         <p>
-          Browse the services your organization has approved, then connect them to keep tool
-          access visible, permissioned, and under your control.
+          Browse the services your organization has approved, then connect them to keep tool access
+          visible, permissioned, and under your control.
         </p>
         <div className="connector-actions" aria-label="Catalog actions">
           <a className="auth-primary-action" href="#connector-catalog">
             Browse connectors
           </a>
-          <a className="auth-secondary-action" href="/auth/pine-connect">
+          <a className="auth-secondary-action" href="/account">
             Account settings
           </a>
         </div>

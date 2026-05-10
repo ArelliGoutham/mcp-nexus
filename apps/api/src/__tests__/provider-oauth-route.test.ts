@@ -2,7 +2,7 @@ import cookie from '@fastify/cookie';
 import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
 import type { PineSessionWithUser, ResolveSessionInput } from '@pine-connect/auth';
 import type { UserConnection } from '@pine-connect/connections';
-import Fastify from 'fastify';
+import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
 import type { ProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
@@ -25,18 +25,21 @@ type RegistryConnectorRecord = NonNullable<
 >;
 
 interface ProviderOAuthHarness {
-  readonly app: Awaited<ReturnType<typeof Fastify>>;
+  readonly app: FastifyInstance;
   readonly auditWriter: AuditEventWriter & {
-    readonly write: Mock;
+    readonly write: Mock<AuditEventWriter['write']>;
   };
   readonly connectionService: {
-    readonly completeOAuthConnection: Mock;
+    readonly completeOAuthConnection: Mock<
+      ApiServiceBundle['connectionService']['completeOAuthConnection']
+    >;
   };
   readonly vaultTokenService: {
-    readonly storeToken: Mock;
+    readonly storeToken: Mock<ApiServiceBundle['vaultTokenService']['storeToken']>;
   };
   readonly oauthClient: ProviderOAuthClient & {
-    readonly exchangeCode: Mock;
+    readonly exchangeCode: Mock<ProviderOAuthClient['exchangeCode']>;
+    readonly refreshToken: Mock<ProviderOAuthClient['refreshToken']>;
   };
 }
 
@@ -51,8 +54,9 @@ describe('provider OAuth route', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ expiresAt: expect.any(String) });
-    const authorizationUrl = new URL(response.json().authorizationUrl);
+    const body = parseProviderOAuthStartBody(response.body);
+    expect(body.expiresAt).toEqual(expect.any(String));
+    const authorizationUrl = new URL(body.authorizationUrl);
     expect(authorizationUrl.origin).toBe('https://auth.swiggy.example');
     expect(authorizationUrl.searchParams.get('client_id')).toBe('swiggy-client-id');
     expect(authorizationUrl.searchParams.get('code_challenge_method')).toBe('S256');
@@ -74,7 +78,7 @@ describe('provider OAuth route', () => {
     });
 
     expect(response.statusCode).toBe(400);
-    expect(response.json()).toMatchObject({
+    expect(parseJsonObject(response.body)).toMatchObject({
       error: 'provider_oauth_unavailable',
     });
 
@@ -88,7 +92,9 @@ describe('provider OAuth route', () => {
       url: '/connectors/swiggy/instamart/connection/oauth/start',
       headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
     });
-    const state = new URL(start.json().authorizationUrl).searchParams.get('state');
+    const state = new URL(
+      parseProviderOAuthStartBody(start.body).authorizationUrl,
+    ).searchParams.get('state');
 
     const callback = await harness.app.inject({
       method: 'GET',
@@ -135,7 +141,9 @@ describe('provider OAuth route', () => {
       url: '/connectors/swiggy/instamart/connection/oauth/start',
       headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
     });
-    const state = new URL(start.json().authorizationUrl).searchParams.get('state');
+    const state = new URL(
+      parseProviderOAuthStartBody(start.body).authorizationUrl,
+    ).searchParams.get('state');
 
     const response = await harness.app.inject({
       method: 'GET',
@@ -201,11 +209,7 @@ interface ProviderOAuthHarnessOptions {
 async function createProviderOAuthHarness(
   endpointOverrides: ProviderOAuthHarnessOptions = {},
 ): Promise<ProviderOAuthHarness> {
-  const {
-    authType,
-    authConfigRef,
-    existingConnectionStatus,
-  } = endpointOverrides;
+  const { authType, authConfigRef, existingConnectionStatus } = endpointOverrides;
   const registryOverrides: {
     readonly authType?: RegistryConnectorRecord['endpoints'][number]['authType'];
     readonly authConfigRef?: RegistryConnectorRecord['endpoints'][number]['authConfigRef'];
@@ -228,41 +232,49 @@ async function createProviderOAuthHarness(
   });
   const auditWriter = createAuditWriter();
   const connectionService = {
-    completeOAuthConnection: vi.fn(async (input) => ({
-      connection: createConnection({
-        id: existingConnectionStatus ? connectionId : newConnectionId,
-        authBoundary: input.authBoundary,
-        mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
-        externalAccountRef: input.externalAccountRef,
-        scopes: input.scopes,
-        status: 'active',
+    completeOAuthConnection: vi.fn<
+      ApiServiceBundle['connectionService']['completeOAuthConnection']
+    >((input) =>
+      Promise.resolve({
+        connection: createConnection({
+          id: existingConnectionStatus ? connectionId : newConnectionId,
+          authBoundary: input.authBoundary,
+          mcpServerId: input.authBoundary === 'provider' ? null : input.mcpServerId,
+          externalAccountRef: input.externalAccountRef,
+          scopes: [...input.scopes],
+          status: 'active',
+        }),
       }),
-    })),
+    ),
   };
   const vaultTokenService = {
-    storeToken: vi.fn(async (input) => ({
-      token: {
-        id: tokenId,
-        userConnectionId: input.userConnectionId,
-        tokenType: input.tokenType,
-        keyVersion: 'local-v1',
-        expiresAt: input.expiresAt,
-        scopes: [...input.scopes],
-        createdAt: now,
-        updatedAt: now,
-        rotatedAt: null,
-        revokedAt: null,
-      },
-    })),
+    storeToken: vi.fn<ApiServiceBundle['vaultTokenService']['storeToken']>((input) =>
+      Promise.resolve({
+        token: {
+          id: tokenId,
+          userConnectionId: input.userConnectionId,
+          tokenType: input.tokenType,
+          keyVersion: 'local-v1',
+          expiresAt: input.expiresAt,
+          scopes: [...input.scopes],
+          createdAt: now,
+          updatedAt: now,
+          rotatedAt: null,
+          revokedAt: null,
+        },
+      }),
+    ),
   };
   const oauthClient: ProviderOAuthHarness['oauthClient'] = {
-    exchangeCode: vi.fn(async () => ({
-      accessToken: 'provider-access-token',
-      refreshToken: 'provider-refresh-token',
-      expiresAt: new Date('2026-05-09T10:00:00.000Z'),
-      scopes: ['products.read'],
-      externalAccountRef: 'swiggy-user-ref',
-    })),
+    exchangeCode: vi.fn<ProviderOAuthClient['exchangeCode']>(() =>
+      Promise.resolve({
+        accessToken: 'provider-access-token',
+        refreshToken: 'provider-refresh-token',
+        expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+        scopes: ['products.read'],
+        externalAccountRef: 'swiggy-user-ref',
+      }),
+    ),
     refreshToken: vi.fn(),
   };
   const service = new ProviderOAuthService({
@@ -289,32 +301,34 @@ async function createProviderOAuthHarness(
 
 function createAuthService(): Pick<ApiServiceBundle['authService'], 'resolveSession'> {
   return {
-    resolveSession: vi.fn((input: ResolveSessionInput): Promise<PineSessionWithUser> => {
-      const { sessionCookieValue } = input;
+    resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
+      (input: ResolveSessionInput): Promise<PineSessionWithUser> => {
+        const { sessionCookieValue } = input;
 
-      if (sessionCookieValue !== 'signed-session-cookie-value') {
-        throw new Error('Invalid Pine Connect session');
-      }
+        if (sessionCookieValue !== 'signed-session-cookie-value') {
+          throw new Error('Invalid Pine Connect session');
+        }
 
-      return Promise.resolve({
-        id: '66666666-6666-4666-8666-666666666666',
-        userId,
-        sessionBinding: 'test-session-binding',
-        roles: ['end_user'],
-        createdAt: now,
-        expiresAt: now,
-        revokedAt: null,
-        user: {
-          id: userId,
-          authProvider: 'dev',
-          authSubject: 'local-user@pineconnect.local',
-          email: 'local-user@pineconnect.local',
-          displayName: 'Local Test User',
+        return Promise.resolve({
+          id: '66666666-6666-4666-8666-666666666666',
+          userId,
+          sessionBinding: 'test-session-binding',
           roles: ['end_user'],
-          status: 'active',
-        },
-      });
-    }),
+          createdAt: now,
+          expiresAt: now,
+          revokedAt: null,
+          user: {
+            id: userId,
+            authProvider: 'dev',
+            authSubject: 'local-user@pineconnect.local',
+            email: 'local-user@pineconnect.local',
+            displayName: 'Local Test User',
+            roles: ['end_user'],
+            status: 'active',
+          },
+        });
+      },
+    ),
   };
 }
 
@@ -325,7 +339,9 @@ function createRegistryRepository(
   } = {},
 ): Pick<ApiServiceBundle['registryRepository'], 'getMcpServerWithTools'> {
   return {
-    getMcpServerWithTools: vi.fn(() => Promise.resolve(createRegistryConnector(endpointOverrides))),
+    getMcpServerWithTools: vi.fn<ApiServiceBundle['registryRepository']['getMcpServerWithTools']>(
+      () => Promise.resolve(createRegistryConnector(endpointOverrides)),
+    ),
   };
 }
 
@@ -412,11 +428,37 @@ function createConnection(
   };
 }
 
-function createAuditWriter(): AuditEventWriter & { readonly write: Mock } {
+function createAuditWriter(): AuditEventWriter & {
+  readonly write: Mock<AuditEventWriter['write']>;
+} {
   return {
-    write: vi.fn((event) => {
+    write: vi.fn<AuditEventWriter['write']>((event) => {
       auditEventSchema.parse(event);
       return Promise.resolve();
     }),
   };
+}
+
+function parseProviderOAuthStartBody(body: string): {
+  readonly authorizationUrl: string;
+  readonly expiresAt: string;
+} {
+  const parsed = parseJsonObject(body);
+  if (typeof parsed.authorizationUrl !== 'string' || typeof parsed.expiresAt !== 'string') {
+    throw new Error('Invalid provider OAuth start response.');
+  }
+
+  return {
+    authorizationUrl: parsed.authorizationUrl,
+    expiresAt: parsed.expiresAt,
+  };
+}
+
+function parseJsonObject(body: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(body);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('Expected JSON object response.');
+  }
+
+  return parsed as Record<string, unknown>;
 }

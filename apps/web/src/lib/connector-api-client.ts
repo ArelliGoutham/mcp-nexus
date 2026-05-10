@@ -10,13 +10,14 @@ const safeConnectorApiErrorMessages = new Set([
   'Your Pine Connect account cannot access the user connector portal.',
   'Pine Connect could not validate this connector link.',
   'Pine Connect could not find that connector.',
-  'Local connector completion is available only in local dev-auth mode.',
+  'Local connector completion is available only in local environments.',
   'Local connector completion is available only for no-auth local MCP endpoints.',
   'Provider OAuth is not available for that connector.',
   'Pine Connect could not update connector connection state. Try again shortly.',
   'Pine Connect could not validate that permission request.',
   'Pine Connect could not find that tool for this connector.',
   'Pine Connect could not update connector permissions. Try again shortly.',
+  'Logout could not be completed. Please try again.',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -160,6 +161,11 @@ export function getConnectorApiErrorMessage(error: unknown): string {
 
 export async function getSession(): Promise<SessionResponse> {
   return fetchJson('/auth/session', {}, isSessionResponse);
+}
+
+/** Revokes the current Pine Connect browser session and clears the session cookie. */
+export async function logoutSession(): Promise<SessionResponse> {
+  return fetchJson('/auth/logout', { method: 'POST' }, isSessionResponse);
 }
 
 export async function getConnectorCatalog(): Promise<ConnectorCatalogResponse> {
