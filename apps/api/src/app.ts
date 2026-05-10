@@ -23,6 +23,7 @@ import { isSafeAuthScopeValue, isSensitiveAuthQueryKey } from './auth/auth-url-p
 import { registerConnectorConnectionRoute } from './connections/connector-connection-route.js';
 import { registerConnectorPermissionRoute } from './connections/connector-permission-route.js';
 import { registerProviderOAuthRoute } from './provider-oauth/provider-oauth-route.js';
+import { registerAdminRoute } from './routes/admin-route.js';
 import { registerAuthRoute } from './routes/auth-route.js';
 import { registerConnectorDeepLinkRoute } from './routes/connector-deep-link-route.js';
 import { registerConnectorRoute } from './routes/connector-route.js';
@@ -105,6 +106,10 @@ const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'listProviderServers',
   'getMcpServerWithTools',
   'listMcpServerCatalog',
+  'getAdminRegistrySummary',
+  'listAdminProviders',
+  'getAdminProvider',
+  'listAdminMcpServers',
 ] as const satisfies readonly (keyof ApiServiceBundle['registryRepository'])[];
 const REQUIRED_DEEP_LINK_SERVICE_METHODS = [
   'create',
@@ -411,6 +416,10 @@ export async function buildApiApp(
     keycloakAuthAdapter: overrides.keycloakAuthAdapter ?? createKeycloakAuthAdapter(config),
     keycloakAuthStateStore: serviceBundle.keycloakAuthStateStore,
     auditWriter: serviceBundle.auditWriter,
+  });
+  await registerAdminRoute(app, config, {
+    authService: serviceBundle.authService,
+    registryRepository: serviceBundle.registryRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -841,6 +850,10 @@ function createUnsupportedRegistryRepository(): ApiServiceBundle['registryReposi
     listProviderServers: fail,
     getMcpServerWithTools: fail,
     listMcpServerCatalog: fail,
+    getAdminRegistrySummary: fail,
+    listAdminProviders: fail,
+    getAdminProvider: fail,
+    listAdminMcpServers: fail,
   };
 }
 

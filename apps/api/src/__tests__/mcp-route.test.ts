@@ -164,6 +164,10 @@ function createServices(
             },
           ]),
         ),
+      getAdminRegistrySummary: vi.fn(),
+      listAdminProviders: vi.fn(),
+      getAdminProvider: vi.fn(),
+      listAdminMcpServers: vi.fn(),
     },
     deepLinkService: {
       create: vi.fn(),

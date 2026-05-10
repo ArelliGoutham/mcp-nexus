@@ -200,6 +200,42 @@ const sidebar: SidebarsConfig = {
     },
     {
       type: "category",
+      label: "Admin",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/read-current-admin-session-and-capabilities",
+          label: "Read current admin session and capabilities",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-admin-registry-aggregate-counts",
+          label: "Read admin registry aggregate counts",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-provider-companies-for-admin-registry-views",
+          label: "List provider companies for admin registry views",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-one-provider-company-for-admin-registry-views",
+          label: "Read one provider company for admin registry views",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-mcp-servers-under-one-provider-for-admin-registry-views",
+          label: "List MCP servers under one provider for admin registry views",
+          className: "api-method get",
+        },
+      ],
+    },
+    {
+      type: "category",
       label: "Provider OAuth",
       items: [
         {
