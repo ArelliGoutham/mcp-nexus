@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url';
 const safeValidationErrorMessage =
   'Phase 2 admin release validation failed. Check local source, docs, and generated API artifacts.';
 const defaultPendingEvidence = 'Caller-supplied Phase 2 admin command evidence pending';
+const safeMissingMarkerEvidence =
+  'Missing one or more required committed artifact markers for this release check.';
 const sensitiveEvidencePattern =
-  /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|raw\s+bearer(?:\s+values?)?|token|cookies?|auth(?:orization)?\s+codes?|callback\s+state|provider\s+response(?:\s+bod(?:y|ies))?|database\s+URLs?|Redis\s+URLs?|credentials?(?:[-\s]+in[-\s]+URLs?)?|user_id=|tenant_id=|account_id=|client_id=|postgres:\/\/|postgresql:\/\/|redis:\/\/)\b|[?&\s](?:token|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|^(?:token|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|\bhttps?:\/\/[^\s/?#]+:[^\s/?#]+@/iu;
+  /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|raw\s+bearer(?:\s+values?)?|(?:provider|refresh)\s+tokens?|token|cookies?|auth(?:orization)?\s+codes?|callback\s+state|provider\s+response(?:\s+bod(?:y|ies))?|database\s+URLs?|Redis\s+URLs?|credentials?(?:[-\s]+in[-\s]+URLs?)?|user_id=|tenant_id=|account_id=|client_id=|client_secret=|provider_token=|postgres:\/\/|postgresql:\/\/|redis:\/\/)\b|[?&\s](?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|^(?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|\bhttps?:\/\/[^\s/?#]+:[^\s/?#]+@/iu;
 const sensitiveKeyValuePattern =
-  /(?:^|[^A-Za-z0-9_-])["']?(?:token|cookie|api[-_ ]?key|password|code|state|session|user[-_ ]?id|tenant[-_ ]?id|account[-_ ]?id|client[-_ ]?id|access[-_]?token|refresh[-_]?token|auth(?:orization)?[-_]?code|callback[-_]?state)["']?\s*(?::|=|\s+)\s*["']?[^"'\s|,;]+/iu;
+  /(?:^|[^A-Za-z0-9_-])["']?(?:token|provider[-_ ]?token|client[-_ ]?secret|cookie|api[-_ ]?key|password|code|state|session|user[-_ ]?id|tenant[-_ ]?id|account[-_ ]?id|client[-_ ]?id|access[-_]?token|refresh[-_]?token|auth(?:orization)?[-_]?code|callback[-_]?state)["']?\s*(?::|=|\s+)\s*["']?[^"'\s|,;]+/iu;
 const allowedProhibitionStatement =
   'Do not include tokens, cookies, auth codes, callback state, provider response bodies, database URLs, Redis URLs, credentials-in-URLs, user_id=, tenant_id=, account_id=, client_id=, or raw bearer values in this evidence file.';
 
@@ -344,10 +346,7 @@ function sourceCheck({ id, label, source, requiredTerms, evidence }) {
     id,
     label,
     status: missingTerms.length === 0 ? 'pass' : 'blocked',
-    evidence:
-      missingTerms.length === 0
-        ? evidence
-        : `Missing committed artifact markers: ${missingTerms.join(', ')}`,
+    evidence: missingTerms.length === 0 ? evidence : safeMissingMarkerEvidence,
   };
 }
 
