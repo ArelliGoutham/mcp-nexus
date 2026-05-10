@@ -407,7 +407,7 @@ describe('connector connection routes', () => {
     await app.close();
   });
 
-  it('completes local connections only in local dev-auth mode and stores fake token material through the vault path', async () => {
+  it('completes local connections in local dev-auth mode and stores fake token material through the vault path', async () => {
     const auditWriter = createAuditWriter();
     const services = createServices({ auditWriter });
     const app = await buildApiApp(config, {
@@ -460,7 +460,39 @@ describe('connector connection routes', () => {
     await app.close();
   });
 
-  it('rejects local completion outside local dev-auth mode without creating tokens', async () => {
+  it('completes local no-auth connections in local Keycloak mode for production-like testing', async () => {
+    const keycloakLocalConfig = createApiTestConfig({
+      environment: 'local',
+      auth: { mode: 'keycloak' },
+    });
+    const auditWriter = createAuditWriter();
+    const services = createServices({ auditWriter });
+    const app = await buildApiApp(keycloakLocalConfig, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/connectors/local_test/echo/connection/local-complete',
+      headers: { cookie: `${keycloakLocalConfig.session.cookieName}=signed-session-cookie-value` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      connected: true,
+      status: 'active',
+      authBoundary: 'mcp_server',
+    });
+    expect(services.connectionService.completeLocalConnection).toHaveBeenCalledOnce();
+    expect(services.vaultTokenService.storeToken).toHaveBeenCalledOnce();
+    expectNoSensitiveFields(response.json());
+    for (const [event] of auditWriter.write.mock.calls) {
+      expectNoSensitiveFields(event);
+    }
+    await app.close();
+  });
+
+  it('rejects local completion outside local environment without creating tokens', async () => {
     const unavailableConfig = createApiTestConfig({
       environment: 'dev',
       auth: { mode: 'keycloak' },
@@ -479,7 +511,7 @@ describe('connector connection routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'local_completion_unavailable',
-      message: 'Local connector completion is available only in local dev-auth mode.',
+      message: 'Local connector completion is available only in local environments.',
     });
     expect(services.connectionService.completeLocalConnection).not.toHaveBeenCalled();
     expect(services.vaultTokenService.storeToken).not.toHaveBeenCalled();

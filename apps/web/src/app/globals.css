@@ -26,9 +26,10 @@
   --pc-code-muted: #88aaa4;
   --pc-shadow-sm: 0 2px 10px rgba(0, 52, 52, 0.04);
   --pc-shadow-md: 0 10px 40px rgba(0, 52, 52, 0.05);
-  --pc-shadow-lg: 0 18px 55px rgba(0, 52, 52, 0.10);
-  --pc-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --pc-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --pc-shadow-lg: 0 18px 55px rgba(0, 52, 52, 0.1);
+  --pc-font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --pc-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
   color: var(--pc-ink);
   background: var(--pc-bg);
   font-family: var(--pc-font-sans);
@@ -59,6 +60,15 @@ a {
   color: var(--pc-ink);
   background: var(--pc-surface);
   box-shadow: var(--pc-shadow-lg);
+}
+
+.pc-app-shell-full-bleed {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .pc-topbar {
@@ -143,7 +153,7 @@ a {
 .pc-app-body {
   display: grid;
   grid-template-columns: 250px 1fr;
-  min-height: 660px;
+  min-height: calc(100vh - 64px);
   background: linear-gradient(180deg, var(--pc-bg), #ffffff 48%);
 }
 
@@ -527,7 +537,7 @@ a {
 .pc-badge-warning {
   border-color: rgba(249, 115, 22, 0.26);
   color: #9a4b0d;
-  background: rgba(249, 115, 22, 0.10);
+  background: rgba(249, 115, 22, 0.1);
 }
 
 .pc-badge-accent {
@@ -573,14 +583,48 @@ a {
   font-weight: 800;
 }
 
+.pc-account-panel {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+  padding: 22px;
+  border: 1px solid var(--pc-border);
+  border-radius: 18px;
+  background: var(--pc-surface);
+  box-shadow: var(--pc-shadow-sm);
+}
+
+.pc-account-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pc-account-identity div,
+.pc-account-roles {
+  display: grid;
+  gap: 6px;
+}
+
+.pc-account-identity strong {
+  color: var(--pc-ink-strong);
+  font-size: 18px;
+}
+
+.pc-account-identity span:not(.pc-entity-icon),
+.pc-account-roles > span {
+  color: var(--pc-muted);
+  font-size: 13px;
+  font-weight: 750;
+}
+
 .auth-shell {
   display: grid;
   min-height: 100vh;
   place-items: center;
   padding: 32px;
   background:
-    radial-gradient(circle at top right, var(--pc-accent-soft), transparent 32%),
-    var(--pc-bg);
+    radial-gradient(circle at top right, var(--pc-accent-soft), transparent 32%), var(--pc-bg);
 }
 
 .auth-workspace {

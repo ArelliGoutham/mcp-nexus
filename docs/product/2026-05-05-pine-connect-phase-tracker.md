@@ -192,6 +192,9 @@ Implementation status note:
 - Slice 13 adds a live Swiggy preflight and sanitized evidence harness. It does not mark live Swiggy validation complete until an approved target environment produces sanitized pass evidence.
 - Slice 14 adds the generic external provider OAuth connection start/callback path. It enables Swiggy account connection once the approved target environment has provider OAuth config and callback allow-lists, but it does not mark live Swiggy execution complete.
 - Slice 15 adds provider token refresh and reconnect-required behavior. It completes the Phase 1 token lifecycle promise while still not marking live Swiggy execution complete.
+- Slice 16 hardens the MCP OAuth/security protocol boundary before production-like client testing.
+- Slice 17 applies the Pine Connect customer/admin/docs design system foundation.
+- Slice 18 completes the customer portal surfaces needed for Keycloak login/logout, direct connector management, connected connectors, and permission entry points.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -234,4 +237,7 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Add live Swiggy validation preflight harness.
 - [x] Add generic provider OAuth connection start and callback persistence.
 - [x] Add provider token refresh and reconnect-required handling.
+- [x] Harden MCP OAuth security protocol behavior.
+- [x] Apply customer/admin/docs design system foundation.
+- [x] Complete customer portal account, connected connector, direct connect, and permission entry points.
 - [ ] Execute live Swiggy validation in approved target environment.
