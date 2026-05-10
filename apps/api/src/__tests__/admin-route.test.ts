@@ -14,14 +14,18 @@ function createServices(
     readonly resolveSession?: ApiServiceBundle['authService']['resolveSession'];
     readonly createAdminProvider?: ApiServiceBundle['registryRepository']['createAdminProvider'];
     readonly updateAdminProvider?: ApiServiceBundle['registryRepository']['updateAdminProvider'];
+    readonly updateAdminProviderStatus?: ApiServiceBundle['registryRepository']['updateAdminProviderStatus'];
     readonly createAdminMcpServer?: ApiServiceBundle['registryRepository']['createAdminMcpServer'];
     readonly updateAdminMcpServer?: ApiServiceBundle['registryRepository']['updateAdminMcpServer'];
+    readonly updateAdminMcpServerStatus?: ApiServiceBundle['registryRepository']['updateAdminMcpServerStatus'];
     readonly listAdminMcpEndpoints?: ApiServiceBundle['registryRepository']['listAdminMcpEndpoints'];
     readonly createAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['createAdminMcpEndpoint'];
     readonly updateAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['updateAdminMcpEndpoint'];
+    readonly updateAdminMcpEndpointStatus?: ApiServiceBundle['registryRepository']['updateAdminMcpEndpointStatus'];
     readonly recordDiscoveredMcpTools?: ApiServiceBundle['registryRepository']['recordDiscoveredMcpTools'];
     readonly listAdminMcpTools?: ApiServiceBundle['registryRepository']['listAdminMcpTools'];
     readonly updateAdminMcpTool?: ApiServiceBundle['registryRepository']['updateAdminMcpTool'];
+    readonly updateAdminMcpToolStatus?: ApiServiceBundle['registryRepository']['updateAdminMcpToolStatus'];
     readonly getMcpServerWithTools?: ApiServiceBundle['registryRepository']['getMcpServerWithTools'];
     readonly providerMcpClient?: ApiServiceBundle['providerMcpClient'];
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
@@ -91,6 +95,19 @@ function createServices(
             status: 'active' as const,
           }),
         ),
+      updateAdminProviderStatus:
+        overrides.updateAdminProviderStatus ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '33333333-3333-4333-8333-333333333333',
+            providerSlug: 'pinecommerce',
+            providerDisplayName: 'Pine Commerce',
+            description: 'Local commerce provider.',
+            status: 'disabled' as const,
+            previousStatus: 'active' as const,
+            newStatus: 'disabled' as const,
+          }),
+        ),
       createAdminMcpServer:
         overrides.createAdminMcpServer ??
         vi.fn(() =>
@@ -121,6 +138,22 @@ function createServices(
             status: 'active' as const,
             endpointUrl: 'https://provider.example/mcp?token=raw-token',
             authConfigRef: 'vault/provider-secret',
+          }),
+        ),
+      updateAdminMcpServerStatus:
+        overrides.updateAdminMcpServerStatus ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '44444444-4444-4444-8444-444444444444',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            mcpServerDisplayName: 'Swiggy Mock',
+            description: 'Local no-auth MCP fixture.',
+            categorySlug: 'quick_commerce',
+            authBoundary: 'mcp_server' as const,
+            status: 'disabled' as const,
+            previousStatus: 'active' as const,
+            newStatus: 'disabled' as const,
           }),
         ),
       getAdminRegistrySummary: vi.fn(() =>
@@ -236,6 +269,24 @@ function createServices(
             status: 'active' as const,
           }),
         ),
+      updateAdminMcpEndpointStatus:
+        overrides.updateAdminMcpEndpointStatus ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '44444444-4444-4444-8444-444444444444',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            environment: 'local' as const,
+            endpointHost: 'provider.example',
+            endpointPath: '/mcp',
+            transport: 'streamable_http' as const,
+            authType: 'oauth2' as const,
+            hasAuthConfigRef: true,
+            status: 'disabled' as const,
+            previousStatus: 'active' as const,
+            newStatus: 'disabled' as const,
+          }),
+        ),
       recordDiscoveredMcpTools:
         overrides.recordDiscoveredMcpTools ??
         vi.fn(async (providerSlug, mcpServerSlug, tools, discoveredAt) =>
@@ -293,7 +344,7 @@ function createServices(
             wireName: 'pinecommerce_swiggy_mock__search_products',
             displayName: 'Reviewed Search',
             description: 'Reviewed search local products.',
-              inputSchema: { type: 'object' },
+            inputSchema: { type: 'object' },
             outputSchema: { type: 'object' },
             requiredScopes: ['products.read'],
             riskLevel: 'low' as const,
@@ -303,6 +354,23 @@ function createServices(
             discoveredAt: new Date('2026-05-10T12:00:00.000Z'),
             endpointUrl: 'https://provider.example/mcp?token=raw-token',
             authConfigRef: 'provider-auth-config:pinecommerce',
+          }),
+        ),
+      updateAdminMcpToolStatus:
+        overrides.updateAdminMcpToolStatus ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '55555555-5555-4555-8555-555555555555',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            wireName: 'pinecommerce_swiggy_mock__search_products',
+            displayName: 'Search Products',
+            riskLevel: 'medium' as const,
+            defaultPermission: 'ask_user' as const,
+            defaultVisibility: 'visible' as const,
+            status: 'disabled' as const,
+            previousStatus: 'active' as const,
+            newStatus: 'disabled' as const,
           }),
         ),
       listProviderServers: vi.fn(),
@@ -840,6 +908,303 @@ describe('admin routes', () => {
     },
   );
 
+  it('allows pine_admin to update provider, MCP server, endpoint, and tool status safely', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const providerResponse = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'disabled' },
+    });
+    const serverResponse = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'disabled' },
+    });
+    const endpointResponse = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/local/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'disabled' },
+    });
+    const toolResponse = await app.inject({
+      method: 'PATCH',
+      url: '/admin/tools/55555555-5555-4555-8555-555555555555/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'disabled' },
+    });
+
+    expect(providerResponse.statusCode).toBe(200);
+    expect(serverResponse.statusCode).toBe(200);
+    expect(endpointResponse.statusCode).toBe(200);
+    expect(toolResponse.statusCode).toBe(200);
+    expect(providerResponse.json()).toEqual({
+      provider: {
+        id: '33333333-3333-4333-8333-333333333333',
+        providerSlug: 'pinecommerce',
+        providerDisplayName: 'Pine Commerce',
+        description: 'Local commerce provider.',
+        status: 'disabled',
+        previousStatus: 'active',
+        newStatus: 'disabled',
+      },
+    });
+    expect(serverResponse.json()).toEqual({
+      mcpServer: {
+        id: '44444444-4444-4444-8444-444444444444',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        mcpServerDisplayName: 'Swiggy Mock',
+        description: 'Local no-auth MCP fixture.',
+        categorySlug: 'quick_commerce',
+        authBoundary: 'mcp_server',
+        status: 'disabled',
+        previousStatus: 'active',
+        newStatus: 'disabled',
+      },
+    });
+    expect(endpointResponse.json()).toEqual({
+      endpoint: {
+        id: '44444444-4444-4444-8444-444444444444',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        environment: 'local',
+        endpointHost: 'provider.example',
+        endpointPath: '/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        hasAuthConfigRef: true,
+        status: 'disabled',
+        previousStatus: 'active',
+        newStatus: 'disabled',
+      },
+    });
+    expect(toolResponse.json()).toEqual({
+      tool: {
+        id: '55555555-5555-4555-8555-555555555555',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        wireName: 'pinecommerce_swiggy_mock__search_products',
+        displayName: 'Search Products',
+        riskLevel: 'medium',
+        defaultPermission: 'ask_user',
+        defaultVisibility: 'visible',
+        status: 'disabled',
+        previousStatus: 'active',
+        newStatus: 'disabled',
+      },
+    });
+    expect(services.registryRepository.updateAdminProviderStatus).toHaveBeenCalledWith(
+      'pinecommerce',
+      'disabled',
+    );
+    expect(services.registryRepository.updateAdminMcpServerStatus).toHaveBeenCalledWith(
+      'pinecommerce',
+      'swiggy-mock',
+      'disabled',
+    );
+    expect(services.registryRepository.updateAdminMcpEndpointStatus).toHaveBeenCalledWith(
+      'pinecommerce',
+      'swiggy-mock',
+      'local',
+      'disabled',
+    );
+    expect(services.registryRepository.updateAdminMcpToolStatus).toHaveBeenCalledWith(
+      '55555555-5555-4555-8555-555555555555',
+      'disabled',
+    );
+    expect(
+      `${providerResponse.body}${serverResponse.body}${endpointResponse.body}${toolResponse.body}`,
+    ).not.toMatch(/"endpointUrl"|"authConfigRef"|raw-token|raw-secret|cookie|code|state/iu);
+    expect(JSON.stringify(vi.mocked(services.auditWriter.write).mock.calls)).not.toMatch(
+      /"endpointUrl"|"authConfigRef"|raw-token|raw-secret|cookie|code|state/iu,
+    );
+    await app.close();
+  });
+
+  it.each([
+    ['/admin/providers/pinecommerce/status', 'updateAdminProviderStatus'],
+    ['/admin/providers/pinecommerce/mcp-servers/swiggy-mock/status', 'updateAdminMcpServerStatus'],
+    [
+      '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/local/status',
+      'updateAdminMcpEndpointStatus',
+    ],
+    ['/admin/tools/55555555-5555-4555-8555-555555555555/status', 'updateAdminMcpToolStatus'],
+  ] as const)('returns 400 for invalid status on %s', async (url, methodName) => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url,
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'paused' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_registry_mutation_input',
+      message: 'Pine Connect could not validate that registry mutation request.',
+    });
+    expect(services.registryRepository[methodName]).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it.each([
+    [
+      '/admin/providers/missing-provider/status',
+      'updateAdminProviderStatus',
+      { error: 'provider_not_found', message: 'Pine Connect could not find that provider.' },
+    ],
+    [
+      '/admin/providers/pinecommerce/mcp-servers/missing-server/status',
+      'updateAdminMcpServerStatus',
+      {
+        error: 'mcp_server_not_found',
+        message: 'Pine Connect could not find that MCP server.',
+      },
+    ],
+    [
+      '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/prod/status',
+      'updateAdminMcpEndpointStatus',
+      {
+        error: 'mcp_endpoint_not_found',
+        message: 'Pine Connect could not find that MCP endpoint.',
+      },
+    ],
+    [
+      '/admin/tools/77777777-7777-4777-8777-777777777777/status',
+      'updateAdminMcpToolStatus',
+      { error: 'mcp_tool_not_found', message: 'Pine Connect could not find that MCP tool.' },
+    ],
+  ] as const)(
+    'returns 404 without audit when status target is missing on %s',
+    async (url, methodName, body) => {
+      const services = createServices({
+        [methodName]: vi.fn(() => Promise.resolve(null)),
+      });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url,
+        headers: { cookie: sessionCookieHeader() },
+        payload: { status: 'disabled' },
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual(body);
+      expect(services.auditWriter.write).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
+
+  it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies PineRole[])(
+    'blocks %s from status-only registry mutations before repository calls',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const responses = await Promise.all([
+        app.inject({
+          method: 'PATCH',
+          url: '/admin/providers/pinecommerce/status',
+          headers: { cookie: sessionCookieHeader() },
+          payload: { status: 'disabled' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/status',
+          headers: { cookie: sessionCookieHeader() },
+          payload: { status: 'disabled' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/local/status',
+          headers: { cookie: sessionCookieHeader() },
+          payload: { status: 'disabled' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: '/admin/tools/55555555-5555-4555-8555-555555555555/status',
+          headers: { cookie: sessionCookieHeader() },
+          payload: { status: 'disabled' },
+        }),
+      ]);
+
+      expect(responses.map((response) => response.statusCode)).toEqual([403, 403, 403, 403]);
+      expect(services.registryRepository.updateAdminProviderStatus).not.toHaveBeenCalled();
+      expect(services.registryRepository.updateAdminMcpServerStatus).not.toHaveBeenCalled();
+      expect(services.registryRepository.updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
+      expect(services.registryRepository.updateAdminMcpToolStatus).not.toHaveBeenCalled();
+      expect(services.auditWriter.write).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
+
+  it('logs safe status mutation denials with request and role context', async () => {
+    const logs = createLogCaptureStream();
+    const services = createServices({ roles: ['pine_readonly_admin'] });
+    const app = await buildApiApp(
+      createApiTestConfig({ logging: { enabled: true, level: 'warn' } }),
+      {
+        serviceFactory: () => services,
+        loggerStream: logs.stream,
+      },
+    );
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'disabled' },
+    });
+
+    const logRecords = logs
+      .output()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    const denialLog = logRecords.find(
+      (record) => record.reason === 'admin_registry_mutation_denied',
+    );
+
+    expect(response.statusCode).toBe(403);
+    expect(denialLog).toEqual(
+      expect.objectContaining({
+        actorUserId: '11111111-1111-4111-8111-111111111111',
+        reason: 'admin_registry_mutation_denied',
+        role: 'pine_readonly_admin',
+        roles: ['pine_readonly_admin'],
+        requestId: expect.any(String),
+      }),
+    );
+    expect(logs.output()).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
+    expect(services.registryRepository.updateAdminProviderStatus).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('blocks unauthenticated status-only registry mutations before repository calls', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/status',
+      payload: { status: 'disabled' },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(services.registryRepository.updateAdminProviderStatus).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   it('allows pine_admin to create a provider and writes a safe audit event', async () => {
     const services = createServices();
     const app = await buildApiApp(config, { serviceFactory: () => services });
@@ -878,9 +1243,7 @@ describe('admin routes', () => {
         }),
       }),
     );
-    expect(response.body).not.toMatch(
-      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
-    );
+    expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
     expect(JSON.stringify(vi.mocked(services.auditWriter.write).mock.calls)).not.toMatch(
       /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
     );
@@ -935,7 +1298,8 @@ describe('admin routes', () => {
       },
     });
 
-    const logRecords = logs.output()
+    const logRecords = logs
+      .output()
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>);
@@ -1020,9 +1384,7 @@ describe('admin routes', () => {
       authBoundary: 'provider',
       status: 'draft',
     });
-    expect(response.body).not.toMatch(
-      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
-    );
+    expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
     await app.close();
   });
 
@@ -1083,16 +1445,16 @@ describe('admin routes', () => {
       message:
         'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
     });
-    expect(response.body).not.toMatch(
-      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
-    );
+    expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
   });
 
   it('maps duplicate provider creation to 409', async () => {
     const services = createServices({
-      createAdminProvider: vi.fn(() => Promise.reject(new Error('Provider already exists: zomato'))),
+      createAdminProvider: vi.fn(() =>
+        Promise.reject(new Error('Provider already exists: zomato')),
+      ),
     });
     const app = await buildApiApp(config, { serviceFactory: () => services });
 

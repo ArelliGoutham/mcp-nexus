@@ -124,6 +124,72 @@ describe('OpenAPI generation', () => {
           'get',
         ),
       ).toContain('404');
+      expect(responseCodes(document, '/admin/providers/{providerSlug}/status', 'patch')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '503',
+      ]);
+      expect(
+        responseCodes(
+          document,
+          '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/status',
+          'patch',
+        ),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
+      expect(
+        responseCodes(
+          document,
+          '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/endpoints/{environment}/status',
+          'patch',
+        ),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
+      expect(responseCodes(document, '/admin/tools/{toolId}/status', 'patch')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '503',
+      ]);
+      const providerStatusProperties = nestedSchemaProperties(
+        responseSchema(document, '/admin/providers/{providerSlug}/status', 'patch')?.properties
+          ?.provider,
+      );
+      expect(providerStatusProperties).toHaveProperty('providerSlug');
+      expect(providerStatusProperties).toHaveProperty('previousStatus');
+      expect(providerStatusProperties).toHaveProperty('newStatus');
+
+      const mcpServerStatusProperties = nestedSchemaProperties(
+        responseSchema(
+          document,
+          '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/status',
+          'patch',
+        )?.properties?.mcpServer,
+      );
+      expect(mcpServerStatusProperties).toHaveProperty('mcpServerSlug');
+      expect(mcpServerStatusProperties).toHaveProperty('previousStatus');
+      expect(mcpServerStatusProperties).toHaveProperty('newStatus');
+
+      const endpointStatusProperties = nestedSchemaProperties(
+        responseSchema(
+          document,
+          '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/endpoints/{environment}/status',
+          'patch',
+        )?.properties?.endpoint,
+      );
+      expect(endpointStatusProperties).toHaveProperty('endpointHost');
+      expect(endpointStatusProperties).toHaveProperty('previousStatus');
+      expect(endpointStatusProperties).toHaveProperty('newStatus');
+
+      const toolStatusProperties = nestedSchemaProperties(
+        responseSchema(document, '/admin/tools/{toolId}/status', 'patch')?.properties?.tool,
+      );
+      expect(toolStatusProperties).toHaveProperty('wireName');
+      expect(toolStatusProperties).toHaveProperty('previousStatus');
+      expect(toolStatusProperties).toHaveProperty('newStatus');
       expect(document.paths['/mcp']?.post?.tags).toEqual(['MCP']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
@@ -262,10 +328,7 @@ describe('OpenAPI generation', () => {
     const keycloakLogoutGeneratedSchema = readGeneratedJson<GeneratedStatusCodesDocument>(
       'logout-pine-connect-and-keycloak-browser-sessions.StatusCodes.json',
     ).responses['200']?.content?.['application/json']?.schema;
-    expect(keycloakLogoutGeneratedSchema?.required).toEqual([
-      'authenticated',
-      'keycloakLogoutUrl',
-    ]);
+    expect(keycloakLogoutGeneratedSchema?.required).toEqual(['authenticated', 'keycloakLogoutUrl']);
   });
 
   it('prepares every OpenAPI operation for Docusaurus generation', async () => {
@@ -299,6 +362,29 @@ function responseCodes(
   method: string,
 ): readonly string[] {
   return Object.keys(document.paths[path]?.[method]?.responses ?? {}).sort();
+}
+
+function responseSchema(
+  document: OpenApiTestDocument,
+  path: string,
+  method: string,
+  statusCode = '200',
+): OpenApiTestSchema | undefined {
+  return document.paths[path]?.[method]?.responses?.[statusCode]?.content?.['application/json']
+    ?.schema;
+}
+
+function nestedSchemaProperties(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+
+  const properties = (value as { readonly properties?: unknown }).properties;
+  if (typeof properties !== 'object' || properties === null || Array.isArray(properties)) {
+    return undefined;
+  }
+
+  return properties as Record<string, unknown>;
 }
 
 function readGeneratedJson<T>(fileName: string): T {

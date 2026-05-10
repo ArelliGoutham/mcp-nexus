@@ -11,6 +11,7 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import { RuntimePolicyService } from '../runtime-policy-service.js';
+import type { RuntimeDenialReason } from '../router-schemas.js';
 
 const now = new Date('2026-05-07T00:00:00.000Z');
 
@@ -83,12 +84,17 @@ const context = {
   toolName: tool.wireName,
 } as const;
 
+const nonActiveStatuses = ['draft', 'disabled', 'archived'] as const;
+
+type RuntimePolicyDecision = Awaited<ReturnType<RuntimePolicyService['decide']>>;
+
 class RuntimePolicyHarness {
   record: McpServerWithTools | null = { provider, server, categorySlug: null, endpoints: [endpoint], tools: [tool] };
   connection: UserConnection | null = { ...connection };
   activePermission: UserToolPermission | null = null;
   registryLookupCount = 0;
   connectionLookupCount = 0;
+  permissionLookupCount = 0;
 
   readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
     getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
@@ -109,7 +115,11 @@ class RuntimePolicyHarness {
   };
 
   readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'> = {
-    findActivePermission: () => Promise.resolve(this.activePermission),
+    findActivePermission: () => {
+      this.permissionLookupCount += 1;
+
+      return Promise.resolve(this.activePermission);
+    },
   };
 
   createService() {
@@ -121,6 +131,46 @@ class RuntimePolicyHarness {
     });
   }
 }
+
+const expectDeniedWithSafeTarget = (
+  decision: RuntimePolicyDecision,
+  reason: RuntimeDenialReason,
+  expectedSafeTarget: Record<string, unknown> = {},
+) => {
+  expect(decision).toMatchObject({ allowed: false, reason });
+
+  if (decision.allowed) {
+    throw new Error('Expected runtime policy denial');
+  }
+
+  expect(decision.safeTarget).toEqual(
+    expect.objectContaining({
+      providerId: provider.id,
+      providerSlug: provider.slug,
+      mcpServerId: server.id,
+      mcpServerSlug: server.slug,
+      toolWireName: tool.wireName,
+      ...expectedSafeTarget,
+    }),
+  );
+
+  const safeTarget = decision.safeTarget;
+
+  expect(safeTarget).not.toHaveProperty('endpointUrl');
+  expect(safeTarget).not.toHaveProperty('url');
+  expect(safeTarget).not.toHaveProperty('authConfigRef');
+  expect(safeTarget).not.toHaveProperty('nativeToolName');
+  expect(safeTarget).not.toHaveProperty('toolName');
+
+  const nonWireStringValues = Object.entries(safeTarget ?? {})
+    .filter(([key]) => key !== 'toolWireName')
+    .map(([, value]) => value)
+    .filter((value): value is string => typeof value === 'string');
+
+  expect(nonWireStringValues).not.toContain(tool.name);
+  expect(nonWireStringValues).not.toContain(endpoint.endpointUrl);
+  expect(nonWireStringValues).not.toContain(endpoint.authConfigRef);
+};
 
 describe('RuntimePolicyService', () => {
   it('denies unknown wire tools', async () => {
@@ -149,6 +199,43 @@ describe('RuntimePolicyService', () => {
     expect(JSON.stringify(decision)).not.toMatch(/token|secret|accessToken|refreshToken|ciphertext/i);
   });
 
+  it.each(nonActiveStatuses)(
+    'denies %s providers before connection or permission lookup',
+    async (status) => {
+      const harness = new RuntimePolicyHarness();
+      harness.record = {
+        provider: { ...provider, status },
+        server,
+        categorySlug: null,
+        endpoints: [endpoint],
+        tools: [tool],
+      };
+
+      const decision = await harness.createService().decide(context);
+
+      expectDeniedWithSafeTarget(decision, 'provider_disabled');
+      expect(harness.connectionLookupCount).toBe(0);
+      expect(harness.permissionLookupCount).toBe(0);
+    },
+  );
+
+  it.each(nonActiveStatuses)('denies %s MCP servers before connection lookup', async (status) => {
+    const harness = new RuntimePolicyHarness();
+    harness.record = {
+      provider,
+      server: { ...server, status },
+      categorySlug: null,
+      endpoints: [endpoint],
+      tools: [tool],
+    };
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'mcp_server_disabled');
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+  });
+
   it('denies when no active endpoint exists for the configured environment', async () => {
     const harness = new RuntimePolicyHarness();
     harness.record = {
@@ -162,6 +249,60 @@ describe('RuntimePolicyService', () => {
     const decision = await harness.createService().decide(context);
 
     expect(decision).toMatchObject({ allowed: false, reason: 'endpoint_unavailable' });
+  });
+
+  it.each(nonActiveStatuses)(
+    'denies %s endpoints for the runtime environment before connection lookup',
+    async (status) => {
+      const harness = new RuntimePolicyHarness();
+      harness.record = {
+        provider,
+        server,
+        categorySlug: null,
+        endpoints: [{ ...endpoint, status }],
+        tools: [tool],
+      };
+
+      const decision = await harness.createService().decide(context);
+
+      expectDeniedWithSafeTarget(decision, 'endpoint_unavailable');
+      expect(harness.connectionLookupCount).toBe(0);
+      expect(harness.permissionLookupCount).toBe(0);
+    },
+  );
+
+  it.each(nonActiveStatuses)('denies %s tools before connection lookup', async (status) => {
+    const harness = new RuntimePolicyHarness();
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [endpoint],
+      tools: [{ ...tool, status }],
+    };
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'tool_disabled', { endpointId: endpoint.id });
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+  });
+
+  it('denies hidden active tools before connection lookup', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [endpoint],
+      tools: [{ ...tool, defaultVisibility: 'hidden' }],
+    };
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'tool_disabled', { endpointId: endpoint.id });
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
   });
 
   it('blocks no-auth MCP endpoints when runtime config disallows them', async () => {

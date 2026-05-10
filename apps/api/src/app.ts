@@ -106,8 +106,10 @@ const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertMcpTool',
   'createAdminProvider',
   'updateAdminProvider',
+  'updateAdminProviderStatus',
   'createAdminMcpServer',
   'updateAdminMcpServer',
+  'updateAdminMcpServerStatus',
   'listProviderServers',
   'getMcpServerWithTools',
   'listMcpServerCatalog',
@@ -119,8 +121,10 @@ const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'recordDiscoveredMcpTools',
   'listAdminMcpTools',
   'updateAdminMcpTool',
+  'updateAdminMcpToolStatus',
   'createAdminMcpEndpoint',
   'updateAdminMcpEndpoint',
+  'updateAdminMcpEndpointStatus',
 ] as const satisfies readonly (keyof ApiServiceBundle['registryRepository'])[];
 const REQUIRED_DEEP_LINK_SERVICE_METHODS = [
   'create',
@@ -895,8 +899,10 @@ function createUnsupportedRegistryRepository(): ApiServiceBundle['registryReposi
     upsertMcpTool: fail,
     createAdminProvider: fail,
     updateAdminProvider: fail,
+    updateAdminProviderStatus: fail,
     createAdminMcpServer: fail,
     updateAdminMcpServer: fail,
+    updateAdminMcpServerStatus: fail,
     listProviderServers: fail,
     getMcpServerWithTools: fail,
     listMcpServerCatalog: fail,
@@ -908,8 +914,10 @@ function createUnsupportedRegistryRepository(): ApiServiceBundle['registryReposi
     recordDiscoveredMcpTools: fail,
     listAdminMcpTools: fail,
     updateAdminMcpTool: fail,
+    updateAdminMcpToolStatus: fail,
     createAdminMcpEndpoint: fail,
     updateAdminMcpEndpoint: fail,
+    updateAdminMcpEndpointStatus: fail,
   };
 }
 

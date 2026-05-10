@@ -15,9 +15,13 @@ import {
   listAdminMcpTools,
   listAdminProviders,
   updateAdminMcpEndpoint,
+  updateAdminMcpEndpointStatus,
   updateAdminMcpServer,
+  updateAdminMcpServerStatus,
   updateAdminMcpTool,
+  updateAdminMcpToolStatus,
   updateAdminProvider,
+  updateAdminProviderStatus,
   type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
   type AdminMcpToolSummary,
@@ -101,6 +105,7 @@ export function AdminRegistryOverview() {
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [submittingMutation, setSubmittingMutation] = useState(false);
+  const [statusMutationKey, setStatusMutationKey] = useState<string | null>(null);
   const [discoveryEnvironmentByServer, setDiscoveryEnvironmentByServer] = useState<
     Record<string, string>
   >({});
@@ -375,6 +380,67 @@ export function AdminRegistryOverview() {
       setMutationError(getAdminApiErrorMessage(error));
     } finally {
       setSubmittingMutation(false);
+    }
+  }
+
+  async function changeProviderStatus(provider: AdminProviderSummary, status: string) {
+    if (status === provider.status) return;
+
+    await runStatusMutation(`provider:${provider.providerSlug}`, async () => {
+      await updateAdminProviderStatus(provider.providerSlug, { status });
+    });
+  }
+
+  async function changeMcpServerStatus(server: AdminMcpServerSummary, status: string) {
+    if (status === server.status) return;
+
+    await runStatusMutation(
+      `mcp-server:${server.providerSlug}:${server.mcpServerSlug}`,
+      async () => {
+        await updateAdminMcpServerStatus(server.providerSlug, server.mcpServerSlug, { status });
+      },
+    );
+  }
+
+  async function changeMcpEndpointStatus(endpoint: AdminMcpEndpointSummary, status: string) {
+    if (status === endpoint.status) return;
+
+    await runStatusMutation(
+      `endpoint:${endpoint.providerSlug}:${endpoint.mcpServerSlug}:${endpoint.environment}`,
+      async () => {
+        await updateAdminMcpEndpointStatus(
+          endpoint.providerSlug,
+          endpoint.mcpServerSlug,
+          endpoint.environment,
+          { status },
+        );
+      },
+    );
+  }
+
+  async function changeMcpToolStatus(tool: AdminMcpToolSummary, status: string) {
+    if (status === tool.status) return;
+
+    await runStatusMutation(`tool:${tool.id}`, async () => {
+      await updateAdminMcpToolStatus(tool.id, { status });
+    });
+  }
+
+  async function runStatusMutation(mutationKey: string, mutate: () => Promise<void>) {
+    setSubmittingMutation(true);
+    setStatusMutationKey(mutationKey);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await mutate();
+      setMutationMessage('Status updated.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+      setStatusMutationKey(null);
     }
   }
 
@@ -871,9 +937,16 @@ export function AdminRegistryOverview() {
                   <p>{provider.description ?? 'No provider description available.'}</p>
                 </div>
                 <div className="connector-actions">
-                  <span className={getStatusClassName(provider.status)}>
-                    {formatStatus(provider.status)}
-                  </span>
+                  <StatusControl
+                    canMutateRegistry={canMutateRegistry}
+                    disabled={submittingMutation}
+                    isSubmitting={statusMutationKey === `provider:${provider.providerSlug}`}
+                    label={`Status control for provider ${provider.providerDisplayName}`}
+                    status={provider.status}
+                    onChange={(status) => {
+                      void changeProviderStatus(provider, status);
+                    }}
+                  />
                   {canMutateRegistry ? (
                     <>
                       <button
@@ -945,9 +1018,19 @@ export function AdminRegistryOverview() {
                           </p>
                         </div>
                       </div>
-                      <span className={getStatusClassName(server.status)}>
-                        {formatStatus(server.status)}
-                      </span>
+                      <StatusControl
+                        canMutateRegistry={canMutateRegistry}
+                        disabled={submittingMutation}
+                        isSubmitting={
+                          statusMutationKey ===
+                          `mcp-server:${server.providerSlug}:${server.mcpServerSlug}`
+                        }
+                        label={`Status control for MCP server ${server.mcpServerDisplayName}`}
+                        status={server.status}
+                        onChange={(status) => {
+                          void changeMcpServerStatus(server, status);
+                        }}
+                      />
                     </div>
                     <p className="pc-card-description">
                       {server.description ?? 'No MCP server description available.'}
@@ -996,9 +1079,19 @@ export function AdminRegistryOverview() {
                               <span>
                                 {endpoint.hasAuthConfigRef ? 'auth config' : 'no auth config'}
                               </span>
-                              <span className={getStatusClassName(endpoint.status)}>
-                                {formatStatus(endpoint.status)}
-                              </span>
+                              <StatusControl
+                                canMutateRegistry={canMutateRegistry}
+                                disabled={submittingMutation}
+                                isSubmitting={
+                                  statusMutationKey ===
+                                  `endpoint:${endpoint.providerSlug}:${endpoint.mcpServerSlug}:${endpoint.environment}`
+                                }
+                                label={`Status control for endpoint ${endpoint.environment}`}
+                                status={endpoint.status}
+                                onChange={(status) => {
+                                  void changeMcpEndpointStatus(endpoint, status);
+                                }}
+                              />
                               {canMutateRegistry ? (
                                 <button
                                   className="auth-secondary-action"
@@ -1081,9 +1174,16 @@ export function AdminRegistryOverview() {
                               </span>
                               <span>{formatStatus(tool.defaultPermission)}</span>
                               <span>{formatStatus(tool.defaultVisibility)}</span>
-                              <span className={getStatusClassName(tool.status)}>
-                                {formatStatus(tool.status)}
-                              </span>
+                              <StatusControl
+                                canMutateRegistry={canMutateRegistry}
+                                disabled={submittingMutation}
+                                isSubmitting={statusMutationKey === `tool:${tool.id}`}
+                                label={`Status control for tool ${tool.displayName}`}
+                                status={tool.status}
+                                onChange={(status) => {
+                                  void changeMcpToolStatus(tool, status);
+                                }}
+                              />
                               <span>{formatSchemaSummary(tool.inputSchema, 'input')}</span>
                               <span>{formatSchemaSummary(tool.outputSchema, 'output')}</span>
                               {tool.discoveredAt === null ? null : (
@@ -1291,6 +1391,47 @@ function RegistryStat({ label, value }: { readonly label: string; readonly value
   );
 }
 
+function StatusControl({
+  canMutateRegistry,
+  disabled,
+  isSubmitting,
+  label,
+  status,
+  onChange,
+}: {
+  readonly canMutateRegistry: boolean;
+  readonly disabled: boolean;
+  readonly isSubmitting: boolean;
+  readonly label: string;
+  readonly status: string;
+  readonly onChange: (status: string) => void;
+}) {
+  if (!canMutateRegistry) {
+    return <span className={getStatusClassName(status)}>{formatStatus(status)}</span>;
+  }
+
+  return (
+    <label className="connector-actions">
+      <span className="sr-only">{label}</span>
+      <select
+        aria-busy={isSubmitting}
+        aria-label={label}
+        className="auth-secondary-action"
+        disabled={disabled}
+        value={status}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      >
+        {registryStatusOptions.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+      {isSubmitting ? <span className="pc-badge">Updating</span> : null}
+    </label>
+  );
+}
+
 function getStatusClassName(status: string): string {
   return status === 'active' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning';
 }
@@ -1298,6 +1439,8 @@ function getStatusClassName(status: string): string {
 function formatStatus(status: string): string {
   return status.replaceAll('_', ' ');
 }
+
+const registryStatusOptions = ['draft', 'active', 'disabled', 'archived'] as const;
 
 function getInitials(displayName: string): string {
   return displayName

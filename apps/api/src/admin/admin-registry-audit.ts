@@ -11,12 +11,16 @@ import type {
 type AdminRegistryAuditEventType =
   | 'admin.provider_created'
   | 'admin.provider_updated'
+  | 'admin.provider_status_updated'
   | 'admin.mcp_server_created'
   | 'admin.mcp_server_updated'
+  | 'admin.mcp_server_status_updated'
   | 'admin.mcp_endpoint_created'
   | 'admin.mcp_endpoint_updated'
+  | 'admin.mcp_endpoint_status_updated'
   | 'admin.mcp_tools_discovered'
-  | 'admin.mcp_tool_metadata_updated';
+  | 'admin.mcp_tool_metadata_updated'
+  | 'admin.mcp_tool_status_updated';
 
 interface AdminRegistryAuditBaseInput {
   readonly writer: AuditEventWriter;
@@ -64,6 +68,17 @@ export interface AdminMcpEndpointAuditInput extends AdminRegistryAuditBaseInput 
 }
 
 /**
+ * Safe audit input for MCP endpoint status-only updates.
+ */
+export interface AdminMcpEndpointStatusAuditInput extends AdminRegistryAuditBaseInput {
+  readonly eventType: 'admin.mcp_endpoint_status_updated';
+  readonly targetId: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly endpointEnvironment: EndpointEnvironment;
+}
+
+/**
  * Safe audit input for MCP tool discovery outcomes.
  */
 export interface AdminMcpToolDiscoveryAuditInput {
@@ -99,11 +114,16 @@ export interface AdminMcpToolMetadataUpdateAuditInput {
 }
 
 /**
+ * Safe audit input for MCP tool status-only updates.
+ */
+export interface AdminMcpToolStatusAuditInput extends AdminMcpToolMetadataUpdateAuditInput {
+  readonly eventType: 'admin.mcp_tool_status_updated';
+}
+
+/**
  * Writes a masked provider mutation audit event without accepting arbitrary request data.
  */
-export async function writeAdminProviderAuditEvent(
-  input: AdminProviderAuditInput,
-): Promise<void> {
+export async function writeAdminProviderAuditEvent(input: AdminProviderAuditInput): Promise<void> {
   const metadata: {
     providerSlug: string;
     changedFields: string[];
@@ -218,6 +238,43 @@ export async function writeAdminMcpEndpointAuditEvent(
 }
 
 /**
+ * Writes a masked MCP endpoint status-only audit event with the Slice 25 allow-list.
+ */
+export async function writeAdminMcpEndpointStatusAuditEvent(
+  input: AdminMcpEndpointStatusAuditInput,
+): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    endpointEnvironment: EndpointEnvironment;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    endpointEnvironment: input.endpointEnvironment,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
+  await input.writer.write({
+    eventType: input.eventType,
+    actorUserId: input.actorUserId,
+    targetType: 'mcp_endpoint',
+    targetId: input.targetId,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'allow',
+    reason: input.eventType,
+    metadata,
+  });
+}
+
+/**
  * Writes a masked MCP tool discovery audit event with safe counts and slugs only.
  */
 export async function writeAdminMcpToolDiscoveryAuditEvent(
@@ -291,6 +348,43 @@ export async function writeAdminMcpToolMetadataUpdateAuditEvent(
     environment: input.environment,
     decision: 'allow',
     reason: 'admin.mcp_tool_metadata_updated',
+    metadata,
+  });
+}
+
+/**
+ * Writes a masked MCP tool status update audit event without schemas or provider payloads.
+ */
+export async function writeAdminMcpToolStatusAuditEvent(
+  input: AdminMcpToolStatusAuditInput,
+): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    wireName: string;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    wireName: input.wireName,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
+  await input.writer.write({
+    eventType: input.eventType,
+    actorUserId: input.actorUserId,
+    targetType: 'mcp_tool',
+    targetId: input.targetId,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'allow',
+    reason: input.eventType,
     metadata,
   });
 }
