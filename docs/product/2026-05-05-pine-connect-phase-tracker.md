@@ -253,3 +253,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 21 Admin RBAC And Read-Only Registry Overview. Slice 21 added server-side admin RBAC, read-only registry admin APIs, masked admin response boundaries, generated OpenAPI admin docs, and an API-backed admin registry overview UI with sign-in and access-denied states.
 - [x] Create Slice 22 Provider And MCP Server Registry Management implementation plan.
 - [x] Complete Slice 22 Provider And MCP Server Registry Management. Slice 22 added `pine_admin` create/update workflows for provider companies and MCP server metadata, server-side mutation RBAC, safe audit events, generated OpenAPI docs, mutation-denial observability, and mutation-capable admin UI controls while preserving read-only admin access.
+- [x] Create Slice 23 Environment Endpoint Management implementation plan.
+- [x] Complete Slice 23 Environment Endpoint Management. Slice 23 added environment-specific MCP endpoint create/update workflows, production no-auth guards, safe endpoint summaries, endpoint mutation audit events, generated OpenAPI docs, and endpoint management UI controls gated by admin RBAC.
