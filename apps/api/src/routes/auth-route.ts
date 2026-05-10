@@ -19,10 +19,38 @@ import {
   errorResponseSchema,
   redirectResponseSchema,
 } from '../openapi/http-schemas.js';
-import { openApiResponses } from '../openapi/openapi-route-transform.js';
+import {
+  openApiResponses,
+  openApiResponsesWithBody,
+} from '../openapi/openapi-route-transform.js';
 
 const safeAuthorizeKeys = ['client_name', 'client_type', 'redirect_uri', 'scope', 'return_to'] as const;
 const validClientTypes = new Set(['chatgpt', 'claude', 'local_test', 'unknown']);
+
+const keycloakLogoutRequestBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    returnTo: {
+      type: 'string',
+      description: 'Optional Pine Connect app URL to return to after Keycloak logout.',
+    },
+  },
+} as const;
+
+const keycloakLogoutResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['authenticated', 'keycloakLogoutUrl'],
+  properties: {
+    authenticated: { type: 'boolean', const: false },
+    keycloakLogoutUrl: {
+      type: 'string',
+      format: 'uri',
+      description: 'Keycloak end-session URL. Redirect the browser to this URL.',
+    },
+  },
+} as const;
 
 /**
  * Dependencies required to register Pine Connect auth routes.
@@ -45,6 +73,7 @@ interface ParsedKeycloakStartQuery {
   readonly redirectUri: string | undefined;
   readonly scope: string | undefined;
   readonly returnTo: string | undefined;
+  readonly promptLogin: boolean;
 }
 
 /**
@@ -215,12 +244,14 @@ export function registerAuthRoute(
           mode: parsed.mode,
           hasAiClient: aiClient !== null,
           returnToPath: new URL(returnTo).pathname,
+          ...(parsed.promptLogin ? { promptLogin: true } : {}),
         },
       });
       authorizationUrl = await dependencies.keycloakAuthAdapter.buildAuthorizationUrl({
         mode: parsed.mode,
         state,
         redirectUri,
+        ...(parsed.promptLogin ? { promptLogin: true } : {}),
       });
     } catch {
       return reply.code(503).send({
@@ -465,6 +496,61 @@ export function registerAuthRoute(
     clearSessionCookie(reply, config);
     return reply.send({ authenticated: false });
   });
+
+  app.post('/auth/keycloak/logout', {
+    config: {
+      swaggerTransform: openApiResponsesWithBody({
+        body: keycloakLogoutRequestBodyJsonSchema,
+        response: {
+          200: keycloakLogoutResponseSchema,
+          400: errorResponseSchema,
+          503: errorResponseSchema,
+        },
+      }),
+    },
+    schema: {
+      tags: ['Auth'],
+      summary: 'Logout Pine Connect and Keycloak browser sessions',
+    },
+  }, async (request, reply) => {
+    const parsed = parseKeycloakLogoutBody(config, request.body);
+    if (!parsed.valid) {
+      return reply.code(400).send({
+        error: 'invalid_keycloak_logout_request',
+        message: 'Keycloak logout request contains invalid parameters.',
+      });
+    }
+    const sendKeycloakLogoutResponse = async () => reply.send({
+      authenticated: false,
+      keycloakLogoutUrl: await dependencies.keycloakAuthAdapter.buildEndSessionUrl({
+        postLogoutRedirectUri: parsed.returnTo,
+      }),
+    });
+
+    const sessionCookieValue = readSessionCookie(request, config);
+    if (sessionCookieValue) {
+      try {
+        await dependencies.authService.logout({
+          requestId: request.id,
+          environment: config.environment,
+          sessionCookieValue,
+        });
+      } catch (error) {
+        if (isInvalidSessionError(error)) {
+          clearSessionCookie(reply, config);
+          return sendKeycloakLogoutResponse();
+        }
+
+        return reply.code(503).send({
+          error: 'logout_failed',
+          message: 'Logout could not be completed. Please try again.',
+        });
+      }
+    }
+
+    clearSessionCookie(reply, config);
+    return sendKeycloakLogoutResponse();
+  });
   return Promise.resolve();
 }
 
@@ -699,14 +785,20 @@ function parseKeycloakStartQuery(query: unknown): ParsedKeycloakStartQuery | nul
   const redirectUri = readOptionalString(source.redirect_uri);
   const scope = readOptionalString(source.scope);
   const returnTo = readOptionalString(source.return_to);
+  const prompt = readOptionalString(source.prompt);
   if (
     (mode !== 'login' && mode !== 'register') ||
     clientName === null ||
     clientType === null ||
     redirectUri === null ||
     scope === null ||
-    returnTo === null
+    returnTo === null ||
+    prompt === null
   ) {
+    return null;
+  }
+  const promptLogin = prompt === 'login';
+  if (prompt !== undefined && (!promptLogin || mode !== 'login')) {
     return null;
   }
   if (clientType && !validClientTypes.has(clientType)) {
@@ -726,7 +818,32 @@ function parseKeycloakStartQuery(query: unknown): ParsedKeycloakStartQuery | nul
     redirectUri,
     scope,
     returnTo,
+    promptLogin,
   };
+}
+
+function parseKeycloakLogoutBody(
+  config: PineConfig,
+  body: unknown,
+):
+  | { readonly valid: true; readonly returnTo: string }
+  | { readonly valid: false } {
+  const defaultReturnTo = new URL('/auth/pine-connect?force_login=true', config.urls.appBaseUrl).toString();
+  if (body === undefined || body === null) {
+    return { valid: true, returnTo: defaultReturnTo };
+  }
+  if (typeof body !== 'object') {
+    return { valid: false };
+  }
+
+  const source = body as Record<string, unknown>;
+  const returnTo = readOptionalString(source.returnTo);
+  if (returnTo === null) {
+    return { valid: false };
+  }
+
+  const resolvedReturnTo = resolveSafeAuthReturnTo(config, returnTo ?? defaultReturnTo);
+  return resolvedReturnTo ? { valid: true, returnTo: resolvedReturnTo } : { valid: false };
 }
 
 function toAiClientFromStart(values: ParsedKeycloakStartQuery): KeycloakAuthStateAiClient | null {

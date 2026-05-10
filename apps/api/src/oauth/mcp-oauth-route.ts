@@ -38,6 +38,18 @@ type OAuthUserResolution =
   | { readonly authenticated: false; readonly statusCode: 503 }
   | { readonly authenticated: false; readonly loginRedirectTo: string };
 
+const protectedResourceMetadataPaths = [
+  '/.well-known/oauth-protected-resource',
+  '/.well-known/oauth-protected-resource/mcp',
+  '/mcp/.well-known/oauth-protected-resource',
+] as const;
+
+const authorizationServerMetadataPaths = [
+  '/.well-known/oauth-authorization-server',
+  '/.well-known/oauth-authorization-server/mcp',
+  '/mcp/.well-known/oauth-authorization-server',
+] as const;
+
 /**
  * Registers Pine Connect OAuth metadata, dynamic registration, authorize, and token routes.
  */
@@ -46,53 +58,21 @@ export function registerMcpOAuthRoute(
   config: PineConfig,
   services: McpOAuthRouteServices,
 ): Promise<void> {
-  app.get(
-    '/.well-known/oauth-protected-resource',
-    {
-      config: {
-        swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
-        }),
-      },
-      schema: {
-        tags: ['OAuth'],
-        summary: 'Read MCP OAuth protected resource metadata',
-      },
-    },
-    () => ({
-      resource: config.urls.mcpPublicUrl,
-      authorization_servers: [config.urls.apiPublicUrl],
-      bearer_methods_supported: ['header'],
-      scopes_supported: supportedScopes,
-    }),
-  );
+  registerOAuthMetadataRoutes({
+    app,
+    paths: protectedResourceMetadataPaths,
+    canonicalSummary: 'Read MCP OAuth protected resource metadata',
+    aliasSummary: 'Read MCP OAuth protected resource metadata alias',
+    handler: () => buildProtectedResourceMetadata(config),
+  });
 
-  app.get(
-    '/.well-known/oauth-authorization-server',
-    {
-      config: {
-        swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
-        }),
-      },
-      schema: {
-        tags: ['OAuth'],
-        summary: 'Read MCP OAuth authorization server metadata',
-      },
-    },
-    () => ({
-      issuer: config.urls.apiPublicUrl,
-      authorization_endpoint: buildApiUrl(config, '/oauth/authorize'),
-      token_endpoint: buildApiUrl(config, '/oauth/token'),
-      registration_endpoint: buildApiUrl(config, '/oauth/register'),
-      jwks_uri: buildApiUrl(config, '/oauth/jwks'),
-      response_types_supported: ['code'],
-      grant_types_supported: ['authorization_code'],
-      token_endpoint_auth_methods_supported: ['none'],
-      code_challenge_methods_supported: ['S256'],
-      scopes_supported: supportedScopes,
-    }),
-  );
+  registerOAuthMetadataRoutes({
+    app,
+    paths: authorizationServerMetadataPaths,
+    canonicalSummary: 'Read MCP OAuth authorization server metadata',
+    aliasSummary: 'Read MCP OAuth authorization server metadata alias',
+    handler: () => buildAuthorizationServerMetadata(config),
+  });
 
   app.get(
     '/oauth/jwks',
@@ -385,6 +365,60 @@ export function registerMcpOAuthRoute(
   });
 
   return Promise.resolve();
+}
+
+function registerOAuthMetadataRoutes(input: {
+  readonly app: FastifyInstance;
+  readonly paths: readonly [string, ...string[]];
+  readonly canonicalSummary: string;
+  readonly aliasSummary: string;
+  readonly handler: () => Record<string, unknown>;
+}): void {
+  const [canonicalPath, ...aliasPaths] = input.paths;
+  input.app.get(canonicalPath, createMetadataRouteOptions(input.canonicalSummary), input.handler);
+
+  for (const path of aliasPaths) {
+    input.app.get(path, createMetadataRouteOptions(input.aliasSummary, true), input.handler);
+  }
+}
+
+function createMetadataRouteOptions(summary: string, hide = false) {
+  return {
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+      }),
+    },
+    schema: {
+      hide,
+      tags: ['OAuth'],
+      summary,
+    },
+  };
+}
+
+function buildProtectedResourceMetadata(config: PineConfig): Record<string, unknown> {
+  return {
+    resource: config.urls.mcpPublicUrl,
+    authorization_servers: [config.urls.apiPublicUrl],
+    bearer_methods_supported: ['header'],
+    scopes_supported: supportedScopes,
+  };
+}
+
+function buildAuthorizationServerMetadata(config: PineConfig): Record<string, unknown> {
+  return {
+    issuer: config.urls.apiPublicUrl,
+    authorization_endpoint: buildApiUrl(config, '/oauth/authorize'),
+    token_endpoint: buildApiUrl(config, '/oauth/token'),
+    registration_endpoint: buildApiUrl(config, '/oauth/register'),
+    jwks_uri: buildApiUrl(config, '/oauth/jwks'),
+    response_types_supported: ['code'],
+    grant_types_supported: ['authorization_code'],
+    token_endpoint_auth_methods_supported: ['none'],
+    code_challenge_methods_supported: ['S256'],
+    scopes_supported: supportedScopes,
+  };
 }
 
 async function resolveAuthorizeUser(

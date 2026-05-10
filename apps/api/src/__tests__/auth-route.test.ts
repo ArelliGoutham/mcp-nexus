@@ -7,6 +7,7 @@ import {
   hashKeycloakAuthState,
   type KeycloakAuthStateStore,
 } from '../auth/keycloak-auth-state-store.js';
+import { OpenIdClientKeycloakAuthAdapter } from '../auth/keycloak-auth-adapter.js';
 import { createApiTestConfig } from './api-test-config.js';
 
 const localDevConfig = createApiTestConfig();
@@ -22,7 +23,13 @@ type TestAuthService = {
   readonly continueAsLocalUser: ReturnType<typeof vi.fn>;
   readonly continueWithIdentity: ReturnType<typeof vi.fn>;
   readonly resolveSession: ReturnType<typeof vi.fn>;
-  readonly logout: ReturnType<typeof vi.fn>;
+  readonly logout: Mock<
+    (input: {
+      readonly requestId: string;
+      readonly environment: PineConfig['environment'];
+      readonly sessionCookieValue: string;
+    }) => Promise<void>
+  >;
 };
 
 type TestKeycloakAuthAdapter = {
@@ -31,6 +38,12 @@ type TestKeycloakAuthAdapter = {
       readonly mode: 'login' | 'register';
       readonly state: string;
       readonly redirectUri: string;
+      readonly promptLogin?: boolean;
+    }) => Promise<string>
+  >;
+  readonly buildEndSessionUrl: Mock<
+    (input: {
+      readonly postLogoutRedirectUri: string;
     }) => Promise<string>
   >;
   readonly handleCallback: Mock<
@@ -62,6 +75,10 @@ type BuildApiAppWithAuthOverrides = (
         readonly mode: 'login' | 'register';
         readonly state: string;
         readonly redirectUri: string;
+        readonly promptLogin?: boolean;
+      }) => Promise<string>;
+      readonly buildEndSessionUrl: (input: {
+        readonly postLogoutRedirectUri: string;
       }) => Promise<string>;
       readonly handleCallback: (input: {
         readonly code: string;
@@ -127,7 +144,13 @@ function createAuthService(): TestAuthService {
         },
       });
     }),
-    logout: vi.fn(() => Promise.resolve(undefined)),
+    logout: vi.fn(
+      (_input: {
+        readonly requestId: string;
+        readonly environment: PineConfig['environment'];
+        readonly sessionCookieValue: string;
+      }) => Promise.resolve(undefined),
+    ),
   };
 }
 
@@ -194,14 +217,28 @@ function loggedScopeValues(logOutput: string): string[] {
 function createKeycloakAuthAdapter(): TestKeycloakAuthAdapter {
   return {
     buildAuthorizationUrl: vi.fn(
-      (input: { readonly mode: 'login' | 'register'; readonly state: string; readonly redirectUri: string }) => {
+      (input: {
+        readonly mode: 'login' | 'register';
+        readonly state: string;
+        readonly redirectUri: string;
+        readonly promptLogin?: boolean;
+      }) => {
         const url = new URL('http://localhost:8080/realms/pine-connect/protocol/openid-connect/auth');
         url.searchParams.set('mode', input.mode);
         url.searchParams.set('state', input.state);
         url.searchParams.set('redirect_uri', input.redirectUri);
+        if (input.promptLogin) {
+          url.searchParams.set('prompt', 'login');
+        }
         return Promise.resolve(url.toString());
       },
     ),
+    buildEndSessionUrl: vi.fn((input: { readonly postLogoutRedirectUri: string }) => {
+      const url = new URL('http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout');
+      url.searchParams.set('client_id', localDevConfig.keycloak.clientId);
+      url.searchParams.set('post_logout_redirect_uri', input.postLogoutRedirectUri);
+      return Promise.resolve(url.toString());
+    }),
     handleCallback: vi.fn(() => Promise.resolve({
       authProvider: 'keycloak',
       authSubject: 'keycloak-user',
@@ -534,6 +571,170 @@ describe('auth routes', () => {
     expect(authService.logout).toHaveBeenCalledWith(
       expect.objectContaining({ sessionCookieValue: 'signed-session-cookie-value' }),
     );
+    expect(response.cookies).not.toContainEqual(
+      expect.objectContaining({
+        name: 'pine_connect_session',
+        value: '',
+      }),
+    );
+    expect(response.body).not.toContain('signed-session-cookie-value');
+    expect(response.body).not.toContain('raw-refresh-token');
+
+    await app.close();
+  });
+
+  it('clears the Pine Connect session and returns a Keycloak logout URL', async () => {
+    const authService = createAuthService();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const app = await buildApp(localDevConfig, authService, keycloakAuthAdapter);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/keycloak/logout',
+      cookies: {
+        pine_connect_session: 'signed-session-cookie-value',
+      },
+      payload: {
+        returnTo: '/connectors',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      authenticated: false,
+      keycloakLogoutUrl:
+        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fconnectors',
+    });
+    const logoutCall = authService.logout.mock.calls[0]?.[0];
+    expect(logoutCall).toMatchObject({
+      environment: 'local',
+      sessionCookieValue: 'signed-session-cookie-value',
+    });
+    expect(typeof logoutCall?.requestId).toBe('string');
+    expect(keycloakAuthAdapter.buildEndSessionUrl).toHaveBeenCalledWith({
+      postLogoutRedirectUri: 'http://localhost:3000/connectors',
+    });
+    expect(response.cookies).toContainEqual(
+      expect.objectContaining({
+        name: 'pine_connect_session',
+        value: '',
+      }),
+    );
+    expect(response.body).not.toContain('signed-session-cookie-value');
+
+    await app.close();
+  });
+
+  it('defaults Keycloak logout returnTo to force fresh Pine Connect login', async () => {
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const app = await buildApp(localDevConfig, createAuthService(), keycloakAuthAdapter);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/keycloak/logout',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      authenticated: false,
+      keycloakLogoutUrl:
+        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fpine-connect%3Fforce_login%3Dtrue',
+    });
+    expect(keycloakAuthAdapter.buildEndSessionUrl).toHaveBeenCalledWith({
+      postLogoutRedirectUri: 'http://localhost:3000/auth/pine-connect?force_login=true',
+    });
+    expect(response.cookies).toContainEqual(
+      expect.objectContaining({
+        name: 'pine_connect_session',
+        value: '',
+      }),
+    );
+
+    await app.close();
+  });
+
+  it('clears stale Pine Connect cookies while still returning a Keycloak logout URL', async () => {
+    const authService = createAuthService();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    authService.logout.mockRejectedValueOnce(new Error('Invalid Pine Connect session'));
+    const app = await buildApp(localDevConfig, authService, keycloakAuthAdapter);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/keycloak/logout',
+      cookies: {
+        pine_connect_session: 'signed-session-cookie-value',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      authenticated: false,
+      keycloakLogoutUrl:
+        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fpine-connect%3Fforce_login%3Dtrue',
+    });
+    expect(response.cookies).toContainEqual(
+      expect.objectContaining({
+        name: 'pine_connect_session',
+        value: '',
+      }),
+    );
+
+    await app.close();
+  });
+
+  it('rejects unsafe Keycloak logout returnTo values without exposing them', async () => {
+    const authService = createAuthService();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const app = await buildApp(localDevConfig, authService, keycloakAuthAdapter);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/keycloak/logout',
+      cookies: {
+        pine_connect_session: 'signed-session-cookie-value',
+      },
+      payload: {
+        returnTo: 'https://evil.example/connectors?code=raw-code',
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_logout_request',
+      message: 'Keycloak logout request contains invalid parameters.',
+    });
+    expect(authService.logout).not.toHaveBeenCalled();
+    expect(keycloakAuthAdapter.buildEndSessionUrl).not.toHaveBeenCalled();
+    expect(response.body).not.toContain('raw-code');
+    expect(response.body).not.toContain('signed-session-cookie-value');
+
+    await app.close();
+  });
+
+  it('returns safe Keycloak logout failure responses without exposing session material', async () => {
+    const authService = createAuthService();
+    authService.logout.mockRejectedValueOnce(
+      new Error('database failed for signed-session-cookie-value raw-refresh-token'),
+    );
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const app = await buildApp(localDevConfig, authService, keycloakAuthAdapter);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/keycloak/logout',
+      cookies: {
+        pine_connect_session: 'signed-session-cookie-value',
+      },
+      payload: {
+        returnTo: '/connectors',
+      },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'logout_failed',
+      message: 'Logout could not be completed. Please try again.',
+    });
+    expect(authService.logout).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionCookieValue: 'signed-session-cookie-value' }),
+    );
+    expect(keycloakAuthAdapter.buildEndSessionUrl).not.toHaveBeenCalled();
     expect(response.cookies).not.toContainEqual(
       expect.objectContaining({
         name: 'pine_connect_session',
@@ -1814,6 +2015,93 @@ describe('auth routes', () => {
     });
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('opaque-code');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(localDevConfig.keycloak.clientSecret);
+
+    await app.close();
+  });
+
+  it('passes prompt login to Keycloak start only for login mode', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const auditWriter = createAuditWriter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      keycloakAuthAdapter,
+      keycloakAuthStateStore,
+      auditWriter,
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login&prompt=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&return_to=%2Fconnectors',
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toContain('prompt=login');
+    expect(keycloakAuthAdapter.buildAuthorizationUrl).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: 'login',
+        promptLogin: true,
+      }),
+    );
+    const [startAuditEvent] = auditWriter.write.mock.calls[0] ?? [];
+    expect(startAuditEvent?.metadata).toEqual({
+      mode: 'login',
+      hasAiClient: true,
+      returnToPath: '/connectors',
+      promptLogin: true,
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('signed-session-cookie-value');
+
+    await app.close();
+  });
+
+  it('rejects prompt login for Keycloak registration start', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      keycloakAuthAdapter,
+      keycloakAuthStateStore,
+    );
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=register&prompt=login&return_to=%2Fconnectors',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
+    expect(keycloakAuthAdapter.buildAuthorizationUrl).not.toHaveBeenCalled();
+
+    await app.close();
+  });
+
+  it('rejects unsupported Keycloak start prompt values', async () => {
+    const keycloakAuthStateStore = createKeycloakAuthStateStore();
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const app = await buildApp(
+      localDevConfig,
+      createAuthService(),
+      keycloakAuthAdapter,
+      keycloakAuthStateStore,
+    );
+    const response = await app.inject({
+      method: 'GET',
+      url: '/auth/keycloak/start?mode=login&prompt=consent&return_to=%2Fconnectors',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_keycloak_start_request',
+      message: 'Keycloak start request contains invalid parameters.',
+    });
+    expect(keycloakAuthStateStore.save).not.toHaveBeenCalled();
+    expect(keycloakAuthAdapter.buildAuthorizationUrl).not.toHaveBeenCalled();
 
     await app.close();
   });
@@ -3234,5 +3522,22 @@ describe('auth routes', () => {
     expect(responseSurface).not.toContain(localDevConfig.keycloak.clientSecret);
 
     await app.close();
+  });
+});
+
+describe('OpenIdClientKeycloakAuthAdapter', () => {
+  it('builds the Keycloak end-session URL from the configured issuer path', async () => {
+    const adapter = new OpenIdClientKeycloakAuthAdapter(
+      createApiTestConfig({
+        keycloak: {
+          issuerUrl: 'http://localhost:8080/auth/realms/custom-realm',
+          clientId: 'custom-client',
+        },
+      }),
+    );
+
+    await expect(adapter.buildEndSessionUrl({ postLogoutRedirectUri: 'http://localhost:3000/connectors' })).resolves.toBe(
+      'http://localhost:8080/auth/realms/custom-realm/protocol/openid-connect/logout?client_id=custom-client&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fconnectors',
+    );
   });
 });

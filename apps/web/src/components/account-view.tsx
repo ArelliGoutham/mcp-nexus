@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   getConnectorApiErrorMessage,
   getSession,
+  logoutKeycloakSession,
   logoutSession,
   type SessionResponse,
 } from '../lib/connector-api-client.js';
@@ -16,6 +17,7 @@ export function AccountView() {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isResettingLoginSession, setIsResettingLoginSession] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +44,19 @@ export function AccountView() {
       window.location.assign('/auth/pine-connect');
     } catch (error) {
       setIsLoggingOut(false);
+      setErrorMessage(getConnectorApiErrorMessage(error));
+    }
+  }
+
+  async function handleResetLoginSession(): Promise<void> {
+    setIsResettingLoginSession(true);
+    setErrorMessage(null);
+
+    try {
+      const result = await logoutKeycloakSession();
+      window.location.assign(result.keycloakLogoutUrl);
+    } catch (error) {
+      setIsResettingLoginSession(false);
       setErrorMessage(getConnectorApiErrorMessage(error));
     }
   }
@@ -113,6 +128,14 @@ export function AccountView() {
           type="button"
         >
           {isLoggingOut ? 'Signing out' : 'Sign out'}
+        </button>
+        <button
+          className="auth-secondary-action"
+          disabled={isResettingLoginSession}
+          onClick={() => void handleResetLoginSession()}
+          type="button"
+        >
+          {isResettingLoginSession ? 'Resetting login session' : 'Reset login session'}
         </button>
       </section>
     </UserPortalShell>

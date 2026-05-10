@@ -21,13 +21,16 @@ Validated flow:
 2. User signed in through Pine Connect and local Keycloak.
 3. Customer portal showed authenticated account state, connector catalog,
    connector details, connection state, and permission controls.
-4. Account page logout cleared the Pine Connect browser session.
-5. Claude Desktop started Pine Connect MCP OAuth through `mcp-remote`.
-6. Pine Connect returned an OAuth challenge for the remote MCP resource.
-7. Browser opened the Pine Connect login screen, then local Keycloak.
-8. After successful Keycloak login, Pine Connect redirected to the temporary
+4. Account page **Sign out** cleared the Pine Connect browser session.
+5. Account page **Reset login session** cleared Pine Connect session state and
+   redirected through Keycloak logout so the next login can show the Keycloak
+   login challenge.
+6. Claude Desktop started Pine Connect MCP OAuth through `mcp-remote`.
+7. Pine Connect returned an OAuth challenge for the remote MCP resource.
+8. Browser opened the Pine Connect login screen, then local Keycloak.
+9. After successful Keycloak login, Pine Connect redirected to the temporary
    `mcp-remote` callback on `localhost`.
-9. The callback page reported authorization success.
+10. The callback page reported authorization success.
 
 Observed safe callback shape:
 
@@ -57,6 +60,36 @@ the code with Pine Connect's `/oauth/token` endpoint and reconnects to
 
 The callback authorization code and `state` value are sensitive evidence and
 must not be copied into docs, tickets, screenshots, or logs.
+
+## Local Keycloak QA Controls
+
+Use **Sign out** when validating only Pine Connect browser session behavior. This
+clears the Pine Connect session cookie but may keep the local Keycloak SSO
+session active.
+
+Use **Reset login session** when validating the full first-login path. This clears
+Pine Connect session state, opens the Keycloak end-session URL, and returns to
+`/auth/pine-connect?force_login=true`. The next Pine Connect sign-in passes
+`prompt=login` only for login mode so Keycloak should show the login challenge
+instead of silently reusing SSO.
+
+Do not use real user credentials or tokens in evidence. Record only that the
+Keycloak screen was shown and that authentication completed.
+
+## MCP OAuth Metadata Compatibility
+
+Pine Connect serves the canonical OAuth metadata URLs and local client
+compatibility aliases with the same non-sensitive metadata:
+
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-protected-resource/mcp`
+- `/mcp/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-authorization-server`
+- `/.well-known/oauth-authorization-server/mcp`
+- `/mcp/.well-known/oauth-authorization-server`
+
+These routes are safe to cite in evidence by path only. Do not copy full
+authorization request URLs because those can contain client-specific state.
 
 ## Evidence Rules
 
@@ -96,3 +129,8 @@ If the cached OAuth client or token state is invalid for the current local
 database, also remove the matching cached files under
 `~/.mcp-auth/mcp-remote-0.1.37/`. Do not copy cached token file contents into
 evidence.
+
+After clearing cache files, restart Claude Desktop and wait for `mcp-remote` to
+open the Pine Connect authorization browser flow again. If the browser reuses an
+existing Keycloak SSO session, use **Reset login session** from the customer
+portal and retry the Claude connection.

@@ -149,6 +149,56 @@ describe('MCP OAuth routes', () => {
     await app.close();
   });
 
+  it('serves protected resource metadata aliases matching the canonical metadata', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices(),
+    });
+
+    const canonical = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-protected-resource',
+    });
+    const canonicalMetadata: unknown = canonical.json();
+
+    for (const url of [
+      '/.well-known/oauth-protected-resource',
+      '/.well-known/oauth-protected-resource/mcp',
+      '/mcp/.well-known/oauth-protected-resource',
+    ]) {
+      const response = await app.inject({ method: 'GET', url });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual(canonicalMetadata);
+    }
+
+    await app.close();
+  });
+
+  it('serves authorization server metadata aliases matching the canonical metadata', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices(),
+    });
+
+    const canonical = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-authorization-server',
+    });
+    const canonicalMetadata: unknown = canonical.json();
+
+    for (const url of [
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/oauth-authorization-server/mcp',
+      '/mcp/.well-known/oauth-authorization-server',
+    ]) {
+      const response = await app.inject({ method: 'GET', url });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual(canonicalMetadata);
+    }
+
+    await app.close();
+  });
+
   it('registers a public MCP OAuth client without returning secrets', async () => {
     const services = createServices();
     const app = await buildApiApp(config, {
