@@ -48,7 +48,7 @@ Out of scope:
 - Modify: `packages/router/src/provider-mcp-client.ts`
 - Test: `packages/router/src/__tests__/provider-mcp-client.test.ts`
 
-- [ ] **Step 1: Write failing provider discovery tests**
+- [x] **Step 1: Write failing provider discovery tests**
 
 Add tests proving:
 
@@ -66,7 +66,7 @@ pnpm --filter @pine-connect/router test -- provider-mcp-client.test.ts
 
 Expected: fails because `listTools()` does not exist.
 
-- [ ] **Step 2: Implement provider discovery port**
+- [x] **Step 2: Implement provider discovery port**
 
 Add:
 
@@ -77,7 +77,7 @@ Add:
 
 The HTTP adapter must call `tools/list`, reuse the existing timeout/retry logic, and return only safe parsed tool metadata or safe failure codes.
 
-- [ ] **Step 3: Verify router tests**
+- [x] **Step 3: Verify router tests**
 
 Run:
 
@@ -101,7 +101,7 @@ Expected: all focused router tests pass.
 - Test: `packages/registry/src/__tests__/registry-schemas.test.ts`
 - Test: `packages/db/src/__tests__/registry-repository.test.ts`
 
-- [ ] **Step 1: Write failing schema tests**
+- [x] **Step 1: Write failing schema tests**
 
 Add tests for:
 
@@ -117,7 +117,7 @@ pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
 
 Expected: fails because the new schemas do not exist.
 
-- [ ] **Step 2: Add tool admin schemas**
+- [x] **Step 2: Add tool admin schemas**
 
 Add:
 
@@ -125,7 +125,7 @@ Add:
 - `adminMcpToolSummarySchema` for safe tool list responses.
 - `discoveredMcpToolInputSchema` or equivalent sanitized discovery input.
 
-- [ ] **Step 3: Write failing DB tests**
+- [x] **Step 3: Write failing DB tests**
 
 Add DB tests proving:
 
@@ -143,7 +143,7 @@ RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.tes
 
 Expected: fails because migration/repository methods do not exist.
 
-- [ ] **Step 4: Implement persistence**
+- [x] **Step 4: Implement persistence**
 
 Add migration column:
 
@@ -157,7 +157,7 @@ Add repository methods:
 
 Preserve reviewed metadata on rediscovery.
 
-- [ ] **Step 5: Verify registry and DB tests**
+- [x] **Step 5: Verify registry and DB tests**
 
 Run:
 

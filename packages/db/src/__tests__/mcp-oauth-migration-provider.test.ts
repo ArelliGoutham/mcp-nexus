@@ -12,6 +12,7 @@ describe('MCP OAuth migrations', () => {
       '0004_create_auth_foundation',
       '0005_create_mcp_oauth',
       '0006_create_connections_vault_permissions',
+      '0007_add_tool_discovery_metadata',
     ]);
     expect(typeof migrations['0005_create_mcp_oauth']?.up).toBe('function');
     expect(typeof migrations['0005_create_mcp_oauth']?.down).toBe('function');

@@ -7,6 +7,7 @@ import * as registryAuthConfigRefConstraintMigration from './migrations/0003_con
 import * as authFoundationMigration from './migrations/0004_create_auth_foundation.js';
 import * as mcpOAuthMigration from './migrations/0005_create_mcp_oauth.js';
 import * as connectionsVaultPermissionsMigration from './migrations/0006_create_connections_vault_permissions.js';
+import * as toolDiscoveryMetadataMigration from './migrations/0007_add_tool_discovery_metadata.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -22,6 +23,7 @@ export function createMigrationProvider(): MigrationProvider {
         '0004_create_auth_foundation': authFoundationMigration,
         '0005_create_mcp_oauth': mcpOAuthMigration,
         '0006_create_connections_vault_permissions': connectionsVaultPermissionsMigration,
+        '0007_add_tool_discovery_metadata': toolDiscoveryMetadataMigration,
       });
     },
   };

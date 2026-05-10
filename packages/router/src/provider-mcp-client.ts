@@ -15,6 +15,36 @@ export interface ProviderMcpCallInput {
 }
 
 /**
+ * Input for discovering tools from one provider-hosted MCP endpoint.
+ */
+export interface ProviderMcpListToolsInput {
+  /** Provider MCP endpoint URL selected by admin discovery policy. */
+  readonly endpointUrl: string;
+  /** Request correlation ID used as the JSON-RPC request ID. */
+  readonly requestId: string;
+  /** Backend-only provider bearer token, or null for no-auth endpoints. */
+  readonly providerToken: string | null;
+}
+
+/**
+ * Safe metadata for one provider MCP tool discovered through tools/list.
+ */
+export interface ProviderMcpDiscoveredTool {
+  /** Native provider tool name. */
+  readonly name: string;
+  /** Provider supplied tool title, when present. */
+  readonly title?: string;
+  /** Provider supplied display name, when present. */
+  readonly displayName?: string;
+  /** Provider supplied description, when present. */
+  readonly description?: string;
+  /** Provider supplied input schema, when present. */
+  readonly inputSchema?: unknown;
+  /** Provider supplied output schema, when present. */
+  readonly outputSchema?: unknown;
+}
+
+/**
  * Safe provider MCP failure returned by provider client adapters.
  */
 export interface ProviderMcpSafeError {
@@ -52,6 +82,23 @@ export type ProviderMcpCallResult =
     };
 
 /**
+ * Provider MCP tools/list result with raw upstream body excluded from failures.
+ */
+export type ProviderMcpListToolsResult =
+  | {
+      /** Indicates tools/list completed and returned safe tool metadata. */
+      readonly ok: true;
+      /** Safe discovered tool metadata. */
+      readonly tools: readonly ProviderMcpDiscoveredTool[];
+    }
+  | {
+      /** Indicates tools/list failed safely. */
+      readonly ok: false;
+      /** Safe provider failure details. */
+      readonly error: ProviderMcpSafeError;
+    };
+
+/**
  * Port used by the runtime router to call provider-hosted MCP endpoints.
  */
 export interface ProviderMcpClient {
@@ -62,6 +109,14 @@ export interface ProviderMcpClient {
    * @returns Provider result or a safe failure without raw response body.
    */
   callTool(input: ProviderMcpCallInput): Promise<ProviderMcpCallResult>;
+
+  /**
+   * Lists native tools exposed by one provider MCP endpoint.
+   *
+   * @param input - Endpoint, request ID, and optional bearer token.
+   * @returns Safe discovered tool metadata or a safe failure without raw response body.
+   */
+  listTools?(input: ProviderMcpListToolsInput): Promise<ProviderMcpListToolsResult>;
 }
 
 /**
@@ -131,7 +186,11 @@ export class HttpJsonRpcProviderMcpClient implements ProviderMcpClient {
           };
         }
 
-        const responsePayload = await readJsonResponse(response, attempt);
+        const responsePayload = await readJsonResponse(
+          response,
+          attempt,
+          'Provider MCP call failed.',
+        );
 
         if (!responsePayload.ok) {
           return responsePayload;
@@ -171,6 +230,101 @@ export class HttpJsonRpcProviderMcpClient implements ProviderMcpClient {
       },
     };
   }
+
+  async listTools(input: ProviderMcpListToolsInput): Promise<ProviderMcpListToolsResult> {
+    const maxAttempts = this.maxRetries + 1;
+    let lastNetworkError = false;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        const response = await fetch(input.endpointUrl, {
+          method: 'POST',
+          headers: buildHeaders(input.providerToken),
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: input.requestId,
+            method: 'tools/list',
+          }),
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+
+        if (!response.ok) {
+          const retryable = response.status >= 500;
+
+          if (retryable && attempt < maxAttempts) {
+            continue;
+          }
+
+          return {
+            ok: false,
+            error: {
+              code: 'provider_http_error',
+              message: 'Provider MCP tool discovery failed.',
+              status: response.status,
+              retryable,
+              attempts: attempt,
+            },
+          };
+        }
+
+        const responsePayload = await readJsonResponse(
+          response,
+          attempt,
+          'Provider MCP tool discovery failed.',
+        );
+
+        if (!responsePayload.ok) {
+          return responsePayload;
+        }
+
+        const parsed = parseJsonRpcResponse(responsePayload.value);
+
+        if (!parsed.ok) {
+          return {
+            ok: false,
+            error: {
+              code: parsed.code,
+              message: 'Provider MCP tool discovery failed.',
+              retryable: false,
+              attempts: attempt,
+            },
+          };
+        }
+
+        const tools = parseToolsListResult(parsed.result);
+
+        if (tools === null) {
+          return {
+            ok: false,
+            error: {
+              code: 'provider_invalid_json',
+              message: 'Provider MCP tool discovery failed.',
+              retryable: false,
+              attempts: attempt,
+            },
+          };
+        }
+
+        return { ok: true, tools };
+      } catch {
+        lastNetworkError = true;
+
+        if (attempt < maxAttempts) {
+          continue;
+        }
+      }
+    }
+
+    return {
+      ok: false,
+      error: {
+        code: lastNetworkError ? 'provider_network_error' : 'provider_http_error',
+        message: 'Provider MCP tool discovery failed.',
+        retryable: true,
+        attempts: maxAttempts,
+      },
+    };
+  }
 }
 
 const buildHeaders = (providerToken: string | null): Record<string, string> => {
@@ -192,6 +346,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const readJsonResponse = async (
   response: Response,
   attempt: number,
+  failureMessage: string,
 ): Promise<
   | { readonly ok: true; readonly value: unknown }
   | { readonly ok: false; readonly error: ProviderMcpSafeError }
@@ -203,7 +358,7 @@ const readJsonResponse = async (
       ok: false,
       error: {
         code: 'provider_invalid_json',
-        message: 'Provider MCP call failed.',
+        message: failureMessage,
         retryable: false,
         attempts: attempt,
       },
@@ -259,4 +414,95 @@ const parseJsonRpcResponse = (
   }
 
   return { ok: false, code: 'provider_invalid_json' };
+};
+
+const parseToolsListResult = (result: unknown): readonly ProviderMcpDiscoveredTool[] | null => {
+  if (!isObject(result) || !Array.isArray(result.tools)) {
+    return null;
+  }
+
+  const tools: ProviderMcpDiscoveredTool[] = [];
+
+  for (const tool of result.tools) {
+    const parsed = parseDiscoveredTool(tool);
+
+    if (parsed === null) {
+      return null;
+    }
+
+    tools.push(parsed);
+  }
+
+  return tools;
+};
+
+const parseDiscoveredTool = (tool: unknown): ProviderMcpDiscoveredTool | null => {
+  if (!isObject(tool) || typeof tool.name !== 'string' || tool.name.trim().length === 0) {
+    return null;
+  }
+
+  const parsed: {
+    name: string;
+    title?: string;
+    displayName?: string;
+    description?: string;
+    inputSchema?: unknown;
+    outputSchema?: unknown;
+  } = { name: tool.name };
+
+  if (!copyOptionalString(tool, parsed, 'title')) {
+    return null;
+  }
+
+  if (!copyOptionalString(tool, parsed, 'displayName')) {
+    return null;
+  }
+
+  if (!copyOptionalString(tool, parsed, 'description')) {
+    return null;
+  }
+
+  if (!copyOptionalSchema(tool, parsed, 'inputSchema')) {
+    return null;
+  }
+
+  if (!copyOptionalSchema(tool, parsed, 'outputSchema')) {
+    return null;
+  }
+
+  return parsed;
+};
+
+const copyOptionalString = <TKey extends 'title' | 'displayName' | 'description'>(
+  source: Record<string, unknown>,
+  target: { [K in TKey]?: string },
+  key: TKey,
+): boolean => {
+  if (!(key in source)) {
+    return true;
+  }
+
+  if (typeof source[key] !== 'string') {
+    return false;
+  }
+
+  target[key] = source[key];
+  return true;
+};
+
+const copyOptionalSchema = <TKey extends 'inputSchema' | 'outputSchema'>(
+  source: Record<string, unknown>,
+  target: { [K in TKey]?: unknown },
+  key: TKey,
+): boolean => {
+  if (!(key in source)) {
+    return true;
+  }
+
+  if (!isObject(source[key])) {
+    return false;
+  }
+
+  target[key] = source[key];
+  return true;
 };

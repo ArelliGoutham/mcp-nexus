@@ -12,6 +12,7 @@ describe('registry migrations', () => {
       '0004_create_auth_foundation',
       '0005_create_mcp_oauth',
       '0006_create_connections_vault_permissions',
+      '0007_add_tool_discovery_metadata',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
@@ -19,6 +20,12 @@ describe('registry migrations', () => {
       'function',
     );
     expect(typeof migrations['0003_constrain_registry_auth_config_refs']?.down).toBe(
+      'function',
+    );
+    expect(typeof migrations['0007_add_tool_discovery_metadata']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0007_add_tool_discovery_metadata']?.down).toBe(
       'function',
     );
   });
