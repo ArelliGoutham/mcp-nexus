@@ -216,6 +216,18 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-masked-audit-events-for-admin-security-views",
+          label: "List masked audit events for admin security views",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-safe-operations-health-summary-for-admin-views",
+          label: "Read safe operations health summary for admin views",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-provider-companies-for-admin-registry-views",
           label: "List provider companies for admin registry views",
           className: "api-method get",

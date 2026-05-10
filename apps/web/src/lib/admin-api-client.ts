@@ -16,6 +16,10 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not find that provider category.',
   'Pine Connect already has a registry object with that slug.',
   'Provider MCP tool discovery failed.',
+  'Your Pine Connect account cannot view admin security events.',
+  'Pine Connect could not validate that audit event request.',
+  'Pine Connect could not load masked audit events. Try again shortly.',
+  'Pine Connect could not load operations summary. Try again shortly.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -32,10 +36,19 @@ const unsafeAdminResponseKeys = new Set([
   'token',
 ]);
 
+const unsafeAuditMetadataKeyPattern =
+  /token|secret|password|cookie|authorization|auth[\s_-]?code|\bcode\b|api[\s_-]?key|jwt|bearer|client[\s_-]?assertion|credentials?|state|endpointurl|providerresponse/iu;
+const maskedEventIdPattern = /^event_[a-f0-9]{12}$/u;
+const maskedTargetIdPattern = /^target_[a-f0-9]{12}$/u;
+const maskedProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
+
 const unsafeToolSchemaKeys = new Set(['const', 'default', 'example', 'examples']);
 
 const tokenLikeValuePattern =
   /(bearer\s+[a-z0-9._~+/-]+|sk_(?:live|test)_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+|ya29\.[a-z0-9._-]+|eyj[a-z0-9._-]+\.[a-z0-9._-]+\.[a-z0-9._-]+|token=|secret=|api[_-]?key)/iu;
+const urlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
+const rawUuidValuePattern =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/iu;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
@@ -259,6 +272,78 @@ export interface AdminMcpToolStatusMutationResponse {
   readonly tool: AdminMcpToolStatusMutationResult;
 }
 
+/** Provider-level operations health returned by admin operations summary APIs. */
+export interface AdminOperationsProviderHealth {
+  readonly providerId: string;
+  readonly providerSlug: string;
+  readonly displayName: string;
+  readonly environment: string;
+  readonly status: 'healthy' | 'degraded' | 'unavailable';
+  readonly enabled: boolean;
+  readonly mcpServerCount: number;
+  readonly endpointCount: number;
+  readonly toolCount: number;
+  readonly recentDenyCount: number;
+  readonly recentErrorCount: number;
+  readonly lastSignal: {
+    readonly eventType: string;
+    readonly decision: string;
+    readonly reason: string;
+    readonly createdAt: string;
+  } | null;
+}
+
+/** Safe operations summary rendered in the admin dashboard. */
+export interface AdminOperationsSummary {
+  readonly environment: string;
+  readonly generatedAt: string;
+  readonly totals: {
+    readonly providerCount: number;
+    readonly mcpServerCount: number;
+    readonly endpointCount: number;
+    readonly toolCount: number;
+    readonly healthyProviderCount: number;
+    readonly degradedProviderCount: number;
+    readonly unavailableProviderCount: number;
+  };
+  readonly providers: readonly AdminOperationsProviderHealth[];
+}
+
+/** Masked audit event DTO rendered only for admins with security read capability. */
+export interface AdminMaskedAuditEvent {
+  readonly id: string;
+  readonly eventType: string;
+  readonly actorUserId: string | null;
+  readonly targetType: string;
+  readonly targetId: string | null;
+  readonly requestId: string;
+  readonly environment: string;
+  readonly decision: string;
+  readonly reason: string;
+  readonly metadata: JsonObject;
+  readonly createdAt: string;
+}
+
+/** API response wrapper for masked audit events. */
+export interface AdminMaskedAuditEventsResponse {
+  readonly events: readonly AdminMaskedAuditEvent[];
+  readonly limit: number;
+}
+
+/** Query filters accepted by the masked admin audit event read API. */
+export interface AdminAuditEventFilters {
+  readonly eventType?: string;
+  readonly actorUserId?: string;
+  readonly targetType?: string;
+  readonly targetId?: string;
+  readonly requestId?: string;
+  readonly environment?: string;
+  readonly decision?: string;
+  readonly createdAfter?: string;
+  readonly createdBefore?: string;
+  readonly limit?: number;
+}
+
 /** Admin provider creation payload accepted by registry mutation routes. */
 export interface CreateAdminProviderInput {
   readonly slug: string;
@@ -356,6 +441,34 @@ export async function getAdminSession(): Promise<AdminSessionResponse> {
 /** Loads aggregate registry counts for the current admin environment. */
 export async function getAdminRegistrySummary(): Promise<AdminRegistrySummaryResponse> {
   return fetchAdminJson('/admin/registry/summary', {}, isAdminRegistrySummaryResponse);
+}
+
+/** Loads safe provider health and aggregate operations counts for the admin dashboard. */
+export async function getAdminOperationsSummary(): Promise<AdminOperationsSummary> {
+  return fetchAdminJson('/admin/operations/summary', {}, isAdminOperationsSummary);
+}
+
+/** Lists masked audit events for admin security views. */
+export async function listAdminAuditEvents(
+  filters: AdminAuditEventFilters = { limit: 25 },
+): Promise<AdminMaskedAuditEventsResponse> {
+  const params = new URLSearchParams();
+  appendOptionalSearchParam(params, 'eventType', filters.eventType);
+  appendOptionalSearchParam(params, 'actorUserId', filters.actorUserId);
+  appendOptionalSearchParam(params, 'targetType', filters.targetType);
+  appendOptionalSearchParam(params, 'targetId', filters.targetId);
+  appendOptionalSearchParam(params, 'requestId', filters.requestId);
+  appendOptionalSearchParam(params, 'environment', filters.environment);
+  appendOptionalSearchParam(params, 'decision', filters.decision);
+  appendOptionalSearchParam(params, 'createdAfter', filters.createdAfter);
+  appendOptionalSearchParam(params, 'createdBefore', filters.createdBefore);
+  appendOptionalSearchParam(params, 'limit', String(filters.limit ?? 25));
+
+  return fetchAdminJson(
+    `/admin/audit-events?${params.toString()}`,
+    {},
+    isAdminMaskedAuditEventsResponse,
+  );
 }
 
 /** Lists provider rows for the read-only admin registry overview. */
@@ -571,6 +684,16 @@ function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit
   };
 }
 
+function appendOptionalSearchParam(
+  params: URLSearchParams,
+  key: string,
+  value: string | undefined,
+) {
+  if (value !== undefined && value.trim().length > 0) {
+    params.set(key, value);
+  }
+}
+
 async function fetchAdminJson<T>(
   path: string,
   init: RequestInit,
@@ -655,6 +778,91 @@ function isAdminRegistrySummary(value: unknown): value is AdminRegistrySummary {
     typeof value.endpointCount === 'number' &&
     typeof value.toolCount === 'number' &&
     typeof value.disabledObjectCount === 'number'
+  );
+}
+
+function isAdminOperationsSummary(value: unknown): value is AdminOperationsSummary {
+  return (
+    isJsonObject(value) &&
+    typeof value.environment === 'string' &&
+    typeof value.generatedAt === 'string' &&
+    isJsonObject(value.totals) &&
+    typeof value.totals.providerCount === 'number' &&
+    typeof value.totals.mcpServerCount === 'number' &&
+    typeof value.totals.endpointCount === 'number' &&
+    typeof value.totals.toolCount === 'number' &&
+    typeof value.totals.healthyProviderCount === 'number' &&
+    typeof value.totals.degradedProviderCount === 'number' &&
+    typeof value.totals.unavailableProviderCount === 'number' &&
+    Array.isArray(value.providers) &&
+    value.providers.every(isAdminOperationsProviderHealth) &&
+    !hasUnsafeAdminReadValue(value)
+  );
+}
+
+function isAdminOperationsProviderHealth(value: unknown): value is AdminOperationsProviderHealth {
+  return (
+    isJsonObject(value) &&
+    typeof value.providerId === 'string' &&
+    maskedProviderIdPattern.test(value.providerId) &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.displayName === 'string' &&
+    typeof value.environment === 'string' &&
+    (value.status === 'healthy' || value.status === 'degraded' || value.status === 'unavailable') &&
+    typeof value.enabled === 'boolean' &&
+    typeof value.mcpServerCount === 'number' &&
+    typeof value.endpointCount === 'number' &&
+    typeof value.toolCount === 'number' &&
+    typeof value.recentDenyCount === 'number' &&
+    typeof value.recentErrorCount === 'number' &&
+    (value.lastSignal === null || isAdminOperationsLastSignal(value.lastSignal))
+  );
+}
+
+function isAdminOperationsLastSignal(
+  value: unknown,
+): value is NonNullable<AdminOperationsProviderHealth['lastSignal']> {
+  return (
+    isJsonObject(value) &&
+    typeof value.eventType === 'string' &&
+    typeof value.decision === 'string' &&
+    typeof value.reason === 'string' &&
+    typeof value.createdAt === 'string'
+  );
+}
+
+function isAdminMaskedAuditEventsResponse(
+  value: unknown,
+): value is AdminMaskedAuditEventsResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.events) &&
+    value.events.every(isAdminMaskedAuditEvent) &&
+    typeof value.limit === 'number' &&
+    Number.isInteger(value.limit) &&
+    value.limit >= 1 &&
+    value.limit <= 100
+  );
+}
+
+function isAdminMaskedAuditEvent(value: unknown): value is AdminMaskedAuditEvent {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    maskedEventIdPattern.test(value.id) &&
+    typeof value.eventType === 'string' &&
+    (value.actorUserId === null || isMaskedActorId(value.actorUserId)) &&
+    typeof value.targetType === 'string' &&
+    (value.targetId === null ||
+      (typeof value.targetId === 'string' && maskedTargetIdPattern.test(value.targetId))) &&
+    typeof value.requestId === 'string' &&
+    typeof value.environment === 'string' &&
+    typeof value.decision === 'string' &&
+    typeof value.reason === 'string' &&
+    !hasUnsafeAdminReadValue(value.reason) &&
+    isJsonObject(value.metadata) &&
+    !hasUnsafeAdminReadValue(value.metadata) &&
+    typeof value.createdAt === 'string'
   );
 }
 
@@ -927,6 +1135,25 @@ function hasUnsafeAdminResponseKey(value: unknown): boolean {
   );
 }
 
+function hasUnsafeAdminReadValue(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(hasUnsafeAdminReadValue);
+  }
+
+  if (typeof value === 'string') {
+    return tokenLikeValuePattern.test(value) || urlLikeValuePattern.test(value) || rawUuidValuePattern.test(value);
+  }
+
+  if (!isJsonObject(value)) {
+    return false;
+  }
+
+  return Object.entries(value).some(
+    ([key, nestedValue]) =>
+      unsafeAuditMetadataKeyPattern.test(key) || hasUnsafeAdminReadValue(nestedValue),
+  );
+}
+
 function hasUnsafeToolSchemaValue(value: unknown): boolean {
   if (Array.isArray(value)) {
     return value.some(hasUnsafeToolSchemaValue);
@@ -959,4 +1186,8 @@ function isOptionalString(value: unknown): value is string | undefined {
 
 function isStringArray(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isMaskedActorId(value: unknown): value is string {
+  return typeof value === 'string' && /^user_[a-f0-9]{12}$/u.test(value);
 }
