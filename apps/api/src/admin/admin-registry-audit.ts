@@ -68,6 +68,17 @@ export interface AdminMcpEndpointAuditInput extends AdminRegistryAuditBaseInput 
 }
 
 /**
+ * Safe audit input for MCP endpoint status-only updates.
+ */
+export interface AdminMcpEndpointStatusAuditInput extends AdminRegistryAuditBaseInput {
+  readonly eventType: 'admin.mcp_endpoint_status_updated';
+  readonly targetId: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly endpointEnvironment: EndpointEnvironment;
+}
+
+/**
  * Safe audit input for MCP tool discovery outcomes.
  */
 export interface AdminMcpToolDiscoveryAuditInput {
@@ -112,9 +123,7 @@ export interface AdminMcpToolStatusAuditInput extends AdminMcpToolMetadataUpdate
 /**
  * Writes a masked provider mutation audit event without accepting arbitrary request data.
  */
-export async function writeAdminProviderAuditEvent(
-  input: AdminProviderAuditInput,
-): Promise<void> {
+export async function writeAdminProviderAuditEvent(input: AdminProviderAuditInput): Promise<void> {
   const metadata: {
     providerSlug: string;
     changedFields: string[];
@@ -208,6 +217,43 @@ export async function writeAdminMcpEndpointAuditEvent(
     transport: input.transport,
     authType: input.authType,
     hasAuthConfigRef: input.hasAuthConfigRef,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
+  await input.writer.write({
+    eventType: input.eventType,
+    actorUserId: input.actorUserId,
+    targetType: 'mcp_endpoint',
+    targetId: input.targetId,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'allow',
+    reason: input.eventType,
+    metadata,
+  });
+}
+
+/**
+ * Writes a masked MCP endpoint status-only audit event with the Slice 25 allow-list.
+ */
+export async function writeAdminMcpEndpointStatusAuditEvent(
+  input: AdminMcpEndpointStatusAuditInput,
+): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    endpointEnvironment: EndpointEnvironment;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    endpointEnvironment: input.endpointEnvironment,
     changedFields: [...input.changedFields],
     newStatus: input.newStatus,
   };

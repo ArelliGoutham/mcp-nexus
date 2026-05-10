@@ -344,7 +344,7 @@ function createServices(
             wireName: 'pinecommerce_swiggy_mock__search_products',
             displayName: 'Reviewed Search',
             description: 'Reviewed search local products.',
-              inputSchema: { type: 'object' },
+            inputSchema: { type: 'object' },
             outputSchema: { type: 'object' },
             requiredScopes: ['products.read'],
             riskLevel: 'low' as const,
@@ -1027,18 +1027,12 @@ describe('admin routes', () => {
 
   it.each([
     ['/admin/providers/pinecommerce/status', 'updateAdminProviderStatus'],
-    [
-      '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/status',
-      'updateAdminMcpServerStatus',
-    ],
+    ['/admin/providers/pinecommerce/mcp-servers/swiggy-mock/status', 'updateAdminMcpServerStatus'],
     [
       '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/local/status',
       'updateAdminMcpEndpointStatus',
     ],
-    [
-      '/admin/tools/55555555-5555-4555-8555-555555555555/status',
-      'updateAdminMcpToolStatus',
-    ],
+    ['/admin/tools/55555555-5555-4555-8555-555555555555/status', 'updateAdminMcpToolStatus'],
   ] as const)('returns 400 for invalid status on %s', async (url, methodName) => {
     const services = createServices();
     const app = await buildApiApp(config, { serviceFactory: () => services });
@@ -1087,28 +1081,27 @@ describe('admin routes', () => {
       'updateAdminMcpToolStatus',
       { error: 'mcp_tool_not_found', message: 'Pine Connect could not find that MCP tool.' },
     ],
-  ] as const)('returns 404 without audit when status target is missing on %s', async (
-    url,
-    methodName,
-    body,
-  ) => {
-    const services = createServices({
-      [methodName]: vi.fn(() => Promise.resolve(null)),
-    });
-    const app = await buildApiApp(config, { serviceFactory: () => services });
+  ] as const)(
+    'returns 404 without audit when status target is missing on %s',
+    async (url, methodName, body) => {
+      const services = createServices({
+        [methodName]: vi.fn(() => Promise.resolve(null)),
+      });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
 
-    const response = await app.inject({
-      method: 'PATCH',
-      url,
-      headers: { cookie: sessionCookieHeader() },
-      payload: { status: 'disabled' },
-    });
+      const response = await app.inject({
+        method: 'PATCH',
+        url,
+        headers: { cookie: sessionCookieHeader() },
+        payload: { status: 'disabled' },
+      });
 
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual(body);
-    expect(services.auditWriter.write).not.toHaveBeenCalled();
-    await app.close();
-  });
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual(body);
+      expect(services.auditWriter.write).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
 
   it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies PineRole[])(
     'blocks %s from status-only registry mutations before repository calls',
@@ -1152,6 +1145,49 @@ describe('admin routes', () => {
       await app.close();
     },
   );
+
+  it('logs safe status mutation denials with request and role context', async () => {
+    const logs = createLogCaptureStream();
+    const services = createServices({ roles: ['pine_readonly_admin'] });
+    const app = await buildApiApp(
+      createApiTestConfig({ logging: { enabled: true, level: 'warn' } }),
+      {
+        serviceFactory: () => services,
+        loggerStream: logs.stream,
+      },
+    );
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'disabled' },
+    });
+
+    const logRecords = logs
+      .output()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    const denialLog = logRecords.find(
+      (record) => record.reason === 'admin_registry_mutation_denied',
+    );
+
+    expect(response.statusCode).toBe(403);
+    expect(denialLog).toEqual(
+      expect.objectContaining({
+        actorUserId: '11111111-1111-4111-8111-111111111111',
+        reason: 'admin_registry_mutation_denied',
+        role: 'pine_readonly_admin',
+        roles: ['pine_readonly_admin'],
+        requestId: expect.any(String),
+      }),
+    );
+    expect(logs.output()).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
+    expect(services.registryRepository.updateAdminProviderStatus).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
 
   it('blocks unauthenticated status-only registry mutations before repository calls', async () => {
     const services = createServices();
@@ -1207,9 +1243,7 @@ describe('admin routes', () => {
         }),
       }),
     );
-    expect(response.body).not.toMatch(
-      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
-    );
+    expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
     expect(JSON.stringify(vi.mocked(services.auditWriter.write).mock.calls)).not.toMatch(
       /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
     );
@@ -1264,7 +1298,8 @@ describe('admin routes', () => {
       },
     });
 
-    const logRecords = logs.output()
+    const logRecords = logs
+      .output()
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>);
@@ -1349,9 +1384,7 @@ describe('admin routes', () => {
       authBoundary: 'provider',
       status: 'draft',
     });
-    expect(response.body).not.toMatch(
-      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
-    );
+    expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
     await app.close();
   });
 
@@ -1412,16 +1445,16 @@ describe('admin routes', () => {
       message:
         'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
     });
-    expect(response.body).not.toMatch(
-      /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
-    );
+    expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
   });
 
   it('maps duplicate provider creation to 409', async () => {
     const services = createServices({
-      createAdminProvider: vi.fn(() => Promise.reject(new Error('Provider already exists: zomato'))),
+      createAdminProvider: vi.fn(() =>
+        Promise.reject(new Error('Provider already exists: zomato')),
+      ),
     });
     const app = await buildApiApp(config, { serviceFactory: () => services });
 

@@ -10,7 +10,7 @@ import type {
   RegistryRepository,
 } from '@pine-connect/registry';
 import {
-  writeAdminMcpEndpointAuditEvent,
+  writeAdminMcpEndpointStatusAuditEvent,
   writeAdminMcpServerAuditEvent,
   writeAdminMcpToolStatusAuditEvent,
   writeAdminProviderAuditEvent,
@@ -172,7 +172,7 @@ export class AdminStatusService {
       return null;
     }
 
-    await writeAdminMcpEndpointAuditEvent({
+    await writeAdminMcpEndpointStatusAuditEvent({
       writer: this.auditWriter,
       eventType: 'admin.mcp_endpoint_status_updated',
       actorUserId: input.actorUserId,
@@ -182,11 +182,6 @@ export class AdminStatusService {
       providerSlug: endpoint.providerSlug,
       mcpServerSlug: endpoint.mcpServerSlug,
       endpointEnvironment: endpoint.environment,
-      endpointHost: endpoint.endpointHost,
-      endpointPath: endpoint.endpointPath,
-      transport: endpoint.transport,
-      authType: endpoint.authType,
-      hasAuthConfigRef: endpoint.hasAuthConfigRef,
       changedFields: statusChangedFields,
       previousStatus: endpoint.previousStatus,
       newStatus: endpoint.newStatus,
@@ -201,10 +196,7 @@ export class AdminStatusService {
   async updateMcpToolStatus(
     input: UpdateAdminMcpToolStatusInput,
   ): Promise<AdminMcpToolStatusMutation | null> {
-    const tool = await this.registryRepository.updateAdminMcpToolStatus(
-      input.toolId,
-      input.status,
-    );
+    const tool = await this.registryRepository.updateAdminMcpToolStatus(input.toolId, input.status);
     if (tool === null) {
       return null;
     }

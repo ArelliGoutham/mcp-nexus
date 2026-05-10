@@ -1445,7 +1445,74 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": false,
+                  "required": [
+                    "provider"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "providerSlug",
+                        "providerDisplayName",
+                        "description",
+                        "status",
+                        "previousStatus",
+                        "newStatus"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "providerSlug": {
+                          "type": "string"
+                        },
+                        "providerDisplayName": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "previousStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "newStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -2253,7 +2320,97 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": false,
+                  "required": [
+                    "mcpServer"
+                  ],
+                  "properties": {
+                    "mcpServer": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "providerSlug",
+                        "mcpServerSlug",
+                        "mcpServerDisplayName",
+                        "description",
+                        "categorySlug",
+                        "authBoundary",
+                        "status",
+                        "previousStatus",
+                        "newStatus"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "providerSlug": {
+                          "type": "string"
+                        },
+                        "mcpServerSlug": {
+                          "type": "string"
+                        },
+                        "mcpServerDisplayName": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "categorySlug": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "authBoundary": {
+                          "type": "string",
+                          "enum": [
+                            "provider",
+                            "mcp_server"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "previousStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "newStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3130,7 +3287,101 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": false,
+                  "required": [
+                    "endpoint"
+                  ],
+                  "properties": {
+                    "endpoint": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "providerSlug",
+                        "mcpServerSlug",
+                        "environment",
+                        "endpointHost",
+                        "endpointPath",
+                        "transport",
+                        "authType",
+                        "hasAuthConfigRef",
+                        "status",
+                        "previousStatus",
+                        "newStatus"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "providerSlug": {
+                          "type": "string"
+                        },
+                        "mcpServerSlug": {
+                          "type": "string"
+                        },
+                        "environment": {
+                          "type": "string",
+                          "enum": [
+                            "local",
+                            "dev",
+                            "uat",
+                            "prod"
+                          ]
+                        },
+                        "endpointHost": {
+                          "type": "string"
+                        },
+                        "endpointPath": {
+                          "type": "string"
+                        },
+                        "transport": {
+                          "type": "string",
+                          "enum": [
+                            "streamable_http",
+                            "sse"
+                          ]
+                        },
+                        "authType": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "oauth2"
+                          ]
+                        },
+                        "hasAuthConfigRef": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "previousStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "newStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3880,7 +4131,98 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": false,
+                  "required": [
+                    "tool"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "providerSlug",
+                        "mcpServerSlug",
+                        "wireName",
+                        "displayName",
+                        "riskLevel",
+                        "defaultPermission",
+                        "defaultVisibility",
+                        "status",
+                        "previousStatus",
+                        "newStatus"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "providerSlug": {
+                          "type": "string"
+                        },
+                        "mcpServerSlug": {
+                          "type": "string"
+                        },
+                        "wireName": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "riskLevel": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "restricted"
+                          ]
+                        },
+                        "defaultPermission": {
+                          "type": "string",
+                          "enum": [
+                            "allow_after_connection",
+                            "ask_user",
+                            "deny"
+                          ]
+                        },
+                        "defaultVisibility": {
+                          "type": "string",
+                          "enum": [
+                            "visible",
+                            "hidden"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "previousStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        },
+                        "newStatus": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "active",
+                            "disabled",
+                            "archived"
+                          ]
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

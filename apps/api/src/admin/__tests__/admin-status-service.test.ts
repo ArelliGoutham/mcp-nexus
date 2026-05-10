@@ -5,17 +5,15 @@ import { AdminStatusService } from '../admin-status-service.js';
 
 function createHarness() {
   const repository = {
-    updateAdminProviderStatus: vi.fn<RegistryRepository['updateAdminProviderStatus']>(
-      async () => ({
-        id: '33333333-3333-4333-8333-333333333333',
-        providerSlug: 'swiggy',
-        providerDisplayName: 'Swiggy',
-        description: 'Food and quick commerce.',
-        status: 'disabled' as const,
-        previousStatus: 'active' as const,
-        newStatus: 'disabled' as const,
-      }),
-    ),
+    updateAdminProviderStatus: vi.fn<RegistryRepository['updateAdminProviderStatus']>(async () => ({
+      id: '33333333-3333-4333-8333-333333333333',
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      description: 'Food and quick commerce.',
+      status: 'disabled' as const,
+      previousStatus: 'active' as const,
+      newStatus: 'disabled' as const,
+    })),
     updateAdminMcpServerStatus: vi.fn<RegistryRepository['updateAdminMcpServerStatus']>(
       async () => ({
         id: '44444444-4444-4444-8444-444444444444',
@@ -46,21 +44,19 @@ function createHarness() {
         newStatus: 'active' as const,
       }),
     ),
-    updateAdminMcpToolStatus: vi.fn<RegistryRepository['updateAdminMcpToolStatus']>(
-      async () => ({
-        id: '66666666-6666-4666-8666-666666666666',
-        providerSlug: 'swiggy',
-        mcpServerSlug: 'instamart',
-        wireName: 'swiggy_instamart__search_products',
-        displayName: 'Search Products',
-        riskLevel: 'medium' as const,
-        defaultPermission: 'ask_user' as const,
-        defaultVisibility: 'visible' as const,
-        status: 'disabled' as const,
-        previousStatus: 'active' as const,
-        newStatus: 'disabled' as const,
-      }),
-    ),
+    updateAdminMcpToolStatus: vi.fn<RegistryRepository['updateAdminMcpToolStatus']>(async () => ({
+      id: '66666666-6666-4666-8666-666666666666',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      wireName: 'swiggy_instamart__search_products',
+      displayName: 'Search Products',
+      riskLevel: 'medium' as const,
+      defaultPermission: 'ask_user' as const,
+      defaultVisibility: 'visible' as const,
+      status: 'disabled' as const,
+      previousStatus: 'active' as const,
+      newStatus: 'disabled' as const,
+    })),
   };
   const auditWriter = { write: vi.fn<AuditEventWriter['write']>(async () => undefined) };
   const service = new AdminStatusService({
@@ -183,11 +179,6 @@ describe('AdminStatusService', () => {
           providerSlug: 'swiggy',
           mcpServerSlug: 'instamart',
           endpointEnvironment: 'uat',
-          endpointHost: 'mcp.swiggy.example',
-          endpointPath: '/mcp',
-          transport: 'streamable_http',
-          authType: 'oauth2',
-          hasAuthConfigRef: true,
           changedFields: ['status'],
           previousStatus: 'draft',
           newStatus: 'active',

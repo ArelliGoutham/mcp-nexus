@@ -208,30 +208,55 @@ export interface AdminStatusUpdateInput {
   readonly status: string;
 }
 
-/** Minimal status-only mutation result returned by admin registry status routes. */
-export interface AdminStatusMutationResult {
+/** Shared previous/new status fields returned by admin registry status routes. */
+export interface AdminStatusMutationFields {
   readonly previousStatus: string;
   readonly newStatus: string;
 }
 
+/** Provider metadata returned by provider status-only mutation routes. */
+export interface AdminProviderStatusMutationResult
+  extends AdminProviderDetails, AdminStatusMutationFields {}
+
+/** MCP server metadata returned by server status-only mutation routes. */
+export interface AdminMcpServerStatusMutationResult
+  extends AdminMcpServerDetails, AdminStatusMutationFields {}
+
+/** MCP endpoint metadata returned by endpoint status-only mutation routes. */
+export interface AdminMcpEndpointStatusMutationResult
+  extends AdminMcpEndpointSummary, AdminStatusMutationFields {}
+
+/** Safe MCP tool metadata returned by tool status-only mutation routes. */
+export interface AdminMcpToolStatusMutationResult extends AdminStatusMutationFields {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly wireName: string;
+  readonly displayName: string;
+  readonly riskLevel: string;
+  readonly defaultPermission: string;
+  readonly defaultVisibility: string;
+  readonly status: string;
+}
+
 /** API response wrapper for provider status-only mutations. */
 export interface AdminProviderStatusMutationResponse {
-  readonly provider: AdminStatusMutationResult;
+  readonly provider: AdminProviderStatusMutationResult;
 }
 
 /** API response wrapper for MCP server status-only mutations. */
 export interface AdminMcpServerStatusMutationResponse {
-  readonly mcpServer: AdminStatusMutationResult;
+  readonly mcpServer: AdminMcpServerStatusMutationResult;
 }
 
 /** API response wrapper for MCP endpoint status-only mutations. */
 export interface AdminMcpEndpointStatusMutationResponse {
-  readonly endpoint: AdminStatusMutationResult;
+  readonly endpoint: AdminMcpEndpointStatusMutationResult;
 }
 
 /** API response wrapper for MCP tool status-only mutations. */
 export interface AdminMcpToolStatusMutationResponse {
-  readonly tool: AdminStatusMutationResult;
+  readonly tool: AdminMcpToolStatusMutationResult;
 }
 
 /** Admin provider creation payload accepted by registry mutation routes. */
@@ -339,9 +364,7 @@ export async function listAdminProviders(): Promise<AdminProvidersResponse> {
 }
 
 /** Lists MCP server rows under one provider for the read-only admin registry overview. */
-export async function listAdminMcpServers(
-  providerSlug: string,
-): Promise<AdminMcpServersResponse> {
+export async function listAdminMcpServers(providerSlug: string): Promise<AdminMcpServersResponse> {
   return fetchAdminJson(
     `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers`,
     {},
@@ -709,9 +732,7 @@ function isAdminProviderMutationResponse(value: unknown): value is AdminProvider
   );
 }
 
-function isAdminMcpServerMutationResponse(
-  value: unknown,
-): value is AdminMcpServerMutationResponse {
+function isAdminMcpServerMutationResponse(value: unknown): value is AdminMcpServerMutationResponse {
   return (
     isSafeAdminMutationResponse(value) &&
     isJsonObject(value) &&
@@ -735,9 +756,7 @@ function isAdminToolDiscoveryResponse(value: unknown): value is AdminToolDiscove
 
 function isAdminMcpToolMutationResponse(value: unknown): value is AdminMcpToolMutationResponse {
   return (
-    isSafeAdminMutationResponse(value) &&
-    isJsonObject(value) &&
-    isAdminMcpToolSummary(value.tool)
+    isSafeAdminMutationResponse(value) && isJsonObject(value) && isAdminMcpToolSummary(value.tool)
   );
 }
 
@@ -747,7 +766,7 @@ function isAdminProviderStatusMutationResponse(
   return (
     isSafeAdminMutationResponse(value) &&
     isJsonObject(value) &&
-    isAdminStatusMutationResult(value.provider)
+    isAdminProviderStatusMutationResult(value.provider)
   );
 }
 
@@ -757,7 +776,7 @@ function isAdminMcpServerStatusMutationResponse(
   return (
     isSafeAdminMutationResponse(value) &&
     isJsonObject(value) &&
-    isAdminStatusMutationResult(value.mcpServer)
+    isAdminMcpServerStatusMutationResult(value.mcpServer)
   );
 }
 
@@ -767,7 +786,7 @@ function isAdminMcpEndpointStatusMutationResponse(
   return (
     isSafeAdminMutationResponse(value) &&
     isJsonObject(value) &&
-    isAdminStatusMutationResult(value.endpoint)
+    isAdminMcpEndpointStatusMutationResult(value.endpoint)
   );
 }
 
@@ -777,15 +796,51 @@ function isAdminMcpToolStatusMutationResponse(
   return (
     isSafeAdminMutationResponse(value) &&
     isJsonObject(value) &&
-    isAdminStatusMutationResult(value.tool)
+    isAdminMcpToolStatusMutationResult(value.tool)
   );
 }
 
-function isAdminStatusMutationResult(value: unknown): value is AdminStatusMutationResult {
+function hasAdminStatusMutationFields(value: unknown): value is AdminStatusMutationFields {
   return (
     isJsonObject(value) &&
     typeof value.previousStatus === 'string' &&
     typeof value.newStatus === 'string'
+  );
+}
+
+function isAdminProviderStatusMutationResult(
+  value: unknown,
+): value is AdminProviderStatusMutationResult {
+  return isAdminProviderDetails(value) && hasAdminStatusMutationFields(value);
+}
+
+function isAdminMcpServerStatusMutationResult(
+  value: unknown,
+): value is AdminMcpServerStatusMutationResult {
+  return isAdminMcpServerDetails(value) && hasAdminStatusMutationFields(value);
+}
+
+function isAdminMcpEndpointStatusMutationResult(
+  value: unknown,
+): value is AdminMcpEndpointStatusMutationResult {
+  return isAdminMcpEndpointSummary(value) && hasAdminStatusMutationFields(value);
+}
+
+function isAdminMcpToolStatusMutationResult(
+  value: unknown,
+): value is AdminMcpToolStatusMutationResult {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.wireName === 'string' &&
+    typeof value.displayName === 'string' &&
+    typeof value.riskLevel === 'string' &&
+    typeof value.defaultPermission === 'string' &&
+    typeof value.defaultVisibility === 'string' &&
+    typeof value.status === 'string' &&
+    hasAdminStatusMutationFields(value)
   );
 }
 
@@ -886,8 +941,7 @@ function hasUnsafeToolSchemaValue(value: unknown): boolean {
   }
 
   return Object.entries(value).some(
-    ([key, nestedValue]) =>
-      unsafeToolSchemaKeys.has(key) || hasUnsafeToolSchemaValue(nestedValue),
+    ([key, nestedValue]) => unsafeToolSchemaKeys.has(key) || hasUnsafeToolSchemaValue(nestedValue),
   );
 }
 
