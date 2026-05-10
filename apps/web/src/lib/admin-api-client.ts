@@ -11,6 +11,7 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not validate that registry mutation request.',
   'Pine Connect could not find that provider.',
   'Pine Connect could not find that MCP server.',
+  'Pine Connect could not find that MCP endpoint.',
   'Pine Connect could not find that MCP tool.',
   'Pine Connect could not find that provider category.',
   'Pine Connect already has a registry object with that slug.',
@@ -202,6 +203,37 @@ export interface AdminMcpToolMutationResponse {
   readonly tool: AdminMcpToolSummary;
 }
 
+/** Status-only admin registry mutation payload. */
+export interface AdminStatusUpdateInput {
+  readonly status: string;
+}
+
+/** Minimal status-only mutation result returned by admin registry status routes. */
+export interface AdminStatusMutationResult {
+  readonly previousStatus: string;
+  readonly newStatus: string;
+}
+
+/** API response wrapper for provider status-only mutations. */
+export interface AdminProviderStatusMutationResponse {
+  readonly provider: AdminStatusMutationResult;
+}
+
+/** API response wrapper for MCP server status-only mutations. */
+export interface AdminMcpServerStatusMutationResponse {
+  readonly mcpServer: AdminStatusMutationResult;
+}
+
+/** API response wrapper for MCP endpoint status-only mutations. */
+export interface AdminMcpEndpointStatusMutationResponse {
+  readonly endpoint: AdminStatusMutationResult;
+}
+
+/** API response wrapper for MCP tool status-only mutations. */
+export interface AdminMcpToolStatusMutationResponse {
+  readonly tool: AdminStatusMutationResult;
+}
+
 /** Admin provider creation payload accepted by registry mutation routes. */
 export interface CreateAdminProviderInput {
   readonly slug: string;
@@ -368,6 +400,18 @@ export async function updateAdminProvider(
   );
 }
 
+/** Updates only provider company status in the admin registry. */
+export async function updateAdminProviderStatus(
+  providerSlug: string,
+  input: AdminStatusUpdateInput,
+): Promise<AdminProviderStatusMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/status`,
+    jsonMutationInit('PATCH', input),
+    isAdminProviderStatusMutationResponse,
+  );
+}
+
 /** Creates an MCP server under one provider in the admin registry. */
 export async function createAdminMcpServer(
   providerSlug: string,
@@ -410,6 +454,21 @@ export async function updateAdminMcpServer(
   );
 }
 
+/** Updates only MCP server status in the admin registry. */
+export async function updateAdminMcpServerStatus(
+  providerSlug: string,
+  mcpServerSlug: string,
+  input: AdminStatusUpdateInput,
+): Promise<AdminMcpServerStatusMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}/status`,
+    jsonMutationInit('PATCH', input),
+    isAdminMcpServerStatusMutationResponse,
+  );
+}
+
 /** Updates environment-specific endpoint metadata for one admin MCP server. */
 export async function updateAdminMcpEndpoint(
   providerSlug: string,
@@ -423,6 +482,22 @@ export async function updateAdminMcpEndpoint(
     )}/endpoints/${encodeURIComponent(environment)}`,
     jsonMutationInit('PATCH', input),
     isAdminMcpEndpointMutationResponse,
+  );
+}
+
+/** Updates only an environment-specific MCP endpoint status in the admin registry. */
+export async function updateAdminMcpEndpointStatus(
+  providerSlug: string,
+  mcpServerSlug: string,
+  environment: string,
+  input: AdminStatusUpdateInput,
+): Promise<AdminMcpEndpointStatusMutationResponse> {
+  return fetchAdminJson(
+    `/admin/providers/${encodeURIComponent(providerSlug)}/mcp-servers/${encodeURIComponent(
+      mcpServerSlug,
+    )}/endpoints/${encodeURIComponent(environment)}/status`,
+    jsonMutationInit('PATCH', input),
+    isAdminMcpEndpointStatusMutationResponse,
   );
 }
 
@@ -450,6 +525,18 @@ export async function updateAdminMcpTool(
     `/admin/tools/${encodeURIComponent(toolId)}`,
     jsonMutationInit('PATCH', input),
     isAdminMcpToolMutationResponse,
+  );
+}
+
+/** Updates only reviewed MCP tool status in the admin registry. */
+export async function updateAdminMcpToolStatus(
+  toolId: string,
+  input: AdminStatusUpdateInput,
+): Promise<AdminMcpToolStatusMutationResponse> {
+  return fetchAdminJson(
+    `/admin/tools/${encodeURIComponent(toolId)}/status`,
+    jsonMutationInit('PATCH', input),
+    isAdminMcpToolStatusMutationResponse,
   );
 }
 
@@ -651,6 +738,54 @@ function isAdminMcpToolMutationResponse(value: unknown): value is AdminMcpToolMu
     isSafeAdminMutationResponse(value) &&
     isJsonObject(value) &&
     isAdminMcpToolSummary(value.tool)
+  );
+}
+
+function isAdminProviderStatusMutationResponse(
+  value: unknown,
+): value is AdminProviderStatusMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminStatusMutationResult(value.provider)
+  );
+}
+
+function isAdminMcpServerStatusMutationResponse(
+  value: unknown,
+): value is AdminMcpServerStatusMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminStatusMutationResult(value.mcpServer)
+  );
+}
+
+function isAdminMcpEndpointStatusMutationResponse(
+  value: unknown,
+): value is AdminMcpEndpointStatusMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminStatusMutationResult(value.endpoint)
+  );
+}
+
+function isAdminMcpToolStatusMutationResponse(
+  value: unknown,
+): value is AdminMcpToolStatusMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminStatusMutationResult(value.tool)
+  );
+}
+
+function isAdminStatusMutationResult(value: unknown): value is AdminStatusMutationResult {
+  return (
+    isJsonObject(value) &&
+    typeof value.previousStatus === 'string' &&
+    typeof value.newStatus === 'string'
   );
 }
 
