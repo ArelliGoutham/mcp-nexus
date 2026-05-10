@@ -114,6 +114,9 @@ const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'listAdminProviders',
   'getAdminProvider',
   'listAdminMcpServers',
+  'listAdminMcpEndpoints',
+  'createAdminMcpEndpoint',
+  'updateAdminMcpEndpoint',
 ] as const satisfies readonly (keyof ApiServiceBundle['registryRepository'])[];
 const REQUIRED_DEEP_LINK_SERVICE_METHODS = [
   'create',
@@ -863,6 +866,9 @@ function createUnsupportedRegistryRepository(): ApiServiceBundle['registryReposi
     listAdminProviders: fail,
     getAdminProvider: fail,
     listAdminMcpServers: fail,
+    listAdminMcpEndpoints: fail,
+    createAdminMcpEndpoint: fail,
+    updateAdminMcpEndpoint: fail,
   };
 }
 

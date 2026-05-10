@@ -1,12 +1,20 @@
 import type { AuditEventWriter } from '@pine-connect/audit';
 import type { PineEnvironment } from '@pine-connect/config';
-import type { AuthBoundary, ProviderStatus } from '@pine-connect/registry';
+import type {
+  AuthBoundary,
+  EndpointAuthType,
+  EndpointEnvironment,
+  EndpointTransport,
+  ProviderStatus,
+} from '@pine-connect/registry';
 
 type AdminRegistryAuditEventType =
   | 'admin.provider_created'
   | 'admin.provider_updated'
   | 'admin.mcp_server_created'
-  | 'admin.mcp_server_updated';
+  | 'admin.mcp_server_updated'
+  | 'admin.mcp_endpoint_created'
+  | 'admin.mcp_endpoint_updated';
 
 interface AdminRegistryAuditBaseInput {
   readonly writer: AuditEventWriter;
@@ -36,6 +44,21 @@ export interface AdminMcpServerAuditInput extends AdminRegistryAuditBaseInput {
   readonly mcpServerSlug: string;
   readonly authBoundary: AuthBoundary;
   readonly categorySlug: string | null;
+}
+
+/**
+ * Safe audit input for MCP endpoint admin mutations.
+ */
+export interface AdminMcpEndpointAuditInput extends AdminRegistryAuditBaseInput {
+  readonly targetId: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly endpointEnvironment: EndpointEnvironment;
+  readonly endpointHost: string;
+  readonly endpointPath: string;
+  readonly transport: EndpointTransport;
+  readonly authType: EndpointAuthType;
+  readonly hasAuthConfigRef: boolean;
 }
 
 /**
@@ -101,6 +124,53 @@ export async function writeAdminMcpServerAuditEvent(
     eventType: input.eventType,
     actorUserId: input.actorUserId,
     targetType: 'mcp_server',
+    targetId: input.targetId,
+    requestId: input.requestId,
+    environment: input.environment,
+    decision: 'allow',
+    reason: input.eventType,
+    metadata,
+  });
+}
+
+/**
+ * Writes a masked MCP endpoint mutation audit event with safe endpoint summaries only.
+ */
+export async function writeAdminMcpEndpointAuditEvent(
+  input: AdminMcpEndpointAuditInput,
+): Promise<void> {
+  const metadata: {
+    providerSlug: string;
+    mcpServerSlug: string;
+    endpointEnvironment: EndpointEnvironment;
+    endpointHost: string;
+    endpointPath: string;
+    transport: EndpointTransport;
+    authType: EndpointAuthType;
+    hasAuthConfigRef: boolean;
+    changedFields: string[];
+    previousStatus?: ProviderStatus | null;
+    newStatus: ProviderStatus;
+  } = {
+    providerSlug: input.providerSlug,
+    mcpServerSlug: input.mcpServerSlug,
+    endpointEnvironment: input.endpointEnvironment,
+    endpointHost: input.endpointHost,
+    endpointPath: input.endpointPath,
+    transport: input.transport,
+    authType: input.authType,
+    hasAuthConfigRef: input.hasAuthConfigRef,
+    changedFields: [...input.changedFields],
+    newStatus: input.newStatus,
+  };
+  if (input.previousStatus !== undefined) {
+    metadata.previousStatus = input.previousStatus;
+  }
+
+  await input.writer.write({
+    eventType: input.eventType,
+    actorUserId: input.actorUserId,
+    targetType: 'mcp_endpoint',
     targetId: input.targetId,
     requestId: input.requestId,
     environment: input.environment,

@@ -66,6 +66,40 @@ function createHarness() {
         restrictedToolCount: 0,
       },
     ]),
+    listAdminMcpEndpoints: vi.fn<RegistryRepository['listAdminMcpEndpoints']>(async () => [
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'uat' as const,
+        endpointHost: 'mcp.swiggy.example',
+        endpointPath: '/old-mcp',
+        transport: 'streamable_http' as const,
+        authType: 'oauth2' as const,
+        hasAuthConfigRef: true,
+        status: 'draft' as const,
+      },
+    ]),
+    createAdminMcpEndpoint: vi.fn<RegistryRepository['createAdminMcpEndpoint']>(async () => ({
+      id: '44444444-4444-4444-8444-444444444444',
+      mcpServerId: 'mcp-server-id',
+      environment: 'uat' as const,
+      endpointUrl: 'https://mcp.swiggy.example/mcp?token=raw-token',
+      transport: 'streamable_http' as const,
+      authType: 'oauth2' as const,
+      authConfigRef: 'vault/swiggy/instamart',
+      status: 'draft' as const,
+    })),
+    updateAdminMcpEndpoint: vi.fn<RegistryRepository['updateAdminMcpEndpoint']>(async () => ({
+      id: '44444444-4444-4444-8444-444444444444',
+      mcpServerId: 'mcp-server-id',
+      environment: 'uat' as const,
+      endpointUrl: 'https://mcp.swiggy.example/mcp?secret=raw-secret',
+      transport: 'streamable_http' as const,
+      authType: 'oauth2' as const,
+      authConfigRef: 'vault/swiggy/instamart-updated',
+      status: 'active' as const,
+    })),
   };
   const auditWriter = { write: vi.fn<AuditEventWriter['write']>(async () => undefined) };
   const service = new AdminRegistryMutationService({
@@ -238,5 +272,120 @@ describe('AdminRegistryMutationService', () => {
     expect(result).toBeNull();
     expect(repository.updateAdminMcpServer).toHaveBeenCalledWith('swiggy', 'missing-server', input);
     expect(auditWriter.write).not.toHaveBeenCalled();
+  });
+
+  it('creates MCP endpoints and writes safe audit metadata only', async () => {
+    const { auditWriter, repository, service } = createHarness();
+
+    const input = {
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat' as const,
+      endpointUrl: 'https://mcp.swiggy.example/mcp?token=raw-token',
+      transport: 'streamable_http' as const,
+      authType: 'oauth2' as const,
+      authConfigRef: 'vault/swiggy/instamart',
+      status: 'draft' as const,
+    };
+    const result = await service.createMcpEndpoint({
+      actorUserId: 'admin-user-id',
+      requestId: 'request-id',
+      input,
+    });
+
+    expect(result.id).toBe('44444444-4444-4444-8444-444444444444');
+    expect(repository.createAdminMcpEndpoint).toHaveBeenCalledWith(input);
+    expect(auditWriter.write).toHaveBeenCalledWith({
+      eventType: 'admin.mcp_endpoint_created',
+      actorUserId: 'admin-user-id',
+      targetType: 'mcp_endpoint',
+      targetId: '44444444-4444-4444-8444-444444444444',
+      requestId: 'request-id',
+      environment: 'local',
+      decision: 'allow',
+      reason: 'admin.mcp_endpoint_created',
+      metadata: {
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        endpointEnvironment: 'uat',
+        endpointHost: 'mcp.swiggy.example',
+        endpointPath: '/mcp',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        hasAuthConfigRef: true,
+        changedFields: [
+          'environment',
+          'endpointHost',
+          'endpointPath',
+          'transport',
+          'authType',
+          'hasAuthConfigRef',
+          'status',
+        ],
+        newStatus: 'draft',
+      },
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
+      /token|secret|cookie|code|state|"endpointUrl"|"authConfigRef"|raw-token|vault/iu,
+    );
+  });
+
+  it('updates MCP endpoints and writes previous and new safe audit metadata', async () => {
+    const { auditWriter, repository, service } = createHarness();
+
+    const input = {
+      endpointUrl: 'https://mcp.swiggy.example/mcp?secret=raw-secret',
+      transport: 'streamable_http' as const,
+      authType: 'oauth2' as const,
+      authConfigRef: 'vault/swiggy/instamart-updated',
+      status: 'active' as const,
+    };
+    const result = await service.updateMcpEndpoint({
+      actorUserId: 'admin-user-id',
+      requestId: 'request-id',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      input,
+    });
+
+    expect(result?.id).toBe('44444444-4444-4444-8444-444444444444');
+    expect(repository.listAdminMcpEndpoints).toHaveBeenCalledWith('swiggy', 'instamart');
+    expect(repository.updateAdminMcpEndpoint).toHaveBeenCalledWith(
+      'swiggy',
+      'instamart',
+      'uat',
+      input,
+    );
+    expect(auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'admin.mcp_endpoint_updated',
+        targetType: 'mcp_endpoint',
+        targetId: '44444444-4444-4444-8444-444444444444',
+        metadata: {
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          endpointEnvironment: 'uat',
+          endpointHost: 'mcp.swiggy.example',
+          endpointPath: '/mcp',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          hasAuthConfigRef: true,
+          changedFields: [
+            'endpointHost',
+            'endpointPath',
+            'transport',
+            'authType',
+            'hasAuthConfigRef',
+            'status',
+          ],
+          previousStatus: 'draft',
+          newStatus: 'active',
+        },
+      }),
+    );
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
+      /token|secret|cookie|code|state|"endpointUrl"|"authConfigRef"|raw-secret|vault/iu,
+    );
   });
 });

@@ -77,6 +77,9 @@ function createServices(
       listAdminProviders: vi.fn(),
       getAdminProvider: vi.fn(),
       listAdminMcpServers: vi.fn(),
+    listAdminMcpEndpoints: vi.fn(),
+    createAdminMcpEndpoint: vi.fn(),
+    updateAdminMcpEndpoint: vi.fn(),
     },
     deepLinkService: overrides.deepLinkService ?? {
       create: vi.fn(),
