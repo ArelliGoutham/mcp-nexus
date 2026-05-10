@@ -43,6 +43,7 @@ type AdminResolution =
         readonly message: string;
       };
     };
+type AuthenticatedAdminResolution = Extract<AdminResolution, { readonly authenticated: true }>;
 
 const providerParamsJsonSchema = {
   type: 'object',
@@ -232,7 +233,7 @@ export function registerAdminRoute(
       return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
-      return reply.code(403).send(registryMutationForbiddenBody());
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
     }
     if (hasValidationError(request)) {
       return reply.code(400).send(invalidRegistryInputBody());
@@ -318,7 +319,7 @@ export function registerAdminRoute(
       return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
-      return reply.code(403).send(registryMutationForbiddenBody());
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
     }
     if (hasValidationError(request)) {
       return reply.code(400).send(invalidRegistryInputBody());
@@ -407,7 +408,7 @@ export function registerAdminRoute(
       return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
-      return reply.code(403).send(registryMutationForbiddenBody());
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
     }
     if (hasValidationError(request)) {
       return reply.code(400).send(invalidRegistryInputBody());
@@ -469,7 +470,7 @@ export function registerAdminRoute(
       return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
     }
     if (!currentAdmin.adminAccess.canMutateRegistry) {
-      return reply.code(403).send(registryMutationForbiddenBody());
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
     }
     if (hasValidationError(request)) {
       return reply.code(400).send(invalidRegistryInputBody());
@@ -593,6 +594,24 @@ function registryMutationForbiddenBody() {
     error: 'insufficient_admin_role',
     message: 'Your Pine Connect account cannot mutate admin registry objects.',
   };
+}
+
+function denyRegistryMutation(
+  request: FastifyRequest,
+  currentAdmin: AuthenticatedAdminResolution,
+) {
+  request.log.warn(
+    {
+      actorUserId: currentAdmin.user.id,
+      roles: currentAdmin.user.roles,
+      role: currentAdmin.adminAccess.role,
+      reason: 'admin_registry_mutation_denied',
+      requestId: request.id,
+    },
+    'Admin registry mutation denied.',
+  );
+
+  return registryMutationForbiddenBody();
 }
 
 function invalidRegistryInputBody() {
