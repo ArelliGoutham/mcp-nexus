@@ -132,6 +132,18 @@ interface AdminMcpToolSummaryRow {
   readonly discoveredAt: Date | null;
 }
 
+interface AdminMcpToolStatusMutationRow {
+  readonly id: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly wireName: string;
+  readonly displayName: string;
+  readonly riskLevel: McpToolTable['risk_level'];
+  readonly defaultPermission: McpToolTable['default_permission'];
+  readonly defaultVisibility: McpToolTable['default_visibility'];
+  readonly status: ProviderStatus;
+}
+
 /**
  * Kysely-backed persistence adapter for admin-managed registry metadata.
  *
@@ -355,6 +367,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
           'providers.status as status',
         ])
         .where('providers.slug', '=', providerSlug)
+        .forUpdate('providers')
         .executeTakeFirst();
 
       if (!existing) {
@@ -365,7 +378,6 @@ export class KyselyRegistryRepository implements RegistryRepository {
         .updateTable('providers')
         .set({
           status: update.status,
-          updated_at: sql<Date>`now()`,
         })
         .where('id', '=', existing.id)
         .executeTakeFirstOrThrow();
@@ -476,6 +488,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
         ])
         .where('providers.slug', '=', providerSlug)
         .where('mcp_servers.slug', '=', mcpServerSlug)
+        .forUpdate('mcp_servers')
         .executeTakeFirst();
 
       if (!existing) {
@@ -486,7 +499,6 @@ export class KyselyRegistryRepository implements RegistryRepository {
         .updateTable('mcp_servers')
         .set({
           status: update.status,
-          updated_at: sql<Date>`now()`,
         })
         .where('id', '=', existing.id)
         .executeTakeFirstOrThrow();
@@ -855,20 +867,15 @@ export class KyselyRegistryRepository implements RegistryRepository {
           'mcp_tools.id as id',
           'providers.slug as providerSlug',
           'mcp_servers.slug as mcpServerSlug',
-          'mcp_tools.name as name',
           'mcp_tools.wire_name as wireName',
           'mcp_tools.display_name as displayName',
-          'mcp_tools.description as description',
-          'mcp_tools.input_schema as inputSchema',
-          'mcp_tools.output_schema as outputSchema',
-          'mcp_tools.required_scopes as requiredScopes',
           'mcp_tools.risk_level as riskLevel',
           'mcp_tools.default_permission as defaultPermission',
           'mcp_tools.default_visibility as defaultVisibility',
           'mcp_tools.status as status',
-          'mcp_tools.discovered_at as discoveredAt',
         ])
         .where('mcp_tools.id', '=', toolId)
+        .forUpdate('mcp_tools')
         .executeTakeFirst();
 
       if (!existing) {
@@ -879,7 +886,6 @@ export class KyselyRegistryRepository implements RegistryRepository {
         .updateTable('mcp_tools')
         .set({
           status: update.status,
-          updated_at: sql<Date>`now()`,
         })
         .where('id', '=', existing.id)
         .executeTakeFirstOrThrow();
@@ -998,6 +1004,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
         .where('providers.slug', '=', providerSlug)
         .where('mcp_servers.slug', '=', mcpServerSlug)
         .where('mcp_endpoints.environment', '=', environment)
+        .forUpdate('mcp_endpoints')
         .executeTakeFirst();
 
       if (!existing) {
@@ -1008,7 +1015,6 @@ export class KyselyRegistryRepository implements RegistryRepository {
         .updateTable('mcp_endpoints')
         .set({
           status: update.status,
-          updated_at: sql<Date>`now()`,
         })
         .where('id', '=', existing.id)
         .executeTakeFirstOrThrow();
@@ -1427,11 +1433,19 @@ function mapAdminMcpToolSummary(row: AdminMcpToolSummaryRow): AdminMcpToolSummar
 }
 
 function mapAdminMcpToolStatusMutation(
-  row: AdminMcpToolSummaryRow,
+  row: AdminMcpToolStatusMutationRow,
   previousStatus: ProviderStatus,
 ): AdminMcpToolStatusMutation {
   return adminMcpToolStatusMutationSchema.parse({
-    ...mapAdminMcpToolSummary(row),
+    id: row.id,
+    providerSlug: row.providerSlug,
+    mcpServerSlug: row.mcpServerSlug,
+    wireName: row.wireName,
+    displayName: row.displayName,
+    riskLevel: row.riskLevel,
+    defaultPermission: row.defaultPermission,
+    defaultVisibility: row.defaultVisibility,
+    status: row.status,
     previousStatus,
     newStatus: row.status,
   });
