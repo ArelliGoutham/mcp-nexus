@@ -1,4 +1,10 @@
 import type { PineConfig } from '@pine-connect/config';
+import type {
+  AdminMcpServerSummary,
+  AdminProviderDetails,
+  AdminProviderSummary,
+  AdminRegistrySummary,
+} from '@pine-connect/registry';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
 import {
@@ -92,7 +98,9 @@ export function registerAdminRoute(
     }
 
     return reply.send({
-      summary: await services.registryRepository.getAdminRegistrySummary(config.environment),
+      summary: toAdminRegistrySummary(
+        await services.registryRepository.getAdminRegistrySummary(config.environment),
+      ),
     });
   });
 
@@ -117,7 +125,9 @@ export function registerAdminRoute(
     }
 
     return reply.send({
-      providers: await services.registryRepository.listAdminProviders(config.environment),
+      providers: (
+        await services.registryRepository.listAdminProviders(config.environment)
+      ).map(toAdminProviderSummary),
     });
   });
 
@@ -156,7 +166,7 @@ export function registerAdminRoute(
       });
     }
 
-    return reply.send({ provider });
+    return reply.send({ provider: toAdminProviderDetails(provider) });
   });
 
   app.get('/admin/providers/:providerSlug/mcp-servers', {
@@ -183,14 +193,64 @@ export function registerAdminRoute(
 
     const params = request.params as { readonly providerSlug: string };
     return reply.send({
-      mcpServers: await services.registryRepository.listAdminMcpServers(
-        params.providerSlug,
-        config.environment,
-      ),
+      mcpServers: (
+        await services.registryRepository.listAdminMcpServers(
+          params.providerSlug,
+          config.environment,
+        )
+      ).map(toAdminMcpServerSummary),
     });
   });
 
   return Promise.resolve();
+}
+
+function toAdminRegistrySummary(summary: AdminRegistrySummary): AdminRegistrySummary {
+  return {
+    environment: summary.environment,
+    providerCount: summary.providerCount,
+    mcpServerCount: summary.mcpServerCount,
+    endpointCount: summary.endpointCount,
+    toolCount: summary.toolCount,
+    disabledObjectCount: summary.disabledObjectCount,
+  };
+}
+
+function toAdminProviderSummary(provider: AdminProviderSummary): AdminProviderSummary {
+  return {
+    providerSlug: provider.providerSlug,
+    providerDisplayName: provider.providerDisplayName,
+    description: provider.description,
+    status: provider.status,
+    mcpServerCount: provider.mcpServerCount,
+    activeMcpServerCount: provider.activeMcpServerCount,
+    toolCount: provider.toolCount,
+    endpointEnvironmentCount: provider.endpointEnvironmentCount,
+  };
+}
+
+function toAdminProviderDetails(provider: AdminProviderDetails): AdminProviderDetails {
+  return {
+    id: provider.id,
+    ...toAdminProviderSummary(provider),
+  };
+}
+
+function toAdminMcpServerSummary(server: AdminMcpServerSummary): AdminMcpServerSummary {
+  return {
+    providerSlug: server.providerSlug,
+    mcpServerSlug: server.mcpServerSlug,
+    mcpServerDisplayName: server.mcpServerDisplayName,
+    description: server.description,
+    categorySlug: server.categorySlug,
+    authBoundary: server.authBoundary,
+    status: server.status,
+    endpointCount: server.endpointCount,
+    activeEndpointCount: server.activeEndpointCount,
+    toolCount: server.toolCount,
+    highRiskToolCount: server.highRiskToolCount,
+    restrictedToolCount: server.restrictedToolCount,
+  };
 }
 
 async function requireAdmin(
