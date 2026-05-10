@@ -132,10 +132,10 @@ export function registerAdminRoute(
   });
 
   app.get('/admin/providers/:providerSlug', {
-    attachValidation: true,
     config: {
       swaggerTransform: openApiResponses({
         200: genericObjectResponseSchema,
+        400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
         404: errorResponseSchema,
@@ -170,10 +170,10 @@ export function registerAdminRoute(
   });
 
   app.get('/admin/providers/:providerSlug/mcp-servers', {
-    attachValidation: true,
     config: {
       swaggerTransform: openApiResponses({
         200: genericObjectResponseSchema,
+        400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
         503: errorResponseSchema,
@@ -278,12 +278,12 @@ async function requireAdmin(
     }
 
     const adminAccess = resolveAdminAccess(currentUser.user);
-    if (!adminAccess.isAdmin) {
+    if (!adminAccess.isAdmin || !adminAccess.canReadRegistry) {
       request.log.warn(
         {
           actorUserId: currentUser.user.id,
           roles: currentUser.user.roles,
-          reason: 'insufficient_admin_role',
+          reason: adminAccess.isAdmin ? 'admin_registry_read_denied' : 'insufficient_admin_role',
         },
         'Admin route access denied.',
       );
