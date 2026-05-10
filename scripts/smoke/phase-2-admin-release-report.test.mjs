@@ -104,6 +104,52 @@ test('rejects sensitive evidence before markdown is returned', () => {
   );
 });
 
+test('rejects every required sensitive evidence category before markdown is returned', () => {
+  for (const [category, unsafeEvidence] of [
+    ['token value', 'access token value abc123'],
+    ['cookie', 'cookie session=abc123'],
+    ['auth code', 'authorization code abc123'],
+    ['callback state', 'callback state abc123'],
+    ['provider response body', 'provider response body contained raw JSON'],
+    ['postgres/database URL', 'postgres://user:pass@example.test/db'],
+    ['redis URL', 'redis://:pass@example.test:6379/0'],
+    ['credentials in URL', 'https://user:pass@example.test/path'],
+    ['user_id=', 'user_id=usr_123'],
+    ['tenant_id=', 'tenant_id=tenant_123'],
+    ['account_id=', 'account_id=acct_123'],
+    ['client_id=', 'client_id=client_123'],
+    ['raw bearer value', 'Bearer abc.def.ghi'],
+  ]) {
+    let report;
+
+    assert.throws(
+      () => {
+        report = buildPhase2AdminReleaseReport({
+          releaseChecks: [
+            {
+              id: 'unsafe',
+              label: `Unsafe ${category}`,
+              status: 'pass',
+              evidence: unsafeEvidence,
+            },
+          ],
+          rbacMatrix: [
+            {
+              role: 'pine_admin',
+              readRegistry: 'allow',
+              mutateRegistry: 'allow',
+              viewSecurity: 'allow',
+            },
+          ],
+        });
+      },
+      /sensitive phase 2 admin release evidence/i,
+      category,
+    );
+    assert.equal(report, undefined, category);
+  }
+});
+
 test('formats unsafe errors without echoing secret-bearing text', () => {
   assert.equal(
     formatSafePhase2AdminReleaseError(
