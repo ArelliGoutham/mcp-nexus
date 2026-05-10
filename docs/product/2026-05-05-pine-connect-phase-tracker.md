@@ -261,3 +261,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 25 Status Controls And Runtime Policy Integration. Slice 25 added audited status-only admin mutations, dashboard status controls, runtime policy verification for disabled registry objects, and generated OpenAPI docs for status routes.
 - [x] Create Slice 26 Masked Audit And Operations Views implementation plan.
 - [x] Complete Slice 26 Masked Audit And Operations Views. Slice 26 added masked admin audit event reads, a security-capability-gated audit viewer, registry/audit-signal-derived operations summaries, safe operational error states, generated OpenAPI docs, and masking documentation for audit metadata and provider health limitations.
+- [x] Create Slice 27 Phase 2 Admin Release Gate implementation plan.
+- [x] Complete Slice 27 Phase 2 Admin Release Gate. Slice 27 added a sanitized admin release evidence command, RBAC matrix evidence, audit/masking evidence, validation docs, and a release-gate evidence template for Phase 2 local sign-off.
