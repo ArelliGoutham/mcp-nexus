@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adminMcpEndpointSafeSummarySchema,
   mcpEndpointInputSchema,
+  mcpEndpointUpdateInputSchema,
   mcpServerInputSchema,
   mcpToolInputSchema,
   providerInputSchema,
@@ -140,6 +142,23 @@ describe('registry schemas', () => {
     }
   });
 
+  it('accepts OAuth endpoints for every environment', () => {
+    for (const environment of ['local', 'dev', 'uat', 'prod'] as const) {
+      expect(
+        mcpEndpointInputSchema.parse({
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          environment,
+          endpointUrl: `https://mcp.swiggy.example/${environment}/instamart`,
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          authConfigRef: 'provider-auth-config:swiggy',
+          status: 'active',
+        }).environment,
+      ).toBe(environment);
+    }
+  });
+
   it('rejects oauth2 endpoints without auth config references', () => {
     expect(() =>
       mcpEndpointInputSchema.parse({
@@ -254,6 +273,75 @@ describe('registry schemas', () => {
         authType: 'oauth2',
         authConfigRef: 'provider-auth-config:swiggy',
         status: 'active',
+      }),
+    ).toThrow();
+  });
+
+  it('parses MCP endpoint update inputs without provider or server slugs', () => {
+    const update = mcpEndpointUpdateInputSchema.parse({
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'sse',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'disabled',
+    });
+
+    expect(update).toEqual({
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'sse',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'disabled',
+    });
+    expect(update).not.toHaveProperty('providerSlug');
+    expect(update).not.toHaveProperty('mcpServerSlug');
+    expect(update).not.toHaveProperty('environment');
+
+    expect(() =>
+      mcpEndpointUpdateInputSchema.parse({
+        endpointUrl: 'https://mcp.swiggy.example/instamart',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      }),
+    ).toThrow('No-auth endpoints cannot have an auth config reference.');
+  });
+
+  it('parses safe admin MCP endpoint summaries without raw URL or auth config fields', () => {
+    const summary = adminMcpEndpointSafeSummarySchema.parse({
+      id: 'a2a8b10f-a2db-4596-aad7-30e6869f0d83',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointHost: 'mcp.swiggy.example',
+      endpointPath: '/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      hasAuthConfigRef: true,
+      status: 'active',
+    });
+
+    expect(summary).toEqual({
+      id: 'a2a8b10f-a2db-4596-aad7-30e6869f0d83',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointHost: 'mcp.swiggy.example',
+      endpointPath: '/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      hasAuthConfigRef: true,
+      status: 'active',
+    });
+    expect(summary).not.toHaveProperty('endpointUrl');
+    expect(summary).not.toHaveProperty('authConfigRef');
+
+    expect(() =>
+      adminMcpEndpointSafeSummarySchema.parse({
+        ...summary,
+        endpointUrl: 'https://mcp.swiggy.example/instamart?token=secret',
+        authConfigRef: 'provider-auth-config:swiggy',
       }),
     ).toThrow();
   });

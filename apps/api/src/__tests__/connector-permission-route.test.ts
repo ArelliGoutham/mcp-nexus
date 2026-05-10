@@ -190,6 +190,9 @@ function createRegistryRepository(
     listAdminProviders: vi.fn(),
     getAdminProvider: vi.fn(),
     listAdminMcpServers: vi.fn(),
+    listAdminMcpEndpoints: vi.fn(),
+    createAdminMcpEndpoint: vi.fn(),
+    updateAdminMcpEndpoint: vi.fn(),
     getMcpServerWithTools: vi.fn(() => Promise.resolve(createRegistryConnector(overrides))),
   };
 }

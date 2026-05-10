@@ -532,8 +532,8 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     const provider = await repository.getAdminProvider('swiggy', 'local');
     const missingProvider = await repository.getAdminProvider('missing_provider', 'local');
 
-    expect(provider).toEqual({
-      id: expect.any(String),
+    expect(typeof provider?.id).toBe('string');
+    expect(provider).toMatchObject({
       providerSlug: 'swiggy',
       providerDisplayName: 'Swiggy',
       description: 'Food and grocery',
@@ -756,6 +756,305 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
       }),
     ).rejects.toThrow(
       'MCP server auth boundary conflicts with existing endpoint auth config refs: swiggy/instamart',
+    );
+  });
+
+  it('lists safe admin MCP endpoint summaries for one server', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'local',
+      endpointUrl: 'http://127.0.0.1:9001/mcp?debug=true',
+      transport: 'streamable_http',
+      authType: 'none',
+      authConfigRef: null,
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointUrl: 'https://mcp.swiggy.example/instamart?token=secret',
+      transport: 'sse',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+
+    const endpoints = await repository.listAdminMcpEndpoints('swiggy', 'instamart');
+
+    expect(endpoints.every((endpoint) => typeof endpoint.id === 'string')).toBe(true);
+    expect(endpoints).toEqual([
+      {
+        id: endpoints[0]?.id,
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'local',
+        endpointHost: '127.0.0.1:9001',
+        endpointPath: '/mcp',
+        transport: 'streamable_http',
+        authType: 'none',
+        hasAuthConfigRef: false,
+        status: 'active',
+      },
+      {
+        id: endpoints[1]?.id,
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'uat',
+        endpointHost: 'mcp.swiggy.example',
+        endpointPath: '/instamart',
+        transport: 'sse',
+        authType: 'oauth2',
+        hasAuthConfigRef: true,
+        status: 'draft',
+      },
+    ]);
+    for (const endpoint of endpoints) {
+      expect(endpoint).not.toHaveProperty('endpointUrl');
+      expect(endpoint).not.toHaveProperty('authConfigRef');
+    }
+  });
+
+  it('creates admin MCP endpoints and rejects duplicate environments', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    const created = await repository.createAdminMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'dev',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+
+    await expect(
+      repository.createAdminMcpEndpoint({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'dev',
+        endpointUrl: 'https://mcp.swiggy.example/duplicate',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      }),
+    ).rejects.toThrow('MCP endpoint already exists: swiggy/instamart/dev');
+    expect(created).toMatchObject({
+      environment: 'dev',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+  });
+
+  it('updates admin MCP endpoints without creating missing endpoints', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.createAdminMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+
+    const updated = await repository.updateAdminMcpEndpoint('swiggy', 'instamart', 'uat', {
+      endpointUrl: 'https://mcp.swiggy.example/instamart-v2',
+      transport: 'sse',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy-v2',
+      status: 'active',
+    });
+    const missingProvider = await repository.updateAdminMcpEndpoint(
+      'missing-provider',
+      'instamart',
+      'uat',
+      {
+        endpointUrl: 'https://mcp.swiggy.example/missing',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      },
+    );
+    const missingServer = await repository.updateAdminMcpEndpoint(
+      'swiggy',
+      'missing-server',
+      'uat',
+      {
+        endpointUrl: 'https://mcp.swiggy.example/missing',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      },
+    );
+    const missingEndpoint = await repository.updateAdminMcpEndpoint(
+      'swiggy',
+      'instamart',
+      'prod',
+      {
+        endpointUrl: 'https://mcp.swiggy.example/prod',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+        status: 'active',
+      },
+    );
+
+    expect(updated).toMatchObject({
+      environment: 'uat',
+      endpointUrl: 'https://mcp.swiggy.example/instamart-v2',
+      transport: 'sse',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy-v2',
+      status: 'active',
+    });
+    expect(missingProvider).toBeNull();
+    expect(missingServer).toBeNull();
+    expect(missingEndpoint).toBeNull();
+  });
+
+  it('rejects invalid admin MCP endpoint mutations at the repository boundary', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.createAdminMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+
+    await expect(
+      repository.createAdminMcpEndpoint({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'prod',
+        endpointUrl: 'https://mcp.swiggy.example/prod',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: null,
+        status: 'active',
+      }),
+    ).rejects.toThrow('No-auth MCP endpoints are not allowed in prod.');
+    await expect(
+      repository.createAdminMcpEndpoint({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'dev',
+        endpointUrl: 'https://mcp.swiggy.example/instamart',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'mcp-auth-config:instamart',
+        status: 'active',
+      }),
+    ).rejects.toThrow(
+      'Endpoint auth config ref does not match auth boundary: swiggy/instamart',
+    );
+    await expect(
+      repository.updateAdminMcpEndpoint('swiggy', 'instamart', 'prod', {
+        endpointUrl: 'https://mcp.swiggy.example/prod',
+        transport: 'streamable_http',
+        authType: 'none',
+        authConfigRef: null,
+        status: 'active',
+      }),
+    ).rejects.toThrow('No-auth MCP endpoints are not allowed in prod.');
+    await expect(
+      repository.updateAdminMcpEndpoint('swiggy', 'instamart', 'uat', {
+        endpointUrl: 'https://mcp.swiggy.example/instamart',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: 'mcp-auth-config:instamart',
+        status: 'active',
+      }),
+    ).rejects.toThrow(
+      'Endpoint auth config ref does not match auth boundary: swiggy/instamart',
     );
   });
 });

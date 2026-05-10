@@ -256,6 +256,24 @@ const sidebar: SidebarsConfig = {
           label: "Update an MCP server in the admin registry",
           className: "api-method patch",
         },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-safe-mcp-endpoint-summaries-for-one-provider-mcp-server",
+          label: "List safe MCP endpoint summaries for one provider MCP server",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/create-an-mcp-endpoint-under-a-provider-mcp-server",
+          label: "Create an MCP endpoint under a provider MCP server",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-an-mcp-endpoint-under-a-provider-mcp-server",
+          label: "Update an MCP endpoint under a provider MCP server",
+          className: "api-method patch",
+        },
       ],
     },
     {
