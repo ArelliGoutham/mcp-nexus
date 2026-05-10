@@ -401,6 +401,7 @@ Review remediation notes:
 - Endpoint coverage counts only active endpoints under active MCP servers so disabled or draft endpoints do not create false healthy signals.
 - Invalid audit date filters now require strict UTC ISO date-times and fail with a safe 400 response instead of reaching persistence with invalid dates.
 - The new admin audit and operations endpoints now emit concrete OpenAPI response schemas and audit query parameter documentation, with generated docs verifying the route/schema mapping.
+- The admin web client now rejects unsafe audit reasons defensively instead of rendering any URL-like, token-like, or UUID-like reason returned by a regressed API.
 
 - [x] Re-run final verification.
 - [ ] Merge `slice-26-audit-operations-views` into `main` with a no-ff merge commit.
