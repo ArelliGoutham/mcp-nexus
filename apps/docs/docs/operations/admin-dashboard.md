@@ -70,7 +70,9 @@ Status-only mutations accept only `draft`, `active`, `disabled`, or `archived`. 
 
 Runtime routing enforces registry status before downstream provider MCP calls. A provider, MCP server, endpoint, or tool must be `active` before a tool call can proceed. Disabled, draft, or archived records are denied before provider connection, permission, token vault, or downstream MCP execution work is attempted.
 
-Status changes write masked audit events with safe slugs or IDs, request ID, runtime environment, `changedFields: ['status']`, `previousStatus`, and `newStatus`. Endpoint audit metadata may include safe host/path, transport, auth type, endpoint environment, and auth-config presence, but not the raw endpoint URL or auth config reference.
+Status changes write masked audit events with safe slugs or IDs, request ID, runtime environment, `changedFields: ['status']`, `previousStatus`, and `newStatus`. Endpoint status audit metadata includes the endpoint environment but intentionally omits host/path, transport, auth type, auth-config presence, raw endpoint URLs, and auth config references.
+
+Forbidden status mutation attempts do not write mutation audit events because no registry state changed. They follow the existing admin mutation-denial observability path and emit safe structured warning logs with request ID, actor, and role context.
 
 ## Mutation APIs
 
