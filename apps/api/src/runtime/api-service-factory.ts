@@ -30,6 +30,7 @@ import { PermissionService } from '@pine-connect/permissions';
 import type { RegistryRepository } from '@pine-connect/registry';
 import {
   HttpJsonRpcProviderMcpClient,
+  type ProviderMcpClient,
   RuntimePolicyService,
   RuntimeRouterService,
 } from '@pine-connect/router';
@@ -130,6 +131,11 @@ export interface ApiRuntimeRouterService {
 export type ApiProviderOAuthService = Pick<ProviderOAuthService, 'start' | 'completeCallback'>;
 
 /**
+ * Provider MCP client surface used by admin tool discovery.
+ */
+export type ApiProviderMcpClient = Pick<ProviderMcpClient, 'callTool' | 'listTools'>;
+
+/**
  * Shared API dependency bundle used by route handlers.
  */
 export interface ApiServiceBundle {
@@ -155,6 +161,8 @@ export interface ApiServiceBundle {
   readonly providerOAuthService: ApiProviderOAuthService;
   /** Runtime router service used for external MCP tools. */
   readonly runtimeRouterService: ApiRuntimeRouterService;
+  /** Provider MCP client used by admin discovery APIs. */
+  readonly providerMcpClient: ApiProviderMcpClient;
   /** Releases resources created by the factory, such as database and Redis clients. */
   readonly close?: () => Promise<void>;
 }
@@ -170,6 +178,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'vaultTokenService'
   | 'runtimeRouterService'
   | 'providerOAuthService'
+  | 'providerMcpClient'
 > &
   Partial<
     Pick<
@@ -179,6 +188,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'permissionService'
       | 'runtimeRouterService'
       | 'providerOAuthService'
+      | 'providerMcpClient'
     >
   > & {
     readonly vaultTokenService?: Pick<
@@ -270,6 +280,10 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       }),
       vaultTokenService,
       providerOAuthService,
+      providerMcpClient: new HttpJsonRpcProviderMcpClient({
+        timeoutMs: config.provider.callTimeoutMs,
+        maxRetries: config.provider.callMaxRetries,
+      }),
       runtimeRouterService: createRuntimeRouterService({
         config,
         registryRepository,

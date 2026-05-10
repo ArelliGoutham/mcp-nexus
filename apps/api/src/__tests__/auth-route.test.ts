@@ -278,6 +278,9 @@ function createRegistryRepository() {
     getAdminProvider: vi.fn(),
     listAdminMcpServers: vi.fn(),
     listAdminMcpEndpoints: vi.fn(),
+    recordDiscoveredMcpTools: vi.fn(),
+    listAdminMcpTools: vi.fn(),
+    updateAdminMcpTool: vi.fn(),
     createAdminMcpEndpoint: vi.fn(),
     updateAdminMcpEndpoint: vi.fn(),
   };

@@ -19,6 +19,11 @@ function createServices(
     readonly listAdminMcpEndpoints?: ApiServiceBundle['registryRepository']['listAdminMcpEndpoints'];
     readonly createAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['createAdminMcpEndpoint'];
     readonly updateAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['updateAdminMcpEndpoint'];
+    readonly recordDiscoveredMcpTools?: ApiServiceBundle['registryRepository']['recordDiscoveredMcpTools'];
+    readonly listAdminMcpTools?: ApiServiceBundle['registryRepository']['listAdminMcpTools'];
+    readonly updateAdminMcpTool?: ApiServiceBundle['registryRepository']['updateAdminMcpTool'];
+    readonly getMcpServerWithTools?: ApiServiceBundle['registryRepository']['getMcpServerWithTools'];
+    readonly providerMcpClient?: ApiServiceBundle['providerMcpClient'];
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
   } = {},
@@ -231,9 +236,114 @@ function createServices(
             status: 'active' as const,
           }),
         ),
+      recordDiscoveredMcpTools:
+        overrides.recordDiscoveredMcpTools ??
+        vi.fn(async (providerSlug, mcpServerSlug, tools, discoveredAt) =>
+          tools.map((tool: (typeof tools)[number], index: number) => ({
+            id: `55555555-5555-4555-8555-55555555555${index}`,
+            providerSlug,
+            mcpServerSlug,
+            name: tool.name,
+            wireName: tool.wireName,
+            displayName: tool.displayName,
+            description: tool.description,
+            inputSchema: tool.inputSchema,
+            outputSchema: tool.outputSchema,
+            requiredScopes: tool.requiredScopes,
+            riskLevel: 'medium' as const,
+            defaultPermission: 'ask_user' as const,
+            defaultVisibility: 'hidden' as const,
+            status: 'draft' as const,
+            discoveredAt,
+          })),
+        ),
+      listAdminMcpTools:
+        overrides.listAdminMcpTools ??
+        vi.fn(() =>
+          Promise.resolve([
+            {
+              id: '55555555-5555-4555-8555-555555555555',
+              providerSlug: 'pinecommerce',
+              mcpServerSlug: 'swiggy-mock',
+              name: 'search_products',
+              wireName: 'pinecommerce_swiggy_mock__search_products',
+              displayName: 'Search Products',
+              description: 'Search local products.',
+              inputSchema: { type: 'object' },
+              outputSchema: { type: 'object' },
+              requiredScopes: ['products.read'],
+              riskLevel: 'medium' as const,
+              defaultPermission: 'ask_user' as const,
+              defaultVisibility: 'hidden' as const,
+              status: 'draft' as const,
+              discoveredAt: new Date('2026-05-10T12:00:00.000Z'),
+              endpointUrl: 'https://provider.example/mcp?token=raw-token',
+              authConfigRef: 'provider-auth-config:pinecommerce',
+            },
+          ]),
+        ),
+      updateAdminMcpTool:
+        overrides.updateAdminMcpTool ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '55555555-5555-4555-8555-555555555555',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            name: 'search_products',
+            wireName: 'pinecommerce_swiggy_mock__search_products',
+            displayName: 'Reviewed Search',
+            description: 'Reviewed search local products.',
+              inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+            requiredScopes: ['products.read'],
+            riskLevel: 'low' as const,
+            defaultPermission: 'allow_after_connection' as const,
+            defaultVisibility: 'visible' as const,
+            status: 'active' as const,
+            discoveredAt: new Date('2026-05-10T12:00:00.000Z'),
+            endpointUrl: 'https://provider.example/mcp?token=raw-token',
+            authConfigRef: 'provider-auth-config:pinecommerce',
+          }),
+        ),
       listProviderServers: vi.fn(),
       listMcpServerCatalog: vi.fn(),
-      getMcpServerWithTools: vi.fn(),
+      getMcpServerWithTools:
+        overrides.getMcpServerWithTools ??
+        vi.fn(() =>
+          Promise.resolve({
+            provider: {
+              id: 'provider-id',
+              slug: 'pinecommerce',
+              displayName: 'Pine Commerce',
+              description: null,
+              status: 'active' as const,
+            },
+            server: {
+              id: 'mcp-server-id',
+              providerId: 'provider-id',
+              categoryId: null,
+              slug: 'swiggy-mock',
+              displayName: 'Swiggy Mock',
+              description: null,
+              authBoundary: 'mcp_server' as const,
+              status: 'active' as const,
+            },
+            categorySlug: null,
+            endpoints: [
+              {
+                id: '44444444-4444-4444-8444-444444444444',
+                mcpServerId: 'mcp-server-id',
+                environment: 'local' as const,
+                endpointUrl: 'http://localhost:8787/mcp?token=raw-token',
+                transport: 'streamable_http' as const,
+                authType: 'none' as const,
+                authConfigRef: null,
+                status: 'active' as const,
+              },
+            ],
+            tools: [],
+          }),
+        ),
     },
     deepLinkService: {
       create: vi.fn(),
@@ -247,6 +357,23 @@ function createServices(
       createAuthorizationCode: vi.fn(),
       exchangeAuthorizationCode: vi.fn(),
       verifyAccessToken: vi.fn(),
+    },
+    providerMcpClient: overrides.providerMcpClient ?? {
+      listTools: vi.fn(() =>
+        Promise.resolve({
+          ok: true as const,
+          tools: [
+            {
+              name: 'search_products',
+              title: 'Search Products',
+              description: 'Search local products.',
+              inputSchema: { type: 'object', examples: ['Bearer raw-token'] },
+              outputSchema: { type: 'object' },
+            },
+          ],
+        }),
+      ),
+      callTool: vi.fn(),
     },
   };
 }
@@ -458,6 +585,239 @@ describe('admin routes', () => {
     expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie/iu);
     await app.close();
   });
+
+  it.each(['pine_admin', 'pine_security_admin', 'pine_readonly_admin'] satisfies PineRole[])(
+    'allows %s to read admin MCP tools without unsafe fields',
+    async (role) => {
+      const app = await buildApiApp(config, {
+        serviceFactory: () => createServices({ roles: [role] }),
+      });
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/tools',
+        headers: { cookie: sessionCookieHeader() },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        tools: [
+          {
+            id: '55555555-5555-4555-8555-555555555555',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            name: 'search_products',
+            wireName: 'pinecommerce_swiggy_mock__search_products',
+            displayName: 'Search Products',
+            description: 'Search local products.',
+            inputSchema: { type: 'object' },
+            outputSchema: { type: 'object' },
+            requiredScopes: ['products.read'],
+            riskLevel: 'medium',
+            defaultPermission: 'ask_user',
+            defaultVisibility: 'hidden',
+            status: 'draft',
+            discoveredAt: '2026-05-10T12:00:00.000Z',
+          },
+        ],
+      });
+      expect(response.body).not.toMatch(
+        /authConfigRef|endpointUrl|token|secret|cookie|code|state/iu,
+      );
+      await app.close();
+    },
+  );
+
+  it('blocks end users from reading admin MCP tools', async () => {
+    const services = createServices({ roles: ['end_user'] });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/tools',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(services.registryRepository.listAdminMcpTools).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('allows pine_admin to discover tools and returns safe persisted metadata', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/tools/discover',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { environment: 'local' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      tools: [
+        {
+          id: '55555555-5555-4555-8555-555555555550',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'swiggy-mock',
+          name: 'search_products',
+          wireName: 'pinecommerce_swiggy_mock__search_products',
+          displayName: 'Search Products',
+          description: 'Search local products.',
+          inputSchema: { type: 'object' },
+          outputSchema: { type: 'object' },
+          requiredScopes: [],
+          riskLevel: 'medium',
+          defaultPermission: 'ask_user',
+          defaultVisibility: 'hidden',
+          status: 'draft',
+          discoveredAt: expect.any(String),
+        },
+      ],
+    });
+    expect(response.body).not.toMatch(
+      /authConfigRef|endpointUrl|Bearer raw-token|secret|cookie|code|state|examples/iu,
+    );
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'admin.mcp_tools_discovered',
+        metadata: expect.objectContaining({
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'swiggy-mock',
+          endpointEnvironment: 'local',
+          status: 'success',
+        }),
+      }),
+    );
+    await app.close();
+  });
+
+  it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies PineRole[])(
+    'blocks %s from discovering tools',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/tools/discover',
+        headers: { cookie: sessionCookieHeader() },
+        payload: { environment: 'local' },
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(services.registryRepository.recordDiscoveredMcpTools).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
+
+  it('maps discovery failures to safe responses without raw provider data', async () => {
+    const services = createServices({
+      providerMcpClient: {
+        listTools: vi.fn(() =>
+          Promise.resolve({
+            ok: false as const,
+            error: {
+              code: 'provider_http_error' as const,
+              message: 'Provider failed with raw-token provider body.',
+              status: 502,
+              retryable: true,
+              attempts: 1,
+            },
+          }),
+        ),
+        callTool: vi.fn(),
+      },
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/tools/discover',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { environment: 'local' },
+    });
+
+    expect(response.statusCode).toBe(424);
+    expect(response.json()).toEqual({
+      error: 'provider_http_error',
+      message: 'Provider MCP tool discovery failed.',
+      retryable: true,
+    });
+    expect(response.body).not.toMatch(
+      /raw-token|provider body|authConfigRef|endpointUrl|cookie|code|state|schema/iu,
+    );
+    await app.close();
+  });
+
+  it('allows pine_admin to update tool review metadata and returns safe fields only', async () => {
+    const services = createServices();
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/tools/55555555-5555-4555-8555-555555555555',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        displayName: 'Reviewed Search',
+        description: 'Reviewed search local products.',
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+        defaultVisibility: 'visible',
+        status: 'active',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      tool: {
+        id: '55555555-5555-4555-8555-555555555555',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        name: 'search_products',
+        wireName: 'pinecommerce_swiggy_mock__search_products',
+        displayName: 'Reviewed Search',
+        description: 'Reviewed search local products.',
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: ['products.read'],
+        riskLevel: 'low',
+        defaultPermission: 'allow_after_connection',
+        defaultVisibility: 'visible',
+        status: 'active',
+        discoveredAt: '2026-05-10T12:00:00.000Z',
+      },
+    });
+    expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
+    await app.close();
+  });
+
+  it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies PineRole[])(
+    'blocks %s from updating tool review metadata',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: '/admin/tools/55555555-5555-4555-8555-555555555555',
+        headers: { cookie: sessionCookieHeader() },
+        payload: {
+          displayName: 'Blocked Search',
+          description: null,
+          riskLevel: 'low',
+          defaultPermission: 'ask_user',
+          defaultVisibility: 'hidden',
+          status: 'draft',
+        },
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(services.registryRepository.updateAdminMcpTool).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
 
   it('allows pine_admin to create a provider and writes a safe audit event', async () => {
     const services = createServices();
