@@ -651,6 +651,28 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('accepts an empty JSON body when defaulting Keycloak logout returnTo', async () => {
+    const keycloakAuthAdapter = createKeycloakAuthAdapter();
+    const app = await buildApp(localDevConfig, createAuthService(), keycloakAuthAdapter);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/keycloak/logout',
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      authenticated: false,
+      keycloakLogoutUrl:
+        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fpine-connect%3Fforce_login%3Dtrue',
+    });
+    expect(keycloakAuthAdapter.buildEndSessionUrl).toHaveBeenCalledWith({
+      postLogoutRedirectUri: 'http://localhost:3000/auth/pine-connect?force_login=true',
+    });
+
+    await app.close();
+  });
+
   it('clears stale Pine Connect cookies while still returning a Keycloak logout URL', async () => {
     const authService = createAuthService();
     const keycloakAuthAdapter = createKeycloakAuthAdapter();
