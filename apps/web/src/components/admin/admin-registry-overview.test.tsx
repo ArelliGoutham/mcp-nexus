@@ -384,6 +384,54 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('token');
   });
 
+  it('rejects unmasked unsafe audit reasons without rendering raw values', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              events: [
+                {
+                  id: 'event_abc123def456',
+                  eventType: 'runtime.tool_call_denied',
+                  actorUserId: 'user_abc123def456',
+                  targetType: 'provider',
+                  targetId: 'target_abc123def456',
+                  requestId: 'request-1',
+                  environment: 'local',
+                  decision: 'deny',
+                  reason: 'provider failed at https://mcp.example.test/secret?token=raw-token',
+                  metadata: {
+                    provider: 'pinecommerce',
+                  },
+                  createdAt: '2026-05-10T12:00:00.000Z',
+                },
+              ],
+              limit: 25,
+            }),
+        }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load masked audit events. Try again shortly.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+    expect(document.body.textContent).not.toContain('mcp.example.test');
+    expect(document.body.textContent).not.toContain('raw-token');
+  });
+
   it('shows safe operations errors without raw provider details', async () => {
     vi.stubGlobal(
       'fetch',
