@@ -1,13 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   AdminApiError,
+  createAdminMcpServer,
+  createAdminProvider,
   getAdminApiErrorMessage,
   getAdminRegistrySummary,
   getAdminSession,
   listAdminMcpServers,
   listAdminProviders,
+  updateAdminMcpServer,
+  updateAdminProvider,
   type AdminMcpServerSummary,
   type AdminProviderSummary,
   type AdminRegistrySummary,
@@ -23,6 +27,27 @@ interface LoadedAdminRegistry {
   readonly mcpServersByProvider: ReadonlyMap<string, readonly AdminMcpServerSummary[]>;
 }
 
+interface ProviderFormState {
+  readonly mode: 'create' | 'edit';
+  readonly originalSlug: string | null;
+  readonly slug: string;
+  readonly displayName: string;
+  readonly description: string;
+  readonly status: string;
+}
+
+interface McpServerFormState {
+  readonly mode: 'create' | 'edit';
+  readonly providerSlug: string;
+  readonly originalSlug: string | null;
+  readonly slug: string;
+  readonly displayName: string;
+  readonly description: string;
+  readonly categorySlug: string;
+  readonly authBoundary: string;
+  readonly status: string;
+}
+
 /** Loads and renders the read-only admin registry overview from live admin APIs. */
 export function AdminRegistryOverview() {
   const [registry, setRegistry] = useState<LoadedAdminRegistry | null>(null);
@@ -30,29 +55,40 @@ export function AdminRegistryOverview() {
     readonly kind: 'loading' | 'sign-in' | 'denied' | 'error';
     readonly message?: string;
   }>({ kind: 'loading' });
+  const [providerForm, setProviderForm] = useState<ProviderFormState | null>(null);
+  const [mcpServerForm, setMcpServerForm] = useState<McpServerFormState | null>(null);
+  const [mutationMessage, setMutationMessage] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const [submittingMutation, setSubmittingMutation] = useState(false);
+
+  const loadRegistry = useCallback(async () => {
+    const session = await getAdminSession();
+    const summaryResponse = await getAdminRegistrySummary();
+    const providersResponse = await listAdminProviders();
+    const serverEntries = await Promise.all(
+      providersResponse.providers.map(async (provider) => {
+        const servers = await listAdminMcpServers(provider.providerSlug);
+        return [provider.providerSlug, servers.mcpServers] as const;
+      }),
+    );
+
+    return {
+      session,
+      summary: summaryResponse.summary,
+      providers: providersResponse.providers,
+      mcpServersByProvider: new Map(serverEntries),
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadRegistry() {
+    async function loadInitialRegistry() {
       try {
-        const session = await getAdminSession();
-        const summaryResponse = await getAdminRegistrySummary();
-        const providersResponse = await listAdminProviders();
-        const serverEntries = await Promise.all(
-          providersResponse.providers.map(async (provider) => {
-            const servers = await listAdminMcpServers(provider.providerSlug);
-            return [provider.providerSlug, servers.mcpServers] as const;
-          }),
-        );
+        const nextRegistry = await loadRegistry();
 
         if (!cancelled) {
-          setRegistry({
-            session,
-            summary: summaryResponse.summary,
-            providers: providersResponse.providers,
-            mcpServersByProvider: new Map(serverEntries),
-          });
+          setRegistry(nextRegistry);
         }
       } catch (error: unknown) {
         if (cancelled) return;
@@ -71,18 +107,95 @@ export function AdminRegistryOverview() {
       }
     }
 
-    void loadRegistry();
+    void loadInitialRegistry();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadRegistry]);
+
+  async function refreshRegistryData() {
+    setRegistry(await loadRegistry());
+  }
+
+  async function submitProviderForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (providerForm === null) return;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      const input = {
+        displayName: providerForm.displayName.trim(),
+        description: nullableText(providerForm.description),
+        status: providerForm.status,
+      };
+
+      if (providerForm.mode === 'create') {
+        await createAdminProvider({
+          slug: providerForm.slug.trim(),
+          ...input,
+        });
+        setMutationMessage('Provider created.');
+      } else if (providerForm.originalSlug !== null) {
+        await updateAdminProvider(providerForm.originalSlug, input);
+        setMutationMessage('Provider updated.');
+      }
+
+      setProviderForm(null);
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function submitMcpServerForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mcpServerForm === null) return;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      const input = {
+        displayName: mcpServerForm.displayName.trim(),
+        description: nullableText(mcpServerForm.description),
+        categorySlug: nullableText(mcpServerForm.categorySlug),
+        authBoundary: mcpServerForm.authBoundary,
+        status: mcpServerForm.status,
+      };
+
+      if (mcpServerForm.mode === 'create') {
+        await createAdminMcpServer(mcpServerForm.providerSlug, {
+          slug: mcpServerForm.slug.trim(),
+          ...input,
+        });
+        setMutationMessage('MCP server created.');
+      } else if (mcpServerForm.originalSlug !== null) {
+        await updateAdminMcpServer(mcpServerForm.providerSlug, mcpServerForm.originalSlug, input);
+        setMutationMessage('MCP server updated.');
+      }
+
+      setMcpServerForm(null);
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
 
   if (registry === null) {
     return <AdminAccessState kind={accessState.kind} message={accessState.message} />;
   }
 
   const capability = registry.session.adminAccess.canMutateRegistry ? 'Registry editor' : 'Read-only';
+  const canMutateRegistry = registry.session.adminAccess.canMutateRegistry;
 
   return (
     <AdminShell currentUser={registry.session.user} role={registry.session.adminAccess.role}>
@@ -99,7 +212,213 @@ export function AdminRegistryOverview() {
             {registry.session.adminAccess.canViewSecurity ? 'Security view' : 'Registry view'}
           </span>
         </div>
+        {canMutateRegistry ? (
+          <div className="connector-actions" aria-label="Registry mutation actions">
+            <button
+              className="auth-primary-action"
+              type="button"
+              onClick={() => {
+                setProviderForm(emptyProviderForm());
+                setMcpServerForm(null);
+                setMutationError(null);
+                setMutationMessage(null);
+              }}
+            >
+              New provider
+            </button>
+          </div>
+        ) : null}
       </header>
+
+      {mutationError === null ? null : (
+        <p className="auth-error" role="alert">
+          {mutationError}
+        </p>
+      )}
+      {mutationMessage === null ? null : (
+        <p className="auth-secondary-action" role="status">
+          {mutationMessage}
+        </p>
+      )}
+
+      {providerForm === null ? null : (
+        <form
+          className="pc-admin-form"
+          onSubmit={(event) => {
+            void submitProviderForm(event);
+          }}
+        >
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Provider</p>
+              <h3>{providerForm.mode === 'create' ? 'Create provider' : 'Edit provider'}</h3>
+            </div>
+          </div>
+          <div className="pc-admin-form-grid">
+            <label>
+              Provider slug
+              <input
+                disabled={providerForm.mode === 'edit'}
+                name="providerSlug"
+                required
+                value={providerForm.slug}
+                onChange={(event) =>
+                  setProviderForm({ ...providerForm, slug: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              Display name
+              <input
+                name="providerDisplayName"
+                required
+                value={providerForm.displayName}
+                onChange={(event) =>
+                  setProviderForm({ ...providerForm, displayName: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              Description
+              <textarea
+                name="providerDescription"
+                value={providerForm.description}
+                onChange={(event) =>
+                  setProviderForm({ ...providerForm, description: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              Status
+              <select
+                name="providerStatus"
+                value={providerForm.status}
+                onChange={(event) =>
+                  setProviderForm({ ...providerForm, status: event.currentTarget.value })
+                }
+              >
+                <option value="draft">draft</option>
+                <option value="active">active</option>
+                <option value="disabled">disabled</option>
+              </select>
+            </label>
+          </div>
+          <div className="connector-actions">
+            <button className="auth-primary-action" disabled={submittingMutation} type="submit">
+              {providerForm.mode === 'create' ? 'Create provider' : 'Update provider'}
+            </button>
+            <button
+              className="auth-secondary-action"
+              type="button"
+              onClick={() => setProviderForm(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {mcpServerForm === null ? null : (
+        <form
+          className="pc-admin-form"
+          onSubmit={(event) => {
+            void submitMcpServerForm(event);
+          }}
+        >
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">{mcpServerForm.providerSlug}</p>
+              <h3>
+                {mcpServerForm.mode === 'create' ? 'Create MCP server' : 'Edit MCP server'}
+              </h3>
+            </div>
+          </div>
+          <div className="pc-admin-form-grid">
+            <label>
+              MCP server slug
+              <input
+                disabled={mcpServerForm.mode === 'edit'}
+                name="mcpServerSlug"
+                required
+                value={mcpServerForm.slug}
+                onChange={(event) =>
+                  setMcpServerForm({ ...mcpServerForm, slug: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              MCP server display name
+              <input
+                name="mcpServerDisplayName"
+                required
+                value={mcpServerForm.displayName}
+                onChange={(event) =>
+                  setMcpServerForm({ ...mcpServerForm, displayName: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              MCP server description
+              <textarea
+                name="mcpServerDescription"
+                value={mcpServerForm.description}
+                onChange={(event) =>
+                  setMcpServerForm({ ...mcpServerForm, description: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              Category slug
+              <input
+                name="categorySlug"
+                value={mcpServerForm.categorySlug}
+                onChange={(event) =>
+                  setMcpServerForm({ ...mcpServerForm, categorySlug: event.currentTarget.value })
+                }
+              />
+            </label>
+            <label>
+              Auth boundary
+              <select
+                name="authBoundary"
+                value={mcpServerForm.authBoundary}
+                onChange={(event) =>
+                  setMcpServerForm({ ...mcpServerForm, authBoundary: event.currentTarget.value })
+                }
+              >
+                <option value="provider">provider</option>
+                <option value="mcp_server">mcp_server</option>
+              </select>
+            </label>
+            <label>
+              Status
+              <select
+                name="mcpServerStatus"
+                value={mcpServerForm.status}
+                onChange={(event) =>
+                  setMcpServerForm({ ...mcpServerForm, status: event.currentTarget.value })
+                }
+              >
+                <option value="draft">draft</option>
+                <option value="active">active</option>
+                <option value="disabled">disabled</option>
+              </select>
+            </label>
+          </div>
+          <div className="connector-actions">
+            <button className="auth-primary-action" disabled={submittingMutation} type="submit">
+              {mcpServerForm.mode === 'create' ? 'Create MCP server' : 'Update MCP server'}
+            </button>
+            <button
+              className="auth-secondary-action"
+              type="button"
+              onClick={() => setMcpServerForm(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       <section className="pc-stat-grid" aria-label="Registry summary">
         <RegistryStat label="Environment" value={registry.summary.environment} />
@@ -122,9 +441,39 @@ export function AdminRegistryOverview() {
                   <h3>{provider.providerDisplayName}</h3>
                   <p>{provider.description ?? 'No provider description available.'}</p>
                 </div>
-                <span className={getStatusClassName(provider.status)}>
-                  {formatStatus(provider.status)}
-                </span>
+                <div className="connector-actions">
+                  <span className={getStatusClassName(provider.status)}>
+                    {formatStatus(provider.status)}
+                  </span>
+                  {canMutateRegistry ? (
+                    <>
+                      <button
+                        className="auth-secondary-action"
+                        type="button"
+                        onClick={() => {
+                          setProviderForm(providerEditForm(provider));
+                          setMcpServerForm(null);
+                          setMutationError(null);
+                          setMutationMessage(null);
+                        }}
+                      >
+                        Edit provider
+                      </button>
+                      <button
+                        className="auth-primary-action"
+                        type="button"
+                        onClick={() => {
+                          setMcpServerForm(emptyMcpServerForm(provider.providerSlug));
+                          setProviderForm(null);
+                          setMutationError(null);
+                          setMutationMessage(null);
+                        }}
+                      >
+                        New MCP server
+                      </button>
+                    </>
+                  ) : null}
+                </div>
               </header>
               <div className="pc-card-top" aria-label={`${provider.providerDisplayName} counts`}>
                 <span className="pc-badge">{provider.mcpServerCount} MCP servers</span>
@@ -183,6 +532,22 @@ export function AdminRegistryOverview() {
                         {server.restrictedToolCount} restricted
                       </span>
                     </div>
+                    {canMutateRegistry ? (
+                      <div className="connector-actions">
+                        <button
+                          className="auth-secondary-action"
+                          type="button"
+                          onClick={() => {
+                            setMcpServerForm(mcpServerEditForm(server));
+                            setProviderForm(null);
+                            setMutationError(null);
+                            setMutationMessage(null);
+                          }}
+                        >
+                          Edit MCP server
+                        </button>
+                      </div>
+                    ) : null}
                   </article>
                 ))}
               </div>
@@ -192,6 +557,61 @@ export function AdminRegistryOverview() {
       )}
     </AdminShell>
   );
+}
+
+function emptyProviderForm(): ProviderFormState {
+  return {
+    mode: 'create',
+    originalSlug: null,
+    slug: '',
+    displayName: '',
+    description: '',
+    status: 'draft',
+  };
+}
+
+function providerEditForm(provider: AdminProviderSummary): ProviderFormState {
+  return {
+    mode: 'edit',
+    originalSlug: provider.providerSlug,
+    slug: provider.providerSlug,
+    displayName: provider.providerDisplayName,
+    description: provider.description ?? '',
+    status: provider.status,
+  };
+}
+
+function emptyMcpServerForm(providerSlug: string): McpServerFormState {
+  return {
+    mode: 'create',
+    providerSlug,
+    originalSlug: null,
+    slug: '',
+    displayName: '',
+    description: '',
+    categorySlug: '',
+    authBoundary: 'provider',
+    status: 'draft',
+  };
+}
+
+function mcpServerEditForm(server: AdminMcpServerSummary): McpServerFormState {
+  return {
+    mode: 'edit',
+    providerSlug: server.providerSlug,
+    originalSlug: server.mcpServerSlug,
+    slug: server.mcpServerSlug,
+    displayName: server.mcpServerDisplayName,
+    description: server.description ?? '',
+    categorySlug: server.categorySlug ?? '',
+    authBoundary: server.authBoundary,
+    status: server.status,
+  };
+}
+
+function nullableText(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed;
 }
 
 function RegistryStat({ label, value }: { readonly label: string; readonly value: number | string }) {

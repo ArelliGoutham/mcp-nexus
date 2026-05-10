@@ -1,12 +1,20 @@
 import type { PineConfig } from '@pine-connect/config';
-import type {
-  AdminMcpServerSummary,
-  AdminProviderDetails,
-  AdminProviderSummary,
-  AdminRegistrySummary,
+import {
+  mcpServerInputSchema,
+  mcpServerUpdateInputSchema,
+  providerInputSchema,
+  providerUpdateInputSchema,
+  slugSchema,
+  type AdminMcpServerSummary,
+  type AdminProviderDetails,
+  type AdminProviderSummary,
+  type AdminRegistrySummary,
+  type McpServerRecord,
+  type ProviderRecord,
 } from '@pine-connect/registry';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
+import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
 import {
   CurrentUserResolutionError,
   resolveCurrentUser,
@@ -16,7 +24,10 @@ import { errorResponseSchema, genericObjectResponseSchema } from '../openapi/htt
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
-type AdminRouteServices = Pick<ApiServiceBundle, 'authService' | 'registryRepository'>;
+type AdminRouteServices = Pick<
+  ApiServiceBundle,
+  'authService' | 'registryRepository' | 'auditWriter'
+>;
 
 type AdminResolution =
   | {
@@ -32,6 +43,7 @@ type AdminResolution =
         readonly message: string;
       };
     };
+type AuthenticatedAdminResolution = Extract<AdminResolution, { readonly authenticated: true }>;
 
 const providerParamsJsonSchema = {
   type: 'object',
@@ -39,6 +51,66 @@ const providerParamsJsonSchema = {
   required: ['providerSlug'],
   properties: {
     providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+  },
+} as const;
+
+const mcpServerParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['providerSlug', 'mcpServerSlug'],
+  properties: {
+    providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+  },
+} as const;
+
+const providerCreateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['slug', 'displayName', 'status'],
+  properties: {
+    slug: { type: 'string', minLength: 2, maxLength: 80 },
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
+  },
+} as const;
+
+const providerUpdateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['displayName', 'status'],
+  properties: {
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
+  },
+} as const;
+
+const mcpServerCreateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['slug', 'displayName', 'authBoundary', 'status'],
+  properties: {
+    slug: { type: 'string', minLength: 2, maxLength: 80 },
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    categorySlug: { anyOf: [{ type: 'string', minLength: 2, maxLength: 80 }, { type: 'null' }] },
+    authBoundary: { type: 'string', enum: ['provider', 'mcp_server'] },
+    status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
+  },
+} as const;
+
+const mcpServerUpdateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['displayName', 'authBoundary', 'status'],
+  properties: {
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    categorySlug: { anyOf: [{ type: 'string', minLength: 2, maxLength: 80 }, { type: 'null' }] },
+    authBoundary: { type: 'string', enum: ['provider', 'mcp_server'] },
+    status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
   },
 } as const;
 
@@ -50,6 +122,12 @@ export function registerAdminRoute(
   config: PineConfig,
   services: AdminRouteServices,
 ): Promise<void> {
+  const mutationService = new AdminRegistryMutationService({
+    registryRepository: services.registryRepository,
+    auditWriter: services.auditWriter,
+    environment: config.environment,
+  });
+
   app.get('/admin/session', {
     config: {
       swaggerTransform: openApiResponses({
@@ -131,6 +209,53 @@ export function registerAdminRoute(
     });
   });
 
+  app.post('/admin/providers', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        201: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        409: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Create a provider company in the admin registry',
+      security: [{ PineConnectSession: [] }],
+      body: providerCreateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const input = providerInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    try {
+      const provider = await mutationService.createProvider({
+        actorUserId: currentAdmin.user.id,
+        requestId: request.id,
+        input: input.data,
+      });
+      return reply.code(201).send({ provider: toAdminProviderMutationResponse(provider) });
+    } catch (error) {
+      return sendRegistryMutationError(reply, error);
+    }
+  });
+
   app.get('/admin/providers/:providerSlug', {
     config: {
       swaggerTransform: openApiResponses({
@@ -169,6 +294,61 @@ export function registerAdminRoute(
     return reply.send({ provider: toAdminProviderDetails(provider) });
   });
 
+  app.patch('/admin/providers/:providerSlug', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Update a provider company in the admin registry',
+      security: [{ PineConnectSession: [] }],
+      params: providerParamsJsonSchema,
+      body: providerUpdateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as { readonly providerSlug: string };
+    const providerSlug = slugSchema.safeParse(params.providerSlug);
+    const input = providerUpdateInputSchema.safeParse(request.body);
+    if (!providerSlug.success || !input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    try {
+      const provider = await mutationService.updateProvider({
+        actorUserId: currentAdmin.user.id,
+        requestId: request.id,
+        providerSlug: providerSlug.data,
+        input: input.data,
+      });
+      if (provider === null) {
+        return reply.code(404).send(providerNotFoundBody());
+      }
+
+      return reply.send({ provider: toAdminProviderMutationResponse(provider) });
+    } catch (error) {
+      return sendRegistryMutationError(reply, error);
+    }
+  });
+
   app.get('/admin/providers/:providerSlug/mcp-servers', {
     config: {
       swaggerTransform: openApiResponses({
@@ -200,6 +380,136 @@ export function registerAdminRoute(
         )
       ).map(toAdminMcpServerSummary),
     });
+  });
+
+  app.post('/admin/providers/:providerSlug/mcp-servers', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        201: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        409: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Create an MCP server under a provider in the admin registry',
+      security: [{ PineConnectSession: [] }],
+      params: providerParamsJsonSchema,
+      body: mcpServerCreateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as { readonly providerSlug: string };
+    const providerSlug = slugSchema.safeParse(params.providerSlug);
+    if (!providerSlug.success || !isPlainRecord(request.body)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+    const input = mcpServerInputSchema.safeParse({
+      ...request.body,
+      providerSlug: providerSlug.data,
+    });
+    if (!input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    try {
+      const mcpServer = await mutationService.createMcpServer({
+        actorUserId: currentAdmin.user.id,
+        requestId: request.id,
+        input: input.data,
+      });
+      return reply.code(201).send({
+        mcpServer: toAdminMcpServerMutationResponse(
+          providerSlug.data,
+          mcpServer,
+          input.data.categorySlug,
+        ),
+      });
+    } catch (error) {
+      return sendRegistryMutationError(reply, error);
+    }
+  });
+
+  app.patch('/admin/providers/:providerSlug/mcp-servers/:mcpServerSlug', {
+    attachValidation: true,
+    config: {
+      swaggerTransform: openApiResponses({
+        200: genericObjectResponseSchema,
+        400: errorResponseSchema,
+        401: errorResponseSchema,
+        403: errorResponseSchema,
+        404: errorResponseSchema,
+        409: errorResponseSchema,
+        503: errorResponseSchema,
+      }),
+    },
+    schema: {
+      tags: ['Admin'],
+      summary: 'Update an MCP server in the admin registry',
+      security: [{ PineConnectSession: [] }],
+      params: mcpServerParamsJsonSchema,
+      body: mcpServerUpdateBodyJsonSchema,
+    },
+  }, async (request, reply) => {
+    const currentAdmin = await requireAdmin(request, config, services);
+    if (!currentAdmin.authenticated) {
+      return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+    }
+    if (!currentAdmin.adminAccess.canMutateRegistry) {
+      return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+    }
+    if (hasValidationError(request)) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const params = request.params as {
+      readonly providerSlug: string;
+      readonly mcpServerSlug: string;
+    };
+    const providerSlug = slugSchema.safeParse(params.providerSlug);
+    const mcpServerSlug = slugSchema.safeParse(params.mcpServerSlug);
+    const input = mcpServerUpdateInputSchema.safeParse(request.body);
+    if (!providerSlug.success || !mcpServerSlug.success || !input.success) {
+      return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    try {
+      const mcpServer = await mutationService.updateMcpServer({
+        actorUserId: currentAdmin.user.id,
+        requestId: request.id,
+        providerSlug: providerSlug.data,
+        mcpServerSlug: mcpServerSlug.data,
+        input: input.data,
+      });
+      if (mcpServer === null) {
+        return reply.code(404).send(mcpServerNotFoundBody());
+      }
+
+      return reply.send({
+        mcpServer: toAdminMcpServerMutationResponse(
+          providerSlug.data,
+          mcpServer,
+          input.data.categorySlug,
+        ),
+      });
+    } catch (error) {
+      return sendRegistryMutationError(reply, error);
+    }
   });
 
   return Promise.resolve();
@@ -251,6 +561,154 @@ function toAdminMcpServerSummary(server: AdminMcpServerSummary): AdminMcpServerS
     highRiskToolCount: server.highRiskToolCount,
     restrictedToolCount: server.restrictedToolCount,
   };
+}
+
+function toAdminProviderMutationResponse(provider: ProviderRecord) {
+  return {
+    id: provider.id,
+    providerSlug: provider.slug,
+    providerDisplayName: provider.displayName,
+    description: provider.description,
+    status: provider.status,
+  };
+}
+
+function toAdminMcpServerMutationResponse(
+  providerSlug: string,
+  server: McpServerRecord,
+  categorySlug: string | null,
+) {
+  return {
+    id: server.id,
+    providerSlug,
+    mcpServerSlug: server.slug,
+    mcpServerDisplayName: server.displayName,
+    description: server.description,
+    categorySlug,
+    authBoundary: server.authBoundary,
+    status: server.status,
+  };
+}
+
+function registryMutationForbiddenBody() {
+  return {
+    error: 'insufficient_admin_role',
+    message: 'Your Pine Connect account cannot mutate admin registry objects.',
+  };
+}
+
+function denyRegistryMutation(
+  request: FastifyRequest,
+  currentAdmin: AuthenticatedAdminResolution,
+) {
+  request.log.warn(
+    {
+      actorUserId: currentAdmin.user.id,
+      roles: currentAdmin.user.roles,
+      role: currentAdmin.adminAccess.role,
+      reason: 'admin_registry_mutation_denied',
+      requestId: request.id,
+    },
+    'Admin registry mutation denied.',
+  );
+
+  return registryMutationForbiddenBody();
+}
+
+function invalidRegistryInputBody() {
+  return {
+    error: 'invalid_registry_mutation_input',
+    message: 'Pine Connect could not validate that registry mutation request.',
+  };
+}
+
+function providerNotFoundBody() {
+  return {
+    error: 'provider_not_found',
+    message: 'Pine Connect could not find that provider.',
+  };
+}
+
+function mcpServerNotFoundBody() {
+  return {
+    error: 'mcp_server_not_found',
+    message: 'Pine Connect could not find that MCP server.',
+  };
+}
+
+function providerCategoryNotFoundBody() {
+  return {
+    error: 'provider_category_not_found',
+    message: 'Pine Connect could not find that provider category.',
+  };
+}
+
+function duplicateRegistryObjectBody() {
+  return {
+    error: 'registry_object_already_exists',
+    message: 'Pine Connect already has a registry object with that slug.',
+  };
+}
+
+function registryMutationConflictBody() {
+  return {
+    error: 'registry_mutation_conflict',
+    message:
+      'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
+  };
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isErrorWithMessage(error: unknown): error is Error {
+  return error instanceof Error;
+}
+
+function hasValidationError(request: FastifyRequest): boolean {
+  return (request as FastifyRequest & { readonly validationError?: unknown }).validationError !==
+    undefined;
+}
+
+function isDuplicateRegistryObjectError(error: unknown): error is Error {
+  return (
+    isErrorWithMessage(error) &&
+    (/^Provider already exists:/u.test(error.message) ||
+      /^MCP server already exists:/u.test(error.message))
+  );
+}
+
+function isRegistryMutationConflictError(error: unknown): error is Error {
+  return (
+    isErrorWithMessage(error) &&
+    /^MCP server auth boundary conflicts with existing endpoint auth config refs:/u.test(
+      error.message,
+    )
+  );
+}
+
+function sendRegistryMutationError(reply: FastifyReply, error: unknown) {
+  if (isDuplicateRegistryObjectError(error)) {
+    return reply.code(409).send(duplicateRegistryObjectBody());
+  }
+  if (isRegistryMutationConflictError(error)) {
+    return reply.code(409).send(registryMutationConflictBody());
+  }
+
+  if (isErrorWithMessage(error)) {
+    if (/^Provider not found:/u.test(error.message)) {
+      return reply.code(404).send(providerNotFoundBody());
+    }
+    if (/^MCP server not found:/u.test(error.message)) {
+      return reply.code(404).send(mcpServerNotFoundBody());
+    }
+    if (/^Provider category not found:/u.test(error.message)) {
+      return reply.code(404).send(providerCategoryNotFoundBody());
+    }
+  }
+
+  throw error;
 }
 
 async function requireAdmin(

@@ -108,6 +108,10 @@ function createServices(
       upsertMcpServer: vi.fn(),
       upsertMcpEndpoint: vi.fn(),
       upsertMcpTool: vi.fn(),
+      createAdminProvider: vi.fn(),
+      updateAdminProvider: vi.fn(),
+      createAdminMcpServer: vi.fn(),
+      updateAdminMcpServer: vi.fn(),
       listProviderServers: vi.fn(),
       getMcpServerWithTools:
         overrides.getMcpServerWithTools ??

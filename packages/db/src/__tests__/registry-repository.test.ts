@@ -590,6 +590,174 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
       expect(server).not.toHaveProperty('authConfigRef');
     }
   });
+
+  it('creates and updates provider metadata without exposing upsert semantics to admin mutations', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    const created = await repository.createAdminProvider({
+      slug: 'zomato',
+      displayName: 'Zomato',
+      description: 'Food delivery MCP services.',
+      status: 'draft',
+    });
+    const updated = await repository.updateAdminProvider('zomato', {
+      displayName: 'Zomato Platform',
+      description: 'Food delivery and dining MCP services.',
+      status: 'active',
+    });
+    const missing = await repository.updateAdminProvider('missing-provider', {
+      displayName: 'Missing',
+      description: null,
+      status: 'active',
+    });
+
+    await expect(
+      repository.createAdminProvider({
+        slug: 'zomato',
+        displayName: 'Duplicate Zomato',
+        description: null,
+        status: 'draft',
+      }),
+    ).rejects.toThrow('Provider already exists: zomato');
+    expect(created.slug).toBe('zomato');
+    expect(updated).toMatchObject({
+      slug: 'zomato',
+      displayName: 'Zomato Platform',
+      description: 'Food delivery and dining MCP services.',
+      status: 'active',
+    });
+    expect(missing).toBeNull();
+  });
+
+  it('creates and updates MCP server metadata under an existing provider', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.upsertCategory({
+      slug: 'quick_commerce',
+      displayName: 'Quick Commerce',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+
+    const created = await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: 'Quick commerce.',
+      categorySlug: 'quick_commerce',
+      authBoundary: 'provider',
+      status: 'draft',
+    });
+    const updated = await repository.updateAdminMcpServer('swiggy', 'instamart', {
+      displayName: 'Swiggy Instamart MCP',
+      description: 'Quick commerce and groceries.',
+      categorySlug: null,
+      authBoundary: 'mcp_server',
+      status: 'active',
+    });
+    const missing = await repository.updateAdminMcpServer('swiggy', 'missing-server', {
+      displayName: 'Missing MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    await expect(
+      repository.createAdminMcpServer({
+        providerSlug: 'swiggy',
+        slug: 'instamart',
+        displayName: 'Duplicate Instamart',
+        description: null,
+        categorySlug: null,
+        authBoundary: 'provider',
+        status: 'draft',
+      }),
+    ).rejects.toThrow('MCP server already exists: swiggy/instamart');
+    expect(created.slug).toBe('instamart');
+    expect(updated).toMatchObject({
+      slug: 'instamart',
+      displayName: 'Swiggy Instamart MCP',
+      description: 'Quick commerce and groceries.',
+      authBoundary: 'mcp_server',
+      status: 'active',
+    });
+    expect(missing).toBeNull();
+  });
+
+  it('returns null when updating an MCP server under a missing provider', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    const missing = await repository.updateAdminMcpServer('missing-provider', 'instamart', {
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    expect(missing).toBeNull();
+  });
+
+  it('rejects MCP server auth boundary updates that conflict with existing endpoint auth refs', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'dev',
+      endpointUrl: 'https://mcp.swiggy.example/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'active',
+    });
+
+    await expect(
+      repository.updateAdminMcpServer('swiggy', 'instamart', {
+        displayName: 'Instamart MCP',
+        description: null,
+        categorySlug: null,
+        authBoundary: 'mcp_server',
+        status: 'active',
+      }),
+    ).rejects.toThrow(
+      'MCP server auth boundary conflicts with existing endpoint auth config refs: swiggy/instamart',
+    );
+  });
 });
 
 async function seedAdminRegistryFixture(repository: RegistryRepository): Promise<void> {
