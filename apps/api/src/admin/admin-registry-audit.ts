@@ -92,7 +92,6 @@ export interface AdminMcpToolMetadataUpdateAuditInput {
   readonly environment: PineEnvironment;
   readonly providerSlug: string;
   readonly mcpServerSlug: string;
-  readonly toolName: string;
   readonly wireName: string;
   readonly changedFields: readonly string[];
   readonly previousStatus?: ProviderStatus | null;
@@ -268,7 +267,6 @@ export async function writeAdminMcpToolMetadataUpdateAuditEvent(
   const metadata: {
     providerSlug: string;
     mcpServerSlug: string;
-    toolName: string;
     wireName: string;
     changedFields: string[];
     previousStatus?: ProviderStatus | null;
@@ -276,7 +274,6 @@ export async function writeAdminMcpToolMetadataUpdateAuditEvent(
   } = {
     providerSlug: input.providerSlug,
     mcpServerSlug: input.mcpServerSlug,
-    toolName: input.toolName,
     wireName: input.wireName,
     changedFields: [...input.changedFields],
     newStatus: input.newStatus,

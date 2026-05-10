@@ -15,6 +15,8 @@ interface MockFetchOptions {
   readonly mcpServers?: readonly unknown[];
   readonly endpoints?: readonly unknown[];
   readonly tools?: readonly unknown[];
+  readonly endpointLoadFailure?: boolean;
+  readonly toolLoadFailure?: boolean;
   readonly discoverFailure?: {
     readonly message: string;
     readonly token?: string;
@@ -37,6 +39,8 @@ function mockFetch({
   mcpServers = [],
   endpoints = [],
   tools = [],
+  endpointLoadFailure = false,
+  toolLoadFailure = false,
   discoverFailure,
 }: MockFetchOptions) {
   const calls: string[] = [];
@@ -167,6 +171,16 @@ function mockFetch({
     }
 
     if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+      if (endpointLoadFailure) {
+        return Promise.resolve(Response.json(
+          {
+            error: 'provider_http_error',
+            message: 'Endpoint details could not load raw-token.',
+          },
+          { status: 503 },
+        ));
+      }
+
       return Promise.resolve(Response.json({ endpoints }));
     }
 
@@ -203,6 +217,16 @@ function mockFetch({
     }
 
     if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+      if (toolLoadFailure) {
+        return Promise.resolve(Response.json(
+          {
+            error: 'provider_http_error',
+            message: 'Tool details could not load raw-secret.',
+          },
+          { status: 503 },
+        ));
+      }
+
       return Promise.resolve(Response.json({ tools }));
     }
 
@@ -342,6 +366,24 @@ describe('AdminRegistryOverview management controls', () => {
     expect(calls).toContain(
       'GET http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/tools',
     );
+  });
+
+  it('shows safe partial load errors instead of silently hiding endpoint and tool data', async () => {
+    mockFetch({
+      canMutateRegistry: false,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpointLoadFailure: true,
+      toolLoadFailure: true,
+    });
+
+    render(<AdminRegistryOverview />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load endpoint data for this MCP server.'),
+    ).toBeTruthy();
+    expect(screen.getByText('Pine Connect could not load tool data for this MCP server.')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/raw-token|raw-secret|provider_http_error/iu);
   });
 
   it('shows safe tool metadata to read-only admins without discovery or edit controls', async () => {
@@ -661,6 +703,8 @@ describe('AdminRegistryOverview management controls', () => {
     expect(await screen.findByText('Checkout MCP')).toBeTruthy();
     expect(document.body.textContent).not.toContain('Bearer raw-provider-token');
     expect(document.body.textContent).not.toContain('authorization');
-    expect(screen.getByText('No tools discovered for this server.')).toBeTruthy();
+    expect(
+      screen.getByText('Pine Connect could not load tool data for this MCP server.'),
+    ).toBeTruthy();
   });
 });

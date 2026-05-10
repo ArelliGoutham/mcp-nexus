@@ -35,6 +35,12 @@ interface LoadedAdminRegistry {
   readonly mcpServersByProvider: ReadonlyMap<string, readonly AdminMcpServerSummary[]>;
   readonly endpointsByServer: ReadonlyMap<string, readonly AdminMcpEndpointSummary[]>;
   readonly toolsByServer: ReadonlyMap<string, readonly AdminMcpToolSummary[]>;
+  readonly loadErrorsByServer: ReadonlyMap<string, ServerLoadErrors>;
+}
+
+interface ServerLoadErrors {
+  readonly endpoints?: string;
+  readonly tools?: string;
 }
 
 interface ProviderFormState {
@@ -109,41 +115,66 @@ export function AdminRegistryOverview() {
         return [provider.providerSlug, servers.mcpServers] as const;
       }),
     );
-    const endpointEntries = await Promise.all(
+    const endpointResults = await Promise.all(
       serverEntries.flatMap(([providerSlug, servers]) =>
         servers.map(async (server) => {
+          const key = getServerKey(providerSlug, server.mcpServerSlug);
           try {
             const endpoints = await listAdminMcpEndpoints(providerSlug, server.mcpServerSlug);
-            return [
-              getServerKey(providerSlug, server.mcpServerSlug),
-              endpoints.endpoints,
-            ] as const;
+            return { key, endpoints: endpoints.endpoints, error: null } as const;
           } catch {
-            return [getServerKey(providerSlug, server.mcpServerSlug), []] as const;
+            return {
+              key,
+              endpoints: [],
+              error: 'Pine Connect could not load endpoint data for this MCP server.',
+            } as const;
           }
         }),
       ),
     );
-    const toolEntries = await Promise.all(
+    const toolResults = await Promise.all(
       serverEntries.flatMap(([providerSlug, servers]) =>
         servers.map(async (server) => {
+          const key = getServerKey(providerSlug, server.mcpServerSlug);
           try {
             const tools = await listAdminMcpTools(providerSlug, server.mcpServerSlug);
-            return [getServerKey(providerSlug, server.mcpServerSlug), tools.tools] as const;
+            return { key, tools: tools.tools, error: null } as const;
           } catch {
-            return [getServerKey(providerSlug, server.mcpServerSlug), []] as const;
+            return {
+              key,
+              tools: [],
+              error: 'Pine Connect could not load tool data for this MCP server.',
+            } as const;
           }
         }),
       ),
     );
+    const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
+      Array<readonly [string, ServerLoadErrors]>
+    >((entries, result) => {
+      if (result.error === null) {
+        return entries;
+      }
+
+      const current = entries.find(([key]) => key === result.key)?.[1] ?? {};
+      const next =
+        'endpoints' in result
+          ? { ...current, endpoints: result.error }
+          : { ...current, tools: result.error };
+      const withoutCurrent = entries.filter(([key]) => key !== result.key);
+      return [...withoutCurrent, [result.key, next] as const];
+    }, []);
 
     return {
       session,
       summary: summaryResponse.summary,
       providers: providersResponse.providers,
       mcpServersByProvider: new Map(serverEntries),
-      endpointsByServer: new Map(endpointEntries),
-      toolsByServer: new Map(toolEntries),
+      endpointsByServer: new Map(
+        endpointResults.map((result) => [result.key, result.endpoints] as const),
+      ),
+      toolsByServer: new Map(toolResults.map((result) => [result.key, result.tools] as const)),
+      loadErrorsByServer: new Map(loadErrorEntries),
     };
   }, []);
 
@@ -894,6 +925,7 @@ export function AdminRegistryOverview() {
                       const serverKey = getServerKey(server.providerSlug, server.mcpServerSlug);
                       const endpoints = registry.endpointsByServer.get(serverKey) ?? [];
                       const tools = registry.toolsByServer.get(serverKey) ?? [];
+                      const loadErrors = registry.loadErrorsByServer.get(serverKey);
                       const selectedDiscoveryEnvironment =
                         discoveryEnvironmentByServer[serverKey] ??
                         endpoints[0]?.environment ??
@@ -947,7 +979,10 @@ export function AdminRegistryOverview() {
                     </div>
                     <div aria-label={`${server.mcpServerDisplayName} endpoints`}>
                       <p className="eyebrow">Endpoint environments</p>
-                      {endpoints.length === 0 ? (
+                      {loadErrors?.endpoints === undefined ? null : (
+                        <p className="auth-error">{loadErrors.endpoints}</p>
+                      )}
+                      {loadErrors?.endpoints !== undefined ? null : endpoints.length === 0 ? (
                         <p className="pc-card-description">No endpoint environments configured.</p>
                       ) : (
                         <div className="pc-card-top">
@@ -1028,7 +1063,10 @@ export function AdminRegistryOverview() {
                           </div>
                         ) : null}
                       </div>
-                      {tools.length === 0 ? (
+                      {loadErrors?.tools === undefined ? null : (
+                        <p className="auth-error">{loadErrors.tools}</p>
+                      )}
+                      {loadErrors?.tools !== undefined ? null : tools.length === 0 ? (
                         <p className="pc-card-description">No tools discovered for this server.</p>
                       ) : (
                         <div className="pc-card-top">

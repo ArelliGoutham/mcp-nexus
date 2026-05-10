@@ -620,40 +620,45 @@ export class KyselyRegistryRepository implements RegistryRepository {
     const server = await this.requireMcpServer(providerSlug, mcpServerSlug);
     const discoveredTools = tools.map((tool) => discoveredMcpToolInputSchema.parse(tool));
 
-    for (const tool of discoveredTools) {
-      await this.db
-        .insertInto('mcp_tools')
-        .values({
-          mcp_server_id: server.id,
-          name: tool.name,
-          wire_name: tool.wireName,
-          display_name: tool.displayName,
-          description: tool.description,
-          input_schema: sql`${JSON.stringify(tool.inputSchema)}::jsonb`,
-          output_schema: sql`${JSON.stringify(tool.outputSchema)}::jsonb`,
-          required_scopes: sql`${JSON.stringify(tool.requiredScopes)}::jsonb`,
-          risk_level: 'medium',
-          default_permission: 'ask_user',
-          default_visibility: 'hidden',
-          status: 'draft',
-          discovered_at: discoveredAt,
-        })
-        .onConflict((oc) =>
-          oc.columns(['mcp_server_id', 'name']).doUpdateSet({
+    await this.db.transaction().execute(async (trx) => {
+      for (const tool of discoveredTools) {
+        await trx
+          .insertInto('mcp_tools')
+          .values({
+            mcp_server_id: server.id,
+            name: tool.name,
             wire_name: tool.wireName,
             display_name: tool.displayName,
             description: tool.description,
             input_schema: sql`${JSON.stringify(tool.inputSchema)}::jsonb`,
             output_schema: sql`${JSON.stringify(tool.outputSchema)}::jsonb`,
             required_scopes: sql`${JSON.stringify(tool.requiredScopes)}::jsonb`,
+            risk_level: 'medium',
+            default_permission: 'ask_user',
+            default_visibility: 'hidden',
+            status: 'draft',
             discovered_at: discoveredAt,
-            updated_at: sql<Date>`now()`,
-          }),
-        )
-        .execute();
-    }
+          })
+          .onConflict((oc) =>
+            oc.columns(['mcp_server_id', 'name']).doUpdateSet({
+              wire_name: tool.wireName,
+              display_name: tool.displayName,
+              description: tool.description,
+              input_schema: sql`${JSON.stringify(tool.inputSchema)}::jsonb`,
+              output_schema: sql`${JSON.stringify(tool.outputSchema)}::jsonb`,
+              required_scopes: sql`${JSON.stringify(tool.requiredScopes)}::jsonb`,
+              discovered_at: discoveredAt,
+              updated_at: sql<Date>`now()`,
+            }),
+          )
+          .execute();
+      }
+    });
 
-    return this.listAdminMcpTools(providerSlug, mcpServerSlug);
+    const discoveredNames = new Set(discoveredTools.map((tool) => tool.name));
+    return (await this.listAdminMcpTools(providerSlug, mcpServerSlug)).filter((tool) =>
+      discoveredNames.has(tool.name),
+    );
   }
 
   async listAdminMcpTools(

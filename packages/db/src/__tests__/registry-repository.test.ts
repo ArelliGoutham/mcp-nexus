@@ -879,6 +879,43 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     ]);
   });
 
+  it('records native provider MCP tool names separately from safe wire names', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+    await createDiscoveryFixture(repository);
+
+    await repository.recordDiscoveredMcpTools('swiggy', 'instamart', [
+      {
+        name: 'search.products',
+        wireName: 'swiggy_instamart__search_products_a1b2c3d4',
+        displayName: 'Search products',
+        description: null,
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: [],
+      },
+      {
+        name: 'search/products',
+        wireName: 'swiggy_instamart__search_products_d4c3b2a1',
+        displayName: 'Search products alternate',
+        description: null,
+        inputSchema: { type: 'object' },
+        outputSchema: { type: 'object' },
+        requiredScopes: [],
+      },
+    ], new Date('2026-05-10T07:30:00.000Z'));
+
+    const tools = await repository.listAdminMcpTools('swiggy', 'instamart');
+
+    expect(tools.map((tool) => tool.name)).toEqual(['search.products', 'search/products']);
+    expect(tools.map((tool) => tool.wireName)).toEqual([
+      'swiggy_instamart__search_products_a1b2c3d4',
+      'swiggy_instamart__search_products_d4c3b2a1',
+    ]);
+  });
+
   it('preserves reviewed classification while rediscovery refreshes discovered metadata', async () => {
     const { KyselyRegistryRepository } = await import(
       '../registry/kysely-registry-repository.js'

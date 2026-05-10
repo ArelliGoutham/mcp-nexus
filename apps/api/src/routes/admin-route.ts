@@ -356,7 +356,6 @@ export function registerAdminRoute(
         400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
-        404: errorResponseSchema,
         503: errorResponseSchema,
       }),
     },
@@ -612,6 +611,7 @@ export function registerAdminRoute(
         400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
+        404: errorResponseSchema,
         503: errorResponseSchema,
       }),
     },
@@ -796,6 +796,7 @@ export function registerAdminRoute(
         400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
+        404: errorResponseSchema,
         503: errorResponseSchema,
       }),
     },
@@ -819,6 +820,14 @@ export function registerAdminRoute(
     const mcpServerSlug = slugSchema.safeParse(params.mcpServerSlug);
     if (!providerSlug.success || !mcpServerSlug.success) {
       return reply.code(400).send(invalidRegistryInputBody());
+    }
+
+    const server = await services.registryRepository.getMcpServerWithTools(
+      providerSlug.data,
+      mcpServerSlug.data,
+    );
+    if (server === null) {
+      return reply.code(404).send(mcpServerNotFoundBody());
     }
 
     return reply.send({
@@ -896,7 +905,6 @@ export function registerAdminRoute(
         400: errorResponseSchema,
         401: errorResponseSchema,
         403: errorResponseSchema,
-        404: errorResponseSchema,
         503: errorResponseSchema,
       }),
     },

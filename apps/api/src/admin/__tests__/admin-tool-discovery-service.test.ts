@@ -148,6 +148,124 @@ describe('AdminToolDiscoveryService', () => {
     );
   });
 
+  it('preserves provider-native tool names and generates distinct safe wire names', async () => {
+    const { repository, providerClient, service } = createHarness();
+    providerClient.listTools.mockResolvedValueOnce({
+      ok: true,
+      tools: [
+        {
+          name: 'search.products',
+          title: 'Search Products',
+          inputSchema: { type: 'object' },
+          outputSchema: { type: 'object' },
+        },
+        {
+          name: 'search/products',
+          title: 'Search Products Alternate',
+          inputSchema: { type: 'object' },
+          outputSchema: { type: 'object' },
+        },
+      ],
+    });
+
+    const result = await service.discoverTools({
+      actorUserId: 'admin-user-id',
+      requestId: 'request-id',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      endpointEnvironment: 'local',
+    });
+
+    expect(result.ok).toBe(true);
+    const [, , discoveredTools] = repository.recordDiscoveredMcpTools.mock.calls[0] ?? [];
+    expect(discoveredTools).toEqual([
+      expect.objectContaining({
+        name: 'search.products',
+        wireName: expect.stringMatching(/^swiggy_instamart__search_products_[a-f0-9]{8}$/u),
+      }),
+      expect.objectContaining({
+        name: 'search/products',
+        wireName: expect.stringMatching(/^swiggy_instamart__search_products_[a-f0-9]{8}$/u),
+      }),
+    ]);
+    expect(discoveredTools?.[0]?.wireName).not.toBe(discoveredTools?.[1]?.wireName);
+  });
+
+  it('generates bounded wire names for valid long provider, server, and native tool names', async () => {
+    const { repository, providerClient, service } = createHarness();
+    const providerSlug = 'p'.repeat(80);
+    const mcpServerSlug = 's'.repeat(80);
+    const nativeToolName = `lookup.${'x'.repeat(232)}`;
+    providerClient.listTools.mockResolvedValueOnce({
+      ok: true,
+      tools: [
+        {
+          name: nativeToolName,
+          title: 'Lookup Products',
+          inputSchema: { type: 'object' },
+          outputSchema: { type: 'object' },
+        },
+      ],
+    });
+
+    const result = await service.discoverTools({
+      actorUserId: 'admin-user-id',
+      requestId: 'request-id',
+      providerSlug,
+      mcpServerSlug,
+      endpointEnvironment: 'local',
+    });
+
+    expect(result.ok).toBe(true);
+    const [, , discoveredTools] = repository.recordDiscoveredMcpTools.mock.calls[0] ?? [];
+    expect(discoveredTools?.[0]).toEqual(
+      expect.objectContaining({
+        name: nativeToolName,
+        wireName: expect.stringMatching(
+          new RegExp(`^${providerSlug}_${mcpServerSlug}__lookup_x+_[a-f0-9]{8}$`, 'u'),
+        ),
+      }),
+    );
+    expect(discoveredTools?.[0]?.wireName.length).toBeLessThanOrEqual(240);
+  });
+
+  it('returns a safe discovery validation failure when provider tool metadata is invalid', async () => {
+    const { auditWriter, providerClient, repository, service } = createHarness();
+    providerClient.listTools.mockResolvedValueOnce({
+      ok: true,
+      tools: [
+        {
+          name: ' ',
+          title: 'Bad provider token raw-token',
+          description: 'Provider returned invalid metadata with raw-cookie',
+          inputSchema: { type: 'object', default: 'raw-token' },
+          outputSchema: { type: 'object' },
+        },
+      ],
+    });
+
+    const result = await service.discoverTools({
+      actorUserId: 'admin-user-id',
+      requestId: 'request-id',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      endpointEnvironment: 'local',
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: 'provider_invalid_json',
+        message: 'Provider MCP tool discovery failed.',
+        retryable: false,
+      },
+    });
+    expect(repository.recordDiscoveredMcpTools).not.toHaveBeenCalled();
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
+      /Bad provider token|raw-token|raw-cookie|schema|default/iu,
+    );
+  });
+
   it('returns provider_auth_required_for_discovery for OAuth endpoints until service credentials exist', async () => {
     const { auditWriter, providerClient, service } = createHarness();
 
@@ -206,6 +324,53 @@ describe('AdminToolDiscoveryService', () => {
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
       /endpointUrl|authConfigRef|schema|examples|default|token|cookie|code|state|provider.example/iu,
     );
+  });
+
+  it('audits tool metadata updates using safe wire names without native provider tool names', async () => {
+    const { auditWriter, repository, service } = createHarness();
+    repository.updateAdminMcpTool.mockResolvedValueOnce({
+      id: 'tool-id-1',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      name: 'lookup.raw-token',
+      wireName: 'swiggy_instamart__lookup_raw_token_1234abcd',
+      displayName: 'Lookup',
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: [],
+      riskLevel: 'medium',
+      defaultPermission: 'ask_user',
+      defaultVisibility: 'hidden',
+      status: 'draft',
+      discoveredAt,
+    });
+
+    await service.updateToolMetadata({
+      actorUserId: 'admin-user-id',
+      requestId: 'request-id',
+      toolId: 'tool-id-1',
+      input: {
+        displayName: 'Lookup',
+        description: null,
+        riskLevel: 'medium',
+        defaultPermission: 'ask_user',
+        defaultVisibility: 'hidden',
+        status: 'draft',
+      },
+    });
+
+    expect(auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'admin.mcp_tool_metadata_updated',
+        metadata: expect.objectContaining({
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          wireName: 'swiggy_instamart__lookup_raw_token_1234abcd',
+        }),
+      }),
+    );
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(/lookup\.raw-token/iu);
   });
 
   it('returns safe provider discovery failures without exposing raw provider data', async () => {

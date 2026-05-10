@@ -183,7 +183,7 @@ Expected: all focused checks pass.
 - Test: `apps/api/src/__tests__/admin-route.test.ts`
 - Modify API test stubs as needed.
 
-- [ ] **Step 1: Write failing service tests**
+- [x] **Step 1: Write failing service tests**
 
 Add tests proving:
 
@@ -202,7 +202,7 @@ pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-tool-d
 
 Expected: fails because service does not exist.
 
-- [ ] **Step 2: Implement admin discovery service**
+- [x] **Step 2: Implement admin discovery service**
 
 The service should depend on:
 
@@ -213,7 +213,7 @@ The service should depend on:
 
 It must return safe success/failure DTOs and never throw raw provider failures to routes.
 
-- [ ] **Step 3: Write failing route tests**
+- [x] **Step 3: Write failing route tests**
 
 Add route tests for:
 
@@ -233,7 +233,7 @@ pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.t
 
 Expected: fails because routes do not exist.
 
-- [ ] **Step 4: Implement routes and OpenAPI schemas**
+- [x] **Step 4: Implement routes and OpenAPI schemas**
 
 Add safe routes:
 
@@ -243,7 +243,7 @@ Add safe routes:
 
 Map validation, not-found, conflict, and discovery failures to documented safe responses.
 
-- [ ] **Step 5: Verify API tests**
+- [x] **Step 5: Verify API tests**
 
 Run:
 
@@ -263,7 +263,7 @@ Expected: all focused API checks pass.
 - Modify: `apps/web/src/components/admin/admin-registry-management.test.tsx`
 - Modify: `apps/web/src/app/globals.css` only if needed.
 
-- [ ] **Step 1: Write failing web tests**
+- [x] **Step 1: Write failing web tests**
 
 Add tests proving:
 
@@ -282,7 +282,7 @@ pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
 
 Expected: fails because tool APIs/UI do not exist.
 
-- [ ] **Step 2: Add web client DTOs and methods**
+- [x] **Step 2: Add web client DTOs and methods**
 
 Add:
 
@@ -294,7 +294,7 @@ Add:
 - `discoverAdminMcpTools`
 - `updateAdminMcpTool`
 
-- [ ] **Step 3: Add tool review UI**
+- [x] **Step 3: Add tool review UI**
 
 Under each MCP server card:
 
@@ -303,7 +303,7 @@ Under each MCP server card:
 - Show discovery controls only for `canMutateRegistry`.
 - Show edit controls only for `canMutateRegistry`.
 
-- [ ] **Step 4: Verify web tests**
+- [x] **Step 4: Verify web tests**
 
 Run:
 
@@ -322,7 +322,7 @@ Expected: focused web tests and typecheck pass.
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 - Modify generated OpenAPI docs via docs build.
 
-- [ ] **Step 1: Update docs**
+- [x] **Step 1: Update docs**
 
 Document:
 
@@ -333,7 +333,7 @@ Document:
 - Tool metadata update behavior.
 - Audit and masking boundary.
 
-- [ ] **Step 2: Update tracker**
+- [x] **Step 2: Update tracker**
 
 Add:
 
@@ -342,7 +342,7 @@ Add:
 - [x] Complete Slice 24 Tool Discovery And Metadata Review. Slice 24 added safe MCP tools/list discovery, sanitized tool persistence, admin tool review APIs, generated OpenAPI docs, audit-safe discovery events, and admin UI controls for discovery and metadata classification.
 ```
 
-- [ ] **Step 3: Verification**
+- [x] **Step 3: Verification**
 
 Run:
 
@@ -358,6 +358,27 @@ git diff --check
 
 Expected: all required checks pass. Existing Docusaurus `SchemaTabs` and CSS minimizer warnings may appear.
 
-- [ ] **Step 4: Final reviews and merge**
+- [x] Verification completed:
+
+- `pnpm --filter @pine-connect/docs build`
+- `set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test`
+- `pnpm --filter @pine-connect/web test`
+- `pnpm --filter @pine-connect/router test`
+- `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts registry-migration-provider.test.ts auth-migration-provider.test.ts mcp-oauth-migration-provider.test.ts`
+- `pnpm typecheck`
+- `git diff --check`
+
+- [x] **Step 4: Final reviews and merge**
 
 Run spec compliance review and code quality review. Fix findings. Merge to `main`, remove `.worktrees/slice-24-tool-discovery-review`, delete the branch, then proceed to Slice 25.
+
+Final review findings were addressed before merge:
+
+- Provider-native tool names are preserved only for provider calls and are not normalized into runtime invocation semantics.
+- Discovery persistence is transactional and returns persisted rows for the current discovery batch.
+- Invalid provider discovery payloads return safe operational failures instead of raw parse exceptions.
+- Missing MCP servers return `404` from the admin tool list API.
+- Admin UI surfaces safe endpoint/tool load failures instead of swallowing them.
+- Admin and runtime audit metadata use safe Pine Connect wire names instead of provider-native tool names.
+- OpenAPI status docs include the `404` response on the admin tool list route.
+- Generated wire names are bounded for long valid provider/server/tool names.

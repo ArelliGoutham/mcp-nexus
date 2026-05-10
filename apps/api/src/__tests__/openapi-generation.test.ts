@@ -117,6 +117,13 @@ describe('OpenAPI generation', () => {
         document.paths['/connectors/{providerSlug}/{mcpServerSlug}/permissions/{toolId}']?.put
           ?.tags,
       ).toEqual(['Connectors']);
+      expect(
+        responseCodes(
+          document,
+          '/admin/providers/{providerSlug}/mcp-servers/{mcpServerSlug}/tools',
+          'get',
+        ),
+      ).toContain('404');
       expect(document.paths['/mcp']?.post?.tags).toEqual(['MCP']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
@@ -226,6 +233,13 @@ describe('OpenAPI generation', () => {
         ).responses,
       ).sort(),
     ).toEqual(['200', '401', '500', '503']);
+    expect(
+      Object.keys(
+        readGeneratedJson<GeneratedStatusCodesDocument>(
+          'list-safe-mcp-tool-summaries-for-one-provider-mcp-server.StatusCodes.json',
+        ).responses,
+      ).sort(),
+    ).toContain('404');
 
     expect(
       readGeneratedJson<GeneratedRequestSchemaDocument>(

@@ -256,3 +256,4 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Create Slice 23 Environment Endpoint Management implementation plan.
 - [x] Complete Slice 23 Environment Endpoint Management. Slice 23 added environment-specific MCP endpoint create/update workflows, production no-auth guards, safe endpoint summaries, endpoint mutation audit events, generated OpenAPI docs, and endpoint management UI controls gated by admin RBAC.
 - [x] Create Slice 24 Tool Discovery And Metadata Review implementation plan.
+- [x] Complete Slice 24 Tool Discovery And Metadata Review. Slice 24 added safe MCP tools/list discovery, sanitized tool persistence, admin tool review APIs, generated OpenAPI docs, audit-safe discovery events, and admin UI controls for discovery and metadata classification.
