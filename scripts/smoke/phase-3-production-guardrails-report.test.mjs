@@ -161,6 +161,25 @@ test('rejects sensitive command evidence before markdown is returned', () => {
   );
 });
 
+test('rejects plain endpoint URL command evidence before markdown is returned', () => {
+  let report;
+
+  assert.throws(() => {
+    report = buildPhase3ProductionGuardrailsReport({
+      insecureProductionEndpoints: [],
+      commandChecks: [
+        {
+          id: 'unsafe',
+          label: 'Unsafe evidence',
+          status: 'pass',
+          evidence: 'Provider endpoint https://mcp.swiggy.example/mcp was checked',
+        },
+      ],
+    });
+  }, /sensitive phase 3 production guardrail evidence/i);
+  assert.equal(report, undefined);
+});
+
 for (const sensitiveEvidence of [
   'https://FAKE_STRIPE_TEST_KEY_123@example.com/path',
   'http://user@example.com/path',
