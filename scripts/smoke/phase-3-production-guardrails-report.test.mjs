@@ -19,8 +19,6 @@ test('blocks release evidence when production no-auth endpoints exist', () => {
         environment: 'prod',
         authType: 'none',
         status: 'active',
-        endpoint_url: 'https://prod.provider.example/mcp?token=unsafe',
-        auth_config_ref: 'provider-auth-config:unsafe',
       },
     ],
     commandChecks: [
@@ -47,6 +45,36 @@ test('blocks release evidence when production no-auth endpoints exist', () => {
   ]);
   assert.doesNotThrow(() => assertNoSensitivePhase3GuardrailEvidence(report));
 });
+
+for (const unsafeEndpointField of ['endpoint_url', 'auth_config_ref']) {
+  test(`rejects endpoint rows containing unsafe ${unsafeEndpointField} before markdown is returned`, () => {
+    let report;
+
+    assert.throws(() => {
+      report = buildPhase3ProductionGuardrailsReport({
+        insecureProductionEndpoints: [
+          {
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            environment: 'prod',
+            authType: 'none',
+            status: 'active',
+            [unsafeEndpointField]: 'unsafe-field-value',
+          },
+        ],
+        commandChecks: [
+          {
+            id: 'runtime_policy_prod_no_auth',
+            label: 'Runtime production no-auth block',
+            status: 'pass',
+            evidence: 'Runtime policy tests passed',
+          },
+        ],
+      });
+    }, /sensitive phase 3 production guardrail evidence/i);
+    assert.equal(report, undefined);
+  });
+}
 
 test('passes release evidence when no insecure production endpoints exist and command checks pass', () => {
   const report = buildPhase3ProductionGuardrailsReport({
@@ -116,6 +144,8 @@ test('rejects sensitive command evidence before markdown is returned', () => {
 
 for (const sensitiveEvidence of [
   'Authorization: Basic dXNlcjpwYXNz',
+  'Authorization Basic dXNlcjpwYXNz',
+  'Authorization Bearer abc.def.ghi',
   '{"Authorization":"Basic dXNlcjpwYXNz"}',
   '{"authorization":"basic dXNlcjpwYXNz"}',
   'Authorization=Basic dXNlcjpwYXNz',
@@ -146,6 +176,8 @@ for (const sensitiveEvidence of [
 test('runner rejects PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON command evidence containing newly blocked credential forms before writing', async () => {
   const sensitiveEvidenceValues = [
     'Authorization: Basic dXNlcjpwYXNz',
+    'Authorization Basic dXNlcjpwYXNz',
+    'Authorization Bearer abc.def.ghi',
     'x-api-key: abc123',
     'secret=abc123',
     'id_token=abc.def.ghi',
@@ -244,8 +276,6 @@ test('reads insecure production endpoints without selecting sensitive endpoint c
             environment: 'prod',
             authType: 'none',
             status: 'active',
-            endpoint_url: 'https://prod.provider.example/mcp?token=unsafe',
-            auth_config_ref: 'provider-auth-config:unsafe',
           },
         ],
       };
@@ -279,6 +309,61 @@ test('reads insecure production endpoints without selecting sensitive endpoint c
     },
   ]);
 });
+
+for (const unsafeEndpointField of ['endpoint_url', 'auth_config_ref']) {
+  test(`runner rejects DB rows containing unsafe ${unsafeEndpointField} before writing evidence`, async () => {
+    let writeCount = 0;
+    class FakeClient {
+      async connect() {}
+
+      async query() {
+        return {
+          rows: [
+            {
+              providerSlug: 'pinecommerce',
+              mcpServerSlug: 'swiggy-mock',
+              environment: 'prod',
+              authType: 'none',
+              status: 'active',
+              [unsafeEndpointField]: 'unsafe-field-value',
+            },
+          ],
+        };
+      }
+
+      async end() {}
+    }
+
+    await assert.rejects(
+      () =>
+        runPhase3ProductionGuardrailsReport({
+          env: {
+            DATABASE_URL: 'postgres://user:pass@db.example/pine',
+            PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([
+              {
+                id: 'runtime_policy_prod_no_auth',
+                label: 'Runtime production no-auth block',
+                status: 'pass',
+                evidence: 'Runtime policy tests passed',
+              },
+            ]),
+          },
+          pgModule: { Client: FakeClient },
+          sourceRoot: '/repo',
+          fileSystem: {
+            mkdir: async () => undefined,
+            writeFile: async () => {
+              writeCount += 1;
+            },
+          },
+          logger: { log: () => undefined },
+        }),
+      /sensitive phase 3 production guardrail evidence/i,
+    );
+
+    assert.equal(writeCount, 0);
+  });
+}
 
 test('runner returns blocked evidence without reading the database when DATABASE_URL is absent', async () => {
   let writtenMarkdown = '';
@@ -341,8 +426,6 @@ test('runner scans the database and writes blocked sanitized evidence when unsaf
             environment: 'prod',
             authType: 'none',
             status: 'active',
-            endpoint_url: 'https://prod.provider.example/mcp?code=unsafe',
-            auth_config_ref: 'provider-auth-config:unsafe',
           },
         ],
       };
