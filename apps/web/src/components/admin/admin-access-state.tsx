@@ -1,8 +1,9 @@
-import { AdminShell } from './admin-shell.js';
+import { AdminShell, type AdminSection } from './admin-shell.js';
 
 interface AdminAccessStateProps {
   readonly kind: 'loading' | 'sign-in' | 'denied' | 'error';
   readonly message?: string | undefined;
+  readonly activeSection?: AdminSection;
 }
 
 const stateCopy = {
@@ -29,11 +30,15 @@ const stateCopy = {
 } as const;
 
 /** Renders safe loading, sign-in, denied, and unavailable states for admin pages. */
-export function AdminAccessState({ kind, message }: AdminAccessStateProps) {
+export function AdminAccessState({
+  activeSection = 'registry',
+  kind,
+  message,
+}: AdminAccessStateProps) {
   const copy = stateCopy[kind];
 
   return (
-    <AdminShell>
+    <AdminShell activeSection={activeSection}>
       <header className="workspace-header">
         <p className="eyebrow">{copy.eyebrow}</p>
         <h2>{copy.heading}</h2>
