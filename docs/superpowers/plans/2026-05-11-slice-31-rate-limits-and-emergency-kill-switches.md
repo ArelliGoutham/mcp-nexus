@@ -201,7 +201,7 @@ describe('rate limit policy', () => {
         providerSlug: 'pinecommerce',
         mcpServerSlug: 'swiggy',
         endpointId: 'endpoint_abc',
-        toolSlug: 'create_order',
+        toolWireName: 'swiggy__create_order',
       }),
     ).toEqual([
       { kind: 'user', key: 'user:user_123' },
@@ -213,19 +213,19 @@ describe('rate limit policy', () => {
       },
       {
         kind: 'user_provider_mcp_tool',
-        key: 'user:user_123:provider:pinecommerce:mcp:swiggy:tool:create_order',
+        key: 'user:user_123:provider:pinecommerce:mcp:swiggy:tool:swiggy__create_order',
       },
     ]);
   });
 
-  it('resolves unknown prod risk to the configured restrictive default', () => {
+  it('resolves unknown risk to the configured restrictive default', () => {
     const policy = resolveRiskRateLimitPolicy({
-      environment: 'prod',
       riskClass: 'unknown',
       configuredDefaults: {
-        readonly: { limit: 120, windowSeconds: 60 },
-        write: { limit: 30, windowSeconds: 60 },
-        high_risk: { limit: 5, windowSeconds: 60 },
+        low: { limit: 120, windowSeconds: 60 },
+        medium: { limit: 60, windowSeconds: 60 },
+        high: { limit: 5, windowSeconds: 60 },
+        restricted: { limit: 1, windowSeconds: 60 },
         unknown: { limit: 2, windowSeconds: 60 },
       },
     });
@@ -260,7 +260,7 @@ describe('kill switch policy', () => {
         providerSlug: 'pinecommerce',
         mcpServerSlug: 'swiggy',
         endpointId: 'endpoint_abc',
-        toolSlug: 'create_order',
+        toolWireName: 'swiggy__create_order',
       },
       records: [
         { id: 'ks_provider', scope: 'provider', providerSlug: 'pinecommerce', active: true, reason: 'provider outage' },
@@ -269,7 +269,7 @@ describe('kill switch policy', () => {
           scope: 'tool',
           providerSlug: 'pinecommerce',
           mcpServerSlug: 'swiggy',
-          toolSlug: 'create_order',
+          toolWireName: 'swiggy__create_order',
           active: true,
           reason: 'unsafe writes',
         },
@@ -292,7 +292,7 @@ Implement exported TSDoc-covered types and pure helpers:
 
 - `RateLimitScopeKind`
 - `RateLimitRule`
-- `RiskClass` as `readonly | write | high_risk | restricted | unknown`
+- `RiskClass` as `low | medium | high | restricted | unknown`
 - `buildRateLimitScopes()`
 - `resolveRiskRateLimitPolicy()`
 - `KillSwitchScope` as `provider | mcp_server | endpoint | tool`
@@ -343,7 +343,7 @@ expect(result).toMatchObject({
   target: {
     providerSlug: 'pinecommerce',
     mcpServerSlug: 'swiggy',
-    toolSlug: 'create_order',
+    toolWireName: 'swiggy__create_order',
   },
 });
 expect(rateStore.consumeCalls).toHaveLength(0);
@@ -465,7 +465,7 @@ runtime_kill_switches
   provider_slug text not null
   mcp_server_slug text null
   endpoint_id text null
-  tool_slug text null
+  tool_wire_name text null
   active boolean not null default true
   reason text not null
   created_by_user_id text not null
@@ -478,12 +478,12 @@ runtime_kill_switches
 runtime_rate_limit_policies
   id text primary key
   environment text not null check in ('local','dev','uat','prod')
-  risk_class text not null check in ('readonly','write','high_risk','restricted','unknown')
+  risk_class text not null check in ('low','medium','high','restricted','unknown')
   scope_kind text not null
   provider_slug text null
   mcp_server_slug text null
   endpoint_id text null
-  tool_slug text null
+  tool_wire_name text null
   limit_count integer not null check limit_count > 0
   window_seconds integer not null check window_seconds > 0
   active boolean not null default true
@@ -533,7 +533,7 @@ Each event must accept safe metadata:
 {
   providerSlug: 'pinecommerce',
   mcpServerSlug: 'swiggy',
-  toolSlug: 'create_order',
+  toolWireName: 'swiggy__create_order',
   environment: 'prod',
   reason: 'rate_limit_exceeded',
   scopeKind: 'user_provider_mcp_tool',
