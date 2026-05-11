@@ -5,7 +5,7 @@ import { AdminStatusService } from '../admin-status-service.js';
 
 function createHarness() {
   const repository = {
-    getAdminMcpEndpoint: vi.fn<RegistryRepository['getAdminMcpEndpoint']>(async () => ({
+    getAdminMcpEndpoint: vi.fn<RegistryRepository['getAdminMcpEndpoint']>(() => Promise.resolve({
         id: '55555555-5555-4555-8555-555555555555',
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
@@ -17,7 +17,7 @@ function createHarness() {
         hasAuthConfigRef: true,
         status: 'draft' as const,
       })),
-    updateAdminProviderStatus: vi.fn<RegistryRepository['updateAdminProviderStatus']>(async () => ({
+    updateAdminProviderStatus: vi.fn<RegistryRepository['updateAdminProviderStatus']>(() => Promise.resolve({
       id: '33333333-3333-4333-8333-333333333333',
       providerSlug: 'swiggy',
       providerDisplayName: 'Swiggy',
@@ -27,7 +27,7 @@ function createHarness() {
       newStatus: 'disabled' as const,
     })),
     updateAdminMcpServerStatus: vi.fn<RegistryRepository['updateAdminMcpServerStatus']>(
-      async () => ({
+      () => Promise.resolve({
         id: '44444444-4444-4444-8444-444444444444',
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
@@ -41,7 +41,7 @@ function createHarness() {
       }),
     ),
     updateAdminMcpEndpointStatus: vi.fn<RegistryRepository['updateAdminMcpEndpointStatus']>(
-      async () => ({
+      () => Promise.resolve({
         id: '55555555-5555-4555-8555-555555555555',
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
@@ -56,7 +56,7 @@ function createHarness() {
         newStatus: 'active' as const,
       }),
     ),
-    updateAdminMcpToolStatus: vi.fn<RegistryRepository['updateAdminMcpToolStatus']>(async () => ({
+    updateAdminMcpToolStatus: vi.fn<RegistryRepository['updateAdminMcpToolStatus']>(() => Promise.resolve({
       id: '66666666-6666-4666-8666-666666666666',
       providerSlug: 'swiggy',
       mcpServerSlug: 'instamart',
@@ -70,7 +70,7 @@ function createHarness() {
       newStatus: 'disabled' as const,
     })),
   };
-  const auditWriter = { write: vi.fn<AuditEventWriter['write']>(async () => undefined) };
+  const auditWriter = { write: vi.fn<AuditEventWriter['write']>(() => Promise.resolve(undefined)) };
   const service = new AdminStatusService({
     registryRepository: repository,
     auditWriter,
