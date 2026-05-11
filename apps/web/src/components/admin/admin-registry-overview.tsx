@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
 import {
   AdminApiError,
   createAdminMcpEndpoint,
@@ -482,6 +482,15 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
   const capability = registry.session.adminAccess.canMutateRegistry ? 'Registry editor' : 'Read-only';
   const canMutateRegistry = registry.session.adminAccess.canMutateRegistry;
+  const showRegistryOverview = activeSection === 'registry';
+  const showProviderRegistry = activeSection === 'providers';
+  const showMcpServerRegistry = activeSection === 'mcp-servers';
+  const showToolPolicyRegistry = activeSection === 'tool-policy';
+  const showRegistryManagement =
+    showRegistryOverview || showProviderRegistry || showMcpServerRegistry || showToolPolicyRegistry;
+  const showEndpointRegistry = showRegistryOverview || showMcpServerRegistry;
+  const showToolRegistry = showRegistryOverview || showToolPolicyRegistry;
+  const sectionHero = getAdminSectionHero(activeSection);
 
   return (
     <AdminShell
@@ -489,38 +498,39 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       currentUser={registry.session.user}
       role={registry.session.adminAccess.role}
     >
-      <header className="pc-hero-panel" id="registry">
-        <p className="eyebrow">Registry management</p>
-        <h2>Registry overview</h2>
-        <p>
-          Review provider companies, MCP servers, endpoint coverage, tool counts, and risk posture
-          from the live admin registry.
-        </p>
-        <div className="connector-actions" aria-label="Admin capability state">
-          <span className="pc-badge pc-badge-success">{capability}</span>
-          <span className="pc-badge">
-            {registry.session.adminAccess.canViewSecurity ? 'Security view' : 'Registry view'}
-          </span>
-        </div>
-        {canMutateRegistry ? (
-          <div className="connector-actions" aria-label="Registry mutation actions">
-            <button
-              className="auth-primary-action"
-              type="button"
-              onClick={() => {
-                setProviderForm(emptyProviderForm());
-                setMcpServerForm(null);
-                setMcpEndpointForm(null);
-                setMcpToolForm(null);
-                setMutationError(null);
-                setMutationMessage(null);
-              }}
-            >
-              New provider
-            </button>
+      {showRegistryOverview || showRegistryManagement ? (
+        <AdminSectionHero
+          body={sectionHero.body}
+          eyebrow={sectionHero.eyebrow}
+          heading={sectionHero.heading}
+          id={activeSection}
+        >
+          <div className="connector-actions" aria-label="Admin capability state">
+            <span className="pc-badge pc-badge-success">{capability}</span>
+            <span className="pc-badge">
+              {registry.session.adminAccess.canViewSecurity ? 'Security view' : 'Registry view'}
+            </span>
           </div>
-        ) : null}
-      </header>
+          {canMutateRegistry && (showRegistryOverview || showProviderRegistry) ? (
+            <div className="connector-actions" aria-label="Registry mutation actions">
+              <button
+                className="auth-primary-action"
+                type="button"
+                onClick={() => {
+                  setProviderForm(emptyProviderForm());
+                  setMcpServerForm(null);
+                  setMcpEndpointForm(null);
+                  setMcpToolForm(null);
+                  setMutationError(null);
+                  setMutationMessage(null);
+                }}
+              >
+                New provider
+              </button>
+            </div>
+          ) : null}
+        </AdminSectionHero>
+      ) : null}
 
       {mutationError === null ? null : (
         <p className="auth-error" role="alert">
@@ -951,36 +961,37 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         </form>
       )}
 
-      <section className="pc-stat-grid" aria-label="Registry summary">
-        <RegistryStat label="Environment" value={registry.summary.environment} />
-        <RegistryStat label="Providers" value={registry.summary.providerCount} />
-        <RegistryStat label="MCP servers" value={registry.summary.mcpServerCount} />
-        <RegistryStat label="Endpoints" value={registry.summary.endpointCount} />
-        <RegistryStat label="Tools" value={registry.summary.toolCount} />
-        <RegistryStat label="Disabled objects" value={registry.summary.disabledObjectCount} />
-      </section>
+      {showRegistryOverview ? (
+        <section className="pc-stat-grid" aria-label="Registry summary">
+          <RegistryStat label="Environment" value={registry.summary.environment} />
+          <RegistryStat label="Providers" value={registry.summary.providerCount} />
+          <RegistryStat label="MCP servers" value={registry.summary.mcpServerCount} />
+          <RegistryStat label="Endpoints" value={registry.summary.endpointCount} />
+          <RegistryStat label="Tools" value={registry.summary.toolCount} />
+          <RegistryStat label="Disabled objects" value={registry.summary.disabledObjectCount} />
+        </section>
+      ) : null}
 
-      <OperationsSummarySection
-        error={registry.operationsError}
-        summary={registry.operationsSummary}
-      />
+      {showRegistryOverview || activeSection === 'operations' ? (
+        <OperationsSummarySection
+          error={registry.operationsError}
+          summary={registry.operationsSummary}
+        />
+      ) : null}
 
-      <AuditEventsSection
-        canViewSecurity={registry.session.adminAccess.canViewSecurity}
-        error={registry.auditError}
-        events={registry.auditEvents}
-      />
+      {showRegistryOverview || activeSection === 'audit' ? (
+        <AuditEventsSection
+          canViewSecurity={registry.session.adminAccess.canViewSecurity}
+          error={registry.auditError}
+          events={registry.auditEvents}
+        />
+      ) : null}
 
-      <span className="sr-only" id="mcp-servers">
-        MCP servers
-      </span>
-      <span className="sr-only" id="tool-policy">
-        Tool policy
-      </span>
-
-      {registry.providers.length === 0 ? (
+      {showRegistryManagement && registry.providers.length === 0 ? (
         <p className="muted">No providers are registered in this environment.</p>
-      ) : (
+      ) : null}
+
+      {showRegistryManagement && registry.providers.length > 0 ? (
         <div className="connector-groups" id="providers">
           {registry.providers.map((provider) => (
             <section className="connector-section" key={provider.providerSlug}>
@@ -1045,6 +1056,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                   {provider.endpointEnvironmentCount} endpoint environments
                 </span>
               </div>
+              {showProviderRegistry ? null : (
               <div className="pc-connector-grid">
                 {(registry.mcpServersByProvider.get(provider.providerSlug) ?? []).map((server) => (
                   <article className="pc-connector-card pc-admin-card" key={server.mcpServerSlug}>
@@ -1114,6 +1126,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                         {server.restrictedToolCount} restricted
                       </span>
                     </div>
+                    {showEndpointRegistry ? (
                     <div aria-label={`${server.mcpServerDisplayName} endpoints`}>
                       <p className="eyebrow">Endpoint environments</p>
                       {loadErrors?.endpoints === undefined ? null : (
@@ -1167,6 +1180,8 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                         </div>
                       )}
                     </div>
+                    ) : null}
+                    {showToolRegistry ? (
                     <div aria-label={`${server.mcpServerDisplayName} tools`}>
                       <div className="pc-card-top pc-card-top-between">
                         <p className="eyebrow">Discovered tools</p>
@@ -1264,24 +1279,27 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                         </div>
                       )}
                     </div>
+                    ) : null}
                     {canMutateRegistry ? (
                       <div className="connector-actions">
-                        <button
-                          className="auth-primary-action"
-                          type="button"
-                          onClick={() => {
-                            setMcpEndpointForm(
-                              emptyMcpEndpointForm(server.providerSlug, server.mcpServerSlug),
-                            );
-                            setProviderForm(null);
-                            setMcpServerForm(null);
-                            setMcpToolForm(null);
-                            setMutationError(null);
-                            setMutationMessage(null);
-                          }}
-                        >
-                          New endpoint
-                        </button>
+                        {showEndpointRegistry ? (
+                          <button
+                            className="auth-primary-action"
+                            type="button"
+                            onClick={() => {
+                              setMcpEndpointForm(
+                                emptyMcpEndpointForm(server.providerSlug, server.mcpServerSlug),
+                              );
+                              setProviderForm(null);
+                              setMcpServerForm(null);
+                              setMcpToolForm(null);
+                              setMutationError(null);
+                              setMutationMessage(null);
+                            }}
+                          >
+                            New endpoint
+                          </button>
+                        ) : null}
                         <button
                           className="auth-secondary-action"
                           type="button"
@@ -1304,12 +1322,77 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                   </article>
                 ))}
               </div>
+              )}
             </section>
           ))}
         </div>
-      )}
+      ) : null}
     </AdminShell>
   );
+}
+
+interface AdminSectionHeroProps {
+  readonly body: string;
+  readonly children?: ReactNode;
+  readonly eyebrow: string;
+  readonly heading: string;
+  readonly id: string;
+}
+
+function AdminSectionHero({ body, children, eyebrow, heading, id }: AdminSectionHeroProps) {
+  return (
+    <header className="pc-hero-panel" id={id}>
+      <p className="eyebrow">{eyebrow}</p>
+      <h2>{heading}</h2>
+      <p>{body}</p>
+      {children}
+    </header>
+  );
+}
+
+function getAdminSectionHero(activeSection: AdminSection): {
+  readonly body: string;
+  readonly eyebrow: string;
+  readonly heading: string;
+} {
+  switch (activeSection) {
+    case 'providers':
+      return {
+        body: 'Manage provider companies, lifecycle status, and the MCP server boundaries owned by each provider.',
+        eyebrow: 'Registry management',
+        heading: 'Providers',
+      };
+    case 'mcp-servers':
+      return {
+        body: 'Manage MCP server metadata and endpoint environments without mixing in dashboard, operations, or audit views.',
+        eyebrow: 'Registry management',
+        heading: 'MCP servers',
+      };
+    case 'tool-policy':
+      return {
+        body: 'Review discovered tools, risk levels, default permission policy, visibility, and lifecycle status.',
+        eyebrow: 'Registry management',
+        heading: 'Tool policy',
+      };
+    case 'operations':
+      return {
+        body: 'Review provider health and routing signals for the current environment.',
+        eyebrow: 'Operations',
+        heading: 'Operations',
+      };
+    case 'audit':
+      return {
+        body: 'Review masked security events without exposing raw secrets or provider credentials.',
+        eyebrow: 'Security',
+        heading: 'Audit',
+      };
+    case 'registry':
+      return {
+        body: 'Review provider companies, MCP servers, endpoint coverage, tool counts, and risk posture from the live admin registry.',
+        eyebrow: 'Registry management',
+        heading: 'Registry overview',
+      };
+  }
 }
 
 function emptyProviderForm(): ProviderFormState {
