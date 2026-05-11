@@ -475,7 +475,7 @@ export function AdminRegistryOverview() {
 
   return (
     <AdminShell currentUser={registry.session.user} role={registry.session.adminAccess.role}>
-      <header className="pc-hero-panel">
+      <header className="pc-hero-panel" id="registry">
         <p className="eyebrow">Registry management</p>
         <h2>Registry overview</h2>
         <p>
@@ -957,10 +957,17 @@ export function AdminRegistryOverview() {
         events={registry.auditEvents}
       />
 
+      <span className="sr-only" id="mcp-servers">
+        MCP servers
+      </span>
+      <span className="sr-only" id="tool-policy">
+        Tool policy
+      </span>
+
       {registry.providers.length === 0 ? (
         <p className="muted">No providers are registered in this environment.</p>
       ) : (
-        <div className="connector-groups">
+        <div className="connector-groups" id="providers">
           {registry.providers.map((provider) => (
             <section className="connector-section" key={provider.providerSlug}>
               <header className="section-head">
@@ -1443,7 +1450,7 @@ function OperationsSummarySection({
   readonly summary: AdminOperationsSummary | null;
 }) {
   return (
-    <section className="connector-section">
+    <section className="connector-section" id="operations">
       <header className="section-head">
         <div>
           <p className="eyebrow">Operations</p>
@@ -1522,7 +1529,7 @@ function AuditEventsSection({
   readonly events: readonly AdminMaskedAuditEvent[] | null;
 }) {
   return (
-    <section className="connector-section">
+    <section className="connector-section" id="audit">
       <header className="section-head">
         <div>
           <p className="eyebrow">Security</p>

@@ -67,7 +67,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     const configuration = await this.getConfiguration();
     const authorizationUrl = buildAuthorizationUrl(configuration, {
       redirect_uri: input.redirectUri,
-      scope: 'openid email profile',
+      scope: 'openid email profile roles',
       state: input.state,
       response_type: 'code',
       ...(input.mode === 'register' ? { kc_action: 'register' } : {}),
@@ -124,6 +124,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       expectedState: input.expectedState,
     });
     const claims = tokenResponse.claims();
+    const accessTokenClaims = decodeJwtPayload(tokenResponse.access_token);
     const subject = readStringClaim(claims, 'sub');
     if (!subject) {
       throw new Error('Invalid Keycloak identity.');
@@ -151,7 +152,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       authSubject: subject,
       email,
       displayName,
-      roles: [...mapKeycloakRoles(claims, userInfo)],
+      roles: [...mapKeycloakRoles(claims, userInfo, accessTokenClaims)],
       status: 'active',
     };
   }
@@ -193,15 +194,38 @@ export function assertExpectedState(input: {
 function mapKeycloakRoles(
   claims: IDToken | undefined,
   userInfo: Record<string, unknown> | undefined,
+  accessTokenClaims: Record<string, unknown> | undefined,
 ): readonly PineRole[] {
   const candidateRoles = [
     ...readRealmRoles(claims),
     ...readRealmRoles(userInfo),
+    ...readRealmRoles(accessTokenClaims),
     ...readStringArrayClaim(claims, 'roles'),
     ...readStringArrayClaim(userInfo, 'roles'),
+    ...readStringArrayClaim(accessTokenClaims, 'roles'),
   ].filter((role): role is PineRole => knownRoles.has(role as PineRole));
 
   return candidateRoles.length > 0 ? [...new Set(candidateRoles)] : ['end_user'];
+}
+
+function decodeJwtPayload(accessToken: string | undefined): Record<string, unknown> | undefined {
+  if (typeof accessToken !== 'string') {
+    return undefined;
+  }
+
+  const [, payload] = accessToken.split('.');
+  if (!payload) {
+    return undefined;
+  }
+
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return decoded && typeof decoded === 'object' && !Array.isArray(decoded)
+      ? (decoded as Record<string, unknown>)
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function readRealmRoles(source: Record<string, unknown> | undefined): readonly string[] {
