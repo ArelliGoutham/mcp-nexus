@@ -1,5 +1,6 @@
 import type { AuditEventWriter } from '@pine-connect/audit';
 import type { PineEnvironment } from '@pine-connect/config';
+import { assertProductionEndpointGuardrail } from '@pine-connect/registry';
 import type {
   EndpointEnvironment,
   McpEndpointInput,
@@ -265,6 +266,14 @@ export class AdminRegistryMutationService {
    * Creates an MCP endpoint and audits the successful admin mutation.
    */
   async createMcpEndpoint(input: CreateAdminMcpEndpointInput): Promise<McpEndpointRecord> {
+    assertProductionEndpointGuardrail({
+      providerSlug: input.input.providerSlug,
+      mcpServerSlug: input.input.mcpServerSlug,
+      environment: input.input.environment,
+      authType: input.input.authType,
+      status: input.input.status,
+    });
+
     const mcpEndpoint = await this.registryRepository.createAdminMcpEndpoint(input.input);
     const endpointSummary = toSafeEndpointParts(mcpEndpoint);
 
@@ -294,6 +303,14 @@ export class AdminRegistryMutationService {
    * Updates an MCP endpoint and audits only successful mutations.
    */
   async updateMcpEndpoint(input: UpdateAdminMcpEndpointInput): Promise<McpEndpointRecord | null> {
+    assertProductionEndpointGuardrail({
+      providerSlug: input.providerSlug,
+      mcpServerSlug: input.mcpServerSlug,
+      environment: input.environment,
+      authType: input.input.authType,
+      status: input.input.status,
+    });
+
     const previousEndpoint = (
       await this.registryRepository.listAdminMcpEndpoints(
         input.providerSlug,
