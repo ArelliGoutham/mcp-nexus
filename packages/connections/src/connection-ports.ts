@@ -64,10 +64,20 @@ export interface UserConnectionRepository extends UserConnectionReader {
   createConnection(input: CreateUserConnectionInput): Promise<UserConnection>;
   /** Updates tokenless connection details when provider OAuth reconnect or refresh succeeds. */
   updateConnectionDetails(input: UpdateUserConnectionDetailsInput): Promise<UserConnection>;
+  /** Updates tokenless connection details only when the connection has not been revoked. */
+  updateConnectionDetailsIfNotRevoked(
+    input: UpdateUserConnectionDetailsInput,
+  ): Promise<UserConnection | null>;
   /** Updates a connection lifecycle status and optional revocation timestamp. */
   updateConnectionStatus(input: {
     readonly id: string;
     readonly status: ConnectionStatus;
     readonly revokedAt: Date | null;
   }): Promise<UserConnection>;
+  /** Updates a connection lifecycle status only when the connection has not been revoked. */
+  updateConnectionStatusIfNotRevoked(input: {
+    readonly id: string;
+    readonly status: ConnectionStatus;
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection | null>;
 }

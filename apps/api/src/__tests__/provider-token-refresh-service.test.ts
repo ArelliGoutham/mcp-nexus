@@ -480,6 +480,62 @@ describe('ProviderTokenRefreshService', () => {
       /old-refresh-token|new-access-token|rotated-refresh-token|55555555-5555-4555-8555-555555555555|swiggy-client-secret/iu,
     );
   });
+
+  it('returns reconnect required without exposing refreshed tokens when the connection was revoked during refresh', async () => {
+    const harness = createProviderTokenRefreshHarness();
+    harness.vaultTokenService.readAccessToken.mockResolvedValueOnce({
+      available: false,
+      reason: 'provider_token_expired',
+    });
+    harness.vaultTokenService.readRefreshToken.mockResolvedValueOnce({
+      available: true,
+      rawToken: 'old-refresh-token',
+      tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
+      scopes: ['products.read'],
+      expiresAt: null,
+    });
+    harness.oauthClient.refreshToken.mockResolvedValueOnce({
+      accessToken: 'new-access-token',
+      refreshToken: 'rotated-refresh-token',
+      expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+      scopes: ['products.read'],
+      externalAccountRef: null,
+    });
+    harness.connectionService.updateConnectionAfterRefresh.mockRejectedValueOnce(
+      Object.assign(new Error('connection revoked'), {
+        code: 'CONNECTION_REVOKED',
+        operation: 'update_connection_after_refresh',
+      }),
+    );
+
+    const result = await harness.service.resolveProviderToken(createResolveInput());
+
+    expect(result).toEqual({
+      available: false,
+      reason: 'provider_reconnect_required',
+      reconnectUrl,
+    });
+    expect(harness.connectionService.markReconnectRequired).not.toHaveBeenCalled();
+    expect(
+      harness.auditEvents.some(
+        (event) =>
+          event.eventType === 'provider.token_refresh_failed' &&
+          event.decision === 'error' &&
+          event.reason === 'provider_token_refresh_failed' &&
+          event.metadata.failureStage === 'connection_revoked',
+      ),
+    ).toBe(true);
+    expect(harness.auditEvents).not.toContainEqual(
+      expect.objectContaining({
+        eventType: 'provider.token_refresh_completed',
+        decision: 'allow',
+      }),
+    );
+    expect(JSON.stringify({ auditEvents: harness.auditEvents, result })).not.toMatch(
+      /old-refresh-token|new-access-token|rotated-refresh-token|55555555-5555-4555-8555-555555555555|swiggy-client-secret/iu,
+    );
+  });
 });
 
 function createProviderTokenRefreshHarness(

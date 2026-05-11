@@ -223,7 +223,14 @@ export class ProviderTokenRefreshService {
       });
 
       return { available: true, rawToken: refreshed.accessToken };
-    } catch {
+    } catch (error) {
+      if (isConnectionRevokedError(error)) {
+        await this.writeRefreshAudit(input, 'error', 'provider_token_refresh_failed', {
+          failureStage: 'connection_revoked',
+        });
+        return providerReconnectRequired(this.config.urls.appBaseUrl, input);
+      }
+
       await this.writeRefreshAudit(input, 'error', 'provider_token_refresh_failed');
       return this.markReconnectRequired(input, 'provider_token_refresh_failed');
     }
@@ -233,21 +240,23 @@ export class ProviderTokenRefreshService {
     input: ResolveProviderTokenInput,
     reason: 'provider_refresh_token_missing' | 'provider_token_refresh_failed',
   ): Promise<ResolveProviderTokenResult> {
-    await this.connectionService.markReconnectRequired({
-      requestId: input.requestId,
-      environment: input.environment,
-      actorUserId: input.actorUserId,
-      userConnectionId: input.userConnection.id,
-      providerSlug: input.providerSlug,
-      mcpServerSlug: input.mcpServerSlug,
-      reason,
-    });
+    try {
+      await this.connectionService.markReconnectRequired({
+        requestId: input.requestId,
+        environment: input.environment,
+        actorUserId: input.actorUserId,
+        userConnectionId: input.userConnection.id,
+        providerSlug: input.providerSlug,
+        mcpServerSlug: input.mcpServerSlug,
+        reason,
+      });
+    } catch (error) {
+      if (!isConnectionRevokedError(error)) {
+        throw error;
+      }
+    }
 
-    return {
-      available: false,
-      reason: 'provider_reconnect_required',
-      reconnectUrl: buildReconnectUrl(this.config.urls.appBaseUrl, input),
-    };
+    return providerReconnectRequired(this.config.urls.appBaseUrl, input);
   }
 
   private async writeRefreshAudit(
@@ -255,7 +264,7 @@ export class ProviderTokenRefreshService {
     decision: AuditDecision,
     reason: string,
     metadata: {
-      readonly failureStage?: 'vault_rotation_conflict';
+      readonly failureStage?: 'connection_revoked' | 'vault_rotation_conflict';
       readonly rotatedTypes?: readonly string[];
       readonly scopeCount?: number;
     } = {},
@@ -304,6 +313,26 @@ function refreshAuditEventType(reason: string): string {
   }
 
   return 'provider.token_refresh_failed';
+}
+
+function isConnectionRevokedError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'CONNECTION_REVOKED'
+  );
+}
+
+function providerReconnectRequired(
+  appBaseUrl: string,
+  input: ResolveProviderTokenInput,
+): ResolveProviderTokenResult {
+  return {
+    available: false,
+    reason: 'provider_reconnect_required',
+    reconnectUrl: buildReconnectUrl(appBaseUrl, input),
+  };
 }
 
 function buildReconnectUrl(appBaseUrl: string, input: ResolveProviderTokenInput): string {

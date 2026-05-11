@@ -30,7 +30,7 @@ const nativeMcpToolNameSchema = z
   .trim()
   .min(1)
   .max(240)
-  .refine((value) => !/[\u0000-\u001f\u007f]/u.test(value), {
+  .refine((value) => !containsControlCharacter(value), {
     message: 'MCP tool names cannot contain control characters.',
   });
 const optionalDescription = z
@@ -50,6 +50,17 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   const prototype: object | null = Reflect.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 };
+
+function containsControlCharacter(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const charCode = value.charCodeAt(index);
+    if (charCode <= 0x1f || charCode === 0x7f) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export const slugSchema = z
   .string()

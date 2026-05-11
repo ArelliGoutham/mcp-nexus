@@ -32,6 +32,8 @@ const createConnectionHarness = () => {
     findCurrentConnection: vi.fn(),
     updateConnectionStatus: vi.fn(),
     updateConnectionDetails: vi.fn(),
+    updateConnectionStatusIfNotRevoked: vi.fn(),
+    updateConnectionDetailsIfNotRevoked: vi.fn(),
   };
   const auditWriter = new InMemoryAuditWriter();
   const service = new ConnectionService({
@@ -98,6 +100,25 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
     return Promise.resolve(updated);
   }
 
+  updateConnectionDetailsIfNotRevoked(input: {
+    readonly id: string;
+    readonly status: UserConnection['status'];
+    readonly externalAccountRef?: string | null;
+    readonly scopes: readonly string[];
+    readonly connectedAt?: Date;
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection | null> {
+    const connection = this.connections.get(input.id);
+    if (!connection) {
+      throw new Error(`Connection not found: ${input.id}`);
+    }
+    if (connection.revokedAt !== null) {
+      return Promise.resolve(null);
+    }
+
+    return this.updateConnectionDetails(input);
+  }
+
   updateConnectionStatus(input: {
     readonly id: string;
     readonly status: UserConnection['status'];
@@ -116,6 +137,22 @@ class InMemoryConnectionRepository implements UserConnectionRepository {
     };
     this.connections.set(updated.id, updated);
     return Promise.resolve(updated);
+  }
+
+  updateConnectionStatusIfNotRevoked(input: {
+    readonly id: string;
+    readonly status: UserConnection['status'];
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection | null> {
+    const connection = this.connections.get(input.id);
+    if (!connection) {
+      throw new Error(`Connection not found: ${input.id}`);
+    }
+    if (connection.revokedAt !== null) {
+      return Promise.resolve(null);
+    }
+
+    return this.updateConnectionStatus(input);
   }
 }
 
@@ -336,7 +373,7 @@ describe('ConnectionService', () => {
   it('marks an active OAuth connection as reconnect required with masked audit metadata', async () => {
     const harness = createConnectionHarness();
     const connection = createConnection({ status: 'active' });
-    harness.repository.updateConnectionStatus.mockResolvedValueOnce({
+    harness.repository.updateConnectionStatusIfNotRevoked.mockResolvedValueOnce({
       ...connection,
       status: 'reconnect_required',
       revokedAt: null,
@@ -353,7 +390,7 @@ describe('ConnectionService', () => {
     });
 
     expect(result.connection.status).toBe('reconnect_required');
-    expect(harness.repository.updateConnectionStatus).toHaveBeenCalledWith({
+    expect(harness.repository.updateConnectionStatusIfNotRevoked).toHaveBeenCalledWith({
       id: connection.id,
       status: 'reconnect_required',
       revokedAt: null,
@@ -377,6 +414,38 @@ describe('ConnectionService', () => {
     expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(
       /access-token|refresh-token|client-secret|auth-code|ciphertext/iu,
     );
+  });
+
+  it('does not clear revokedAt or audit reconnect-required when the guarded update finds a revoked connection', async () => {
+    const harness = createConnectionHarness();
+    const connection = createConnection({
+      status: 'revoked_by_user',
+      revokedAt: new Date('2026-05-07T12:05:00.000Z'),
+    });
+    harness.repository.updateConnectionStatusIfNotRevoked.mockResolvedValueOnce(null);
+
+    let thrown: unknown;
+    try {
+      await harness.service.markReconnectRequired({
+        requestId: 'request-reconnect-race',
+        environment: 'dev',
+        actorUserId: userId,
+        userConnectionId: connection.id,
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        reason: 'provider_refresh_token_missing',
+      });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(ConnectionServiceError);
+    expect(thrown).toMatchObject({
+      code: 'CONNECTION_REVOKED',
+      operation: 'mark_reconnect_required',
+    });
+    expect(harness.repository.updateConnectionStatus).not.toHaveBeenCalled();
+    expect(harness.auditWriter.events).toHaveLength(0);
   });
 
   it('reactivates an existing OAuth connection during reconnect without changing the connection id', async () => {
@@ -423,7 +492,7 @@ describe('ConnectionService', () => {
       status: 'token_expired',
       scopes: ['products.read', 'inventory.read'],
     });
-    harness.repository.updateConnectionDetails.mockResolvedValueOnce({
+    harness.repository.updateConnectionDetailsIfNotRevoked.mockResolvedValueOnce({
       ...connection,
       status: 'active',
       revokedAt: null,
@@ -440,7 +509,7 @@ describe('ConnectionService', () => {
     });
 
     expect(result.connection.status).toBe('active');
-    expect(harness.repository.updateConnectionDetails).toHaveBeenCalledWith({
+    expect(harness.repository.updateConnectionDetailsIfNotRevoked).toHaveBeenCalledWith({
       id: connection.id,
       status: 'active',
       scopes: ['products.read', 'inventory.read'],
@@ -465,6 +534,38 @@ describe('ConnectionService', () => {
     expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(
       /access-token|refresh-token|client-secret|auth-code|ciphertext/iu,
     );
+  });
+
+  it('does not clear revokedAt or audit refresh completion when the guarded update finds a revoked connection', async () => {
+    const harness = createConnectionHarness();
+    const connection = createConnection({
+      status: 'revoked_by_user',
+      revokedAt: new Date('2026-05-07T12:05:00.000Z'),
+    });
+    harness.repository.updateConnectionDetailsIfNotRevoked.mockResolvedValueOnce(null);
+
+    let thrown: unknown;
+    try {
+      await harness.service.updateConnectionAfterRefresh({
+        requestId: 'request-refresh-race',
+        environment: 'dev',
+        actorUserId: userId,
+        userConnectionId: connection.id,
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        scopes: ['products.read', 'inventory.read'],
+      });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(ConnectionServiceError);
+    expect(thrown).toMatchObject({
+      code: 'CONNECTION_REVOKED',
+      operation: 'update_connection_after_refresh',
+    });
+    expect(harness.repository.updateConnectionDetails).not.toHaveBeenCalled();
+    expect(harness.auditWriter.events).toHaveLength(0);
   });
 
   it('disconnect marks a connection revoked by the user and audits the lifecycle change', async () => {
@@ -520,6 +621,8 @@ describe('ConnectionService', () => {
       findCurrentConnection: () => Promise.resolve(null),
       updateConnectionDetails: () => Promise.reject(new Error('not used')),
       updateConnectionStatus: () => Promise.reject(new Error('not used')),
+      updateConnectionDetailsIfNotRevoked: () => Promise.reject(new Error('not used')),
+      updateConnectionStatusIfNotRevoked: () => Promise.reject(new Error('not used')),
     };
     const auditWriter = new InMemoryAuditWriter();
     const service = new ConnectionService({

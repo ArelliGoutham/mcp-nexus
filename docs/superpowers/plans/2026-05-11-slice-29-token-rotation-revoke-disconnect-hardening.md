@@ -52,41 +52,41 @@ Out of scope:
 
 ## Expected File Map
 
-- Modify: `packages/db/src/vault/kysely-vault-token-repository.ts`  
+- Modify: `packages/db/src/vault/kysely-vault-token-repository.ts`
   Add repository-level `rotateTokensAfterRefresh(...)` with transaction-scoped compare-and-swap validation of the expected refresh-token row.
-- Modify: `packages/db/src/__tests__/vault-token-repository.test.ts`  
+- Modify: `packages/db/src/__tests__/vault-token-repository.test.ts`
   Add isolated Postgres coverage for atomic rotation, conflict, retained current refresh when provider omits refresh rotation, and plaintext/ciphertext boundaries.
-- Modify: `packages/vault/src/vault-ports.ts`  
+- Modify: `packages/vault/src/vault-ports.ts`
   Add rotation input/result repository port types and safe refresh-token ID metadata.
-- Modify: `packages/vault/src/vault-token-service.ts`  
+- Modify: `packages/vault/src/vault-token-service.ts`
   Add `storeRefreshedProviderTokens(...)`; include safe `vaultTokenId` on backend refresh-token reads; write masked vault rotation audit.
-- Modify: `packages/vault/src/__tests__/vault-token-service.test.ts`  
+- Modify: `packages/vault/src/__tests__/vault-token-service.test.ts`
   Add tests for refresh-token read metadata and service-level atomic rotation.
-- Modify: `apps/api/src/provider-oauth/provider-token-refresh-service.ts`  
+- Modify: `apps/api/src/provider-oauth/provider-token-refresh-service.ts`
   Replace separate `storeToken()` writes with one vault rotation call; handle rotation conflicts by marking reconnect-required and writing masked audit.
-- Modify: `apps/api/src/__tests__/provider-token-refresh-service.test.ts`  
+- Modify: `apps/api/src/__tests__/provider-token-refresh-service.test.ts`
   Update success test and add rotation-conflict reconnect/audit coverage.
-- Modify: `packages/config/src/config-schema.ts`  
+- Modify: `packages/config/src/config-schema.ts`
   Add optional `revocationUrl` to provider OAuth config and validate it with the existing provider OAuth URL rules.
-- Modify: `packages/config/src/__tests__/config-schema.test.ts`  
+- Modify: `packages/config/src/__tests__/config-schema.test.ts`
   Add `revocationUrl` parsing and unsafe production URL rejection coverage.
-- Modify: `apps/api/src/provider-oauth/provider-oauth-config.ts`  
+- Modify: `apps/api/src/provider-oauth/provider-oauth-config.ts`
   No behavior change expected beyond consuming the expanded `ProviderOAuthRuntimeConfig`.
-- Modify: `apps/api/src/provider-oauth/provider-oauth-client.ts`  
+- Modify: `apps/api/src/provider-oauth/provider-oauth-client.ts`
   Add RFC7009-style `revokeToken(...)` to the OAuth client port and fetch adapter with generic redacted errors.
-- Modify: `apps/api/src/__tests__/provider-oauth-client.test.ts`  
+- Modify: `apps/api/src/__tests__/provider-oauth-client.test.ts`
   Add revocation request formatting and redaction tests.
-- Create: `apps/api/src/provider-oauth/provider-token-revoke-service.ts`  
+- Create: `apps/api/src/provider-oauth/provider-token-revoke-service.ts`
   Add best-effort provider revoke orchestration and masked provider revoke audit events.
-- Create: `apps/api/src/__tests__/provider-token-revoke-service.test.ts`  
+- Create: `apps/api/src/__tests__/provider-token-revoke-service.test.ts`
   Cover configured/missing revocation endpoint, refresh-first then access fallback, safe failure, and no token leakage.
-- Modify: `apps/api/src/runtime/api-service-factory.ts`  
+- Modify: `apps/api/src/runtime/api-service-factory.ts`
   Wire `ProviderTokenRevokeService` into the API bundle and route dependencies.
-- Modify: `apps/api/src/connections/connector-connection-route.ts`  
+- Modify: `apps/api/src/connections/connector-connection-route.ts`
   Order disconnect as provider revoke attempt, vault token tombstone, then connection disconnect; return safe `providerRevokeStatus`.
-- Modify: `apps/api/src/__tests__/connector-connection-route.test.ts`  
+- Modify: `apps/api/src/__tests__/connector-connection-route.test.ts`
   Cover provider revoke during disconnect, provider revoke failure still tombstones local vault, and vault tombstone failure returns failure without clean disconnect.
-- Verify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`  
+- Verify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
   Confirm the Slice 29 plan-created line exists. Do not mark implementation complete.
 
 ## Security And Masking Rules For Every Task

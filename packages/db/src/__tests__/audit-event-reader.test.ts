@@ -76,19 +76,18 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
     });
 
     expect(result.limit).toBe(1);
-    expect(result.events).toEqual([
-      expect.objectContaining({
-        id: expect.stringMatching(/^event_[a-f0-9]{12}$/u),
-        eventType: 'runtime.tool_decision',
-        targetType: 'mcp_tool',
-        targetId: expect.stringMatching(/^target_[a-f0-9]{12}$/u),
-        requestId: 'request-2',
-        environment: 'dev',
-        decision: 'deny',
-        reason: 'requires approval',
-        createdAt: '2026-05-10T10:00:00.000Z',
-      }),
-    ]);
+    expect(result.events).toHaveLength(1);
+    expect(result.events[0]).toMatchObject({
+      eventType: 'runtime.tool_decision',
+      targetType: 'mcp_tool',
+      requestId: 'request-2',
+      environment: 'dev',
+      decision: 'deny',
+      reason: 'requires approval',
+      createdAt: '2026-05-10T10:00:00.000Z',
+    });
+    expect(result.events[0]?.id).toMatch(/^event_[a-f0-9]{12}$/u);
+    expect(result.events[0]?.targetId).toMatch(/^target_[a-f0-9]{12}$/u);
     expect(result.events[0]?.id).not.toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
     );
@@ -244,33 +243,32 @@ describe.skipIf(!runDatabaseTests)('KyselyAuditEventReader', () => {
       degradedProviderCount: 1,
       unavailableProviderCount: 1,
     });
-    expect(summary.providers).toEqual([
-      expect.objectContaining({
-        providerId: expect.stringMatching(/^provider_[a-f0-9]{12}$/u),
-        providerSlug: 'swiggy',
-        displayName: 'Swiggy',
-        environment: 'dev',
-        status: 'degraded',
-        enabled: true,
-        mcpServerCount: 1,
-        endpointCount: 1,
-        toolCount: 2,
-        recentDenyCount: 1,
-        recentErrorCount: 1,
-        lastSignal: {
-          eventType: 'runtime.tool_decision',
-          decision: 'error',
-          reason: '[redacted]',
-          createdAt: errorSignalCreatedAt,
-        },
-      }),
-      expect.objectContaining({
-        providerId: expect.stringMatching(/^provider_[a-f0-9]{12}$/u),
-        providerSlug: 'paused_pay',
-        status: 'unavailable',
-        enabled: false,
-      }),
-    ]);
+    expect(summary.providers).toHaveLength(2);
+    expect(summary.providers[0]).toMatchObject({
+      providerSlug: 'swiggy',
+      displayName: 'Swiggy',
+      environment: 'dev',
+      status: 'degraded',
+      enabled: true,
+      mcpServerCount: 1,
+      endpointCount: 1,
+      toolCount: 2,
+      recentDenyCount: 1,
+      recentErrorCount: 1,
+      lastSignal: {
+        eventType: 'runtime.tool_decision',
+        decision: 'error',
+        reason: '[redacted]',
+        createdAt: errorSignalCreatedAt,
+      },
+    });
+    expect(summary.providers[0]?.providerId).toMatch(/^provider_[a-f0-9]{12}$/u);
+    expect(summary.providers[1]).toMatchObject({
+      providerSlug: 'paused_pay',
+      status: 'unavailable',
+      enabled: false,
+    });
+    expect(summary.providers[1]?.providerId).toMatch(/^provider_[a-f0-9]{12}$/u);
     expect(JSON.stringify(summary)).not.toContain('endpointUrl');
     expect(JSON.stringify(summary)).not.toContain('authConfigRef');
     expect(JSON.stringify(summary)).not.toContain('raw upstream body');

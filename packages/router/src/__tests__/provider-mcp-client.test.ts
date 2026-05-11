@@ -365,10 +365,12 @@ describe('HttpJsonRpcProviderMcpClient', () => {
         error: {
           code: testCase.expectedCode,
           message: 'Provider MCP tool discovery failed.',
-          retryable: expect.any(Boolean),
           attempts: 1,
         },
       });
+      if (!result.ok) {
+        expect(typeof result.error.retryable).toBe('boolean');
+      }
       const serialized = JSON.stringify(result);
       for (const forbidden of [
         'raw-token',
