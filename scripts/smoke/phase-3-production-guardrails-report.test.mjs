@@ -116,26 +116,30 @@ test('rejects sensitive command evidence before markdown is returned', () => {
 
 for (const sensitiveEvidence of [
   'Authorization: Basic dXNlcjpwYXNz',
+  '{"Authorization":"Basic dXNlcjpwYXNz"}',
+  '{"authorization":"basic dXNlcjpwYXNz"}',
+  'Authorization=Basic dXNlcjpwYXNz',
   'x-api-key: abc123',
   'secret=abc123',
   'id_token=abc.def.ghi',
 ]) {
   test(`rejects sensitive command evidence containing ${sensitiveEvidence}`, () => {
-    assert.throws(
-      () =>
-        buildPhase3ProductionGuardrailsReport({
-          insecureProductionEndpoints: [],
-          commandChecks: [
-            {
-              id: 'unsafe',
-              label: 'Unsafe evidence',
-              status: 'pass',
-              evidence: sensitiveEvidence,
-            },
-          ],
-        }),
-      /sensitive phase 3 production guardrail evidence/i,
-    );
+    let report;
+
+    assert.throws(() => {
+      report = buildPhase3ProductionGuardrailsReport({
+        insecureProductionEndpoints: [],
+        commandChecks: [
+          {
+            id: 'unsafe',
+            label: 'Unsafe evidence',
+            status: 'pass',
+            evidence: sensitiveEvidence,
+          },
+        ],
+      });
+    }, /sensitive phase 3 production guardrail evidence/i);
+    assert.equal(report, undefined);
   });
 }
 
