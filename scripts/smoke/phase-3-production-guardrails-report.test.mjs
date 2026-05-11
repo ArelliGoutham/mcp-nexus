@@ -379,6 +379,63 @@ test('runner scans the database and writes blocked sanitized evidence when unsaf
   );
 });
 
+test('runner rejects sensitive DB safe-field values before writing evidence', async () => {
+  let writeCount = 0;
+  class FakeClient {
+    async connect() {}
+
+    async query() {
+      return {
+        rows: [
+          {
+            providerSlug: 'secret=abc123',
+            mcpServerSlug: 'swiggy-mock',
+            environment: 'prod',
+            authType: 'none',
+            status: 'Authorization: Basic dXNlcjpwYXNz',
+          },
+        ],
+      };
+    }
+
+    async end() {}
+  }
+
+  await assert.rejects(
+    () =>
+      runPhase3ProductionGuardrailsReport({
+        env: {
+          DATABASE_URL: 'postgres://user:pass@db.example/pine',
+          PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([
+            {
+              id: 'runtime_policy_prod_no_auth',
+              label: 'Runtime production no-auth block',
+              status: 'pass',
+              evidence: 'Runtime policy tests passed',
+            },
+          ]),
+        },
+        pgModule: { Client: FakeClient },
+        sourceRoot: '/repo',
+        fileSystem: {
+          mkdir: async () => undefined,
+          writeFile: async () => {
+            writeCount += 1;
+          },
+        },
+        logger: { log: () => undefined },
+      }),
+    (error) => {
+      assert.equal(
+        formatSafePhase3GuardrailError(error),
+        'Phase 3 production guardrail validation failed. Check sanitized release-gate logs.',
+      );
+      return true;
+    },
+  );
+  assert.equal(writeCount, 0);
+});
+
 test('package.json exposes the phase 3 production guardrail smoke script', async () => {
   const packageJson = JSON.parse(await fs.readFile(new URL('../../package.json', import.meta.url)));
 
