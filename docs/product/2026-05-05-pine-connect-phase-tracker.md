@@ -199,6 +199,7 @@ Implementation status note:
 - Slice 20 captures local validation evidence and defines the final Phase 1 release gate. Local validation can be completed by Codex automation. Live Swiggy validation remains user/operator-owned because it requires approved Swiggy credentials, OTP/provider challenge completion, callback allow-list confirmation, and sanitized runtime evidence.
 - Phase 2 starts with internal management dashboard hardening. The Phase 2 product document is `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`.
 - Live Swiggy validation is intentionally deferred and can be resumed later without blocking Phase 2 local/admin development.
+- Phase 3 starts with production security and compliance controls. The Phase 3 product document is `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -263,3 +264,6 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 26 Masked Audit And Operations Views. Slice 26 added masked admin audit event reads, a security-capability-gated audit viewer, registry/audit-signal-derived operations summaries, safe operational error states, generated OpenAPI docs, and masking documentation for audit metadata and provider health limitations.
 - [x] Create Slice 27 Phase 2 Admin Release Gate implementation plan.
 - [x] Complete Slice 27 Phase 2 Admin Release Gate. Slice 27 added a sanitized admin release evidence command, RBAC matrix evidence, audit/masking evidence, validation docs, and a release-gate evidence template for Phase 2 local sign-off.
+- [x] Create Phase 3 production security and compliance product documentation.
+- [x] Create Phase 3 implementation roadmap.
+- [x] Create Slice 28 KMS Token Encryption Foundation implementation plan.
