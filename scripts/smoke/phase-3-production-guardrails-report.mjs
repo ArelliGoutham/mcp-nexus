@@ -13,7 +13,7 @@ const noInsecureEndpointsEvidence = 'No production no-auth endpoints detected.';
 const defaultPendingEvidence = 'Caller-supplied Phase 3 production guardrail evidence pending';
 const endpointUrlWithQueryPattern = /\bhttps?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*/iu;
 const sensitiveCredentialHeaderPattern =
-  /\b(?:authorization\s*:\s*basic\s+[A-Za-z0-9._~+/=-]+|x[-_]?api[-_]?key\s*:\s*[^"'\s|,;]+)/iu;
+  /(?:^|[^A-Za-z0-9_-])(?:(?:["']?authorization["']?\s*(?::|=)\s*["']?(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+)|(?:x[-_]?api[-_]?key\s*:\s*[^"'\s|,;]+))/iu;
 const sensitiveEvidencePattern =
   /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|raw\s+bearer(?:\s+values?)?|(?:provider|refresh)\s+tokens?|tokens?|cookies?|auth(?:orization)?\s+codes?|callback\s+state|provider\s+response(?:\s+bod(?:y|ies))?|raw\s+provider\s+bodies?|endpoint_url|endpointUrl|auth_config_ref|authConfigRef|DATABASE_URL\s*=|REDIS_URL\s*=|postgres:\/\/|postgresql:\/\/|redis:\/\/|rediss:\/\/)\b|[?&\s](?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|^(?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|\bhttps?:\/\/[^\s/?#]+:[^\s/?#]+@/iu;
 const sensitiveKeyValuePattern =
