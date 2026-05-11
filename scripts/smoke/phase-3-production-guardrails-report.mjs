@@ -268,45 +268,38 @@ export async function runPhase3ProductionGuardrailsReport({
   commandChecks = parseCommandChecksFromEnv(env),
 } = {}) {
   const databaseUrl = typeof env.DATABASE_URL === 'string' ? env.DATABASE_URL : '';
-  let report;
+  let insecureProductionEndpoints = [];
+  let registryScan;
 
   if (databaseUrl.trim() === '') {
-    report = buildPhase3ProductionGuardrailsReport({
-      insecureProductionEndpoints: [],
-      commandChecks,
-      registryScan: {
-        id: 'production_registry_scan',
-        label: 'Production registry DB scan',
-        status: 'blocked',
-        evidence: missingDatabaseUrlEvidence,
-      },
-    });
+    registryScan = {
+      id: 'production_registry_scan',
+      label: 'Production registry DB scan',
+      status: 'blocked',
+      evidence: missingDatabaseUrlEvidence,
+    };
   } else {
     try {
       const resolvedPgModule = pgModule ?? (await loadDefaultPgModule(sourceRoot));
-      const insecureProductionEndpoints = await readInsecureProductionEndpoints({
+      insecureProductionEndpoints = await readInsecureProductionEndpoints({
         databaseUrl,
         pgModule: resolvedPgModule,
       });
-
-      report = buildPhase3ProductionGuardrailsReport({
-        insecureProductionEndpoints,
-        commandChecks,
-      });
     } catch {
-      report = buildPhase3ProductionGuardrailsReport({
-        insecureProductionEndpoints: [],
-        commandChecks,
-        registryScan: {
-          id: 'production_registry_scan',
-          label: 'Production registry DB scan',
-          status: 'blocked',
-          evidence: registryScanFailureEvidence,
-        },
-      });
+      registryScan = {
+        id: 'production_registry_scan',
+        label: 'Production registry DB scan',
+        status: 'blocked',
+        evidence: registryScanFailureEvidence,
+      };
     }
   }
 
+  const report = buildPhase3ProductionGuardrailsReport({
+    insecureProductionEndpoints,
+    commandChecks,
+    registryScan,
+  });
   const resolvedOutputPath = path.resolve(sourceRoot, outputPath);
 
   await fileSystem.mkdir(path.dirname(resolvedOutputPath), { recursive: true });
