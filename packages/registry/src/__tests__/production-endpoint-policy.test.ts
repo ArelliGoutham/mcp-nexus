@@ -9,6 +9,7 @@ describe('production endpoint policy', () => {
     const violation = evaluateProductionEndpointGuardrail({
       providerSlug: 'pinecommerce',
       mcpServerSlug: 'swiggy-mock',
+      endpointId: 'endpoint-prod-no-auth',
       environment: 'prod',
       authType: 'none',
       status: 'active',
@@ -19,10 +20,39 @@ describe('production endpoint policy', () => {
       message: 'No-auth MCP endpoints are not allowed in prod.',
       providerSlug: 'pinecommerce',
       mcpServerSlug: 'swiggy-mock',
+      endpointId: 'endpoint-prod-no-auth',
       environment: 'prod',
       authType: 'none',
       status: 'active',
     });
+  });
+
+  it('only includes allowlisted fields in production guardrail violations', () => {
+    const violation = evaluateProductionEndpointGuardrail({
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+      endpointId: 'endpoint-prod-no-auth',
+      environment: 'prod',
+      authType: 'none',
+      status: 'active',
+      endpointUrl: 'https://example.invalid/mcp',
+      authConfigRef: 'test-auth-config-ref',
+      accessToken: 'test-access-token',
+    } as Parameters<typeof evaluateProductionEndpointGuardrail>[0]);
+
+    expect(violation).toEqual({
+      code: 'prod_no_auth_endpoint',
+      message: 'No-auth MCP endpoints are not allowed in prod.',
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+      endpointId: 'endpoint-prod-no-auth',
+      environment: 'prod',
+      authType: 'none',
+      status: 'active',
+    });
+    expect(violation).not.toHaveProperty('endpointUrl');
+    expect(violation).not.toHaveProperty('authConfigRef');
+    expect(violation).not.toHaveProperty('accessToken');
   });
 
   it('does not flag local or dev no-auth endpoints', () => {
