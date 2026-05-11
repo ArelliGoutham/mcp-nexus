@@ -471,7 +471,13 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   }
 
   if (registry === null) {
-    return <AdminAccessState kind={accessState.kind} message={accessState.message} />;
+    return (
+      <AdminAccessState
+        activeSection={activeSection}
+        kind={accessState.kind}
+        message={accessState.message}
+      />
+    );
   }
 
   const capability = registry.session.adminAccess.canMutateRegistry ? 'Registry editor' : 'Read-only';
