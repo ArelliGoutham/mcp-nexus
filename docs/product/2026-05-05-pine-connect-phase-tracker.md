@@ -269,4 +269,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Create Phase 3 implementation roadmap.
 - [x] Create Slice 28 KMS Token Encryption Foundation implementation plan.
 - [x] Document Slice 28 KMS token encryption boundaries: local mode and fake-KMS are lower-environment only; production requires KMS mode with a non-fake provider and key ID; key ID, key version, and algorithm are safe operational metadata; plaintext token material and ciphertext are never safe for APIs, logs, alerts, screenshots, or evidence docs.
+- [x] Create Slice 29 Token Rotation, Revoke, And Disconnect Hardening implementation plan.
 - [x] Create Phase 4 external developer onboarding implementation roadmap.
