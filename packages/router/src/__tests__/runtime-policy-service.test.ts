@@ -162,7 +162,7 @@ const expectDeniedWithSafeTarget = (
   expect(safeTarget).not.toHaveProperty('nativeToolName');
   expect(safeTarget).not.toHaveProperty('toolName');
 
-  const nonWireStringValues = Object.entries(safeTarget ?? {})
+  const nonWireStringValues = (Object.entries(safeTarget ?? {}) as Array<[string, unknown]>)
     .filter(([key]) => key !== 'toolWireName')
     .map(([, value]) => value)
     .filter((value): value is string => typeof value === 'string');

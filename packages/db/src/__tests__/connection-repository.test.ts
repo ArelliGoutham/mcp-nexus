@@ -151,6 +151,91 @@ describe.skipIf(!runDatabaseTests)('KyselyConnectionRepository', () => {
       revokedAt: null,
     });
   });
+
+  it('does not update tokenless connection details when the guarded row is revoked', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const fixtures = await seedConnectionFixtures(db);
+    const repository = new KyselyConnectionRepository(db);
+    const revokedAt = new Date('2026-05-07T00:05:00.000Z');
+    const existing = await repository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: fixtures.serverScopedMcpServerId,
+      authBoundary: 'mcp_server',
+      environment: 'dev',
+      externalAccountRef: 'server-account-old',
+      status: 'active',
+      scopes: ['dineout.read'],
+      connectedAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    await repository.updateConnectionStatus({
+      id: existing.id,
+      status: 'revoked_by_user',
+      revokedAt,
+    });
+
+    const updated = await repository.updateConnectionDetailsIfNotRevoked({
+      id: existing.id,
+      status: 'active',
+      scopes: ['dineout.read', 'inventory.read'],
+      revokedAt: null,
+    });
+    const row = await db
+      .selectFrom('user_connections')
+      .select(['status', 'revoked_at'])
+      .where('id', '=', existing.id)
+      .executeTakeFirstOrThrow();
+
+    expect(updated).toBeNull();
+    expect(row).toEqual({
+      status: 'revoked_by_user',
+      revoked_at: revokedAt,
+    });
+  });
+
+  it('does not update connection status when the guarded row is revoked', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const fixtures = await seedConnectionFixtures(db);
+    const repository = new KyselyConnectionRepository(db);
+    const revokedAt = new Date('2026-05-07T00:05:00.000Z');
+    const existing = await repository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: fixtures.serverScopedMcpServerId,
+      authBoundary: 'mcp_server',
+      environment: 'dev',
+      externalAccountRef: 'server-account-old',
+      status: 'active',
+      scopes: ['dineout.read'],
+      connectedAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    await repository.updateConnectionStatus({
+      id: existing.id,
+      status: 'revoked_by_user',
+      revokedAt,
+    });
+
+    const updated = await repository.updateConnectionStatusIfNotRevoked({
+      id: existing.id,
+      status: 'reconnect_required',
+      revokedAt: null,
+    });
+    const row = await db
+      .selectFrom('user_connections')
+      .select(['status', 'revoked_at'])
+      .where('id', '=', existing.id)
+      .executeTakeFirstOrThrow();
+
+    expect(updated).toBeNull();
+    expect(row).toEqual({
+      status: 'revoked_by_user',
+      revoked_at: revokedAt,
+    });
+  });
 });
 
 async function seedConnectionFixtures(db: Kysely<PineDatabase>): Promise<{

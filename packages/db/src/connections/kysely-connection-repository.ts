@@ -90,6 +90,34 @@ export class KyselyConnectionRepository implements UserConnectionRepository {
     return mapConnection(row);
   }
 
+  async updateConnectionDetailsIfNotRevoked(input: {
+    readonly id: string;
+    readonly status: UserConnection['status'];
+    readonly externalAccountRef?: string | null;
+    readonly scopes: readonly string[];
+    readonly connectedAt?: Date;
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection | null> {
+    const row = await this.db
+      .updateTable('user_connections')
+      .set({
+        status: input.status,
+        scopes: sql`${JSON.stringify(input.scopes)}::jsonb`,
+        revoked_at: input.revokedAt,
+        updated_at: sql<Date>`now()`,
+        ...(input.externalAccountRef !== undefined
+          ? { external_account_ref: input.externalAccountRef }
+          : {}),
+        ...(input.connectedAt !== undefined ? { connected_at: input.connectedAt } : {}),
+      })
+      .where('id', '=', input.id)
+      .where('revoked_at', 'is', null)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row ? mapConnection(row) : null;
+  }
+
   async updateConnectionStatus(input: {
     readonly id: string;
     readonly status: UserConnection['status'];
@@ -111,6 +139,26 @@ export class KyselyConnectionRepository implements UserConnectionRepository {
     }
 
     return mapConnection(row);
+  }
+
+  async updateConnectionStatusIfNotRevoked(input: {
+    readonly id: string;
+    readonly status: UserConnection['status'];
+    readonly revokedAt: Date | null;
+  }): Promise<UserConnection | null> {
+    const row = await this.db
+      .updateTable('user_connections')
+      .set({
+        status: input.status,
+        revoked_at: input.revokedAt,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('id', '=', input.id)
+      .where('revoked_at', 'is', null)
+      .returningAll()
+      .executeTakeFirst();
+
+    return row ? mapConnection(row) : null;
   }
 }
 

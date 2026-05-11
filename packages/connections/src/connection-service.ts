@@ -154,7 +154,7 @@ export interface ConnectionStatusResult {
 /**
  * Typed, route-safe connection service failure codes.
  */
-export type ConnectionServiceErrorCode = 'CONNECTION_REPOSITORY_FAILURE';
+export type ConnectionServiceErrorCode = 'CONNECTION_REPOSITORY_FAILURE' | 'CONNECTION_REVOKED';
 
 /**
  * Connection service operation names safe for route-level error mapping.
@@ -334,9 +334,9 @@ export class ConnectionService {
   async markReconnectRequired(
     input: MarkReconnectRequiredInput,
   ): Promise<ConnectionServiceResult> {
-    let connection: UserConnection;
+    let connection: UserConnection | null;
     try {
-      connection = await this.repository.updateConnectionStatus({
+      connection = await this.repository.updateConnectionStatusIfNotRevoked({
         id: input.userConnectionId,
         status: 'reconnect_required',
         revokedAt: null,
@@ -346,6 +346,9 @@ export class ConnectionService {
         'CONNECTION_REPOSITORY_FAILURE',
         'mark_reconnect_required',
       );
+    }
+    if (connection === null) {
+      throw new ConnectionServiceError('CONNECTION_REVOKED', 'mark_reconnect_required');
     }
 
     await this.auditWriter.write({
@@ -373,9 +376,9 @@ export class ConnectionService {
   async updateConnectionAfterRefresh(
     input: UpdateConnectionAfterRefreshInput,
   ): Promise<ConnectionServiceResult> {
-    let connection: UserConnection;
+    let connection: UserConnection | null;
     try {
-      connection = await this.repository.updateConnectionDetails({
+      connection = await this.repository.updateConnectionDetailsIfNotRevoked({
         id: input.userConnectionId,
         status: 'active',
         scopes: [...input.scopes],
@@ -386,6 +389,9 @@ export class ConnectionService {
         'CONNECTION_REPOSITORY_FAILURE',
         'update_connection_after_refresh',
       );
+    }
+    if (connection === null) {
+      throw new ConnectionServiceError('CONNECTION_REVOKED', 'update_connection_after_refresh');
     }
 
     await this.auditWriter.write({
