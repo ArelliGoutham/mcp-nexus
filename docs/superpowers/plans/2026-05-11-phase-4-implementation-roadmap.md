@@ -1,0 +1,260 @@
+# Phase 4 Implementation Roadmap
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build controlled external developer onboarding so provider teams can submit, validate, and track partner-hosted MCP integrations without Pine Connect admins manually collecting every registry detail.
+
+**Architecture:** Extend the modular monolith with a provider/developer-facing onboarding surface that remains separate from the customer portal and internal admin dashboard. External developers submit provider and MCP metadata into a review workflow; Pine Connect validates endpoints and tool discovery in lower environments, but production approval remains an internal admin/security decision.
+
+**Tech Stack:** TypeScript, Fastify, Next.js, Keycloak roles/groups, PostgreSQL/Kysely, Redis/BullMQ for validation jobs, Zod DTO validation, Docusaurus provider docs, OpenAPI, Vitest, Playwright where UI smoke coverage is useful.
+
+---
+
+## Scope Decision
+
+Phase 4 is controlled external developer onboarding. It does not create a public marketplace and it does not allow providers to self-approve production exposure.
+
+Phase 4 should be started after the core production security controls from Phase 3 are either complete or explicitly accepted as prerequisites for production onboarding. Development can begin locally before every Phase 3 release gate is complete, but production onboarding must depend on Phase 3 controls.
+
+## Product Boundary
+
+In scope:
+
+- Developer account and provider membership model.
+- Decision on provider/developer dashboard boundary.
+- Provider submission workflow.
+- MCP server submission workflow.
+- Endpoint validation and lower-environment test runs.
+- Tool discovery preview for provider developers.
+- Review and approval workflow for Pine admins/security admins.
+- Provider-facing documentation and integration guide.
+- Provider sandbox/test environment visibility.
+- Provider status, validation error, and review feedback visibility.
+
+Out of scope:
+
+- Public marketplace listing.
+- Billing, revenue sharing, and commercial provider analytics.
+- Provider self-approval for production.
+- Organization-wide enterprise policy templates.
+- End-user marketplace discovery.
+
+## Implementation Slices
+
+### Slice 35: Developer Identity And Provider Membership
+
+Goal: Add the minimum account model for external provider developers without weakening Pine Connect admin RBAC.
+
+Deliverables:
+
+- Keycloak role/group model for `provider_developer`.
+- Provider organization membership data model.
+- Developer session capability API.
+- Server-side authorization policy for provider-owned resources.
+- Developer access-denied states.
+- Audit events for membership changes.
+
+Verification:
+
+- `provider_developer` cannot access internal admin routes.
+- `provider_developer` can access only owned provider onboarding resources.
+- `end_user` cannot access developer onboarding routes.
+- `pine_admin` can view and manage developer/provider membership.
+
+### Slice 36: Developer Portal Shell And Navigation
+
+Goal: Create the provider/developer-facing portal surface with clear separation from customer and admin portals.
+
+Deliverables:
+
+- Developer portal route group.
+- Provider switcher for developers with multiple provider memberships.
+- Onboarding checklist view.
+- Submission status overview.
+- Safe account/logout controls.
+- Link boundaries between customer, admin, and developer portals.
+
+Verification:
+
+- Developer portal loads for authorized provider developers.
+- Internal admin dashboard remains separate.
+- Customer portal remains separate.
+- Unauthorized users see safe access-denied or sign-in flows.
+
+### Slice 37: Provider Submission Workflow
+
+Goal: Let external developers submit provider company metadata for Pine review.
+
+Deliverables:
+
+- Provider submission draft model.
+- Provider profile form.
+- Support/contact metadata.
+- Category and business metadata capture.
+- Submission state machine: draft, submitted, changes_requested, approved, rejected.
+- Pine admin review queue for provider submissions.
+- Audit events for submission state changes.
+
+Verification:
+
+- Developers can create and edit drafts for owned provider organizations.
+- Developers cannot publish directly into production registry.
+- Pine admins can approve, reject, or request changes.
+- Approved submissions create or update controlled registry records through admin policy.
+
+### Slice 38: MCP Server And Endpoint Submission Workflow
+
+Goal: Let developers submit MCP server metadata and lower-environment endpoint details under an approved or reviewable provider profile.
+
+Deliverables:
+
+- MCP server submission model.
+- Endpoint submission model with environment targeting.
+- Auth boundary selection: provider-level or MCP-server-level.
+- Endpoint auth metadata capture without exposing secrets in reads.
+- Production endpoint submission requires admin/security review.
+- Production no-auth endpoint submissions are rejected.
+
+Verification:
+
+- Developers can submit dev/UAT endpoint metadata for owned providers.
+- Endpoint secrets are write-only and masked in all reads.
+- Developers cannot submit no-auth production endpoints.
+- Pine admins can approve endpoint promotion into registry.
+
+### Slice 39: Provider-Side Validation Jobs
+
+Goal: Let developers run safe validation against submitted MCP endpoints before Pine approval.
+
+Deliverables:
+
+- Validation job queue using Redis/BullMQ.
+- Endpoint reachability validation.
+- MCP `initialize` and `tools/list` validation.
+- OAuth metadata validation when auth is configured.
+- Safe validation result storage.
+- Provider-visible validation history.
+- Sanitized failure reasons.
+
+Verification:
+
+- Validation jobs never store raw provider response bodies or secrets.
+- Developers see actionable safe errors.
+- Pine admins can see validation evidence during review.
+- Failed validation blocks approval until resolved or explicitly overridden by Pine policy.
+
+### Slice 40: Tool Discovery Preview And Review Handoff
+
+Goal: Let developers preview discovered tools while Pine Connect still owns final tool classification and approval.
+
+Deliverables:
+
+- Developer-visible discovered tool preview.
+- Tool schema and description preview with masking.
+- Developer suggested categories and risk notes.
+- Admin review handoff that imports suggestions into existing Phase 2 tool review workflows.
+- Audit events for tool preview and suggestion changes.
+
+Verification:
+
+- Developers can preview tools for owned submissions only.
+- Developers cannot enable tools for users.
+- Pine admins retain final risk, status, and default permission decisions.
+- Tool preview data is sanitized before display.
+
+### Slice 41: Review And Approval Workflow
+
+Goal: Provide Pine admin/security admin workflows for reviewing external submissions and promoting approved configuration.
+
+Deliverables:
+
+- Unified review queue for provider, MCP server, endpoint, and tool submissions.
+- Review comments and change requests.
+- Approval/rejection actions with RBAC.
+- Security review checklist hooks from Phase 3 provider risk review.
+- Promotion into Phase 2 registry management records.
+- Immutable/audit-eligible review events.
+
+Verification:
+
+- Read-only admins cannot approve or reject.
+- Pine admins can approve standard submissions.
+- Security admins are required for high-risk or production-sensitive approval gates where policy requires it.
+- Review comments do not expose secrets.
+
+### Slice 42: Provider Documentation And Sandbox Guide
+
+Goal: Give external developers enough documentation to integrate without ad hoc Pine Connect guidance.
+
+Deliverables:
+
+- Provider onboarding docs in Docusaurus.
+- MCP endpoint requirements.
+- OAuth requirements and callback URL guidance.
+- Tool metadata and risk classification guidance.
+- Validation runbook.
+- Sandbox/local test examples.
+- Provider submission checklist.
+
+Verification:
+
+- Docs build passes.
+- Onboarding docs link to relevant API reference pages.
+- Docs avoid real credentials, tokens, callback state, and provider secrets.
+
+### Slice 43: Phase 4 External Developer Release Gate
+
+Goal: Produce repeatable evidence that controlled developer onboarding is safe to release locally or in lower environments.
+
+Deliverables:
+
+- Developer onboarding smoke command.
+- Developer RBAC matrix evidence.
+- Submission workflow evidence.
+- Endpoint validation evidence.
+- Tool preview/review handoff evidence.
+- Masking and audit evidence.
+- Phase 4 release-gate documentation.
+
+Verification:
+
+- Release evidence is sanitized.
+- External developers cannot bypass Pine approval.
+- Developer-owned resource isolation is proven.
+- Production approval remains controlled by Pine admin/security policy.
+
+## Current Focus
+
+Start with Slice 35 only after Phase 3 prerequisites are understood. Developer onboarding introduces a new external actor type, so the first slice must prove identity, membership, and resource ownership boundaries before creating submission forms or validation jobs.
+
+## Cross-Slice Requirements
+
+Every Phase 4 slice must follow:
+
+- `docs/engineering/agent-development-process.md`
+- TDD for authorization and submission state behavior.
+- Spec compliance review.
+- Code-quality review.
+- Audit eligibility review.
+- Observability eligibility review.
+- Masking review.
+- Final verification before merge.
+
+Every Phase 4 implementation plan must explicitly identify:
+
+- Which actor can perform the action.
+- Which provider organization owns the resource.
+- Which state transitions are allowed.
+- Which fields are write-only or masked.
+- Which admin/security approval gates are required.
+- Which production behavior remains blocked until approval.
+
+## Dependency Notes
+
+Phase 4 depends on several earlier capabilities:
+
+- Phase 1 gateway, registry, provider connection, vault, permission, routing, and audit foundations.
+- Phase 2 admin registry management, tool discovery/review, status controls, audit viewer, and operations views.
+- Phase 3 production security controls for KMS, immutable audit, alerting, rate limits, kill switches, and provider risk review before production onboarding is enabled.
+
+Lower-environment Phase 4 development can start before full production rollout, but production provider onboarding must not be enabled until the relevant Phase 3 release gates pass.
