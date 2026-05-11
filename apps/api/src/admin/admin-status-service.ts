@@ -164,12 +164,11 @@ export class AdminStatusService {
   async updateMcpEndpointStatus(
     input: UpdateAdminMcpEndpointStatusInput,
   ): Promise<AdminMcpEndpointStatusMutation | null> {
-    const existingEndpoint =
-      (await this.registryRepository.getAdminMcpEndpoint?.(
-        input.providerSlug,
-        input.mcpServerSlug,
-        input.environment,
-      )) ?? null;
+    const existingEndpoint = await this.registryRepository.getAdminMcpEndpoint(
+      input.providerSlug,
+      input.mcpServerSlug,
+      input.environment,
+    );
     if (existingEndpoint === null) {
       return null;
     }

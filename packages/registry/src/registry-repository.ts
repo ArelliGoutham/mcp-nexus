@@ -227,7 +227,7 @@ export interface RegistryRepository {
     mcpServerSlug: string,
   ): Promise<readonly AdminMcpEndpointSummary[]>;
   /** Returns one safe MCP endpoint summary under one provider MCP server, or null when missing. */
-  getAdminMcpEndpoint?(
+  getAdminMcpEndpoint(
     providerSlug: string,
     mcpServerSlug: string,
     environment: EndpointEnvironment,
