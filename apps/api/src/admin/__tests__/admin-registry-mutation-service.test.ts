@@ -5,21 +5,21 @@ import { AdminRegistryMutationService } from '../admin-registry-mutation-service
 
 function createHarness() {
   const repository = {
-    createAdminProvider: vi.fn<RegistryRepository['createAdminProvider']>(async () => ({
+    createAdminProvider: vi.fn<RegistryRepository['createAdminProvider']>(() => Promise.resolve({
       id: 'provider-id',
       slug: 'swiggy',
       displayName: 'Swiggy',
       description: 'Food and quick commerce.',
       status: 'draft' as const,
     })),
-    updateAdminProvider: vi.fn<RegistryRepository['updateAdminProvider']>(async () => ({
+    updateAdminProvider: vi.fn<RegistryRepository['updateAdminProvider']>(() => Promise.resolve({
       id: 'provider-id',
       slug: 'swiggy',
       displayName: 'Swiggy Platform',
       description: 'Food, quick commerce, and dining.',
       status: 'active' as const,
     })),
-    getAdminProvider: vi.fn<RegistryRepository['getAdminProvider']>(async () => ({
+    getAdminProvider: vi.fn<RegistryRepository['getAdminProvider']>(() => Promise.resolve({
       id: 'provider-id',
       providerSlug: 'swiggy',
       providerDisplayName: 'Swiggy',
@@ -30,7 +30,7 @@ function createHarness() {
       toolCount: 0,
       endpointEnvironmentCount: 0,
     })),
-    createAdminMcpServer: vi.fn<RegistryRepository['createAdminMcpServer']>(async () => ({
+    createAdminMcpServer: vi.fn<RegistryRepository['createAdminMcpServer']>(() => Promise.resolve({
       id: 'mcp-server-id',
       providerId: 'provider-id',
       categoryId: null,
@@ -40,7 +40,7 @@ function createHarness() {
       authBoundary: 'provider' as const,
       status: 'draft' as const,
     })),
-    updateAdminMcpServer: vi.fn<RegistryRepository['updateAdminMcpServer']>(async () => ({
+    updateAdminMcpServer: vi.fn<RegistryRepository['updateAdminMcpServer']>(() => Promise.resolve({
       id: 'mcp-server-id',
       providerId: 'provider-id',
       categoryId: null,
@@ -50,7 +50,7 @@ function createHarness() {
       authBoundary: 'mcp_server' as const,
       status: 'active' as const,
     })),
-    listAdminMcpServers: vi.fn<RegistryRepository['listAdminMcpServers']>(async () => [
+    listAdminMcpServers: vi.fn<RegistryRepository['listAdminMcpServers']>(() => Promise.resolve([
       {
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
@@ -65,8 +65,8 @@ function createHarness() {
         highRiskToolCount: 0,
         restrictedToolCount: 0,
       },
-    ]),
-    listAdminMcpEndpoints: vi.fn<RegistryRepository['listAdminMcpEndpoints']>(async () => [
+    ])),
+    listAdminMcpEndpoints: vi.fn<RegistryRepository['listAdminMcpEndpoints']>(() => Promise.resolve([
       {
         id: '44444444-4444-4444-8444-444444444444',
         providerSlug: 'swiggy',
@@ -79,8 +79,8 @@ function createHarness() {
         hasAuthConfigRef: true,
         status: 'draft' as const,
       },
-    ]),
-    createAdminMcpEndpoint: vi.fn<RegistryRepository['createAdminMcpEndpoint']>(async () => ({
+    ])),
+    createAdminMcpEndpoint: vi.fn<RegistryRepository['createAdminMcpEndpoint']>(() => Promise.resolve({
       id: '44444444-4444-4444-8444-444444444444',
       mcpServerId: 'mcp-server-id',
       environment: 'uat' as const,
@@ -90,7 +90,7 @@ function createHarness() {
       authConfigRef: 'vault/swiggy/instamart',
       status: 'draft' as const,
     })),
-    updateAdminMcpEndpoint: vi.fn<RegistryRepository['updateAdminMcpEndpoint']>(async () => ({
+    updateAdminMcpEndpoint: vi.fn<RegistryRepository['updateAdminMcpEndpoint']>(() => Promise.resolve({
       id: '44444444-4444-4444-8444-444444444444',
       mcpServerId: 'mcp-server-id',
       environment: 'uat' as const,
@@ -101,7 +101,7 @@ function createHarness() {
       status: 'active' as const,
     })),
   };
-  const auditWriter = { write: vi.fn<AuditEventWriter['write']>(async () => undefined) };
+  const auditWriter = { write: vi.fn<AuditEventWriter['write']>(() => Promise.resolve(undefined)) };
   const service = new AdminRegistryMutationService({
     registryRepository: repository,
     auditWriter,

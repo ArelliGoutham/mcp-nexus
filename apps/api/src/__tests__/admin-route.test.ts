@@ -1397,8 +1397,19 @@ describe('admin routes', () => {
   );
 
   it('returns 404 before mutation when endpoint status preflight target is missing', async () => {
+    const getAdminMcpEndpoint = vi.fn<
+      ApiServiceBundle['registryRepository']['getAdminMcpEndpoint']
+    >(() => Promise.resolve(null));
+    const updateAdminMcpEndpointStatus = vi.fn<
+      ApiServiceBundle['registryRepository']['updateAdminMcpEndpointStatus']
+    >(() => Promise.resolve(null));
+    const writeAuditEvent = vi.fn<ApiServiceBundle['auditWriter']['write']>(() =>
+      Promise.resolve(),
+    );
     const services = createServices({
-      getAdminMcpEndpoint: vi.fn(() => Promise.resolve(null)),
+      getAdminMcpEndpoint,
+      updateAdminMcpEndpointStatus,
+      auditWriter: { write: writeAuditEvent },
     });
     const app = await buildApiApp(config, { serviceFactory: () => services });
 
@@ -1414,33 +1425,40 @@ describe('admin routes', () => {
       error: 'mcp_endpoint_not_found',
       message: 'Pine Connect could not find that MCP endpoint.',
     });
-    expect(services.registryRepository.getAdminMcpEndpoint).toHaveBeenCalledWith(
-      'pinecommerce',
-      'swiggy-mock',
-      'prod',
-    );
-    expect(services.registryRepository.updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
-    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    expect(getAdminMcpEndpoint).toHaveBeenCalledWith('pinecommerce', 'swiggy-mock', 'prod');
+    expect(updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
+    expect(writeAuditEvent).not.toHaveBeenCalled();
     await app.close();
   });
 
   it('returns safe validation denial when endpoint status update hits prod no-auth guardrail', async () => {
     const logs = createLogCaptureStream();
+    const getAdminMcpEndpoint = vi.fn<
+      ApiServiceBundle['registryRepository']['getAdminMcpEndpoint']
+    >(() =>
+      Promise.resolve({
+        id: '44444444-4444-4444-8444-444444444444',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        environment: 'prod' as const,
+        endpointHost: 'prod.provider.example',
+        endpointPath: '/mcp',
+        transport: 'streamable_http' as const,
+        authType: 'none' as const,
+        hasAuthConfigRef: false,
+        status: 'draft' as const,
+      }),
+    );
+    const updateAdminMcpEndpointStatus = vi.fn<
+      ApiServiceBundle['registryRepository']['updateAdminMcpEndpointStatus']
+    >(() => Promise.resolve(null));
+    const writeAuditEvent = vi.fn<ApiServiceBundle['auditWriter']['write']>(() =>
+      Promise.resolve(),
+    );
     const services = createServices({
-      getAdminMcpEndpoint: vi.fn(() =>
-        Promise.resolve({
-          id: '44444444-4444-4444-8444-444444444444',
-          providerSlug: 'pinecommerce',
-          mcpServerSlug: 'swiggy-mock',
-          environment: 'prod' as const,
-          endpointHost: 'prod.provider.example',
-          endpointPath: '/mcp',
-          transport: 'streamable_http' as const,
-          authType: 'none' as const,
-          hasAuthConfigRef: false,
-          status: 'draft' as const,
-        }),
-      ),
+      getAdminMcpEndpoint,
+      updateAdminMcpEndpointStatus,
+      auditWriter: { write: writeAuditEvent },
     });
     const app = await buildApiApp(
       createApiTestConfig({ logging: { enabled: true, level: 'warn' } }),
@@ -1468,8 +1486,8 @@ describe('admin routes', () => {
     expect(logs.output()).not.toMatch(
       /No-auth MCP endpoints|prod\.provider\.example|endpointUrl|authConfigRef|token|secret|cookie|code|state|vault/iu,
     );
-    expect(services.registryRepository.updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
-    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    expect(updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
+    expect(writeAuditEvent).not.toHaveBeenCalled();
     await app.close();
   });
 
