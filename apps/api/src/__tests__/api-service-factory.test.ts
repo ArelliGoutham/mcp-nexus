@@ -226,6 +226,12 @@ function createProviderOAuthService(): ApiServiceBundle['providerOAuthService'] 
   };
 }
 
+function createProviderTokenRevokeService(): ApiServiceBundle['providerTokenRevokeService'] {
+  return {
+    revokeForDisconnect: vi.fn(),
+  };
+}
+
 function createProviderMcpClient(): ApiServiceBundle['providerMcpClient'] {
   return {
     callTool: vi.fn(),
@@ -246,6 +252,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     vaultTokenService: createVaultTokenService(),
     runtimeRouterService: createRuntimeRouterService(),
     providerOAuthService: createProviderOAuthService(),
+    providerTokenRevokeService: createProviderTokenRevokeService(),
     providerMcpClient: createProviderMcpClient(),
     ...overrides,
   };
@@ -692,6 +699,23 @@ describe('buildApiApp service bundle wiring', () => {
         vaultTokenService: {
           storeToken: vi.fn(),
         } as unknown as ApiServiceBundle['vaultTokenService'],
+      }),
+    ],
+    [
+      'complete bundle missing provider token revoke service',
+      (() => {
+        const { providerTokenRevokeService: _providerTokenRevokeService, ...bundle } =
+          createCompleteServiceBundle();
+
+        return bundle;
+      })(),
+    ],
+    [
+      'invalid provider token revoke service',
+      createCompleteServiceBundle({
+        providerTokenRevokeService: {
+          revokeForDisconnect: 'not-a-function',
+        } as unknown as ApiServiceBundle['providerTokenRevokeService'],
       }),
     ],
   ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {

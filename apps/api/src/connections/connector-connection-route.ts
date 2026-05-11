@@ -18,6 +18,7 @@ import {
 } from '../openapi/http-schemas.js';
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
+import type { ProviderRevokeStatus } from '../provider-oauth/provider-token-revoke-service.js';
 
 const connectorParamsSchema = z.object({
   providerSlug: z.string().trim().min(1).max(80),
@@ -26,7 +27,11 @@ const connectorParamsSchema = z.object({
 
 type ConnectorConnectionRouteServices = Pick<
   ApiServiceBundle,
-  'authService' | 'registryRepository' | 'connectionService' | 'vaultTokenService'
+  | 'authService'
+  | 'registryRepository'
+  | 'connectionService'
+  | 'vaultTokenService'
+  | 'providerTokenRevokeService'
 >;
 
 type EndUserResolution =
@@ -240,6 +245,22 @@ export function registerConnectorConnectionRoute(
           return reply.send({ connected: false });
         }
 
+        const providerRevokeStatus = await revokeProviderTokenForDisconnect({
+          request,
+          config,
+          services,
+          currentUser: currentUser.user,
+          context,
+          connection: status.connection,
+        });
+
+        await services.vaultTokenService.revokeTokensForConnection({
+          requestId: request.id,
+          environment: config.environment,
+          actorUserId: currentUser.user.id,
+          userConnectionId: status.connection.id,
+        });
+
         const result = await services.connectionService.disconnect({
           requestId: request.id,
           environment: config.environment,
@@ -248,16 +269,11 @@ export function registerConnectorConnectionRoute(
           providerSlug: context.params.providerSlug,
           mcpServerSlug: context.params.mcpServerSlug,
         });
-        await services.vaultTokenService.revokeTokensForConnection({
-          requestId: request.id,
-          environment: config.environment,
-          actorUserId: currentUser.user.id,
-          userConnectionId: status.connection.id,
-        });
 
         return reply.send({
           connected: false,
           status: result.connection.status,
+          providerRevokeStatus,
         });
       } catch (error) {
         return sendConnectionServiceError(error, reply);
@@ -266,6 +282,33 @@ export function registerConnectorConnectionRoute(
   );
 
   return Promise.resolve();
+}
+
+async function revokeProviderTokenForDisconnect(input: {
+  readonly request: FastifyRequest;
+  readonly config: PineConfig;
+  readonly services: ConnectorConnectionRouteServices;
+  readonly currentUser: CurrentUserDetails;
+  readonly context: {
+    readonly params: z.infer<typeof connectorParamsSchema>;
+    readonly connector: ResolvedRegistryConnector;
+  };
+  readonly connection: UserConnection;
+}): Promise<ProviderRevokeStatus> {
+  const result = await input.services.providerTokenRevokeService
+    .revokeForDisconnect({
+      requestId: input.request.id,
+      environment: input.config.environment,
+      actorUserId: input.currentUser.id,
+      userConnection: input.connection,
+      providerSlug: input.context.params.providerSlug,
+      mcpServerSlug: input.context.params.mcpServerSlug,
+      authBoundary: input.connection.authBoundary,
+      authConfigRef: input.context.connector.activeEndpoint.authConfigRef,
+    })
+    .catch(() => ({ status: 'failed' as const }));
+
+  return result.status;
 }
 
 async function resolveConnectorRequestContext(

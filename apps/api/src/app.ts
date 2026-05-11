@@ -99,6 +99,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'runtimeRouterService',
   'keycloakAuthStateStore',
   'providerOAuthService',
+  'providerTokenRevokeService',
   'providerMcpClient',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
@@ -174,6 +175,9 @@ const REQUIRED_PROVIDER_OAUTH_SERVICE_METHODS = [
   'start',
   'completeCallback',
 ] as const satisfies readonly (keyof ApiServiceBundle['providerOAuthService'])[];
+const REQUIRED_PROVIDER_TOKEN_REVOKE_SERVICE_METHODS = [
+  'revokeForDisconnect',
+] as const satisfies readonly (keyof ApiServiceBundle['providerTokenRevokeService'])[];
 const REQUIRED_PROVIDER_MCP_CLIENT_METHODS = [
   'callTool',
 ] as const satisfies readonly (keyof ApiServiceBundle['providerMcpClient'])[];
@@ -464,6 +468,7 @@ export async function buildApiApp(
     registryRepository: serviceBundle.registryRepository,
     connectionService: serviceBundle.connectionService,
     vaultTokenService: serviceBundle.vaultTokenService,
+    providerTokenRevokeService: serviceBundle.providerTokenRevokeService,
   });
   await registerProviderOAuthRoute(app, config, {
     authService: serviceBundle.authService,
@@ -551,6 +556,24 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'providerTokenRevokeService' in result &&
+        !isProviderTokenRevokeService(
+          (result as { readonly providerTokenRevokeService?: unknown }).providerTokenRevokeService,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
+        ('connectionService' in result || 'vaultTokenService' in result) &&
+        !isProviderTokenRevokeService(
+          (result as { readonly providerTokenRevokeService?: unknown }).providerTokenRevokeService,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'providerMcpClient' in result &&
         !isProviderMcpClient(
           (result as { readonly providerMcpClient?: unknown }).providerMcpClient,
@@ -601,6 +624,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           ? (result as { readonly providerOAuthService: ApiServiceBundle['providerOAuthService'] })
               .providerOAuthService
           : createUnsupportedProviderOAuthService(),
+        providerTokenRevokeService: isProviderTokenRevokeService(
+          (result as { readonly providerTokenRevokeService?: unknown }).providerTokenRevokeService,
+        )
+          ? (
+              result as {
+                readonly providerTokenRevokeService: ApiServiceBundle['providerTokenRevokeService'];
+              }
+            ).providerTokenRevokeService
+          : createUnsupportedProviderTokenRevokeService(),
         providerMcpClient: isProviderMcpClient(
           (result as { readonly providerMcpClient?: unknown }).providerMcpClient,
         )
@@ -657,6 +689,7 @@ async function normalizeAuthServiceFactory(
       vaultTokenService: createUnsupportedVaultTokenService(),
       runtimeRouterService: createUnsupportedRuntimeRouterService(),
       providerOAuthService: createUnsupportedProviderOAuthService(),
+      providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
       providerMcpClient: createUnsupportedProviderMcpClient(),
     };
   }
@@ -678,6 +711,7 @@ async function normalizeAuthServiceFactory(
     vaultTokenService: createUnsupportedVaultTokenService(),
     runtimeRouterService: createUnsupportedRuntimeRouterService(),
     providerOAuthService: createUnsupportedProviderOAuthService(),
+    providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
     providerMcpClient: createUnsupportedProviderMcpClient(),
   };
 }
@@ -716,6 +750,10 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     'providerOAuthService' in value &&
     isProviderOAuthService(
       (value as { readonly providerOAuthService?: unknown }).providerOAuthService,
+    ) &&
+    'providerTokenRevokeService' in value &&
+    isProviderTokenRevokeService(
+      (value as { readonly providerTokenRevokeService?: unknown }).providerTokenRevokeService,
     ) &&
     'providerMcpClient' in value &&
     isProviderMcpClient((value as { readonly providerMcpClient?: unknown }).providerMcpClient)
@@ -910,6 +948,19 @@ function isProviderOAuthService(value: unknown): value is ApiServiceBundle['prov
   );
 }
 
+function isProviderTokenRevokeService(
+  value: unknown,
+): value is ApiServiceBundle['providerTokenRevokeService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_PROVIDER_TOKEN_REVOKE_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isProviderMcpClient(value: unknown): value is ApiServiceBundle['providerMcpClient'] {
   if (value === null || typeof value !== 'object') {
     return false;
@@ -1086,6 +1137,18 @@ function createUnsupportedProviderOAuthService(): ApiServiceBundle['providerOAut
   return {
     start: fail,
     completeCallback: fail,
+  };
+}
+
+function createUnsupportedProviderTokenRevokeService(): ApiServiceBundle['providerTokenRevokeService'] {
+  const fail = () => {
+    throw new Error(
+      'Provider token revoke service is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    revokeForDisconnect: fail,
   };
 }
 

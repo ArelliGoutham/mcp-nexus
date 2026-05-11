@@ -52,6 +52,7 @@ import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provide
 import { RedisProviderOAuthStateStore } from '../provider-oauth/redis-provider-oauth-state-store.js';
 import { ProviderOAuthService } from '../provider-oauth/provider-oauth-service.js';
 import { ProviderTokenRefreshService } from '../provider-oauth/provider-token-refresh-service.js';
+import { ProviderTokenRevokeService } from '../provider-oauth/provider-token-revoke-service.js';
 
 /**
  * Auth service surface used by API route handlers.
@@ -136,6 +137,11 @@ export interface ApiRuntimeRouterService {
 export type ApiProviderOAuthService = Pick<ProviderOAuthService, 'start' | 'completeCallback'>;
 
 /**
+ * Provider token revoke service surface used by connector disconnect routes.
+ */
+export type ApiProviderTokenRevokeService = Pick<ProviderTokenRevokeService, 'revokeForDisconnect'>;
+
+/**
  * Provider MCP client surface used by admin tool discovery.
  */
 export type ApiProviderMcpClient = Pick<ProviderMcpClient, 'callTool' | 'listTools'>;
@@ -181,6 +187,8 @@ export interface ApiServiceBundle {
   readonly vaultTokenService: ApiVaultTokenService;
   /** Provider OAuth service used for external provider connection start and callback. */
   readonly providerOAuthService: ApiProviderOAuthService;
+  /** Provider token revoke service used for best-effort upstream disconnect cleanup. */
+  readonly providerTokenRevokeService: ApiProviderTokenRevokeService;
   /** Runtime router service used for external MCP tools. */
   readonly runtimeRouterService: ApiRuntimeRouterService;
   /** Provider MCP client used by admin discovery APIs. */
@@ -200,6 +208,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'vaultTokenService'
   | 'runtimeRouterService'
   | 'providerOAuthService'
+  | 'providerTokenRevokeService'
   | 'providerMcpClient'
 > &
   Partial<
@@ -210,6 +219,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'permissionService'
       | 'runtimeRouterService'
       | 'providerOAuthService'
+      | 'providerTokenRevokeService'
       | 'providerMcpClient'
     >
   > & {
@@ -274,6 +284,13 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       auditWriter,
       now: () => new Date(),
     });
+    const providerTokenRevokeService = new ProviderTokenRevokeService({
+      config,
+      configResolver: new PineConfigProviderOAuthConfigResolver(config),
+      oauthClient: new FetchProviderOAuthClient(),
+      vaultTokenService,
+      auditWriter,
+    });
 
     return {
       authService: new PineAuthService(authOptions),
@@ -304,6 +321,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       }),
       vaultTokenService,
       providerOAuthService,
+      providerTokenRevokeService,
       providerMcpClient: new HttpJsonRpcProviderMcpClient({
         timeoutMs: config.provider.callTimeoutMs,
         maxRetries: config.provider.callMaxRetries,
