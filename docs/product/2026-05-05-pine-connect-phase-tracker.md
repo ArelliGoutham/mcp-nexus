@@ -200,6 +200,7 @@ Implementation status note:
 - Phase 2 starts with internal management dashboard hardening. The Phase 2 product document is `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`.
 - Live Swiggy validation is intentionally deferred and can be resumed later without blocking Phase 2 local/admin development.
 - Phase 3 starts with production security and compliance controls. The Phase 3 product document is `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`.
+- Phase 4 moves Pine Connect toward controlled external developer onboarding. The Phase 4 implementation roadmap is `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -267,3 +268,4 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Create Phase 3 production security and compliance product documentation.
 - [x] Create Phase 3 implementation roadmap.
 - [x] Create Slice 28 KMS Token Encryption Foundation implementation plan.
+- [x] Create Phase 4 external developer onboarding implementation roadmap.
