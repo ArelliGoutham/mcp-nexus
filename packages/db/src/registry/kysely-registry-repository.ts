@@ -719,27 +719,27 @@ export class KyselyRegistryRepository implements RegistryRepository {
     providerSlug: string,
     mcpServerSlug: string,
   ): Promise<readonly AdminMcpEndpointSummary[]> {
-    const rows = await this.db
-      .selectFrom('mcp_endpoints')
-      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_endpoints.mcp_server_id')
-      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
-      .select([
-        'mcp_endpoints.id as id',
-        'providers.slug as providerSlug',
-        'mcp_servers.slug as mcpServerSlug',
-        'mcp_endpoints.environment as environment',
-        'mcp_endpoints.endpoint_url as endpointUrl',
-        'mcp_endpoints.transport as transport',
-        'mcp_endpoints.auth_type as authType',
-        'mcp_endpoints.auth_config_ref as authConfigRef',
-        'mcp_endpoints.status as status',
-      ])
+    const rows = await this.selectAdminMcpEndpointSummaries()
       .where('providers.slug', '=', providerSlug)
       .where('mcp_servers.slug', '=', mcpServerSlug)
       .orderBy('mcp_endpoints.environment', 'asc')
       .execute();
 
     return rows.map((row) => mapAdminMcpEndpointSummary(row));
+  }
+
+  async getAdminMcpEndpoint(
+    providerSlug: string,
+    mcpServerSlug: string,
+    environment: McpEndpointTable['environment'],
+  ): Promise<AdminMcpEndpointSummary | null> {
+    const row = await this.selectAdminMcpEndpointSummaries()
+      .where('providers.slug', '=', providerSlug)
+      .where('mcp_servers.slug', '=', mcpServerSlug)
+      .where('mcp_endpoints.environment', '=', environment)
+      .executeTakeFirst();
+
+    return row ? mapAdminMcpEndpointSummary(row) : null;
   }
 
   async recordDiscoveredMcpTools(
@@ -1187,6 +1187,24 @@ export class KyselyRegistryRepository implements RegistryRepository {
       .executeTakeFirst();
 
     return row ? mapAdminMcpToolSummary(row) : null;
+  }
+
+  private selectAdminMcpEndpointSummaries() {
+    return this.db
+      .selectFrom('mcp_endpoints')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_endpoints.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_endpoints.id as id',
+        'providers.slug as providerSlug',
+        'mcp_servers.slug as mcpServerSlug',
+        'mcp_endpoints.environment as environment',
+        'mcp_endpoints.endpoint_url as endpointUrl',
+        'mcp_endpoints.transport as transport',
+        'mcp_endpoints.auth_type as authType',
+        'mcp_endpoints.auth_config_ref as authConfigRef',
+        'mcp_endpoints.status as status',
+      ]);
   }
 
   private async requireCategory(slug: string): Promise<ProviderCategoryRow> {
