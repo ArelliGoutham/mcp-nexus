@@ -113,6 +113,8 @@ describe('loadConfigFromEnv', () => {
         AUTH_MODE: 'keycloak',
         TOKEN_ENCRYPTION_MODE: 'kms',
         TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/uat-key',
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.uat.pineconnect.example',
         API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
@@ -174,6 +176,8 @@ describe('loadConfigFromEnv', () => {
         ...nonLocalHttpsUrls,
         TOKEN_ENCRYPTION_MODE: 'kms',
         TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
         ALLOW_NO_AUTH_MCP: 'true',
       }),
     ).toThrow(/No-auth MCP exposure is not allowed in prod/u);
@@ -191,6 +195,8 @@ describe('loadConfigFromEnv', () => {
         ...nonLocalHttpsUrls,
         TOKEN_ENCRYPTION_MODE: 'kms',
         TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/uat-key',
         AUDIT_ENABLED: 'false',
       }),
     ).toThrow(/AUDIT_ENABLED=false is allowed only in local/u);
@@ -269,6 +275,107 @@ describe('loadConfigFromEnv', () => {
       encryptionMode: 'local',
       localSecret: 'local-development-vault-secret-change-me-0001',
       keyVersion: 'local-v1',
+      kms: null,
+    });
+  });
+
+  it('requires KMS provider and key ID when vault encryption is kms', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
+        TOKEN_ENCRYPTION_KMS_PROVIDER: undefined,
+        TOKEN_ENCRYPTION_KMS_KEY_ID: undefined,
+      }),
+    ).toThrow(/TOKEN_ENCRYPTION_KMS/u);
+  });
+
+  it('rejects blank KMS key IDs when vault encryption is kms', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: '   ',
+      }),
+    ).toThrow(/TOKEN_ENCRYPTION_KMS_KEY_ID/u);
+  });
+
+  it('rejects fake KMS provider in production', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'local-fake',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'fake-prod-key',
+      }),
+    ).toThrow(/local-fake/u);
+  });
+
+  it('rejects fake KMS provider in UAT', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'uat',
+        AUTH_MODE: 'keycloak',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.uat.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+        ...nonLocalHttpsUrls,
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KEY_VERSION: 'uat-v1',
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'local-fake',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'fake-uat-key',
+      }),
+    ).toThrow(/local-fake/u);
+  });
+
+  it('loads fake KMS config in local for deterministic tests', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      TOKEN_ENCRYPTION_MODE: 'kms',
+      TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+      TOKEN_ENCRYPTION_KEY_VERSION: 'fake-v1',
+      TOKEN_ENCRYPTION_KMS_PROVIDER: 'local-fake',
+      TOKEN_ENCRYPTION_KMS_KEY_ID: 'fake-local-key',
+    });
+
+    expect(config.vault).toEqual({
+      encryptionMode: 'kms',
+      localSecret: null,
+      keyVersion: 'fake-v1',
+      kms: {
+        provider: 'local-fake',
+        keyId: 'fake-local-key',
+      },
     });
   });
 
@@ -327,12 +434,18 @@ describe('loadConfigFromEnv', () => {
       TOKEN_ENCRYPTION_MODE: 'kms',
       TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
       TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
+      TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+      TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
     });
 
     expect(config.vault).toEqual({
       encryptionMode: 'kms',
       localSecret: null,
       keyVersion: 'prod-v1',
+      kms: {
+        provider: 'aws',
+        keyId: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
+      },
     });
   });
 
@@ -550,6 +663,8 @@ describe('loadConfigFromEnv', () => {
         SESSION_COOKIE_SECURE: 'true',
         TOKEN_ENCRYPTION_MODE: 'kms',
         TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
       }),
     ).toThrow(/AUTH_MODE=dev is allowed only when PINE_ENV=local/);
   });

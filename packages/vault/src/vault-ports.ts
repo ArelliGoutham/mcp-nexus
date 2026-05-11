@@ -16,8 +16,12 @@ export interface TokenCipherContext {
 export interface EncryptedTokenValue {
   /** Local or KMS ciphertext value; never plaintext token material. */
   readonly ciphertext: string;
+  /** Local key marker or external KMS key identifier used for encryption. */
+  readonly keyId: string;
   /** Version identifier for the key that encrypted this token. */
   readonly keyVersion: string;
+  /** Encryption algorithm identifier safe for metadata and rotation planning. */
+  readonly algorithm: string;
 }
 
 /**
@@ -27,7 +31,7 @@ export interface TokenCipher {
   /** Encrypts plaintext token material for a specific connection and token type. */
   encrypt(plaintext: string, context: TokenCipherContext): Promise<EncryptedTokenValue>;
   /** Decrypts token material only when the same encryption context is supplied. */
-  decrypt(ciphertext: string, context: TokenCipherContext): Promise<string>;
+  decrypt(encryptedToken: EncryptedTokenValue, context: TokenCipherContext): Promise<string>;
 }
 
 /**
@@ -99,4 +103,16 @@ export interface VaultTokenRepository {
     readonly userConnectionId: string;
     readonly revokedAt: Date;
   }): Promise<number>;
+  /** Plans token re-encryption for current token records not using the supplied key metadata. */
+  planTokenReencryption(input: {
+    readonly currentKeyId: string;
+    readonly currentKeyVersion: string;
+  }): Promise<{
+    readonly currentKeyId: string;
+    readonly currentKeyVersion: string;
+    /** Number of stale current token rows, not distinct connections. */
+    readonly staleTokenCount: number;
+    /** Distinct connection IDs with one or more stale current token rows. */
+    readonly staleConnectionIds: readonly string[];
+  }>;
 }

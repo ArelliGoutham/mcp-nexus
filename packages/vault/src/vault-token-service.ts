@@ -131,8 +131,12 @@ export interface VaultTokenMetadata {
   readonly userConnectionId: string;
   /** Provider token category. */
   readonly tokenType: VaultTokenType;
+  /** Local key marker or external KMS key identifier used for encryption. */
+  readonly keyId: string;
   /** Version identifier for the key that encrypted this token. */
   readonly keyVersion: string;
+  /** Encryption algorithm identifier safe for metadata and rotation planning. */
+  readonly algorithm: string;
   /** Optional upstream token expiry timestamp. */
   readonly expiresAt: Date | null;
   /** Provider scopes represented by this token. */
@@ -237,7 +241,7 @@ export class VaultTokenService {
       return { available: false, reason: 'provider_token_expired' };
     }
 
-    const rawToken = await this.cipher.decrypt(record.encryptedToken.ciphertext, {
+    const rawToken = await this.cipher.decrypt(record.encryptedToken, {
       userConnectionId: input.userConnectionId,
       tokenType,
     });
@@ -269,7 +273,7 @@ export class VaultTokenService {
       return { available: false, reason: 'provider_refresh_token_expired' };
     }
 
-    const rawToken = await this.cipher.decrypt(record.encryptedToken.ciphertext, {
+    const rawToken = await this.cipher.decrypt(record.encryptedToken, {
       userConnectionId: input.userConnectionId,
       tokenType,
     });
@@ -316,7 +320,9 @@ const toVaultTokenMetadata = (record: VaultTokenRecord): VaultTokenMetadata => (
   id: record.id,
   userConnectionId: record.userConnectionId,
   tokenType: record.tokenType,
+  keyId: record.encryptedToken.keyId,
   keyVersion: record.encryptedToken.keyVersion,
+  algorithm: record.encryptedToken.algorithm,
   expiresAt: record.expiresAt,
   scopes: [...record.scopes],
   createdAt: record.createdAt,

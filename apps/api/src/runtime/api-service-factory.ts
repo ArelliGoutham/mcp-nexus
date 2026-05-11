@@ -39,7 +39,7 @@ import {
   RuntimePolicyService,
   RuntimeRouterService,
 } from '@pine-connect/router';
-import { LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
+import { FakeKmsTokenCipher, LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
 import { Redis } from 'ioredis';
 import {
   RedisKeycloakAuthStateStore,
@@ -331,34 +331,48 @@ function createVaultTokenService(input: {
   readonly repository: KyselyVaultTokenRepository;
   readonly auditWriter: AuditEventWriter;
 }): ApiProviderRefreshVaultTokenService {
-  if (input.config.vault.encryptionMode !== 'local') {
-    return {
-      storeToken: () => {
-        throw new Error('Vault token storage is unavailable until the KMS adapter is configured.');
-      },
-      readAccessToken: () => {
-        throw new Error('Vault token reads are unavailable until the KMS adapter is configured.');
-      },
-      readRefreshToken: () => {
-        throw new Error('Vault token reads are unavailable until the KMS adapter is configured.');
-      },
-      revokeTokensForConnection: () => {
-        throw new Error(
-          'Vault token revocation is unavailable until the KMS adapter is configured.',
-        );
-      },
-    };
+  if (input.config.vault.encryptionMode === 'local') {
+    return new VaultTokenService({
+      repository: input.repository,
+      cipher: new LocalTokenCipher({
+        secret: input.config.vault.localSecret ?? '',
+        keyVersion: input.config.vault.keyVersion,
+      }),
+      auditWriter: input.auditWriter,
+      now: () => new Date(),
+    });
   }
 
-  return new VaultTokenService({
-    repository: input.repository,
-    cipher: new LocalTokenCipher({
-      secret: input.config.vault.localSecret ?? '',
-      keyVersion: input.config.vault.keyVersion,
-    }),
-    auditWriter: input.auditWriter,
-    now: () => new Date(),
-  });
+  const kmsConfig = input.config.vault.kms;
+
+  if (kmsConfig?.provider === 'local-fake') {
+    return new VaultTokenService({
+      repository: input.repository,
+      cipher: new FakeKmsTokenCipher({
+        keyId: kmsConfig.keyId,
+        keyVersion: input.config.vault.keyVersion,
+      }),
+      auditWriter: input.auditWriter,
+      now: () => new Date(),
+    });
+  }
+
+  return createUnsupportedKmsVaultTokenService(kmsConfig?.provider ?? 'unknown');
+}
+
+function createUnsupportedKmsVaultTokenService(provider: string): ApiProviderRefreshVaultTokenService {
+  const unavailable = () => {
+    throw new Error(
+      `Vault token encryption KMS provider "${provider}" is not configured for this runtime.`,
+    );
+  };
+
+  return {
+    storeToken: unavailable,
+    readAccessToken: unavailable,
+    readRefreshToken: unavailable,
+    revokeTokensForConnection: unavailable,
+  };
 }
 
 function createRuntimeRouterService(input: {

@@ -227,7 +227,9 @@ export interface VaultTokenTable {
   readonly user_connection_id: string;
   readonly token_type: VaultTokenType;
   readonly ciphertext: string;
+  readonly key_id: string;
   readonly key_version: string;
+  readonly encryption_algorithm: string;
   readonly expires_at: NullableTimestampColumn;
   readonly scopes: StringArrayColumn;
   readonly created_at: TimestampColumn;

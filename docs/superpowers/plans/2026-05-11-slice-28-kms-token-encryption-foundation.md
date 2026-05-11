@@ -349,7 +349,8 @@ expect(row).toEqual({
 Run with the repo's DB test convention:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- vault-token-repository.test.ts
+pnpm --filter @pine-connect/db build
+RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: fails because `vault_tokens.key_id` and `vault_tokens.encryption_algorithm` do not exist.
@@ -425,7 +426,8 @@ encryptedToken: {
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- vault-token-repository.test.ts
+pnpm --filter @pine-connect/db build
+RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: DB repository tests pass.
@@ -448,7 +450,7 @@ In `packages/vault/src/__tests__/vault-token-service.test.ts`:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test -- vault-token-service.test.ts
+pnpm --filter @pine-connect/vault exec vitest run src/__tests__/vault-token-service.test.ts
 ```
 
 Expected: fails until service and metadata types are updated.
@@ -544,14 +546,15 @@ In `packages/db/src/vault/kysely-vault-token-repository.ts`, select current non-
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- vault-token-repository.test.ts
+pnpm --filter @pine-connect/db build
+RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: re-encryption planning tests pass.
 
 ## Task 6: Docs, Tracker, And Verification
 
-- [ ] **Step 1: Update docs**
+- [x] **Step 1: Update docs**
 
 Update:
 
@@ -566,6 +569,8 @@ Document:
 - production requires KMS mode with a non-fake provider and key ID.
 - key ID, key version, and algorithm are safe operational metadata.
 - ciphertext and plaintext token material are never safe for public APIs, admin APIs, logs, alerts, screenshots, or evidence docs.
+- Existing `vault.token_stored` audit remains sufficient for Slice 28 because this slice changes encryption metadata and storage, not token mutation semantics.
+- Encryption adapter failures and config startup failures must be observable with safe errors and no secrets.
 
 - [ ] **Step 2: Run final verification**
 
@@ -574,7 +579,8 @@ Run at minimum:
 ```bash
 pnpm --filter @pine-connect/config test
 pnpm --filter @pine-connect/vault test
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- vault-token-repository.test.ts
+pnpm --filter @pine-connect/db build
+RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
 pnpm test
 pnpm typecheck
 pnpm lint

@@ -65,6 +65,26 @@ export interface StoredVaultToken {
 }
 
 /**
+ * Current encryption key metadata used to identify stale vault tokens.
+ */
+export interface TokenReencryptionPlanInput {
+  readonly currentKeyId: string;
+  readonly currentKeyVersion: string;
+}
+
+/**
+ * Safe operational read model for planning token re-encryption.
+ */
+export interface TokenReencryptionPlan {
+  readonly currentKeyId: string;
+  readonly currentKeyVersion: string;
+  /** Number of current token rows whose key metadata does not match the supplied key. */
+  readonly staleTokenCount: number;
+  /** Distinct user connection IDs that own at least one stale current token row. */
+  readonly staleConnectionIds: readonly string[];
+}
+
+/**
  * Kysely-backed persistence adapter for encrypted provider token values.
  *
  * The adapter accepts only ciphertext produced by the vault package and deliberately
@@ -76,7 +96,7 @@ export class KyselyVaultTokenRepository {
   async storeEncryptedToken(
     input: StoreEncryptedVaultTokenInput,
   ): Promise<StoredVaultToken> {
-    const encryptedToken = encryptedTokenValueSchema.parse(input.encryptedToken);
+    const encryptedToken = parseEncryptedTokenValue(input.encryptedToken);
 
     try {
       const row = await this.db.transaction().execute(async (trx) => {
@@ -97,7 +117,9 @@ export class KyselyVaultTokenRepository {
             user_connection_id: input.userConnectionId,
             token_type: input.tokenType,
             ciphertext: encryptedToken.ciphertext,
+            key_id: encryptedToken.keyId,
             key_version: encryptedToken.keyVersion,
+            encryption_algorithm: encryptedToken.algorithm,
             expires_at: input.expiresAt,
             scopes: sql`${JSON.stringify(input.scopes)}::jsonb`,
             rotated_at: input.rotatedAt ?? null,
@@ -141,6 +163,33 @@ export class KyselyVaultTokenRepository {
 
     return Number(result.numUpdatedRows);
   }
+
+  async planTokenReencryption(
+    input: TokenReencryptionPlanInput,
+  ): Promise<TokenReencryptionPlan> {
+    assertNonEmptyString(input.currentKeyId, 'currentKeyId');
+    assertNonEmptyString(input.currentKeyVersion, 'currentKeyVersion');
+
+    const staleRows = await this.db
+      .selectFrom('vault_tokens')
+      .select('user_connection_id')
+      .where('revoked_at', 'is', null)
+      .where((eb) =>
+        eb.or([
+          eb('key_id', '!=', input.currentKeyId),
+          eb('key_version', '!=', input.currentKeyVersion),
+        ]),
+      )
+      .orderBy('user_connection_id', 'asc')
+      .execute();
+
+    return {
+      currentKeyId: input.currentKeyId,
+      currentKeyVersion: input.currentKeyVersion,
+      staleTokenCount: staleRows.length,
+      staleConnectionIds: [...new Set(staleRows.map((row) => row.user_connection_id))],
+    };
+  }
 }
 
 function mapVaultToken(row: VaultTokenRow): StoredVaultToken {
@@ -150,7 +199,9 @@ function mapVaultToken(row: VaultTokenRow): StoredVaultToken {
     tokenType: row.token_type,
     encryptedToken: {
       ciphertext: row.ciphertext,
+      keyId: row.key_id,
       keyVersion: row.key_version,
+      algorithm: row.encryption_algorithm,
     },
     expiresAt: row.expires_at,
     scopes: [...row.scopes],
@@ -159,4 +210,19 @@ function mapVaultToken(row: VaultTokenRow): StoredVaultToken {
     rotatedAt: row.rotated_at,
     revokedAt: row.revoked_at,
   };
+}
+
+function parseEncryptedTokenValue(value: EncryptedTokenValue): EncryptedTokenValue {
+  const parsed = encryptedTokenValueSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error('Invalid encrypted vault token value.');
+  }
+
+  return parsed.data;
+}
+
+function assertNonEmptyString(value: string, fieldName: string): void {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new Error(`Invalid ${fieldName}.`);
+  }
 }

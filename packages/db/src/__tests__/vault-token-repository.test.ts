@@ -49,8 +49,10 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
     const plaintext = 'plain-access-token-secret';
     const rotatedAt = new Date('2026-05-07T00:30:00.000Z');
     const encryptedToken = {
-      ciphertext: 'local:v1:YWNjZXNz:bm9uY2U:Y2lwaGVydGV4dA',
-      keyVersion: 'local-test-v1',
+      ciphertext: 'kms:v1:ZmFrZQ:bm9uY2U:Y2lwaGVydGV4dA',
+      keyId: 'fake-local-key',
+      keyVersion: 'fake-v1',
+      algorithm: 'FAKE-KMS-AES-256-GCM',
     };
 
     const stored = await vaultRepository.storeEncryptedToken({
@@ -64,7 +66,14 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
     });
     const row = await db
       .selectFrom('vault_tokens')
-      .select(['ciphertext', 'key_version', 'scopes', 'rotated_at'])
+      .select([
+        'ciphertext',
+        'key_id',
+        'key_version',
+        'encryption_algorithm',
+        'scopes',
+        'rotated_at',
+      ])
       .where('id', '=', stored.id)
       .executeTakeFirstOrThrow();
     const found = await vaultRepository.findCurrentToken({
@@ -74,12 +83,16 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
 
     expect(row).toEqual({
       ciphertext: encryptedToken.ciphertext,
+      key_id: encryptedToken.keyId,
       key_version: encryptedToken.keyVersion,
+      encryption_algorithm: encryptedToken.algorithm,
       scopes: ['orders.read', 'profile.read'],
       rotated_at: rotatedAt,
     });
     expect(stored.scopes).toEqual(['orders.read', 'profile.read']);
     expect(stored.rotatedAt).toEqual(rotatedAt);
+    expect(stored.encryptedToken).toEqual(encryptedToken);
+    expect(found?.encryptedToken).toEqual(encryptedToken);
     expect(found).toEqual(stored);
     expect(JSON.stringify(stored)).not.toContain(plaintext);
     expect(JSON.stringify(found)).not.toContain(plaintext);
@@ -109,8 +122,10 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
       connectedAt: new Date('2026-05-07T00:00:00.000Z'),
     });
     const encryptedToken = {
-      ciphertext: 'local:v1:YWNjZXNz:bm9uY2U:Y2lwaGVydGV4dA',
-      keyVersion: 'local-test-v1',
+      ciphertext: 'kms:v1:ZmFrZQ:bm9uY2U:Y2lwaGVydGV4dA',
+      keyId: 'fake-local-key',
+      keyVersion: 'fake-v1',
+      algorithm: 'FAKE-KMS-AES-256-GCM',
     };
 
     await vaultRepository.storeEncryptedToken({
@@ -160,8 +175,10 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
       userConnectionId: connection.id,
       tokenType: 'access_token',
       encryptedToken: {
-        ciphertext: 'local:v1:YWNjZXNzMQ:bm9uY2Ux:Y2lwaGVydGV4dDE',
-        keyVersion: 'local-test-v1',
+        ciphertext: 'kms:v1:ZmFrZTE:bm9uY2Ux:Y2lwaGVydGV4dDE',
+        keyId: 'fake-local-key',
+        keyVersion: 'fake-v1',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
       },
       scopes: ['orders.read'],
       expiresAt: new Date('2026-05-07T01:00:00.000Z'),
@@ -172,8 +189,10 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
       userConnectionId: connection.id,
       tokenType: 'access_token',
       encryptedToken: {
-        ciphertext: 'local:v1:YWNjZXNzMg:bm9uY2Uy:Y2lwaGVydGV4dDI',
-        keyVersion: 'local-test-v2',
+        ciphertext: 'kms:v1:ZmFrZTI:bm9uY2Uy:Y2lwaGVydGV4dDI',
+        keyId: 'fake-local-key',
+        keyVersion: 'fake-v2',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
       },
       scopes: ['orders.read', 'inventory.read'],
       expiresAt: new Date('2026-05-07T02:00:00.000Z'),
@@ -196,13 +215,175 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
     expect(found).toEqual(replacementStored);
     expect(found?.rotatedAt).toEqual(rotatedAt);
     expect(found?.encryptedToken).toEqual({
-      ciphertext: 'local:v1:YWNjZXNzMg:bm9uY2Uy:Y2lwaGVydGV4dDI',
-      keyVersion: 'local-test-v2',
+      ciphertext: 'kms:v1:ZmFrZTI:bm9uY2Uy:Y2lwaGVydGV4dDI',
+      keyId: 'fake-local-key',
+      keyVersion: 'fake-v2',
+      algorithm: 'FAKE-KMS-AES-256-GCM',
     });
     expect(rows).toHaveLength(2);
     expect(rows[0]?.id).toBe(firstStored.id);
     expect(rows[0]?.revoked_at).toBeInstanceOf(Date);
     expect(rows[1]).toEqual({ id: replacementStored.id, revoked_at: null });
+  });
+
+  it('plans re-encryption for non-revoked stale tokens without exposing token material', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const { KyselyVaultTokenRepository } = await import(
+      '../vault/kysely-vault-token-repository.js'
+    );
+    const fixtures = await seedVaultFixtures(db);
+    const connectionRepository = new KyselyConnectionRepository(db);
+    const vaultRepository = new KyselyVaultTokenRepository(db);
+    const staleConnection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'dev',
+      externalAccountRef: 'vault-account-stale',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    const currentConnection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'uat',
+      externalAccountRef: 'vault-account-current',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    const revokedConnection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'prod',
+      externalAccountRef: 'vault-account-revoked',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+
+    await vaultRepository.storeEncryptedToken({
+      userConnectionId: staleConnection.id,
+      tokenType: 'access_token',
+      encryptedToken: {
+        ciphertext: 'kms:v1:c3RhbGU:bm9uY2U:Y2lwaGVydGV4dA',
+        keyId: 'fake-local-key',
+        keyVersion: 'fake-v1',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
+      },
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    await vaultRepository.storeEncryptedToken({
+      userConnectionId: currentConnection.id,
+      tokenType: 'access_token',
+      encryptedToken: {
+        ciphertext: 'kms:v1:Y3VycmVudA:bm9uY2U:Y2lwaGVydGV4dA',
+        keyId: 'fake-local-key',
+        keyVersion: 'fake-v2',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
+      },
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-07T00:01:00.000Z'),
+    });
+    await vaultRepository.storeEncryptedToken({
+      userConnectionId: revokedConnection.id,
+      tokenType: 'access_token',
+      encryptedToken: {
+        ciphertext: 'kms:v1:cmV2b2tlZA:bm9uY2U:Y2lwaGVydGV4dA',
+        keyId: 'retired-key',
+        keyVersion: 'retired-v1',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
+      },
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-07T00:02:00.000Z'),
+    });
+    await vaultRepository.revokeTokensForConnection({
+      userConnectionId: revokedConnection.id,
+      revokedAt: new Date('2026-05-07T00:03:00.000Z'),
+    });
+
+    const plan = await vaultRepository.planTokenReencryption({
+      currentKeyId: 'fake-local-key',
+      currentKeyVersion: 'fake-v2',
+    });
+
+    expect(plan).toEqual({
+      currentKeyId: 'fake-local-key',
+      currentKeyVersion: 'fake-v2',
+      staleTokenCount: 1,
+      staleConnectionIds: [staleConnection.id],
+    });
+    expect(JSON.stringify(plan)).not.toMatch(/kms:v1|local:v1|provider-token|ciphertext/u);
+  });
+
+  it('counts stale token rows while returning distinct stale connection IDs', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const { KyselyVaultTokenRepository } = await import(
+      '../vault/kysely-vault-token-repository.js'
+    );
+    const fixtures = await seedVaultFixtures(db);
+    const connectionRepository = new KyselyConnectionRepository(db);
+    const vaultRepository = new KyselyVaultTokenRepository(db);
+    const staleConnection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'dev',
+      externalAccountRef: 'vault-account-stale-token-counts',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+
+    await vaultRepository.storeEncryptedToken({
+      userConnectionId: staleConnection.id,
+      tokenType: 'access_token',
+      encryptedToken: {
+        ciphertext: 'kms:v1:c3RhbGUtYWNjZXNz:bm9uY2U:Y2lwaGVydGV4dA',
+        keyId: 'fake-local-key',
+        keyVersion: 'fake-v1',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
+      },
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-07T00:00:00.000Z'),
+    });
+    await vaultRepository.storeEncryptedToken({
+      userConnectionId: staleConnection.id,
+      tokenType: 'refresh_token',
+      encryptedToken: {
+        ciphertext: 'kms:v1:c3RhbGUtcmVmcmVzaA:bm9uY2U:Y2lwaGVydGV4dA',
+        keyId: 'fake-local-key',
+        keyVersion: 'fake-v1',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
+      },
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-07T00:01:00.000Z'),
+    });
+
+    const plan = await vaultRepository.planTokenReencryption({
+      currentKeyId: 'fake-local-key',
+      currentKeyVersion: 'fake-v2',
+    });
+
+    expect(plan.staleTokenCount).toBe(2);
+    expect(plan.staleConnectionIds).toEqual([staleConnection.id]);
   });
 });
 

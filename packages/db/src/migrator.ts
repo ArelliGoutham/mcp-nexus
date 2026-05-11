@@ -9,6 +9,7 @@ import * as mcpOAuthMigration from './migrations/0005_create_mcp_oauth.js';
 import * as connectionsVaultPermissionsMigration from './migrations/0006_create_connections_vault_permissions.js';
 import * as toolDiscoveryMetadataMigration from './migrations/0007_add_tool_discovery_metadata.js';
 import * as mcpToolNativeNameMigration from './migrations/0008_relax_mcp_tool_native_name.js';
+import * as vaultTokenEncryptionMetadataMigration from './migrations/0009_add_vault_token_encryption_metadata.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -26,6 +27,7 @@ export function createMigrationProvider(): MigrationProvider {
         '0006_create_connections_vault_permissions': connectionsVaultPermissionsMigration,
         '0007_add_tool_discovery_metadata': toolDiscoveryMetadataMigration,
         '0008_relax_mcp_tool_native_name': mcpToolNativeNameMigration,
+        '0009_add_vault_token_encryption_metadata': vaultTokenEncryptionMetadataMigration,
       });
     },
   };

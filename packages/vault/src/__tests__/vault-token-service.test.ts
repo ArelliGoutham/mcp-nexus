@@ -17,7 +17,7 @@ class RecordingTokenCipher implements TokenCipher {
   readonly encryptedPlaintexts: string[] = [];
   readonly contexts: TokenCipherContext[] = [];
   readonly decryptInputs: Array<{
-    readonly ciphertext: string;
+    readonly encryptedToken: EncryptedTokenValue;
     readonly context: TokenCipherContext;
   }> = [];
   decryptedPlaintext = 'provider-access-token';
@@ -27,12 +27,14 @@ class RecordingTokenCipher implements TokenCipher {
     this.contexts.push(context);
     return Promise.resolve({
       ciphertext: `local:v1:encrypted-${this.encryptedPlaintexts.length}:tag:value`,
+      keyId: 'local',
       keyVersion: 'local-v1',
+      algorithm: 'AES-256-GCM',
     });
   }
 
-  decrypt(ciphertext: string, context: TokenCipherContext): Promise<string> {
-    this.decryptInputs.push({ ciphertext, context });
+  decrypt(encryptedToken: EncryptedTokenValue, context: TokenCipherContext): Promise<string> {
+    this.decryptInputs.push({ encryptedToken, context });
     return Promise.resolve(this.decryptedPlaintext);
   }
 }
@@ -80,6 +82,23 @@ class InMemoryVaultTokenRepository implements VaultTokenRepository {
     this.revokeInputs.push(input);
     return Promise.resolve(2);
   }
+
+  planTokenReencryption(input: {
+    readonly currentKeyId: string;
+    readonly currentKeyVersion: string;
+  }): Promise<{
+    readonly currentKeyId: string;
+    readonly currentKeyVersion: string;
+    readonly staleTokenCount: number;
+    readonly staleConnectionIds: readonly string[];
+  }> {
+    return Promise.resolve({
+      currentKeyId: input.currentKeyId,
+      currentKeyVersion: input.currentKeyVersion,
+      staleTokenCount: 0,
+      staleConnectionIds: [],
+    });
+  }
 }
 
 class InMemoryAuditWriter implements AuditEventWriter {
@@ -111,7 +130,9 @@ const createCurrentAccessToken = (overrides: Partial<VaultTokenRecord> = {}): Va
   tokenType: 'access_token',
   encryptedToken: {
     ciphertext: 'local:v1:encrypted-access:tag:value',
+    keyId: 'local',
     keyVersion: 'local-v1',
+    algorithm: 'AES-256-GCM',
   },
   expiresAt: new Date('2026-05-07T13:00:00.000Z'),
   scopes: ['catalog:read'],
@@ -128,7 +149,9 @@ const createCurrentRefreshToken = (overrides: Partial<VaultTokenRecord> = {}): V
   tokenType: 'refresh_token',
   encryptedToken: {
     ciphertext: 'local:v1:encrypted-refresh:tag:value',
+    keyId: 'local',
     keyVersion: 'local-v1',
+    algorithm: 'AES-256-GCM',
   },
   expiresAt: null,
   scopes: ['offline_access'],
@@ -162,7 +185,9 @@ describe('VaultTokenService', () => {
       tokenType: 'access_token',
       encryptedToken: {
         ciphertext: 'local:v1:encrypted-1:tag:value',
+        keyId: 'local',
         keyVersion: 'local-v1',
+        algorithm: 'AES-256-GCM',
       },
       scopes: ['orders:read'],
     });
@@ -171,7 +196,9 @@ describe('VaultTokenService', () => {
       id: '22222222-2222-4222-8222-222222222222',
       userConnectionId,
       tokenType: 'access_token',
+      keyId: 'local',
       keyVersion: 'local-v1',
+      algorithm: 'AES-256-GCM',
       expiresAt: new Date('2026-05-07T13:00:00.000Z'),
       scopes: ['orders:read'],
       createdAt: now,
@@ -197,7 +224,12 @@ describe('VaultTokenService', () => {
     expect(repository.findCurrentTokenInputs).toEqual([{ userConnectionId, tokenType: 'access_token' }]);
     expect(cipher.decryptInputs).toEqual([
       {
-        ciphertext: 'local:v1:encrypted-access:tag:value',
+        encryptedToken: {
+          ciphertext: 'local:v1:encrypted-access:tag:value',
+          keyId: 'local',
+          keyVersion: 'local-v1',
+          algorithm: 'AES-256-GCM',
+        },
         context: { userConnectionId, tokenType: 'access_token' },
       },
     ]);
@@ -227,7 +259,12 @@ describe('VaultTokenService', () => {
     expect(repository.findCurrentTokenInputs).toEqual([{ userConnectionId, tokenType: 'refresh_token' }]);
     expect(cipher.decryptInputs).toEqual([
       {
-        ciphertext: 'local:v1:encrypted-refresh:tag:value',
+        encryptedToken: {
+          ciphertext: 'local:v1:encrypted-refresh:tag:value',
+          keyId: 'local',
+          keyVersion: 'local-v1',
+          algorithm: 'AES-256-GCM',
+        },
         context: { userConnectionId, tokenType: 'refresh_token' },
       },
     ]);
