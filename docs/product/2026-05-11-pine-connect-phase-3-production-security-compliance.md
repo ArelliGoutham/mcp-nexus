@@ -186,6 +186,15 @@ Acceptance criteria:
 - Release-gate checks fail when production no-auth endpoints are detected.
 - Local and dev no-auth testing remains supported.
 
+Slice 30 enforces this boundary in three places:
+
+- Admin write path: production no-auth endpoint creation, endpoint updates, and status-only activation are rejected before repository mutation.
+- Runtime path: production no-auth endpoints are denied with `no_auth_mcp_blocked` even when an unsafe database record exists or lower-environment no-auth config is accidentally enabled.
+- Release gate: `pnpm smoke:phase3:guardrails` scans registry state and fails release evidence when production no-auth endpoints are detected.
+
+Local and dev no-auth endpoints remain available only for controlled fixture validation.
+Release evidence must not include endpoint URLs, auth config refs, tokens, auth codes, cookies, callback state, database URLs, Redis URLs, or raw provider response bodies.
+
 ### Enforce Rate Limits
 
 As Pine Connect security, I want rate limits per user, provider, MCP server, and tool, so that unsafe or runaway tool calls are contained.
