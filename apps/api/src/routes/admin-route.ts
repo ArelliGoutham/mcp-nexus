@@ -1442,19 +1442,23 @@ export function registerAdminRoute(
         return reply.code(400).send(invalidRegistryInputBody());
       }
 
-      const endpoint = await statusService.updateMcpEndpointStatus({
-        actorUserId: currentAdmin.user.id,
-        requestId: request.id,
-        providerSlug: providerSlug.data,
-        mcpServerSlug: mcpServerSlug.data,
-        environment: params.environment,
-        status: input.data.status,
-      });
-      if (endpoint === null) {
-        return reply.code(404).send(mcpEndpointNotFoundBody());
-      }
+      try {
+        const endpoint = await statusService.updateMcpEndpointStatus({
+          actorUserId: currentAdmin.user.id,
+          requestId: request.id,
+          providerSlug: providerSlug.data,
+          mcpServerSlug: mcpServerSlug.data,
+          environment: params.environment,
+          status: input.data.status,
+        });
+        if (endpoint === null) {
+          return reply.code(404).send(mcpEndpointNotFoundBody());
+        }
 
-      return reply.send({ endpoint: toAdminMcpEndpointStatusMutationResponse(endpoint) });
+        return reply.send({ endpoint: toAdminMcpEndpointStatusMutationResponse(endpoint) });
+      } catch (error) {
+        return sendRegistryMutationError(reply, error);
+      }
     },
   );
 
@@ -2031,7 +2035,17 @@ function isRegistryMutationConflictError(error: unknown): error is Error {
   );
 }
 
+function isProductionEndpointGuardrailError(error: unknown): error is Error {
+  return (
+    isErrorWithMessage(error) &&
+    error.message === 'No-auth MCP endpoints are not allowed in prod.'
+  );
+}
+
 function sendRegistryMutationError(reply: FastifyReply, error: unknown) {
+  if (isProductionEndpointGuardrailError(error)) {
+    return reply.code(400).send(invalidRegistryInputBody());
+  }
   if (isDuplicateRegistryObjectError(error)) {
     return reply.code(409).send(duplicateRegistryObjectBody());
   }

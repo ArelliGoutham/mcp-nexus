@@ -1370,14 +1370,6 @@ describe('admin routes', () => {
       },
     ],
     [
-      '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/prod/status',
-      'updateAdminMcpEndpointStatus',
-      {
-        error: 'mcp_endpoint_not_found',
-        message: 'Pine Connect could not find that MCP endpoint.',
-      },
-    ],
-    [
       '/admin/tools/77777777-7777-4777-8777-777777777777/status',
       'updateAdminMcpToolStatus',
       { error: 'mcp_tool_not_found', message: 'Pine Connect could not find that MCP tool.' },
@@ -1403,6 +1395,83 @@ describe('admin routes', () => {
       await app.close();
     },
   );
+
+  it('returns 404 before mutation when endpoint status preflight target is missing', async () => {
+    const services = createServices({
+      getAdminMcpEndpoint: vi.fn(() => Promise.resolve(null)),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/prod/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'disabled' },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: 'mcp_endpoint_not_found',
+      message: 'Pine Connect could not find that MCP endpoint.',
+    });
+    expect(services.registryRepository.getAdminMcpEndpoint).toHaveBeenCalledWith(
+      'pinecommerce',
+      'swiggy-mock',
+      'prod',
+    );
+    expect(services.registryRepository.updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('returns safe validation denial when endpoint status update hits prod no-auth guardrail', async () => {
+    const logs = createLogCaptureStream();
+    const services = createServices({
+      getAdminMcpEndpoint: vi.fn(() =>
+        Promise.resolve({
+          id: '44444444-4444-4444-8444-444444444444',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'swiggy-mock',
+          environment: 'prod' as const,
+          endpointHost: 'prod.provider.example',
+          endpointPath: '/mcp',
+          transport: 'streamable_http' as const,
+          authType: 'none' as const,
+          hasAuthConfigRef: false,
+          status: 'draft' as const,
+        }),
+      ),
+    });
+    const app = await buildApiApp(
+      createApiTestConfig({ logging: { enabled: true, level: 'warn' } }),
+      {
+        serviceFactory: () => services,
+        loggerStream: logs.stream,
+      },
+    );
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/admin/providers/pinecommerce/mcp-servers/swiggy-mock/endpoints/prod/status',
+      headers: { cookie: sessionCookieHeader() },
+      payload: { status: 'active' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_registry_mutation_input',
+      message: 'Pine Connect could not validate that registry mutation request.',
+    });
+    expect(response.body).not.toMatch(
+      /No-auth MCP endpoints|prod\.provider\.example|endpointUrl|authConfigRef|token|secret|cookie|code|state|vault/iu,
+    );
+    expect(logs.output()).not.toMatch(
+      /No-auth MCP endpoints|prod\.provider\.example|endpointUrl|authConfigRef|token|secret|cookie|code|state|vault/iu,
+    );
+    expect(services.registryRepository.updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
+    expect(services.auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
 
   it.each(['pine_readonly_admin', 'pine_security_admin', 'end_user'] satisfies PineRole[])(
     'blocks %s from status-only registry mutations before repository calls',
