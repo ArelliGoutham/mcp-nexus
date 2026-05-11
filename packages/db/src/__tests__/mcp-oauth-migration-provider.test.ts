@@ -15,6 +15,7 @@ describe('MCP OAuth migrations', () => {
       '0007_add_tool_discovery_metadata',
       '0008_relax_mcp_tool_native_name',
       '0009_add_vault_token_encryption_metadata',
+      '0010_backfill_prod_no_auth_endpoint_constraint',
     ]);
     expect(typeof migrations['0005_create_mcp_oauth']?.up).toBe('function');
     expect(typeof migrations['0005_create_mcp_oauth']?.down).toBe('function');
@@ -24,5 +25,11 @@ describe('MCP OAuth migrations', () => {
     expect(typeof migrations['0009_add_vault_token_encryption_metadata']?.down).toBe(
       'function',
     );
+    expect(
+      typeof migrations['0010_backfill_prod_no_auth_endpoint_constraint']?.up,
+    ).toBe('function');
+    expect(
+      typeof migrations['0010_backfill_prod_no_auth_endpoint_constraint']?.down,
+    ).toBe('function');
   });
 });
