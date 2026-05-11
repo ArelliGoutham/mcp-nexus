@@ -327,6 +327,78 @@ describe('RuntimePolicyService', () => {
     expect(decision).toMatchObject({ allowed: false, reason: 'no_auth_mcp_blocked' });
   });
 
+  it('blocks prod no-auth MCP endpoints even when runtime config allows no-auth fixtures', async () => {
+    const harness = new RuntimePolicyHarness();
+    const prodNoAuthEndpoint: McpEndpointRecord = {
+      ...endpoint,
+      environment: 'prod',
+      authType: 'none',
+      authConfigRef: 'secret-auth-config-ref',
+      endpointUrl: 'https://mcp.swiggy.example/instamart?token=secret-token',
+    };
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [prodNoAuthEndpoint],
+      tools: [tool],
+    };
+    const service = new RuntimePolicyService({
+      config: { environment: 'prod', allowNoAuthMcp: true },
+      registryRepository: harness.registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+    });
+
+    const decision = await service.decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'no_auth_mcp_blocked', {
+      endpointId: prodNoAuthEndpoint.id,
+      requiredScopes: tool.requiredScopes,
+    });
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+    expect(JSON.stringify(decision)).not.toMatch(/endpointUrl|authConfigRef|secret|token/i);
+  });
+
+  it.each(['local', 'dev'] as const)(
+    'allows %s no-auth MCP endpoints when explicitly enabled',
+    async (environment) => {
+      const harness = new RuntimePolicyHarness();
+      const noAuthEndpoint: McpEndpointRecord = {
+        ...endpoint,
+        environment,
+        authType: 'none',
+        authConfigRef: null,
+      };
+      harness.record = {
+        provider,
+        server,
+        categorySlug: null,
+        endpoints: [noAuthEndpoint],
+        tools: [tool],
+      };
+      harness.connection = { ...connection, environment };
+      const service = new RuntimePolicyService({
+        config: { environment, allowNoAuthMcp: true },
+        registryRepository: harness.registryRepository,
+        connectionRepository: harness.connectionRepository,
+        permissionRepository: harness.permissionRepository,
+      });
+
+      const decision = await service.decide(context);
+
+      expect(decision).toMatchObject({
+        allowed: true,
+        reason: 'runtime_policy_allowed',
+        target: {
+          activeEndpoint: noAuthEndpoint,
+          requiredScopes: tool.requiredScopes,
+        },
+      });
+    },
+  );
+
   it('denies when the current connection is missing', async () => {
     const harness = new RuntimePolicyHarness();
     harness.connection = null;
