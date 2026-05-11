@@ -1,0 +1,5 @@
+import { AdminRegistryOverview } from '../../../components/admin/admin-registry-overview.js';
+
+export default function AdminProvidersPage() {
+  return <AdminRegistryOverview activeSection="providers" />;
+}
