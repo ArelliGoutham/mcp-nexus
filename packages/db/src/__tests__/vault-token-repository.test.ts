@@ -226,6 +226,224 @@ describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
     expect(rows[1]).toEqual({ id: replacementStored.id, revoked_at: null });
   });
 
+  it('rotates access and refresh tokens atomically after provider refresh', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const { KyselyVaultTokenRepository } = await import(
+      '../vault/kysely-vault-token-repository.js'
+    );
+    const fixtures = await seedVaultFixtures(db);
+    const connectionRepository = new KyselyConnectionRepository(db);
+    const vaultRepository = new KyselyVaultTokenRepository(db);
+    const connection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'dev',
+      externalAccountRef: 'vault-account-rotation',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-11T00:00:00.000Z'),
+    });
+
+    const oldAccess = await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'access_token',
+      encryptedToken: encryptedValue('old-access'),
+      scopes: ['orders.read'],
+      expiresAt: new Date('2026-05-11T01:00:00.000Z'),
+      createdAt: new Date('2026-05-11T00:00:00.000Z'),
+    });
+    const oldRefresh = await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'refresh_token',
+      encryptedToken: encryptedValue('old-refresh'),
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-11T00:00:01.000Z'),
+    });
+
+    const rotatedAt = new Date('2026-05-11T00:10:00.000Z');
+    const result = await vaultRepository.rotateTokensAfterRefresh({
+      userConnectionId: connection.id,
+      expectedRefreshTokenId: oldRefresh.id,
+      accessToken: {
+        encryptedToken: encryptedValue('new-access'),
+        scopes: ['orders.read', 'inventory.read'],
+        expiresAt: new Date('2026-05-11T01:10:00.000Z'),
+      },
+      refreshToken: {
+        encryptedToken: encryptedValue('new-refresh'),
+        scopes: ['orders.read', 'inventory.read'],
+        expiresAt: null,
+      },
+      rotatedAt,
+      createdAt: rotatedAt,
+    });
+
+    expect(result.rotated).toBe(true);
+    if (!result.rotated) {
+      throw new Error('expected rotation success');
+    }
+    expect(result.accessToken.tokenType).toBe('access_token');
+    expect(result.refreshToken?.tokenType).toBe('refresh_token');
+    expect(result.accessToken.encryptedToken).toEqual(encryptedValue('new-access'));
+    expect(result.refreshToken?.encryptedToken).toEqual(encryptedValue('new-refresh'));
+
+    const rows = await db
+      .selectFrom('vault_tokens')
+      .select(['id', 'token_type', 'ciphertext', 'revoked_at', 'rotated_at'])
+      .where('user_connection_id', '=', connection.id)
+      .orderBy('created_at', 'asc')
+      .execute();
+
+    expect(rows).toHaveLength(4);
+    expect(rows.find((row) => row.id === oldAccess.id)?.revoked_at).toBeInstanceOf(Date);
+    expect(rows.find((row) => row.id === oldRefresh.id)?.revoked_at).toBeInstanceOf(Date);
+    expect(rows.filter((row) => row.revoked_at === null).map((row) => row.token_type).sort()).toEqual([
+      'access_token',
+      'refresh_token',
+    ]);
+    expect(JSON.stringify(result)).not.toMatch(/old-refresh-token|new-refresh-token|plaintext/u);
+  });
+
+  it('returns a rotation conflict when the expected refresh token is not current', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const { KyselyVaultTokenRepository } = await import(
+      '../vault/kysely-vault-token-repository.js'
+    );
+    const fixtures = await seedVaultFixtures(db);
+    const connectionRepository = new KyselyConnectionRepository(db);
+    const vaultRepository = new KyselyVaultTokenRepository(db);
+    const connection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'dev',
+      externalAccountRef: 'vault-account-conflict',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-11T00:00:00.000Z'),
+    });
+    await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'access_token',
+      encryptedToken: encryptedValue('old-access-conflict'),
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-11T00:00:00.000Z'),
+    });
+    const currentRefresh = await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'refresh_token',
+      encryptedToken: encryptedValue('current-refresh-conflict'),
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-11T00:00:01.000Z'),
+    });
+
+    const result = await vaultRepository.rotateTokensAfterRefresh({
+      userConnectionId: connection.id,
+      expectedRefreshTokenId: '99999999-9999-4999-8999-999999999999',
+      accessToken: {
+        encryptedToken: encryptedValue('new-access-conflict'),
+        scopes: ['orders.read'],
+        expiresAt: null,
+      },
+      refreshToken: {
+        encryptedToken: encryptedValue('new-refresh-conflict'),
+        scopes: ['orders.read'],
+        expiresAt: null,
+      },
+      rotatedAt: new Date('2026-05-11T00:10:00.000Z'),
+      createdAt: new Date('2026-05-11T00:10:00.000Z'),
+    });
+
+    expect(result).toEqual({ rotated: false, reason: 'refresh_token_conflict' });
+    await expect(
+      vaultRepository.findCurrentToken({
+        userConnectionId: connection.id,
+        tokenType: 'refresh_token',
+      }),
+    ).resolves.toEqual(currentRefresh);
+  });
+
+  it('rotates access token while retaining current refresh token when provider omits rotation', async () => {
+    const { KyselyConnectionRepository } = await import(
+      '../connections/kysely-connection-repository.js'
+    );
+    const { KyselyVaultTokenRepository } = await import(
+      '../vault/kysely-vault-token-repository.js'
+    );
+    const fixtures = await seedVaultFixtures(db);
+    const connectionRepository = new KyselyConnectionRepository(db);
+    const vaultRepository = new KyselyVaultTokenRepository(db);
+    const connection = await connectionRepository.createConnection({
+      userId: fixtures.userId,
+      providerId: fixtures.providerId,
+      mcpServerId: null,
+      authBoundary: 'provider',
+      environment: 'dev',
+      externalAccountRef: 'vault-account-no-refresh-rotation',
+      status: 'active',
+      scopes: ['orders.read'],
+      connectedAt: new Date('2026-05-11T00:00:00.000Z'),
+    });
+    const oldAccess = await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'access_token',
+      encryptedToken: encryptedValue('old-access-only'),
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-11T00:00:00.000Z'),
+    });
+    const currentRefresh = await vaultRepository.storeEncryptedToken({
+      userConnectionId: connection.id,
+      tokenType: 'refresh_token',
+      encryptedToken: encryptedValue('refresh-retained'),
+      scopes: ['orders.read'],
+      expiresAt: null,
+      createdAt: new Date('2026-05-11T00:00:01.000Z'),
+    });
+
+    const result = await vaultRepository.rotateTokensAfterRefresh({
+      userConnectionId: connection.id,
+      expectedRefreshTokenId: currentRefresh.id,
+      accessToken: {
+        encryptedToken: encryptedValue('new-access-only'),
+        scopes: ['orders.read'],
+        expiresAt: new Date('2026-05-11T01:00:00.000Z'),
+      },
+      refreshToken: null,
+      rotatedAt: new Date('2026-05-11T00:10:00.000Z'),
+      createdAt: new Date('2026-05-11T00:10:00.000Z'),
+    });
+
+    expect(result.rotated).toBe(true);
+    if (!result.rotated) {
+      throw new Error('expected rotation success');
+    }
+    expect(result.refreshToken).toBeNull();
+    expect(
+      await vaultRepository.findCurrentToken({
+        userConnectionId: connection.id,
+        tokenType: 'refresh_token',
+      }),
+    ).toEqual(currentRefresh);
+
+    const oldAccessRow = await db
+      .selectFrom('vault_tokens')
+      .select(['revoked_at'])
+      .where('id', '=', oldAccess.id)
+      .executeTakeFirstOrThrow();
+    expect(oldAccessRow.revoked_at).toBeInstanceOf(Date);
+  });
+
   it('plans re-encryption for non-revoked stale tokens without exposing token material', async () => {
     const { KyselyConnectionRepository } = await import(
       '../connections/kysely-connection-repository.js'
@@ -433,4 +651,13 @@ async function clearVaultTables(db: Kysely<PineDatabase>): Promise<void> {
   await db.deleteFrom('ai_client_connections').execute();
   await db.deleteFrom('pine_sessions').execute();
   await db.deleteFrom('pine_users').execute();
+}
+
+function encryptedValue(label: string) {
+  return {
+    ciphertext: `kms:v1:${Buffer.from(label).toString('base64url')}:bm9uY2U:Y2lwaGVydGV4dA`,
+    keyId: 'fake-local-key',
+    keyVersion: 'fake-v1',
+    algorithm: 'FAKE-KMS-AES-256-GCM',
+  };
 }

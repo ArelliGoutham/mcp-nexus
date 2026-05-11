@@ -40,6 +40,7 @@ interface ProviderOAuthHarness {
   readonly oauthClient: ProviderOAuthClient & {
     readonly exchangeCode: Mock<ProviderOAuthClient['exchangeCode']>;
     readonly refreshToken: Mock<ProviderOAuthClient['refreshToken']>;
+    readonly revokeToken: Mock<ProviderOAuthClient['revokeToken']>;
   };
 }
 
@@ -225,6 +226,7 @@ async function createProviderOAuthHarness(
           clientSecret: 'swiggy-client-secret',
           authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
           tokenUrl: 'https://auth.swiggy.example/oauth/token',
+          revocationUrl: null,
           scopes: ['products.read'],
         },
       },
@@ -278,6 +280,9 @@ async function createProviderOAuthHarness(
       }),
     ),
     refreshToken: vi.fn(),
+    revokeToken: vi.fn<ProviderOAuthClient['revokeToken']>(() =>
+      Promise.resolve({ revoked: true }),
+    ),
   };
   const service = new ProviderOAuthService({
     config,

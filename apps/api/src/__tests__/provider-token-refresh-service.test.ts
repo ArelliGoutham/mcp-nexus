@@ -25,6 +25,7 @@ interface ProviderTokenRefreshHarness {
     readonly readAccessToken: Mock;
     readonly readRefreshToken: Mock;
     readonly storeToken: Mock;
+    readonly storeRefreshedProviderTokens: Mock;
   };
   readonly connectionService: {
     readonly markReconnectRequired: Mock;
@@ -32,6 +33,7 @@ interface ProviderTokenRefreshHarness {
   };
   readonly oauthClient: ProviderOAuthClient & {
     readonly refreshToken: Mock;
+    readonly revokeToken: Mock<ProviderOAuthClient['revokeToken']>;
   };
   readonly configResolver: ProviderOAuthConfigResolver & {
     readonly resolve: Mock;
@@ -69,6 +71,7 @@ describe('ProviderTokenRefreshService', () => {
       available: true,
       rawToken: 'old-refresh-token',
       tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
       scopes: ['products.read'],
       expiresAt: null,
     });
@@ -93,20 +96,25 @@ describe('ProviderTokenRefreshService', () => {
       refreshToken: 'old-refresh-token',
       timeoutMs: 5000,
     });
-    expect(harness.vaultTokenService.storeToken).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tokenType: 'access_token',
+    expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalled();
+    expect(harness.vaultTokenService.storeRefreshedProviderTokens).toHaveBeenCalledWith({
+      requestId: 'request-1',
+      environment: 'local',
+      actorUserId: userId,
+      userConnectionId,
+      expectedRefreshTokenId: '55555555-5555-4555-8555-555555555555',
+      accessToken: {
         rawToken: 'new-access-token',
-        rotatedAt: now,
-      }),
-    );
-    expect(harness.vaultTokenService.storeToken).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tokenType: 'refresh_token',
+        scopes: ['products.read', 'inventory.read'],
+        expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+      },
+      refreshToken: {
         rawToken: 'rotated-refresh-token',
-        rotatedAt: now,
-      }),
-    );
+        scopes: ['products.read', 'inventory.read'],
+        expiresAt: null,
+      },
+      rotatedAt: now,
+    });
     expect(harness.connectionService.updateConnectionAfterRefresh).toHaveBeenCalledWith(
       expect.objectContaining({
         userConnectionId,
@@ -144,6 +152,7 @@ describe('ProviderTokenRefreshService', () => {
         available: true,
         rawToken: 'old-refresh-token',
         tokenType: 'refresh_token',
+        vaultTokenId: '55555555-5555-4555-8555-555555555555',
         scopes: ['products.read'],
         expiresAt: null,
       });
@@ -158,17 +167,21 @@ describe('ProviderTokenRefreshService', () => {
       const result = await harness.service.resolveProviderToken(createResolveInput());
 
       expect(result).toEqual({ available: true, rawToken: 'new-access-token' });
-      expect(harness.vaultTokenService.storeToken).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tokenType: 'access_token',
+      expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalled();
+      expect(harness.vaultTokenService.storeRefreshedProviderTokens).toHaveBeenCalledWith({
+        requestId: 'request-1',
+        environment: 'local',
+        actorUserId: userId,
+        userConnectionId,
+        expectedRefreshTokenId: '55555555-5555-4555-8555-555555555555',
+        accessToken: {
           rawToken: 'new-access-token',
-        }),
-      );
-      expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          tokenType: 'refresh_token',
-        }),
-      );
+          scopes: ['products.read'],
+          expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+        },
+        refreshToken: null,
+        rotatedAt: now,
+      });
       expect(JSON.stringify(harness.auditEvents)).not.toMatch(
         /old-refresh-token|new-access-token|swiggy-client-secret/iu,
       );
@@ -185,6 +198,7 @@ describe('ProviderTokenRefreshService', () => {
       available: true,
       rawToken: 'old-refresh-token',
       tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
       scopes: ['products.read'],
       expiresAt: null,
     });
@@ -199,9 +213,11 @@ describe('ProviderTokenRefreshService', () => {
     const result = await harness.service.resolveProviderToken(createResolveInput());
 
     expect(result).toEqual({ available: true, rawToken: 'new-access-token' });
-    expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalledWith(
+    expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalled();
+    expect(harness.vaultTokenService.storeRefreshedProviderTokens).toHaveBeenCalledWith(
       expect.objectContaining({
-        tokenType: 'refresh_token',
+        expectedRefreshTokenId: '55555555-5555-4555-8555-555555555555',
+        refreshToken: null,
       }),
     );
     expect(JSON.stringify(harness.auditEvents)).not.toMatch(
@@ -219,6 +235,7 @@ describe('ProviderTokenRefreshService', () => {
       available: true,
       rawToken: 'old-refresh-token',
       tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
       scopes: ['products.read'],
       expiresAt: null,
     });
@@ -239,6 +256,20 @@ describe('ProviderTokenRefreshService', () => {
     );
 
     expect(result).toEqual({ available: true, rawToken: 'new-access-token' });
+    expect(harness.vaultTokenService.storeRefreshedProviderTokens).toHaveBeenCalledWith({
+      requestId: 'request-1',
+      environment: 'local',
+      actorUserId: userId,
+      userConnectionId,
+      expectedRefreshTokenId: '55555555-5555-4555-8555-555555555555',
+      accessToken: {
+        rawToken: 'new-access-token',
+        scopes: ['products.read', 'inventory.read'],
+        expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+      },
+      refreshToken: null,
+      rotatedAt: now,
+    });
     expect(harness.connectionService.updateConnectionAfterRefresh).toHaveBeenCalledWith(
       expect.objectContaining({
         userConnectionId,
@@ -301,6 +332,7 @@ describe('ProviderTokenRefreshService', () => {
     );
     expect(harness.oauthClient.refreshToken).not.toHaveBeenCalled();
     expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalled();
+    expect(harness.vaultTokenService.storeRefreshedProviderTokens).not.toHaveBeenCalled();
     expect(harness.auditEvents).toContainEqual(
       expect.objectContaining({
         eventType: 'provider.token_refresh_failed',
@@ -320,6 +352,7 @@ describe('ProviderTokenRefreshService', () => {
       available: true,
       rawToken: 'old-refresh-token',
       tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
       scopes: ['products.read'],
       expiresAt: null,
     });
@@ -335,6 +368,7 @@ describe('ProviderTokenRefreshService', () => {
     });
     expect(harness.oauthClient.refreshToken).not.toHaveBeenCalled();
     expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalled();
+    expect(harness.vaultTokenService.storeRefreshedProviderTokens).not.toHaveBeenCalled();
     expect(harness.connectionService.markReconnectRequired).toHaveBeenCalledWith(
       expect.objectContaining({
         userConnectionId,
@@ -356,6 +390,7 @@ describe('ProviderTokenRefreshService', () => {
       available: true,
       rawToken: 'old-refresh-token',
       tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
       scopes: ['products.read'],
       expiresAt: null,
     });
@@ -377,6 +412,7 @@ describe('ProviderTokenRefreshService', () => {
       }),
     );
     expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalled();
+    expect(harness.vaultTokenService.storeRefreshedProviderTokens).not.toHaveBeenCalled();
     expect(harness.connectionService.updateConnectionAfterRefresh).not.toHaveBeenCalled();
     expect(harness.auditEvents).toContainEqual(
       expect.objectContaining({
@@ -387,6 +423,61 @@ describe('ProviderTokenRefreshService', () => {
     );
     expect(JSON.stringify({ auditEvents: harness.auditEvents, result })).not.toMatch(
       /old-refresh-token|new-access-token|rotated-refresh-token|swiggy-client-secret/iu,
+    );
+  });
+
+  it('marks reconnect required on atomic vault rotation conflict without updating the connection', async () => {
+    const harness = createProviderTokenRefreshHarness();
+    harness.vaultTokenService.readAccessToken.mockResolvedValueOnce({
+      available: false,
+      reason: 'provider_token_expired',
+    });
+    harness.vaultTokenService.readRefreshToken.mockResolvedValueOnce({
+      available: true,
+      rawToken: 'old-refresh-token',
+      tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
+      scopes: ['products.read'],
+      expiresAt: null,
+    });
+    harness.oauthClient.refreshToken.mockResolvedValueOnce({
+      accessToken: 'new-access-token',
+      refreshToken: 'rotated-refresh-token',
+      expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+      scopes: ['products.read'],
+      externalAccountRef: null,
+    });
+    harness.vaultTokenService.storeRefreshedProviderTokens.mockResolvedValueOnce({
+      rotated: false,
+      reason: 'refresh_token_conflict',
+    });
+
+    const result = await harness.service.resolveProviderToken(createResolveInput());
+
+    expect(result).toEqual({
+      available: false,
+      reason: 'provider_reconnect_required',
+      reconnectUrl,
+    });
+    expect(harness.vaultTokenService.storeToken).not.toHaveBeenCalled();
+    expect(harness.connectionService.updateConnectionAfterRefresh).not.toHaveBeenCalled();
+    expect(harness.connectionService.markReconnectRequired).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userConnectionId,
+        reason: 'provider_token_refresh_failed',
+      }),
+    );
+    expect(
+      harness.auditEvents.some(
+        (event) =>
+          event.eventType === 'provider.token_refresh_failed' &&
+          event.decision === 'error' &&
+          event.reason === 'provider_token_refresh_failed' &&
+          event.metadata.failureStage === 'vault_rotation_conflict',
+      ),
+    ).toBe(true);
+    expect(JSON.stringify({ auditEvents: harness.auditEvents, result })).not.toMatch(
+      /old-refresh-token|new-access-token|rotated-refresh-token|55555555-5555-4555-8555-555555555555|swiggy-client-secret/iu,
     );
   });
 });
@@ -403,6 +494,7 @@ function createProviderTokenRefreshHarness(
           clientSecret: 'swiggy-client-secret',
           authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
           tokenUrl: 'https://auth.swiggy.example/oauth/token',
+          revocationUrl: null,
           scopes: ['products.read'],
         },
       },
@@ -413,8 +505,28 @@ function createProviderTokenRefreshHarness(
   const vaultTokenService = {
     readAccessToken: vi.fn(),
     readRefreshToken: vi.fn(),
-    storeToken: vi.fn<ProviderTokenRefreshVaultTokenService['storeToken']>(() =>
-      Promise.resolve({}),
+    storeToken: vi.fn(() => Promise.resolve({})),
+    storeRefreshedProviderTokens: vi.fn<
+      ProviderTokenRefreshVaultTokenService['storeRefreshedProviderTokens']
+    >(() =>
+      Promise.resolve({
+        rotated: true,
+        accessToken: {
+          id: '66666666-6666-4666-8666-666666666666',
+          userConnectionId,
+          tokenType: 'access_token',
+          keyId: 'fake-local-key',
+          keyVersion: 'fake-v1',
+          algorithm: 'FAKE-KMS-AES-256-GCM',
+          expiresAt: new Date('2026-05-09T10:00:00.000Z'),
+          scopes: ['products.read'],
+          createdAt: now,
+          updatedAt: now,
+          rotatedAt: now,
+          revokedAt: null,
+        },
+        refreshToken: null,
+      }),
     ),
   };
   const connectionService = {
@@ -430,6 +542,9 @@ function createProviderTokenRefreshHarness(
   const oauthClient: ProviderTokenRefreshHarness['oauthClient'] = {
     exchangeCode: vi.fn(),
     refreshToken: vi.fn(),
+    revokeToken: vi.fn<ProviderOAuthClient['revokeToken']>(() =>
+      Promise.resolve({ revoked: true }),
+    ),
   };
   const configResolver: ProviderTokenRefreshHarness['configResolver'] = {
     resolve: vi.fn((authConfigRef: string) => config.providerOAuth.configs[authConfigRef] ?? null),

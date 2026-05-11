@@ -109,6 +109,8 @@ export type ReadVaultRefreshTokenResult =
       readonly rawToken: string;
       /** Provider token category returned by this backend read path. */
       readonly tokenType: 'refresh_token';
+      /** Backend-only vault token row ID used for refresh compare-and-swap rotation. */
+      readonly vaultTokenId: string;
       /** Provider scopes represented by this token. */
       readonly scopes: readonly string[];
       /** Optional upstream token expiry timestamp. */
@@ -166,6 +168,53 @@ export interface VaultTokenRevocationResult {
   /** Number of current vault token records marked revoked. */
   readonly revokedCount: number;
 }
+
+/**
+ * Raw refreshed provider token material accepted only by the vault boundary.
+ */
+export interface RefreshedRawVaultTokenInput {
+  /** Raw refreshed provider token value. */
+  readonly rawToken: string;
+  /** Provider scopes represented by this token. */
+  readonly scopes: readonly string[];
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+}
+
+/**
+ * Input for atomically storing refreshed provider credentials in the vault.
+ */
+export interface StoreRefreshedProviderTokensInput extends VaultRequestContext {
+  /** User connection ID that owns the refreshed provider tokens. */
+  readonly userConnectionId: string;
+  /** Current refresh token row ID used for the provider refresh grant. */
+  readonly expectedRefreshTokenId: string;
+  /** Replacement access token value. */
+  readonly accessToken: RefreshedRawVaultTokenInput;
+  /** Replacement refresh token value, or null when the provider did not rotate it. */
+  readonly refreshToken: RefreshedRawVaultTokenInput | null;
+  /** Timestamp applied to token rotation metadata. */
+  readonly rotatedAt: Date;
+}
+
+/**
+ * Safe result for refreshed provider credential storage.
+ */
+export type StoreRefreshedProviderTokensResult =
+  | {
+      /** Indicates the compare-and-swap token rotation succeeded. */
+      readonly rotated: true;
+      /** Replacement access token metadata. */
+      readonly accessToken: VaultTokenMetadata;
+      /** Replacement refresh token metadata, or null when provider did not rotate it. */
+      readonly refreshToken: VaultTokenMetadata | null;
+    }
+  | {
+      /** Indicates the expected refresh token row was no longer current. */
+      readonly rotated: false;
+      /** Safe conflict reason. */
+      readonly reason: 'refresh_token_conflict';
+    };
 
 /**
  * Application service for encrypting and storing provider token material.
@@ -282,8 +331,73 @@ export class VaultTokenService {
       available: true,
       rawToken,
       tokenType,
+      vaultTokenId: record.id,
       scopes: [...record.scopes],
       expiresAt: record.expiresAt,
+    };
+  }
+
+  /**
+   * Encrypts refreshed provider credentials and atomically rotates vault rows.
+   */
+  async storeRefreshedProviderTokens(
+    input: StoreRefreshedProviderTokensInput,
+  ): Promise<StoreRefreshedProviderTokensResult> {
+    const encryptedAccessToken = await this.cipher.encrypt(input.accessToken.rawToken, {
+      userConnectionId: input.userConnectionId,
+      tokenType: 'access_token',
+    });
+    const encryptedRefreshToken =
+      input.refreshToken === null
+        ? null
+        : await this.cipher.encrypt(input.refreshToken.rawToken, {
+            userConnectionId: input.userConnectionId,
+            tokenType: 'refresh_token',
+          });
+
+    const result = await this.repository.rotateTokensAfterRefresh({
+      userConnectionId: input.userConnectionId,
+      expectedRefreshTokenId: input.expectedRefreshTokenId,
+      accessToken: {
+        encryptedToken: encryptedAccessToken,
+        scopes: [...input.accessToken.scopes],
+        expiresAt: input.accessToken.expiresAt,
+      },
+      refreshToken:
+        input.refreshToken === null || encryptedRefreshToken === null
+          ? null
+          : {
+              encryptedToken: encryptedRefreshToken,
+              scopes: [...input.refreshToken.scopes],
+              expiresAt: input.refreshToken.expiresAt,
+            },
+      rotatedAt: input.rotatedAt,
+      createdAt: this.now(),
+    });
+
+    if (!result.rotated) {
+      return result;
+    }
+
+    await this.auditWriter.write({
+      eventType: 'vault.tokens_rotated_after_refresh',
+      actorUserId: input.actorUserId,
+      targetType: 'user_connection',
+      targetId: input.userConnectionId,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'allow',
+      reason: 'vault_values_rotated_after_refresh',
+      metadata: {
+        rotatedTypes: result.refreshToken === null ? ['access'] : ['access', 'refresh'],
+        scopeCount: input.accessToken.scopes.length,
+      },
+    });
+
+    return {
+      rotated: true,
+      accessToken: toVaultTokenMetadata(result.accessToken),
+      refreshToken: result.refreshToken === null ? null : toVaultTokenMetadata(result.refreshToken),
     };
   }
 
