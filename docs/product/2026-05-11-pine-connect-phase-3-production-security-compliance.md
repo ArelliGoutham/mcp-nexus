@@ -307,6 +307,11 @@ Deliverables:
 - Safe encryption adapter/config failure observability without secrets.
 - Tests proving production cannot use local-only encryption.
 
+Audit note: Slice 28 does not introduce a new token lifecycle mutation. Existing
+`vault.token_stored` audit remains the correct audit boundary because this slice
+changes encryption metadata and persistence shape, while token create/refresh/
+revoke semantics continue to be audited by their existing lifecycle events.
+
 ### Slice 29: Token Rotation, Revoke, And Disconnect Hardening
 
 Goal: Make provider credential lifecycle production-safe.
