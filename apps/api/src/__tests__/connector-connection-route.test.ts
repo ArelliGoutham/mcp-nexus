@@ -4,6 +4,7 @@ import type { UserConnection } from '@pine-connect/connections';
 import type { VaultTokenServiceResult } from '@pine-connect/vault';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
+import type { ProviderRevokeStatus } from '../provider-oauth/provider-token-revoke-service.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
@@ -38,6 +39,12 @@ type VaultTokenServiceMock = {
   >;
 };
 
+type ProviderTokenRevokeServiceMock = {
+  readonly revokeForDisconnect: Mock<
+    ApiServiceBundle['providerTokenRevokeService']['revokeForDisconnect']
+  >;
+};
+
 interface ConnectionRouteServiceBundle {
   readonly authService: ApiLegacyServiceBundle['authService'];
   readonly registryRepository: ApiLegacyServiceBundle['registryRepository'];
@@ -46,6 +53,7 @@ interface ConnectionRouteServiceBundle {
   readonly mcpOAuthService: ApiLegacyServiceBundle['mcpOAuthService'];
   readonly connectionService: ConnectionServiceMock;
   readonly vaultTokenService: VaultTokenServiceMock;
+  readonly providerTokenRevokeService: ProviderTokenRevokeServiceMock;
 }
 
 function createAuditWriter(): AuditEventWriter & {
@@ -65,6 +73,7 @@ function createServices(
     readonly auditWriter?: AuditEventWriter & { readonly write: ReturnType<typeof vi.fn> };
     readonly connection?: UserConnection | null;
     readonly registry?: RegistryConnectorOverrides;
+    readonly providerRevokeStatus?: ProviderRevokeStatus;
   } = {},
 ): ConnectionRouteServiceBundle {
   const roles = overrides.roles ?? (['end_user'] satisfies PineRole[]);
@@ -188,6 +197,15 @@ function createServices(
       return { revokedCount: 1 };
     }),
   };
+  const providerTokenRevokeService: ProviderTokenRevokeServiceMock = {
+    revokeForDisconnect: vi.fn<
+      ApiServiceBundle['providerTokenRevokeService']['revokeForDisconnect']
+    >(() =>
+      Promise.resolve({
+        status: overrides.providerRevokeStatus ?? 'not_configured',
+      }),
+    ),
+  };
 
   return {
     authService: {
@@ -230,6 +248,7 @@ function createServices(
     mcpOAuthService: createMcpOAuthService(),
     connectionService,
     vaultTokenService,
+    providerTokenRevokeService,
   } as unknown as ConnectionRouteServiceBundle;
 }
 
@@ -563,8 +582,15 @@ describe('connector connection routes', () => {
     await app.close();
   });
 
-  it('disconnect marks the active connection revoked and revokes local vault tokens', async () => {
-    const services = createServices({ connection: createConnection() });
+  it('disconnect revokes provider tokens, tombstones local vault tokens, then marks the connection revoked', async () => {
+    const services = createServices({
+      connection: createConnection(),
+      providerRevokeStatus: 'completed',
+      registry: {
+        authType: 'oauth2',
+        authConfigRef: 'provider-auth-config:swiggy',
+      },
+    });
     const app = await buildApiApp(config, {
       serviceFactory: () => services,
     });
@@ -579,7 +605,20 @@ describe('connector connection routes', () => {
     expect(response.json()).toEqual({
       connected: false,
       status: 'revoked_by_user',
+      providerRevokeStatus: 'completed',
     });
+    const providerRevokeInput = services.providerTokenRevokeService.revokeForDisconnect.mock
+      .calls[0]?.[0];
+    expect(providerRevokeInput).toMatchObject({
+      environment: 'local',
+      actorUserId: userId,
+      userConnection: { id: connectionId },
+      providerSlug: 'local_test',
+      mcpServerSlug: 'echo',
+      authBoundary: 'mcp_server',
+      authConfigRef: 'provider-auth-config:swiggy',
+    });
+    expect(typeof providerRevokeInput?.requestId).toBe('string');
     const disconnectInput = services.connectionService.disconnect.mock.calls[0]?.[0];
     expect(disconnectInput).toMatchObject({
       environment: 'local',
@@ -595,6 +634,100 @@ describe('connector connection routes', () => {
       actorUserId: userId,
       userConnectionId: connectionId,
     });
+    const providerRevokeCallOrder =
+      services.providerTokenRevokeService.revokeForDisconnect.mock.invocationCallOrder[0];
+    const vaultRevokeCallOrder =
+      services.vaultTokenService.revokeTokensForConnection.mock.invocationCallOrder[0];
+    const disconnectCallOrder =
+      services.connectionService.disconnect.mock.invocationCallOrder[0];
+    expect(providerRevokeCallOrder).toBeDefined();
+    expect(vaultRevokeCallOrder).toBeDefined();
+    expect(disconnectCallOrder).toBeDefined();
+    expect(providerRevokeCallOrder as number).toBeLessThan(vaultRevokeCallOrder as number);
+    expect(vaultRevokeCallOrder as number).toBeLessThan(disconnectCallOrder as number);
+    expectNoSensitiveFields(response.json());
+    await app.close();
+  });
+
+  it('disconnect treats unexpected provider revoke rejections as failed and continues local cleanup', async () => {
+    const services = createServices({ connection: createConnection() });
+    services.providerTokenRevokeService.revokeForDisconnect.mockRejectedValueOnce(
+      new Error('provider revoke failed for ciphertext=abc123 client_secret=shh refresh_token=raw'),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/connectors/local_test/echo/disconnect',
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      connected: false,
+      status: 'revoked_by_user',
+      providerRevokeStatus: 'failed',
+    });
+    expect(services.providerTokenRevokeService.revokeForDisconnect).toHaveBeenCalledOnce();
+    expect(services.vaultTokenService.revokeTokensForConnection).toHaveBeenCalledOnce();
+    expect(services.connectionService.disconnect).toHaveBeenCalledOnce();
+    expectNoSensitiveFields(response.json());
+    await app.close();
+  });
+
+  it('disconnect continues local cleanup when provider revoke fails and returns a safe provider status', async () => {
+    const services = createServices({
+      connection: createConnection(),
+      providerRevokeStatus: 'failed',
+    });
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/connectors/local_test/echo/disconnect',
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      connected: false,
+      status: 'revoked_by_user',
+      providerRevokeStatus: 'failed',
+    });
+    expect(services.providerTokenRevokeService.revokeForDisconnect).toHaveBeenCalledOnce();
+    expect(services.vaultTokenService.revokeTokensForConnection).toHaveBeenCalledOnce();
+    expect(services.connectionService.disconnect).toHaveBeenCalledOnce();
+    expectNoSensitiveFields(response.json());
+    await app.close();
+  });
+
+  it('disconnect returns a safe unavailable response when local vault tombstone fails without revoking the connection', async () => {
+    const services = createServices({ connection: createConnection() });
+    services.vaultTokenService.revokeTokensForConnection.mockRejectedValueOnce(
+      new Error('ciphertext backend unavailable: kms://local-test-key'),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () => services,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/connectors/local_test/echo/disconnect',
+      headers: { cookie: `${config.session.cookieName}=signed-session-cookie-value` },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: 'connection_service_unavailable',
+      message: 'Pine Connect could not update connector connection state. Try again shortly.',
+    });
+    expect(services.providerTokenRevokeService.revokeForDisconnect).toHaveBeenCalledOnce();
+    expect(services.vaultTokenService.revokeTokensForConnection).toHaveBeenCalledOnce();
+    expect(services.connectionService.disconnect).not.toHaveBeenCalled();
     expectNoSensitiveFields(response.json());
     await app.close();
   });
