@@ -8,7 +8,7 @@ describe('kill switch policy', () => {
         providerSlug: 'pinecommerce',
         mcpServerSlug: 'swiggy',
         endpointId: 'endpoint_abc',
-        toolSlug: 'create_order',
+        toolWireName: 'swiggy__create_order',
       },
       records: [
         {
@@ -23,7 +23,7 @@ describe('kill switch policy', () => {
           scope: 'tool',
           providerSlug: 'pinecommerce',
           mcpServerSlug: 'swiggy',
-          toolSlug: 'create_order',
+          toolWireName: 'swiggy__create_order',
           active: true,
           reason: 'unsafe writes',
         },
@@ -36,5 +36,28 @@ describe('kill switch policy', () => {
       killSwitchId: 'ks_tool',
       scope: 'tool',
     });
+  });
+
+  it('allows when a tool-scoped kill switch has a different wire name', () => {
+    const decision = evaluateKillSwitchDecision({
+      target: {
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        toolWireName: 'swiggy__create_order',
+      },
+      records: [
+        {
+          id: 'ks_other_tool',
+          scope: 'tool',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'swiggy',
+          toolWireName: 'swiggy__cancel_order',
+          active: true,
+          reason: 'other tool disabled',
+        },
+      ],
+    });
+
+    expect(decision).toEqual({ allowed: true });
   });
 });

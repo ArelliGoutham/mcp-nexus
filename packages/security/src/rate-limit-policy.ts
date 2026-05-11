@@ -14,9 +14,9 @@ export type RateLimitScopeKind =
  */
 export interface RateLimitScope {
   /** The semantic level represented by the scope key. */
-  kind: RateLimitScopeKind;
+  readonly kind: RateLimitScopeKind;
   /** Stable, payload-free identifier for this rate-limit bucket. */
-  key: string;
+  readonly key: string;
 }
 
 /**
@@ -24,15 +24,15 @@ export interface RateLimitScope {
  */
 export interface RateLimitScopeTarget {
   /** Pine Connect user identifier. */
-  userId: string;
+  readonly userId: string;
   /** Provider registry slug. */
-  providerSlug: string;
+  readonly providerSlug: string;
   /** MCP server registry slug. */
-  mcpServerSlug: string;
+  readonly mcpServerSlug: string;
   /** Provider endpoint identifier. */
-  endpointId: string;
-  /** Tool registry slug. */
-  toolSlug: string;
+  readonly endpointId: string;
+  /** Registry tool wire name used by router runtime calls. */
+  readonly toolWireName: string;
 }
 
 /**
@@ -40,40 +40,38 @@ export interface RateLimitScopeTarget {
  */
 export interface RateLimitRule {
   /** Maximum allowed attempts within the configured window. */
-  limit: number;
+  readonly limit: number;
   /** Rolling or fixed window length in seconds, as interpreted by the caller. */
-  windowSeconds: number;
+  readonly windowSeconds: number;
 }
 
 /**
- * Runtime risk classes used to select configured rate-limit rules.
+ * Runtime risk classes aligned to registry tool risk levels, with an unknown
+ * fallback for missing or unrecognized metadata.
  */
-export type RiskClass = 'readonly' | 'write' | 'high_risk' | 'restricted' | 'unknown';
+export type RiskClass = 'low' | 'medium' | 'high' | 'restricted' | 'unknown';
 
 /**
- * Caller-provided risk defaults. The restricted class may intentionally reuse
- * the unknown fallback when callers have not configured a separate rule yet.
+ * Caller-provided risk defaults. This module does not define production
+ * numeric defaults.
  */
-export type RiskRateLimitDefaults = Record<Exclude<RiskClass, 'restricted'>, RateLimitRule> &
-  Partial<Record<'restricted', RateLimitRule>>;
+export type RiskRateLimitDefaults = Readonly<Record<RiskClass, RateLimitRule>>;
 
 /**
  * Input for resolving a configured rate-limit policy by runtime risk class.
  */
 export interface ResolveRiskRateLimitPolicyInput {
-  /** Runtime environment name from caller configuration. */
-  environment: string;
   /** Risk class assigned by registry or permission policy. */
-  riskClass: RiskClass;
+  readonly riskClass: RiskClass;
   /** Caller-provided defaults; this module does not define production numbers. */
-  configuredDefaults: RiskRateLimitDefaults;
+  readonly configuredDefaults: RiskRateLimitDefaults;
 }
 
 /**
  * Builds cumulative, payload-free rate-limit scopes from broadest to most
  * specific target level.
  */
-export function buildRateLimitScopes(target: RateLimitScopeTarget): RateLimitScope[] {
+export function buildRateLimitScopes(target: RateLimitScopeTarget): readonly RateLimitScope[] {
   const userKey = `user:${target.userId}`;
   const providerKey = `${userKey}:provider:${target.providerSlug}`;
   const mcpKey = `${providerKey}:mcp:${target.mcpServerSlug}`;
@@ -88,7 +86,7 @@ export function buildRateLimitScopes(target: RateLimitScopeTarget): RateLimitSco
     },
     {
       kind: 'user_provider_mcp_tool',
-      key: `${mcpKey}:tool:${target.toolSlug}`,
+      key: `${mcpKey}:tool:${target.toolWireName}`,
     },
   ];
 }
@@ -100,9 +98,5 @@ export function buildRateLimitScopes(target: RateLimitScopeTarget): RateLimitSco
 export function resolveRiskRateLimitPolicy(
   input: ResolveRiskRateLimitPolicyInput,
 ): RateLimitRule {
-  if (input.riskClass === 'restricted') {
-    return input.configuredDefaults.restricted ?? input.configuredDefaults.unknown;
-  }
-
   return input.configuredDefaults[input.riskClass];
 }

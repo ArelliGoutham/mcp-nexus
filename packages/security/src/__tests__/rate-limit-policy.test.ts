@@ -12,7 +12,7 @@ describe('rate limit policy', () => {
         providerSlug: 'pinecommerce',
         mcpServerSlug: 'swiggy',
         endpointId: 'endpoint_abc',
-        toolSlug: 'create_order',
+        toolWireName: 'swiggy__create_order',
       }),
     ).toEqual([
       { kind: 'user', key: 'user:user_123' },
@@ -27,19 +27,57 @@ describe('rate limit policy', () => {
       },
       {
         kind: 'user_provider_mcp_tool',
-        key: 'user:user_123:provider:pinecommerce:mcp:swiggy:tool:create_order',
+        key: 'user:user_123:provider:pinecommerce:mcp:swiggy:tool:swiggy__create_order',
       },
     ]);
   });
 
-  it('resolves unknown prod risk to the configured restrictive default', () => {
+  it('resolves registry-aligned risk classes to configured defaults', () => {
+    const configuredDefaults = {
+      low: { limit: 120, windowSeconds: 60 },
+      medium: { limit: 60, windowSeconds: 60 },
+      high: { limit: 10, windowSeconds: 60 },
+      restricted: { limit: 1, windowSeconds: 60 },
+      unknown: { limit: 2, windowSeconds: 60 },
+    };
+
+    expect(
+      resolveRiskRateLimitPolicy({
+        riskClass: 'low',
+        configuredDefaults,
+      }),
+    ).toEqual({ limit: 120, windowSeconds: 60 });
+
+    expect(
+      resolveRiskRateLimitPolicy({
+        riskClass: 'medium',
+        configuredDefaults,
+      }),
+    ).toEqual({ limit: 60, windowSeconds: 60 });
+
+    expect(
+      resolveRiskRateLimitPolicy({
+        riskClass: 'high',
+        configuredDefaults,
+      }),
+    ).toEqual({ limit: 10, windowSeconds: 60 });
+
+    expect(
+      resolveRiskRateLimitPolicy({
+        riskClass: 'restricted',
+        configuredDefaults,
+      }),
+    ).toEqual({ limit: 1, windowSeconds: 60 });
+  });
+
+  it('resolves unknown risk to the configured restrictive default', () => {
     const policy = resolveRiskRateLimitPolicy({
-      environment: 'prod',
       riskClass: 'unknown',
       configuredDefaults: {
-        readonly: { limit: 120, windowSeconds: 60 },
-        write: { limit: 30, windowSeconds: 60 },
-        high_risk: { limit: 5, windowSeconds: 60 },
+        low: { limit: 120, windowSeconds: 60 },
+        medium: { limit: 60, windowSeconds: 60 },
+        high: { limit: 5, windowSeconds: 60 },
+        restricted: { limit: 1, windowSeconds: 60 },
         unknown: { limit: 2, windowSeconds: 60 },
       },
     });

@@ -13,11 +13,11 @@ export type RuntimeSafetyDenialReason =
 export type RuntimeSafetyDecision =
   | {
       /** Whether the runtime action may proceed. */
-      allowed: true;
+      readonly allowed: true;
     }
   | {
       /** Whether the runtime action may proceed. */
-      allowed: false;
+      readonly allowed: false;
       /** Safe denial reason suitable for logs, audit metadata, and callers. */
-      reason: RuntimeSafetyDenialReason;
+      readonly reason: RuntimeSafetyDenialReason;
     };

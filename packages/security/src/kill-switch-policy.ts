@@ -10,13 +10,13 @@ export type KillSwitchScope = 'provider' | 'mcp_server' | 'endpoint' | 'tool';
  */
 export interface KillSwitchTarget {
   /** Provider registry slug. */
-  providerSlug: string;
+  readonly providerSlug: string;
   /** MCP server registry slug. */
-  mcpServerSlug?: string;
+  readonly mcpServerSlug?: string;
   /** Provider endpoint identifier. */
-  endpointId?: string;
-  /** Tool registry slug. */
-  toolSlug?: string;
+  readonly endpointId?: string;
+  /** Registry tool wire name used by router runtime calls. */
+  readonly toolWireName?: string;
 }
 
 /**
@@ -24,21 +24,21 @@ export interface KillSwitchTarget {
  */
 export interface KillSwitchRecord {
   /** Stable kill-switch identifier. */
-  id: string;
+  readonly id: string;
   /** Scope level controlled by this kill switch. */
-  scope: KillSwitchScope;
+  readonly scope: KillSwitchScope;
   /** Provider registry slug this record applies to. */
-  providerSlug: string;
+  readonly providerSlug: string;
   /** MCP server registry slug this record applies to, when scoped below provider. */
-  mcpServerSlug?: string;
+  readonly mcpServerSlug?: string;
   /** Endpoint identifier this record applies to, when endpoint-scoped. */
-  endpointId?: string;
-  /** Tool slug this record applies to, when tool-scoped. */
-  toolSlug?: string;
+  readonly endpointId?: string;
+  /** Registry tool wire name this record applies to, when tool-scoped. */
+  readonly toolWireName?: string;
   /** Whether this emergency control is currently active. */
-  active: boolean;
+  readonly active: boolean;
   /** Operator-provided reason retained by storage or audit layers. */
-  reason: string;
+  readonly reason: string;
 }
 
 /**
@@ -46,9 +46,9 @@ export interface KillSwitchRecord {
  */
 export interface EvaluateKillSwitchDecisionInput {
   /** Runtime target being checked. */
-  target: KillSwitchTarget;
+  readonly target: KillSwitchTarget;
   /** Candidate kill-switch records from the caller's data source. */
-  records: KillSwitchRecord[];
+  readonly records: readonly KillSwitchRecord[];
 }
 
 /**
@@ -56,7 +56,7 @@ export interface EvaluateKillSwitchDecisionInput {
  */
 export interface KillSwitchAllowDecision {
   /** Whether the runtime action may proceed. */
-  allowed: true;
+  readonly allowed: true;
 }
 
 /**
@@ -64,13 +64,13 @@ export interface KillSwitchAllowDecision {
  */
 export interface KillSwitchDenyDecision {
   /** Whether the runtime action may proceed. */
-  allowed: false;
+  readonly allowed: false;
   /** Safe policy reason for the denial. */
-  reason: Extract<RuntimeSafetyDenialReason, 'emergency_kill_switch_active'>;
+  readonly reason: Extract<RuntimeSafetyDenialReason, 'emergency_kill_switch_active'>;
   /** Identifier of the kill switch that caused the denial. */
-  killSwitchId: string;
+  readonly killSwitchId: string;
   /** Scope level of the kill switch that caused the denial. */
-  scope: KillSwitchScope;
+  readonly scope: KillSwitchScope;
 }
 
 /**
@@ -128,5 +128,5 @@ function matchesKillSwitch(target: KillSwitchTarget, record: KillSwitchRecord): 
     return record.endpointId !== undefined && record.endpointId === target.endpointId;
   }
 
-  return record.toolSlug !== undefined && record.toolSlug === target.toolSlug;
+  return record.toolWireName !== undefined && record.toolWireName === target.toolWireName;
 }
