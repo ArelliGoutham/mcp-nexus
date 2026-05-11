@@ -31,5 +31,22 @@ describe.skipIf(!runDatabaseTests)('database migrations', () => {
     `.execute(db);
 
     expect(rows.rows).toEqual([{ key: 'schema_foundation', value: 'slice_1' }]);
+
+    const constraints = await sql<{
+      conname: string;
+      convalidated: boolean;
+    }>`
+      select conname, convalidated
+      from pg_constraint
+      where conname = 'mcp_endpoints_no_prod_no_auth_check'
+        and conrelid = 'mcp_endpoints'::regclass
+    `.execute(db);
+
+    expect(constraints.rows).toEqual([
+      {
+        conname: 'mcp_endpoints_no_prod_no_auth_check',
+        convalidated: false,
+      },
+    ]);
   });
 });
