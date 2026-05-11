@@ -34,7 +34,11 @@ import {
   type AdminSessionResponse,
 } from '../../lib/admin-api-client.js';
 import { AdminAccessState } from './admin-access-state.js';
-import { AdminShell } from './admin-shell.js';
+import { AdminShell, type AdminSection } from './admin-shell.js';
+
+interface AdminRegistryOverviewProps {
+  readonly activeSection?: AdminSection;
+}
 
 interface LoadedAdminRegistry {
   readonly session: AdminSessionResponse;
@@ -99,8 +103,8 @@ interface McpToolFormState {
   readonly status: string;
 }
 
-/** Loads and renders the read-only admin registry overview from live admin APIs. */
-export function AdminRegistryOverview() {
+/** Loads and renders the admin registry management workspace from live admin APIs. */
+export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegistryOverviewProps) {
   const [registry, setRegistry] = useState<LoadedAdminRegistry | null>(null);
   const [accessState, setAccessState] = useState<{
     readonly kind: 'loading' | 'sign-in' | 'denied' | 'error';
@@ -474,7 +478,11 @@ export function AdminRegistryOverview() {
   const canMutateRegistry = registry.session.adminAccess.canMutateRegistry;
 
   return (
-    <AdminShell currentUser={registry.session.user} role={registry.session.adminAccess.role}>
+    <AdminShell
+      activeSection={activeSection}
+      currentUser={registry.session.user}
+      role={registry.session.adminAccess.role}
+    >
       <header className="pc-hero-panel" id="registry">
         <p className="eyebrow">Registry management</p>
         <h2>Registry overview</h2>
@@ -1562,7 +1570,7 @@ function AuditEventsSection({
                 <span className="pc-badge">{event.requestId}</span>
               </div>
               <p className="pc-card-description">{event.reason}</p>
-              <div className="pc-stat-card">
+              <div className="pc-stat-card pc-metadata-card">
                 <span>Metadata</span>
                 <strong>{formatAuditMetadata(event.metadata)}</strong>
               </div>
