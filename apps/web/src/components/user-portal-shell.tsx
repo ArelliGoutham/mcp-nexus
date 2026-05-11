@@ -90,6 +90,12 @@ export function UserPortalShell({
               aria-label="Workspace account"
               data-label="Account"
             />
+            <a
+              className="pc-sidebar-link"
+              href="/admin"
+              aria-label="Workspace admin dashboard"
+              data-label="Admin Dashboard"
+            />
           </nav>
         </aside>
         <section className="pc-workspace workspace" aria-label="Connector workspace">
