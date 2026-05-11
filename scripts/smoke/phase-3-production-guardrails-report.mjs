@@ -14,7 +14,7 @@ const registryScanFailureEvidence =
 const noInsecureEndpointsEvidence = 'No production no-auth endpoints detected.';
 const defaultPendingEvidence = 'Caller-supplied Phase 3 production guardrail evidence pending';
 const missingCommandEvidence = 'No Phase 3 production guardrail command evidence was provided.';
-const endpointUrlWithQueryPattern = /\bhttps?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*/iu;
+const endpointUrlPattern = /\bhttps?:\/\/[^\s"'<>|`]+/iu;
 const sensitiveCredentialHeaderPattern =
   /(?:^|[^A-Za-z0-9_-])(?:(?:["']?authorization["']?(?:\s*(?::|=)\s*|\s+)["']?(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+)|(?:x[-_]?api[-_]?key\s*:\s*[^"'\s|,;]+))/iu;
 const credentialedUrlPattern = /\b(?:https?|postgres(?:ql)?|mysql|rediss?):\/\/[^\s"'<>|`/@?#]+@/iu;
@@ -523,7 +523,7 @@ function isSensitiveEvidenceError(error) {
 function containsSensitiveText(value) {
   const text = String(value);
   return (
-    endpointUrlWithQueryPattern.test(text) ||
+    endpointUrlPattern.test(text) ||
     sensitiveCredentialHeaderPattern.test(text) ||
     credentialedUrlPattern.test(text) ||
     databaseOrCacheUrlSchemePattern.test(text) ||
