@@ -270,4 +270,6 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Create Slice 28 KMS Token Encryption Foundation implementation plan.
 - [x] Document Slice 28 KMS token encryption boundaries: local mode and fake-KMS are lower-environment only; production requires KMS mode with a non-fake provider and key ID; key ID, key version, and algorithm are safe operational metadata; plaintext token material and ciphertext are never safe for APIs, logs, alerts, screenshots, or evidence docs.
 - [x] Create Slice 29 Token Rotation, Revoke, And Disconnect Hardening implementation plan.
+- [x] Complete Slice 29 Token Rotation, Revoke, And Disconnect Hardening. Slice 29 added atomic refresh token rotation, provider token revocation, disconnect credential tombstoning, guarded refresh/disconnect concurrency handling, and masked token lifecycle audit behavior.
+- [x] Create Slice 30 Production Environment Guardrails implementation plan.
 - [x] Create Phase 4 external developer onboarding implementation roadmap.
