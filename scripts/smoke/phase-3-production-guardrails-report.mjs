@@ -16,8 +16,10 @@ const defaultPendingEvidence = 'Caller-supplied Phase 3 production guardrail evi
 const endpointUrlWithQueryPattern = /\bhttps?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*/iu;
 const sensitiveCredentialHeaderPattern =
   /(?:^|[^A-Za-z0-9_-])(?:(?:["']?authorization["']?(?:\s*(?::|=)\s*|\s+)["']?(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+)|(?:x[-_]?api[-_]?key\s*:\s*[^"'\s|,;]+))/iu;
+const credentialedUrlPattern = /\b[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s"'<>|`/@:]*:[^\s"'<>|`/@]*@/iu;
+const databaseOrCacheUrlSchemePattern = /\b(?:postgres(?:ql)?|mysql|rediss?):\/\//iu;
 const sensitiveEvidencePattern =
-  /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|raw\s+bearer(?:\s+values?)?|(?:provider|refresh)\s+tokens?|tokens?|cookies?|auth(?:orization)?\s+codes?|callback\s+state|provider\s+response(?:\s+bod(?:y|ies))?|raw\s+provider\s+bodies?|endpoint_url|endpointUrl|auth_config_ref|authConfigRef|DATABASE_URL\s*=|REDIS_URL\s*=|postgres:\/\/|postgresql:\/\/|redis:\/\/|rediss:\/\/)\b|[?&\s](?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|^(?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|\bhttps?:\/\/[^\s/?#]+:[^\s/?#]+@/iu;
+  /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|raw\s+bearer(?:\s+values?)?|(?:provider|refresh)\s+tokens?|tokens?|cookies?|auth(?:orization)?\s+codes?|callback\s+state|provider\s+response(?:\s+bod(?:y|ies))?|raw\s+provider\s+bodies?|endpoint_url|endpointUrl|auth_config_ref|authConfigRef|DATABASE_URL\s*=|REDIS_URL\s*=)\b|[?&\s](?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|^(?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=/iu;
 const sensitiveKeyValuePattern =
   /(?:^|[^A-Za-z0-9_-])["']?(?:token|provider[-_ ]?token|client[-_ ]?secret|secret|cookie|api[-_ ]?key|x[-_]?api[-_]?key|password|code|state|session|user[-_ ]?id|tenant[-_ ]?id|account[-_ ]?id|client[-_ ]?id|id[-_]?token|access[-_]?token|refresh[-_]?token|auth(?:orization)?[-_]?code|callback[-_]?state|endpoint[-_]?url|auth[-_]?config[-_]?ref)["']?\s*(?::|=|\s+)\s*["']?[^"'\s|,;]+/iu;
 const safeEndpointFields = new Set([
@@ -511,6 +513,8 @@ function containsSensitiveText(value) {
   return (
     endpointUrlWithQueryPattern.test(text) ||
     sensitiveCredentialHeaderPattern.test(text) ||
+    credentialedUrlPattern.test(text) ||
+    databaseOrCacheUrlSchemePattern.test(text) ||
     sensitiveEvidencePattern.test(text) ||
     sensitiveKeyValuePattern.test(text)
   );
