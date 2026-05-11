@@ -79,6 +79,23 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
     );
   });
 
+  it('requests the Keycloak roles scope for Pine Connect RBAC claims', async () => {
+    const adapter = new OpenIdClientKeycloakAuthAdapter(baseConfig);
+
+    await adapter.buildAuthorizationUrl({
+      mode: 'login',
+      state: 'state',
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+    });
+
+    expect(openIdClient.buildAuthorizationUrl).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        scope: 'openid email profile roles',
+      }),
+    );
+  });
+
   it('keeps insecure Keycloak discovery disabled outside local runtime', async () => {
     const adapter = new OpenIdClientKeycloakAuthAdapter({
       ...baseConfig,
@@ -129,4 +146,42 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
     expect(callbackUrl?.searchParams.get('iss')).toBe('http://localhost:8080/realms/pine-connect');
     expect(callbackUrl?.searchParams.get('session_state')).toBe('keycloak-session');
   });
+
+  it('maps Pine Connect admin roles from Keycloak access token realm roles', async () => {
+    openIdClient.authorizationCodeGrant.mockResolvedValueOnce({
+      claims: () => ({
+        sub: 'local-admin-subject',
+        email: 'local-admin@pineconnect.local',
+        name: 'Local Admin',
+      }),
+      access_token: createUnsignedJwt({
+        realm_access: {
+          roles: ['pine_admin'],
+        },
+      }),
+    });
+    openIdClient.fetchUserInfo.mockResolvedValueOnce({});
+    const adapter = new OpenIdClientKeycloakAuthAdapter(baseConfig);
+
+    const identity = await adapter.handleCallback({
+      code: 'opaque-code',
+      state: 'stored-state',
+      expectedState: 'stored-state',
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+    });
+
+    expect(identity.roles).toEqual(['pine_admin']);
+  });
 });
+
+function createUnsignedJwt(payload: Record<string, unknown>): string {
+  return [
+    encodeBase64Url({ alg: 'none', typ: 'JWT' }),
+    encodeBase64Url(payload),
+    '',
+  ].join('.');
+}
+
+function encodeBase64Url(value: Record<string, unknown>): string {
+  return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
+}
