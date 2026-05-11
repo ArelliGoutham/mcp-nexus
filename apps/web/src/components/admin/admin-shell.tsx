@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-html-link-for-pages */
 import type { ReactNode } from 'react';
 import type { AdminSessionResponse } from '../../lib/admin-api-client.js';
 
@@ -5,19 +6,27 @@ interface AdminShellProps {
   readonly children: ReactNode;
   readonly currentUser?: AdminSessionResponse['user'];
   readonly role?: string | null;
+  readonly activeSection?: AdminSection;
 }
 
 const adminNavigationLinks = [
-  { label: 'Registry', href: '/admin#registry' },
-  { label: 'Providers', href: '/admin#providers' },
-  { label: 'MCP Servers', href: '/admin#mcp-servers' },
-  { label: 'Tool Policy', href: '/admin#tool-policy' },
-  { label: 'Operations', href: '/admin#operations' },
-  { label: 'Audit', href: '/admin#audit' },
+  { key: 'registry', label: 'Registry', href: '/admin' },
+  { key: 'providers', label: 'Providers', href: '/admin/providers' },
+  { key: 'mcp-servers', label: 'MCP Servers', href: '/admin/mcp-servers' },
+  { key: 'tool-policy', label: 'Tool Policy', href: '/admin/tool-policy' },
+  { key: 'operations', label: 'Operations', href: '/admin/operations' },
+  { key: 'audit', label: 'Audit', href: '/admin/audit' },
 ] as const;
 
+export type AdminSection = (typeof adminNavigationLinks)[number]['key'];
+
 /** Full-page Pine Connect admin portal shell shared by admin access and registry views. */
-export function AdminShell({ children, currentUser, role }: AdminShellProps) {
+export function AdminShell({
+  activeSection = 'registry',
+  children,
+  currentUser,
+  role,
+}: AdminShellProps) {
   return (
     <div className="pc-app-shell pc-app-shell-full-bleed pc-admin-shell">
       <header className="pc-topbar" role="banner">
@@ -30,8 +39,12 @@ export function AdminShell({ children, currentUser, role }: AdminShellProps) {
           </a>
         </h1>
         <nav className="pc-topnav" aria-label="Admin sections">
-          {adminNavigationLinks.map((link, index) => (
-            <a className={index === 0 ? 'active' : undefined} href={link.href} key={link.href}>
+          {adminNavigationLinks.map((link) => (
+            <a
+              className={link.key === activeSection ? 'active' : undefined}
+              href={link.href}
+              key={link.href}
+            >
               {link.label}
             </a>
           ))}
@@ -49,24 +62,15 @@ export function AdminShell({ children, currentUser, role }: AdminShellProps) {
         <aside className="pc-sidebar sidebar" aria-label="Admin management">
           <nav className="pc-sidebar-panel" aria-label="Admin management links">
             <span className="pc-sidebar-title">Management</span>
-            <a className="pc-sidebar-link active" href="/admin#registry">
-              Dashboard
-            </a>
-            <a className="pc-sidebar-link" href="/admin#providers">
-              Providers
-            </a>
-            <a className="pc-sidebar-link" href="/admin#mcp-servers">
-              MCP Servers
-            </a>
-            <a className="pc-sidebar-link" href="/admin#tool-policy">
-              Discovered tools
-            </a>
-            <a className="pc-sidebar-link" href="/admin#operations">
-              Operations
-            </a>
-            <a className="pc-sidebar-link" href="/admin#audit">
-              Audit log
-            </a>
+            {adminNavigationLinks.map((link) => (
+              <a
+                className={link.key === activeSection ? 'pc-sidebar-link active' : 'pc-sidebar-link'}
+                href={link.href}
+                key={link.href}
+              >
+                {link.key === 'registry' ? 'Dashboard' : link.label}
+              </a>
+            ))}
             <a className="pc-sidebar-link" href="/account" aria-label="Admin account">
               Account
             </a>
