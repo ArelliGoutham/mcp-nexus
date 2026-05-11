@@ -5,6 +5,7 @@ const nodeEnvironmentSchema = z.enum(['development', 'test', 'production']).defa
 const authModeSchema = z.enum(['dev', 'keycloak']);
 const logLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
 const tokenEncryptionModeSchema = z.enum(['local', 'kms']);
+const tokenEncryptionKmsProviderSchema = z.enum(['local-fake', 'aws', 'gcp', 'azure']);
 const httpUrlSchema = z
   .string()
   .url()
@@ -87,6 +88,8 @@ const rawConfigSchema = z
     MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS: ttlSecondsSchema.default(3600),
     TOKEN_ENCRYPTION_MODE: tokenEncryptionModeSchema,
     TOKEN_ENCRYPTION_LOCAL_SECRET: z.string().optional(),
+    TOKEN_ENCRYPTION_KMS_PROVIDER: tokenEncryptionKmsProviderSchema.optional(),
+    TOKEN_ENCRYPTION_KMS_KEY_ID: z.string().trim().min(1).optional(),
     TOKEN_ENCRYPTION_KEY_VERSION: z.string().min(1),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
@@ -138,6 +141,31 @@ const rawConfigSchema = z
         path: ['TOKEN_ENCRYPTION_LOCAL_SECRET'],
         message:
           'TOKEN_ENCRYPTION_LOCAL_SECRET must be at least 32 characters when TOKEN_ENCRYPTION_MODE=local',
+      });
+    }
+
+    if (
+      value.TOKEN_ENCRYPTION_MODE === 'kms' &&
+      (value.TOKEN_ENCRYPTION_KMS_PROVIDER === undefined ||
+        value.TOKEN_ENCRYPTION_KMS_KEY_ID === undefined)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TOKEN_ENCRYPTION_KMS_PROVIDER'],
+        message:
+          'TOKEN_ENCRYPTION_KMS_PROVIDER and TOKEN_ENCRYPTION_KMS_KEY_ID are required when TOKEN_ENCRYPTION_MODE=kms',
+      });
+    }
+
+    if (
+      (value.PINE_ENV === 'uat' || value.PINE_ENV === 'prod') &&
+      value.TOKEN_ENCRYPTION_KMS_PROVIDER === 'local-fake'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TOKEN_ENCRYPTION_KMS_PROVIDER'],
+        message:
+          'TOKEN_ENCRYPTION_KMS_PROVIDER=local-fake is allowed only when PINE_ENV is local or dev',
       });
     }
 
@@ -236,6 +264,11 @@ export type PineEnvironment = z.infer<typeof environmentSchema>;
 export type AuthMode = z.infer<typeof authModeSchema>;
 
 /**
+ * Supported KMS providers for token vault encryption.
+ */
+export type TokenEncryptionKmsProvider = z.infer<typeof tokenEncryptionKmsProviderSchema>;
+
+/**
  * Runtime OAuth configuration for an external MCP provider auth reference.
  */
 export interface ProviderOAuthRuntimeConfig {
@@ -287,6 +320,10 @@ export interface PineConfig {
     readonly encryptionMode: 'local' | 'kms';
     readonly localSecret: string | null;
     readonly keyVersion: string;
+    readonly kms: null | {
+      readonly provider: TokenEncryptionKmsProvider;
+      readonly keyId: string;
+    };
   };
   readonly session: {
     readonly cookieName: string;
@@ -362,6 +399,15 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
           ? (parsed.TOKEN_ENCRYPTION_LOCAL_SECRET ?? null)
           : null,
       keyVersion: parsed.TOKEN_ENCRYPTION_KEY_VERSION,
+      kms:
+        parsed.TOKEN_ENCRYPTION_MODE === 'kms' &&
+        parsed.TOKEN_ENCRYPTION_KMS_PROVIDER !== undefined &&
+        parsed.TOKEN_ENCRYPTION_KMS_KEY_ID !== undefined
+          ? {
+              provider: parsed.TOKEN_ENCRYPTION_KMS_PROVIDER,
+              keyId: parsed.TOKEN_ENCRYPTION_KMS_KEY_ID,
+            }
+          : null,
     },
     session: {
       cookieName: parsed.SESSION_COOKIE_NAME,

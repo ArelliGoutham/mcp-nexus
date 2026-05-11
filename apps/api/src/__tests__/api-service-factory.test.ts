@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as PineConnectDb from '@pine-connect/db';
+import type { StoreEncryptedVaultTokenInput, StoredVaultToken } from '@pine-connect/db';
 import { buildApiApp } from '../app.js';
 import type {
   ApiAuthService,
@@ -40,11 +42,55 @@ const providerTokenRefreshMocks = vi.hoisted(() => {
   };
 });
 
+const dbMocks = vi.hoisted(() => {
+  const db = { destroy: vi.fn(() => Promise.resolve()) };
+  const vaultTokenRepository = {
+    storeEncryptedToken: vi.fn((input: StoreEncryptedVaultTokenInput): Promise<StoredVaultToken> => {
+      const storedToken: StoredVaultToken = {
+        id: '77777777-7777-4777-8777-777777777777',
+        userConnectionId: input.userConnectionId,
+        tokenType: input.tokenType,
+        encryptedToken: input.encryptedToken,
+        expiresAt: input.expiresAt,
+        scopes: input.scopes,
+        createdAt: input.createdAt ?? new Date('2026-05-11T00:00:00.000Z'),
+        updatedAt: input.createdAt ?? new Date('2026-05-11T00:00:00.000Z'),
+        rotatedAt: input.rotatedAt ?? null,
+        revokedAt: null,
+      };
+
+      return Promise.resolve(storedToken);
+    }),
+    findCurrentToken: vi.fn(() => Promise.resolve(null)),
+    revokeTokensForConnection: vi.fn(() => Promise.resolve(0)),
+    planTokenReencryption: vi.fn(),
+  };
+
+  return {
+    db,
+    vaultTokenRepository,
+    createDatabase: vi.fn(() => db),
+    KyselyVaultTokenRepository: vi.fn(function KyselyVaultTokenRepositoryMock() {
+      return vaultTokenRepository;
+    }),
+  };
+});
+
 vi.mock('@pine-connect/router', () => ({
   RuntimePolicyService: routerMocks.RuntimePolicyService,
   HttpJsonRpcProviderMcpClient: routerMocks.HttpJsonRpcProviderMcpClient,
   RuntimeRouterService: routerMocks.RuntimeRouterService,
 }));
+
+vi.mock('@pine-connect/db', async () => {
+  const actual = await vi.importActual<typeof PineConnectDb>('@pine-connect/db');
+
+  return {
+    ...actual,
+    createDatabase: dbMocks.createDatabase,
+    KyselyVaultTokenRepository: dbMocks.KyselyVaultTokenRepository,
+  };
+});
 
 vi.mock('../provider-oauth/provider-token-refresh-service.js', () => ({
   ProviderTokenRefreshService: providerTokenRefreshMocks.ProviderTokenRefreshService,
@@ -206,6 +252,113 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
 }
 
 describe('createApiServiceFactory runtime router wiring', () => {
+  it('creates a usable vault token service for local fake-KMS config', async () => {
+    const factoryConfig = createApiTestConfig({
+      audit: { enabled: false },
+      vault: {
+        encryptionMode: 'kms',
+        localSecret: null,
+        keyVersion: 'fake-v2',
+        kms: {
+          provider: 'local-fake',
+          keyId: 'fake-kms-key',
+        },
+      },
+    });
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      if (bundle.vaultTokenService === undefined) {
+        throw new Error('Expected createApiServiceFactory to construct vaultTokenService.');
+      }
+
+      const result = await bundle.vaultTokenService.storeToken({
+        requestId: 'req_fake_kms',
+        environment: 'dev',
+        actorUserId: '11111111-1111-4111-8111-111111111111',
+        userConnectionId: '22222222-2222-4222-8222-222222222222',
+        tokenType: 'access_token',
+        rawToken: 'provider-access-token',
+        scopes: ['read'],
+        expiresAt: null,
+      });
+
+      expect(result.token).toMatchObject({
+        userConnectionId: '22222222-2222-4222-8222-222222222222',
+        tokenType: 'access_token',
+        keyId: 'fake-kms-key',
+        keyVersion: 'fake-v2',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
+      });
+      const storeInput = dbMocks.vaultTokenRepository.storeEncryptedToken.mock.calls[0]?.[0];
+      expect(storeInput?.encryptedToken.ciphertext).toMatch(/^kms:v1:/u);
+      expect(storeInput?.encryptedToken).toMatchObject({
+        keyId: 'fake-kms-key',
+        keyVersion: 'fake-v2',
+        algorithm: 'FAKE-KMS-AES-256-GCM',
+      });
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('fails closed for unsupported AWS KMS vault token writes without exposing secrets', async () => {
+    const rawToken = 'provider-access-token-secret-value';
+    const keyId = 'arn:aws:kms:ap-south-1:123456789012:key/prod-key';
+    const factoryConfig = createApiTestConfig({
+      audit: { enabled: false },
+      vault: {
+        encryptionMode: 'kms',
+        localSecret: null,
+        keyVersion: 'aws-v1',
+        kms: {
+          provider: 'aws',
+          keyId,
+        },
+      },
+    });
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      if (bundle.vaultTokenService === undefined) {
+        throw new Error('Expected createApiServiceFactory to construct vaultTokenService.');
+      }
+
+      const vaultTokenService = bundle.vaultTokenService;
+      let thrownError: unknown;
+
+      try {
+        await Promise.resolve().then(() =>
+          vaultTokenService.storeToken({
+            requestId: 'req_aws_kms',
+            environment: 'prod',
+            actorUserId: '11111111-1111-4111-8111-111111111111',
+            userConnectionId: '22222222-2222-4222-8222-222222222222',
+            tokenType: 'access_token',
+            rawToken,
+            scopes: ['read'],
+            expiresAt: null,
+          }),
+        );
+      } catch (error: unknown) {
+        thrownError = error;
+      }
+
+      expect(thrownError).toBeInstanceOf(Error);
+      if (!(thrownError instanceof Error)) {
+        throw new Error('Expected unsupported AWS KMS write to reject with an Error.');
+      }
+
+      expect(thrownError.message).toMatch(/KMS provider "aws" is not configured/i);
+      expect(thrownError.message).not.toContain(rawToken);
+      expect(thrownError.message).not.toContain(keyId);
+      expect(thrownError.message).not.toMatch(/prod-key|123456789012|access-token-secret/u);
+      expect(dbMocks.vaultTokenRepository.storeEncryptedToken).not.toHaveBeenCalled();
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
   it('creates a Redis-backed Keycloak auth state store in the service bundle', async () => {
     const factory = createApiServiceFactory(createApiTestConfig());
     const services = await factory();

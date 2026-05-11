@@ -78,6 +78,7 @@ const baseApiTestConfig: PineConfig = {
     encryptionMode: 'local',
     localSecret: 'local-development-vault-secret-change-me-0001',
     keyVersion: 'local-v1',
+    kms: null,
   },
 };
 

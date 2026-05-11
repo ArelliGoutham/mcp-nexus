@@ -1,7 +1,9 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import type { EncryptedTokenValue, TokenCipher, TokenCipherContext } from './vault-ports.js';
 
-const algorithm = 'aes-256-gcm';
+const nodeAlgorithm = 'aes-256-gcm';
+const localKeyId = 'local';
+const localAlgorithm = 'AES-256-GCM';
 const keyLengthBytes = 32;
 const ivLengthBytes = 12;
 const authTagLengthBytes = 16;
@@ -50,14 +52,16 @@ export class LocalTokenCipher implements TokenCipher {
   encrypt(plaintext: string, context: TokenCipherContext): Promise<EncryptedTokenValue> {
     try {
       const iv = randomBytes(ivLengthBytes);
-      const cipher = createCipheriv(algorithm, this.key, iv, { authTagLength: authTagLengthBytes });
+      const cipher = createCipheriv(nodeAlgorithm, this.key, iv, { authTagLength: authTagLengthBytes });
       cipher.setAAD(aadForContext(context));
       const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
       const tag = cipher.getAuthTag();
 
       return Promise.resolve({
         ciphertext: `local:v1:${iv.toString('base64url')}:${tag.toString('base64url')}:${ciphertext.toString('base64url')}`,
+        keyId: localKeyId,
         keyVersion: this.keyVersion,
+        algorithm: localAlgorithm,
       });
     } catch {
       return Promise.reject(safeCipherError('Token encryption failed.'));
@@ -67,8 +71,13 @@ export class LocalTokenCipher implements TokenCipher {
   /**
    * Decrypts local:v1 token ciphertext when the authenticated context matches.
    */
-  decrypt(ciphertext: string, context: TokenCipherContext): Promise<string> {
+  decrypt(encryptedToken: EncryptedTokenValue, context: TokenCipherContext): Promise<string> {
     try {
+      if (encryptedToken.keyId !== localKeyId || encryptedToken.algorithm !== localAlgorithm) {
+        throw safeCipherError('Invalid encrypted token metadata.');
+      }
+
+      const { ciphertext } = encryptedToken;
       const parts = ciphertext.split(':');
       const [prefix, version, encodedIv, encodedTag, encodedCiphertext] = parts;
 
@@ -89,7 +98,7 @@ export class LocalTokenCipher implements TokenCipher {
       const iv = Buffer.from(encodedIv, 'base64url');
       const tag = Buffer.from(encodedTag, 'base64url');
       const encrypted = Buffer.from(encodedCiphertext, 'base64url');
-      const decipher = createDecipheriv(algorithm, this.key, iv, { authTagLength: authTagLengthBytes });
+      const decipher = createDecipheriv(nodeAlgorithm, this.key, iv, { authTagLength: authTagLengthBytes });
       decipher.setAAD(aadForContext(context));
       decipher.setAuthTag(tag);
 

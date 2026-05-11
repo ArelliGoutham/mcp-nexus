@@ -14,8 +14,15 @@ describe('auth migrations', () => {
       '0006_create_connections_vault_permissions',
       '0007_add_tool_discovery_metadata',
       '0008_relax_mcp_tool_native_name',
+      '0009_add_vault_token_encryption_metadata',
     ]);
     expect(typeof migrations['0004_create_auth_foundation']?.up).toBe('function');
     expect(typeof migrations['0004_create_auth_foundation']?.down).toBe('function');
+    expect(typeof migrations['0009_add_vault_token_encryption_metadata']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0009_add_vault_token_encryption_metadata']?.down).toBe(
+      'function',
+    );
   });
 });

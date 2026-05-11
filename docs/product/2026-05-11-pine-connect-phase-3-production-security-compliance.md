@@ -49,15 +49,18 @@ Production controls must deny unsafe behavior when configuration is missing, amb
 Examples:
 
 - KMS mode must fail startup or token writes if required key configuration is missing.
+- Production token encryption must use KMS mode with a non-fake provider and configured key ID.
 - No-auth MCP endpoints must be blocked in production even if a database record exists.
 - Tools with unknown or restricted risk classification must not be exposed to end users by default.
 - Emergency-disabled providers, MCP servers, endpoints, or tools must be blocked before downstream routing.
 
 ### Secrets Never Leave The Vault Boundary
 
-Provider access tokens, refresh tokens, auth codes, token exchange payloads, cookies, callback state, and raw provider credentials must never appear in public APIs, admin APIs, logs, traces, screenshots, evidence docs, or MCP responses.
+Provider access tokens, refresh tokens, auth codes, token exchange payloads, cookies, callback state, ciphertext, plaintext token material, and raw provider credentials must never appear in public APIs, admin APIs, logs, traces, alerts, screenshots, evidence docs, or MCP responses.
 
 Phase 3 keeps the vault abstraction from Phase 1/2 but replaces production encryption internals with a KMS-backed adapter. All token read/write paths must remain behind the vault service boundary.
+
+Key ID, key version, and algorithm are safe operational metadata. They can support admin evidence and re-encryption planning when returned without ciphertext or plaintext token material.
 
 ### Runtime Policy Beats UI State
 
@@ -87,7 +90,7 @@ Sensitive fields must be masked before leaving trusted service boundaries.
 
 Local development must remain productive. Phase 3 should provide local adapters for KMS, immutable audit, and alerting that prove behavior without requiring cloud infrastructure.
 
-Local adapters must be clearly marked and blocked from production configuration.
+Local mode and fake-KMS adapters are lower-environment only. Local adapters must be clearly marked and blocked from production configuration.
 
 ## Security Personas
 
@@ -121,9 +124,10 @@ Acceptance criteria:
 
 - Production token encryption uses a KMS-backed envelope encryption adapter.
 - Token records store safe encryption metadata: key ID, key version, and algorithm.
-- Local/dev encryption remains available only in lower environments.
-- Production startup fails closed if KMS mode is required but not configured.
-- Token values are never returned by APIs or written to logs.
+- Local mode and fake-KMS remain available only in lower environments.
+- Production startup fails closed unless KMS mode has a non-fake provider and key ID.
+- Token values, plaintext token material, and ciphertext are never returned by APIs or written to logs, alerts, screenshots, or evidence docs.
+- Encryption adapter and startup/config failures are observable through safe errors that do not include secrets.
 - Tests prove local/dev adapters are blocked by production policy.
 
 ### Rotate Refresh Tokens Safely
@@ -287,10 +291,11 @@ Deliverables:
 
 - Vault adapter boundary review.
 - KMS envelope encryption interface.
-- Local deterministic fake KMS for tests.
+- Local deterministic fake KMS for lower-environment tests only.
 - Production fail-closed config validation.
 - Key ID, key version, and algorithm metadata on token records.
 - Re-encryption planning hooks.
+- Safe encryption adapter/config failure observability without secrets.
 - Tests proving production cannot use local-only encryption.
 
 ### Slice 29: Token Rotation, Revoke, And Disconnect Hardening
