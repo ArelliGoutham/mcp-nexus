@@ -13,6 +13,7 @@ const registryScanFailureEvidence =
   'Production registry scan failed. Check sanitized release-gate logs.';
 const noInsecureEndpointsEvidence = 'No production no-auth endpoints detected.';
 const defaultPendingEvidence = 'Caller-supplied Phase 3 production guardrail evidence pending';
+const missingCommandEvidence = 'No Phase 3 production guardrail command evidence was provided.';
 const endpointUrlWithQueryPattern = /\bhttps?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*/iu;
 const sensitiveCredentialHeaderPattern =
   /(?:^|[^A-Za-z0-9_-])(?:(?:["']?authorization["']?(?:\s*(?::|=)\s*|\s+)["']?(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+)|(?:x[-_]?api[-_]?key\s*:\s*[^"'\s|,;]+))/iu;
@@ -462,6 +463,17 @@ function readRequiredString(value, field) {
 function normalizeChecks(checks, context) {
   if (!Array.isArray(checks)) {
     throw new Error(`${context} must be an array`);
+  }
+
+  if (checks.length === 0) {
+    return [
+      {
+        id: 'phase3_guardrail_command_evidence_missing',
+        label: 'Phase 3 production guardrail command evidence',
+        status: 'blocked',
+        evidence: missingCommandEvidence,
+      },
+    ];
   }
 
   return checks.map((check) => {

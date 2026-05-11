@@ -102,6 +102,25 @@ test('passes release evidence when no insecure production endpoints exist and co
   assert.match(report.markdown, /No production no-auth endpoints detected/u);
 });
 
+test('blocks release evidence when no command checks are provided', () => {
+  const report = buildPhase3ProductionGuardrailsReport({
+    now: () => new Date('2026-05-11T12:00:00.000Z'),
+    insecureProductionEndpoints: [],
+    commandChecks: [],
+  });
+
+  assert.equal(report.status, 'blocked');
+  assert.equal(report.registryScanStatus, 'pass');
+  assert.equal(report.commandStatus, 'blocked');
+  assert.equal(report.commandChecks.length, 1);
+  assert.equal(report.commandChecks[0].status, 'blocked');
+  assert.match(
+    report.commandChecks[0].evidence,
+    /No Phase 3 production guardrail command evidence/u,
+  );
+  assert.match(report.markdown, /Phase 3 production guardrail command evidence status: blocked/u);
+});
+
 test('blocks release evidence when any command check has not passed', () => {
   const report = buildPhase3ProductionGuardrailsReport({
     now: () => new Date('2026-05-11T12:00:00.000Z'),
@@ -529,6 +548,46 @@ test('runner scans the database and writes blocked sanitized evidence when unsaf
   assert.doesNotMatch(
     writtenMarkdown,
     /postgres:\/\/|endpoint_url|auth_config_ref|code=unsafe|provider-auth-config:unsafe/u,
+  );
+});
+
+test('runner blocks evidence when database scan passes but env command checks are empty', async () => {
+  let writtenMarkdown = '';
+  class FakeClient {
+    async connect() {}
+
+    async query() {
+      return { rows: [] };
+    }
+
+    async end() {}
+  }
+
+  const report = await runPhase3ProductionGuardrailsReport({
+    env: {
+      DATABASE_URL: 'postgres://user:pass@db.example/pine',
+      PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([]),
+    },
+    pgModule: { Client: FakeClient },
+    sourceRoot: '/repo',
+    fileSystem: {
+      mkdir: async () => undefined,
+      writeFile: async (_outputPath, contents) => {
+        writtenMarkdown = contents;
+      },
+    },
+    logger: { log: () => undefined },
+  });
+
+  assert.notEqual(report.status, 'pass');
+  assert.equal(report.status, 'blocked');
+  assert.equal(report.registryScanStatus, 'pass');
+  assert.equal(report.commandStatus, 'blocked');
+  assert.match(writtenMarkdown, /Phase 3 production guardrail status: blocked/u);
+  assert.match(writtenMarkdown, /Phase 3 production guardrail command evidence status: blocked/u);
+  assert.match(
+    writtenMarkdown,
+    /\| Phase 3 production guardrail command evidence \| blocked \| No Phase 3 production guardrail command evidence was provided\. \|/u,
   );
 });
 
