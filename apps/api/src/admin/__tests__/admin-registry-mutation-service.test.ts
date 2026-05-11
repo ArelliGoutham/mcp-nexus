@@ -330,6 +330,30 @@ describe('AdminRegistryMutationService', () => {
     );
   });
 
+  it('rejects production no-auth MCP endpoint creates before repository and audit writes', async () => {
+    const { auditWriter, repository, service } = createHarness();
+
+    await expect(
+      service.createMcpEndpoint({
+        actorUserId: 'admin-user-id',
+        requestId: 'request-id',
+        input: {
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          environment: 'prod',
+          endpointUrl: 'https://mcp.swiggy.example/mcp',
+          transport: 'streamable_http',
+          authType: 'none',
+          authConfigRef: null,
+          status: 'draft',
+        },
+      }),
+    ).rejects.toThrow('No-auth MCP endpoints are not allowed in prod.');
+
+    expect(repository.createAdminMcpEndpoint).not.toHaveBeenCalled();
+    expect(auditWriter.write).not.toHaveBeenCalled();
+  });
+
   it('updates MCP endpoints and writes previous and new safe audit metadata', async () => {
     const { auditWriter, repository, service } = createHarness();
 
@@ -387,5 +411,30 @@ describe('AdminRegistryMutationService', () => {
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
       /token|secret|cookie|code|state|"endpointUrl"|"authConfigRef"|raw-secret|vault/iu,
     );
+  });
+
+  it('rejects production no-auth MCP endpoint updates before repository and audit writes', async () => {
+    const { auditWriter, repository, service } = createHarness();
+
+    await expect(
+      service.updateMcpEndpoint({
+        actorUserId: 'admin-user-id',
+        requestId: 'request-id',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'prod',
+        input: {
+          endpointUrl: 'https://mcp.swiggy.example/mcp',
+          transport: 'streamable_http',
+          authType: 'none',
+          authConfigRef: null,
+          status: 'active',
+        },
+      }),
+    ).rejects.toThrow('No-auth MCP endpoints are not allowed in prod.');
+
+    expect(repository.listAdminMcpEndpoints).not.toHaveBeenCalled();
+    expect(repository.updateAdminMcpEndpoint).not.toHaveBeenCalled();
+    expect(auditWriter.write).not.toHaveBeenCalled();
   });
 });
