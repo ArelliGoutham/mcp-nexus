@@ -60,6 +60,7 @@ const providerOAuthRuntimeConfigSchema = z.object({
   clientSecret: z.string().min(1),
   authorizationUrl: z.string().url(),
   tokenUrl: z.string().url(),
+  revocationUrl: z.string().url().optional(),
   scopes: z.array(z.string().trim().min(1)).default([]),
 });
 
@@ -276,6 +277,7 @@ export interface ProviderOAuthRuntimeConfig {
   readonly clientSecret: string;
   readonly authorizationUrl: string;
   readonly tokenUrl: string;
+  readonly revocationUrl: string | null;
   readonly scopes: readonly string[];
 }
 
@@ -467,12 +469,16 @@ function parseProviderOAuthConfigs(
 
     validateProviderOAuthUrl(config.data.authorizationUrl, environment);
     validateProviderOAuthUrl(config.data.tokenUrl, environment);
+    if (config.data.revocationUrl !== undefined) {
+      validateProviderOAuthUrl(config.data.revocationUrl, environment);
+    }
 
     configs[authConfigRef] = {
       clientId: config.data.clientId,
       clientSecret: config.data.clientSecret,
       authorizationUrl: config.data.authorizationUrl,
       tokenUrl: config.data.tokenUrl,
+      revocationUrl: config.data.revocationUrl ?? null,
       scopes: config.data.scopes,
     };
   }

@@ -55,6 +55,36 @@ export interface StoreEncryptedVaultTokenInput {
 }
 
 /**
+ * Encrypted token input for one refreshed provider credential row.
+ */
+export interface RefreshedEncryptedVaultTokenInput {
+  /** Ciphertext and safe key metadata produced by a vault cipher port. */
+  readonly encryptedToken: EncryptedTokenValue;
+  /** Provider scopes represented by this token. */
+  readonly scopes: readonly string[];
+  /** Optional upstream token expiry timestamp. */
+  readonly expiresAt: Date | null;
+}
+
+/**
+ * Input for atomically storing refreshed provider credentials.
+ */
+export interface RotateTokensAfterRefreshInput {
+  /** User connection ID that owns the tokens. */
+  readonly userConnectionId: string;
+  /** Current refresh token row ID used for the provider refresh grant. */
+  readonly expectedRefreshTokenId: string;
+  /** Replacement access token row. */
+  readonly accessToken: RefreshedEncryptedVaultTokenInput;
+  /** Replacement refresh token row, or null when the provider did not rotate it. */
+  readonly refreshToken: RefreshedEncryptedVaultTokenInput | null;
+  /** Timestamp applied to revoked old rows and new rotated rows. */
+  readonly rotatedAt: Date;
+  /** Deterministic creation timestamp for inserted rows. */
+  readonly createdAt: Date;
+}
+
+/**
  * Query target for the active encrypted token on a user connection.
  */
 export interface VaultTokenTarget {
@@ -91,11 +121,34 @@ export interface VaultTokenRecord {
 }
 
 /**
+ * Result of atomic provider refresh credential rotation.
+ */
+export type RotateTokensAfterRefreshResult =
+  | {
+      /** Indicates the compare-and-swap succeeded. */
+      readonly rotated: true;
+      /** Newly inserted access token metadata. */
+      readonly accessToken: VaultTokenRecord;
+      /** Newly inserted refresh token metadata, or null when provider did not rotate it. */
+      readonly refreshToken: VaultTokenRecord | null;
+    }
+  | {
+      /** Indicates the expected refresh token row was no longer current. */
+      readonly rotated: false;
+      /** Safe conflict reason. */
+      readonly reason: 'refresh_token_conflict';
+    };
+
+/**
  * Persistence port for encrypted vault token records.
  */
 export interface VaultTokenRepository {
   /** Stores encrypted token material and returns the persisted record. */
   storeEncryptedToken(input: StoreEncryptedVaultTokenInput): Promise<VaultTokenRecord>;
+  /** Atomically rotates provider credentials after a refresh-token grant. */
+  rotateTokensAfterRefresh(
+    input: RotateTokensAfterRefreshInput,
+  ): Promise<RotateTokensAfterRefreshResult>;
   /** Finds the current encrypted token for a connection and token category. */
   findCurrentToken(target: VaultTokenTarget): Promise<VaultTokenRecord | null>;
   /** Revokes all current tokens for a user connection. */

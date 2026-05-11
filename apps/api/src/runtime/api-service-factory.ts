@@ -107,7 +107,7 @@ export type ApiVaultTokenService = Pick<
 >;
 
 type ApiProviderRefreshVaultTokenService = ApiVaultTokenService &
-  Pick<VaultTokenService, 'readRefreshToken'>;
+  Pick<VaultTokenService, 'readRefreshToken' | 'storeRefreshedProviderTokens'>;
 
 /**
  * Runtime router service surface used by the MCP gateway route for external tools.
@@ -371,6 +371,7 @@ function createUnsupportedKmsVaultTokenService(provider: string): ApiProviderRef
     storeToken: unavailable,
     readAccessToken: unavailable,
     readRefreshToken: unavailable,
+    storeRefreshedProviderTokens: unavailable,
     revokeTokensForConnection: unavailable,
   };
 }

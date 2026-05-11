@@ -1,68 +1,25 @@
 import {
   encryptedTokenValueSchema,
   type EncryptedTokenValue,
-  type VaultTokenType,
+  type RotateTokensAfterRefreshInput,
+  type RotateTokensAfterRefreshResult,
+  type StoreEncryptedVaultTokenInput,
+  type VaultTokenRecord,
+  type VaultTokenRepository,
+  type VaultTokenTarget,
 } from '@pine-connect/vault';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type { PineDatabase, VaultTokenTable } from '../database.js';
 
 type VaultTokenRow = Selectable<VaultTokenTable>;
 
-/**
- * Input for persisting encrypted provider token material in the vault table.
- */
-export interface StoreEncryptedVaultTokenInput {
-  /** User connection ID that owns the encrypted token. */
-  readonly userConnectionId: string;
-  /** Provider token category being persisted. */
-  readonly tokenType: VaultTokenType;
-  /** Ciphertext and key metadata produced by a vault cipher port. */
-  readonly encryptedToken: EncryptedTokenValue;
-  /** Provider scopes represented by this encrypted token. */
-  readonly scopes: readonly string[];
-  /** Optional upstream token expiry timestamp. */
-  readonly expiresAt: Date | null;
-  /** Optional timestamp when this token value was rotated from an older value. */
-  readonly rotatedAt?: Date | null;
-  /** Optional deterministic creation timestamp for tests and imports. */
-  readonly createdAt?: Date;
-}
-
-/**
- * Query target for the active encrypted token on a user connection.
- */
-export interface VaultTokenTarget {
-  /** User connection ID that owns the encrypted token. */
-  readonly userConnectionId: string;
-  /** Provider token category being queried. */
-  readonly tokenType: VaultTokenType;
-}
-
-/**
- * Encrypted vault token record returned by the DB adapter.
- */
-export interface StoredVaultToken {
-  /** Stable vault token record ID. */
-  readonly id: string;
-  /** User connection ID that owns the encrypted token. */
-  readonly userConnectionId: string;
-  /** Provider token category. */
-  readonly tokenType: VaultTokenType;
-  /** Ciphertext and key metadata; plaintext is never stored or returned by this adapter. */
-  readonly encryptedToken: EncryptedTokenValue;
-  /** Optional upstream token expiry timestamp. */
-  readonly expiresAt: Date | null;
-  /** Provider scopes represented by this encrypted token. */
-  readonly scopes: readonly string[];
-  /** Persistence creation timestamp. */
-  readonly createdAt: Date;
-  /** Persistence update timestamp. */
-  readonly updatedAt: Date;
-  /** Token rotation timestamp, or null when not recorded. */
-  readonly rotatedAt: Date | null;
-  /** Revocation timestamp, or null while current. */
-  readonly revokedAt: Date | null;
-}
+export type StoredVaultToken = VaultTokenRecord;
+export type {
+  RotateTokensAfterRefreshInput,
+  RotateTokensAfterRefreshResult,
+  StoreEncryptedVaultTokenInput,
+  VaultTokenTarget,
+} from '@pine-connect/vault';
 
 /**
  * Current encryption key metadata used to identify stale vault tokens.
@@ -90,7 +47,7 @@ export interface TokenReencryptionPlan {
  * The adapter accepts only ciphertext produced by the vault package and deliberately
  * exposes no plaintext token API.
  */
-export class KyselyVaultTokenRepository {
+export class KyselyVaultTokenRepository implements VaultTokenRepository {
   constructor(private readonly db: Kysely<PineDatabase>) {}
 
   async storeEncryptedToken(
@@ -132,6 +89,103 @@ export class KyselyVaultTokenRepository {
       return mapVaultToken(row);
     } catch {
       throw new Error('Unable to store encrypted vault token.');
+    }
+  }
+
+  async rotateTokensAfterRefresh(
+    input: RotateTokensAfterRefreshInput,
+  ): Promise<RotateTokensAfterRefreshResult> {
+    const accessToken = parseEncryptedTokenValue(input.accessToken.encryptedToken);
+    const refreshToken =
+      input.refreshToken === null
+        ? null
+        : parseEncryptedTokenValue(input.refreshToken.encryptedToken);
+
+    try {
+      return await this.db.transaction().execute(async (trx) => {
+        const currentRefresh = await trx
+          .selectFrom('vault_tokens')
+          .select(['id'])
+          .where('user_connection_id', '=', input.userConnectionId)
+          .where('token_type', '=', 'refresh_token')
+          .where('revoked_at', 'is', null)
+          .forUpdate()
+          .executeTakeFirst();
+
+        if (currentRefresh?.id !== input.expectedRefreshTokenId) {
+          return { rotated: false, reason: 'refresh_token_conflict' };
+        }
+
+        await trx
+          .updateTable('vault_tokens')
+          .set({
+            revoked_at: input.rotatedAt,
+            updated_at: sql<Date>`now()`,
+          })
+          .where('user_connection_id', '=', input.userConnectionId)
+          .where('token_type', '=', 'access_token')
+          .where('revoked_at', 'is', null)
+          .execute();
+
+        if (refreshToken !== null) {
+          await trx
+            .updateTable('vault_tokens')
+            .set({
+              revoked_at: input.rotatedAt,
+              updated_at: sql<Date>`now()`,
+            })
+            .where('user_connection_id', '=', input.userConnectionId)
+            .where('token_type', '=', 'refresh_token')
+            .where('revoked_at', 'is', null)
+            .execute();
+        }
+
+        const insertedAccessToken = await trx
+          .insertInto('vault_tokens')
+          .values({
+            user_connection_id: input.userConnectionId,
+            token_type: 'access_token',
+            ciphertext: accessToken.ciphertext,
+            key_id: accessToken.keyId,
+            key_version: accessToken.keyVersion,
+            encryption_algorithm: accessToken.algorithm,
+            expires_at: input.accessToken.expiresAt,
+            scopes: sql`${JSON.stringify(input.accessToken.scopes)}::jsonb`,
+            rotated_at: input.rotatedAt,
+            created_at: input.createdAt,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+
+        const insertedRefreshToken =
+          refreshToken === null
+            ? null
+            : await trx
+                .insertInto('vault_tokens')
+                .values({
+                  user_connection_id: input.userConnectionId,
+                  token_type: 'refresh_token',
+                  ciphertext: refreshToken.ciphertext,
+                  key_id: refreshToken.keyId,
+                  key_version: refreshToken.keyVersion,
+                  encryption_algorithm: refreshToken.algorithm,
+                  expires_at: input.refreshToken?.expiresAt ?? null,
+                  scopes: sql`${JSON.stringify(input.refreshToken?.scopes ?? [])}::jsonb`,
+                  rotated_at: input.rotatedAt,
+                  created_at: input.createdAt,
+                })
+                .returningAll()
+                .executeTakeFirstOrThrow();
+
+        return {
+          rotated: true,
+          accessToken: mapVaultToken(insertedAccessToken),
+          refreshToken:
+            insertedRefreshToken === null ? null : mapVaultToken(insertedRefreshToken),
+        };
+      });
+    } catch {
+      throw new Error('Unable to rotate refreshed vault tokens.');
     }
   }
 

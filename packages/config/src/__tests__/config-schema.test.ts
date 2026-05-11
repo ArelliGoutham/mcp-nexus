@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { loadConfigFromEnv } from '../config-schema.js';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { loadConfigFromEnv, type ProviderOAuthRuntimeConfig } from '../config-schema.js';
 
 const validEnv = {
   PINE_ENV: 'local',
@@ -29,6 +29,10 @@ const nonLocalHttpsUrls = {
 };
 
 describe('loadConfigFromEnv', () => {
+  it('exposes provider OAuth revocation URLs as required nullable runtime config', () => {
+    expectTypeOf<ProviderOAuthRuntimeConfig['revocationUrl']>().toEqualTypeOf<string | null>();
+  });
+
   it('parses a complete local environment', () => {
     const config = loadConfigFromEnv(validEnv);
 
@@ -57,6 +61,7 @@ describe('loadConfigFromEnv', () => {
           clientSecret: 'swiggy-client-secret',
           authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
           tokenUrl: 'https://auth.swiggy.example/oauth/token',
+          revocationUrl: 'https://auth.swiggy.example/oauth/revoke',
           scopes: ['products.read'],
         },
       }),
@@ -67,8 +72,26 @@ describe('loadConfigFromEnv', () => {
       clientSecret: 'swiggy-client-secret',
       authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
       tokenUrl: 'https://auth.swiggy.example/oauth/token',
+      revocationUrl: 'https://auth.swiggy.example/oauth/revoke',
       scopes: ['products.read'],
     });
+  });
+
+  it('defaults provider OAuth revocation URLs to null when omitted', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+        'provider-auth-config:swiggy': {
+          clientId: 'swiggy-client-id',
+          clientSecret: 'swiggy-client-secret',
+          authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
+          tokenUrl: 'https://auth.swiggy.example/oauth/token',
+          scopes: ['products.read'],
+        },
+      }),
+    });
+
+    expect(config.providerOAuth.configs['provider-auth-config:swiggy']?.revocationUrl).toBeNull();
   });
 
   it('rejects provider OAuth config refs that do not match registry auth config refs', () => {
@@ -125,6 +148,35 @@ describe('loadConfigFromEnv', () => {
             clientSecret: 'swiggy-client-secret',
             authorizationUrl: 'http://auth.swiggy.example/oauth/authorize',
             tokenUrl: 'http://auth.swiggy.example/oauth/token',
+            scopes: ['products.read'],
+          },
+        }),
+      }),
+    ).toThrow(/PROVIDER_OAUTH_CONFIGS_JSON/u);
+  });
+
+  it('requires https provider OAuth revocation URLs outside local', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PINE_ENV: 'prod',
+        NODE_ENV: 'production',
+        AUTH_MODE: 'keycloak',
+        TOKEN_ENCRYPTION_MODE: 'kms',
+        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+        TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
+        SESSION_COOKIE_SECURE: 'true',
+        APP_BASE_URL: 'https://app.pineconnect.example',
+        API_PUBLIC_URL: 'https://api.pineconnect.example',
+        ...nonLocalHttpsUrls,
+        PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+          'provider-auth-config:swiggy': {
+            clientId: 'swiggy-client-id',
+            clientSecret: 'swiggy-client-secret',
+            authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
+            tokenUrl: 'https://auth.swiggy.example/oauth/token',
+            revocationUrl: 'http://auth.swiggy.example/oauth/revoke',
             scopes: ['products.read'],
           },
         }),

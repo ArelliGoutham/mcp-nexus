@@ -25,6 +25,25 @@ export interface ProviderTokenRefreshInput {
 }
 
 /**
+ * Provider OAuth token revocation input.
+ */
+export interface ProviderTokenRevokeInput {
+  readonly revocationUrl: string;
+  readonly clientId: string;
+  readonly clientSecret: string;
+  readonly token: string;
+  readonly tokenTypeHint: 'access_token' | 'refresh_token';
+  readonly timeoutMs: number;
+}
+
+/**
+ * Normalized provider OAuth token revocation result.
+ */
+export interface ProviderTokenRevokeResult {
+  readonly revoked: true;
+}
+
+/**
  * Normalized provider OAuth token exchange result.
  */
 export interface ProviderTokenExchangeResult {
@@ -48,6 +67,11 @@ export interface ProviderOAuthClient {
    * Refreshes provider tokens with an OAuth refresh-token grant.
    */
   refreshToken(input: ProviderTokenRefreshInput): Promise<ProviderTokenExchangeResult>;
+
+  /**
+   * Revokes a provider token with an OAuth token revocation request.
+   */
+  revokeToken(input: ProviderTokenRevokeInput): Promise<ProviderTokenRevokeResult>;
 }
 
 /**
@@ -59,7 +83,14 @@ export interface FetchProviderOAuthClientOptions {
 
 type ProviderOAuthFailureCode =
   | 'provider_oauth_token_exchange_failed'
-  | 'provider_oauth_token_refresh_failed';
+  | 'provider_oauth_token_refresh_failed'
+  | 'provider_oauth_token_revoke_failed';
+
+class ProviderOAuthTokenRevokeHttpFailure extends Error {
+  constructor() {
+    super('provider_oauth_token_revoke_failed');
+  }
+}
 
 /**
  * Fetch-based OAuth token client using form-encoded authorization-code exchange.
@@ -99,6 +130,48 @@ export class FetchProviderOAuthClient implements ProviderOAuthClient {
         refresh_token: input.refreshToken,
       }),
     });
+  }
+
+  async revokeToken(input: ProviderTokenRevokeInput): Promise<ProviderTokenRevokeResult> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), input.timeoutMs);
+
+    try {
+      const response = await fetch(input.revocationUrl, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          accept: 'application/json',
+        },
+        body: new URLSearchParams({
+          token: input.token,
+          token_type_hint: input.tokenTypeHint,
+          client_id: input.clientId,
+          client_secret: input.clientSecret,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new ProviderOAuthTokenRevokeHttpFailure();
+      }
+
+      return { revoked: true };
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        await sleep(0);
+      }
+      if (error instanceof ProviderOAuthTokenRevokeHttpFailure) {
+        // eslint-disable-next-line preserve-caught-error -- preserve non-OK revoke error shape without exposing internals.
+        throw new Error('provider_oauth_token_revoke_failed');
+      }
+      throw new Error('provider_oauth_token_revoke_failed', {
+        // eslint-disable-next-line preserve-caught-error -- token revoke errors can contain OAuth secrets.
+        cause: createProviderTokenRequestFailureCause(),
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   private async requestTokenGrant(input: {

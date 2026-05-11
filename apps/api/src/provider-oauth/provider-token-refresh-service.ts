@@ -6,7 +6,8 @@ import type {
   ReadVaultAccessTokenResult,
   ReadVaultRefreshTokenInput,
   ReadVaultRefreshTokenResult,
-  StoreVaultTokenInput,
+  StoreRefreshedProviderTokensInput,
+  StoreRefreshedProviderTokensResult,
 } from '@pine-connect/vault';
 import type { ProviderOAuthClient } from './provider-oauth-client.js';
 import type { ProviderOAuthConfigResolver } from './provider-oauth-config.js';
@@ -50,8 +51,10 @@ export interface ProviderTokenRefreshVaultTokenService {
   readAccessToken(input: ReadVaultAccessTokenInput): Promise<ReadVaultAccessTokenResult>;
   /** Reads a current backend-only provider refresh token. */
   readRefreshToken(input: ReadVaultRefreshTokenInput): Promise<ReadVaultRefreshTokenResult>;
-  /** Stores a rotated encrypted provider token. */
-  storeToken(input: StoreVaultTokenInput): Promise<unknown>;
+  /** Atomically stores refreshed provider tokens after a refresh-token grant. */
+  storeRefreshedProviderTokens(
+    input: StoreRefreshedProviderTokensInput,
+  ): Promise<StoreRefreshedProviderTokensResult>;
 }
 
 /**
@@ -182,32 +185,26 @@ export class ProviderTokenRefreshService {
       const rotatedAt = this.now();
       const scopes = refreshed.scopes.length > 0 ? refreshed.scopes : input.userConnection.scopes;
 
-      await this.vaultTokenService.storeToken({
+      const rotationResult = await this.vaultTokenService.storeRefreshedProviderTokens({
         requestId: input.requestId,
         environment: input.environment,
         actorUserId: input.actorUserId,
         userConnectionId: input.userConnection.id,
-        tokenType: 'access_token',
-        rawToken: refreshed.accessToken,
-        scopes,
-        expiresAt: refreshed.expiresAt,
+        expectedRefreshTokenId: refreshToken.vaultTokenId,
+        accessToken: {
+          rawToken: refreshed.accessToken,
+          scopes,
+          expiresAt: refreshed.expiresAt,
+        },
+        refreshToken: toRotatedRefreshTokenInput(refreshed.refreshToken, scopes),
         rotatedAt,
       });
 
-      const hasRotatedRefreshToken =
-        refreshed.refreshToken !== null && refreshed.refreshToken.trim().length > 0;
-      if (hasRotatedRefreshToken) {
-        await this.vaultTokenService.storeToken({
-          requestId: input.requestId,
-          environment: input.environment,
-          actorUserId: input.actorUserId,
-          userConnectionId: input.userConnection.id,
-          tokenType: 'refresh_token',
-          rawToken: refreshed.refreshToken,
-          scopes,
-          expiresAt: null,
-          rotatedAt,
+      if (!rotationResult.rotated) {
+        await this.writeRefreshAudit(input, 'error', 'provider_token_refresh_failed', {
+          failureStage: 'vault_rotation_conflict',
         });
+        return this.markReconnectRequired(input, 'provider_token_refresh_failed');
       }
 
       await this.connectionService.updateConnectionAfterRefresh({
@@ -222,7 +219,7 @@ export class ProviderTokenRefreshService {
 
       await this.writeRefreshAudit(input, 'allow', 'provider_token_refreshed', {
         scopeCount: scopes.length,
-        rotatedRefreshValue: hasRotatedRefreshToken,
+        rotatedTypes: rotationResult.refreshToken === null ? ['access'] : ['access', 'refresh'],
       });
 
       return { available: true, rawToken: refreshed.accessToken };
@@ -257,7 +254,11 @@ export class ProviderTokenRefreshService {
     input: ResolveProviderTokenInput,
     decision: AuditDecision,
     reason: string,
-    metadata: { readonly scopeCount?: number; readonly rotatedRefreshValue?: boolean } = {},
+    metadata: {
+      readonly failureStage?: 'vault_rotation_conflict';
+      readonly rotatedTypes?: readonly string[];
+      readonly scopeCount?: number;
+    } = {},
   ): Promise<void> {
     await this.auditWriter.write({
       eventType: refreshAuditEventType(reason),
@@ -276,6 +277,21 @@ export class ProviderTokenRefreshService {
       },
     });
   }
+}
+
+function toRotatedRefreshTokenInput(
+  rawToken: string | null,
+  scopes: readonly string[],
+): StoreRefreshedProviderTokensInput['refreshToken'] {
+  if (rawToken === null || rawToken.trim().length === 0) {
+    return null;
+  }
+
+  return {
+    rawToken,
+    scopes,
+    expiresAt: null,
+  };
 }
 
 function refreshAuditEventType(reason: string): string {

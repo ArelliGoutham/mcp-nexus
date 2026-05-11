@@ -2,6 +2,8 @@ import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-
 import { describe, expect, it } from 'vitest';
 import type {
   EncryptedTokenValue,
+  RotateTokensAfterRefreshInput,
+  RotateTokensAfterRefreshResult,
   StoreEncryptedVaultTokenInput,
   TokenCipher,
   TokenCipherContext,
@@ -49,6 +51,8 @@ class InMemoryVaultTokenRepository implements VaultTokenRepository {
     readonly userConnectionId: string;
     readonly revokedAt: Date;
   }> = [];
+  readonly rotateInputs: RotateTokensAfterRefreshInput[] = [];
+  rotationResult: RotateTokensAfterRefreshResult | null = null;
   currentToken: VaultTokenRecord | null = null;
 
   storeEncryptedToken(input: StoreEncryptedVaultTokenInput): Promise<VaultTokenRecord> {
@@ -73,6 +77,36 @@ class InMemoryVaultTokenRepository implements VaultTokenRepository {
   }): Promise<VaultTokenRecord | null> {
     this.findCurrentTokenInputs.push(input);
     return Promise.resolve(this.currentToken);
+  }
+
+  rotateTokensAfterRefresh(
+    input: RotateTokensAfterRefreshInput,
+  ): Promise<RotateTokensAfterRefreshResult> {
+    this.rotateInputs.push(input);
+    if (this.rotationResult !== null) {
+      return Promise.resolve(this.rotationResult);
+    }
+
+    return Promise.resolve({
+      rotated: true,
+      accessToken: createCurrentAccessToken({
+        id: '77777777-7777-4777-8777-777777777777',
+        encryptedToken: input.accessToken.encryptedToken,
+        scopes: [...input.accessToken.scopes],
+        expiresAt: input.accessToken.expiresAt,
+        rotatedAt: input.rotatedAt,
+      }),
+      refreshToken:
+        input.refreshToken === null
+          ? null
+          : createCurrentRefreshToken({
+              id: '88888888-8888-4888-8888-888888888888',
+              encryptedToken: input.refreshToken.encryptedToken,
+              scopes: [...input.refreshToken.scopes],
+              expiresAt: input.refreshToken.expiresAt,
+              rotatedAt: input.rotatedAt,
+            }),
+    });
   }
 
   revokeTokensForConnection(input: {
@@ -272,12 +306,128 @@ describe('VaultTokenService', () => {
       available: true,
       rawToken: 'provider-refresh-token',
       tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
       scopes: ['offline_access'],
       expiresAt: null,
     });
     expect(JSON.stringify(result)).toContain('provider-refresh-token');
     expect(JSON.stringify(result)).not.toMatch(/local:v1:encrypted-refresh:tag:value|ciphertext/iu);
     expect(auditWriter.events).toEqual([]);
+  });
+
+  it('reads a refresh token for rotation with safe vault token id metadata', async () => {
+    const { cipher, repository, service } = createService();
+    repository.currentToken = createCurrentRefreshToken();
+    cipher.decryptedPlaintext = 'provider-refresh-token';
+
+    const result = await service.readRefreshToken({
+      requestId: 'req-read-refresh-token',
+      environment: 'local',
+      actorUserId: '33333333-3333-4333-8333-333333333333',
+      userConnectionId,
+    });
+
+    expect(result).toEqual({
+      available: true,
+      rawToken: 'provider-refresh-token',
+      tokenType: 'refresh_token',
+      vaultTokenId: '55555555-5555-4555-8555-555555555555',
+      scopes: ['offline_access'],
+      expiresAt: null,
+    });
+    expect(JSON.stringify(result)).not.toMatch(/local:v1:encrypted-refresh:tag:value|ciphertext/iu);
+  });
+
+  it('stores refreshed provider tokens through repository rotation and returns metadata only', async () => {
+    const { auditWriter, cipher, repository, service } = createService();
+
+    const result = await service.storeRefreshedProviderTokens({
+      requestId: 'req-rotate-provider-tokens',
+      environment: 'local',
+      actorUserId: '33333333-3333-4333-8333-333333333333',
+      userConnectionId,
+      expectedRefreshTokenId: '55555555-5555-4555-8555-555555555555',
+      accessToken: {
+        rawToken: 'new-provider-access-token',
+        scopes: ['catalog:read', 'inventory:read'],
+        expiresAt: new Date('2026-05-07T13:00:00.000Z'),
+      },
+      refreshToken: {
+        rawToken: 'new-provider-refresh-token',
+        scopes: ['catalog:read', 'inventory:read'],
+        expiresAt: null,
+      },
+      rotatedAt: now,
+    });
+
+    expect(cipher.encryptedPlaintexts).toEqual([
+      'new-provider-access-token',
+      'new-provider-refresh-token',
+    ]);
+    expect(repository.rotateInputs[0]).toMatchObject({
+      userConnectionId,
+      expectedRefreshTokenId: '55555555-5555-4555-8555-555555555555',
+      accessToken: {
+        encryptedToken: {
+          ciphertext: 'local:v1:encrypted-1:tag:value',
+          keyId: 'local',
+          keyVersion: 'local-v1',
+          algorithm: 'AES-256-GCM',
+        },
+        scopes: ['catalog:read', 'inventory:read'],
+      },
+      refreshToken: {
+        encryptedToken: {
+          ciphertext: 'local:v1:encrypted-2:tag:value',
+          keyId: 'local',
+          keyVersion: 'local-v1',
+          algorithm: 'AES-256-GCM',
+        },
+        scopes: ['catalog:read', 'inventory:read'],
+      },
+      rotatedAt: now,
+      createdAt: now,
+    });
+    expect(result.rotated).toBe(true);
+    expect(JSON.stringify(result)).not.toMatch(
+      /new-provider-access-token|new-provider-refresh-token|local:v1:encrypted-/iu,
+    );
+    expect(auditWriter.events).toContainEqual(
+      expect.objectContaining({
+        eventType: 'vault.tokens_rotated_after_refresh',
+        decision: 'allow',
+        reason: 'vault_values_rotated_after_refresh',
+        metadata: {
+          rotatedTypes: ['access', 'refresh'],
+          scopeCount: 2,
+        },
+      }),
+    );
+  });
+
+  it('returns rotation conflict without auditing token values', async () => {
+    const { auditWriter, repository, service } = createService();
+    repository.rotationResult = { rotated: false, reason: 'refresh_token_conflict' };
+
+    const result = await service.storeRefreshedProviderTokens({
+      requestId: 'req-rotate-conflict',
+      environment: 'local',
+      actorUserId: '33333333-3333-4333-8333-333333333333',
+      userConnectionId,
+      expectedRefreshTokenId: '55555555-5555-4555-8555-555555555555',
+      accessToken: {
+        rawToken: 'new-provider-access-token',
+        scopes: ['catalog:read'],
+        expiresAt: null,
+      },
+      refreshToken: null,
+      rotatedAt: now,
+    });
+
+    expect(result).toEqual({ rotated: false, reason: 'refresh_token_conflict' });
+    expect(JSON.stringify({ events: auditWriter.events, result })).not.toMatch(
+      /new-provider-access-token|55555555-5555-4555-8555-555555555555|ciphertext/iu,
+    );
   });
 
   it('returns missing_provider_token when no current access token exists', async () => {
