@@ -9,6 +9,7 @@ import type {
   ProviderStatus,
   RegistryRepository,
 } from '@pine-connect/registry';
+import { assertProductionEndpointGuardrail } from '@pine-connect/registry';
 import {
   writeAdminMcpEndpointStatusAuditEvent,
   writeAdminMcpServerAuditEvent,
@@ -20,6 +21,7 @@ type AdminStatusRepository = Pick<
   RegistryRepository,
   | 'updateAdminProviderStatus'
   | 'updateAdminMcpServerStatus'
+  | 'getAdminMcpEndpoint'
   | 'updateAdminMcpEndpointStatus'
   | 'updateAdminMcpToolStatus'
 >;
@@ -162,6 +164,25 @@ export class AdminStatusService {
   async updateMcpEndpointStatus(
     input: UpdateAdminMcpEndpointStatusInput,
   ): Promise<AdminMcpEndpointStatusMutation | null> {
+    const existingEndpoint =
+      (await this.registryRepository.getAdminMcpEndpoint?.(
+        input.providerSlug,
+        input.mcpServerSlug,
+        input.environment,
+      )) ?? null;
+    if (existingEndpoint === null) {
+      return null;
+    }
+
+    assertProductionEndpointGuardrail({
+      providerSlug: existingEndpoint.providerSlug,
+      mcpServerSlug: existingEndpoint.mcpServerSlug,
+      endpointId: existingEndpoint.id,
+      environment: existingEndpoint.environment,
+      authType: existingEndpoint.authType,
+      status: input.status,
+    });
+
     const endpoint = await this.registryRepository.updateAdminMcpEndpointStatus(
       input.providerSlug,
       input.mcpServerSlug,

@@ -836,6 +836,83 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
     }
   });
 
+  it('returns a safe admin MCP endpoint summary for one existing environment', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+    await repository.upsertMcpEndpoint({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointUrl: 'https://mcp.swiggy.example/instamart?token=secret',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      authConfigRef: 'provider-auth-config:swiggy',
+      status: 'draft',
+    });
+
+    const endpoint = await repository.getAdminMcpEndpoint('swiggy', 'instamart', 'uat');
+
+    expect(endpoint).toEqual({
+      id: endpoint?.id,
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'uat',
+      endpointHost: 'mcp.swiggy.example',
+      endpointPath: '/instamart',
+      transport: 'streamable_http',
+      authType: 'oauth2',
+      hasAuthConfigRef: true,
+      status: 'draft',
+    });
+    expect(endpoint).not.toHaveProperty('endpointUrl');
+    expect(endpoint).not.toHaveProperty('authConfigRef');
+  });
+
+  it('returns null for a missing admin MCP endpoint environment', async () => {
+    const { KyselyRegistryRepository } = await import(
+      '../registry/kysely-registry-repository.js'
+    );
+    const repository = new KyselyRegistryRepository(db);
+
+    await repository.createAdminProvider({
+      slug: 'swiggy',
+      displayName: 'Swiggy',
+      description: null,
+      status: 'active',
+    });
+    await repository.createAdminMcpServer({
+      providerSlug: 'swiggy',
+      slug: 'instamart',
+      displayName: 'Instamart MCP',
+      description: null,
+      categorySlug: null,
+      authBoundary: 'provider',
+      status: 'active',
+    });
+
+    await expect(
+      repository.getAdminMcpEndpoint('swiggy', 'instamart', 'prod'),
+    ).resolves.toBeNull();
+  });
+
   it('records newly discovered MCP tools with conservative review defaults', async () => {
     const { KyselyRegistryRepository } = await import(
       '../registry/kysely-registry-repository.js'

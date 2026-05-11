@@ -5,6 +5,20 @@ import { AdminStatusService } from '../admin-status-service.js';
 
 function createHarness() {
   const repository = {
+    getAdminMcpEndpoint: vi.fn<NonNullable<RegistryRepository['getAdminMcpEndpoint']>>(
+      async () => ({
+        id: '55555555-5555-4555-8555-555555555555',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'uat' as const,
+        endpointHost: 'mcp.swiggy.example',
+        endpointPath: '/mcp',
+        transport: 'streamable_http' as const,
+        authType: 'oauth2' as const,
+        hasAuthConfigRef: true,
+        status: 'draft' as const,
+      }),
+    ),
     updateAdminProviderStatus: vi.fn<RegistryRepository['updateAdminProviderStatus']>(async () => ({
       id: '33333333-3333-4333-8333-333333333333',
       providerSlug: 'swiggy',
@@ -159,6 +173,7 @@ describe('AdminStatusService', () => {
     });
 
     expect(result?.environment).toBe('uat');
+    expect(repository.getAdminMcpEndpoint).toHaveBeenCalledWith('swiggy', 'instamart', 'uat');
     expect(repository.updateAdminMcpEndpointStatus).toHaveBeenCalledWith(
       'swiggy',
       'instamart',
@@ -186,6 +201,36 @@ describe('AdminStatusService', () => {
       }),
     );
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(unsafeAuditPayloadPattern);
+  });
+
+  it('rejects status-only activation of a production no-auth MCP endpoint before mutation and audit', async () => {
+    const { auditWriter, repository, service } = createHarness();
+    repository.getAdminMcpEndpoint.mockResolvedValueOnce({
+      id: '55555555-5555-4555-8555-555555555555',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      environment: 'prod',
+      endpointHost: 'mcp.swiggy.example',
+      endpointPath: '/mcp',
+      transport: 'streamable_http',
+      authType: 'none',
+      hasAuthConfigRef: false,
+      status: 'draft',
+    });
+
+    await expect(
+      service.updateMcpEndpointStatus({
+        ...context,
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        environment: 'prod',
+        status: 'active',
+      }),
+    ).rejects.toThrow('No-auth MCP endpoints are not allowed in prod.');
+
+    expect(repository.getAdminMcpEndpoint).toHaveBeenCalledWith('swiggy', 'instamart', 'prod');
+    expect(repository.updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
+    expect(auditWriter.write).not.toHaveBeenCalled();
   });
 
   it('updates MCP tool status and audits safe tool metadata', async () => {
@@ -230,6 +275,7 @@ describe('AdminStatusService', () => {
     const { auditWriter, repository, service } = createHarness();
     repository.updateAdminProviderStatus.mockResolvedValueOnce(null);
     repository.updateAdminMcpServerStatus.mockResolvedValueOnce(null);
+    repository.getAdminMcpEndpoint.mockResolvedValueOnce(null);
     repository.updateAdminMcpEndpointStatus.mockResolvedValueOnce(null);
     repository.updateAdminMcpToolStatus.mockResolvedValueOnce(null);
 
