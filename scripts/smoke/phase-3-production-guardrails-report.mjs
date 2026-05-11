@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const safeValidationErrorMessage =
   'Phase 3 production guardrail validation failed. Check sanitized release-gate logs.';
+const sensitiveEvidenceErrorMessage =
+  'Sensitive Phase 3 production guardrail evidence detected. Remove secrets and unsafe registry columns before rendering markdown.';
 const missingDatabaseUrlEvidence =
   'DATABASE_URL was not provided to scan production registry state.';
 const registryScanFailureEvidence =
@@ -13,7 +15,7 @@ const noInsecureEndpointsEvidence = 'No production no-auth endpoints detected.';
 const defaultPendingEvidence = 'Caller-supplied Phase 3 production guardrail evidence pending';
 const endpointUrlWithQueryPattern = /\bhttps?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*/iu;
 const sensitiveCredentialHeaderPattern =
-  /(?:^|[^A-Za-z0-9_-])(?:(?:["']?authorization["']?\s*(?::|=)\s*["']?(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+)|(?:x[-_]?api[-_]?key\s*:\s*[^"'\s|,;]+))/iu;
+  /(?:^|[^A-Za-z0-9_-])(?:(?:["']?authorization["']?(?:\s*(?::|=)\s*|\s+)["']?(?:basic|bearer)\s+[A-Za-z0-9._~+/=-]+)|(?:x[-_]?api[-_]?key\s*:\s*[^"'\s|,;]+))/iu;
 const sensitiveEvidencePattern =
   /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|raw\s+bearer(?:\s+values?)?|(?:provider|refresh)\s+tokens?|tokens?|cookies?|auth(?:orization)?\s+codes?|callback\s+state|provider\s+response(?:\s+bod(?:y|ies))?|raw\s+provider\s+bodies?|endpoint_url|endpointUrl|auth_config_ref|authConfigRef|DATABASE_URL\s*=|REDIS_URL\s*=|postgres:\/\/|postgresql:\/\/|redis:\/\/|rediss:\/\/)\b|[?&\s](?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|^(?:token|provider_token|client_secret|code|state|session|api_key|password|user_id|tenant_id|account_id|client_id)=|\bhttps?:\/\/[^\s/?#]+:[^\s/?#]+@/iu;
 const sensitiveKeyValuePattern =
@@ -23,6 +25,19 @@ const safeEndpointFields = new Set([
   'mcpServerSlug',
   'environment',
   'authType',
+  'status',
+]);
+const safeEndpointInputFields = new Set([
+  'providerSlug',
+  'provider_slug',
+  'providerslug',
+  'mcpServerSlug',
+  'mcp_server_slug',
+  'mcpserverslug',
+  'environment',
+  'authType',
+  'auth_type',
+  'authtype',
   'status',
 ]);
 
@@ -224,6 +239,7 @@ export async function readInsecureProductionEndpoints({ databaseUrl, pgModule })
   }
 
   const client = new Client({ connectionString: databaseUrl });
+  let rows;
 
   try {
     await client.connect();
@@ -245,7 +261,7 @@ export async function readInsecureProductionEndpoints({ databaseUrl, pgModule })
       ['prod', 'none'],
     );
 
-    return normalizeInsecureProductionEndpoints(result.rows);
+    rows = result.rows;
   } catch {
     throw new Error(safeValidationErrorMessage);
   } finally {
@@ -253,6 +269,8 @@ export async function readInsecureProductionEndpoints({ databaseUrl, pgModule })
       await client.end().catch(() => undefined);
     }
   }
+
+  return normalizeInsecureProductionEndpoints(rows);
 }
 
 /**
@@ -285,7 +303,11 @@ export async function runPhase3ProductionGuardrailsReport({
         databaseUrl,
         pgModule: resolvedPgModule,
       });
-    } catch {
+    } catch (error) {
+      if (isSensitiveEvidenceError(error)) {
+        throw error;
+      }
+
       registryScan = {
         id: 'production_registry_scan',
         label: 'Production registry DB scan',
@@ -393,22 +415,38 @@ function normalizeInsecureProductionEndpoints(endpoints) {
     throw new Error('Phase 3 production guardrail endpoint rows must be an array');
   }
 
-  return endpoints.map((endpoint) => ({
-    providerSlug: readRequiredString(
-      endpoint?.providerSlug ?? endpoint?.provider_slug ?? endpoint?.providerslug,
-      'providerSlug',
-    ),
-    mcpServerSlug: readRequiredString(
-      endpoint?.mcpServerSlug ?? endpoint?.mcp_server_slug ?? endpoint?.mcpserverslug,
-      'mcpServerSlug',
-    ),
-    environment: readRequiredString(endpoint?.environment, 'environment'),
-    authType: readRequiredString(
-      endpoint?.authType ?? endpoint?.auth_type ?? endpoint?.authtype,
-      'authType',
-    ),
-    status: readRequiredString(endpoint?.status, 'status'),
-  }));
+  return endpoints.map((endpoint) => {
+    assertOnlySafeEndpointInputFields(endpoint);
+
+    return {
+      providerSlug: readRequiredString(
+        endpoint?.providerSlug ?? endpoint?.provider_slug ?? endpoint?.providerslug,
+        'providerSlug',
+      ),
+      mcpServerSlug: readRequiredString(
+        endpoint?.mcpServerSlug ?? endpoint?.mcp_server_slug ?? endpoint?.mcpserverslug,
+        'mcpServerSlug',
+      ),
+      environment: readRequiredString(endpoint?.environment, 'environment'),
+      authType: readRequiredString(
+        endpoint?.authType ?? endpoint?.auth_type ?? endpoint?.authtype,
+        'authType',
+      ),
+      status: readRequiredString(endpoint?.status, 'status'),
+    };
+  });
+}
+
+function assertOnlySafeEndpointInputFields(endpoint) {
+  if (typeof endpoint !== 'object' || endpoint === null) {
+    return;
+  }
+
+  for (const key of Object.keys(endpoint)) {
+    if (!safeEndpointInputFields.has(key)) {
+      throwSensitiveEvidenceError();
+    }
+  }
 }
 
 function readRequiredString(value, field) {
@@ -461,9 +499,11 @@ function assertNoSensitiveText(value) {
 }
 
 function throwSensitiveEvidenceError() {
-  throw new Error(
-    'Sensitive Phase 3 production guardrail evidence detected. Remove secrets and unsafe registry columns before rendering markdown.',
-  );
+  throw new Error(sensitiveEvidenceErrorMessage);
+}
+
+function isSensitiveEvidenceError(error) {
+  return error instanceof Error && error.message === sensitiveEvidenceErrorMessage;
 }
 
 function containsSensitiveText(value) {
