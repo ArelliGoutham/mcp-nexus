@@ -309,6 +309,79 @@ describe('AdminRegistryOverview', () => {
     });
   });
 
+  it('renders only operations content on the operations admin page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce(adminAuditEventsResponse()),
+    );
+
+    render(<AdminRegistryOverview activeSection="operations" />);
+
+    expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Provider operations summary' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+  });
+
+  it('renders only MCP server management content on the MCP servers admin page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce(adminAuditEventsResponse()),
+    );
+
+    render(<AdminRegistryOverview activeSection="mcp-servers" />);
+
+    expect(await screen.findByRole('heading', { name: 'MCP servers' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Checkout MCP' })).toBeTruthy();
+    expect(screen.getByText('Endpoint environments')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+  });
+
+  it('renders only audit content on the audit admin page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce(adminAuditEventsResponse()),
+    );
+
+    render(<AdminRegistryOverview activeSection="audit" />);
+
+    expect(await screen.findByRole('region', { name: 'Masked audit log' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Audit events' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
+  });
+
   it('shows operations summary and an explicit no-access audit state for read-only admins', async () => {
     vi.stubGlobal(
       'fetch',
