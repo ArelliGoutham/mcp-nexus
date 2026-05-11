@@ -143,6 +143,32 @@ test('rejects sensitive command evidence before markdown is returned', () => {
 });
 
 for (const sensitiveEvidence of [
+  'postgres://:pass@db.example/pine',
+  'mysql://user:pass@db.example/pine',
+  'redis://:pass@cache.example/0',
+  'rediss://:pass@cache.example/0',
+]) {
+  test(`rejects DB or credentialed command evidence containing ${sensitiveEvidence} before markdown is returned`, () => {
+    let report;
+
+    assert.throws(() => {
+      report = buildPhase3ProductionGuardrailsReport({
+        insecureProductionEndpoints: [],
+        commandChecks: [
+          {
+            id: 'unsafe',
+            label: 'Unsafe evidence',
+            status: 'pass',
+            evidence: sensitiveEvidence,
+          },
+        ],
+      });
+    }, /sensitive phase 3 production guardrail evidence/i);
+    assert.equal(report, undefined);
+  });
+}
+
+for (const sensitiveEvidence of [
   'Authorization: Basic dXNlcjpwYXNz',
   'Authorization Basic dXNlcjpwYXNz',
   'Authorization Bearer abc.def.ghi',
@@ -197,6 +223,46 @@ test('runner rejects PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON command evidence conta
               evidence,
             })),
           ),
+        },
+        pgModule: {
+          Client: class {
+            constructor() {
+              throw new Error('pg client must not be created without DATABASE_URL');
+            }
+          },
+        },
+        sourceRoot: '/repo',
+        fileSystem: {
+          mkdir: async () => undefined,
+          writeFile: async (_outputPath, contents) => {
+            writes.push(contents);
+          },
+        },
+        logger: { log: (message) => logs.push(message) },
+      }),
+    /sensitive phase 3 production guardrail evidence/i,
+  );
+
+  assert.deepEqual(writes, []);
+  assert.equal(logs.length, 0);
+});
+
+test('runner rejects env command evidence containing credentialed DB URLs before writing', async () => {
+  const writes = [];
+  const logs = [];
+
+  await assert.rejects(
+    () =>
+      runPhase3ProductionGuardrailsReport({
+        env: {
+          PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([
+            {
+              id: 'unsafe_db_url',
+              label: 'Unsafe DB URL evidence',
+              status: 'pass',
+              evidence: 'mysql://user:pass@db.example/pine',
+            },
+          ]),
         },
         pgModule: {
           Client: class {
