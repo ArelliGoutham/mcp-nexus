@@ -10,6 +10,7 @@ import {
   type McpToolRecord,
   type ProviderRecord,
   type RegistryRepository,
+  evaluateProductionEndpointGuardrail,
   wireNameSchema,
 } from '@pine-connect/registry';
 
@@ -199,6 +200,19 @@ export class RuntimePolicyService {
       endpointId: activeEndpoint.id,
       requiredScopes: tool.requiredScopes,
     };
+
+    const productionGuardrailViolation = evaluateProductionEndpointGuardrail({
+      providerSlug: registryRecord.provider.slug,
+      mcpServerSlug: registryRecord.server.slug,
+      endpointId: activeEndpoint.id,
+      environment: activeEndpoint.environment,
+      authType: activeEndpoint.authType,
+      status: activeEndpoint.status,
+    });
+
+    if (productionGuardrailViolation !== null) {
+      return deny('no_auth_mcp_blocked', resolvedSafeTarget);
+    }
 
     if (activeEndpoint.authType === 'none' && !this.config.allowNoAuthMcp) {
       return deny('no_auth_mcp_blocked', resolvedSafeTarget);
