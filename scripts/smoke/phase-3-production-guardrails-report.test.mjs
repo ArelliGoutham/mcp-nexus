@@ -114,6 +114,77 @@ test('rejects sensitive command evidence before markdown is returned', () => {
   );
 });
 
+for (const sensitiveEvidence of [
+  'Authorization: Basic dXNlcjpwYXNz',
+  'x-api-key: abc123',
+  'secret=abc123',
+  'id_token=abc.def.ghi',
+]) {
+  test(`rejects sensitive command evidence containing ${sensitiveEvidence}`, () => {
+    assert.throws(
+      () =>
+        buildPhase3ProductionGuardrailsReport({
+          insecureProductionEndpoints: [],
+          commandChecks: [
+            {
+              id: 'unsafe',
+              label: 'Unsafe evidence',
+              status: 'pass',
+              evidence: sensitiveEvidence,
+            },
+          ],
+        }),
+      /sensitive phase 3 production guardrail evidence/i,
+    );
+  });
+}
+
+test('runner rejects PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON command evidence containing newly blocked credential forms before writing', async () => {
+  const sensitiveEvidenceValues = [
+    'Authorization: Basic dXNlcjpwYXNz',
+    'x-api-key: abc123',
+    'secret=abc123',
+    'id_token=abc.def.ghi',
+  ];
+  const writes = [];
+  const logs = [];
+
+  await assert.rejects(
+    () =>
+      runPhase3ProductionGuardrailsReport({
+        env: {
+          PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify(
+            sensitiveEvidenceValues.map((evidence, index) => ({
+              id: `unsafe_${index}`,
+              label: `Unsafe evidence ${index}`,
+              status: 'pass',
+              evidence,
+            })),
+          ),
+        },
+        pgModule: {
+          Client: class {
+            constructor() {
+              throw new Error('pg client must not be created without DATABASE_URL');
+            }
+          },
+        },
+        sourceRoot: '/repo',
+        fileSystem: {
+          mkdir: async () => undefined,
+          writeFile: async (_outputPath, contents) => {
+            writes.push(contents);
+          },
+        },
+        logger: { log: (message) => logs.push(message) },
+      }),
+    /sensitive phase 3 production guardrail evidence/i,
+  );
+
+  assert.deepEqual(writes, []);
+  assert.equal(logs.length, 0);
+});
+
 test('rejects sensitive safe-field endpoint values before markdown is returned', () => {
   assert.throws(
     () =>
