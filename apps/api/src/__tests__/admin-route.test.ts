@@ -28,6 +28,7 @@ function createServices(
     readonly updateAdminMcpServer?: ApiServiceBundle['registryRepository']['updateAdminMcpServer'];
     readonly updateAdminMcpServerStatus?: ApiServiceBundle['registryRepository']['updateAdminMcpServerStatus'];
     readonly listAdminMcpEndpoints?: ApiServiceBundle['registryRepository']['listAdminMcpEndpoints'];
+    readonly getAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['getAdminMcpEndpoint'];
     readonly createAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['createAdminMcpEndpoint'];
     readonly updateAdminMcpEndpoint?: ApiServiceBundle['registryRepository']['updateAdminMcpEndpoint'];
     readonly updateAdminMcpEndpointStatus?: ApiServiceBundle['registryRepository']['updateAdminMcpEndpointStatus'];
@@ -250,6 +251,22 @@ function createServices(
               authConfigRef: 'provider-auth-config:pinecommerce',
             },
           ]),
+        ),
+      getAdminMcpEndpoint:
+        overrides.getAdminMcpEndpoint ??
+        vi.fn(() =>
+          Promise.resolve({
+            id: '44444444-4444-4444-8444-444444444444',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            environment: 'local' as const,
+            endpointHost: 'provider.example',
+            endpointPath: '/mcp',
+            transport: 'streamable_http' as const,
+            authType: 'oauth2' as const,
+            hasAuthConfigRef: true,
+            status: 'active' as const,
+          }),
         ),
       createAdminMcpEndpoint:
         overrides.createAdminMcpEndpoint ??

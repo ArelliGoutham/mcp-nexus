@@ -5,8 +5,7 @@ import { AdminStatusService } from '../admin-status-service.js';
 
 function createHarness() {
   const repository = {
-    getAdminMcpEndpoint: vi.fn<NonNullable<RegistryRepository['getAdminMcpEndpoint']>>(
-      async () => ({
+    getAdminMcpEndpoint: vi.fn<RegistryRepository['getAdminMcpEndpoint']>(async () => ({
         id: '55555555-5555-4555-8555-555555555555',
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
@@ -17,8 +16,7 @@ function createHarness() {
         authType: 'oauth2' as const,
         hasAuthConfigRef: true,
         status: 'draft' as const,
-      }),
-    ),
+      })),
     updateAdminProviderStatus: vi.fn<RegistryRepository['updateAdminProviderStatus']>(async () => ({
       id: '33333333-3333-4333-8333-333333333333',
       providerSlug: 'swiggy',
@@ -307,6 +305,7 @@ describe('AdminStatusService', () => {
       }),
     ).resolves.toBeNull();
 
+    expect(repository.updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
     expect(auditWriter.write).not.toHaveBeenCalled();
   });
 });
