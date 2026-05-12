@@ -144,8 +144,8 @@ export interface RuntimePolicyServiceOptions {
   readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
   /** Permission repository used to resolve active explicit per-tool runtime permission. */
   readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'>;
-  /** Optional runtime safety evaluator used for kill switches and rate limits. */
-  readonly runtimeSafetyEvaluator?: RuntimeSafetyEvaluator;
+  /** Runtime safety evaluator used for kill switches and rate limits before any allow decision. */
+  readonly runtimeSafetyEvaluator: RuntimeSafetyEvaluator;
   /** Clock used for deterministic runtime safety evaluation timestamps. */
   readonly now?: RuntimePolicyClock;
 }
@@ -338,7 +338,7 @@ export class RuntimePolicyService {
     readonly resolvedSafeTarget: RuntimeSafeTarget;
   }): Promise<Extract<RuntimePolicyDecision, { readonly allowed: false }> | null> {
     if (this.runtimeSafetyEvaluator === undefined) {
-      return null;
+      return deny('runtime_safety_policy_unavailable', input.resolvedSafeTarget);
     }
 
     const target: RuntimeSafetyTarget = {
