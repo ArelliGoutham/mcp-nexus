@@ -3,6 +3,7 @@ import type { KillSwitchRecord } from './kill-switch-policy.js';
 import { buildRateLimitScopes } from './rate-limit-policy.js';
 import {
   configuredRateLimitRuleSchema,
+  rateLimitConsumeResultSchema,
   runtimeSafetyTargetSchema,
   type ConfiguredRateLimitRule,
   type RateLimitCounterStore,
@@ -72,12 +73,21 @@ export class RuntimeSafetyPolicyService {
    * counters, returning only safe denial metadata.
    */
   async evaluate(input: EvaluateRuntimeSafetyPolicyInput): Promise<RuntimeSafetyDecision> {
-    let unavailableTarget = unavailableFallbackTarget;
+    let sanitizedTarget: RuntimeSafetyTarget;
 
     try {
-      const sanitizedTarget = sanitizeRuntimeSafetyTarget(input.target);
-      const target = safeDecisionTarget(sanitizedTarget);
-      unavailableTarget = target;
+      sanitizedTarget = sanitizeRuntimeSafetyTarget(input.target);
+    } catch {
+      return {
+        allowed: false,
+        reason: 'runtime_safety_policy_unavailable',
+        target: unavailableFallbackTarget,
+      };
+    }
+
+    const target = safeDecisionTarget(sanitizedTarget);
+
+    try {
       const repositoryInput = {
         requestId: input.requestId,
         target: sanitizedTarget,
@@ -104,16 +114,18 @@ export class RuntimeSafetyPolicyService {
       const validatedRules = rules.map((rule) => configuredRateLimitRuleSchema.parse(rule));
 
       for (const rule of orderRulesByCumulativeScope(validatedRules, sanitizedTarget)) {
-        const consumeResult = await this.rateLimitCounterStore.consume({
-          policyId: rule.policyId,
-          scopeKind: rule.scopeKind,
-          scopeKey: rule.scopeKey,
-          limit: rule.limit,
-          windowSeconds: rule.windowSeconds,
-          now: input.now,
-          requestId: input.requestId,
-          target: sanitizedTarget,
-        });
+        const consumeResult = rateLimitConsumeResultSchema.parse(
+          await this.rateLimitCounterStore.consume({
+            policyId: rule.policyId,
+            scopeKind: rule.scopeKind,
+            scopeKey: rule.scopeKey,
+            limit: rule.limit,
+            windowSeconds: rule.windowSeconds,
+            now: input.now,
+            requestId: input.requestId,
+            target: sanitizedTarget,
+          }),
+        );
 
         if (!consumeResult.allowed) {
           const denial: RuntimeSafetyDecision = {
@@ -143,7 +155,7 @@ export class RuntimeSafetyPolicyService {
       return {
         allowed: false,
         reason: 'runtime_safety_policy_unavailable',
-        target: unavailableTarget,
+        target,
       };
     }
   }

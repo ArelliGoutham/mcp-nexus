@@ -169,6 +169,47 @@ describe('runtime safety policy service', () => {
     ]);
   });
 
+  it('denies in prod when the counter store returns malformed consume results', async () => {
+    const repository = new FakeRuntimeSafetyPolicyRepository([], [
+      {
+        policyId: 'policy_tool',
+        scopeKind: 'user_provider_mcp_tool',
+        limit: 1,
+        windowSeconds: 60,
+      },
+    ]);
+    const rateStore = new FakeRateLimitCounterStore([
+      {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: -1,
+      },
+    ]);
+    const service = new RuntimeSafetyPolicyService({
+      repository,
+      rateLimitCounterStore: rateStore,
+      environment: 'prod',
+    });
+
+    const result = await service.evaluate({
+      target: runtimeTarget,
+      requestId: 'req_bad_counter_result',
+      now: new Date('2026-05-12T00:00:00.000Z'),
+    });
+
+    expect(result).toEqual({
+      allowed: false,
+      reason: 'runtime_safety_policy_unavailable',
+      target: {
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        endpointId: 'endpoint_abc',
+        toolWireName: 'swiggy__create_order',
+      },
+    });
+    expect(runtimeSafetyDecisionSchema.safeParse(result).success).toBe(true);
+  });
+
   it('denies when the counter store is unavailable in production', async () => {
     const repository = new FakeRuntimeSafetyPolicyRepository([], [
       {
@@ -314,6 +355,52 @@ describe('runtime safety policy service', () => {
     expect(repository.killSwitchCalls).toHaveLength(0);
     expect(repository.rateLimitRuleCalls).toHaveLength(0);
     expect(rateStore.consumeCalls).toHaveLength(0);
+  });
+
+  it('denies invalid target input in local or dev even when fallback is enabled', async () => {
+    const malformedTarget = {
+      userId: 'user_123',
+      providerSlug: 'https://evil.example/callback?access_token=raw-token',
+      mcpServerSlug: 'swiggy?access_token=raw-token',
+      endpointId: 'endpoint_abc',
+      toolWireName: 'https://evil.example/tool?access_token=raw-token',
+    };
+
+    for (const environment of ['local', 'dev'] as const) {
+      const repository = new FakeRuntimeSafetyPolicyRepository([], []);
+      const rateStore = new FakeRateLimitCounterStore([]);
+      const service = new RuntimeSafetyPolicyService({
+        repository,
+        rateLimitCounterStore: rateStore,
+        environment,
+        allowLocalPolicyFallbackOnUnavailable: true,
+      });
+
+      const result = await service.evaluate({
+        target: malformedTarget,
+        requestId: `req_malformed_target_${environment}`,
+        now: new Date('2026-05-12T00:00:00.000Z'),
+      });
+      const serializedResult = JSON.stringify(result);
+
+      expect(result).toEqual({
+        allowed: false,
+        reason: 'runtime_safety_policy_unavailable',
+        target: {
+          providerSlug: 'unknown_provider',
+          mcpServerSlug: 'unknown_mcp',
+          endpointId: 'unknown_endpoint',
+          toolWireName: 'unknown__unknown_tool',
+        },
+      });
+      expect(serializedResult).not.toContain('raw-token');
+      expect(serializedResult).not.toContain('access_token');
+      expect(serializedResult).not.toContain('https://evil.example');
+      expect(runtimeSafetyDecisionSchema.safeParse(result).success).toBe(true);
+      expect(repository.killSwitchCalls).toHaveLength(0);
+      expect(repository.rateLimitRuleCalls).toHaveLength(0);
+      expect(rateStore.consumeCalls).toHaveLength(0);
+    }
   });
 
   it('denies in prod when repository returns malformed kill-switch records', async () => {
