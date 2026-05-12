@@ -555,6 +555,26 @@ describe('createApiServiceFactory runtime router wiring', () => {
     }
   });
 
+  it('uses a schema-valid tool wire name for runtime safety repository readiness', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      const killSwitchInput = firstMockCallArgument(
+        dbMocks.runtimeSafetyRepository.listActiveKillSwitches,
+      ) as { readonly target?: { readonly toolWireName?: string } } | undefined;
+      const rateLimitInput = firstMockCallArgument(
+        dbMocks.runtimeSafetyRepository.listRateLimitRules,
+      ) as { readonly target?: { readonly toolWireName?: string } } | undefined;
+
+      expect(killSwitchInput?.target?.toolWireName).toBe('startup_readiness__tool');
+      expect(rateLimitInput?.target?.toolWireName).toBe('startup_readiness__tool');
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
   it('constructs a Redis-backed runtime safety counter adapter in production', async () => {
     const factoryConfig = {
       ...createApiTestConfig({ environment: 'prod' }),
