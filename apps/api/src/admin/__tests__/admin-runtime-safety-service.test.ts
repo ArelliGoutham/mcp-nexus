@@ -278,7 +278,8 @@ describe('AdminRuntimeSafetyService', () => {
       rateLimitPolicyInput,
     );
 
-    expect(result.id).toBe('rlp_123');
+    expect(result).not.toBeNull();
+    expect(result?.id).toBe('rlp_123');
     expect(repository.upsertRateLimitPolicy).toHaveBeenCalledWith({
       ...rateLimitPolicyInput,
       environment: 'prod',

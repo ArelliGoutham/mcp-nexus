@@ -959,6 +959,34 @@ describe('admin routes', () => {
     await app.close();
   });
 
+  it('returns 404 when a supplied rate-limit policy ID is not mutable in this environment', async () => {
+    const services = createServices({ roles: ['pine_security_admin'] });
+    services.runtimeSafetyRepository.upsertRateLimitPolicy.mockResolvedValueOnce(null);
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/runtime-safety/rate-limit-policies',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        policyId: 'rlp_prod_only',
+        riskClass: 'high',
+        scopeKind: 'user_provider',
+        providerSlug: 'pinecommerce',
+        limit: 3,
+        windowSeconds: 60,
+        active: true,
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: 'runtime_safety_control_not_found',
+      message: 'Pine Connect could not find that runtime safety control.',
+    });
+    await app.close();
+  });
+
   it('rejects end users from admin registry summary with 403', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices({ roles: ['end_user'] }),

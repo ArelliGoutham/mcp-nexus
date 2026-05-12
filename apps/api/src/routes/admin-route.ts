@@ -1108,6 +1108,10 @@ export function registerAdminRoute(
           { user: currentAdmin.user, requestId: request.id },
           toUpsertRateLimitPolicyInput(input.data),
         );
+        if (rateLimitPolicy === null) {
+          return reply.code(404).send(runtimeSafetyControlNotFoundBody());
+        }
+
         return reply.send({ rateLimitPolicy });
       } catch (error) {
         return sendRuntimeSafetyError(request, reply, error);

@@ -293,6 +293,112 @@ describe.skipIf(!runDatabaseTests)('KyselyRuntimeSafetyRepository database acces
     ]);
   });
 
+  it('does not move an existing rate-limit policy from another environment during admin upsert', async () => {
+    const repository = new KyselyRuntimeSafetyRepository(db, 'local');
+    await insertRateLimitPolicy(db, {
+      id: 'rlp_shared_id',
+      environment: 'prod',
+      riskClass: 'high',
+      scopeKind: 'user_provider',
+      providerSlug: 'pinecommerce',
+      limitCount: 25,
+      windowSeconds: 60,
+      active: true,
+    });
+
+    const result = await repository.upsertRateLimitPolicy({
+      policyId: 'rlp_shared_id',
+      environment: 'local',
+      riskClass: 'restricted',
+      scopeKind: 'user_provider',
+      providerSlug: 'othercommerce',
+      limit: 1,
+      windowSeconds: 5,
+      active: false,
+    });
+
+    expect(result).toBeNull();
+    await expect(
+      db
+        .selectFrom('runtime_rate_limit_policies')
+        .select(['environment', 'risk_class', 'provider_slug', 'limit_count', 'active'])
+        .where('id', '=', 'rlp_shared_id')
+        .executeTakeFirstOrThrow(),
+    ).resolves.toEqual({
+      environment: 'prod',
+      risk_class: 'high',
+      provider_slug: 'pinecommerce',
+      limit_count: 25,
+      active: true,
+    });
+    await expect(
+      db
+        .selectFrom('runtime_rate_limit_policies')
+        .select(({ fn }) => fn.countAll<number>().as('count'))
+        .where('environment', '=', 'local')
+        .executeTakeFirstOrThrow(),
+    ).resolves.toEqual({ count: '0' });
+  });
+
+  it('omits kill-switch reason text and actor IDs from admin repository responses', async () => {
+    const repository = new KyselyRuntimeSafetyRepository(db, 'local');
+
+    const activated = await repository.activateKillSwitch({
+      scope: 'provider',
+      environment: 'local',
+      providerSlug: 'pinecommerce',
+      reason: 'operator reason with accessToken=raw-token',
+      createdByUserId: 'user_security_admin',
+    });
+
+    expect(activated).not.toHaveProperty('reason');
+    expect(activated).not.toHaveProperty('createdByUserId');
+    expect(activated).not.toHaveProperty('deactivatedByUserId');
+    await expect(
+      db
+        .selectFrom('runtime_kill_switches')
+        .select(['reason', 'created_by_user_id'])
+        .where('id', '=', activated.id)
+        .executeTakeFirstOrThrow(),
+    ).resolves.toEqual({
+      reason: 'operator reason with accessToken=raw-token',
+      created_by_user_id: 'user_security_admin',
+    });
+
+    const listed = await repository.listRuntimeSafetyControls({
+      environment: 'local',
+      providerSlug: 'pinecommerce',
+    });
+    expect(listed.killSwitches).toHaveLength(1);
+    expect(listed.killSwitches[0]).not.toHaveProperty('reason');
+    expect(listed.killSwitches[0]).not.toHaveProperty('createdByUserId');
+    expect(listed.killSwitches[0]).not.toHaveProperty('deactivatedByUserId');
+
+    const deactivated = await repository.deactivateKillSwitch(activated.id, {
+      environment: 'local',
+      deactivatedByUserId: 'user_deactivator',
+    });
+
+    expect(deactivated).not.toBeNull();
+    expect(deactivated).not.toHaveProperty('reason');
+    expect(deactivated).not.toHaveProperty('createdByUserId');
+    expect(deactivated).not.toHaveProperty('deactivatedByUserId');
+    await expect(
+      db
+        .selectFrom('runtime_kill_switches')
+        .select(['reason', 'created_by_user_id', 'deactivated_by_user_id'])
+        .where('id', '=', activated.id)
+        .executeTakeFirstOrThrow(),
+    ).resolves.toEqual({
+      reason: 'operator reason with accessToken=raw-token',
+      created_by_user_id: 'user_security_admin',
+      deactivated_by_user_id: 'user_deactivator',
+    });
+    expect(JSON.stringify([activated, listed, deactivated])).not.toMatch(
+      /operator reason|raw-token|user_security_admin|user_deactivator/u,
+    );
+  });
+
   it('rejects URL, auth-ref, and raw object-like values in safe identifier columns', async () => {
     await expect(
       insertKillSwitch(db, {
