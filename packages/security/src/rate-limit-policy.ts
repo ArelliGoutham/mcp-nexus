@@ -1,12 +1,72 @@
+import { z } from 'zod';
+
+const rateLimitScopeKinds = [
+  'user',
+  'user_provider',
+  'user_provider_mcp',
+  'user_provider_mcp_endpoint',
+  'user_provider_mcp_tool',
+] as const;
+const riskClasses = ['low', 'medium', 'high', 'restricted', 'unknown'] as const;
+const identifierSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(240)
+  .regex(/^[A-Za-z0-9_-]+$/u);
+
+/**
+ * Zod schema for supported cumulative rate-limit scope levels.
+ */
+export const rateLimitScopeKindSchema = z.enum(rateLimitScopeKinds);
+
+/**
+ * Zod schema for registry-aligned runtime risk classes.
+ */
+export const riskClassSchema = z.enum(riskClasses);
+
+/**
+ * Zod schema for caller-provided numeric rate-limit rules.
+ */
+export const rateLimitRuleSchema = z
+  .object({
+    limit: z.number().int().positive(),
+    windowSeconds: z.number().int().positive(),
+  })
+  .strict();
+
+/**
+ * Zod schema for concrete rate-limit scope keys.
+ */
+export const rateLimitScopeSchema = z
+  .object({
+    kind: rateLimitScopeKindSchema,
+    key: z.string().trim().min(1).max(1000),
+  })
+  .strict();
+
+/**
+ * Zod schema for safe runtime identifiers used to derive rate-limit scopes.
+ */
+export const rateLimitScopeTargetSchema = z
+  .object({
+    userId: identifierSchema,
+    providerSlug: identifierSchema,
+    mcpServerSlug: identifierSchema,
+    endpointId: identifierSchema,
+    toolWireName: z
+      .string()
+      .trim()
+      .min(3)
+      .max(240)
+      .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u),
+  })
+  .strict();
+
 /**
  * Supported cumulative rate-limit scope levels for runtime tool calls.
  */
-export type RateLimitScopeKind =
-  | 'user'
-  | 'user_provider'
-  | 'user_provider_mcp'
-  | 'user_provider_mcp_endpoint'
-  | 'user_provider_mcp_tool';
+export type RateLimitScopeKind = z.infer<typeof rateLimitScopeKindSchema>;
 
 /**
  * A concrete rate-limit scope key that can be evaluated by an infrastructure
@@ -49,7 +109,7 @@ export interface RateLimitRule {
  * Runtime risk classes aligned to registry tool risk levels, with an unknown
  * fallback for missing or unrecognized metadata.
  */
-export type RiskClass = 'low' | 'medium' | 'high' | 'restricted' | 'unknown';
+export type RiskClass = z.infer<typeof riskClassSchema>;
 
 /**
  * Caller-provided risk defaults. This module does not define production

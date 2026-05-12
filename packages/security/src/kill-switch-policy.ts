@@ -1,9 +1,57 @@
 import type { RuntimeSafetyDenialReason } from './security-ports.js';
+import { z } from 'zod';
+
+const killSwitchScopes = ['provider', 'mcp_server', 'endpoint', 'tool'] as const;
+const identifierSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(240)
+  .regex(/^[A-Za-z0-9_-]+$/u);
+const toolWireNameSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(240)
+  .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
+
+/**
+ * Zod schema for emergency kill-switch scope levels.
+ */
+export const killSwitchScopeSchema = z.enum(killSwitchScopes);
+
+/**
+ * Zod schema for safe runtime identifiers used to match kill switches.
+ */
+export const killSwitchTargetSchema = z
+  .object({
+    providerSlug: identifierSchema,
+    mcpServerSlug: identifierSchema.optional(),
+    endpointId: identifierSchema.optional(),
+    toolWireName: toolWireNameSchema.optional(),
+  })
+  .strict();
+
+/**
+ * Zod schema for kill-switch records consumed by policy evaluation.
+ */
+export const killSwitchRecordSchema = z
+  .object({
+    id: identifierSchema,
+    scope: killSwitchScopeSchema,
+    providerSlug: identifierSchema,
+    mcpServerSlug: identifierSchema.optional(),
+    endpointId: identifierSchema.optional(),
+    toolWireName: toolWireNameSchema.optional(),
+    active: z.boolean(),
+    reason: z.string().trim().min(1).max(1000),
+  })
+  .strict();
 
 /**
  * Supported kill-switch scope levels for emergency runtime disables.
  */
-export type KillSwitchScope = 'provider' | 'mcp_server' | 'endpoint' | 'tool';
+export type KillSwitchScope = z.infer<typeof killSwitchScopeSchema>;
 
 /**
  * Runtime target identifiers used to match emergency kill switches.

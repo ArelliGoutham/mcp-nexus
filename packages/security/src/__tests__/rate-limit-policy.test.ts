@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildRateLimitScopes,
+  rateLimitRuleSchema,
+  rateLimitScopeKindSchema,
+  rateLimitScopeSchema,
+  rateLimitScopeTargetSchema,
   resolveRiskRateLimitPolicy,
+  riskClassSchema,
 } from '../rate-limit-policy.js';
 
 describe('rate limit policy', () => {
@@ -83,5 +88,57 @@ describe('rate limit policy', () => {
     });
 
     expect(policy).toEqual({ limit: 2, windowSeconds: 60 });
+  });
+
+  it('validates registry-aligned risk and scope schemas', () => {
+    expect(rateLimitScopeKindSchema.parse('user_provider_mcp_tool')).toBe(
+      'user_provider_mcp_tool',
+    );
+    expect(riskClassSchema.parse('restricted')).toBe('restricted');
+    expect(riskClassSchema.safeParse('high_risk').success).toBe(false);
+    expect(rateLimitRuleSchema.parse({ limit: 1, windowSeconds: 60 })).toEqual({
+      limit: 1,
+      windowSeconds: 60,
+    });
+    expect(
+      rateLimitScopeSchema.parse({
+        kind: 'user_provider_mcp_tool',
+        key: 'user:user_123:provider:pinecommerce:mcp:swiggy:tool:swiggy__create_order',
+      }),
+    ).toEqual({
+      kind: 'user_provider_mcp_tool',
+      key: 'user:user_123:provider:pinecommerce:mcp:swiggy:tool:swiggy__create_order',
+    });
+  });
+
+  it('strictly validates rate-limit targets without unsafe runtime fields', () => {
+    expect(
+      rateLimitScopeTargetSchema.parse({
+        userId: 'user_123',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        endpointId: 'endpoint_abc',
+        toolWireName: 'swiggy__create_order',
+      }),
+    ).toEqual({
+      userId: 'user_123',
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy',
+      endpointId: 'endpoint_abc',
+      toolWireName: 'swiggy__create_order',
+    });
+
+    expect(
+      rateLimitScopeTargetSchema.safeParse({
+        userId: 'user_123',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        endpointId: 'endpoint_abc',
+        toolWireName: 'swiggy__create_order',
+        endpointUrl: 'https://provider.example/mcp?token=raw-token',
+        authConfigRef: 'provider-auth-config:pinecommerce',
+        payload: { accessToken: 'raw-token' },
+      }).success,
+    ).toBe(false);
   });
 });
