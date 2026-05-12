@@ -268,6 +268,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
       const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
 
+      await validateRateLimitCounterStoreReadiness(config, redis);
       await validateRuntimeSafetyRepositoryReadiness(runtimeSafetyRepository);
 
       const authOptions: PineAuthServiceOptions = {
@@ -565,6 +566,17 @@ function createRateLimitCounterStore(config: PineConfig, redis: Redis): RateLimi
   }
 
   throw new Error('A runtime safety rate-limit counter adapter config is required.');
+}
+
+async function validateRateLimitCounterStoreReadiness(
+  config: PineConfig,
+  redis: Redis,
+): Promise<void> {
+  if (config.runtimeSafety.counterAdapter !== 'redis') {
+    return;
+  }
+
+  await redis.ping();
 }
 
 async function validateRuntimeSafetyRepositoryReadiness(
