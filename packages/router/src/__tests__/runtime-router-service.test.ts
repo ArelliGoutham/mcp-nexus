@@ -112,6 +112,8 @@ const runtimeSafetyDeniedDecision = (
       mcpServerSlug: server.slug,
       endpointId: oauthEndpoint.id,
       toolWireName: tool.wireName,
+      authBoundary: 'provider',
+      requiredScopes: tool.requiredScopes,
       riskClass: tool.riskLevel,
       ...safetyMetadata,
     },
@@ -289,6 +291,10 @@ describe('RuntimeRouterService', () => {
         scope: 'tool',
       },
     });
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('providerId');
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('mcpServerId');
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('authBoundary');
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('requiredScopeCount');
     expect(harness.auditWriter.events).not.toContainEqual(
       expect.objectContaining({ eventType: 'mcp.tool_call_decision' }),
     );
@@ -334,6 +340,10 @@ describe('RuntimeRouterService', () => {
         retryAfterSeconds: 30,
       },
     });
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('providerId');
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('mcpServerId');
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('authBoundary');
+    expect(harness.auditWriter.events[0]?.metadata).not.toHaveProperty('requiredScopeCount');
     expect(harness.auditWriter.events).not.toContainEqual(
       expect.objectContaining({ eventType: 'mcp.tool_call_decision' }),
     );

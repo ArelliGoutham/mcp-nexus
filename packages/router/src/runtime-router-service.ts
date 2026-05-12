@@ -384,23 +384,13 @@ const deniedTargetMetadata = (
   decision: Extract<RuntimePolicyDecision, { readonly allowed: false }>,
 ): Record<string, JsonValue> => ({
   toolWireName: decision.safeTarget?.toolWireName ?? input.toolName,
-  ...(decision.safeTarget?.providerId === undefined ? {} : { providerId: decision.safeTarget.providerId }),
   ...(decision.safeTarget?.providerSlug === undefined
     ? {}
     : { providerSlug: decision.safeTarget.providerSlug }),
-  ...(decision.safeTarget?.mcpServerId === undefined
-    ? {}
-    : { mcpServerId: decision.safeTarget.mcpServerId }),
   ...(decision.safeTarget?.mcpServerSlug === undefined
     ? {}
     : { mcpServerSlug: decision.safeTarget.mcpServerSlug }),
   ...(decision.safeTarget?.endpointId === undefined ? {} : { endpointId: decision.safeTarget.endpointId }),
-  ...(decision.safeTarget?.authBoundary === undefined
-    ? {}
-    : { authBoundary: decision.safeTarget.authBoundary }),
-  ...(decision.safeTarget?.requiredScopes === undefined
-    ? {}
-    : { requiredScopeCount: decision.safeTarget.requiredScopes.length }),
   ...(decision.safeTarget?.riskClass === undefined ? {} : { riskClass: decision.safeTarget.riskClass }),
   ...(decision.safeTarget?.killSwitchId === undefined
     ? {}

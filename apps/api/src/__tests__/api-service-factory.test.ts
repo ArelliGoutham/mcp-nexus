@@ -408,6 +408,40 @@ describe('createApiServiceFactory runtime router wiring', () => {
           },
         }),
       );
+      const policyOptions = firstMockCallArgument(routerMocks.RuntimePolicyService) as
+        | {
+            readonly runtimeSafetyEvaluator?: {
+              readonly evaluate?: (input: {
+                readonly requestId: string;
+                readonly target: {
+                  readonly providerSlug: string;
+                  readonly mcpServerSlug: string;
+                  readonly endpointId: string;
+                  readonly toolWireName: string;
+                };
+              }) => Promise<unknown>;
+            };
+          }
+        | undefined;
+      const safetyDecision = await policyOptions?.runtimeSafetyEvaluator?.evaluate?.({
+        requestId: 'req_runtime_safety_unavailable',
+        target: {
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          endpointId: 'endpoint_dev_1',
+          toolWireName: 'swiggy_instamart__search_products',
+        },
+      });
+      expect(safetyDecision).toEqual({
+        allowed: false,
+        reason: 'runtime_safety_policy_unavailable',
+        target: {
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'instamart',
+          endpointId: 'endpoint_dev_1',
+          toolWireName: 'swiggy_instamart__search_products',
+        },
+      });
       expect(routerMocks.HttpJsonRpcProviderMcpClient).toHaveBeenCalledWith({
         timeoutMs: 12_345,
         maxRetries: 7,
