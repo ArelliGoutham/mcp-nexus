@@ -40,7 +40,7 @@ export class InMemoryRateLimitCounterStore implements RateLimitCounterStore {
   consume(input: RateLimitConsumeInput): Promise<RateLimitConsumeResult> {
     const nowMs = input.now.getTime();
     const windowMs = input.windowSeconds * 1000;
-    const counterKey = `${input.scopeKind}:${input.scopeKey}`;
+    const counterKey = `${input.policyId}:${input.scopeKind}:${input.scopeKey}`;
 
     this.pruneExpiredCounters();
 

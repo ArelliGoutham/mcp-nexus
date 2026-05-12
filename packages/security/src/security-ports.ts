@@ -16,7 +16,7 @@ const runtimeSafetyDenialReasons = [
   'emergency_kill_switch_active',
   'rate_limit_exceeded',
 ] as const;
-const runtimeSafetyEnvironments = ['production', 'development', 'test'] as const;
+const runtimeSafetyEnvironments = ['local', 'dev', 'uat', 'prod'] as const;
 
 /**
  * Zod schema for runtime safety policy environments.
@@ -33,6 +33,7 @@ export const runtimeSafetyTargetSchema = rateLimitScopeTargetSchema;
  */
 export const configuredRateLimitRuleSchema = rateLimitRuleSchema
   .extend({
+    policyId: rateLimitScopeTargetSchema.shape.userId,
     scopeKind: rateLimitScopeKindSchema,
   })
   .strict();
@@ -54,6 +55,7 @@ export const runtimeSafetyDecisionTargetSchema = z
  */
 export const rateLimitConsumeInputSchema = z
   .object({
+    policyId: rateLimitScopeTargetSchema.shape.userId,
     scopeKind: rateLimitScopeKindSchema,
     scopeKey: z.string().trim().min(1).max(1000),
     limit: z.number().int().positive(),
@@ -98,10 +100,23 @@ export type RuntimeSafetyEnvironment = z.infer<typeof runtimeSafetyEnvironmentSc
 export type RuntimeSafetyTarget = RateLimitScopeTarget;
 
 /**
+ * Repository input containing request correlation context and safe runtime
+ * target metadata.
+ */
+export interface RuntimeSafetyPolicyRepositoryInput {
+  /** Request correlation identifier for logs, traces, and audit metadata. */
+  readonly requestId: string;
+  /** Safe runtime target metadata for repository policy lookup. */
+  readonly target: RuntimeSafetyTarget;
+}
+
+/**
  * Rate-limit rule supplied by repository or configuration storage for one
  * cumulative runtime scope.
  */
 export interface ConfiguredRateLimitRule extends RateLimitRule {
+  /** Stable repository/config identity for this rate-limit policy. */
+  readonly policyId: string;
   /** Cumulative scope level this rule applies to. */
   readonly scopeKind: RateLimitScopeKind;
 }
@@ -110,6 +125,8 @@ export interface ConfiguredRateLimitRule extends RateLimitRule {
  * Input consumed by replaceable rate-limit counter adapters.
  */
 export interface RateLimitConsumeInput {
+  /** Stable repository/config identity for the policy being consumed. */
+  readonly policyId: string;
   /** Cumulative scope level being consumed. */
   readonly scopeKind: RateLimitScopeKind;
   /** Stable, payload-free counter key for the scope. */
@@ -158,13 +175,17 @@ export interface RuntimeSafetyPolicyRepository {
    * Lists active emergency kill-switch records that may apply to a runtime
    * target.
    */
-  listActiveKillSwitches(input: RuntimeSafetyTarget): Promise<readonly KillSwitchRecord[]>;
+  listActiveKillSwitches(
+    input: RuntimeSafetyPolicyRepositoryInput,
+  ): Promise<readonly KillSwitchRecord[]>;
 
   /**
    * Lists repository/config supplied rate-limit rules that may apply to a
    * runtime target.
    */
-  listRateLimitRules(input: RuntimeSafetyTarget): Promise<readonly ConfiguredRateLimitRule[]>;
+  listRateLimitRules(
+    input: RuntimeSafetyPolicyRepositoryInput,
+  ): Promise<readonly ConfiguredRateLimitRule[]>;
 }
 
 /**
@@ -214,6 +235,7 @@ export const runtimeSafetyDecisionSchema = z.union([
       allowed: z.literal(false),
       reason: z.literal('rate_limit_exceeded'),
       target: runtimeSafetyDecisionTargetSchema,
+      policyId: rateLimitScopeTargetSchema.shape.userId,
       scopeKind: rateLimitScopeKindSchema,
       retryAfterSeconds: z.number().int().min(0).optional(),
       resetAt: z.date().optional(),
@@ -285,6 +307,8 @@ export interface RuntimeSafetyRateLimitDecision {
   readonly reason: Extract<RuntimeSafetyDenialReason, 'rate_limit_exceeded'>;
   /** Safe runtime target metadata for audit and observability. */
   readonly target: RuntimeSafetyDecisionTarget;
+  /** Stable repository/config identity for the exceeded policy. */
+  readonly policyId: string;
   /** Cumulative scope level that exceeded its configured counter. */
   readonly scopeKind: RateLimitScopeKind;
   /** Seconds until retry, when supplied by the counter store. */

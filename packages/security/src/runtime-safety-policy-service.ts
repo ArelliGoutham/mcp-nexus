@@ -63,9 +63,13 @@ export class RuntimeSafetyPolicyService {
    */
   async evaluate(input: EvaluateRuntimeSafetyPolicyInput): Promise<RuntimeSafetyDecision> {
     const target = safeDecisionTarget(input.target);
+    const repositoryInput = {
+      requestId: input.requestId,
+      target: input.target,
+    };
 
     try {
-      const killSwitches = await this.repository.listActiveKillSwitches(input.target);
+      const killSwitches = await this.repository.listActiveKillSwitches(repositoryInput);
       const killSwitchDecision = evaluateKillSwitchDecision({
         target: input.target,
         records: killSwitches,
@@ -81,10 +85,11 @@ export class RuntimeSafetyPolicyService {
         };
       }
 
-      const rules = await this.repository.listRateLimitRules(input.target);
+      const rules = await this.repository.listRateLimitRules(repositoryInput);
 
       for (const rule of orderRulesByCumulativeScope(rules, input.target)) {
         const consumeResult = await this.rateLimitCounterStore.consume({
+          policyId: rule.policyId,
           scopeKind: rule.scopeKind,
           scopeKey: rule.scopeKey,
           limit: rule.limit,
@@ -99,6 +104,7 @@ export class RuntimeSafetyPolicyService {
             allowed: false,
             reason: 'rate_limit_exceeded',
             target,
+            policyId: rule.policyId,
             scopeKind: rule.scopeKind,
           };
 
@@ -127,7 +133,10 @@ export class RuntimeSafetyPolicyService {
   }
 
   private canUseLocalFallback(): boolean {
-    return this.environment !== 'production' && this.allowLocalPolicyFallbackOnUnavailable;
+    return (
+      (this.environment === 'local' || this.environment === 'dev') &&
+      this.allowLocalPolicyFallbackOnUnavailable
+    );
   }
 }
 
