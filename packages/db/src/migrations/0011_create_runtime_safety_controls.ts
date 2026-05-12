@@ -163,6 +163,44 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         check (
           tool_wire_name is null
           or tool_wire_name ~ '^[a-z0-9]+(_[a-z0-9]+)*__[a-z0-9]+(_[a-z0-9]+)*$'
+        ),
+      constraint runtime_rate_limit_policies_scope_target_check
+        check (
+          (
+            scope_kind = 'user'
+            and provider_slug is null
+            and mcp_server_slug is null
+            and endpoint_id is null
+            and tool_wire_name is null
+          )
+          or (
+            scope_kind = 'user_provider'
+            and provider_slug is not null
+            and mcp_server_slug is null
+            and endpoint_id is null
+            and tool_wire_name is null
+          )
+          or (
+            scope_kind = 'user_provider_mcp'
+            and provider_slug is not null
+            and mcp_server_slug is not null
+            and endpoint_id is null
+            and tool_wire_name is null
+          )
+          or (
+            scope_kind = 'user_provider_mcp_endpoint'
+            and provider_slug is not null
+            and mcp_server_slug is not null
+            and endpoint_id is not null
+            and tool_wire_name is null
+          )
+          or (
+            scope_kind = 'user_provider_mcp_tool'
+            and provider_slug is not null
+            and mcp_server_slug is not null
+            and endpoint_id is null
+            and tool_wire_name is not null
+          )
         )
     )
   `.execute(db);

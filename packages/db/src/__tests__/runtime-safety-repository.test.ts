@@ -272,6 +272,41 @@ describe.skipIf(!runDatabaseTests)('KyselyRuntimeSafetyRepository database acces
       }),
     ).rejects.toThrow();
   });
+
+  it('rejects rate-limit policy target columns that do not match the scope kind', async () => {
+    await expect(
+      insertRateLimitPolicy(db, {
+        id: 'rlp_bad_user_scope',
+        scopeKind: 'user',
+        providerSlug: 'pinecommerce',
+        toolWireName: 'swiggy__create_order',
+        limitCount: 10,
+        windowSeconds: 60,
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      insertRateLimitPolicy(db, {
+        id: 'rlp_bad_tool_scope_missing_mcp',
+        scopeKind: 'user_provider_mcp_tool',
+        providerSlug: 'pinecommerce',
+        toolWireName: 'swiggy__create_order',
+        limitCount: 10,
+        windowSeconds: 60,
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      insertRateLimitPolicy(db, {
+        id: 'rlp_bad_tool_scope_missing_tool',
+        scopeKind: 'user_provider_mcp_tool',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        limitCount: 10,
+        windowSeconds: 60,
+      }),
+    ).rejects.toThrow();
+  });
 });
 
 interface KillSwitchFixture {
