@@ -50,15 +50,22 @@ const securityMocks = vi.hoisted(() => {
   const inMemoryRateLimitCounterStore = {
     consume: vi.fn(),
   };
+  const redisRateLimitCounterStore = {
+    consume: vi.fn(),
+  };
 
   return {
     runtimeSafetyPolicyService,
     inMemoryRateLimitCounterStore,
+    redisRateLimitCounterStore,
     RuntimeSafetyPolicyService: vi.fn(function RuntimeSafetyPolicyServiceMock() {
       return runtimeSafetyPolicyService;
     }),
     InMemoryRateLimitCounterStore: vi.fn(function InMemoryRateLimitCounterStoreMock() {
       return inMemoryRateLimitCounterStore;
+    }),
+    RedisRateLimitCounterStore: vi.fn(function RedisRateLimitCounterStoreMock() {
+      return redisRateLimitCounterStore;
     }),
   };
 });
@@ -129,6 +136,7 @@ vi.mock('@pine-connect/security', async () => {
     ...actual,
     RuntimeSafetyPolicyService: securityMocks.RuntimeSafetyPolicyService,
     InMemoryRateLimitCounterStore: securityMocks.InMemoryRateLimitCounterStore,
+    RedisRateLimitCounterStore: securityMocks.RedisRateLimitCounterStore,
   };
 });
 
@@ -288,6 +296,7 @@ function withRuntimeSafetyConfig(
     runtimeSafety: {
       policySource: 'database',
       counterAdapter: 'memory',
+      ...overrides.runtimeSafety,
     },
   };
 }
@@ -546,7 +555,36 @@ describe('createApiServiceFactory runtime router wiring', () => {
     }
   });
 
-  it('refuses production startup when runtime safety policy source is not database-backed', () => {
+  it('constructs a Redis-backed runtime safety counter adapter in production', async () => {
+    const factoryConfig = {
+      ...createApiTestConfig({ environment: 'prod' }),
+      runtimeSafety: {
+        policySource: 'database',
+        counterAdapter: 'redis',
+      },
+    } as ReturnType<typeof createApiTestConfig>;
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      const redisCounterOptions = firstMockCallArgument(securityMocks.RedisRateLimitCounterStore) as
+        | {
+            readonly redis?: unknown;
+          }
+        | undefined;
+      expect(redisCounterOptions?.redis).toBeTypeOf('object');
+      expect(securityMocks.InMemoryRateLimitCounterStore).not.toHaveBeenCalled();
+      expect(securityMocks.RuntimeSafetyPolicyService).toHaveBeenCalledWith({
+        repository: dbMocks.runtimeSafetyRepository,
+        rateLimitCounterStore: securityMocks.redisRateLimitCounterStore,
+        environment: 'prod',
+      });
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('refuses production startup when runtime safety policy source is not database-backed', async () => {
     const factoryConfig = {
       ...createApiTestConfig({ environment: 'prod' }),
       runtimeSafety: {
@@ -555,13 +593,13 @@ describe('createApiServiceFactory runtime router wiring', () => {
       },
     } as ReturnType<typeof createApiTestConfig>;
 
-    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(
       /database-backed runtime safety policy repository/i,
     );
     expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
   });
 
-  it('refuses production startup when rate-limit counter adapter config is missing', () => {
+  it('refuses production startup when rate-limit counter adapter config is missing', async () => {
     const factoryConfig = {
       ...createApiTestConfig({ environment: 'prod' }),
       runtimeSafety: {
@@ -570,13 +608,13 @@ describe('createApiServiceFactory runtime router wiring', () => {
       },
     } as ReturnType<typeof createApiTestConfig>;
 
-    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(
       /rate-limit counter adapter/i,
     );
     expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
   });
 
-  it('does not wire the in-memory counter adapter in production', () => {
+  it('does not wire the in-memory counter adapter in production', async () => {
     const factoryConfig = {
       ...createApiTestConfig({ environment: 'prod' }),
       runtimeSafety: {
@@ -585,22 +623,28 @@ describe('createApiServiceFactory runtime router wiring', () => {
       },
     } as ReturnType<typeof createApiTestConfig>;
 
-    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(
       /in-memory rate-limit counter adapter.*prod/i,
     );
     expect(securityMocks.InMemoryRateLimitCounterStore).not.toHaveBeenCalled();
   });
 
-  it('refuses startup when the runtime safety repository is unavailable', () => {
-    dbMocks.KyselyRuntimeSafetyRepository.mockImplementationOnce(() => {
-      throw new Error('runtime safety repository unavailable');
+  it('refuses startup when the runtime safety repository readiness check fails', async () => {
+    dbMocks.runtimeSafetyRepository.listActiveKillSwitches.mockRejectedValueOnce(
+      new Error('runtime safety repository unavailable'),
+    );
+    const factoryConfig = withRuntimeSafetyConfig({
+      environment: 'prod',
+      runtimeSafety: {
+        counterAdapter: 'redis',
+      },
     });
-    const factoryConfig = withRuntimeSafetyConfig({ environment: 'prod' });
 
-    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(
       /runtime safety repository unavailable/i,
     );
     expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
+    expect(dbMocks.db.destroy).toHaveBeenCalled();
   });
 });
 

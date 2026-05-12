@@ -42,6 +42,7 @@ import {
 } from '@pine-connect/router';
 import {
   InMemoryRateLimitCounterStore,
+  RedisRateLimitCounterStore,
   RuntimeSafetyPolicyService,
   type RateLimitCounterStore,
   type RuntimeSafetyPolicyRepository,
@@ -249,109 +250,124 @@ export type ApiServiceFactory = () =>
  * Creates production API services backed by one shared database pool.
  */
 export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
-  return () => {
+  return async () => {
     const db = createDatabase(config.database.url);
-    const durableAuditWriter = new KyselyAuditEventWriter(db);
-    const auditWriter = config.audit.enabled ? durableAuditWriter : createDisabledAuditWriter();
-    const auditEventReader = new KyselyAuditEventReader(db);
-    const registryRepository = new KyselyRegistryRepository(db);
-    const connectionRepository = new KyselyConnectionRepository(db);
-    const vaultTokenRepository = new KyselyVaultTokenRepository(db);
-    const permissionRepository = new KyselyPermissionRepository(db);
-    const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
-    const rateLimitCounterStore = createRateLimitCounterStore(config);
     const redis = new Redis(config.redis.url, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
     });
-    const authOptions: PineAuthServiceOptions = {
-      repository: new KyselyAuthRepository(db),
-      auditWriter,
-      sessionCodec: new JoseSessionCodec(config.session.secret),
-      localDevAuthAdapter: new LocalDevAuthAdapter(),
-      now: () => new Date(),
-      sessionTtlSeconds: config.session.ttlSeconds,
-    };
-    const vaultTokenService = createVaultTokenService({
-      config,
-      repository: vaultTokenRepository,
-      auditWriter,
-    });
-    const connectionService = new ConnectionService({
-      repository: connectionRepository,
-      auditWriter,
-      now: () => new Date(),
-    });
-    const providerOAuthService = new ProviderOAuthService({
-      config,
-      registryRepository,
-      configResolver: new PineConfigProviderOAuthConfigResolver(config),
-      stateStore: new RedisProviderOAuthStateStore(redis),
-      oauthClient: new FetchProviderOAuthClient(),
-      connectionService,
-      vaultTokenService,
-      auditWriter,
-      now: () => new Date(),
-    });
-    const providerTokenRevokeService = new ProviderTokenRevokeService({
-      config,
-      configResolver: new PineConfigProviderOAuthConfigResolver(config),
-      oauthClient: new FetchProviderOAuthClient(),
-      vaultTokenService,
-      auditWriter,
-    });
 
-    return {
-      authService: new PineAuthService(authOptions),
-      mcpOAuthService: new McpOAuthService({
-        repository: new KyselyMcpOAuthRepository(db),
-        accessTokenCodec: new JoseMcpAccessTokenCodec(config.session.secret),
-        issuer: config.urls.apiPublicUrl,
-        audience: config.urls.mcpPublicUrl,
-        authCodeTtlSeconds: config.mcpOAuth.authCodeTtlSeconds,
-        accessTokenTtlSeconds: config.mcpOAuth.accessTokenTtlSeconds,
+    try {
+      const durableAuditWriter = new KyselyAuditEventWriter(db);
+      const auditWriter = config.audit.enabled ? durableAuditWriter : createDisabledAuditWriter();
+      const auditEventReader = new KyselyAuditEventReader(db);
+      const registryRepository = new KyselyRegistryRepository(db);
+      const connectionRepository = new KyselyConnectionRepository(db);
+      const vaultTokenRepository = new KyselyVaultTokenRepository(db);
+      const permissionRepository = new KyselyPermissionRepository(db);
+      const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
+      const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
+
+      await validateRuntimeSafetyRepositoryReadiness(runtimeSafetyRepository);
+
+      const authOptions: PineAuthServiceOptions = {
+        repository: new KyselyAuthRepository(db),
+        auditWriter,
+        sessionCodec: new JoseSessionCodec(config.session.secret),
+        localDevAuthAdapter: new LocalDevAuthAdapter(),
         now: () => new Date(),
-      }),
-      registryRepository,
-      auditEventReader,
-      deepLinkService: new DeepLinkService({
-        store: new RedisDeepLinkStore(redis),
-        targetResolver: new RegistryConnectorTargetResolver(registryRepository),
-        now: () => new Date(),
-        ttlSeconds: config.deepLinks.ttlSeconds,
-      }),
-      keycloakAuthStateStore: new RedisKeycloakAuthStateStore(redis),
-      connectionService,
-      permissionService: new PermissionService({
-        permissionRepository,
-        connectionRepository,
+        sessionTtlSeconds: config.session.ttlSeconds,
+      };
+      const vaultTokenService = createVaultTokenService({
+        config,
+        repository: vaultTokenRepository,
+        auditWriter,
+      });
+      const connectionService = new ConnectionService({
+        repository: connectionRepository,
         auditWriter,
         now: () => new Date(),
-      }),
-      vaultTokenService,
-      providerOAuthService,
-      providerTokenRevokeService,
-      providerMcpClient: new HttpJsonRpcProviderMcpClient({
-        timeoutMs: config.provider.callTimeoutMs,
-        maxRetries: config.provider.callMaxRetries,
-      }),
-      runtimeRouterService: createRuntimeRouterService({
+      });
+      const providerOAuthService = new ProviderOAuthService({
         config,
         registryRepository,
-        connectionRepository,
+        configResolver: new PineConfigProviderOAuthConfigResolver(config),
+        stateStore: new RedisProviderOAuthStateStore(redis),
+        oauthClient: new FetchProviderOAuthClient(),
         connectionService,
-        permissionRepository,
         vaultTokenService,
-        runtimeSafetyRepository,
-        rateLimitCounterStore,
         auditWriter,
-      }),
-      auditWriter,
-      close: async () => {
+        now: () => new Date(),
+      });
+      const providerTokenRevokeService = new ProviderTokenRevokeService({
+        config,
+        configResolver: new PineConfigProviderOAuthConfigResolver(config),
+        oauthClient: new FetchProviderOAuthClient(),
+        vaultTokenService,
+        auditWriter,
+      });
+
+      return {
+        authService: new PineAuthService(authOptions),
+        mcpOAuthService: new McpOAuthService({
+          repository: new KyselyMcpOAuthRepository(db),
+          accessTokenCodec: new JoseMcpAccessTokenCodec(config.session.secret),
+          issuer: config.urls.apiPublicUrl,
+          audience: config.urls.mcpPublicUrl,
+          authCodeTtlSeconds: config.mcpOAuth.authCodeTtlSeconds,
+          accessTokenTtlSeconds: config.mcpOAuth.accessTokenTtlSeconds,
+          now: () => new Date(),
+        }),
+        registryRepository,
+        auditEventReader,
+        deepLinkService: new DeepLinkService({
+          store: new RedisDeepLinkStore(redis),
+          targetResolver: new RegistryConnectorTargetResolver(registryRepository),
+          now: () => new Date(),
+          ttlSeconds: config.deepLinks.ttlSeconds,
+        }),
+        keycloakAuthStateStore: new RedisKeycloakAuthStateStore(redis),
+        connectionService,
+        permissionService: new PermissionService({
+          permissionRepository,
+          connectionRepository,
+          auditWriter,
+          now: () => new Date(),
+        }),
+        vaultTokenService,
+        providerOAuthService,
+        providerTokenRevokeService,
+        providerMcpClient: new HttpJsonRpcProviderMcpClient({
+          timeoutMs: config.provider.callTimeoutMs,
+          maxRetries: config.provider.callMaxRetries,
+        }),
+        runtimeRouterService: createRuntimeRouterService({
+          config,
+          registryRepository,
+          connectionRepository,
+          connectionService,
+          permissionRepository,
+          vaultTokenService,
+          runtimeSafetyRepository,
+          rateLimitCounterStore,
+          auditWriter,
+        }),
+        auditWriter,
+        close: async () => {
+          redis.disconnect();
+          await db.destroy();
+        },
+      };
+    } catch (error) {
+      try {
         redis.disconnect();
         await db.destroy();
-      },
-    };
+      } catch {
+        // Preserve the original startup failure without exposing infrastructure details.
+      }
+
+      throw error;
+    }
   };
 }
 
@@ -529,7 +545,7 @@ function createRuntimeSafetyRepository(
   return new KyselyRuntimeSafetyRepository(db, config.environment);
 }
 
-function createRateLimitCounterStore(config: PineConfig): RateLimitCounterStore {
+function createRateLimitCounterStore(config: PineConfig, redis: Redis): RateLimitCounterStore {
   const adapter = config.runtimeSafety.counterAdapter;
 
   if (adapter === 'memory') {
@@ -545,10 +561,27 @@ function createRateLimitCounterStore(config: PineConfig): RateLimitCounterStore 
   }
 
   if (adapter === 'redis') {
-    throw new Error(
-      'The redis runtime safety rate-limit counter adapter is not configured for this runtime.',
-    );
+    return new RedisRateLimitCounterStore({ redis });
   }
 
   throw new Error('A runtime safety rate-limit counter adapter config is required.');
+}
+
+async function validateRuntimeSafetyRepositoryReadiness(
+  repository: RuntimeSafetyPolicyRepository,
+): Promise<void> {
+  const input = {
+    requestId: 'startup_runtime_safety_readiness',
+    target: {
+      userId: '00000000-0000-4000-8000-000000000000',
+      providerSlug: 'startup-readiness-provider',
+      mcpServerSlug: 'startup-readiness-mcp',
+      endpointId: 'startup-readiness-endpoint',
+      toolWireName: 'startup_readiness_tool',
+      riskClass: 'low',
+    },
+  } as const;
+
+  await repository.listActiveKillSwitches(input);
+  await repository.listRateLimitRules(input);
 }
