@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runtimeSafetyDecisionSchema } from '../security-ports.js';
 import type {
   ConfiguredRateLimitRule,
   KillSwitchRecord,
@@ -277,6 +278,42 @@ describe('runtime safety policy service', () => {
       },
     ]);
     expect(rateStore.consumeCalls[0]?.target).toEqual(runtimeTarget);
+  });
+
+  it('returns schema-valid redacted denial metadata when target parsing fails in prod', async () => {
+    const repository = new FakeRuntimeSafetyPolicyRepository([], []);
+    const rateStore = new FakeRateLimitCounterStore([]);
+    const service = new RuntimeSafetyPolicyService({
+      repository,
+      rateLimitCounterStore: rateStore,
+      environment: 'prod',
+    });
+    const malformedTarget = {
+      userId: 'user_123',
+      providerSlug: 'https://evil.example/callback?access_token=raw-token',
+      mcpServerSlug: 'swiggy?access_token=raw-token',
+      endpointId: 'endpoint_abc',
+      toolWireName: 'https://evil.example/tool?access_token=raw-token',
+    };
+
+    const result = await service.evaluate({
+      target: malformedTarget,
+      requestId: 'req_malformed_target',
+      now: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const serializedResult = JSON.stringify(result);
+
+    expect(result).toMatchObject({
+      allowed: false,
+      reason: 'runtime_safety_policy_unavailable',
+    });
+    expect(serializedResult).not.toContain('raw-token');
+    expect(serializedResult).not.toContain('access_token');
+    expect(serializedResult).not.toContain('https://evil.example');
+    expect(runtimeSafetyDecisionSchema.safeParse(result).success).toBe(true);
+    expect(repository.killSwitchCalls).toHaveLength(0);
+    expect(repository.rateLimitRuleCalls).toHaveLength(0);
+    expect(rateStore.consumeCalls).toHaveLength(0);
   });
 
   it('denies in prod when repository returns malformed kill-switch records', async () => {

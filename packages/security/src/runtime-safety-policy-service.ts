@@ -13,6 +13,13 @@ import {
   type RuntimeSafetyTarget,
 } from './security-ports.js';
 
+const unavailableFallbackTarget: RuntimeSafetyDecisionTarget = {
+  providerSlug: 'unknown_provider',
+  mcpServerSlug: 'unknown_mcp',
+  endpointId: 'unknown_endpoint',
+  toolWireName: 'unknown__unknown_tool',
+};
+
 /**
  * Constructor dependencies for RuntimeSafetyPolicyService.
  */
@@ -65,9 +72,12 @@ export class RuntimeSafetyPolicyService {
    * counters, returning only safe denial metadata.
    */
   async evaluate(input: EvaluateRuntimeSafetyPolicyInput): Promise<RuntimeSafetyDecision> {
+    let unavailableTarget = unavailableFallbackTarget;
+
     try {
       const sanitizedTarget = sanitizeRuntimeSafetyTarget(input.target);
       const target = safeDecisionTarget(sanitizedTarget);
+      unavailableTarget = target;
       const repositoryInput = {
         requestId: input.requestId,
         target: sanitizedTarget,
@@ -133,7 +143,7 @@ export class RuntimeSafetyPolicyService {
       return {
         allowed: false,
         reason: 'runtime_safety_policy_unavailable',
-        target: safeDecisionTarget(input.target),
+        target: unavailableTarget,
       };
     }
   }
