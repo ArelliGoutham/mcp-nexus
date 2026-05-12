@@ -164,7 +164,7 @@ export interface AdminRuntimeSafetyRepository {
 
   upsertRateLimitPolicy(
     input: AdminRuntimeSafetyUpsertPolicyRepositoryInput,
-  ): Promise<AdminRuntimeSafetyRateLimitPolicyRecord>;
+  ): Promise<AdminRuntimeSafetyRateLimitPolicyRecord | null>;
 }
 
 /**
@@ -288,7 +288,7 @@ export class AdminRuntimeSafetyService {
   async upsertRateLimitPolicy(
     actor: AdminRuntimeSafetyActor,
     input: AdminUpsertRateLimitPolicyInput,
-  ): Promise<AdminRuntimeSafetyRateLimitPolicyDto> {
+  ): Promise<AdminRuntimeSafetyRateLimitPolicyDto | null> {
     const access = resolveAdminAccess(actor.user);
     if (!access.canUpdateRuntimeSafetyPolicy) {
       throw new AdminRuntimeSafetyAccessDeniedError();
@@ -298,6 +298,10 @@ export class AdminRuntimeSafetyService {
       ...input,
       environment: this.environment,
     });
+    if (policy === null) {
+      return null;
+    }
+
     const dto = toRateLimitPolicyDto(policy);
 
     await this.auditWriter.write({

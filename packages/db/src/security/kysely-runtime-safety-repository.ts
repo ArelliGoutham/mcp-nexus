@@ -82,9 +82,6 @@ interface AdminRuntimeKillSwitchRow {
   readonly endpoint_id: string | null;
   readonly tool_wire_name: string | null;
   readonly active: boolean;
-  readonly reason: string;
-  readonly created_by_user_id: string;
-  readonly deactivated_by_user_id: string | null;
   readonly created_at: Date;
   readonly deactivated_at: Date | null;
 }
@@ -238,9 +235,6 @@ export class KyselyRuntimeSafetyRepository implements RuntimeSafetyPolicyReposit
         'endpoint_id',
         'tool_wire_name',
         'active',
-        'reason',
-        'created_by_user_id',
-        'deactivated_by_user_id',
         'created_at',
         'deactivated_at',
       ])
@@ -356,39 +350,58 @@ export class KyselyRuntimeSafetyRepository implements RuntimeSafetyPolicyReposit
 
   async upsertRateLimitPolicy(
     input: AdminRuntimeSafetyUpsertPolicyInput,
-  ): Promise<ReturnType<typeof mapAdminRateLimitPolicyRecord>> {
+  ): Promise<ReturnType<typeof mapAdminRateLimitPolicyRecord> | null> {
+    const environment = runtimeSafetyEnvironmentSchema.parse(input.environment);
+    const policyValues = {
+      risk_class: input.riskClass,
+      scope_kind: input.scopeKind,
+      provider_slug: input.providerSlug ?? null,
+      mcp_server_slug: input.mcpServerSlug ?? null,
+      endpoint_id: input.endpointId ?? null,
+      tool_wire_name: input.toolWireName ?? null,
+      limit_count: input.limit,
+      window_seconds: input.windowSeconds,
+      active: input.active,
+      source: 'database' as const,
+    };
+
+    if (input.policyId !== undefined) {
+      const updated = await this.db
+        .updateTable('runtime_rate_limit_policies')
+        .set({
+          ...policyValues,
+          updated_at: sql<Date>`now()`,
+        })
+        .where('id', '=', input.policyId)
+        .where('environment', '=', environment)
+        .returning(adminRateLimitPolicyReturningColumns)
+        .executeTakeFirst();
+
+      if (updated !== undefined) {
+        return mapAdminRateLimitPolicyRecord(updated);
+      }
+
+      const inserted = await this.db
+        .insertInto('runtime_rate_limit_policies')
+        .values({
+          id: input.policyId,
+          environment,
+          ...policyValues,
+        })
+        .onConflict((oc) => oc.column('id').doNothing())
+        .returning(adminRateLimitPolicyReturningColumns)
+        .executeTakeFirst();
+
+      return inserted === undefined ? null : mapAdminRateLimitPolicyRecord(inserted);
+    }
+
     const row = await this.db
       .insertInto('runtime_rate_limit_policies')
       .values({
-        id: input.policyId ?? `rlp_${randomUUID()}`,
-        environment: runtimeSafetyEnvironmentSchema.parse(input.environment),
-        risk_class: input.riskClass,
-        scope_kind: input.scopeKind,
-        provider_slug: input.providerSlug ?? null,
-        mcp_server_slug: input.mcpServerSlug ?? null,
-        endpoint_id: input.endpointId ?? null,
-        tool_wire_name: input.toolWireName ?? null,
-        limit_count: input.limit,
-        window_seconds: input.windowSeconds,
-        active: input.active,
-        source: 'database',
+        id: `rlp_${randomUUID()}`,
+        environment,
+        ...policyValues,
       })
-      .onConflict((oc) =>
-        oc.column('id').doUpdateSet({
-          environment: input.environment,
-          risk_class: input.riskClass,
-          scope_kind: input.scopeKind,
-          provider_slug: input.providerSlug ?? null,
-          mcp_server_slug: input.mcpServerSlug ?? null,
-          endpoint_id: input.endpointId ?? null,
-          tool_wire_name: input.toolWireName ?? null,
-          limit_count: input.limit,
-          window_seconds: input.windowSeconds,
-          active: input.active,
-          source: 'database',
-          updated_at: sql<Date>`now()`,
-        }),
-      )
       .returning(adminRateLimitPolicyReturningColumns)
       .executeTakeFirstOrThrow();
 
@@ -405,9 +418,6 @@ const adminKillSwitchReturningColumns = [
   'endpoint_id',
   'tool_wire_name',
   'active',
-  'reason',
-  'created_by_user_id',
-  'deactivated_by_user_id',
   'created_at',
   'deactivated_at',
 ] as const;
@@ -471,9 +481,6 @@ function mapAdminKillSwitchRecord(row: AdminRuntimeKillSwitchRow) {
     endpointId: row.endpoint_id,
     toolWireName: row.tool_wire_name,
     active: row.active,
-    reason: row.reason,
-    createdByUserId: row.created_by_user_id,
-    deactivatedByUserId: row.deactivated_by_user_id,
     createdAt: row.created_at,
     deactivatedAt: row.deactivated_at,
   };
