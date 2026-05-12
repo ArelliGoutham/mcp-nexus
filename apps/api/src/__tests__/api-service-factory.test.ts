@@ -70,6 +70,21 @@ const securityMocks = vi.hoisted(() => {
   };
 });
 
+const redisMocks = vi.hoisted(() => {
+  const redisClient = {
+    disconnect: vi.fn(),
+    eval: vi.fn(),
+    ping: vi.fn(() => Promise.resolve('PONG')),
+  };
+
+  return {
+    redisClient,
+    Redis: vi.fn(function RedisMock() {
+      return redisClient;
+    }),
+  };
+});
+
 const dbMocks = vi.hoisted(() => {
   const db = { destroy: vi.fn(() => Promise.resolve()) };
   const runtimeSafetyRepository = {
@@ -140,6 +155,10 @@ vi.mock('@pine-connect/security', async () => {
   };
 });
 
+vi.mock('ioredis', () => ({
+  Redis: redisMocks.Redis,
+}));
+
 vi.mock('../provider-oauth/provider-token-refresh-service.js', () => ({
   ProviderTokenRefreshService: providerTokenRefreshMocks.ProviderTokenRefreshService,
 }));
@@ -158,6 +177,7 @@ void legacyAuthServiceFactoryResult;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  redisMocks.redisClient.ping.mockResolvedValue('PONG');
 });
 
 function firstMockCallArgument(mock: {
@@ -602,6 +622,23 @@ describe('createApiServiceFactory runtime router wiring', () => {
     } finally {
       await bundle.close?.();
     }
+  });
+
+  it('refuses startup and cleans up when Redis counter readiness fails in production', async () => {
+    redisMocks.redisClient.ping.mockRejectedValueOnce(new Error('redis unavailable'));
+    const factoryConfig = {
+      ...createApiTestConfig({ environment: 'prod' }),
+      runtimeSafety: {
+        policySource: 'database',
+        counterAdapter: 'redis',
+      },
+    } as ReturnType<typeof createApiTestConfig>;
+
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(/redis unavailable/i);
+    expect(redisMocks.redisClient.ping).toHaveBeenCalledTimes(1);
+    expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
+    expect(redisMocks.redisClient.disconnect).toHaveBeenCalled();
+    expect(dbMocks.db.destroy).toHaveBeenCalled();
   });
 
   it('refuses production startup when runtime safety policy source is not database-backed', async () => {
