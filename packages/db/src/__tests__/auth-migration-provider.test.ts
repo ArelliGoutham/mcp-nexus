@@ -16,6 +16,7 @@ describe('auth migrations', () => {
       '0008_relax_mcp_tool_native_name',
       '0009_add_vault_token_encryption_metadata',
       '0010_backfill_prod_no_auth_endpoint_constraint',
+      '0011_create_runtime_safety_controls',
     ]);
     expect(typeof migrations['0004_create_auth_foundation']?.up).toBe('function');
     expect(typeof migrations['0004_create_auth_foundation']?.down).toBe('function');
@@ -31,5 +32,11 @@ describe('auth migrations', () => {
     expect(
       typeof migrations['0010_backfill_prod_no_auth_endpoint_constraint']?.down,
     ).toBe('function');
+    expect(typeof migrations['0011_create_runtime_safety_controls']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0011_create_runtime_safety_controls']?.down).toBe(
+      'function',
+    );
   });
 });
