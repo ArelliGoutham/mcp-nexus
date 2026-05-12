@@ -6,6 +6,7 @@ import {
   pineRoleSchema,
   tokenRequestSchema,
 } from '@pine-connect/auth';
+import type { AuditEventType } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
@@ -32,6 +33,8 @@ type McpOAuthRouteServices = Pick<
   ApiServiceBundle,
   'auditWriter' | 'authService' | 'mcpOAuthService'
 >;
+
+type OAuthAuditEventType = Extract<AuditEventType, `oauth.${string}`>;
 
 type OAuthUserResolution =
   | { readonly authenticated: true; readonly user: CurrentUserDetails }
@@ -522,7 +525,7 @@ async function writeOAuthAuditEvent(input: {
   readonly requestId: string;
   readonly environment: PineConfig['environment'];
   readonly actorUserId: string | null;
-  readonly eventType: string;
+  readonly eventType: OAuthAuditEventType;
   readonly targetType: string;
   readonly targetId: string | null;
   readonly decision: 'allow' | 'deny' | 'error';

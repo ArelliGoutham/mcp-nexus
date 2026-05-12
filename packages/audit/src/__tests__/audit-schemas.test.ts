@@ -213,7 +213,32 @@ describe('auditEventSchema', () => {
     }
   });
 
-  it.each(['jwt', 'bearer', 'client_assertion', 'credentials'])(
+  it.each([
+    'providerErrorCode',
+    'reasonCode',
+    'statusCode',
+    'toolRequestPayloadHash',
+    'toolRequestPayloadSize',
+    'rawProviderResponseStatus',
+  ])('accepts safe audit metadata classification key %s', (key) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'runtime.rate_limit_denied',
+      actorUserId: null,
+      targetType: 'runtime_safety_control',
+      targetId: null,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'safe_metadata',
+      metadata: {
+        [key]: 'masked',
+      },
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it.each(['jwt', 'bearer', 'client_assertion', 'clientSecret', 'credentials'])(
     'rejects auth material audit metadata key %s',
     (key) => {
       const result = auditEventSchema.safeParse({
