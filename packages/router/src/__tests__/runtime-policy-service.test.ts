@@ -10,7 +10,7 @@ import type {
 } from '@pine-connect/registry';
 import { describe, expect, it } from 'vitest';
 
-import { RuntimePolicyService } from '../runtime-policy-service.js';
+import { RuntimePolicyService, type RuntimeSafetyEvaluator } from '../runtime-policy-service.js';
 import type { RuntimeDenialReason } from '../router-schemas.js';
 
 const now = new Date('2026-05-07T00:00:00.000Z');
@@ -95,6 +95,7 @@ class RuntimePolicyHarness {
   registryLookupCount = 0;
   connectionLookupCount = 0;
   permissionLookupCount = 0;
+  runtimeSafetyEvaluator?: RuntimeSafetyEvaluator;
 
   readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
     getMcpServerWithTools: (providerSlug, mcpServerSlug) => {
@@ -128,6 +129,9 @@ class RuntimePolicyHarness {
       registryRepository: this.registryRepository,
       connectionRepository: this.connectionRepository,
       permissionRepository: this.permissionRepository,
+      ...(this.runtimeSafetyEvaluator === undefined
+        ? {}
+        : { runtimeSafetyEvaluator: this.runtimeSafetyEvaluator, now: () => now }),
     });
   }
 }
@@ -459,6 +463,196 @@ describe('RuntimePolicyService', () => {
         requiredScopes: ['products.read'],
       },
     });
+  });
+
+  it('denies when the injected runtime safety evaluator reports an emergency kill switch', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [endpoint],
+      tools: [{ ...tool, riskLevel: 'restricted' }],
+    };
+    harness.runtimeSafetyEvaluator = {
+      evaluate: (input) =>
+        Promise.resolve({
+          allowed: false,
+          reason: 'emergency_kill_switch_active',
+          target: {
+            providerSlug: input.target.providerSlug,
+            mcpServerSlug: input.target.mcpServerSlug,
+            endpointId: input.target.endpointId,
+            toolWireName: input.target.toolWireName,
+          },
+          killSwitchId: 'kill-switch-tool-1',
+          scope: 'tool',
+        }),
+    };
+
+    const decision = await harness.createService().decide(context);
+
+    expect(decision).toMatchObject({
+      allowed: false,
+      reason: 'emergency_kill_switch_active',
+      safeTarget: {
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        endpointId: endpoint.id,
+        toolWireName: tool.wireName,
+        riskClass: 'restricted',
+        killSwitchId: 'kill-switch-tool-1',
+        scope: 'tool',
+      },
+    });
+  });
+
+  it('denies when the injected runtime safety evaluator reports a rate limit', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [endpoint],
+      tools: [{ ...tool, riskLevel: 'high' }],
+    };
+    harness.runtimeSafetyEvaluator = {
+      evaluate: (input) =>
+        Promise.resolve({
+          allowed: false,
+          reason: 'rate_limit_exceeded',
+          target: {
+            providerSlug: input.target.providerSlug,
+            mcpServerSlug: input.target.mcpServerSlug,
+            endpointId: input.target.endpointId,
+            toolWireName: input.target.toolWireName,
+          },
+          policyId: 'policy-user-provider-tool-1',
+          scopeKind: 'user_provider_mcp_tool',
+          retryAfterSeconds: 30,
+        }),
+    };
+
+    const decision = await harness.createService().decide(context);
+
+    expect(decision).toMatchObject({
+      allowed: false,
+      reason: 'rate_limit_exceeded',
+      safeTarget: {
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        endpointId: endpoint.id,
+        toolWireName: tool.wireName,
+        riskClass: 'high',
+        policyId: 'policy-user-provider-tool-1',
+        scopeKind: 'user_provider_mcp_tool',
+        retryAfterSeconds: 30,
+      },
+    });
+  });
+
+  it('denies with runtime_safety_policy_unavailable when prod safety policy is unavailable', async () => {
+    const harness = new RuntimePolicyHarness();
+    const prodEndpoint = { ...endpoint, environment: 'prod' as const };
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [prodEndpoint],
+      tools: [tool],
+    };
+    harness.connection = { ...connection, environment: 'prod' };
+    const service = new RuntimePolicyService({
+      config: { environment: 'prod', allowNoAuthMcp: false },
+      registryRepository: harness.registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: {
+        evaluate: (input) =>
+          Promise.resolve({
+            allowed: false,
+            reason: 'runtime_safety_policy_unavailable',
+            target: {
+              providerSlug: input.target.providerSlug,
+              mcpServerSlug: input.target.mcpServerSlug,
+              endpointId: input.target.endpointId,
+              toolWireName: input.target.toolWireName,
+            },
+          }),
+      },
+      now: () => now,
+    });
+
+    const decision = await service.decide(context);
+
+    expect(decision).toMatchObject({
+      allowed: false,
+      reason: 'runtime_safety_policy_unavailable',
+      safeTarget: {
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        endpointId: prodEndpoint.id,
+        toolWireName: tool.wireName,
+        riskClass: 'low',
+      },
+    });
+  });
+
+  it('allows local fixture mode when the injected runtime safety evaluator allows', async () => {
+    const harness = new RuntimePolicyHarness();
+    const localEndpoint: McpEndpointRecord = {
+      ...endpoint,
+      environment: 'local',
+      authType: 'none',
+      authConfigRef: null,
+    };
+    harness.record = {
+      provider,
+      server,
+      categorySlug: null,
+      endpoints: [localEndpoint],
+      tools: [tool],
+    };
+    harness.connection = { ...connection, environment: 'local' };
+    const safetyInputs: Parameters<RuntimeSafetyEvaluator['evaluate']>[0][] = [];
+    const service = new RuntimePolicyService({
+      config: { environment: 'local', allowNoAuthMcp: true },
+      registryRepository: harness.registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: {
+        evaluate: (input) => {
+          safetyInputs.push(input);
+
+          return Promise.resolve({ allowed: true });
+        },
+      },
+      now: () => now,
+    });
+
+    const decision = await service.decide(context);
+
+    expect(decision).toMatchObject({
+      allowed: true,
+      reason: 'runtime_policy_allowed',
+      target: {
+        activeEndpoint: localEndpoint,
+      },
+    });
+    expect(safetyInputs).toEqual([
+      {
+        requestId: context.requestId,
+        now,
+        target: {
+          userId: context.user.id,
+          providerSlug: provider.slug,
+          mcpServerSlug: server.slug,
+          endpointId: localEndpoint.id,
+          toolWireName: tool.wireName,
+          riskClass: 'low',
+        },
+      },
+    ]);
   });
 
   it('uses the already-resolved connection for allowed permission decisions', async () => {

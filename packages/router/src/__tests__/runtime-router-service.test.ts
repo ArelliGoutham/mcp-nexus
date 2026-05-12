@@ -78,6 +78,12 @@ const connection: UserConnection = {
 };
 
 type AllowedRuntimePolicyDecision = Extract<RuntimePolicyDecision, { readonly allowed: true }>;
+type DeniedRuntimePolicyDecision = Extract<RuntimePolicyDecision, { readonly allowed: false }>;
+type RuntimeSafetyDeniedReason = Extract<
+  DeniedRuntimePolicyDecision['reason'],
+  'runtime_safety_policy_unavailable' | 'emergency_kill_switch_active' | 'rate_limit_exceeded'
+>;
+type RuntimeSafetySafeTargetMetadata = Partial<NonNullable<DeniedRuntimePolicyDecision['safeTarget']>>;
 
 const allowedDecision = (endpoint: McpEndpointRecord = oauthEndpoint): AllowedRuntimePolicyDecision => ({
   allowed: true,
@@ -92,6 +98,24 @@ const allowedDecision = (endpoint: McpEndpointRecord = oauthEndpoint): AllowedRu
     requiredScopes: tool.requiredScopes,
   },
 });
+
+const runtimeSafetyDeniedDecision = (
+  reason: RuntimeSafetyDeniedReason,
+  safetyMetadata: RuntimeSafetySafeTargetMetadata = {},
+): DeniedRuntimePolicyDecision => ({
+    allowed: false,
+    reason,
+    safeTarget: {
+      providerId: provider.id,
+      providerSlug: provider.slug,
+      mcpServerId: server.id,
+      mcpServerSlug: server.slug,
+      endpointId: oauthEndpoint.id,
+      toolWireName: tool.wireName,
+      riskClass: tool.riskLevel,
+      ...safetyMetadata,
+    },
+  });
 
 class InMemoryAuditWriter implements AuditEventWriter {
   readonly events: AuditEvent[] = [];
@@ -223,6 +247,97 @@ describe('RuntimeRouterService', () => {
         reason: 'permission_not_granted',
       }),
     );
+  });
+
+  it('audits kill-switch runtime safety denials before token resolution or provider calls', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.policyDecision = runtimeSafetyDeniedDecision('emergency_kill_switch_active', {
+      killSwitchId: 'kill-switch-tool-1',
+      scope: 'tool',
+    });
+
+    const result = await harness.call({
+      query: 'milk',
+      secret: 'raw-argument-secret',
+      nested: { payload: 'raw-payload-value' },
+    });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'emergency_kill_switch_active',
+          reason: 'emergency_kill_switch_active',
+        },
+      },
+    });
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    expect(harness.auditWriter.events).toHaveLength(1);
+    expect(harness.auditWriter.events[0]).toMatchObject({
+      eventType: 'runtime.kill_switch_denied',
+      actorUserId: connection.userId,
+      decision: 'deny',
+      reason: 'emergency_kill_switch_active',
+      metadata: {
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        endpointId: oauthEndpoint.id,
+        toolWireName: tool.wireName,
+        riskClass: 'low',
+        killSwitchId: 'kill-switch-tool-1',
+        scope: 'tool',
+      },
+    });
+    expect(harness.auditWriter.events).not.toContainEqual(
+      expect.objectContaining({ eventType: 'mcp.tool_call_decision' }),
+    );
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(
+      /raw-argument-secret|raw-payload-value|milk|endpointUrl|authConfigRef|raw-provider-token/i,
+    );
+  });
+
+  it('audits rate-limit runtime safety denials before token resolution or provider calls', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.policyDecision = runtimeSafetyDeniedDecision('rate_limit_exceeded', {
+      policyId: 'policy-user-provider-tool-1',
+      scopeKind: 'user_provider_mcp_tool',
+      retryAfterSeconds: 30,
+    });
+
+    const result = await harness.call({ payload: 'do-not-audit' });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'rate_limit_exceeded',
+          reason: 'rate_limit_exceeded',
+        },
+      },
+    });
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    expect(harness.auditWriter.events).toHaveLength(1);
+    expect(harness.auditWriter.events[0]).toMatchObject({
+      eventType: 'runtime.rate_limit_denied',
+      decision: 'deny',
+      reason: 'rate_limit_exceeded',
+      metadata: {
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        endpointId: oauthEndpoint.id,
+        toolWireName: tool.wireName,
+        riskClass: 'low',
+        policyId: 'policy-user-provider-tool-1',
+        scopeKind: 'user_provider_mcp_tool',
+        retryAfterSeconds: 30,
+      },
+    });
+    expect(harness.auditWriter.events).not.toContainEqual(
+      expect.objectContaining({ eventType: 'mcp.tool_call_decision' }),
+    );
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(/do-not-audit/i);
   });
 
   it('resolves a provider token for allowed oauth2 calls and passes the raw token only to the provider client', async () => {

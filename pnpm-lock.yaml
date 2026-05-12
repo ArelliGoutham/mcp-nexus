@@ -313,6 +313,9 @@ importers:
       '@pine-connect/registry':
         specifier: workspace:*
         version: link:../registry
+      '@pine-connect/security':
+        specifier: workspace:*
+        version: link:../security
       '@pine-connect/vault':
         specifier: workspace:*
         version: link:../vault
