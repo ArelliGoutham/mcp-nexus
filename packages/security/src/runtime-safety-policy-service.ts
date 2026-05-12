@@ -175,6 +175,7 @@ function sanitizeRuntimeSafetyTarget(target: RuntimeSafetyTarget): RuntimeSafety
     mcpServerSlug: target.mcpServerSlug,
     endpointId: target.endpointId,
     toolWireName: target.toolWireName,
+    riskClass: target.riskClass,
   });
 }
 

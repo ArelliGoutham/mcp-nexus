@@ -74,6 +74,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRuntimeSafetyRepository database acces
         mcpServerSlug: 'swiggy',
         endpointId: 'endpoint_abc',
         toolWireName: 'swiggy__create_order',
+        riskClass: 'unknown',
       },
     });
 
@@ -134,6 +135,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRuntimeSafetyRepository database acces
           mcpServerSlug: 'swiggy',
           endpointId: 'endpoint_abc',
           toolWireName: 'swiggy__create_order',
+          riskClass: 'unknown',
         },
       }),
     ).resolves.toEqual([]);
@@ -158,6 +160,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRuntimeSafetyRepository database acces
           mcpServerSlug: 'swiggy',
           endpointId: 'endpoint_abc',
           toolWireName: 'swiggy__create_order',
+          riskClass: 'unknown',
         },
       }),
     ).resolves.toEqual([]);
@@ -212,6 +215,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRuntimeSafetyRepository database acces
         mcpServerSlug: 'swiggy',
         endpointId: 'endpoint_abc',
         toolWireName: 'swiggy__create_order',
+        riskClass: 'unknown',
       },
     });
 
@@ -237,6 +241,56 @@ describe.skipIf(!runDatabaseTests)('KyselyRuntimeSafetyRepository database acces
     ]);
     expect(JSON.stringify(rules)).not.toContain('endpointUrl');
     expect(JSON.stringify(rules)).not.toContain('authConfigRef');
+  });
+
+  it('filters rate-limit policies by the target risk class', async () => {
+    const repository = new KyselyRuntimeSafetyRepository(db, 'local');
+
+    await insertRateLimitPolicy(db, {
+      id: 'rlp_low_provider',
+      riskClass: 'low',
+      scopeKind: 'user_provider',
+      providerSlug: 'pinecommerce',
+      limitCount: 80,
+      windowSeconds: 60,
+    });
+    await insertRateLimitPolicy(db, {
+      id: 'rlp_high_provider',
+      riskClass: 'high',
+      scopeKind: 'user_provider',
+      providerSlug: 'pinecommerce',
+      limitCount: 5,
+      windowSeconds: 60,
+    });
+    await insertRateLimitPolicy(db, {
+      id: 'rlp_unknown_provider',
+      riskClass: 'unknown',
+      scopeKind: 'user_provider',
+      providerSlug: 'pinecommerce',
+      limitCount: 2,
+      windowSeconds: 60,
+    });
+
+    const rules = await repository.listRateLimitRules({
+      requestId: 'req_low_risk',
+      target: {
+        userId: 'user_123',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        endpointId: 'endpoint_abc',
+        toolWireName: 'swiggy__create_order',
+        riskClass: 'low',
+      },
+    });
+
+    expect(rules).toEqual([
+      {
+        policyId: 'rlp_low_provider',
+        scopeKind: 'user_provider',
+        limit: 80,
+        windowSeconds: 60,
+      },
+    ]);
   });
 
   it('rejects URL, auth-ref, and raw object-like values in safe identifier columns', async () => {
