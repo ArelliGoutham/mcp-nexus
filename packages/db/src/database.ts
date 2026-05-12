@@ -10,6 +10,12 @@ import type { UserConnection } from '@pine-connect/connections';
 import type { AuditDecision } from '@pine-connect/audit';
 import type { UserToolPermission } from '@pine-connect/permissions';
 import type {
+  KillSwitchScope,
+  RateLimitScopeKind,
+  RiskClass,
+  RuntimeSafetyEnvironment,
+} from '@pine-connect/security';
+import type {
   AuthBoundary,
   EndpointAuthType,
   EndpointEnvironment,
@@ -271,6 +277,45 @@ export interface AuditEventTable {
 }
 
 /**
+ * Row shape for emergency runtime kill switches used before downstream MCP calls.
+ */
+export interface RuntimeKillSwitchTable {
+  readonly id: string;
+  readonly scope: KillSwitchScope;
+  readonly environment: RuntimeSafetyEnvironment;
+  readonly provider_slug: string;
+  readonly mcp_server_slug: string | null;
+  readonly endpoint_id: string | null;
+  readonly tool_wire_name: string | null;
+  readonly active: ColumnType<boolean, boolean | undefined, boolean>;
+  readonly reason: string;
+  readonly created_by_user_id: string;
+  readonly deactivated_by_user_id: string | null;
+  readonly created_at: TimestampColumn;
+  readonly deactivated_at: NullableTimestampColumn;
+}
+
+/**
+ * Row shape for configured runtime rate-limit policy records.
+ */
+export interface RuntimeRateLimitPolicyTable {
+  readonly id: string;
+  readonly environment: RuntimeSafetyEnvironment;
+  readonly risk_class: RiskClass;
+  readonly scope_kind: RateLimitScopeKind;
+  readonly provider_slug: string | null;
+  readonly mcp_server_slug: string | null;
+  readonly endpoint_id: string | null;
+  readonly tool_wire_name: string | null;
+  readonly limit_count: number;
+  readonly window_seconds: number;
+  readonly active: ColumnType<boolean, boolean | undefined, boolean>;
+  readonly source: 'database' | 'config' | 'fixture';
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
  * Database schema known to the Pine Connect database package.
  */
 export interface PineDatabase {
@@ -289,6 +334,8 @@ export interface PineDatabase {
   readonly vault_tokens: VaultTokenTable;
   readonly user_tool_permissions: UserToolPermissionTable;
   readonly audit_events: AuditEventTable;
+  readonly runtime_kill_switches: RuntimeKillSwitchTable;
+  readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;
 }
 
 /**
