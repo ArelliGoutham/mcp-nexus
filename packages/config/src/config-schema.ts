@@ -6,6 +6,8 @@ const authModeSchema = z.enum(['dev', 'keycloak']);
 const logLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
 const tokenEncryptionModeSchema = z.enum(['local', 'kms']);
 const tokenEncryptionKmsProviderSchema = z.enum(['local-fake', 'aws', 'gcp', 'azure']);
+const runtimeSafetyPolicySourceSchema = z.enum(['database', 'none']);
+const runtimeSafetyCounterAdapterSchema = z.enum(['memory', 'redis']);
 const httpUrlSchema = z
   .string()
   .url()
@@ -96,6 +98,8 @@ const rawConfigSchema = z
     LOGGING_ENABLED: booleanStringSchema.default('true'),
     AUDIT_ENABLED: booleanStringSchema.default('true'),
     ALLOW_NO_AUTH_MCP: booleanStringSchema.default('false'),
+    RUNTIME_SAFETY_POLICY_SOURCE: runtimeSafetyPolicySourceSchema.optional(),
+    RUNTIME_SAFETY_COUNTER_ADAPTER: runtimeSafetyCounterAdapterSchema.optional(),
     PROVIDER_CALL_TIMEOUT_MS: providerCallTimeoutMsSchema.default(5000),
     PROVIDER_CALL_MAX_RETRIES: providerCallMaxRetriesSchema.default(1),
     PROVIDER_OAUTH_CONFIGS_JSON: z.string().default('{}'),
@@ -252,6 +256,35 @@ const rawConfigSchema = z
         message: `No-auth MCP exposure is not allowed in ${value.PINE_ENV}`,
       });
     }
+
+    if (value.PINE_ENV === 'prod' && value.RUNTIME_SAFETY_POLICY_SOURCE !== 'database') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['RUNTIME_SAFETY_POLICY_SOURCE'],
+        message: 'RUNTIME_SAFETY_POLICY_SOURCE=database is required when PINE_ENV=prod',
+      });
+    }
+
+    if (value.PINE_ENV === 'prod' && value.RUNTIME_SAFETY_COUNTER_ADAPTER === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['RUNTIME_SAFETY_COUNTER_ADAPTER'],
+        message: 'RUNTIME_SAFETY_COUNTER_ADAPTER is required when PINE_ENV=prod',
+      });
+    }
+
+    if (
+      value.PINE_ENV !== 'local' &&
+      value.PINE_ENV !== 'dev' &&
+      value.RUNTIME_SAFETY_COUNTER_ADAPTER === 'memory'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['RUNTIME_SAFETY_COUNTER_ADAPTER'],
+        message:
+          'RUNTIME_SAFETY_COUNTER_ADAPTER=memory is allowed only when PINE_ENV is local or dev',
+      });
+    }
   });
 
 /**
@@ -268,6 +301,16 @@ export type AuthMode = z.infer<typeof authModeSchema>;
  * Supported KMS providers for token vault encryption.
  */
 export type TokenEncryptionKmsProvider = z.infer<typeof tokenEncryptionKmsProviderSchema>;
+
+/**
+ * Source of runtime safety kill-switch and rate-limit policy records.
+ */
+export type RuntimeSafetyPolicySource = z.infer<typeof runtimeSafetyPolicySourceSchema>;
+
+/**
+ * Adapter used to consume runtime rate-limit counters.
+ */
+export type RuntimeSafetyCounterAdapter = z.infer<typeof runtimeSafetyCounterAdapterSchema>;
 
 /**
  * Runtime OAuth configuration for an external MCP provider auth reference.
@@ -344,6 +387,10 @@ export interface PineConfig {
     readonly allowNoAuthMcp: boolean;
     readonly callTimeoutMs: number;
     readonly callMaxRetries: number;
+  };
+  readonly runtimeSafety: {
+    readonly policySource: RuntimeSafetyPolicySource;
+    readonly counterAdapter: RuntimeSafetyCounterAdapter | null;
   };
   readonly providerOAuth: {
     readonly configs: Readonly<Record<string, ProviderOAuthRuntimeConfig>>;
@@ -428,6 +475,10 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       allowNoAuthMcp: parsed.ALLOW_NO_AUTH_MCP,
       callTimeoutMs: parsed.PROVIDER_CALL_TIMEOUT_MS,
       callMaxRetries: parsed.PROVIDER_CALL_MAX_RETRIES,
+    },
+    runtimeSafety: {
+      policySource: parsed.RUNTIME_SAFETY_POLICY_SOURCE ?? 'none',
+      counterAdapter: parsed.RUNTIME_SAFETY_COUNTER_ADAPTER ?? null,
     },
     providerOAuth: {
       configs: providerOAuthConfigs,
