@@ -1,4 +1,4 @@
-import type { AuditDecision, AuditEventWriter } from '@pine-connect/audit';
+import type { AuditDecision, AuditEventType, AuditEventWriter } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import type { UserConnection } from '@pine-connect/connections';
 import type {
@@ -9,6 +9,13 @@ import type {
 } from '@pine-connect/vault';
 import type { ProviderOAuthClient } from './provider-oauth-client.js';
 import type { ProviderOAuthConfigResolver } from './provider-oauth-config.js';
+
+type ProviderTokenRevokeAuditEventType = Extract<
+  AuditEventType,
+  | 'provider.token_revoke_started'
+  | 'provider.token_revoke_completed'
+  | 'provider.token_revoke_failed'
+>;
 
 /**
  * Provider token revocation input for a user disconnect lifecycle.
@@ -197,7 +204,7 @@ export class ProviderTokenRevokeService {
 
   private async writeAudit(
     input: RevokeProviderTokensForDisconnectInput,
-    eventType: string,
+    eventType: ProviderTokenRevokeAuditEventType,
     decision: AuditDecision,
     metadata: {
       readonly revokeTarget?: 'access' | 'refresh';
@@ -224,7 +231,7 @@ export class ProviderTokenRevokeService {
   }
 }
 
-function auditReason(eventType: string): string {
+function auditReason(eventType: ProviderTokenRevokeAuditEventType): string {
   if (eventType === 'provider.token_revoke_started') {
     return 'provider_token_revoke_started';
   }

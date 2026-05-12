@@ -1,4 +1,4 @@
-import type { AuditDecision, AuditEventWriter } from '@pine-connect/audit';
+import type { AuditDecision, AuditEventType, AuditEventWriter } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import type { UserConnection } from '@pine-connect/connections';
 import type {
@@ -11,6 +11,20 @@ import type {
 } from '@pine-connect/vault';
 import type { ProviderOAuthClient } from './provider-oauth-client.js';
 import type { ProviderOAuthConfigResolver } from './provider-oauth-config.js';
+
+type ProviderTokenRefreshAuditEventType = Extract<
+  AuditEventType,
+  | 'provider.token_refresh_started'
+  | 'provider.token_refresh_completed'
+  | 'provider.token_refresh_failed'
+>;
+
+type ProviderTokenRefreshAuditReason =
+  | 'provider_refresh_token_missing'
+  | 'provider_refresh_token_expired'
+  | 'provider_token_refresh_failed'
+  | 'provider_token_refresh_started'
+  | 'provider_token_refreshed';
 
 /**
  * Runtime token resolution input for one provider-backed user connection.
@@ -262,7 +276,7 @@ export class ProviderTokenRefreshService {
   private async writeRefreshAudit(
     input: ResolveProviderTokenInput,
     decision: AuditDecision,
-    reason: string,
+    reason: ProviderTokenRefreshAuditReason,
     metadata: {
       readonly failureStage?: 'connection_revoked' | 'vault_rotation_conflict';
       readonly rotatedTypes?: readonly string[];
@@ -303,7 +317,9 @@ function toRotatedRefreshTokenInput(
   };
 }
 
-function refreshAuditEventType(reason: string): string {
+function refreshAuditEventType(
+  reason: ProviderTokenRefreshAuditReason,
+): ProviderTokenRefreshAuditEventType {
   if (reason === 'provider_token_refresh_started') {
     return 'provider.token_refresh_started';
   }

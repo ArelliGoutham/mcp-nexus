@@ -11,8 +11,25 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-const sensitiveKeyPattern =
-  /token|secret|password|cookie|authorization|auth[_-]?code|code|api[_-]?key|jwt|bearer|client[_-]?assertion|credentials?|endpoint[_-]?url|auth[_-]?config[_-]?ref|raw[_-]?provider[_-]?response|tool[_-]?request[_-]?payload/iu;
+const exactSensitiveMetadataKeys = new Set([
+  'accesstoken',
+  'authconfigref',
+  'authorizationcode',
+  'cookie',
+  'endpointurl',
+  'rawproviderresponse',
+  'refreshtoken',
+  'toolrequestpayload',
+]);
+
+const sensitiveMaterialKeyPattern =
+  /token|secret|password|cookie|authorization|auth[_-]?code|api[_-]?key|jwt|bearer|client[_-]?assertion|credentials?/iu;
+
+const normalizeMetadataKey = (key: string): string => key.replace(/[_-]/gu, '').toLowerCase();
+
+const isSensitiveMetadataKey = (key: string): boolean =>
+  exactSensitiveMetadataKeys.has(normalizeMetadataKey(key)) ||
+  sensitiveMaterialKeyPattern.test(key);
 
 /**
  * Explicit event types accepted by the audit writer.
@@ -148,7 +165,7 @@ const addSensitiveMetadataKeyIssues = (
       });
     }
 
-    if (sensitiveKeyPattern.test(key)) {
+    if (isSensitiveMetadataKey(key)) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['metadata', ...path, key],
