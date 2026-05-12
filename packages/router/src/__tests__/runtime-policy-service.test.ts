@@ -10,7 +10,11 @@ import type {
 } from '@pine-connect/registry';
 import { describe, expect, it } from 'vitest';
 
-import { RuntimePolicyService, type RuntimeSafetyEvaluator } from '../runtime-policy-service.js';
+import {
+  RuntimePolicyService,
+  type RuntimePolicyServiceOptions,
+  type RuntimeSafetyEvaluator,
+} from '../runtime-policy-service.js';
 import type { RuntimeDenialReason } from '../router-schemas.js';
 
 const now = new Date('2026-05-07T00:00:00.000Z');
@@ -88,6 +92,10 @@ const nonActiveStatuses = ['draft', 'disabled', 'archived'] as const;
 
 type RuntimePolicyDecision = Awaited<ReturnType<RuntimePolicyService['decide']>>;
 
+const allowRuntimeSafetyEvaluator = (): RuntimeSafetyEvaluator => ({
+  evaluate: () => Promise.resolve({ allowed: true }),
+});
+
 class RuntimePolicyHarness {
   record: McpServerWithTools | null = { provider, server, categorySlug: null, endpoints: [endpoint], tools: [tool] };
   connection: UserConnection | null = { ...connection };
@@ -129,9 +137,8 @@ class RuntimePolicyHarness {
       registryRepository: this.registryRepository,
       connectionRepository: this.connectionRepository,
       permissionRepository: this.permissionRepository,
-      ...(this.runtimeSafetyEvaluator === undefined
-        ? {}
-        : { runtimeSafetyEvaluator: this.runtimeSafetyEvaluator, now: () => now }),
+      runtimeSafetyEvaluator: this.runtimeSafetyEvaluator ?? allowRuntimeSafetyEvaluator(),
+      now: () => now,
     });
   }
 }
@@ -324,6 +331,8 @@ describe('RuntimePolicyService', () => {
       registryRepository: harness.registryRepository,
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      now: () => now,
     });
 
     const decision = await service.decide(context);
@@ -352,6 +361,8 @@ describe('RuntimePolicyService', () => {
       registryRepository: harness.registryRepository,
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      now: () => now,
     });
 
     const decision = await service.decide(context);
@@ -388,6 +399,8 @@ describe('RuntimePolicyService', () => {
         registryRepository: harness.registryRepository,
         connectionRepository: harness.connectionRepository,
         permissionRepository: harness.permissionRepository,
+        runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+        now: () => now,
       });
 
       const decision = await service.decide(context);
@@ -462,6 +475,29 @@ describe('RuntimePolicyService', () => {
         authBoundary: 'provider',
         requiredScopes: ['products.read'],
       },
+    });
+  });
+
+  it('fails closed if runtime safety evaluator is omitted by invalid composition', async () => {
+    const harness = new RuntimePolicyHarness();
+    const unsafeOptions = {
+      config: { environment: 'dev', allowNoAuthMcp: true },
+      registryRepository: harness.registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+      now: () => now,
+    } satisfies Omit<RuntimePolicyServiceOptions, 'runtimeSafetyEvaluator'>;
+    const service = new RuntimePolicyService(
+      // @ts-expect-error RuntimePolicyService requires an evaluator; this exercises bad JS composition.
+      unsafeOptions,
+    );
+
+    const decision = await service.decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'runtime_safety_policy_unavailable', {
+      endpointId: endpoint.id,
+      requiredScopes: tool.requiredScopes,
+      riskClass: 'low',
     });
   });
 
@@ -727,6 +763,8 @@ describe('RuntimePolicyService', () => {
       registryRepository,
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      now: () => now,
     });
 
     const decision = await service.decide({
@@ -791,6 +829,8 @@ describe('RuntimePolicyService', () => {
       registryRepository,
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      now: () => now,
     });
 
     const decision = await service.decide({
@@ -887,6 +927,8 @@ describe('RuntimePolicyService', () => {
       registryRepository,
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      now: () => now,
     });
 
     const decision = await service.decide({
@@ -982,6 +1024,8 @@ describe('RuntimePolicyService', () => {
       registryRepository,
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      now: () => now,
     });
 
     const decision = await service.decide({
