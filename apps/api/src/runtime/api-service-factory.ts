@@ -29,6 +29,7 @@ import {
   KyselyMcpOAuthRepository,
   KyselyPermissionRepository,
   KyselyRegistryRepository,
+  KyselyRuntimeSafetyRepository,
   KyselyVaultTokenRepository,
 } from '@pine-connect/db';
 import { PermissionService } from '@pine-connect/permissions';
@@ -38,8 +39,13 @@ import {
   type ProviderMcpClient,
   RuntimePolicyService,
   RuntimeRouterService,
-  type RuntimeSafetyEvaluator,
 } from '@pine-connect/router';
+import {
+  InMemoryRateLimitCounterStore,
+  RuntimeSafetyPolicyService,
+  type RateLimitCounterStore,
+  type RuntimeSafetyPolicyRepository,
+} from '@pine-connect/security';
 import { FakeKmsTokenCipher, LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
 import { Redis } from 'ioredis';
 import {
@@ -252,6 +258,8 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
     const connectionRepository = new KyselyConnectionRepository(db);
     const vaultTokenRepository = new KyselyVaultTokenRepository(db);
     const permissionRepository = new KyselyPermissionRepository(db);
+    const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
+    const rateLimitCounterStore = createRateLimitCounterStore(config);
     const redis = new Redis(config.redis.url, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
@@ -334,6 +342,8 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         connectionService,
         permissionRepository,
         vaultTokenService,
+        runtimeSafetyRepository,
+        rateLimitCounterStore,
         auditWriter,
       }),
       auditWriter,
@@ -405,9 +415,16 @@ function createRuntimeRouterService(input: {
   >;
   readonly permissionRepository: KyselyPermissionRepository;
   readonly vaultTokenService: ApiProviderRefreshVaultTokenService;
+  readonly runtimeSafetyRepository: RuntimeSafetyPolicyRepository;
+  readonly rateLimitCounterStore: RateLimitCounterStore;
   readonly auditWriter: AuditEventWriter;
 }): ApiRuntimeRouterService {
   const now = () => new Date();
+  const runtimeSafetyEvaluator = new RuntimeSafetyPolicyService({
+    repository: input.runtimeSafetyRepository,
+    rateLimitCounterStore: input.rateLimitCounterStore,
+    environment: input.config.environment,
+  });
   const runtimePolicyService = new RuntimePolicyService({
     config: {
       environment: input.config.environment,
@@ -416,7 +433,7 @@ function createRuntimeRouterService(input: {
     registryRepository: input.registryRepository,
     connectionRepository: input.connectionRepository,
     permissionRepository: input.permissionRepository,
-    runtimeSafetyEvaluator: createUnavailableRuntimeSafetyEvaluator(),
+    runtimeSafetyEvaluator,
     now,
   });
   const providerTokenResolver = new ProviderTokenRefreshService({
@@ -493,24 +510,45 @@ function createRuntimeRouterService(input: {
   };
 }
 
-function createUnavailableRuntimeSafetyEvaluator(): RuntimeSafetyEvaluator {
-  return {
-    evaluate: (input) =>
-      Promise.resolve({
-        allowed: false,
-        reason: 'runtime_safety_policy_unavailable',
-        target: {
-          providerSlug: input.target.providerSlug,
-          mcpServerSlug: input.target.mcpServerSlug,
-          endpointId: input.target.endpointId,
-          toolWireName: input.target.toolWireName,
-        },
-      }),
-  };
-}
-
 function createDisabledAuditWriter(): AuditEventWriter {
   return {
     write: () => Promise.resolve(),
   };
+}
+
+function createRuntimeSafetyRepository(
+  config: PineConfig,
+  db: ConstructorParameters<typeof KyselyRuntimeSafetyRepository>[0],
+): RuntimeSafetyPolicyRepository {
+  if (config.runtimeSafety.policySource !== 'database') {
+    throw new Error(
+      'A database-backed runtime safety policy repository is required for API service startup.',
+    );
+  }
+
+  return new KyselyRuntimeSafetyRepository(db, config.environment);
+}
+
+function createRateLimitCounterStore(config: PineConfig): RateLimitCounterStore {
+  const adapter = config.runtimeSafety.counterAdapter;
+
+  if (adapter === 'memory') {
+    if (config.environment !== 'local' && config.environment !== 'dev') {
+      throw new Error(
+        `The in-memory rate-limit counter adapter is not allowed when PINE_ENV=${config.environment}.`,
+      );
+    }
+
+    return new InMemoryRateLimitCounterStore({
+      clock: () => new Date(),
+    });
+  }
+
+  if (adapter === 'redis') {
+    throw new Error(
+      'The redis runtime safety rate-limit counter adapter is not configured for this runtime.',
+    );
+  }
+
+  throw new Error('A runtime safety rate-limit counter adapter config is required.');
 }

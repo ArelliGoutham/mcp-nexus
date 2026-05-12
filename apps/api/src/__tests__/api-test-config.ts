@@ -13,6 +13,7 @@ type ApiTestConfigOverrides = {
   readonly logging?: Partial<PineConfig['logging']>;
   readonly audit?: Partial<PineConfig['audit']>;
   readonly provider?: Partial<PineConfig['provider']>;
+  readonly runtimeSafety?: Partial<PineConfig['runtimeSafety']>;
   readonly providerOAuth?: Partial<PineConfig['providerOAuth']>;
   readonly deepLinks?: Partial<PineConfig['deepLinks']>;
   readonly mcpOAuth?: Partial<PineConfig['mcpOAuth']>;
@@ -63,6 +64,10 @@ const baseApiTestConfig: PineConfig = {
     allowNoAuthMcp: true,
     callTimeoutMs: 5000,
     callMaxRetries: 1,
+  },
+  runtimeSafety: {
+    policySource: 'database',
+    counterAdapter: 'memory',
   },
   providerOAuth: {
     configs: {},
@@ -128,6 +133,10 @@ export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): Pin
     provider: {
       ...baseApiTestConfig.provider,
       ...overrides.provider,
+    },
+    runtimeSafety: {
+      ...baseApiTestConfig.runtimeSafety,
+      ...overrides.runtimeSafety,
     },
     providerOAuth: {
       ...baseApiTestConfig.providerOAuth,

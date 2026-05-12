@@ -28,6 +28,28 @@ const nonLocalHttpsUrls = {
   KEYCLOAK_ISSUER_URL: 'https://auth.pineconnect.example/realms/pine-connect',
 };
 
+const prodRuntimeSafetyEnv = {
+  ...validEnv,
+  PINE_ENV: 'prod',
+  NODE_ENV: 'production',
+  AUTH_MODE: 'keycloak',
+  SESSION_COOKIE_SECURE: 'true',
+  APP_BASE_URL: 'https://app.pineconnect.example',
+  API_PUBLIC_URL: 'https://api.pineconnect.example',
+  ...nonLocalHttpsUrls,
+  TOKEN_ENCRYPTION_MODE: 'kms',
+  TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
+  TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
+  TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+  TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
+};
+
+const prodEnvWithRuntimeSafety = {
+  ...prodRuntimeSafetyEnv,
+  RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+  RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+};
+
 describe('loadConfigFromEnv', () => {
   it('exposes provider OAuth revocation URLs as required nullable runtime config', () => {
     expectTypeOf<ProviderOAuthRuntimeConfig['revocationUrl']>().toEqualTypeOf<string | null>();
@@ -50,6 +72,61 @@ describe('loadConfigFromEnv', () => {
     expect(config.provider.allowNoAuthMcp).toBe(false);
     expect(config.provider.callTimeoutMs).toBe(5000);
     expect(config.provider.callMaxRetries).toBe(1);
+  });
+
+  it('requires production to explicitly configure a rate-limit counter adapter', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodRuntimeSafetyEnv,
+        RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+      }),
+    ).toThrow(/RUNTIME_SAFETY_COUNTER_ADAPTER/u);
+  });
+
+  it('requires production to use the database-backed runtime safety policy repository', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodRuntimeSafetyEnv,
+        RUNTIME_SAFETY_POLICY_SOURCE: 'none',
+        RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+      }),
+    ).toThrow(/RUNTIME_SAFETY_POLICY_SOURCE=database/u);
+  });
+
+  it('allows local and dev to use deterministic in-memory rate-limit counters', () => {
+    const localConfig = loadConfigFromEnv({
+      ...validEnv,
+      RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+      RUNTIME_SAFETY_COUNTER_ADAPTER: 'memory',
+    });
+    const devConfig = loadConfigFromEnv({
+      ...validEnv,
+      PINE_ENV: 'dev',
+      AUTH_MODE: 'keycloak',
+      SESSION_COOKIE_SECURE: 'true',
+      APP_BASE_URL: 'https://app.dev.pineconnect.example',
+      API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+      ...nonLocalHttpsUrls,
+      TOKEN_ENCRYPTION_MODE: 'local',
+      RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+      RUNTIME_SAFETY_COUNTER_ADAPTER: 'memory',
+    });
+
+    expect(localConfig.runtimeSafety.counterAdapter).toBe('memory');
+    expect(devConfig.runtimeSafety.counterAdapter).toBe('memory');
+  });
+
+  it('does not hardcode production numeric rate-limit defaults in config output', () => {
+    const config = loadConfigFromEnv({
+      ...prodRuntimeSafetyEnv,
+      RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+      RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+    });
+
+    expect(config.runtimeSafety).toEqual({
+      policySource: 'database',
+      counterAdapter: 'redis',
+    });
   });
 
   it('parses provider OAuth configs from JSON', () => {
@@ -158,18 +235,7 @@ describe('loadConfigFromEnv', () => {
   it('requires https provider OAuth revocation URLs outside local', () => {
     expect(() =>
       loadConfigFromEnv({
-        ...validEnv,
-        PINE_ENV: 'prod',
-        NODE_ENV: 'production',
-        AUTH_MODE: 'keycloak',
-        TOKEN_ENCRYPTION_MODE: 'kms',
-        TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
-        TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
-        TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
-        SESSION_COOKIE_SECURE: 'true',
-        APP_BASE_URL: 'https://app.pineconnect.example',
-        API_PUBLIC_URL: 'https://api.pineconnect.example',
-        ...nonLocalHttpsUrls,
+        ...prodEnvWithRuntimeSafety,
         PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
           'provider-auth-config:swiggy': {
             clientId: 'swiggy-client-id',
@@ -475,14 +541,7 @@ describe('loadConfigFromEnv', () => {
 
   it('loads kms vault encryption settings in prod with no local secret', () => {
     const config = loadConfigFromEnv({
-      ...validEnv,
-      PINE_ENV: 'prod',
-      NODE_ENV: 'production',
-      AUTH_MODE: 'keycloak',
-      SESSION_COOKIE_SECURE: 'true',
-      APP_BASE_URL: 'https://app.pineconnect.example',
-      API_PUBLIC_URL: 'https://api.pineconnect.example',
-      ...nonLocalHttpsUrls,
+      ...prodEnvWithRuntimeSafety,
       TOKEN_ENCRYPTION_MODE: 'kms',
       TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
       TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',

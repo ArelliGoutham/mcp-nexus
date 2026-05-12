@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as PineConnectDb from '@pine-connect/db';
+import type * as PineConnectSecurity from '@pine-connect/security';
 import type { StoreEncryptedVaultTokenInput, StoredVaultToken } from '@pine-connect/db';
 import { buildApiApp } from '../app.js';
 import type {
@@ -42,8 +43,32 @@ const providerTokenRefreshMocks = vi.hoisted(() => {
   };
 });
 
+const securityMocks = vi.hoisted(() => {
+  const runtimeSafetyPolicyService = {
+    evaluate: vi.fn(() => Promise.resolve({ allowed: true })),
+  };
+  const inMemoryRateLimitCounterStore = {
+    consume: vi.fn(),
+  };
+
+  return {
+    runtimeSafetyPolicyService,
+    inMemoryRateLimitCounterStore,
+    RuntimeSafetyPolicyService: vi.fn(function RuntimeSafetyPolicyServiceMock() {
+      return runtimeSafetyPolicyService;
+    }),
+    InMemoryRateLimitCounterStore: vi.fn(function InMemoryRateLimitCounterStoreMock() {
+      return inMemoryRateLimitCounterStore;
+    }),
+  };
+});
+
 const dbMocks = vi.hoisted(() => {
   const db = { destroy: vi.fn(() => Promise.resolve()) };
+  const runtimeSafetyRepository = {
+    listActiveKillSwitches: vi.fn(() => Promise.resolve([])),
+    listRateLimitRules: vi.fn(() => Promise.resolve([])),
+  };
   const vaultTokenRepository = {
     storeEncryptedToken: vi.fn((input: StoreEncryptedVaultTokenInput): Promise<StoredVaultToken> => {
       const storedToken: StoredVaultToken = {
@@ -68,8 +93,12 @@ const dbMocks = vi.hoisted(() => {
 
   return {
     db,
+    runtimeSafetyRepository,
     vaultTokenRepository,
     createDatabase: vi.fn(() => db),
+    KyselyRuntimeSafetyRepository: vi.fn(function KyselyRuntimeSafetyRepositoryMock() {
+      return runtimeSafetyRepository;
+    }),
     KyselyVaultTokenRepository: vi.fn(function KyselyVaultTokenRepositoryMock() {
       return vaultTokenRepository;
     }),
@@ -88,7 +117,18 @@ vi.mock('@pine-connect/db', async () => {
   return {
     ...actual,
     createDatabase: dbMocks.createDatabase,
+    KyselyRuntimeSafetyRepository: dbMocks.KyselyRuntimeSafetyRepository,
     KyselyVaultTokenRepository: dbMocks.KyselyVaultTokenRepository,
+  };
+});
+
+vi.mock('@pine-connect/security', async () => {
+  const actual = await vi.importActual<typeof PineConnectSecurity>('@pine-connect/security');
+
+  return {
+    ...actual,
+    RuntimeSafetyPolicyService: securityMocks.RuntimeSafetyPolicyService,
+    InMemoryRateLimitCounterStore: securityMocks.InMemoryRateLimitCounterStore,
   };
 });
 
@@ -240,6 +280,18 @@ function createProviderMcpClient(): ApiServiceBundle['providerMcpClient'] {
   };
 }
 
+function withRuntimeSafetyConfig(
+  overrides: Parameters<typeof createApiTestConfig>[0] = {},
+): ReturnType<typeof createApiTestConfig> {
+  return {
+    ...createApiTestConfig(overrides),
+    runtimeSafety: {
+      policySource: 'database',
+      counterAdapter: 'memory',
+    },
+  };
+}
+
 function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}): ApiServiceBundle {
   return {
     authService: createAuthService(),
@@ -368,7 +420,7 @@ describe('createApiServiceFactory runtime router wiring', () => {
   });
 
   it('creates a Redis-backed Keycloak auth state store in the service bundle', async () => {
-    const factory = createApiServiceFactory(createApiTestConfig());
+    const factory = createApiServiceFactory(withRuntimeSafetyConfig());
     const services = await factory();
 
     const store = services.keycloakAuthStateStore;
@@ -383,7 +435,7 @@ describe('createApiServiceFactory runtime router wiring', () => {
   });
 
   it('constructs the runtime router services with provider policy and call options', async () => {
-    const factoryConfig = createApiTestConfig({
+    const factoryConfig = withRuntimeSafetyConfig({
       provider: {
         allowNoAuthMcp: false,
         callTimeoutMs: 12_345,
@@ -411,37 +463,24 @@ describe('createApiServiceFactory runtime router wiring', () => {
       const policyOptions = firstMockCallArgument(routerMocks.RuntimePolicyService) as
         | {
             readonly runtimeSafetyEvaluator?: {
-              readonly evaluate?: (input: {
-                readonly requestId: string;
-                readonly target: {
-                  readonly providerSlug: string;
-                  readonly mcpServerSlug: string;
-                  readonly endpointId: string;
-                  readonly toolWireName: string;
-                };
-              }) => Promise<unknown>;
+              readonly evaluate?: unknown;
             };
           }
         | undefined;
-      const safetyDecision = await policyOptions?.runtimeSafetyEvaluator?.evaluate?.({
-        requestId: 'req_runtime_safety_unavailable',
-        target: {
-          providerSlug: 'swiggy',
-          mcpServerSlug: 'instamart',
-          endpointId: 'endpoint_dev_1',
-          toolWireName: 'swiggy_instamart__search_products',
-        },
+      expect(dbMocks.KyselyRuntimeSafetyRepository).toHaveBeenCalledWith(
+        dbMocks.db,
+        factoryConfig.environment,
+      );
+      const inMemoryCounterOptions = firstMockCallArgument(
+        securityMocks.InMemoryRateLimitCounterStore,
+      ) as { readonly clock?: unknown } | undefined;
+      expect(typeof inMemoryCounterOptions?.clock).toBe('function');
+      expect(securityMocks.RuntimeSafetyPolicyService).toHaveBeenCalledWith({
+        repository: dbMocks.runtimeSafetyRepository,
+        rateLimitCounterStore: securityMocks.inMemoryRateLimitCounterStore,
+        environment: factoryConfig.environment,
       });
-      expect(safetyDecision).toEqual({
-        allowed: false,
-        reason: 'runtime_safety_policy_unavailable',
-        target: {
-          providerSlug: 'swiggy',
-          mcpServerSlug: 'instamart',
-          endpointId: 'endpoint_dev_1',
-          toolWireName: 'swiggy_instamart__search_products',
-        },
-      });
+      expect(policyOptions?.runtimeSafetyEvaluator).toBe(securityMocks.runtimeSafetyPolicyService);
       expect(routerMocks.HttpJsonRpcProviderMcpClient).toHaveBeenCalledWith({
         timeoutMs: 12_345,
         maxRetries: 7,
@@ -505,6 +544,63 @@ describe('createApiServiceFactory runtime router wiring', () => {
     } finally {
       await bundle.close?.();
     }
+  });
+
+  it('refuses production startup when runtime safety policy source is not database-backed', () => {
+    const factoryConfig = {
+      ...createApiTestConfig({ environment: 'prod' }),
+      runtimeSafety: {
+        policySource: 'none',
+        counterAdapter: 'redis',
+      },
+    } as ReturnType<typeof createApiTestConfig>;
+
+    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+      /database-backed runtime safety policy repository/i,
+    );
+    expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
+  });
+
+  it('refuses production startup when rate-limit counter adapter config is missing', () => {
+    const factoryConfig = {
+      ...createApiTestConfig({ environment: 'prod' }),
+      runtimeSafety: {
+        policySource: 'database',
+        counterAdapter: null,
+      },
+    } as ReturnType<typeof createApiTestConfig>;
+
+    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+      /rate-limit counter adapter/i,
+    );
+    expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
+  });
+
+  it('does not wire the in-memory counter adapter in production', () => {
+    const factoryConfig = {
+      ...createApiTestConfig({ environment: 'prod' }),
+      runtimeSafety: {
+        policySource: 'database',
+        counterAdapter: 'memory',
+      },
+    } as ReturnType<typeof createApiTestConfig>;
+
+    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+      /in-memory rate-limit counter adapter.*prod/i,
+    );
+    expect(securityMocks.InMemoryRateLimitCounterStore).not.toHaveBeenCalled();
+  });
+
+  it('refuses startup when the runtime safety repository is unavailable', () => {
+    dbMocks.KyselyRuntimeSafetyRepository.mockImplementationOnce(() => {
+      throw new Error('runtime safety repository unavailable');
+    });
+    const factoryConfig = withRuntimeSafetyConfig({ environment: 'prod' });
+
+    expect(() => createApiServiceFactory(factoryConfig)()).toThrow(
+      /runtime safety repository unavailable/i,
+    );
+    expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
   });
 });
 
