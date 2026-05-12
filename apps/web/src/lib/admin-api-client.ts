@@ -20,6 +20,10 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not validate that audit event request.',
   'Pine Connect could not load masked audit events. Try again shortly.',
   'Pine Connect could not load operations summary. Try again shortly.',
+  'Your Pine Connect account cannot access runtime safety controls.',
+  'Pine Connect could not validate that runtime safety request.',
+  'Pine Connect could not find that runtime safety control.',
+  'Pine Connect could not apply runtime safety controls. Try again shortly.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -59,6 +63,10 @@ export interface AdminAccess {
   readonly canReadRegistry: boolean;
   readonly canMutateRegistry: boolean;
   readonly canViewSecurity: boolean;
+  readonly canReadRuntimeSafety?: boolean;
+  readonly canActivateRuntimeSafetyKillSwitch?: boolean;
+  readonly canDeactivateRuntimeSafetyKillSwitch?: boolean;
+  readonly canUpdateRuntimeSafetyPolicy?: boolean;
   readonly role: string | null;
 }
 
@@ -344,6 +352,89 @@ export interface AdminAuditEventFilters {
   readonly limit?: number;
 }
 
+export type AdminRuntimeSafetyKillSwitchScope = 'provider' | 'mcp_server' | 'endpoint' | 'tool';
+
+export type AdminRuntimeSafetyRiskClass = 'low' | 'medium' | 'high' | 'restricted' | 'unknown';
+
+export type AdminRuntimeSafetyRateLimitScopeKind =
+  | 'user'
+  | 'user_provider'
+  | 'user_provider_mcp'
+  | 'user_provider_mcp_endpoint'
+  | 'user_provider_mcp_tool';
+
+/** Safe runtime kill-switch DTO returned by admin runtime safety APIs. */
+export interface AdminRuntimeSafetyKillSwitch {
+  readonly id: string;
+  readonly scope: AdminRuntimeSafetyKillSwitchScope;
+  readonly environment: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string | null;
+  readonly endpointId: string | null;
+  readonly toolWireName: string | null;
+  readonly active: boolean;
+  readonly createdAt?: string;
+  readonly deactivatedAt?: string | null;
+}
+
+/** Safe runtime rate-limit policy DTO returned by admin runtime safety APIs. */
+export interface AdminRuntimeSafetyRateLimitPolicy {
+  readonly id: string;
+  readonly environment: string;
+  readonly riskClass: AdminRuntimeSafetyRiskClass;
+  readonly scopeKind: AdminRuntimeSafetyRateLimitScopeKind;
+  readonly providerSlug: string | null;
+  readonly mcpServerSlug: string | null;
+  readonly endpointId: string | null;
+  readonly toolWireName: string | null;
+  readonly limit: number;
+  readonly windowSeconds: number;
+  readonly active: boolean;
+  readonly createdAt?: string;
+  readonly updatedAt?: string;
+}
+
+/** API response wrapper for safe runtime safety controls. */
+export interface AdminRuntimeSafetyControlsResponse {
+  readonly killSwitches: readonly AdminRuntimeSafetyKillSwitch[];
+  readonly rateLimitPolicies: readonly AdminRuntimeSafetyRateLimitPolicy[];
+}
+
+/** API response wrapper for runtime kill-switch mutations. */
+export interface AdminRuntimeSafetyKillSwitchMutationResponse {
+  readonly killSwitch: AdminRuntimeSafetyKillSwitch;
+}
+
+/** API response wrapper for runtime rate-limit policy mutations. */
+export interface AdminRuntimeSafetyRateLimitPolicyMutationResponse {
+  readonly rateLimitPolicy: AdminRuntimeSafetyRateLimitPolicy;
+}
+
+/** Runtime kill-switch activation payload accepted by admin runtime safety APIs. */
+export interface AdminActivateKillSwitchInput {
+  readonly scope: AdminRuntimeSafetyKillSwitchScope;
+  readonly providerSlug: string;
+  readonly mcpServerSlug?: string;
+  readonly endpointId?: string;
+  readonly toolWireName?: string;
+  readonly reason: string;
+  readonly riskClass?: AdminRuntimeSafetyRiskClass;
+}
+
+/** Runtime rate-limit policy upsert payload accepted by admin runtime safety APIs. */
+export interface AdminUpsertRateLimitPolicyInput {
+  readonly policyId?: string;
+  readonly riskClass: AdminRuntimeSafetyRiskClass;
+  readonly scopeKind: AdminRuntimeSafetyRateLimitScopeKind;
+  readonly providerSlug?: string;
+  readonly mcpServerSlug?: string;
+  readonly endpointId?: string;
+  readonly toolWireName?: string;
+  readonly limit: number;
+  readonly windowSeconds: number;
+  readonly active: boolean;
+}
+
 /** Admin provider creation payload accepted by registry mutation routes. */
 export interface CreateAdminProviderInput {
   readonly slug: string;
@@ -468,6 +559,44 @@ export async function listAdminAuditEvents(
     `/admin/audit-events?${params.toString()}`,
     {},
     isAdminMaskedAuditEventsResponse,
+  );
+}
+
+/** Lists safe runtime kill-switches and rate-limit policies for admin controls. */
+export async function listRuntimeSafetyControls(): Promise<AdminRuntimeSafetyControlsResponse> {
+  return fetchAdminJson('/admin/runtime-safety', {}, isAdminRuntimeSafetyControlsResponse);
+}
+
+/** Activates a runtime kill switch through the admin runtime safety API. */
+export async function activateKillSwitch(
+  input: AdminActivateKillSwitchInput,
+): Promise<AdminRuntimeSafetyKillSwitchMutationResponse> {
+  return fetchAdminJson(
+    '/admin/runtime-safety/kill-switches',
+    jsonMutationInit('POST', input),
+    isAdminRuntimeSafetyKillSwitchMutationResponse,
+  );
+}
+
+/** Deactivates a runtime kill switch through the admin runtime safety API. */
+export async function deactivateKillSwitch(
+  id: string,
+): Promise<AdminRuntimeSafetyKillSwitchMutationResponse> {
+  return fetchAdminJson(
+    `/admin/runtime-safety/kill-switches/${encodeURIComponent(id)}/deactivate`,
+    { method: 'POST' },
+    isAdminRuntimeSafetyKillSwitchMutationResponse,
+  );
+}
+
+/** Upserts a runtime rate-limit policy through the admin runtime safety API. */
+export async function upsertRateLimitPolicy(
+  input: AdminUpsertRateLimitPolicyInput,
+): Promise<AdminRuntimeSafetyRateLimitPolicyMutationResponse> {
+  return fetchAdminJson(
+    '/admin/runtime-safety/rate-limit-policies',
+    jsonMutationInit('POST', input),
+    isAdminRuntimeSafetyRateLimitPolicyMutationResponse,
   );
 }
 
@@ -761,6 +890,10 @@ function isAdminAccess(value: unknown): value is AdminAccess {
     typeof value.canReadRegistry === 'boolean' &&
     typeof value.canMutateRegistry === 'boolean' &&
     typeof value.canViewSecurity === 'boolean' &&
+    isOptionalBoolean(value.canReadRuntimeSafety) &&
+    isOptionalBoolean(value.canActivateRuntimeSafetyKillSwitch) &&
+    isOptionalBoolean(value.canDeactivateRuntimeSafetyKillSwitch) &&
+    isOptionalBoolean(value.canUpdateRuntimeSafetyPolicy) &&
     (value.role === null || typeof value.role === 'string')
   );
 }
@@ -863,6 +996,115 @@ function isAdminMaskedAuditEvent(value: unknown): value is AdminMaskedAuditEvent
     isJsonObject(value.metadata) &&
     !hasUnsafeAdminReadValue(value.metadata) &&
     typeof value.createdAt === 'string'
+  );
+}
+
+function isAdminRuntimeSafetyControlsResponse(
+  value: unknown,
+): value is AdminRuntimeSafetyControlsResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    Array.isArray(value.killSwitches) &&
+    value.killSwitches.every(isAdminRuntimeSafetyKillSwitch) &&
+    Array.isArray(value.rateLimitPolicies) &&
+    value.rateLimitPolicies.every(isAdminRuntimeSafetyRateLimitPolicy) &&
+    !hasUnsafeAdminReadValue(value)
+  );
+}
+
+function isAdminRuntimeSafetyKillSwitchMutationResponse(
+  value: unknown,
+): value is AdminRuntimeSafetyKillSwitchMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminRuntimeSafetyKillSwitch(value.killSwitch) &&
+    !hasUnsafeAdminReadValue(value)
+  );
+}
+
+function isAdminRuntimeSafetyRateLimitPolicyMutationResponse(
+  value: unknown,
+): value is AdminRuntimeSafetyRateLimitPolicyMutationResponse {
+  return (
+    isSafeAdminMutationResponse(value) &&
+    isJsonObject(value) &&
+    isAdminRuntimeSafetyRateLimitPolicy(value.rateLimitPolicy) &&
+    !hasUnsafeAdminReadValue(value)
+  );
+}
+
+function isAdminRuntimeSafetyKillSwitch(value: unknown): value is AdminRuntimeSafetyKillSwitch {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    isAdminRuntimeSafetyKillSwitchScope(value.scope) &&
+    isPineEnvironment(value.environment) &&
+    typeof value.providerSlug === 'string' &&
+    isNullableString(value.mcpServerSlug) &&
+    isNullableString(value.endpointId) &&
+    isNullableString(value.toolWireName) &&
+    typeof value.active === 'boolean' &&
+    isOptionalString(value.createdAt) &&
+    (value.deactivatedAt === null || isOptionalString(value.deactivatedAt))
+  );
+}
+
+function isAdminRuntimeSafetyRateLimitPolicy(
+  value: unknown,
+): value is AdminRuntimeSafetyRateLimitPolicy {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    isPineEnvironment(value.environment) &&
+    isAdminRuntimeSafetyRiskClass(value.riskClass) &&
+    isAdminRuntimeSafetyRateLimitScopeKind(value.scopeKind) &&
+    isNullableString(value.providerSlug) &&
+    isNullableString(value.mcpServerSlug) &&
+    isNullableString(value.endpointId) &&
+    isNullableString(value.toolWireName) &&
+    typeof value.limit === 'number' &&
+    Number.isInteger(value.limit) &&
+    value.limit > 0 &&
+    typeof value.windowSeconds === 'number' &&
+    Number.isInteger(value.windowSeconds) &&
+    value.windowSeconds > 0 &&
+    typeof value.active === 'boolean' &&
+    isOptionalString(value.createdAt) &&
+    isOptionalString(value.updatedAt)
+  );
+}
+
+function isPineEnvironment(value: unknown): value is string {
+  return value === 'local' || value === 'dev' || value === 'uat' || value === 'prod';
+}
+
+function isAdminRuntimeSafetyKillSwitchScope(
+  value: unknown,
+): value is AdminRuntimeSafetyKillSwitchScope {
+  return value === 'provider' || value === 'mcp_server' || value === 'endpoint' || value === 'tool';
+}
+
+function isAdminRuntimeSafetyRiskClass(value: unknown): value is AdminRuntimeSafetyRiskClass {
+  return (
+    value === 'low' ||
+    value === 'medium' ||
+    value === 'high' ||
+    value === 'restricted' ||
+    value === 'unknown'
+  );
+}
+
+function isAdminRuntimeSafetyRateLimitScopeKind(
+  value: unknown,
+): value is AdminRuntimeSafetyRateLimitScopeKind {
+  return (
+    value === 'user' ||
+    value === 'user_provider' ||
+    value === 'user_provider_mcp' ||
+    value === 'user_provider_mcp_endpoint' ||
+    value === 'user_provider_mcp_tool'
   );
 }
 
@@ -1182,6 +1424,10 @@ function isNullableString(value: unknown): value is string | null {
 
 function isOptionalString(value: unknown): value is string | undefined {
   return value === undefined || typeof value === 'string';
+}
+
+function isOptionalBoolean(value: unknown): value is boolean | undefined {
+  return value === undefined || typeof value === 'boolean';
 }
 
 function isStringArray(value: unknown): value is readonly string[] {

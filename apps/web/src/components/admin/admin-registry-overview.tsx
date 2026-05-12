@@ -1386,6 +1386,12 @@ function getAdminSectionHero(activeSection: AdminSection): {
         eyebrow: 'Security',
         heading: 'Audit',
       };
+    case 'security':
+      return {
+        body: 'Review runtime kill switches and rate-limit policies for the current environment.',
+        eyebrow: 'Security',
+        heading: 'Runtime safety',
+      };
     case 'registry':
       return {
         body: 'Review provider companies, MCP servers, endpoint coverage, tool counts, and risk posture from the live admin registry.',

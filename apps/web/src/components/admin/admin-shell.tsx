@@ -15,6 +15,7 @@ const adminNavigationLinks = [
   { key: 'mcp-servers', label: 'MCP Servers', href: '/admin/mcp-servers' },
   { key: 'tool-policy', label: 'Tool Policy', href: '/admin/tool-policy' },
   { key: 'operations', label: 'Operations', href: '/admin/operations' },
+  { key: 'security', label: 'Security', href: '/admin/security' },
   { key: 'audit', label: 'Audit', href: '/admin/audit' },
 ] as const;
 

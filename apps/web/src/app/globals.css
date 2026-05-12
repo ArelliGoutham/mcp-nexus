@@ -884,6 +884,39 @@ a {
   background: var(--pc-surface-soft);
 }
 
+.pc-admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--pc-border);
+  border-radius: 12px;
+  background: var(--pc-surface);
+}
+
+.pc-admin-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.pc-admin-table th,
+.pc-admin-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--pc-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.pc-admin-table th {
+  color: var(--pc-muted-strong);
+  font-size: 12px;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.pc-admin-table tr:last-child td {
+  border-bottom: 0;
+}
+
 .auth-error {
   margin: 0;
   padding: 12px 14px;
