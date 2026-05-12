@@ -235,6 +235,124 @@ describe('runtime safety policy service', () => {
     ]);
   });
 
+  it('removes unsafe extra target fields before repository and counter calls', async () => {
+    const repository = new FakeRuntimeSafetyPolicyRepository([], [
+      {
+        policyId: 'policy_tool',
+        scopeKind: 'user_provider_mcp_tool',
+        limit: 10,
+        windowSeconds: 60,
+      },
+    ]);
+    const rateStore = new FakeRateLimitCounterStore([{ allowed: true, remaining: 9 }]);
+    const service = new RuntimeSafetyPolicyService({
+      repository,
+      rateLimitCounterStore: rateStore,
+      environment: 'prod',
+    });
+    const unsafeTarget = {
+      ...runtimeTarget,
+      endpointUrl: 'https://provider.example/mcp?token=raw-token',
+      authConfigRef: 'provider-auth-config:pinecommerce',
+      toolRequestPayload: { accessToken: 'raw-token' },
+    };
+
+    const result = await service.evaluate({
+      target: unsafeTarget,
+      requestId: 'req_unsafe_target',
+      now: new Date('2026-05-12T00:00:00.000Z'),
+    });
+
+    expect(result).toEqual({ allowed: true });
+    expect(repository.killSwitchCalls).toEqual([
+      {
+        requestId: 'req_unsafe_target',
+        target: runtimeTarget,
+      },
+    ]);
+    expect(repository.rateLimitRuleCalls).toEqual([
+      {
+        requestId: 'req_unsafe_target',
+        target: runtimeTarget,
+      },
+    ]);
+    expect(rateStore.consumeCalls[0]?.target).toEqual(runtimeTarget);
+  });
+
+  it('denies in prod when repository returns malformed kill-switch records', async () => {
+    const repository = new FakeRuntimeSafetyPolicyRepository(
+      [
+        {
+          id: 'ks_malformed',
+          scope: 'unsupported_scope',
+          providerSlug: 'pinecommerce',
+          active: true,
+          reason: 'bad data',
+        } as unknown as KillSwitchRecord,
+      ],
+      [],
+    );
+    const rateStore = new FakeRateLimitCounterStore([]);
+    const service = new RuntimeSafetyPolicyService({
+      repository,
+      rateLimitCounterStore: rateStore,
+      environment: 'prod',
+    });
+
+    const result = await service.evaluate({
+      target: runtimeTarget,
+      requestId: 'req_bad_kill_switch',
+      now: new Date('2026-05-12T00:00:00.000Z'),
+    });
+
+    expect(result).toEqual({
+      allowed: false,
+      reason: 'runtime_safety_policy_unavailable',
+      target: {
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        endpointId: 'endpoint_abc',
+        toolWireName: 'swiggy__create_order',
+      },
+    });
+    expect(rateStore.consumeCalls).toHaveLength(0);
+  });
+
+  it('denies in prod when repository returns malformed rate-limit rules', async () => {
+    const repository = new FakeRuntimeSafetyPolicyRepository([], [
+      {
+        policyId: 'policy_malformed',
+        scopeKind: 'unsupported_scope',
+        limit: 1,
+        windowSeconds: 60,
+      } as unknown as ConfiguredRateLimitRule,
+    ]);
+    const rateStore = new FakeRateLimitCounterStore([]);
+    const service = new RuntimeSafetyPolicyService({
+      repository,
+      rateLimitCounterStore: rateStore,
+      environment: 'prod',
+    });
+
+    const result = await service.evaluate({
+      target: runtimeTarget,
+      requestId: 'req_bad_rule',
+      now: new Date('2026-05-12T00:00:00.000Z'),
+    });
+
+    expect(result).toEqual({
+      allowed: false,
+      reason: 'runtime_safety_policy_unavailable',
+      target: {
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        endpointId: 'endpoint_abc',
+        toolWireName: 'swiggy__create_order',
+      },
+    });
+    expect(rateStore.consumeCalls).toHaveLength(0);
+  });
+
   it('evaluates endpoint-scoped counters before tool-scoped counters', async () => {
     const repository = new FakeRuntimeSafetyPolicyRepository([], [
       {

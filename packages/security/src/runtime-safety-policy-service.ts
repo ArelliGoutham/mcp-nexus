@@ -1,13 +1,16 @@
-import { evaluateKillSwitchDecision } from './kill-switch-policy.js';
+import { evaluateKillSwitchDecision, killSwitchRecordSchema } from './kill-switch-policy.js';
+import type { KillSwitchRecord } from './kill-switch-policy.js';
 import { buildRateLimitScopes } from './rate-limit-policy.js';
-import type {
-  ConfiguredRateLimitRule,
-  RateLimitCounterStore,
-  RuntimeSafetyDecision,
-  RuntimeSafetyDecisionTarget,
-  RuntimeSafetyEnvironment,
-  RuntimeSafetyPolicyRepository,
-  RuntimeSafetyTarget,
+import {
+  configuredRateLimitRuleSchema,
+  runtimeSafetyTargetSchema,
+  type ConfiguredRateLimitRule,
+  type RateLimitCounterStore,
+  type RuntimeSafetyDecision,
+  type RuntimeSafetyDecisionTarget,
+  type RuntimeSafetyEnvironment,
+  type RuntimeSafetyPolicyRepository,
+  type RuntimeSafetyTarget,
 } from './security-ports.js';
 
 /**
@@ -62,17 +65,19 @@ export class RuntimeSafetyPolicyService {
    * counters, returning only safe denial metadata.
    */
   async evaluate(input: EvaluateRuntimeSafetyPolicyInput): Promise<RuntimeSafetyDecision> {
-    const target = safeDecisionTarget(input.target);
-    const repositoryInput = {
-      requestId: input.requestId,
-      target: input.target,
-    };
-
     try {
+      const sanitizedTarget = sanitizeRuntimeSafetyTarget(input.target);
+      const target = safeDecisionTarget(sanitizedTarget);
+      const repositoryInput = {
+        requestId: input.requestId,
+        target: sanitizedTarget,
+      };
+
       const killSwitches = await this.repository.listActiveKillSwitches(repositoryInput);
+      const validatedKillSwitches = killSwitches.map(validateKillSwitchRecord);
       const killSwitchDecision = evaluateKillSwitchDecision({
-        target: input.target,
-        records: killSwitches,
+        target: sanitizedTarget,
+        records: validatedKillSwitches,
       });
 
       if (!killSwitchDecision.allowed) {
@@ -86,8 +91,9 @@ export class RuntimeSafetyPolicyService {
       }
 
       const rules = await this.repository.listRateLimitRules(repositoryInput);
+      const validatedRules = rules.map((rule) => configuredRateLimitRuleSchema.parse(rule));
 
-      for (const rule of orderRulesByCumulativeScope(rules, input.target)) {
+      for (const rule of orderRulesByCumulativeScope(validatedRules, sanitizedTarget)) {
         const consumeResult = await this.rateLimitCounterStore.consume({
           policyId: rule.policyId,
           scopeKind: rule.scopeKind,
@@ -96,7 +102,7 @@ export class RuntimeSafetyPolicyService {
           windowSeconds: rule.windowSeconds,
           now: input.now,
           requestId: input.requestId,
-          target: input.target,
+          target: sanitizedTarget,
         });
 
         if (!consumeResult.allowed) {
@@ -127,7 +133,7 @@ export class RuntimeSafetyPolicyService {
       return {
         allowed: false,
         reason: 'runtime_safety_policy_unavailable',
-        target,
+        target: safeDecisionTarget(input.target),
       };
     }
   }
@@ -138,6 +144,31 @@ export class RuntimeSafetyPolicyService {
       this.allowLocalPolicyFallbackOnUnavailable
     );
   }
+}
+
+function sanitizeRuntimeSafetyTarget(target: RuntimeSafetyTarget): RuntimeSafetyTarget {
+  return runtimeSafetyTargetSchema.parse({
+    userId: target.userId,
+    providerSlug: target.providerSlug,
+    mcpServerSlug: target.mcpServerSlug,
+    endpointId: target.endpointId,
+    toolWireName: target.toolWireName,
+  });
+}
+
+function validateKillSwitchRecord(record: KillSwitchRecord): KillSwitchRecord {
+  const parsed = killSwitchRecordSchema.parse(record);
+
+  return {
+    id: parsed.id,
+    scope: parsed.scope,
+    providerSlug: parsed.providerSlug,
+    active: parsed.active,
+    reason: parsed.reason,
+    ...(parsed.mcpServerSlug === undefined ? {} : { mcpServerSlug: parsed.mcpServerSlug }),
+    ...(parsed.endpointId === undefined ? {} : { endpointId: parsed.endpointId }),
+    ...(parsed.toolWireName === undefined ? {} : { toolWireName: parsed.toolWireName }),
+  };
 }
 
 interface OrderedRateLimitRule extends ConfiguredRateLimitRule {
