@@ -38,6 +38,7 @@ import {
   type ProviderMcpClient,
   RuntimePolicyService,
   RuntimeRouterService,
+  type RuntimeSafetyEvaluator,
 } from '@pine-connect/router';
 import { FakeKmsTokenCipher, LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
 import { Redis } from 'ioredis';
@@ -415,6 +416,8 @@ function createRuntimeRouterService(input: {
     registryRepository: input.registryRepository,
     connectionRepository: input.connectionRepository,
     permissionRepository: input.permissionRepository,
+    runtimeSafetyEvaluator: createUnavailableRuntimeSafetyEvaluator(),
+    now,
   });
   const providerTokenResolver = new ProviderTokenRefreshService({
     config: input.config,
@@ -486,6 +489,22 @@ function createRuntimeRouterService(input: {
         user: input.context.user,
         toolName: input.name,
         arguments: input.arguments,
+      }),
+  };
+}
+
+function createUnavailableRuntimeSafetyEvaluator(): RuntimeSafetyEvaluator {
+  return {
+    evaluate: (input) =>
+      Promise.resolve({
+        allowed: false,
+        reason: 'runtime_safety_policy_unavailable',
+        target: {
+          providerSlug: input.target.providerSlug,
+          mcpServerSlug: input.target.mcpServerSlug,
+          endpointId: input.target.endpointId,
+          toolWireName: input.target.toolWireName,
+        },
       }),
   };
 }
