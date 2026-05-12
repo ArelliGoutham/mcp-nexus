@@ -8,6 +8,10 @@ type ExpectedAdminAccess = {
   readonly canReadRegistry: boolean;
   readonly canMutateRegistry: boolean;
   readonly canViewSecurity: boolean;
+  readonly canReadRuntimeSafety: boolean;
+  readonly canActivateRuntimeSafetyKillSwitch: boolean;
+  readonly canDeactivateRuntimeSafetyKillSwitch: boolean;
+  readonly canUpdateRuntimeSafetyPolicy: boolean;
   readonly role: PineRole | null;
 };
 
@@ -34,6 +38,10 @@ describe('resolveAdminAccess', () => {
         canReadRegistry: true,
         canMutateRegistry: true,
         canViewSecurity: true,
+        canReadRuntimeSafety: true,
+        canActivateRuntimeSafetyKillSwitch: true,
+        canDeactivateRuntimeSafetyKillSwitch: false,
+        canUpdateRuntimeSafetyPolicy: false,
         role: 'pine_admin',
       },
     },
@@ -45,6 +53,10 @@ describe('resolveAdminAccess', () => {
         canReadRegistry: true,
         canMutateRegistry: false,
         canViewSecurity: true,
+        canReadRuntimeSafety: true,
+        canActivateRuntimeSafetyKillSwitch: true,
+        canDeactivateRuntimeSafetyKillSwitch: true,
+        canUpdateRuntimeSafetyPolicy: true,
         role: 'pine_security_admin',
       },
     },
@@ -56,6 +68,10 @@ describe('resolveAdminAccess', () => {
         canReadRegistry: true,
         canMutateRegistry: false,
         canViewSecurity: false,
+        canReadRuntimeSafety: true,
+        canActivateRuntimeSafetyKillSwitch: false,
+        canDeactivateRuntimeSafetyKillSwitch: false,
+        canUpdateRuntimeSafetyPolicy: false,
         role: 'pine_readonly_admin',
       },
     },
@@ -67,6 +83,10 @@ describe('resolveAdminAccess', () => {
         canReadRegistry: false,
         canMutateRegistry: false,
         canViewSecurity: false,
+        canReadRuntimeSafety: false,
+        canActivateRuntimeSafetyKillSwitch: false,
+        canDeactivateRuntimeSafetyKillSwitch: false,
+        canUpdateRuntimeSafetyPolicy: false,
         role: null,
       },
     },
@@ -78,6 +98,10 @@ describe('resolveAdminAccess', () => {
         canReadRegistry: true,
         canMutateRegistry: true,
         canViewSecurity: true,
+        canReadRuntimeSafety: true,
+        canActivateRuntimeSafetyKillSwitch: true,
+        canDeactivateRuntimeSafetyKillSwitch: true,
+        canUpdateRuntimeSafetyPolicy: true,
         role: 'pine_admin',
       },
     },
@@ -89,6 +113,10 @@ describe('resolveAdminAccess', () => {
         canReadRegistry: true,
         canMutateRegistry: false,
         canViewSecurity: true,
+        canReadRuntimeSafety: true,
+        canActivateRuntimeSafetyKillSwitch: true,
+        canDeactivateRuntimeSafetyKillSwitch: true,
+        canUpdateRuntimeSafetyPolicy: true,
         role: 'pine_security_admin',
       },
     },
