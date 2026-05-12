@@ -12,7 +12,78 @@ export type JsonValue =
   | { readonly [key: string]: JsonValue };
 
 const sensitiveKeyPattern =
-  /token|secret|password|cookie|authorization|auth[_-]?code|code|api[_-]?key|jwt|bearer|client[_-]?assertion|credentials?/iu;
+  /token|secret|password|cookie|authorization|auth[_-]?code|code|api[_-]?key|jwt|bearer|client[_-]?assertion|credentials?|endpoint[_-]?url|auth[_-]?config[_-]?ref|raw[_-]?provider[_-]?response|tool[_-]?request[_-]?payload/iu;
+
+/**
+ * Explicit event types accepted by the audit writer.
+ */
+export const auditEventTypes = [
+  'admin.kill_switch_activated',
+  'admin.kill_switch_deactivated',
+  'admin.mcp_endpoint_created',
+  'admin.mcp_endpoint_status_updated',
+  'admin.mcp_endpoint_updated',
+  'admin.mcp_server_created',
+  'admin.mcp_server_status_updated',
+  'admin.mcp_server_updated',
+  'admin.mcp_tool_metadata_updated',
+  'admin.mcp_tool_status_updated',
+  'admin.mcp_tools_discovered',
+  'admin.provider_created',
+  'admin.provider_status_updated',
+  'admin.provider_updated',
+  'admin.rate_limit_policy_updated',
+  'auth.ai_client_connection_recorded',
+  'auth.keycloak_callback_denied',
+  'auth.keycloak_start_created',
+  'auth.keycloak_start_denied',
+  'auth.login_succeeded',
+  'auth.logout_succeeded',
+  'auth.pine_connect_authorize_denied',
+  'auth.session_created',
+  'auth.session_rejected',
+  'connection.disconnected',
+  'connection.local_completed',
+  'connection.oauth_completed',
+  'connection.reconnect_required',
+  'connection.refresh_completed',
+  'connectorcatalog.access',
+  'deeplink.connect_connector',
+  'deeplink.consume',
+  'deeplink.manage_permissions',
+  'mcp.auth_denied',
+  'mcp.tool_call_completed',
+  'mcp.tool_call_decision',
+  'mcp.tool_call_failed',
+  'oauth.authorization_code_issued',
+  'oauth.authorization_denied',
+  'oauth.client_registered',
+  'oauth.client_registration_denied',
+  'oauth.token_denied',
+  'oauth.token_issued',
+  'permission.granted',
+  'permission.revoked',
+  'provider.oauth_callback',
+  'provider.oauth_started',
+  'provider.token_refresh_completed',
+  'provider.token_refresh_failed',
+  'provider.token_refresh_started',
+  'provider.token_revoke_completed',
+  'provider.token_revoke_failed',
+  'provider.token_revoke_started',
+  'runtime.kill_switch_denied',
+  'runtime.rate_limit_denied',
+  'runtime.tool_call_denied',
+  'runtime.tool_decision',
+  'vault.token_stored',
+  'vault.tokens_revoked',
+  'vault.tokens_rotated_after_refresh',
+] as const;
+
+/**
+ * Validates explicit Pine Connect audit event types.
+ */
+export const auditEventTypeSchema = z.enum(auditEventTypes);
 
 /**
  * Validates JSON-compatible values accepted in audit event metadata.
@@ -99,7 +170,7 @@ export const auditDecisionSchema = z.enum(['allow', 'deny', 'error']);
  */
 export const auditEventSchema = z
   .object({
-    eventType: z.string().regex(/^[a-z]+(?:\.[a-z_]+)+$/u),
+    eventType: auditEventTypeSchema,
     actorUserId: z.uuid().nullable(),
     targetType: z.string().min(1),
     targetId: z.string().min(1).nullable(),
@@ -117,6 +188,11 @@ export const auditEventSchema = z
  * Outcome classification for a Pine Connect audit event.
  */
 export type AuditDecision = z.infer<typeof auditDecisionSchema>;
+
+/**
+ * Explicit Pine Connect audit event type.
+ */
+export type AuditEventType = z.infer<typeof auditEventTypeSchema>;
 
 /**
  * Masked audit event accepted by the audit writer port.
