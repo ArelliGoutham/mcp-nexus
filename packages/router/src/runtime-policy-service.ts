@@ -13,7 +13,11 @@ import {
   evaluateProductionEndpointGuardrail,
   wireNameSchema,
 } from '@pine-connect/registry';
-import type { RuntimeSafetyDecision, RuntimeSafetyTarget } from '@pine-connect/security';
+import {
+  runtimeSafetyDecisionSchema,
+  type RuntimeSafetyDecision,
+  type RuntimeSafetyTarget,
+} from '@pine-connect/security';
 
 import type { RuntimeDenialReason } from './router-schemas.js';
 
@@ -153,6 +157,7 @@ export interface RuntimePolicyServiceOptions {
 type ResolvedRegistryRecord = NonNullable<
   Awaited<ReturnType<RegistryRepository['getMcpServerWithTools']>>
 >;
+type ParsedRuntimeSafetyDecision = ReturnType<(typeof runtimeSafetyDecisionSchema)['parse']>;
 
 interface ConnectorSlugCandidate {
   readonly providerSlug: string;
@@ -350,14 +355,15 @@ export class RuntimePolicyService {
       riskClass: input.riskClass,
     };
 
-    let decision: RuntimeSafetyDecision;
+    let decision: ParsedRuntimeSafetyDecision;
 
     try {
-      decision = await this.runtimeSafetyEvaluator.evaluate({
+      const rawDecision = await this.runtimeSafetyEvaluator.evaluate({
         requestId: input.context.requestId,
         now: this.now(),
         target,
       });
+      decision = runtimeSafetyDecisionSchema.parse(rawDecision);
     } catch {
       return deny('runtime_safety_policy_unavailable', input.resolvedSafeTarget);
     }
@@ -548,7 +554,7 @@ const riskClassFromToolRiskLevel = (
 
 const safetyDeniedSafeTarget = (
   resolvedSafeTarget: RuntimeSafeTarget,
-  decision: Exclude<RuntimeSafetyDecision, { readonly allowed: true }>,
+  decision: Exclude<ParsedRuntimeSafetyDecision, { readonly allowed: true }>,
 ): RuntimeSafeTarget => {
   const endpointId = resolvedSafeTarget.endpointId ?? decision.target.endpointId;
   const safeTarget: RuntimeSafeTarget = {

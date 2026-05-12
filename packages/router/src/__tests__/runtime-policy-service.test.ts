@@ -96,6 +96,10 @@ const allowRuntimeSafetyEvaluator = (): RuntimeSafetyEvaluator => ({
   evaluate: () => Promise.resolve({ allowed: true }),
 });
 
+const malformedRuntimeSafetyEvaluator = (result: unknown): RuntimeSafetyEvaluator => ({
+  evaluate: () => Promise.resolve(result as never),
+});
+
 class RuntimePolicyHarness {
   record: McpServerWithTools | null = { provider, server, categorySlug: null, endpoints: [endpoint], tools: [tool] };
   connection: UserConnection | null = { ...connection };
@@ -493,6 +497,35 @@ describe('RuntimePolicyService', () => {
     );
 
     const decision = await service.decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'runtime_safety_policy_unavailable', {
+      endpointId: endpoint.id,
+      requiredScopes: tool.requiredScopes,
+      riskClass: 'low',
+    });
+  });
+
+  it('fails closed when the runtime safety evaluator returns malformed allow-like output', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.runtimeSafetyEvaluator = malformedRuntimeSafetyEvaluator({ allowed: 'yes' });
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'runtime_safety_policy_unavailable', {
+      endpointId: endpoint.id,
+      requiredScopes: tool.requiredScopes,
+      riskClass: 'low',
+    });
+  });
+
+  it('fails closed when the runtime safety evaluator returns malformed denial-like output', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.runtimeSafetyEvaluator = malformedRuntimeSafetyEvaluator({
+      allowed: false,
+      reason: 'emergency_kill_switch_active',
+    });
+
+    const decision = await harness.createService().decide(context);
 
     expectDeniedWithSafeTarget(decision, 'runtime_safety_policy_unavailable', {
       endpointId: endpoint.id,
