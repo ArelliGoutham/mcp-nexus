@@ -641,6 +641,19 @@ describe('createApiServiceFactory runtime router wiring', () => {
     expect(dbMocks.db.destroy).toHaveBeenCalled();
   });
 
+  it('refuses startup and destroys the database when Redis construction throws synchronously', async () => {
+    const constructorError = new Error('Invalid URL');
+    redisMocks.Redis.mockImplementationOnce(function RedisThrowingMock() {
+      throw constructorError;
+    });
+    const factoryConfig = withRuntimeSafetyConfig();
+
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(constructorError);
+    expect(redisMocks.redisClient.ping).not.toHaveBeenCalled();
+    expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
+    expect(dbMocks.db.destroy).toHaveBeenCalled();
+  });
+
   it('refuses production startup when runtime safety policy source is not database-backed', async () => {
     const factoryConfig = {
       ...createApiTestConfig({ environment: 'prod' }),

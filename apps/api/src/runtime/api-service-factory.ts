@@ -252,12 +252,14 @@ export type ApiServiceFactory = () =>
 export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
   return async () => {
     const db = createDatabase(config.database.url);
-    const redis = new Redis(config.redis.url, {
-      lazyConnect: true,
-      maxRetriesPerRequest: 1,
-    });
+    let redis: Redis | undefined;
 
     try {
+      redis = new Redis(config.redis.url, {
+        lazyConnect: true,
+        maxRetriesPerRequest: 1,
+      });
+
       const durableAuditWriter = new KyselyAuditEventWriter(db);
       const auditWriter = config.audit.enabled ? durableAuditWriter : createDisabledAuditWriter();
       const auditEventReader = new KyselyAuditEventReader(db);
@@ -307,6 +309,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         vaultTokenService,
         auditWriter,
       });
+      const redisClient = redis;
 
       return {
         authService: new PineAuthService(authOptions),
@@ -355,13 +358,13 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         }),
         auditWriter,
         close: async () => {
-          redis.disconnect();
+          redisClient.disconnect();
           await db.destroy();
         },
       };
     } catch (error) {
       try {
-        redis.disconnect();
+        redis?.disconnect();
         await db.destroy();
       } catch {
         // Preserve the original startup failure without exposing infrastructure details.
