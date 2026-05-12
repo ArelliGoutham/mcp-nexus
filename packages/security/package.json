@@ -17,5 +17,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
+  },
+  "dependencies": {
+    "zod": "^3.25.0"
   }
 }

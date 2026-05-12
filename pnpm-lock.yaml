@@ -317,7 +317,11 @@ importers:
         specifier: ^3.25.0
         version: 3.25.76
 
-  packages/security: {}
+  packages/security:
+    dependencies:
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
 
   packages/vault:
     dependencies:
