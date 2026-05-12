@@ -577,7 +577,7 @@ async function validateRuntimeSafetyRepositoryReadiness(
       providerSlug: 'startup-readiness-provider',
       mcpServerSlug: 'startup-readiness-mcp',
       endpointId: 'startup-readiness-endpoint',
-      toolWireName: 'startup_readiness_tool',
+      toolWireName: 'startup_readiness__tool',
       riskClass: 'low',
     },
   } as const;
