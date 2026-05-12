@@ -101,6 +101,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'providerOAuthService',
   'providerTokenRevokeService',
   'providerMcpClient',
+  'runtimeSafetyRepository',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -172,6 +173,12 @@ const REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS = [
   'listExternalTools',
   'callExternalTool',
 ] as const satisfies readonly (keyof ApiServiceBundle['runtimeRouterService'])[];
+const REQUIRED_RUNTIME_SAFETY_REPOSITORY_METHODS = [
+  'listRuntimeSafetyControls',
+  'activateKillSwitch',
+  'deactivateKillSwitch',
+  'upsertRateLimitPolicy',
+] as const satisfies readonly (keyof ApiServiceBundle['runtimeSafetyRepository'])[];
 const REQUIRED_PROVIDER_OAUTH_SERVICE_METHODS = [
   'start',
   'completeCallback',
@@ -453,6 +460,7 @@ export async function buildApiApp(
     auditWriter: serviceBundle.auditWriter,
     auditEventReader: serviceBundle.auditEventReader,
     providerMcpClient: serviceBundle.providerMcpClient,
+    runtimeSafetyRepository: serviceBundle.runtimeSafetyRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -583,6 +591,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
         throw new Error('Pine Connect API service factory returned an invalid service bundle.');
       }
 
+      if (
+        'runtimeSafetyRepository' in result &&
+        !isRuntimeSafetyRepository(
+          (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
       return {
         ...result,
         authService,
@@ -640,6 +657,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           ? (result as { readonly providerMcpClient: ApiServiceBundle['providerMcpClient'] })
               .providerMcpClient
           : createUnsupportedProviderMcpClient(),
+        runtimeSafetyRepository: isRuntimeSafetyRepository(
+          (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
+        )
+          ? (
+              result as {
+                readonly runtimeSafetyRepository: ApiServiceBundle['runtimeSafetyRepository'];
+              }
+            ).runtimeSafetyRepository
+          : createUnsupportedRuntimeSafetyRepository(),
         auditEventReader: isAuditEventReader(
           (result as { readonly auditEventReader?: unknown }).auditEventReader,
         )
@@ -689,6 +715,7 @@ async function normalizeAuthServiceFactory(
       permissionService: createUnsupportedPermissionService(),
       vaultTokenService: createUnsupportedVaultTokenService(),
       runtimeRouterService: createUnsupportedRuntimeRouterService(),
+      runtimeSafetyRepository: createUnsupportedRuntimeSafetyRepository(),
       providerOAuthService: createUnsupportedProviderOAuthService(),
       providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
       providerMcpClient: createUnsupportedProviderMcpClient(),
@@ -711,6 +738,7 @@ async function normalizeAuthServiceFactory(
     permissionService: createUnsupportedPermissionService(),
     vaultTokenService: createUnsupportedVaultTokenService(),
     runtimeRouterService: createUnsupportedRuntimeRouterService(),
+    runtimeSafetyRepository: createUnsupportedRuntimeSafetyRepository(),
     providerOAuthService: createUnsupportedProviderOAuthService(),
     providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
     providerMcpClient: createUnsupportedProviderMcpClient(),
@@ -747,6 +775,10 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     'runtimeRouterService' in value &&
     isRuntimeRouterService(
       (value as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
+    ) &&
+    'runtimeSafetyRepository' in value &&
+    isRuntimeSafetyRepository(
+      (value as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
     ) &&
     'providerOAuthService' in value &&
     isProviderOAuthService(
@@ -934,6 +966,19 @@ function isRuntimeRouterService(value: unknown): value is ApiServiceBundle['runt
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isRuntimeSafetyRepository(
+  value: unknown,
+): value is ApiServiceBundle['runtimeSafetyRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_RUNTIME_SAFETY_REPOSITORY_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1128,6 +1173,21 @@ function createUnsupportedRuntimeRouterService(): ApiServiceBundle['runtimeRoute
   return {
     listExternalTools: () => Promise.resolve([]),
     callExternalTool: fail,
+  };
+}
+
+function createUnsupportedRuntimeSafetyRepository(): ApiServiceBundle['runtimeSafetyRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Runtime safety repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    listRuntimeSafetyControls: fail,
+    activateKillSwitch: fail,
+    deactivateKillSwitch: fail,
+    upsertRateLimitPolicy: fail,
   };
 }
 

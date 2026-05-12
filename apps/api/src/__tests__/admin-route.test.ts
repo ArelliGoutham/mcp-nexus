@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/unbound-method -- This route suite asserts directly on Vitest asymmetric matchers and mock methods. */
 import type { PineRole } from '@pine-connect/auth';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
+import type { AdminRuntimeSafetyRepository } from '../admin/admin-runtime-safety-service.js';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
@@ -14,6 +16,21 @@ type TestAuditEventReader = {
   >;
   readonly getOperationsSummary: ReturnType<
     typeof vi.fn<NonNullable<ApiServiceBundle['auditEventReader']>['getOperationsSummary']>
+  >;
+};
+
+type TestRuntimeSafetyRepository = {
+  readonly listRuntimeSafetyControls: ReturnType<
+    typeof vi.fn<AdminRuntimeSafetyRepository['listRuntimeSafetyControls']>
+  >;
+  readonly activateKillSwitch: ReturnType<
+    typeof vi.fn<AdminRuntimeSafetyRepository['activateKillSwitch']>
+  >;
+  readonly deactivateKillSwitch: ReturnType<
+    typeof vi.fn<AdminRuntimeSafetyRepository['deactivateKillSwitch']>
+  >;
+  readonly upsertRateLimitPolicy: ReturnType<
+    typeof vi.fn<AdminRuntimeSafetyRepository['upsertRateLimitPolicy']>
   >;
 };
 
@@ -41,8 +58,12 @@ function createServices(
     readonly getAdminProvider?: ApiServiceBundle['registryRepository']['getAdminProvider'];
     readonly auditWriter?: ApiServiceBundle['auditWriter'];
     readonly auditEventReader?: TestAuditEventReader;
+    readonly runtimeSafetyRepository?: TestRuntimeSafetyRepository;
   } = {},
-): ApiLegacyServiceBundle & { readonly auditEventReader: TestAuditEventReader } {
+): ApiLegacyServiceBundle & {
+  readonly auditEventReader: TestAuditEventReader;
+  readonly runtimeSafetyRepository: TestRuntimeSafetyRepository;
+} {
   const roles = overrides.roles ?? (['pine_admin'] satisfies PineRole[]);
 
   return {
@@ -316,24 +337,27 @@ function createServices(
         ),
       recordDiscoveredMcpTools:
         overrides.recordDiscoveredMcpTools ??
-        vi.fn(async (providerSlug, mcpServerSlug, tools, discoveredAt) =>
-          tools.map((tool: (typeof tools)[number], index: number) => ({
-            id: `55555555-5555-4555-8555-55555555555${index}`,
-            providerSlug,
-            mcpServerSlug,
-            name: tool.name,
-            wireName: tool.wireName,
-            displayName: tool.displayName,
-            description: tool.description,
-            inputSchema: tool.inputSchema,
-            outputSchema: tool.outputSchema,
-            requiredScopes: tool.requiredScopes,
-            riskLevel: 'medium' as const,
-            defaultPermission: 'ask_user' as const,
-            defaultVisibility: 'hidden' as const,
-            status: 'draft' as const,
-            discoveredAt,
-          })),
+        vi.fn<ApiServiceBundle['registryRepository']['recordDiscoveredMcpTools']>(
+          (providerSlug, mcpServerSlug, tools, discoveredAt) =>
+            Promise.resolve(
+              tools.map((tool, index) => ({
+                id: `55555555-5555-4555-8555-55555555555${index}`,
+                providerSlug,
+                mcpServerSlug,
+                name: tool.name,
+                wireName: tool.wireName,
+                displayName: tool.displayName,
+                description: tool.description,
+                inputSchema: tool.inputSchema,
+                outputSchema: tool.outputSchema,
+                requiredScopes: tool.requiredScopes,
+                riskLevel: 'medium' as const,
+                defaultPermission: 'ask_user' as const,
+                defaultVisibility: 'hidden' as const,
+                status: 'draft' as const,
+                discoveredAt,
+              })),
+            ),
         ),
       listAdminMcpTools:
         overrides.listAdminMcpTools ??
@@ -527,6 +551,100 @@ function createServices(
           }),
         ),
       } satisfies TestAuditEventReader),
+    runtimeSafetyRepository:
+      overrides.runtimeSafetyRepository ??
+      ({
+        listRuntimeSafetyControls: vi.fn(() =>
+          Promise.resolve({
+            killSwitches: [
+              {
+                id: 'ks_provider_local',
+                scope: 'provider' as const,
+                environment: 'local' as const,
+                providerSlug: 'pinecommerce',
+                mcpServerSlug: null,
+                endpointId: null,
+                toolWireName: null,
+                active: true,
+                reason: 'raw operator reason with token=raw-token',
+                createdByUserId: 'user_security_admin',
+                createdAt: new Date('2026-05-11T10:00:00.000Z'),
+                endpointUrl: 'https://provider.example/mcp?token=raw-token',
+                authConfigRef: 'vault/provider-secret',
+              },
+            ],
+            rateLimitPolicies: [
+              {
+                id: 'rlp_tool_local',
+                environment: 'local' as const,
+                riskClass: 'high' as const,
+                scopeKind: 'user_provider_mcp_tool' as const,
+                providerSlug: 'pinecommerce',
+                mcpServerSlug: 'swiggy-mock',
+                endpointId: null,
+                toolWireName: 'swiggy_mock__create_order',
+                limit: 5,
+                windowSeconds: 60,
+                active: true,
+                createdAt: new Date('2026-05-11T09:00:00.000Z'),
+                updatedAt: new Date('2026-05-11T09:30:00.000Z'),
+                rawToolPayload: { token: 'raw-token' },
+              },
+            ],
+          }),
+        ),
+        activateKillSwitch: vi.fn((input) =>
+          Promise.resolve({
+            id: `ks_${input.scope}`,
+            scope: input.scope,
+            environment: input.environment,
+            providerSlug: input.providerSlug,
+            mcpServerSlug: input.mcpServerSlug ?? null,
+            endpointId: input.endpointId ?? null,
+            toolWireName: input.toolWireName ?? null,
+            active: true,
+            reason: input.reason,
+            createdByUserId: input.createdByUserId,
+            createdAt: new Date('2026-05-11T10:30:00.000Z'),
+            endpointUrl: 'https://provider.example/mcp?secret=raw-secret',
+            authConfigRef: 'vault/provider-secret',
+            ...(input.riskClass === undefined ? {} : { riskClass: input.riskClass }),
+          }),
+        ),
+        deactivateKillSwitch: vi.fn((id, input) =>
+          Promise.resolve({
+            id,
+            scope: 'provider' as const,
+            environment: input.environment,
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: null,
+            endpointId: null,
+            toolWireName: null,
+            active: false,
+            reason: 'stored reason with raw-secret',
+            deactivatedByUserId: input.deactivatedByUserId,
+            createdAt: new Date('2026-05-11T10:00:00.000Z'),
+            deactivatedAt: new Date('2026-05-11T11:00:00.000Z'),
+          }),
+        ),
+        upsertRateLimitPolicy: vi.fn((input) =>
+          Promise.resolve({
+            id: input.policyId ?? 'rlp_upserted',
+            environment: input.environment,
+            riskClass: input.riskClass,
+            scopeKind: input.scopeKind,
+            providerSlug: input.providerSlug ?? null,
+            mcpServerSlug: input.mcpServerSlug ?? null,
+            endpointId: input.endpointId ?? null,
+            toolWireName: input.toolWireName ?? null,
+            limit: input.limit,
+            windowSeconds: input.windowSeconds,
+            active: input.active,
+            createdAt: new Date('2026-05-11T09:00:00.000Z'),
+            updatedAt: new Date('2026-05-11T11:30:00.000Z'),
+          }),
+        ),
+      } satisfies TestRuntimeSafetyRepository),
     mcpOAuthService: {
       registerClient: vi.fn(),
       createAuthorizationCode: vi.fn(),
@@ -586,6 +704,261 @@ describe('admin routes', () => {
     await app.close();
   });
 
+  it.each(['pine_security_admin', 'pine_admin', 'pine_readonly_admin'] satisfies PineRole[])(
+    'returns safe runtime safety summaries to %s',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/runtime-safety?providerSlug=pinecommerce&active=true',
+        headers: { cookie: sessionCookieHeader() },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        killSwitches: [
+          {
+            id: 'ks_provider_local',
+            scope: 'provider',
+            environment: 'local',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: null,
+            endpointId: null,
+            toolWireName: null,
+            active: true,
+            createdAt: '2026-05-11T10:00:00.000Z',
+            deactivatedAt: null,
+          },
+        ],
+        rateLimitPolicies: [
+          {
+            id: 'rlp_tool_local',
+            environment: 'local',
+            riskClass: 'high',
+            scopeKind: 'user_provider_mcp_tool',
+            providerSlug: 'pinecommerce',
+            mcpServerSlug: 'swiggy-mock',
+            endpointId: null,
+            toolWireName: 'swiggy_mock__create_order',
+            limit: 5,
+            windowSeconds: 60,
+            active: true,
+            createdAt: '2026-05-11T09:00:00.000Z',
+            updatedAt: '2026-05-11T09:30:00.000Z',
+          },
+        ],
+      });
+      expect(response.body).not.toMatch(
+        /raw-token|raw-secret|endpointUrl|authConfigRef|vault|operator reason|rawToolPayload/iu,
+      );
+      expect(services.runtimeSafetyRepository.listRuntimeSafetyControls).toHaveBeenCalledWith({
+        environment: 'local',
+        providerSlug: 'pinecommerce',
+        active: true,
+      });
+      await app.close();
+    },
+  );
+
+  it.each(['end_user', 'pine_readonly_admin'] satisfies PineRole[])(
+    'denies %s from activating runtime safety kill switches',
+    async (role) => {
+      const services = createServices({ roles: [role] });
+      const app = await buildApiApp(config, { serviceFactory: () => services });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/runtime-safety/kill-switches',
+        headers: { cookie: sessionCookieHeader() },
+        payload: {
+          scope: 'provider',
+          providerSlug: 'pinecommerce',
+          reason: 'Disable during incident.',
+        },
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({ error: 'insufficient_admin_role' });
+      expect(services.runtimeSafetyRepository.activateKillSwitch).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
+
+  it.each([
+    [
+      'provider',
+      {
+        scope: 'provider',
+        providerSlug: 'pinecommerce',
+        reason: 'Provider incident response.',
+      },
+    ],
+    [
+      'mcp_server',
+      {
+        scope: 'mcp_server',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        reason: 'MCP server incident response.',
+      },
+    ],
+    [
+      'endpoint',
+      {
+        scope: 'endpoint',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        endpointId: 'endpoint_local',
+        reason: 'Endpoint incident response.',
+      },
+    ],
+    [
+      'tool',
+      {
+        scope: 'tool',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        toolWireName: 'swiggy_mock__create_order',
+        reason: 'Tool incident response.',
+        riskClass: 'high',
+      },
+    ],
+  ] as const)('accepts %s kill-switch scope for pine_security_admin', async (_label, payload) => {
+    const services = createServices({ roles: ['pine_security_admin'] });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/runtime-safety/kill-switches',
+      headers: { cookie: sessionCookieHeader() },
+      payload,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      killSwitch: {
+        id: `ks_${payload.scope}`,
+        scope: payload.scope,
+        environment: 'local',
+        providerSlug: 'pinecommerce',
+        active: true,
+      },
+    });
+    expect(response.body).not.toMatch(/raw-secret|endpointUrl|authConfigRef|vault/iu);
+    expect(services.runtimeSafetyRepository.activateKillSwitch).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it('requires mutation capability to deactivate runtime safety kill switches', async () => {
+    const readonlyServices = createServices({ roles: ['pine_readonly_admin'] });
+    const readonlyApp = await buildApiApp(config, { serviceFactory: () => readonlyServices });
+
+    const deniedResponse = await readonlyApp.inject({
+      method: 'POST',
+      url: '/admin/runtime-safety/kill-switches/ks_provider_local/deactivate',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(deniedResponse.statusCode).toBe(403);
+    expect(readonlyServices.runtimeSafetyRepository.deactivateKillSwitch).not.toHaveBeenCalled();
+    await readonlyApp.close();
+
+    const securityServices = createServices({ roles: ['pine_security_admin'] });
+    const securityApp = await buildApiApp(config, { serviceFactory: () => securityServices });
+
+    const allowedResponse = await securityApp.inject({
+      method: 'POST',
+      url: '/admin/runtime-safety/kill-switches/ks_provider_local/deactivate',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(allowedResponse.statusCode).toBe(200);
+    expect(allowedResponse.json()).toMatchObject({
+      killSwitch: {
+        id: 'ks_provider_local',
+        active: false,
+        deactivatedAt: '2026-05-11T11:00:00.000Z',
+      },
+    });
+    expect(securityServices.runtimeSafetyRepository.deactivateKillSwitch).toHaveBeenCalledWith(
+      'ks_provider_local',
+      {
+        environment: 'local',
+        deactivatedByUserId: '11111111-1111-4111-8111-111111111111',
+      },
+    );
+    await securityApp.close();
+  });
+
+  it('returns safe 400 for invalid runtime safety payloads without echoing secret reason text', async () => {
+    const services = createServices({ roles: ['pine_security_admin'] });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/runtime-safety/kill-switches',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        scope: 'tool',
+        providerSlug: 'pinecommerce',
+        reason: 'contains secret Bearer raw-token and database postgres://user:pass@db/pine',
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalid_runtime_safety_input',
+      message: 'Pine Connect could not validate that runtime safety request.',
+    });
+    expect(response.body).not.toMatch(/raw-token|postgres:\/\/|Bearer|database/iu);
+    expect(services.runtimeSafetyRepository.activateKillSwitch).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('allows pine_security_admin to upsert safe rate-limit policies', async () => {
+    const services = createServices({ roles: ['pine_security_admin'] });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/admin/runtime-safety/rate-limit-policies',
+      headers: { cookie: sessionCookieHeader() },
+      payload: {
+        riskClass: 'high',
+        scopeKind: 'user_provider_mcp_tool',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        toolWireName: 'swiggy_mock__create_order',
+        limit: 3,
+        windowSeconds: 60,
+        active: true,
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      rateLimitPolicy: {
+        id: 'rlp_upserted',
+        environment: 'local',
+        riskClass: 'high',
+        scopeKind: 'user_provider_mcp_tool',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        endpointId: null,
+        toolWireName: 'swiggy_mock__create_order',
+        limit: 3,
+        windowSeconds: 60,
+        active: true,
+        createdAt: '2026-05-11T09:00:00.000Z',
+        updatedAt: '2026-05-11T11:30:00.000Z',
+      },
+    });
+    expect(response.body).not.toMatch(/endpointUrl|authConfigRef|raw-token|raw-secret|vault/iu);
+    await app.close();
+  });
+
   it('rejects end users from admin registry summary with 403', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices({ roles: ['end_user'] }),
@@ -637,6 +1010,11 @@ describe('admin routes', () => {
           canReadRegistry: true,
           canMutateRegistry: role === 'pine_admin',
           canViewSecurity: role === 'pine_admin' || role === 'pine_security_admin',
+          canReadRuntimeSafety: true,
+          canActivateRuntimeSafetyKillSwitch:
+            role === 'pine_admin' || role === 'pine_security_admin',
+          canDeactivateRuntimeSafetyKillSwitch: role === 'pine_security_admin',
+          canUpdateRuntimeSafetyPolicy: role === 'pine_security_admin',
           role,
         },
       });

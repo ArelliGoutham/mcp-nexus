@@ -1,5 +1,6 @@
 import { auditEventReadFilterSchema } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
+import { killSwitchScopeSchema, rateLimitScopeKindSchema, riskClassSchema } from '@pine-connect/security';
 import {
   discoveredMcpToolInputSchema,
   mcpEndpointInputSchema,
@@ -27,8 +28,16 @@ import {
   type ProviderRecord,
 } from '@pine-connect/registry';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
 import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
+import {
+  AdminRuntimeSafetyAccessDeniedError,
+  AdminRuntimeSafetyService,
+  type AdminActivateKillSwitchInput,
+  type AdminRuntimeSafetyControlFilters,
+  type AdminUpsertRateLimitPolicyInput,
+} from '../admin/admin-runtime-safety-service.js';
 import { AdminStatusService } from '../admin/admin-status-service.js';
 import { AdminToolDiscoveryService } from '../admin/admin-tool-discovery-service.js';
 import {
@@ -36,13 +45,25 @@ import {
   resolveCurrentUser,
   type CurrentUserDetails,
 } from '../auth/current-user.js';
-import { errorResponseSchema, genericObjectResponseSchema } from '../openapi/http-schemas.js';
+import {
+  adminRuntimeSafetyControlsResponseJsonSchema,
+  adminRuntimeSafetyKillSwitchCreateBodyJsonSchema,
+  adminRuntimeSafetyKillSwitchMutationResponseJsonSchema,
+  adminRuntimeSafetyRateLimitPolicyMutationResponseJsonSchema,
+  adminRuntimeSafetyRateLimitPolicyUpsertBodyJsonSchema,
+  errorResponseSchema,
+  genericObjectResponseSchema,
+} from '../openapi/http-schemas.js';
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 type AdminRouteServices = Pick<
   ApiServiceBundle,
-  'authService' | 'registryRepository' | 'auditWriter' | 'providerMcpClient'
+  | 'authService'
+  | 'registryRepository'
+  | 'auditWriter'
+  | 'providerMcpClient'
+  | 'runtimeSafetyRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -151,6 +172,154 @@ const auditEventReadQueryJsonSchema = {
   },
 } as const;
 
+const runtimeSafetyIdentifierSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(240)
+  .regex(/^[A-Za-z0-9_-]+$/u);
+const runtimeSafetyToolWireNameSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(240)
+  .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$/u);
+
+const runtimeSafetyReadQuerySchema = z
+  .object({
+    providerSlug: runtimeSafetyIdentifierSchema.optional(),
+    mcpServerSlug: runtimeSafetyIdentifierSchema.optional(),
+    endpointId: runtimeSafetyIdentifierSchema.optional(),
+    toolWireName: runtimeSafetyToolWireNameSchema.optional(),
+    active: z.preprocess(parseBooleanQueryValue, z.boolean()).optional(),
+    riskClass: riskClassSchema.optional(),
+  })
+  .strict();
+
+const runtimeSafetyReadQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    providerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    endpointId: { type: 'string', minLength: 1, maxLength: 240 },
+    toolWireName: { type: 'string', minLength: 3, maxLength: 240 },
+    active: { anyOf: [{ type: 'boolean' }, { type: 'string', enum: ['true', 'false'] }] },
+    riskClass: { type: 'string', enum: ['low', 'medium', 'high', 'restricted', 'unknown'] },
+  },
+} as const;
+
+const runtimeSafetyKillSwitchCreateSchema = z
+  .object({
+    scope: killSwitchScopeSchema,
+    providerSlug: runtimeSafetyIdentifierSchema,
+    mcpServerSlug: runtimeSafetyIdentifierSchema.optional(),
+    endpointId: runtimeSafetyIdentifierSchema.optional(),
+    toolWireName: runtimeSafetyToolWireNameSchema.optional(),
+    reason: z.string().trim().min(1).max(1000),
+    riskClass: riskClassSchema.optional(),
+  })
+  .strict()
+  .superRefine((input, context) => {
+    if (input.scope === 'provider') {
+      rejectUnexpectedRuntimeSafetyFields(input, context, [
+        'mcpServerSlug',
+        'endpointId',
+        'toolWireName',
+      ]);
+      return;
+    }
+    if (input.scope === 'mcp_server') {
+      requireRuntimeSafetyField(input, context, 'mcpServerSlug');
+      rejectUnexpectedRuntimeSafetyFields(input, context, ['endpointId', 'toolWireName']);
+      return;
+    }
+    if (input.scope === 'endpoint') {
+      requireRuntimeSafetyField(input, context, 'mcpServerSlug');
+      requireRuntimeSafetyField(input, context, 'endpointId');
+      rejectUnexpectedRuntimeSafetyFields(input, context, ['toolWireName']);
+      return;
+    }
+
+    requireRuntimeSafetyField(input, context, 'mcpServerSlug');
+    requireRuntimeSafetyField(input, context, 'toolWireName');
+    rejectUnexpectedRuntimeSafetyFields(input, context, ['endpointId']);
+  });
+
+const runtimeSafetyKillSwitchParamsSchema = z
+  .object({
+    id: runtimeSafetyIdentifierSchema,
+  })
+  .strict();
+
+const runtimeSafetyKillSwitchParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id'],
+  properties: {
+    id: { type: 'string', minLength: 1, maxLength: 240 },
+  },
+} as const;
+
+const runtimeSafetyRateLimitPolicyUpsertSchema = z
+  .object({
+    policyId: runtimeSafetyIdentifierSchema.optional(),
+    riskClass: riskClassSchema,
+    scopeKind: rateLimitScopeKindSchema,
+    providerSlug: runtimeSafetyIdentifierSchema.optional(),
+    mcpServerSlug: runtimeSafetyIdentifierSchema.optional(),
+    endpointId: runtimeSafetyIdentifierSchema.optional(),
+    toolWireName: runtimeSafetyToolWireNameSchema.optional(),
+    limit: z.number().int().positive(),
+    windowSeconds: z.number().int().positive(),
+    active: z.boolean(),
+  })
+  .strict()
+  .superRefine((input, context) => {
+    if (input.scopeKind === 'user') {
+      rejectUnexpectedRuntimeSafetyFields(input, context, [
+        'providerSlug',
+        'mcpServerSlug',
+        'endpointId',
+        'toolWireName',
+      ]);
+      return;
+    }
+    if (input.scopeKind === 'user_provider') {
+      requireRuntimeSafetyField(input, context, 'providerSlug');
+      rejectUnexpectedRuntimeSafetyFields(input, context, [
+        'mcpServerSlug',
+        'endpointId',
+        'toolWireName',
+      ]);
+      return;
+    }
+    if (input.scopeKind === 'user_provider_mcp') {
+      requireRuntimeSafetyField(input, context, 'providerSlug');
+      requireRuntimeSafetyField(input, context, 'mcpServerSlug');
+      rejectUnexpectedRuntimeSafetyFields(input, context, ['endpointId', 'toolWireName']);
+      return;
+    }
+    if (input.scopeKind === 'user_provider_mcp_endpoint') {
+      requireRuntimeSafetyField(input, context, 'providerSlug');
+      requireRuntimeSafetyField(input, context, 'mcpServerSlug');
+      requireRuntimeSafetyField(input, context, 'endpointId');
+      rejectUnexpectedRuntimeSafetyFields(input, context, ['toolWireName']);
+      return;
+    }
+
+    requireRuntimeSafetyField(input, context, 'providerSlug');
+    requireRuntimeSafetyField(input, context, 'mcpServerSlug');
+    requireRuntimeSafetyField(input, context, 'toolWireName');
+    rejectUnexpectedRuntimeSafetyFields(input, context, ['endpointId']);
+  });
+
+type RuntimeSafetyReadQuery = z.infer<typeof runtimeSafetyReadQuerySchema>;
+type RuntimeSafetyKillSwitchCreate = z.infer<typeof runtimeSafetyKillSwitchCreateSchema>;
+type RuntimeSafetyRateLimitPolicyUpsert = z.infer<
+  typeof runtimeSafetyRateLimitPolicyUpsertSchema
+>;
+
 const adminSessionResponseJsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -171,12 +340,26 @@ const adminSessionResponseJsonSchema = {
     adminAccess: {
       type: 'object',
       additionalProperties: false,
-      required: ['isAdmin', 'canReadRegistry', 'canMutateRegistry', 'canViewSecurity', 'role'],
+      required: [
+        'isAdmin',
+        'canReadRegistry',
+        'canMutateRegistry',
+        'canViewSecurity',
+        'canReadRuntimeSafety',
+        'canActivateRuntimeSafetyKillSwitch',
+        'canDeactivateRuntimeSafetyKillSwitch',
+        'canUpdateRuntimeSafetyPolicy',
+        'role',
+      ],
       properties: {
         isAdmin: { type: 'boolean' },
         canReadRegistry: { type: 'boolean' },
         canMutateRegistry: { type: 'boolean' },
         canViewSecurity: { type: 'boolean' },
+        canReadRuntimeSafety: { type: 'boolean' },
+        canActivateRuntimeSafetyKillSwitch: { type: 'boolean' },
+        canDeactivateRuntimeSafetyKillSwitch: { type: 'boolean' },
+        canUpdateRuntimeSafetyPolicy: { type: 'boolean' },
         role: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       },
     },
@@ -563,6 +746,11 @@ export function registerAdminRoute(
     environment: config.environment,
     now: () => new Date(),
   });
+  const runtimeSafetyService = new AdminRuntimeSafetyService({
+    repository: services.runtimeSafetyRepository,
+    auditWriter: services.auditWriter,
+    environment: config.environment,
+  });
 
   app.get(
     '/admin/session',
@@ -723,6 +911,206 @@ export function registerAdminRoute(
           'Admin operations summary read failed.',
         );
         return reply.code(503).send(operationsSummaryUnavailableBody());
+      }
+    },
+  );
+
+  app.get(
+    '/admin/runtime-safety',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminRuntimeSafetyControlsResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Read safe runtime safety controls for admin views',
+        security: [{ PineConnectSession: [] }],
+        querystring: runtimeSafetyReadQueryJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      const filters = runtimeSafetyReadQuerySchema.safeParse(request.query);
+      if (!filters.success) {
+        request.log.warn(
+          {
+            requestId: request.id,
+            reason: 'invalid_runtime_safety_input',
+          },
+          'Admin runtime safety read validation failed.',
+        );
+        return reply.code(400).send(invalidRuntimeSafetyInputBody());
+      }
+
+      try {
+        return reply.send(
+          await runtimeSafetyService.listRuntimeSafetyControls(
+            { user: currentAdmin.user, requestId: request.id },
+            toRuntimeSafetyFilters(filters.data),
+          ),
+        );
+      } catch (error) {
+        return sendRuntimeSafetyError(request, reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/runtime-safety/kill-switches',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          201: adminRuntimeSafetyKillSwitchMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Activate an emergency runtime kill switch',
+        security: [{ PineConnectSession: [] }],
+        body: adminRuntimeSafetyKillSwitchCreateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidRuntimeSafetyInputBody());
+      }
+
+      const input = runtimeSafetyKillSwitchCreateSchema.safeParse(request.body);
+      if (!input.success) {
+        request.log.warn(
+          {
+            requestId: request.id,
+            reason: 'invalid_runtime_safety_input',
+          },
+          'Admin runtime safety kill-switch validation failed.',
+        );
+        return reply.code(400).send(invalidRuntimeSafetyInputBody());
+      }
+
+      try {
+        const killSwitch = await runtimeSafetyService.activateKillSwitch(
+          { user: currentAdmin.user, requestId: request.id },
+          toActivateKillSwitchInput(input.data),
+        );
+        return reply.code(201).send({ killSwitch });
+      } catch (error) {
+        return sendRuntimeSafetyError(request, reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/runtime-safety/kill-switches/:id/deactivate',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminRuntimeSafetyKillSwitchMutationResponseJsonSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Deactivate an emergency runtime kill switch',
+        security: [{ PineConnectSession: [] }],
+        params: runtimeSafetyKillSwitchParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      const params = runtimeSafetyKillSwitchParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(404).send(runtimeSafetyControlNotFoundBody());
+      }
+
+      try {
+        const killSwitch = await runtimeSafetyService.deactivateKillSwitch(
+          { user: currentAdmin.user, requestId: request.id },
+          params.data.id,
+        );
+        if (killSwitch === null) {
+          return reply.code(404).send(runtimeSafetyControlNotFoundBody());
+        }
+
+        return reply.send({ killSwitch });
+      } catch (error) {
+        return sendRuntimeSafetyError(request, reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/runtime-safety/rate-limit-policies',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminRuntimeSafetyRateLimitPolicyMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Upsert a runtime rate-limit policy',
+        security: [{ PineConnectSession: [] }],
+        body: adminRuntimeSafetyRateLimitPolicyUpsertBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidRuntimeSafetyInputBody());
+      }
+
+      const input = runtimeSafetyRateLimitPolicyUpsertSchema.safeParse(request.body);
+      if (!input.success) {
+        request.log.warn(
+          {
+            requestId: request.id,
+            reason: 'invalid_runtime_safety_input',
+          },
+          'Admin runtime safety rate-limit policy validation failed.',
+        );
+        return reply.code(400).send(invalidRuntimeSafetyInputBody());
+      }
+
+      try {
+        const rateLimitPolicy = await runtimeSafetyService.upsertRateLimitPolicy(
+          { user: currentAdmin.user, requestId: request.id },
+          toUpsertRateLimitPolicyInput(input.data),
+        );
+        return reply.send({ rateLimitPolicy });
+      } catch (error) {
+        return sendRuntimeSafetyError(request, reply, error);
       }
     },
   );
@@ -1914,6 +2302,34 @@ function invalidRegistryInputBody() {
   };
 }
 
+function runtimeSafetyForbiddenBody() {
+  return {
+    error: 'insufficient_admin_role',
+    message: 'Your Pine Connect account cannot access runtime safety controls.',
+  };
+}
+
+function invalidRuntimeSafetyInputBody() {
+  return {
+    error: 'invalid_runtime_safety_input',
+    message: 'Pine Connect could not validate that runtime safety request.',
+  };
+}
+
+function runtimeSafetyControlNotFoundBody() {
+  return {
+    error: 'runtime_safety_control_not_found',
+    message: 'Pine Connect could not find that runtime safety control.',
+  };
+}
+
+function runtimeSafetyUnavailableBody() {
+  return {
+    error: 'runtime_safety_unavailable',
+    message: 'Pine Connect could not apply runtime safety controls. Try again shortly.',
+  };
+}
+
 function securityReadForbiddenBody() {
   return {
     error: 'insufficient_admin_role',
@@ -1996,6 +2412,95 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function parseBooleanQueryValue(value: unknown): unknown {
+  if (value === 'true') {
+    return true;
+  }
+  if (value === 'false') {
+    return false;
+  }
+
+  return value;
+}
+
+function toRuntimeSafetyFilters(
+  input: RuntimeSafetyReadQuery,
+): AdminRuntimeSafetyControlFilters {
+  return {
+    ...(input.providerSlug === undefined ? {} : { providerSlug: input.providerSlug }),
+    ...(input.mcpServerSlug === undefined ? {} : { mcpServerSlug: input.mcpServerSlug }),
+    ...(input.endpointId === undefined ? {} : { endpointId: input.endpointId }),
+    ...(input.toolWireName === undefined ? {} : { toolWireName: input.toolWireName }),
+    ...(input.active === undefined ? {} : { active: input.active }),
+    ...(input.riskClass === undefined ? {} : { riskClass: input.riskClass }),
+  };
+}
+
+function toActivateKillSwitchInput(
+  input: RuntimeSafetyKillSwitchCreate,
+): AdminActivateKillSwitchInput {
+  return {
+    scope: input.scope,
+    providerSlug: input.providerSlug,
+    reason: input.reason,
+    ...(input.mcpServerSlug === undefined ? {} : { mcpServerSlug: input.mcpServerSlug }),
+    ...(input.endpointId === undefined ? {} : { endpointId: input.endpointId }),
+    ...(input.toolWireName === undefined ? {} : { toolWireName: input.toolWireName }),
+    ...(input.riskClass === undefined ? {} : { riskClass: input.riskClass }),
+  };
+}
+
+function toUpsertRateLimitPolicyInput(
+  input: RuntimeSafetyRateLimitPolicyUpsert,
+): AdminUpsertRateLimitPolicyInput {
+  return {
+    riskClass: input.riskClass,
+    scopeKind: input.scopeKind,
+    limit: input.limit,
+    windowSeconds: input.windowSeconds,
+    active: input.active,
+    ...(input.policyId === undefined ? {} : { policyId: input.policyId }),
+    ...(input.providerSlug === undefined ? {} : { providerSlug: input.providerSlug }),
+    ...(input.mcpServerSlug === undefined ? {} : { mcpServerSlug: input.mcpServerSlug }),
+    ...(input.endpointId === undefined ? {} : { endpointId: input.endpointId }),
+    ...(input.toolWireName === undefined ? {} : { toolWireName: input.toolWireName }),
+  };
+}
+
+function requireRuntimeSafetyField(
+  input: Record<string, unknown>,
+  context: z.RefinementCtx,
+  field: string,
+): void {
+  if (input[field] !== undefined) {
+    return;
+  }
+
+  context.addIssue({
+    code: 'custom',
+    path: [field],
+    message: 'Required',
+  });
+}
+
+function rejectUnexpectedRuntimeSafetyFields(
+  input: Record<string, unknown>,
+  context: z.RefinementCtx,
+  fields: readonly string[],
+): void {
+  for (const field of fields) {
+    if (input[field] === undefined) {
+      continue;
+    }
+
+    context.addIssue({
+      code: 'custom',
+      path: [field],
+      message: 'Unexpected field for runtime safety scope',
+    });
+  }
+}
+
 function parseEndpointEnvironment(value: unknown): EndpointEnvironment | null {
   if (value === 'local' || value === 'dev' || value === 'uat' || value === 'prod') {
     return value;
@@ -2066,6 +2571,32 @@ function sendRegistryMutationError(reply: FastifyReply, error: unknown) {
   }
 
   throw error;
+}
+
+function sendRuntimeSafetyError(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  error: unknown,
+) {
+  if (error instanceof AdminRuntimeSafetyAccessDeniedError) {
+    request.log.warn(
+      {
+        requestId: request.id,
+        reason: 'admin_runtime_safety_denied',
+      },
+      'Admin runtime safety access denied.',
+    );
+    return reply.code(403).send(runtimeSafetyForbiddenBody());
+  }
+
+  request.log.error(
+    {
+      requestId: request.id,
+      reason: 'admin_runtime_safety_failed',
+    },
+    'Admin runtime safety operation failed.',
+  );
+  return reply.code(503).send(runtimeSafetyUnavailableBody());
 }
 
 function sendDiscoveryError(

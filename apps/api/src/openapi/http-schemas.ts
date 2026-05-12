@@ -13,6 +13,169 @@ export const genericObjectResponseSchema = {
   additionalProperties: true,
 } as const;
 
+const pineEnvironmentJsonSchema = {
+  type: 'string',
+  enum: ['local', 'dev', 'uat', 'prod'],
+} as const;
+
+const runtimeSafetyRiskClassJsonSchema = {
+  type: 'string',
+  enum: ['low', 'medium', 'high', 'restricted', 'unknown'],
+} as const;
+
+const runtimeSafetyKillSwitchScopeJsonSchema = {
+  type: 'string',
+  enum: ['provider', 'mcp_server', 'endpoint', 'tool'],
+} as const;
+
+const runtimeSafetyRateLimitScopeKindJsonSchema = {
+  type: 'string',
+  enum: [
+    'user',
+    'user_provider',
+    'user_provider_mcp',
+    'user_provider_mcp_endpoint',
+    'user_provider_mcp_tool',
+  ],
+} as const;
+
+const nullableSafeStringJsonSchema = {
+  anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }],
+} as const;
+
+const optionalDateTimeJsonSchema = {
+  type: 'string',
+  format: 'date-time',
+} as const;
+
+export const adminRuntimeSafetyKillSwitchJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'scope',
+    'environment',
+    'providerSlug',
+    'mcpServerSlug',
+    'endpointId',
+    'toolWireName',
+    'active',
+    'deactivatedAt',
+  ],
+  properties: {
+    id: { type: 'string', minLength: 1, maxLength: 240 },
+    scope: runtimeSafetyKillSwitchScopeJsonSchema,
+    environment: pineEnvironmentJsonSchema,
+    providerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    mcpServerSlug: nullableSafeStringJsonSchema,
+    endpointId: nullableSafeStringJsonSchema,
+    toolWireName: nullableSafeStringJsonSchema,
+    active: { type: 'boolean' },
+    createdAt: optionalDateTimeJsonSchema,
+    deactivatedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+  },
+} as const;
+
+export const adminRuntimeSafetyRateLimitPolicyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'environment',
+    'riskClass',
+    'scopeKind',
+    'providerSlug',
+    'mcpServerSlug',
+    'endpointId',
+    'toolWireName',
+    'limit',
+    'windowSeconds',
+    'active',
+  ],
+  properties: {
+    id: { type: 'string', minLength: 1, maxLength: 240 },
+    environment: pineEnvironmentJsonSchema,
+    riskClass: runtimeSafetyRiskClassJsonSchema,
+    scopeKind: runtimeSafetyRateLimitScopeKindJsonSchema,
+    providerSlug: nullableSafeStringJsonSchema,
+    mcpServerSlug: nullableSafeStringJsonSchema,
+    endpointId: nullableSafeStringJsonSchema,
+    toolWireName: nullableSafeStringJsonSchema,
+    limit: { type: 'integer', minimum: 1 },
+    windowSeconds: { type: 'integer', minimum: 1 },
+    active: { type: 'boolean' },
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const adminRuntimeSafetyControlsResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['killSwitches', 'rateLimitPolicies'],
+  properties: {
+    killSwitches: {
+      type: 'array',
+      items: adminRuntimeSafetyKillSwitchJsonSchema,
+    },
+    rateLimitPolicies: {
+      type: 'array',
+      items: adminRuntimeSafetyRateLimitPolicyJsonSchema,
+    },
+  },
+} as const;
+
+export const adminRuntimeSafetyKillSwitchMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['killSwitch'],
+  properties: {
+    killSwitch: adminRuntimeSafetyKillSwitchJsonSchema,
+  },
+} as const;
+
+export const adminRuntimeSafetyRateLimitPolicyMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['rateLimitPolicy'],
+  properties: {
+    rateLimitPolicy: adminRuntimeSafetyRateLimitPolicyJsonSchema,
+  },
+} as const;
+
+export const adminRuntimeSafetyKillSwitchCreateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['scope', 'providerSlug', 'reason'],
+  properties: {
+    scope: runtimeSafetyKillSwitchScopeJsonSchema,
+    providerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    endpointId: { type: 'string', minLength: 1, maxLength: 240 },
+    toolWireName: { type: 'string', minLength: 3, maxLength: 240 },
+    reason: { type: 'string', minLength: 1, maxLength: 1000 },
+    riskClass: runtimeSafetyRiskClassJsonSchema,
+  },
+} as const;
+
+export const adminRuntimeSafetyRateLimitPolicyUpsertBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['riskClass', 'scopeKind', 'limit', 'windowSeconds', 'active'],
+  properties: {
+    policyId: { type: 'string', minLength: 1, maxLength: 240 },
+    riskClass: runtimeSafetyRiskClassJsonSchema,
+    scopeKind: runtimeSafetyRateLimitScopeKindJsonSchema,
+    providerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    endpointId: { type: 'string', minLength: 1, maxLength: 240 },
+    toolWireName: { type: 'string', minLength: 3, maxLength: 240 },
+    limit: { type: 'integer', minimum: 1 },
+    windowSeconds: { type: 'integer', minimum: 1 },
+    active: { type: 'boolean' },
+  },
+} as const;
+
 export const redirectResponseSchema = {
   'x-response-description': 'Redirect response. The response body is not used.',
   description: 'Redirect response. The response body is not used.',

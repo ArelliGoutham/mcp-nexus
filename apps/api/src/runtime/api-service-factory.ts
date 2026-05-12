@@ -55,6 +55,7 @@ import {
 } from '../auth/keycloak-auth-state-store.js';
 import { RedisDeepLinkStore } from '../deep-links/redis-deep-link-store.js';
 import { RegistryConnectorTargetResolver } from '../deep-links/registry-connector-target-resolver.js';
+import type { AdminRuntimeSafetyRepository } from '../admin/admin-runtime-safety-service.js';
 import { FetchProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
 import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
 import { RedisProviderOAuthStateStore } from '../provider-oauth/redis-provider-oauth-state-store.js';
@@ -199,6 +200,8 @@ export interface ApiServiceBundle {
   readonly providerTokenRevokeService: ApiProviderTokenRevokeService;
   /** Runtime router service used for external MCP tools. */
   readonly runtimeRouterService: ApiRuntimeRouterService;
+  /** Runtime safety repository used by admin emergency-control APIs. */
+  readonly runtimeSafetyRepository: AdminRuntimeSafetyRepository;
   /** Provider MCP client used by admin discovery APIs. */
   readonly providerMcpClient: ApiProviderMcpClient;
   /** Releases resources created by the factory, such as database and Redis clients. */
@@ -215,6 +218,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'permissionService'
   | 'vaultTokenService'
   | 'runtimeRouterService'
+  | 'runtimeSafetyRepository'
   | 'providerOAuthService'
   | 'providerTokenRevokeService'
   | 'providerMcpClient'
@@ -356,6 +360,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
           rateLimitCounterStore,
           auditWriter,
         }),
+        runtimeSafetyRepository,
         auditWriter,
         close: async () => {
           redisClient.disconnect();

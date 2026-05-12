@@ -308,6 +308,25 @@ function createProviderMcpClient(): ApiServiceBundle['providerMcpClient'] {
   };
 }
 
+function createRuntimeSafetyRepository(): ApiServiceBundle['runtimeSafetyRepository'] {
+  return {
+    listRuntimeSafetyControls: vi.fn<
+      ApiServiceBundle['runtimeSafetyRepository']['listRuntimeSafetyControls']
+    >(() =>
+      Promise.resolve({ killSwitches: [], rateLimitPolicies: [] }),
+    ),
+    activateKillSwitch: vi.fn<
+      ApiServiceBundle['runtimeSafetyRepository']['activateKillSwitch']
+    >(() => Promise.reject(new Error('Unused runtime safety repository test double.'))),
+    deactivateKillSwitch: vi.fn<
+      ApiServiceBundle['runtimeSafetyRepository']['deactivateKillSwitch']
+    >(() => Promise.resolve(null)),
+    upsertRateLimitPolicy: vi.fn<
+      ApiServiceBundle['runtimeSafetyRepository']['upsertRateLimitPolicy']
+    >(() => Promise.reject(new Error('Unused runtime safety repository test double.'))),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -336,6 +355,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     providerOAuthService: createProviderOAuthService(),
     providerTokenRevokeService: createProviderTokenRevokeService(),
     providerMcpClient: createProviderMcpClient(),
+    runtimeSafetyRepository: createRuntimeSafetyRepository(),
     ...overrides,
   };
 }

@@ -245,6 +245,71 @@ describe('OpenAPI generation', () => {
         'totals',
         'providers',
       ]);
+      expect(responseCodes(document, '/admin/runtime-safety', 'get')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '503',
+      ]);
+      expect(responseCodes(document, '/admin/runtime-safety/kill-switches', 'post')).toEqual([
+        '201',
+        '400',
+        '401',
+        '403',
+        '503',
+      ]);
+      expect(
+        responseCodes(
+          document,
+          '/admin/runtime-safety/kill-switches/{id}/deactivate',
+          'post',
+        ),
+      ).toEqual(['200', '401', '403', '404', '503']);
+      expect(responseCodes(document, '/admin/runtime-safety/rate-limit-policies', 'post')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '503',
+      ]);
+      const runtimeSafetyProperties = responseSchema(
+        document,
+        '/admin/runtime-safety',
+        'get',
+      )?.properties;
+      expect(runtimeSafetyProperties).toHaveProperty('killSwitches');
+      expect(runtimeSafetyProperties).toHaveProperty('rateLimitPolicies');
+      const killSwitchProperties = nestedSchemaProperties(
+        (runtimeSafetyProperties?.killSwitches as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(killSwitchProperties).toHaveProperty('providerSlug');
+      expect(killSwitchProperties).toHaveProperty('mcpServerSlug');
+      expect(killSwitchProperties).toHaveProperty('endpointId');
+      expect(killSwitchProperties).toHaveProperty('toolWireName');
+      expect(killSwitchProperties).not.toHaveProperty('reason');
+      const rateLimitPolicyProperties = nestedSchemaProperties(
+        (runtimeSafetyProperties?.rateLimitPolicies as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(rateLimitPolicyProperties).toHaveProperty('scopeKind');
+      expect(rateLimitPolicyProperties).toHaveProperty('limit');
+      expect(rateLimitPolicyProperties).toHaveProperty('windowSeconds');
+      expect(rateLimitPolicyProperties).not.toHaveProperty('counterKey');
+      const createKillSwitchBody =
+        document.paths['/admin/runtime-safety/kill-switches']?.post?.requestBody?.content?.[
+          'application/json'
+        ]?.schema;
+      expect(createKillSwitchBody?.required).toEqual(['scope', 'providerSlug', 'reason']);
+      const runtimeSafetyJson = JSON.stringify({
+        read: document.paths['/admin/runtime-safety'],
+        createKillSwitch: document.paths['/admin/runtime-safety/kill-switches'],
+        deactivateKillSwitch:
+          document.paths['/admin/runtime-safety/kill-switches/{id}/deactivate'],
+        upsertPolicy: document.paths['/admin/runtime-safety/rate-limit-policies'],
+      });
+      expect(runtimeSafetyJson).not.toMatch(
+        /counterKey|endpointUrl|authConfigRef|providerToken|rawToolPayload|databaseUrl|redisUrl|kmsMaterial/iu,
+      );
       expect(document.paths['/mcp']?.post?.tags).toEqual(['MCP']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
