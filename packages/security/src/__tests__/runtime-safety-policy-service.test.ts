@@ -18,6 +18,7 @@ const runtimeTarget = {
   mcpServerSlug: 'swiggy',
   endpointId: 'endpoint_abc',
   toolWireName: 'swiggy__create_order',
+  riskClass: 'high',
 } as const;
 
 class FakeRuntimeSafetyPolicyRepository implements RuntimeSafetyPolicyRepository {
@@ -164,6 +165,7 @@ describe('runtime safety policy service', () => {
           mcpServerSlug: 'swiggy',
           endpointId: 'endpoint_abc',
           toolWireName: 'swiggy__create_order',
+          riskClass: 'high',
         },
       },
     ]);
@@ -335,7 +337,8 @@ describe('runtime safety policy service', () => {
       mcpServerSlug: 'swiggy?access_token=raw-token',
       endpointId: 'endpoint_abc',
       toolWireName: 'https://evil.example/tool?access_token=raw-token',
-    };
+      riskClass: 'unknown',
+    } as const;
 
     const result = await service.evaluate({
       target: malformedTarget,
@@ -364,7 +367,8 @@ describe('runtime safety policy service', () => {
       mcpServerSlug: 'swiggy?access_token=raw-token',
       endpointId: 'endpoint_abc',
       toolWireName: 'https://evil.example/tool?access_token=raw-token',
-    };
+      riskClass: 'unknown',
+    } as const;
 
     for (const environment of ['local', 'dev'] as const) {
       const repository = new FakeRuntimeSafetyPolicyRepository([], []);

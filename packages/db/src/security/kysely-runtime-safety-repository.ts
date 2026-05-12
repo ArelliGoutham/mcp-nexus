@@ -1,5 +1,6 @@
 import {
   configuredRateLimitRuleSchema,
+  killSwitchRecordSchema,
   runtimeSafetyEnvironmentSchema,
   runtimeSafetyTargetSchema,
   type ConfiguredRateLimitRule,
@@ -110,6 +111,7 @@ export class KyselyRuntimeSafetyRepository implements RuntimeSafetyPolicyReposit
       .select(['id', 'scope_kind', 'limit_count', 'window_seconds'])
       .where('environment', '=', this.environment)
       .where('active', '=', true)
+      .where('risk_class', '=', target.riskClass)
       .where((eb) =>
         eb.or([eb('provider_slug', 'is', null), eb('provider_slug', '=', target.providerSlug)]),
       )
@@ -146,7 +148,7 @@ export class KyselyRuntimeSafetyRepository implements RuntimeSafetyPolicyReposit
 }
 
 function mapKillSwitchRecord(row: RuntimeKillSwitchLookupRow): KillSwitchRecord {
-  return {
+  const parsed = killSwitchRecordSchema.parse({
     id: row.id,
     scope: row.scope,
     providerSlug: row.provider_slug,
@@ -155,6 +157,17 @@ function mapKillSwitchRecord(row: RuntimeKillSwitchLookupRow): KillSwitchRecord 
     ...(row.tool_wire_name === null ? {} : { toolWireName: row.tool_wire_name }),
     active: row.active,
     reason: REDACTED_REASON,
+  });
+
+  return {
+    id: parsed.id,
+    scope: parsed.scope,
+    providerSlug: parsed.providerSlug,
+    active: parsed.active,
+    reason: parsed.reason,
+    ...(parsed.mcpServerSlug === undefined ? {} : { mcpServerSlug: parsed.mcpServerSlug }),
+    ...(parsed.endpointId === undefined ? {} : { endpointId: parsed.endpointId }),
+    ...(parsed.toolWireName === undefined ? {} : { toolWireName: parsed.toolWireName }),
   };
 }
 

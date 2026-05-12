@@ -4,9 +4,11 @@ import {
   rateLimitRuleSchema,
   rateLimitScopeKindSchema,
   rateLimitScopeTargetSchema,
+  riskClassSchema,
   type RateLimitRule,
   type RateLimitScopeKind,
   type RateLimitScopeTarget,
+  type RiskClass,
 } from './rate-limit-policy.js';
 
 export type { KillSwitchRecord } from './kill-switch-policy.js';
@@ -26,7 +28,11 @@ export const runtimeSafetyEnvironmentSchema = z.enum(runtimeSafetyEnvironments);
 /**
  * Zod schema for runtime target metadata that is safe for policy evaluation.
  */
-export const runtimeSafetyTargetSchema = rateLimitScopeTargetSchema;
+export const runtimeSafetyTargetSchema = rateLimitScopeTargetSchema
+  .extend({
+    riskClass: riskClassSchema,
+  })
+  .strict();
 
 /**
  * Zod schema for repository/config supplied rate-limit rules.
@@ -97,7 +103,10 @@ export type RuntimeSafetyEnvironment = z.infer<typeof runtimeSafetyEnvironmentSc
  * Runtime target metadata that is safe for policy evaluation, counters, audit
  * metadata, and structured logs.
  */
-export type RuntimeSafetyTarget = RateLimitScopeTarget;
+export interface RuntimeSafetyTarget extends RateLimitScopeTarget {
+  /** Registry-derived risk class used to select configured safety policies. */
+  readonly riskClass: RiskClass;
+}
 
 /**
  * Repository input containing request correlation context and safe runtime
