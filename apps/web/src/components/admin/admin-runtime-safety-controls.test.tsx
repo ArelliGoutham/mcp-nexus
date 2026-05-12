@@ -13,6 +13,10 @@ interface MockRuntimeSafetyFetchOptions {
     readonly message: string;
     readonly token?: string;
   };
+  readonly controlsFailureAfterInitialLoad?: {
+    readonly status: number;
+    readonly message: string;
+  };
   readonly unsafeControls?: boolean;
 }
 
@@ -106,6 +110,56 @@ describe('AdminRuntimeSafetyControls', () => {
     expect(screen.getByRole('button', { name: 'Save rate-limit policy' })).toBeDisabled();
   });
 
+  it('shows activation-only admins as capable while scoped controls stay disabled', async () => {
+    mockRuntimeSafetyFetch({
+      canActivateKillSwitch: true,
+      canDeactivateKillSwitch: false,
+      canUpdatePolicy: false,
+    });
+
+    render(<AdminRuntimeSafetyControls />);
+
+    expect(await screen.findByRole('heading', { name: 'Runtime safety' })).toBeTruthy();
+    const capabilityState = screen.getByLabelText('Runtime safety capability state');
+    expect(within(capabilityState).getByText('Security controls')).toBeTruthy();
+    expect(within(capabilityState).queryByText('Read-only')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Activate kill switch' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', {
+        name: 'Deactivate provider kill switch pinecommerce',
+      }),
+    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save rate-limit policy' })).toBeDisabled();
+  });
+
+  it('does not show mutation success when refresh fails after activation', async () => {
+    mockRuntimeSafetyFetch({
+      canActivateKillSwitch: true,
+      canDeactivateKillSwitch: true,
+      canUpdatePolicy: true,
+      controlsFailureAfterInitialLoad: {
+        status: 503,
+        message: 'Runtime safety controls could not refresh.',
+      },
+    });
+
+    render(<AdminRuntimeSafetyControls />);
+
+    expect(await screen.findByRole('heading', { name: 'Runtime safety' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Provider', { selector: 'input[required]' }), {
+      target: { value: 'pinecommerce' },
+    });
+    fireEvent.change(screen.getByLabelText('Reason'), {
+      target: { value: 'Disable provider while investigating an incident.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Activate kill switch' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Pine Connect could not load admin registry data. Please try again.',
+    );
+    expect(screen.queryByText('Kill switch activated.')).toBeNull();
+  });
+
   it('shows safe API error messages', async () => {
     mockRuntimeSafetyFetch({
       canActivateKillSwitch: true,
@@ -151,9 +205,11 @@ function mockRuntimeSafetyFetch({
   canDeactivateKillSwitch = true,
   canUpdatePolicy = true,
   controlsFailure,
+  controlsFailureAfterInitialLoad,
   unsafeControls = false,
 }: MockRuntimeSafetyFetchOptions) {
   const calls: string[] = [];
+  let runtimeSafetyGetCount = 0;
 
   globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = getRequestUrl(input);
@@ -185,6 +241,8 @@ function mockRuntimeSafetyFetch({
     }
 
     if (url.endsWith('/admin/runtime-safety') && method === 'GET') {
+      runtimeSafetyGetCount += 1;
+
       if (controlsFailure !== undefined) {
         return Promise.resolve(
           Response.json(
@@ -194,6 +252,18 @@ function mockRuntimeSafetyFetch({
               token: controlsFailure.token,
             },
             { status: controlsFailure.status },
+          ),
+        );
+      }
+
+      if (controlsFailureAfterInitialLoad !== undefined && runtimeSafetyGetCount > 1) {
+        return Promise.resolve(
+          Response.json(
+            {
+              error: 'runtime_safety_refresh_failed',
+              message: controlsFailureAfterInitialLoad.message,
+            },
+            { status: controlsFailureAfterInitialLoad.status },
           ),
         );
       }

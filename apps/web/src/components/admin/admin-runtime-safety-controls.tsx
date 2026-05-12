@@ -143,8 +143,8 @@ export function AdminRuntimeSafetyControls() {
 
     try {
       await activateKillSwitch(toActivateKillSwitchInput(killSwitchForm));
-      setMutationMessage('Kill switch activated.');
       await refreshControls();
+      setMutationMessage('Kill switch activated.');
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
     } finally {
@@ -161,8 +161,8 @@ export function AdminRuntimeSafetyControls() {
 
     try {
       await deactivateKillSwitch(killSwitch.id);
-      setMutationMessage('Kill switch deactivated.');
       await refreshControls();
+      setMutationMessage('Kill switch deactivated.');
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
     } finally {
@@ -180,8 +180,8 @@ export function AdminRuntimeSafetyControls() {
 
     try {
       await upsertRateLimitPolicy(toUpsertRateLimitPolicyInput(policyForm));
-      setMutationMessage('Rate-limit policy saved.');
       await refreshControls();
+      setMutationMessage('Rate-limit policy saved.');
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
     } finally {
@@ -204,7 +204,7 @@ export function AdminRuntimeSafetyControls() {
   const canActivate = canActivateKillSwitch(session);
   const canDeactivate = canDeactivateKillSwitch(session);
   const canUpdate = canUpdatePolicy(session);
-  const capability = canDeactivate || canUpdate ? 'Security controls' : 'Read-only';
+  const capability = canActivate || canDeactivate || canUpdate ? 'Security controls' : 'Read-only';
 
   return (
     <AdminShell activeSection="security" currentUser={session.user} role={session.adminAccess.role}>
