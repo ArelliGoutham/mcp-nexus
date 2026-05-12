@@ -12,10 +12,10 @@
     }
   },
   "scripts": {
-    "build": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/vault build && tsc -p tsconfig.build.json",
-    "test": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/vault build && vitest run",
+    "build": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/vault build && tsc -p tsconfig.build.json",
+    "test": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/vault build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/vault build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/vault build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
@@ -23,6 +23,7 @@
     "@pine-connect/connections": "workspace:*",
     "@pine-connect/permissions": "workspace:*",
     "@pine-connect/registry": "workspace:*",
+    "@pine-connect/security": "workspace:*",
     "@pine-connect/vault": "workspace:*",
     "zod": "^3.25.0"
   }

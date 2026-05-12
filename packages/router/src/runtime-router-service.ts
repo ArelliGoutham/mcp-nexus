@@ -130,7 +130,11 @@ export class RuntimeRouterService {
     });
 
     if (!decision.allowed) {
-      await this.writeDecisionAudit(input, decision, decision.reason);
+      if (isRuntimeSafetyDenialReason(decision.reason)) {
+        await this.writeRuntimeSafetyDeniedAudit(input, decision);
+      } else {
+        await this.writeDecisionAudit(input, decision, decision.reason);
+      }
 
       return safeErrorResult(decision.reason);
     }
@@ -264,6 +268,23 @@ export class RuntimeRouterService {
       metadata: allowedTargetMetadata(decision),
     });
   }
+
+  private async writeRuntimeSafetyDeniedAudit(
+    input: RuntimeRouterToolCallInput,
+    decision: Extract<RuntimePolicyDecision, { readonly allowed: false }>,
+  ): Promise<void> {
+    await this.auditWriter.write({
+      eventType: runtimeSafetyAuditEventType(decision.reason),
+      actorUserId: input.user.id,
+      targetType: 'mcp_tool',
+      targetId: decision.safeTarget?.mcpServerId ?? null,
+      requestId: input.requestId,
+      environment: this.environment,
+      decision: 'deny',
+      reason: decision.reason,
+      metadata: deniedTargetMetadata(input, decision),
+    });
+  }
 }
 
 const safeErrorResult = (
@@ -319,6 +340,29 @@ const normalizeProviderSuccess = (result: unknown): RuntimeRouterToolCallResult 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const runtimeSafetyDenialReasons = new Set<RuntimeDenialReason>([
+  'runtime_safety_policy_unavailable',
+  'emergency_kill_switch_active',
+  'rate_limit_exceeded',
+]);
+
+const isRuntimeSafetyDenialReason = (reason: RuntimeDenialReason): boolean =>
+  runtimeSafetyDenialReasons.has(reason);
+
+const runtimeSafetyAuditEventType = (
+  reason: RuntimeDenialReason,
+): 'runtime.kill_switch_denied' | 'runtime.rate_limit_denied' | 'runtime.tool_call_denied' => {
+  if (reason === 'emergency_kill_switch_active') {
+    return 'runtime.kill_switch_denied';
+  }
+
+  if (reason === 'rate_limit_exceeded') {
+    return 'runtime.rate_limit_denied';
+  }
+
+  return 'runtime.tool_call_denied';
+};
+
 const allowedTargetMetadata = (
   decision: Extract<RuntimePolicyDecision, { readonly allowed: true }>,
 ): Record<string, JsonValue> => ({
@@ -357,6 +401,18 @@ const deniedTargetMetadata = (
   ...(decision.safeTarget?.requiredScopes === undefined
     ? {}
     : { requiredScopeCount: decision.safeTarget.requiredScopes.length }),
+  ...(decision.safeTarget?.riskClass === undefined ? {} : { riskClass: decision.safeTarget.riskClass }),
+  ...(decision.safeTarget?.killSwitchId === undefined
+    ? {}
+    : { killSwitchId: decision.safeTarget.killSwitchId }),
+  ...(decision.safeTarget?.scope === undefined ? {} : { scope: decision.safeTarget.scope }),
+  ...(decision.safeTarget?.policyId === undefined ? {} : { policyId: decision.safeTarget.policyId }),
+  ...(decision.safeTarget?.scopeKind === undefined
+    ? {}
+    : { scopeKind: decision.safeTarget.scopeKind }),
+  ...(decision.safeTarget?.retryAfterSeconds === undefined
+    ? {}
+    : { retryAfterSeconds: decision.safeTarget.retryAfterSeconds }),
 });
 
 const payloadSummaryMetadata = (

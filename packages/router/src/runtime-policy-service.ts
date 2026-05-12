@@ -13,6 +13,7 @@ import {
   evaluateProductionEndpointGuardrail,
   wireNameSchema,
 } from '@pine-connect/registry';
+import type { RuntimeSafetyDecision, RuntimeSafetyTarget } from '@pine-connect/security';
 
 import type { RuntimeDenialReason } from './router-schemas.js';
 
@@ -58,6 +59,23 @@ export interface RuntimeSafeTarget {
   readonly authBoundary?: AuthBoundary;
   /** Provider scopes required by the resolved tool, never token material. */
   readonly requiredScopes?: readonly string[];
+  /** Registry-derived runtime safety risk class. */
+  readonly riskClass?: RuntimeSafetyTarget['riskClass'];
+  /** Runtime safety kill-switch ID when a kill switch denies the call. */
+  readonly killSwitchId?: string;
+  /** Runtime safety kill-switch scope when a kill switch denies the call. */
+  readonly scope?: 'provider' | 'mcp_server' | 'endpoint' | 'tool';
+  /** Runtime safety rate-limit policy ID when a rate limit denies the call. */
+  readonly policyId?: string;
+  /** Runtime safety rate-limit scope when a rate limit denies the call. */
+  readonly scopeKind?:
+    | 'user'
+    | 'user_provider'
+    | 'user_provider_mcp'
+    | 'user_provider_mcp_endpoint'
+    | 'user_provider_mcp_tool';
+  /** Seconds until retry when supplied by runtime safety rate-limit policy. */
+  readonly retryAfterSeconds?: number;
 }
 
 /**
@@ -96,6 +114,25 @@ export type RuntimePolicyDecision =
     };
 
 /**
+ * Narrow runtime safety evaluator port supplied by composition wiring.
+ */
+export interface RuntimeSafetyEvaluator {
+  /**
+   * Evaluates kill switches and rate limits for a resolved runtime target.
+   */
+  evaluate(input: {
+    readonly requestId: string;
+    readonly now: Date;
+    readonly target: RuntimeSafetyTarget;
+  }): Promise<RuntimeSafetyDecision>;
+}
+
+/**
+ * Clock function injected into runtime policy services for deterministic safety checks.
+ */
+export type RuntimePolicyClock = () => Date;
+
+/**
  * Dependencies required by RuntimePolicyService.
  */
 export interface RuntimePolicyServiceOptions {
@@ -107,6 +144,10 @@ export interface RuntimePolicyServiceOptions {
   readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
   /** Permission repository used to resolve active explicit per-tool runtime permission. */
   readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'>;
+  /** Optional runtime safety evaluator used for kill switches and rate limits. */
+  readonly runtimeSafetyEvaluator?: RuntimeSafetyEvaluator;
+  /** Clock used for deterministic runtime safety evaluation timestamps. */
+  readonly now?: RuntimePolicyClock;
 }
 
 type ResolvedRegistryRecord = NonNullable<
@@ -128,12 +169,16 @@ export class RuntimePolicyService {
   private readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'>;
   private readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
   private readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'>;
+  private readonly runtimeSafetyEvaluator: RuntimeSafetyEvaluator | undefined;
+  private readonly now: RuntimePolicyClock;
 
   constructor(options: RuntimePolicyServiceOptions) {
     this.config = options.config;
     this.registryRepository = options.registryRepository;
     this.connectionRepository = options.connectionRepository;
     this.permissionRepository = options.permissionRepository;
+    this.runtimeSafetyEvaluator = options.runtimeSafetyEvaluator;
+    this.now = options.now ?? (() => new Date());
   }
 
   /**
@@ -199,6 +244,7 @@ export class RuntimePolicyService {
       ...safeTarget,
       endpointId: activeEndpoint.id,
       requiredScopes: tool.requiredScopes,
+      riskClass: riskClassFromToolRiskLevel(tool.riskLevel),
     };
 
     const productionGuardrailViolation = evaluateProductionEndpointGuardrail({
@@ -255,6 +301,19 @@ export class RuntimePolicyService {
       return deny('permission_not_granted', resolvedSafeTarget);
     }
 
+    const safetyDecision = await this.evaluateRuntimeSafety({
+      context,
+      registryRecord,
+      activeEndpoint,
+      tool,
+      riskClass: resolvedSafeTarget.riskClass,
+      resolvedSafeTarget,
+    });
+
+    if (safetyDecision !== null) {
+      return safetyDecision;
+    }
+
     return {
       allowed: true,
       reason: 'runtime_policy_allowed',
@@ -268,6 +327,46 @@ export class RuntimePolicyService {
         requiredScopes: tool.requiredScopes,
       },
     };
+  }
+
+  private async evaluateRuntimeSafety(input: {
+    readonly context: RuntimeToolCallContext;
+    readonly registryRecord: ResolvedRegistryRecord;
+    readonly activeEndpoint: McpEndpointRecord;
+    readonly tool: McpToolRecord;
+    readonly riskClass: RuntimeSafetyTarget['riskClass'];
+    readonly resolvedSafeTarget: RuntimeSafeTarget;
+  }): Promise<Extract<RuntimePolicyDecision, { readonly allowed: false }> | null> {
+    if (this.runtimeSafetyEvaluator === undefined) {
+      return null;
+    }
+
+    const target: RuntimeSafetyTarget = {
+      userId: input.context.user.id,
+      providerSlug: input.registryRecord.provider.slug,
+      mcpServerSlug: input.registryRecord.server.slug,
+      endpointId: input.activeEndpoint.id,
+      toolWireName: input.tool.wireName,
+      riskClass: input.riskClass,
+    };
+
+    let decision: RuntimeSafetyDecision;
+
+    try {
+      decision = await this.runtimeSafetyEvaluator.evaluate({
+        requestId: input.context.requestId,
+        now: this.now(),
+        target,
+      });
+    } catch {
+      return deny('runtime_safety_policy_unavailable', input.resolvedSafeTarget);
+    }
+
+    if (decision.allowed) {
+      return null;
+    }
+
+    return deny(decision.reason, safetyDeniedSafeTarget(input.resolvedSafeTarget, decision));
   }
 
   private async resolveRegistryRecord(
@@ -433,10 +532,59 @@ const toSafeTarget = (
   authBoundary: record.server.authBoundary,
 });
 
+const riskClassFromToolRiskLevel = (
+  riskLevel: McpToolRecord['riskLevel'],
+): RuntimeSafetyTarget['riskClass'] => {
+  switch (riskLevel) {
+    case 'low':
+    case 'medium':
+    case 'high':
+    case 'restricted':
+      return riskLevel;
+    default:
+      return 'unknown';
+  }
+};
+
+const safetyDeniedSafeTarget = (
+  resolvedSafeTarget: RuntimeSafeTarget,
+  decision: Exclude<RuntimeSafetyDecision, { readonly allowed: true }>,
+): RuntimeSafeTarget => {
+  const endpointId = resolvedSafeTarget.endpointId ?? decision.target.endpointId;
+  const safeTarget: RuntimeSafeTarget = {
+    ...resolvedSafeTarget,
+    providerSlug: resolvedSafeTarget.providerSlug ?? decision.target.providerSlug,
+    mcpServerSlug: resolvedSafeTarget.mcpServerSlug ?? decision.target.mcpServerSlug,
+    toolWireName: resolvedSafeTarget.toolWireName,
+    ...(endpointId === undefined ? {} : { endpointId }),
+  };
+
+  if (decision.reason === 'emergency_kill_switch_active') {
+    return {
+      ...safeTarget,
+      killSwitchId: decision.killSwitchId,
+      scope: decision.scope,
+    };
+  }
+
+  if (decision.reason === 'rate_limit_exceeded') {
+    return {
+      ...safeTarget,
+      policyId: decision.policyId,
+      scopeKind: decision.scopeKind,
+      ...(decision.retryAfterSeconds === undefined
+        ? {}
+        : { retryAfterSeconds: decision.retryAfterSeconds }),
+    };
+  }
+
+  return safeTarget;
+};
+
 const deny = (
   reason: RuntimeDenialReason,
   safeTarget?: RuntimeSafeTarget,
-): RuntimePolicyDecision => ({
+): Extract<RuntimePolicyDecision, { readonly allowed: false }> => ({
   allowed: false,
   reason,
   ...(safeTarget === undefined ? {} : { safeTarget }),
