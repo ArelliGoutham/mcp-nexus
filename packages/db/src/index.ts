@@ -11,6 +11,8 @@ export type {
   PineUserTable,
   ProviderCategoryTable,
   ProviderTable,
+  RuntimeKillSwitchTable,
+  RuntimeRateLimitPolicyTable,
   RuntimeMetadataTable,
   UserConnectionTable,
   UserToolPermissionTable,
@@ -25,6 +27,7 @@ export { KyselyConnectionRepository } from './connections/kysely-connection-repo
 export { KyselyMcpOAuthRepository } from './auth/kysely-mcp-oauth-repository.js';
 export { KyselyPermissionRepository } from './permissions/kysely-permission-repository.js';
 export { KyselyRegistryRepository } from './registry/kysely-registry-repository.js';
+export { KyselyRuntimeSafetyRepository } from './security/kysely-runtime-safety-repository.js';
 export { seedDefaultRegistry } from './registry/registry-seed.js';
 export {
   KyselyVaultTokenRepository,

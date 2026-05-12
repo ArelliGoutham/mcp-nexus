@@ -11,6 +11,7 @@ import * as toolDiscoveryMetadataMigration from './migrations/0007_add_tool_disc
 import * as mcpToolNativeNameMigration from './migrations/0008_relax_mcp_tool_native_name.js';
 import * as vaultTokenEncryptionMetadataMigration from './migrations/0009_add_vault_token_encryption_metadata.js';
 import * as prodNoAuthEndpointConstraintMigration from './migrations/0010_backfill_prod_no_auth_endpoint_constraint.js';
+import * as runtimeSafetyControlsMigration from './migrations/0011_create_runtime_safety_controls.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -31,6 +32,7 @@ export function createMigrationProvider(): MigrationProvider {
         '0009_add_vault_token_encryption_metadata': vaultTokenEncryptionMetadataMigration,
         '0010_backfill_prod_no_auth_endpoint_constraint':
           prodNoAuthEndpointConstraintMigration,
+        '0011_create_runtime_safety_controls': runtimeSafetyControlsMigration,
       });
     },
   };

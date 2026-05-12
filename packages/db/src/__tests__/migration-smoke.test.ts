@@ -48,5 +48,65 @@ describe.skipIf(!runDatabaseTests)('database migrations', () => {
         convalidated: false,
       },
     ]);
+
+    const runtimeSafetyTables = await sql<{ table_name: string }>`
+      select table_name
+      from information_schema.tables
+      where table_schema = 'public'
+        and table_name in (
+          'runtime_kill_switches',
+          'runtime_rate_limit_policies'
+        )
+      order by table_name
+    `.execute(db);
+
+    expect(runtimeSafetyTables.rows).toEqual([
+      { table_name: 'runtime_kill_switches' },
+      { table_name: 'runtime_rate_limit_policies' },
+    ]);
+
+    const runtimeSafetyConstraints = await sql<{ conname: string }>`
+      select conname
+      from pg_constraint
+      where conrelid in (
+        'runtime_kill_switches'::regclass,
+        'runtime_rate_limit_policies'::regclass
+      )
+        and conname in (
+          'runtime_kill_switches_scope_check',
+          'runtime_kill_switches_environment_check',
+          'runtime_kill_switches_scope_target_check',
+          'runtime_rate_limit_policies_environment_check',
+          'runtime_rate_limit_policies_risk_class_check',
+          'runtime_rate_limit_policies_scope_kind_check'
+        )
+      order by conname
+    `.execute(db);
+
+    expect(runtimeSafetyConstraints.rows.map((row) => row.conname)).toEqual([
+      'runtime_kill_switches_environment_check',
+      'runtime_kill_switches_scope_check',
+      'runtime_kill_switches_scope_target_check',
+      'runtime_rate_limit_policies_environment_check',
+      'runtime_rate_limit_policies_risk_class_check',
+      'runtime_rate_limit_policies_scope_kind_check',
+    ]);
+
+    const activeKillSwitchIndexes = await sql<{ indexname: string }>`
+      select indexname
+      from pg_indexes
+      where schemaname = 'public'
+        and tablename = 'runtime_kill_switches'
+        and indexname in (
+          'runtime_kill_switches_active_target_idx',
+          'runtime_kill_switches_active_scope_idx'
+        )
+      order by indexname
+    `.execute(db);
+
+    expect(activeKillSwitchIndexes.rows.map((row) => row.indexname)).toEqual([
+      'runtime_kill_switches_active_scope_idx',
+      'runtime_kill_switches_active_target_idx',
+    ]);
   });
 });

@@ -12,12 +12,12 @@
     }
   },
   "scripts": {
-    "build": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && tsc -p tsconfig.build.json",
+    "build": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/security build && tsc -p tsconfig.build.json",
     "migrate": "tsx src/cli/migrate.ts",
     "seed:registry": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsx src/cli/seed-registry.ts",
-    "test": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && vitest run",
+    "test": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/security build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/security build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
     "@pine-connect/connections": "workspace:*",
     "@pine-connect/permissions": "workspace:*",
     "@pine-connect/registry": "workspace:*",
+    "@pine-connect/security": "workspace:*",
     "@pine-connect/vault": "workspace:*",
     "kysely": "^0.27.0",
     "pg": "^8.13.0"
