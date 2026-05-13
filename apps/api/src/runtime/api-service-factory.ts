@@ -6,10 +6,18 @@ import {
   PineAuthService,
   type PineAuthServiceOptions,
 } from '@pine-connect/auth';
-import type {
-  AuditEventWriter,
-  MaskedAuditEventList,
-  OperationsSummary,
+import {
+  CompositeAuditEventWriter,
+  FileAlertSink,
+  FileImmutableAuditSink,
+  LocalAlertSink,
+  LocalImmutableAuditSink,
+  SecurityAlertEvaluator,
+  type AlertSink,
+  type AuditEventWriter,
+  type ImmutableAuditSink,
+  type MaskedAuditEventList,
+  type OperationsSummary,
 } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import { ConnectionService } from '@pine-connect/connections';
@@ -264,8 +272,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         maxRetriesPerRequest: 1,
       });
 
-      const durableAuditWriter = new KyselyAuditEventWriter(db);
-      const auditWriter = config.audit.enabled ? durableAuditWriter : createDisabledAuditWriter();
+      const auditWriter = createAuditWriter(config, db);
       const auditEventReader = new KyselyAuditEventReader(db);
       const registryRepository = new KyselyRegistryRepository(db);
       const connectionRepository = new KyselyConnectionRepository(db);
@@ -539,6 +546,60 @@ function createDisabledAuditWriter(): AuditEventWriter {
   return {
     write: () => Promise.resolve(),
   };
+}
+
+function createAuditWriter(
+  config: PineConfig,
+  db: ConstructorParameters<typeof KyselyAuditEventWriter>[0],
+): AuditEventWriter {
+  if (!config.audit.enabled) {
+    return createDisabledAuditWriter();
+  }
+
+  return new CompositeAuditEventWriter({
+    primaryWriter: new KyselyAuditEventWriter(db),
+    immutableSink: createImmutableAuditSink(config),
+    alertSink: createAlertSink(config),
+    alertEvaluator: new SecurityAlertEvaluator(),
+    failClosed: config.audit.immutable.failClosed,
+  });
+}
+
+function createImmutableAuditSink(config: PineConfig): ImmutableAuditSink {
+  const sinkId = `pine-connect-api-${config.environment}`;
+
+  if (config.audit.immutable.sink === 'memory') {
+    return new LocalImmutableAuditSink({ sinkId });
+  }
+
+  if (config.audit.immutable.sink === 'file') {
+    if (config.audit.immutable.filePath === null) {
+      throw new Error('IMMUTABLE_AUDIT_FILE_PATH is required for file immutable audit sink.');
+    }
+
+    return new FileImmutableAuditSink({
+      sinkId,
+      filePath: config.audit.immutable.filePath,
+    });
+  }
+
+  throw new Error('Immutable audit sink cannot be disabled when audit is enabled.');
+}
+
+function createAlertSink(config: PineConfig): AlertSink {
+  if (config.alerting.sink === 'memory') {
+    return new LocalAlertSink();
+  }
+
+  if (config.alerting.sink === 'file') {
+    if (config.alerting.filePath === null) {
+      throw new Error('ALERT_FILE_PATH is required for file alert sink.');
+    }
+
+    return new FileAlertSink({ filePath: config.alerting.filePath });
+  }
+
+  throw new Error('Alert sink cannot be disabled when audit is enabled.');
 }
 
 function createRuntimeSafetyRepository(

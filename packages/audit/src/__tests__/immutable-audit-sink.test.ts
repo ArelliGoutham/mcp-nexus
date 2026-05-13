@@ -1,5 +1,13 @@
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
-import { canonicalJsonStringify, LocalImmutableAuditSink } from '../immutable-audit-sink.js';
+import {
+  canonicalJsonStringify,
+  FileImmutableAuditSink,
+  LocalImmutableAuditSink,
+} from '../immutable-audit-sink.js';
 
 const baseEvent = {
   eventType: 'admin.kill_switch_activated',
@@ -70,3 +78,88 @@ describe('LocalImmutableAuditSink', () => {
     );
   });
 });
+
+describe('FileImmutableAuditSink', () => {
+  it('appends validated immutable audit records as JSON lines', async () => {
+    const filePath = await createTempFilePath('immutable-audit.jsonl');
+    const sink = new FileImmutableAuditSink({ sinkId: 'file-test', filePath });
+
+    const first = await sink.append(baseEvent);
+    const second = await sink.append({ ...baseEvent, requestId: 'req_2' });
+    const records = await readJsonLines(filePath);
+
+    expect(records).toHaveLength(2);
+    expect(records[0]).toMatchObject({
+      event: baseEvent,
+      receipt: {
+        sinkId: 'file-test',
+        sequence: 1,
+        previousHash: null,
+        algorithm: 'sha256',
+      },
+    });
+    expect((records[0] as { readonly receipt?: { readonly eventHash?: string } }).receipt?.eventHash).toBe(
+      first.eventHash,
+    );
+    expect(records[1]).toMatchObject({
+      event: { ...baseEvent, requestId: 'req_2' },
+      receipt: {
+        sinkId: 'file-test',
+        sequence: 2,
+        previousHash: first.eventHash,
+        eventHash: second.eventHash,
+      },
+    });
+    expect(JSON.stringify(records)).not.toMatch(/accessToken|authorizationCode|secret/iu);
+  });
+
+  it('rejects sensitive immutable audit metadata before writing to a file', async () => {
+    const filePath = await createTempFilePath('unsafe-immutable-audit.jsonl');
+    const sink = new FileImmutableAuditSink({ sinkId: 'file-test', filePath });
+
+    await expect(
+      sink.append({
+        ...baseEvent,
+        metadata: { accessToken: 'secret' },
+      }),
+    ).rejects.toThrow(/sensitive/u);
+    await expect(readFile(filePath, 'utf8')).rejects.toThrow(/ENOENT/u);
+  });
+
+  it('throws sanitized filesystem errors without raw event metadata', async () => {
+    const directoryPath = await mkdtemp(join(tmpdir(), 'pine-immutable-audit-directory-'));
+    const sink = new FileImmutableAuditSink({ sinkId: 'file-test', filePath: directoryPath });
+
+    let thrownError: unknown;
+    try {
+      await sink.append(baseEvent);
+    } catch (error: unknown) {
+      thrownError = error;
+    }
+
+    expect(thrownError).toBeInstanceOf(Error);
+    if (!(thrownError instanceof Error)) {
+      throw new Error('Expected file immutable audit sink to reject with an Error.');
+    }
+    expect(thrownError.message).toMatch(/immutable audit file sink write failed/u);
+    expect(thrownError.message).not.toContain('pinecommerce');
+    expect(thrownError.message).not.toContain('provider_1');
+    expect(thrownError.message).not.toContain('req_1');
+  });
+});
+
+async function createTempFilePath(filename: string): Promise<string> {
+  const directoryPath = await mkdtemp(join(tmpdir(), 'pine-immutable-audit-'));
+
+  return join(directoryPath, 'nested', filename);
+}
+
+async function readJsonLines(filePath: string): Promise<unknown[]> {
+  const content = await readFile(filePath, 'utf8');
+
+  return content
+    .trimEnd()
+    .split('\n')
+    .filter((line) => line.length > 0)
+    .map((line) => JSON.parse(line) as unknown);
+}

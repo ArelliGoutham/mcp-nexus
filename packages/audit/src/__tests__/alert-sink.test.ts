@@ -1,5 +1,14 @@
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
-import { LocalAlertSink, SecurityAlertEvaluator, securityAlertSchema } from '../alert-sink.js';
+import {
+  FileAlertSink,
+  LocalAlertSink,
+  SecurityAlertEvaluator,
+  securityAlertSchema,
+} from '../alert-sink.js';
 
 const killSwitchEvent = {
   eventType: 'admin.kill_switch_activated',
@@ -253,3 +262,97 @@ describe('LocalAlertSink', () => {
     ).rejects.toThrow(/sensitive/u);
   });
 });
+
+describe('FileAlertSink', () => {
+  it('appends validated alerts as JSON lines', async () => {
+    const filePath = await createTempAlertFilePath('alerts.jsonl');
+    const sink = new FileAlertSink({ filePath });
+    const alert = securityAlertSchema.parse({
+      alertType: 'admin.kill_switch_activated',
+      severity: 'critical',
+      eventType: 'admin.kill_switch_activated',
+      actorUserId: '00000000-0000-4000-8000-000000000001',
+      targetType: 'provider',
+      targetId: 'provider_1',
+      requestId: 'req_1',
+      environment: 'local',
+      reason: 'emergency_control_activated',
+      occurrences: 1,
+      metadata: { providerSlug: 'pinecommerce' },
+    });
+
+    await sink.publish(alert);
+
+    expect(await readJsonLines(filePath)).toEqual([alert]);
+  });
+
+  it('rejects sensitive alert metadata before writing to a file', async () => {
+    const filePath = await createTempAlertFilePath('unsafe-alerts.jsonl');
+    const sink = new FileAlertSink({ filePath });
+    const safeAlert = securityAlertSchema.parse({
+      alertType: 'admin.kill_switch_activated',
+      severity: 'critical',
+      eventType: 'admin.kill_switch_activated',
+      requestId: 'req_1',
+      environment: 'local',
+      reason: 'emergency_control_activated',
+      occurrences: 1,
+      metadata: { providerSlug: 'pinecommerce' },
+    });
+
+    await expect(
+      sink.publish({
+        ...safeAlert,
+        metadata: { authorizationCode: 'secret' },
+      }),
+    ).rejects.toThrow(/sensitive/u);
+    await expect(readFile(filePath, 'utf8')).rejects.toThrow(/ENOENT/u);
+  });
+
+  it('throws sanitized filesystem errors without raw alert metadata', async () => {
+    const directoryPath = await mkdtemp(join(tmpdir(), 'pine-alert-directory-'));
+    const sink = new FileAlertSink({ filePath: directoryPath });
+    const alert = securityAlertSchema.parse({
+      alertType: 'admin.kill_switch_activated',
+      severity: 'critical',
+      eventType: 'admin.kill_switch_activated',
+      requestId: 'req_1',
+      environment: 'local',
+      reason: 'emergency_control_activated',
+      occurrences: 1,
+      metadata: { providerSlug: 'pinecommerce' },
+    });
+
+    let thrownError: unknown;
+    try {
+      await sink.publish(alert);
+    } catch (error: unknown) {
+      thrownError = error;
+    }
+
+    expect(thrownError).toBeInstanceOf(Error);
+    if (!(thrownError instanceof Error)) {
+      throw new Error('Expected file alert sink to reject with an Error.');
+    }
+    expect(thrownError.message).toMatch(/alert file sink write failed/u);
+    expect(thrownError.message).not.toContain('pinecommerce');
+    expect(thrownError.message).not.toContain('provider_1');
+    expect(thrownError.message).not.toContain('req_1');
+  });
+});
+
+async function createTempAlertFilePath(filename: string): Promise<string> {
+  const directoryPath = await mkdtemp(join(tmpdir(), 'pine-alert-'));
+
+  return join(directoryPath, 'nested', filename);
+}
+
+async function readJsonLines(filePath: string): Promise<unknown[]> {
+  const content = await readFile(filePath, 'utf8');
+
+  return content
+    .trimEnd()
+    .split('\n')
+    .filter((line) => line.length > 0)
+    .map((line) => JSON.parse(line) as unknown);
+}

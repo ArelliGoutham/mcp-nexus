@@ -1,3 +1,6 @@
+import { appendFile, mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
+
 import { z } from 'zod';
 
 import {
@@ -62,6 +65,41 @@ export class LocalAlertSink implements AlertSink {
     return Promise.resolve().then(() => {
       this.#alerts.push(securityAlertSchema.parse(alert));
     });
+  }
+}
+
+export interface FileAlertSinkOptions {
+  filePath: string;
+}
+
+export class FileAlertSink implements AlertSink {
+  readonly #filePath: string;
+  #writeQueue: Promise<void> = Promise.resolve();
+
+  constructor(options: FileAlertSinkOptions) {
+    this.#filePath = options.filePath;
+  }
+
+  publish(alert: SecurityAlert): Promise<void> {
+    return Promise.resolve().then(() => {
+      const parsedAlert = securityAlertSchema.parse(alert);
+      const publishOperation = this.#writeQueue.then(() => this.#publishParsedAlert(parsedAlert));
+      this.#writeQueue = publishOperation.then(
+        () => undefined,
+        () => undefined,
+      );
+
+      return publishOperation;
+    });
+  }
+
+  async #publishParsedAlert(parsedAlert: SecurityAlert): Promise<void> {
+    try {
+      await mkdir(dirname(this.#filePath), { recursive: true });
+      await appendFile(this.#filePath, `${JSON.stringify(parsedAlert)}\n`, 'utf8');
+    } catch {
+      throw new Error('alert file sink write failed');
+    }
   }
 }
 
