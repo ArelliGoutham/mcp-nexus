@@ -4,7 +4,7 @@ title: Admin Dashboard
 
 The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
 
-Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary.
+Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches.
 
 ## Roles
 
@@ -14,6 +14,13 @@ Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice
 - `end_user`: cannot access admin dashboard APIs or admin pages.
 
 Audit event viewing is protected by the server-side `canViewSecurity` capability. In Slice 26, `pine_admin` and `pine_security_admin` can read masked audit events, while `pine_readonly_admin` can read operational summaries but cannot view audit event rows. React component visibility is not the authorization boundary; the API enforces the role and capability checks.
+
+Runtime safety controls use separate server-side capabilities:
+
+- `pine_readonly_admin` can read safe runtime safety summaries.
+- `pine_admin` can read runtime safety summaries and activate emergency kill switches.
+- `pine_security_admin` can read runtime safety summaries, activate and deactivate emergency kill switches, and update runtime rate-limit policies.
+- `end_user` cannot access runtime safety admin APIs.
 
 ## Read-only APIs
 
@@ -26,6 +33,7 @@ Audit event viewing is protected by the server-side `canViewSecurity` capability
 - `GET /admin/providers/:providerSlug/mcp-servers`
 - `GET /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints`
 - `GET /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools`
+- `GET /admin/runtime-safety`
 
 ## Provider And MCP Server Management
 
@@ -78,6 +86,25 @@ Status changes write masked audit events with safe slugs or IDs, request ID, run
 
 Forbidden status mutation attempts do not write mutation audit events because no registry state changed. They follow the existing admin mutation-denial observability path and emit safe structured warning logs with request ID, actor, and role context.
 
+## Runtime Safety Controls
+
+The admin dashboard can show runtime safety controls for emergency disable records and rate-limit policies. The read surface returns safe DTOs only: scope, environment, active state, registry slugs or IDs, tool wire name, risk class, retry metadata, timestamps, and actor aliases. It does not return provider payloads, raw endpoint URLs, auth config references, credentials, cookies, callback state, Redis keys, database URLs, or raw user identifiers.
+
+Emergency kill switches can target four scopes:
+
+- `provider`
+- `mcp_server`
+- `endpoint`
+- `tool`
+
+An active emergency kill switch takes priority over normal active registry status. Runtime routing checks emergency controls before external MCP calls, and more specific matching controls are reported when multiple records apply to the same target.
+
+Runtime rate limits are layered and cumulative. A tool call can be denied by a user, user-provider, user-provider-MCP, user-provider-MCP-endpoint, or user-provider-MCP-tool policy. Production limit values are not documented as fixed numbers and must come from environment configuration or runtime policy storage. High-risk or restricted tools can use stricter configured policies than low-risk read-only tools.
+
+Production runtime safety fails closed. If Pine Connect cannot load runtime safety policy data, validate an evaluator response, or consume the configured rate-limit counter, the router denies the call before token-vault or downstream provider work and records the safe reason `runtime_safety_policy_unavailable`.
+
+Rate-limit denials and emergency kill-switch denials write masked audit events with safe target metadata, scope or policy identifiers, retry/reset metadata when available, and request context. Kill-switch activation, deactivation, and rate-limit policy updates also write masked audit events. Admin mutation denials use safe structured warnings and access-denied responses without echoing submitted secret-like values.
+
 ## Audit Viewer And Operations Summary
 
 The admin dashboard can show a masked audit event viewer for security-capable admins and an operations summary for admin roles. The audit viewer reads `GET /admin/audit-events`, which requires `canViewSecurity`. The operations summary reads `GET /admin/operations/summary`, which is available to admin roles with normal admin dashboard read access.
@@ -106,6 +133,9 @@ Known limitation: Slice 26 does not perform live credentialed provider health pr
 - `POST /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools/discover`
 - `PATCH /admin/tools/:toolId`
 - `PATCH /admin/tools/:toolId/status`
+- `POST /admin/runtime-safety/kill-switches`
+- `POST /admin/runtime-safety/kill-switches/:id/deactivate`
+- `POST /admin/runtime-safety/rate-limit-policies`
 
 ## Masking boundary
 

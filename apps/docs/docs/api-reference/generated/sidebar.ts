@@ -228,6 +228,30 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/read-safe-runtime-safety-controls-for-admin-views",
+          label: "Read safe runtime safety controls for admin views",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/activate-an-emergency-runtime-kill-switch",
+          label: "Activate an emergency runtime kill switch",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/deactivate-an-emergency-runtime-kill-switch",
+          label: "Deactivate an emergency runtime kill switch",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/upsert-a-runtime-rate-limit-policy",
+          label: "Upsert a runtime rate-limit policy",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-provider-companies-for-admin-registry-views",
           label: "List provider companies for admin registry views",
           className: "api-method get",
