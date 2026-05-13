@@ -299,15 +299,15 @@ describe('MCP OAuth routes', () => {
         roles: ['end_user'],
       }),
     );
-    expect(services.auditWriter.write).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventType: 'oauth.authorization_code_issued',
-        metadata: expect.objectContaining({
-          resource: 'mcp',
-          scopes: ['mcp:tools.read'],
-        }),
-      }),
-    );
+    const authorizationAuditEvent = services.auditWriter.write.mock.calls.find(
+      ([event]) => event.eventType === 'oauth.authorization_code_issued',
+    )?.[0];
+
+    expect(authorizationAuditEvent).toBeDefined();
+    expect(authorizationAuditEvent?.metadata).toEqual({
+      resource: 'mcp',
+      scopes: ['mcp:tools.read'],
+    });
     expect(JSON.stringify(services.auditWriter.write.mock.calls)).not.toContain(
       config.urls.mcpPublicUrl,
     );
@@ -550,18 +550,20 @@ describe('MCP OAuth routes', () => {
       scope: 'mcp:tools.read',
     });
     expect(response.body).not.toContain(verifier);
-    expect(services.auditWriter.write).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventType: 'oauth.token_issued',
-        decision: 'allow',
-        targetId: 'pc_client_test',
-        metadata: expect.objectContaining({
-          resource: 'mcp',
-          scopes: ['mcp:tools.read'],
-          expiresInSeconds: 3600,
-        }),
-      }),
-    );
+    const tokenAuditEvent = services.auditWriter.write.mock.calls.find(
+      ([event]) => event.eventType === 'oauth.token_issued',
+    )?.[0];
+
+    expect(tokenAuditEvent).toMatchObject({
+      eventType: 'oauth.token_issued',
+      decision: 'allow',
+      targetId: 'pc_client_test',
+    });
+    expect(tokenAuditEvent?.metadata).toEqual({
+      resource: 'mcp',
+      scopes: ['mcp:tools.read'],
+      expiresInSeconds: 3600,
+    });
     expect(JSON.stringify(services.auditWriter.write.mock.calls)).not.toContain(
       config.urls.mcpPublicUrl,
     );
