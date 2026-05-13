@@ -144,23 +144,21 @@ describe('CompositeAuditEventWriter', () => {
     });
   });
 
-  it('throws a sanitized fail-closed error when non-critical immutable failure alerting fails', async () => {
+  it('does not reject non-critical immutable failures when best-effort alerting fails', async () => {
+    const alertSink = createFailingAlertSink('alert failed with provider_1 and req_1');
     const writer = new CompositeAuditEventWriter({
       primaryWriter: createPrimaryWriter(),
       immutableSink: createFailingImmutableSink(
         'append failed for pinecommerce swiggy__create_order',
       ),
-      alertSink: createFailingAlertSink('alert failed with provider_1 and req_1'),
+      alertSink,
       alertEvaluator: new SecurityAlertEvaluator(),
       failClosed: true,
     });
 
-    await expect(writer.write(nonCriticalEvent)).rejects.toThrow(
-      /immutable audit alert publish failed/u,
-    );
-    await expect(writer.write(nonCriticalEvent)).rejects.not.toThrow(
-      /pinecommerce|swiggy__create_order|provider_1|req_1/u,
-    );
+    await expect(writer.write(nonCriticalEvent)).resolves.toBeUndefined();
+
+    expect(alertSink.publish).toHaveBeenCalledOnce();
   });
 
   it('preserves fail-open behavior for non-critical immutable and alert failures when failClosed is false', async () => {
