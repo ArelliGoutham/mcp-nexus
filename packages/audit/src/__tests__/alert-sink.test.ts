@@ -29,6 +29,55 @@ const deniedToolCallEvent = {
   },
 } as const;
 
+const providerAuthDeniedEvent = {
+  eventType: 'mcp.auth_denied',
+  actorUserId: '00000000-0000-4000-8000-000000000001',
+  targetType: 'provider',
+  targetId: 'provider_1',
+  requestId: 'req_1',
+  environment: 'local',
+  decision: 'deny',
+  reason: 'provider_auth_failed',
+  metadata: {
+    providerSlug: 'pinecommerce',
+    providerErrorCode: 'invalid_grant',
+  },
+} as const;
+
+const providerRoutingFailedEvent = {
+  eventType: 'mcp.tool_call_failed',
+  actorUserId: '00000000-0000-4000-8000-000000000001',
+  targetType: 'mcp_tool',
+  targetId: 'tool_1',
+  requestId: 'req_1',
+  environment: 'local',
+  decision: 'error',
+  reason: 'provider_routing_failed',
+  metadata: {
+    providerSlug: 'pinecommerce',
+    mcpServerSlug: 'swiggy',
+    toolWireName: 'swiggy__create_order',
+    failureClass: 'provider_routing',
+  },
+} as const;
+
+const highRiskToolCallEvent = {
+  eventType: 'mcp.tool_call_completed',
+  actorUserId: '00000000-0000-4000-8000-000000000001',
+  targetType: 'mcp_tool',
+  targetId: 'tool_1',
+  requestId: 'req_1',
+  environment: 'local',
+  decision: 'allow',
+  reason: 'tool_call_completed',
+  metadata: {
+    providerSlug: 'pinecommerce',
+    mcpServerSlug: 'swiggy',
+    toolWireName: 'swiggy__create_order',
+    riskClass: 'high',
+  },
+} as const;
+
 describe('LocalAlertSink', () => {
   it('publishes a safe alert for kill switch activation events', async () => {
     const sink = new LocalAlertSink();
@@ -77,6 +126,83 @@ describe('LocalAlertSink', () => {
     });
   });
 
+  it('publishes a repeated provider auth failure alert after matching auth failures', async () => {
+    const sink = new LocalAlertSink();
+    const evaluator = new SecurityAlertEvaluator();
+
+    expect(evaluator.evaluate(providerAuthDeniedEvent)).toEqual([]);
+    expect(evaluator.evaluate({ ...providerAuthDeniedEvent, requestId: 'req_2' })).toEqual([]);
+    const alerts = evaluator.evaluate({ ...providerAuthDeniedEvent, requestId: 'req_3' });
+
+    expect(alerts).toHaveLength(1);
+    await sink.publish(alerts[0]!);
+
+    expect(sink.alerts[0]).toMatchObject({
+      alertType: 'provider.repeated_auth_failure',
+      severity: 'high',
+      eventType: 'mcp.auth_denied',
+      requestId: 'req_3',
+      occurrences: 3,
+      metadata: {
+        providerSlug: 'pinecommerce',
+        providerErrorCode: 'invalid_grant',
+      },
+    });
+    expect(JSON.stringify(sink.alerts[0])).not.toMatch(/token|secret|authorization/iu);
+  });
+
+  it('publishes a repeated provider routing failure alert after matching routing failures', async () => {
+    const sink = new LocalAlertSink();
+    const evaluator = new SecurityAlertEvaluator();
+
+    expect(evaluator.evaluate(providerRoutingFailedEvent)).toEqual([]);
+    expect(evaluator.evaluate({ ...providerRoutingFailedEvent, requestId: 'req_2' })).toEqual([]);
+    const alerts = evaluator.evaluate({ ...providerRoutingFailedEvent, requestId: 'req_3' });
+
+    expect(alerts).toHaveLength(1);
+    await sink.publish(alerts[0]!);
+
+    expect(sink.alerts[0]).toMatchObject({
+      alertType: 'provider.repeated_routing_failure',
+      severity: 'high',
+      eventType: 'mcp.tool_call_failed',
+      requestId: 'req_3',
+      occurrences: 3,
+      metadata: {
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        toolWireName: 'swiggy__create_order',
+        failureClass: 'provider_routing',
+      },
+    });
+  });
+
+  it('publishes a high-risk tool-call spike alert after matching high-risk calls', async () => {
+    const sink = new LocalAlertSink();
+    const evaluator = new SecurityAlertEvaluator();
+
+    expect(evaluator.evaluate(highRiskToolCallEvent)).toEqual([]);
+    expect(evaluator.evaluate({ ...highRiskToolCallEvent, requestId: 'req_2' })).toEqual([]);
+    const alerts = evaluator.evaluate({ ...highRiskToolCallEvent, requestId: 'req_3' });
+
+    expect(alerts).toHaveLength(1);
+    await sink.publish(alerts[0]!);
+
+    expect(sink.alerts[0]).toMatchObject({
+      alertType: 'mcp.high_risk_tool_call_spike',
+      severity: 'high',
+      eventType: 'mcp.tool_call_completed',
+      requestId: 'req_3',
+      occurrences: 3,
+      metadata: {
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy',
+        toolWireName: 'swiggy__create_order',
+        riskClass: 'high',
+      },
+    });
+  });
+
   it('rejects sensitive alert metadata before publish', async () => {
     const sink = new LocalAlertSink();
     const unsafeAlert = securityAlertSchema.parse({
@@ -94,6 +220,35 @@ describe('LocalAlertSink', () => {
       sink.publish({
         ...unsafeAlert,
         metadata: { authorizationCode: 'secret' },
+      }),
+    ).rejects.toThrow(/sensitive/u);
+  });
+
+  it.each([
+    ['rawPrompt', 'masked'],
+    ['summary', 'Authorization: Bearer provider-token-secret'],
+    ['summary', 'postgres://pine:secret@db.internal:5432/pine_connect'],
+    [
+      'summary',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyIn0.signature',
+    ],
+  ])('rejects sensitive alert metadata %s before publish', async (key, value) => {
+    const sink = new LocalAlertSink();
+    const safeAlert = securityAlertSchema.parse({
+      alertType: 'admin.kill_switch_activated',
+      severity: 'critical',
+      eventType: 'admin.kill_switch_activated',
+      requestId: 'req_1',
+      environment: 'local',
+      reason: 'emergency_control_activated',
+      occurrences: 1,
+      metadata: { providerSlug: 'pinecommerce' },
+    });
+
+    await expect(
+      sink.publish({
+        ...safeAlert,
+        metadata: { [key]: value },
       }),
     ).rejects.toThrow(/sensitive/u);
   });

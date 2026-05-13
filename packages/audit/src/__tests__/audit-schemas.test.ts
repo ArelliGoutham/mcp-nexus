@@ -187,11 +187,18 @@ describe('auditEventSchema', () => {
     'accessToken',
     'refreshToken',
     'authorizationCode',
+    'callbackState',
     'cookie',
+    'apiKey',
     'endpointUrl',
     'authConfigRef',
-    'rawProviderResponse',
+    'providerResponseBody',
     'toolRequestPayload',
+    'rawPrompt',
+    'databaseUrl',
+    'redisUrl',
+    'kmsKeyMaterial',
+    'basicAuthorization',
   ])('rejects runtime safety sensitive audit metadata key %s', (key) => {
     const result = auditEventSchema.safeParse({
       eventType: 'runtime.rate_limit_denied',
@@ -210,6 +217,54 @@ describe('auditEventSchema', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toMatch(new RegExp(`${key}.*sensitive`, 'iu'));
+    }
+  });
+
+  it.each([
+    ['provider token', 'provider_token=provider-token-secret'],
+    ['refresh token', 'refresh_token=provider-refresh-token-secret'],
+    ['auth code', 'authorization_code=oauth-code-secret'],
+    ['callback state', 'state=opaque-callback-state'],
+    ['cookie', 'Cookie: pine_connect_session=session-secret'],
+    ['API key', 'api_key=provider-api-key-secret'],
+    ['endpoint URL', 'https://provider.example/oauth/token'],
+    ['auth config ref', 'provider-auth-config:swiggy'],
+    ['provider response body', 'provider response body: {"access_token":"secret"}'],
+    ['tool request payload', 'tool request payload: {"customer":"raw"}'],
+    ['raw prompt', 'raw prompt: summarize this private user input'],
+    ['database URL', 'postgres://pine:secret@db.internal:5432/pine_connect'],
+    ['Redis URL', 'rediss://:secret@redis.internal:6379'],
+    ['KMS material', 'kms key material: plaintext-data-key-secret'],
+    ['bearer auth', 'Authorization: Bearer provider-token-secret'],
+    ['basic auth', 'Authorization: Basic dXNlcjpwYXNz'],
+    ['credentials', 'credentials=user:password'],
+    [
+      'JWT',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyIn0.signature',
+    ],
+    ['client secret', 'client_secret=oauth-client-secret'],
+    ['client assertion', 'client_assertion=signed-client-assertion'],
+  ])('rejects audit metadata string values containing %s', (_name, unsafeValue) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'runtime.rate_limit_denied',
+      actorUserId: null,
+      targetType: 'runtime_safety_control',
+      targetId: null,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'unsafe',
+      metadata: {
+        providerFailureSummary: unsafeValue,
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toMatch(
+        /providerFailureSummary.*sensitive/u,
+      );
+      expect(result.error.issues[0]?.message).not.toContain(unsafeValue);
     }
   });
 

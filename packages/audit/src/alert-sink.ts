@@ -5,68 +5,17 @@ import {
   auditEventTypeSchema,
   jsonValueSchema,
   type AuditEvent,
-  type JsonValue,
 } from './audit-schemas.js';
-
-const sensitiveAlertMetadataKeyPattern =
-  /token|secret|password|cookie|authorization|auth[_-]?code|api[_-]?key|jwt|bearer|client[_-]?assertion|credentials?/iu;
-
-const exactSensitiveAlertMetadataKeys = new Set([
-  'accesstoken',
-  'authconfigref',
-  'authorizationcode',
-  'cookie',
-  'endpointurl',
-  'rawproviderresponse',
-  'refreshtoken',
-  'toolrequestpayload',
-]);
-
-const normalizeMetadataKey = (key: string): string => key.replace(/[_-]/gu, '').toLowerCase();
-
-const isSensitiveAlertMetadataKey = (key: string): boolean =>
-  exactSensitiveAlertMetadataKeys.has(normalizeMetadataKey(key)) ||
-  sensitiveAlertMetadataKeyPattern.test(key);
-
-const isJsonObject = (value: JsonValue): value is { readonly [key: string]: JsonValue } =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isJsonArray = (value: JsonValue): value is readonly JsonValue[] => Array.isArray(value);
-
-const addSensitiveAlertMetadataKeyIssues = (
-  value: JsonValue,
-  context: z.RefinementCtx,
-  path: readonly string[] = [],
-): void => {
-  if (isJsonArray(value)) {
-    value.forEach((item, index) => {
-      addSensitiveAlertMetadataKeyIssues(item, context, [...path, `[${index}]`]);
-    });
-    return;
-  }
-
-  if (!isJsonObject(value)) {
-    return;
-  }
-
-  for (const [key, nestedValue] of Object.entries(value)) {
-    if (isSensitiveAlertMetadataKey(key)) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['metadata', ...path, key],
-        message: `Security alert metadata key ${[...path, key].join('.')} is sensitive.`,
-      });
-    }
-
-    addSensitiveAlertMetadataKeyIssues(nestedValue, context, [...path, key]);
-  }
-};
+import { addSensitiveMetadataIssues } from './sensitive-metadata.js';
 
 export const securityAlertTypes = [
   'admin.kill_switch_activated',
+  'provider.repeated_auth_failure',
+  'provider.repeated_routing_failure',
   'provider.token_refresh_failed',
   'provider.token_revoke_failed',
   'runtime.repeated_denial',
+  'mcp.high_risk_tool_call_spike',
   'mcp.repeated_tool_call_failed',
   'audit.immutable_write_failed',
 ] as const;
@@ -90,7 +39,10 @@ export const securityAlertSchema = z
     metadata: z.record(z.string(), jsonValueSchema).default({}),
   })
   .superRefine((value, context) => {
-    addSensitiveAlertMetadataKeyIssues(value.metadata, context);
+    addSensitiveMetadataIssues(value.metadata, context, {
+      rootPath: 'metadata',
+      label: 'Security alert metadata',
+    });
   });
 
 export type SecurityAlert = z.infer<typeof securityAlertSchema>;
@@ -128,11 +80,80 @@ type DirectAlertEventType = keyof typeof directAlertTypes;
 const isDirectAlertEventType = (eventType: AuditEvent['eventType']): eventType is DirectAlertEventType =>
   Object.hasOwn(directAlertTypes, eventType);
 
-const repeatedEventTypes = new Set<AuditEvent['eventType']>([
+const providerAuthFailureEventTypes = new Set<AuditEvent['eventType']>([
+  'mcp.auth_denied',
+  'oauth.authorization_denied',
+  'oauth.token_denied',
+  'provider.token_refresh_failed',
+  'provider.token_revoke_failed',
+]);
+
+const repeatedPermissionOrToolDenialEventTypes = new Set<AuditEvent['eventType']>([
   'runtime.tool_call_denied',
   'runtime.rate_limit_denied',
-  'mcp.tool_call_failed',
+  'runtime.kill_switch_denied',
 ]);
+
+const highRiskToolCallEventTypes = new Set<AuditEvent['eventType']>([
+  'mcp.tool_call_completed',
+  'mcp.tool_call_decision',
+  'runtime.tool_decision',
+]);
+
+interface RepeatedAlertRule {
+  readonly alertType: SecurityAlert['alertType'];
+  readonly severity: SecurityAlert['severity'];
+  readonly matches: (event: AuditEvent) => boolean;
+}
+
+const isProviderAuthFailureEvent = (event: AuditEvent): boolean =>
+  providerAuthFailureEventTypes.has(event.eventType);
+
+const isProviderRoutingFailureEvent = (event: AuditEvent): boolean =>
+  event.eventType === 'mcp.tool_call_failed' &&
+  (event.reason === 'provider_routing_failed' ||
+    event.reason === 'provider_route_unavailable' ||
+    event.metadata.failureClass === 'provider_routing' ||
+    event.metadata.routingFailure === true);
+
+const isRepeatedPermissionOrToolDenialEvent = (event: AuditEvent): boolean =>
+  repeatedPermissionOrToolDenialEventTypes.has(event.eventType) ||
+  (event.eventType === 'mcp.tool_call_decision' && event.decision === 'deny');
+
+const isHighRiskToolCallEvent = (event: AuditEvent): boolean =>
+  highRiskToolCallEventTypes.has(event.eventType) &&
+  (event.metadata.riskClass === 'high' || event.metadata.riskClass === 'critical');
+
+const isGenericToolCallFailureEvent = (event: AuditEvent): boolean =>
+  event.eventType === 'mcp.tool_call_failed' && !isProviderRoutingFailureEvent(event);
+
+const repeatedAlertRules: readonly RepeatedAlertRule[] = [
+  {
+    alertType: 'provider.repeated_auth_failure',
+    severity: 'high',
+    matches: isProviderAuthFailureEvent,
+  },
+  {
+    alertType: 'provider.repeated_routing_failure',
+    severity: 'high',
+    matches: isProviderRoutingFailureEvent,
+  },
+  {
+    alertType: 'runtime.repeated_denial',
+    severity: 'high',
+    matches: isRepeatedPermissionOrToolDenialEvent,
+  },
+  {
+    alertType: 'mcp.high_risk_tool_call_spike',
+    severity: 'high',
+    matches: isHighRiskToolCallEvent,
+  },
+  {
+    alertType: 'mcp.repeated_tool_call_failed',
+    severity: 'high',
+    matches: isGenericToolCallFailureEvent,
+  },
+];
 
 export class SecurityAlertEvaluator {
   readonly #repeatedEventThreshold: number;
@@ -156,35 +177,41 @@ export class SecurityAlertEvaluator {
       );
     }
 
-    if (!repeatedEventTypes.has(parsedEvent.eventType)) {
-      return alerts;
+    for (const rule of repeatedAlertRules) {
+      if (!rule.matches(parsedEvent)) {
+        continue;
+      }
+
+      const occurrences = this.#incrementRepeatedEventCount(parsedEvent, rule.alertType);
+
+      if (occurrences === this.#repeatedEventThreshold) {
+        alerts.push(
+          this.#createAlert(parsedEvent, {
+            alertType: rule.alertType,
+            severity: rule.severity,
+            occurrences,
+          }),
+        );
+      }
     }
 
+    return alerts;
+  }
+
+  #incrementRepeatedEventCount(event: AuditEvent, alertType: SecurityAlert['alertType']): number {
     const eventCountKey = [
-      parsedEvent.eventType,
-      parsedEvent.actorUserId ?? 'system',
-      parsedEvent.targetType,
-      parsedEvent.targetId ?? 'none',
-      parsedEvent.environment,
-      parsedEvent.reason,
+      alertType,
+      event.eventType,
+      event.actorUserId ?? 'system',
+      event.targetType,
+      event.targetId ?? 'none',
+      event.environment,
+      event.reason,
     ].join('|');
     const occurrences = (this.#eventCounts.get(eventCountKey) ?? 0) + 1;
     this.#eventCounts.set(eventCountKey, occurrences);
 
-    if (occurrences === this.#repeatedEventThreshold) {
-      alerts.push(
-        this.#createAlert(parsedEvent, {
-          alertType:
-            parsedEvent.eventType === 'mcp.tool_call_failed'
-              ? 'mcp.repeated_tool_call_failed'
-              : 'runtime.repeated_denial',
-          severity: 'high',
-          occurrences,
-        }),
-      );
-    }
-
-    return alerts;
+    return occurrences;
   }
 
   #createAlert(

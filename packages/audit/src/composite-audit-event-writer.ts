@@ -6,13 +6,45 @@ import type { ImmutableAuditSink } from './immutable-audit-sink.js';
 const securityCriticalAuditEventTypes = new Set<AuditEventType>([
   'admin.kill_switch_activated',
   'admin.kill_switch_deactivated',
+  'admin.mcp_endpoint_created',
+  'admin.mcp_endpoint_status_updated',
+  'admin.mcp_endpoint_updated',
+  'admin.mcp_server_created',
+  'admin.mcp_server_status_updated',
+  'admin.mcp_server_updated',
+  'admin.mcp_tool_metadata_updated',
+  'admin.mcp_tool_status_updated',
+  'admin.mcp_tools_discovered',
+  'admin.provider_created',
+  'admin.provider_status_updated',
+  'admin.provider_updated',
   'admin.rate_limit_policy_updated',
+  'auth.ai_client_connection_recorded',
+  'auth.keycloak_callback_denied',
+  'auth.keycloak_start_created',
+  'auth.keycloak_start_denied',
+  'auth.login_succeeded',
+  'auth.logout_succeeded',
+  'auth.pine_connect_authorize_denied',
+  'auth.session_created',
+  'auth.session_rejected',
   'mcp.tool_call_failed',
+  'oauth.authorization_code_issued',
+  'oauth.authorization_denied',
+  'oauth.client_registered',
+  'oauth.client_registration_denied',
+  'oauth.token_denied',
+  'oauth.token_issued',
+  'permission.granted',
+  'permission.revoked',
   'provider.token_refresh_failed',
   'provider.token_revoke_failed',
   'runtime.kill_switch_denied',
   'runtime.rate_limit_denied',
   'runtime.tool_call_denied',
+  'vault.token_stored',
+  'vault.tokens_revoked',
+  'vault.tokens_rotated_after_refresh',
 ]);
 
 export const isSecurityCriticalAuditEventType = (eventType: AuditEventType): boolean =>
@@ -50,8 +82,14 @@ export class CompositeAuditEventWriter implements AuditEventWriter {
       await this.#immutableSink.append(parsedEvent);
     } catch {
       const securityCritical = isSecurityCriticalAuditEventType(parsedEvent.eventType);
+      const immutableFailureAlertPublished = await this.#publishImmutableFailureAlert(
+        parsedEvent,
+        securityCritical,
+      );
 
-      await this.#publishImmutableFailureAlert(parsedEvent, securityCritical);
+      if (this.#failClosed && !securityCritical && !immutableFailureAlertPublished) {
+        throw new Error('immutable audit alert publish failed');
+      }
 
       if (this.#failClosed && securityCritical) {
         throw new Error('immutable audit write failed');
@@ -68,8 +106,8 @@ export class CompositeAuditEventWriter implements AuditEventWriter {
   async #publishImmutableFailureAlert(
     event: AuditEvent,
     securityCritical: boolean,
-  ): Promise<void> {
-    await this.#publishAlert(
+  ): Promise<boolean> {
+    return this.#publishAlert(
       securityAlertSchema.parse({
         alertType: 'audit.immutable_write_failed',
         severity: 'high',
@@ -89,11 +127,13 @@ export class CompositeAuditEventWriter implements AuditEventWriter {
     );
   }
 
-  async #publishAlert(alert: Parameters<AlertSink['publish']>[0]): Promise<void> {
+  async #publishAlert(alert: Parameters<AlertSink['publish']>[0]): Promise<boolean> {
     try {
       await this.#alertSink.publish(alert);
+      return true;
     } catch {
       // Alert delivery is best-effort and must not leak details or mask fail-closed audit errors.
+      return false;
     }
   }
 }

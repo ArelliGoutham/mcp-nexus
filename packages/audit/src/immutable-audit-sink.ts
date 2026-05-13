@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 
 import { auditEventSchema, type AuditEvent, type JsonValue } from './audit-schemas.js';
@@ -23,6 +24,9 @@ export interface LocalImmutableAuditEntry {
   receipt: ImmutableAuditReceipt;
 }
 
+const compareJsonObjectKeys = (left: string, right: string): number =>
+  Buffer.compare(Buffer.from(left, 'utf8'), Buffer.from(right, 'utf8'));
+
 const canonicalizeJsonValue = (value: JsonValue): JsonValue => {
   if (Array.isArray(value)) {
     return value.map(canonicalizeJsonValue);
@@ -34,7 +38,7 @@ const canonicalizeJsonValue = (value: JsonValue): JsonValue => {
 
   return Object.fromEntries(
     Object.entries(value)
-      .sort(([left], [right]) => left.localeCompare(right))
+      .sort(([left], [right]) => compareJsonObjectKeys(left, right))
       .map(([key, nestedValue]) => [key, canonicalizeJsonValue(nestedValue)]),
   );
 };

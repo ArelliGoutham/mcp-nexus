@@ -271,11 +271,11 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV === 'prod' && value.IMMUTABLE_AUDIT_FILE_PATH === undefined) {
+    if (value.IMMUTABLE_AUDIT_SINK === 'file' && value.IMMUTABLE_AUDIT_FILE_PATH === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['IMMUTABLE_AUDIT_FILE_PATH'],
-        message: 'IMMUTABLE_AUDIT_FILE_PATH is required when PINE_ENV=prod',
+        message: 'IMMUTABLE_AUDIT_FILE_PATH is required when IMMUTABLE_AUDIT_SINK=file',
       });
     }
 
@@ -287,11 +287,11 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV === 'prod' && value.ALERT_FILE_PATH === undefined) {
+    if (value.ALERT_SINK === 'file' && value.ALERT_FILE_PATH === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['ALERT_FILE_PATH'],
-        message: 'ALERT_FILE_PATH is required when PINE_ENV=prod',
+        message: 'ALERT_FILE_PATH is required when ALERT_SINK=file',
       });
     }
 
