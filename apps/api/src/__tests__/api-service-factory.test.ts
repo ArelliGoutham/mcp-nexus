@@ -10,6 +10,7 @@ import type {
   ApiAuthServiceFactoryResult,
   ApiLegacyAuthService,
 } from '../auth/auth-service-factory.js';
+import { RedisHighRiskConfirmationStore } from '../high-risk-confirmations/redis-high-risk-confirmation-store.js';
 import { createApiServiceFactory, type ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
@@ -55,11 +56,19 @@ const securityMocks = vi.hoisted(() => {
   const redisRateLimitCounterStore = {
     consume: vi.fn(),
   };
+  const highRiskConfirmationService = {
+    createSession: vi.fn(),
+    readSession: vi.fn(),
+    approveSession: vi.fn(),
+    denySession: vi.fn(),
+    consumeConfirmation: vi.fn(),
+  };
 
   return {
     runtimeSafetyPolicyService,
     inMemoryRateLimitCounterStore,
     redisRateLimitCounterStore,
+    highRiskConfirmationService,
     RuntimeSafetyPolicyService: vi.fn(function RuntimeSafetyPolicyServiceMock() {
       return runtimeSafetyPolicyService;
     }),
@@ -68,6 +77,9 @@ const securityMocks = vi.hoisted(() => {
     }),
     RedisRateLimitCounterStore: vi.fn(function RedisRateLimitCounterStoreMock() {
       return redisRateLimitCounterStore;
+    }),
+    HighRiskConfirmationService: vi.fn(function HighRiskConfirmationServiceMock() {
+      return highRiskConfirmationService;
     }),
   };
 });
@@ -202,6 +214,7 @@ vi.mock('@pine-connect/security', async () => {
     RuntimeSafetyPolicyService: securityMocks.RuntimeSafetyPolicyService,
     InMemoryRateLimitCounterStore: securityMocks.InMemoryRateLimitCounterStore,
     RedisRateLimitCounterStore: securityMocks.RedisRateLimitCounterStore,
+    HighRiskConfirmationService: securityMocks.HighRiskConfirmationService,
   };
 });
 
@@ -352,6 +365,16 @@ function createRuntimeRouterService(): ApiServiceBundle['runtimeRouterService'] 
   };
 }
 
+function createHighRiskConfirmationService(): ApiServiceBundle['highRiskConfirmationService'] {
+  return {
+    createSession: vi.fn(),
+    readSession: vi.fn(),
+    approveSession: vi.fn(),
+    denySession: vi.fn(),
+    consumeConfirmation: vi.fn(),
+  };
+}
+
 function createProviderOAuthService(): ApiServiceBundle['providerOAuthService'] {
   return {
     start: vi.fn(),
@@ -447,6 +470,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     permissionService: createPermissionService(),
     vaultTokenService: createVaultTokenService(),
     runtimeRouterService: createRuntimeRouterService(),
+    highRiskConfirmationService: createHighRiskConfirmationService(),
     providerOAuthService: createProviderOAuthService(),
     providerTokenRevokeService: createProviderTokenRevokeService(),
     providerMcpClient: createProviderMcpClient(),
@@ -756,6 +780,12 @@ describe('createApiServiceFactory runtime router wiring', () => {
           environment: factoryConfig.environment,
           runtimePolicyService: routerMocks.runtimePolicyService,
           providerClient: routerMocks.providerClient,
+          confirmationService: securityMocks.highRiskConfirmationService,
+          highRiskConfirmation: {
+            enabled: true,
+            requiredRiskLevels: ['high', 'restricted'],
+            baseUrl: factoryConfig.highRiskConfirmation.baseUrl,
+          },
         }),
       );
       const routerOptions = firstMockCallArgument(routerMocks.RuntimeRouterService) as
@@ -807,6 +837,49 @@ describe('createApiServiceFactory runtime router wiring', () => {
       expect(routerOptions?.providerTokenResolver).toBe(
         providerTokenRefreshMocks.providerTokenResolver,
       );
+      expect(bundle.highRiskConfirmationService).toBe(securityMocks.highRiskConfirmationService);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('wires a Redis-backed high-risk confirmation service when configured', async () => {
+    const factoryConfig = withRuntimeSafetyConfig({
+      highRiskConfirmation: {
+        enabled: true,
+        store: 'redis',
+        ttlSeconds: 123,
+        baseUrl: 'https://app.dev.pineconnect.example/confirm',
+        requiredRiskLevels: ['restricted'],
+      },
+    });
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(securityMocks.HighRiskConfirmationService).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tokenHashSecret: factoryConfig.session.secret,
+          ttlSeconds: 123,
+        }),
+      );
+      const confirmationOptions = firstMockCallArgument(
+        securityMocks.HighRiskConfirmationService,
+      ) as { readonly store?: unknown } | undefined;
+      expect(confirmationOptions?.store).toBeInstanceOf(RedisHighRiskConfirmationStore);
+      const routerOptions = firstMockCallArgument(routerMocks.RuntimeRouterService) as
+        | {
+            readonly confirmationService?: unknown;
+            readonly highRiskConfirmation?: unknown;
+          }
+        | undefined;
+      expect(routerOptions?.confirmationService).toBe(securityMocks.highRiskConfirmationService);
+      expect(routerOptions?.highRiskConfirmation).toEqual({
+        enabled: true,
+        requiredRiskLevels: ['restricted'],
+        baseUrl: 'https://app.dev.pineconnect.example/confirm',
+      });
+      expect(bundle.highRiskConfirmationService).toBe(securityMocks.highRiskConfirmationService);
     } finally {
       await bundle.close?.();
     }
@@ -872,6 +945,31 @@ describe('createApiServiceFactory runtime router wiring', () => {
     } as ReturnType<typeof createApiTestConfig>;
 
     await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(/redis unavailable/i);
+    expect(redisMocks.redisClient.ping).toHaveBeenCalledTimes(1);
+    expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
+    expect(redisMocks.redisClient.disconnect).toHaveBeenCalled();
+    expect(dbMocks.db.destroy).toHaveBeenCalled();
+  });
+
+  it('refuses startup before router wiring when Redis confirmation store readiness fails', async () => {
+    redisMocks.redisClient.ping.mockRejectedValueOnce(new Error('confirmation redis unavailable'));
+    const factoryConfig = withRuntimeSafetyConfig({
+      highRiskConfirmation: {
+        enabled: true,
+        store: 'redis',
+        ttlSeconds: 300,
+        baseUrl: 'https://app.dev.pineconnect.example/confirm',
+        requiredRiskLevels: ['high', 'restricted'],
+      },
+      runtimeSafety: {
+        policySource: 'database',
+        counterAdapter: 'memory',
+      },
+    });
+
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(
+      /confirmation redis unavailable/i,
+    );
     expect(redisMocks.redisClient.ping).toHaveBeenCalledTimes(1);
     expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
     expect(redisMocks.redisClient.disconnect).toHaveBeenCalled();
@@ -1155,6 +1253,15 @@ describe('buildApiApp service bundle wiring', () => {
         runtimeRouterService: {
           listExternalTools: vi.fn(),
         } as unknown as ApiServiceBundle['runtimeRouterService'],
+      }),
+    ],
+    [
+      'invalid high-risk confirmation service',
+      createCompleteServiceBundle({
+        highRiskConfirmationService: {
+          readSession: vi.fn(),
+          approveSession: vi.fn(),
+        } as unknown as ApiServiceBundle['highRiskConfirmationService'],
       }),
     ],
     [

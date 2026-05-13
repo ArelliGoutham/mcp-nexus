@@ -1,3 +1,5 @@
+import { highRiskConfirmationIdentifierPatternSource } from '@pine-connect/security';
+
 export const errorResponseSchema = {
   type: 'object',
   additionalProperties: false,
@@ -21,6 +23,11 @@ const pineEnvironmentJsonSchema = {
 const runtimeSafetyRiskClassJsonSchema = {
   type: 'string',
   enum: ['low', 'medium', 'high', 'restricted', 'unknown'],
+} as const;
+
+const highRiskConfirmationStatusJsonSchema = {
+  type: 'string',
+  enum: ['pending', 'approved', 'denied', 'consumed', 'expired'],
 } as const;
 
 const runtimeSafetyKillSwitchScopeJsonSchema = {
@@ -317,6 +324,98 @@ export const toolParamsJsonSchema = {
     providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
     mcpServerSlug: { type: 'string', minLength: 1, maxLength: 80 },
     toolId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+export const highRiskConfirmationParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['sessionId'],
+  properties: {
+    sessionId: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 240,
+      pattern: highRiskConfirmationIdentifierPatternSource,
+    },
+  },
+} as const;
+
+export const highRiskConfirmationSessionJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'sessionId',
+    'providerSlug',
+    'mcpServerSlug',
+    'toolWireName',
+    'riskLevel',
+    'intentDigest',
+    'createdAt',
+    'expiresAt',
+    'status',
+  ],
+  properties: {
+    sessionId: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 240,
+      pattern: highRiskConfirmationIdentifierPatternSource,
+    },
+    providerSlug: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 240,
+      pattern: highRiskConfirmationIdentifierPatternSource,
+    },
+    mcpServerSlug: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 240,
+      pattern: highRiskConfirmationIdentifierPatternSource,
+    },
+    toolWireName: { type: 'string', minLength: 3, maxLength: 240 },
+    riskLevel: runtimeSafetyRiskClassJsonSchema,
+    intentDigest: { type: 'string', pattern: '^sha256:[a-f0-9]{64}$' },
+    createdAt: optionalDateTimeJsonSchema,
+    expiresAt: optionalDateTimeJsonSchema,
+    status: highRiskConfirmationStatusJsonSchema,
+  },
+} as const;
+
+export const highRiskConfirmationSessionResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['session'],
+  properties: {
+    session: highRiskConfirmationSessionJsonSchema,
+  },
+} as const;
+
+export const highRiskConfirmationApproveResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['session', 'confirmationToken'],
+  properties: {
+    session: highRiskConfirmationSessionJsonSchema,
+    confirmationToken: {
+      type: 'string',
+      minLength: 1,
+      description:
+        'One-time confirmation token returned only after authenticated user approval.',
+    },
+  },
+} as const;
+
+export const highRiskConfirmationConflictResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reason'],
+  properties: {
+    error: { type: 'string', const: 'confirmation_not_pending' },
+    message: { type: 'string' },
+    reason: { type: 'string' },
+    session: highRiskConfirmationSessionJsonSchema,
   },
 } as const;
 

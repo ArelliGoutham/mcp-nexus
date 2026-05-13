@@ -15,6 +15,7 @@ type ApiTestConfigOverrides = {
   readonly alerting?: Partial<PineConfig['alerting']>;
   readonly provider?: Partial<PineConfig['provider']>;
   readonly runtimeSafety?: Partial<PineConfig['runtimeSafety']>;
+  readonly highRiskConfirmation?: Partial<PineConfig['highRiskConfirmation']>;
   readonly providerOAuth?: Partial<PineConfig['providerOAuth']>;
   readonly deepLinks?: Partial<PineConfig['deepLinks']>;
   readonly mcpOAuth?: Partial<PineConfig['mcpOAuth']>;
@@ -79,6 +80,13 @@ const baseApiTestConfig: PineConfig = {
     policySource: 'database',
     counterAdapter: 'memory',
   },
+  highRiskConfirmation: {
+    enabled: true,
+    store: 'memory',
+    ttlSeconds: 300,
+    baseUrl: 'http://localhost:3000',
+    requiredRiskLevels: ['high', 'restricted'],
+  },
   providerOAuth: {
     configs: {},
   },
@@ -101,6 +109,8 @@ const baseApiTestConfig: PineConfig = {
  * Creates a complete PineConfig fixture for API tests with local vault defaults.
  */
 export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): PineConfig {
+  const environment = overrides.environment ?? baseApiTestConfig.environment;
+
   return {
     ...baseApiTestConfig,
     ...overrides,
@@ -155,6 +165,11 @@ export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): Pin
     runtimeSafety: {
       ...baseApiTestConfig.runtimeSafety,
       ...overrides.runtimeSafety,
+    },
+    highRiskConfirmation: {
+      ...baseApiTestConfig.highRiskConfirmation,
+      store: environment === 'prod' ? 'redis' : 'memory',
+      ...overrides.highRiskConfirmation,
     },
     providerOAuth: {
       ...baseApiTestConfig.providerOAuth,

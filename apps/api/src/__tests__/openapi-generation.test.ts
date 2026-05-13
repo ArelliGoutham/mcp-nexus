@@ -9,6 +9,7 @@ import { createApiTestConfig } from './api-test-config.js';
 interface OpenApiTestParameter {
   readonly name: string;
   readonly required?: boolean;
+  readonly schema?: OpenApiTestSchema;
 }
 
 interface OpenApiTestSchema {
@@ -152,6 +153,72 @@ describe('OpenAPI generation', () => {
         document.paths['/connectors/{providerSlug}/{mcpServerSlug}/permissions/{toolId}']?.put
           ?.tags,
       ).toEqual(['Connectors']);
+      expect(document.paths['/confirmations/{sessionId}']?.get?.tags).toEqual([
+        'Confirmations',
+      ]);
+      expect(document.paths['/confirmations/{sessionId}/approve']?.post?.tags).toEqual([
+        'Confirmations',
+      ]);
+      expect(document.paths['/confirmations/{sessionId}/deny']?.post?.tags).toEqual([
+        'Confirmations',
+      ]);
+      expect(responseCodes(document, '/confirmations/{sessionId}', 'get')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '503',
+      ]);
+      expect(responseCodes(document, '/confirmations/{sessionId}/approve', 'post')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '409',
+        '503',
+      ]);
+      expect(responseCodes(document, '/confirmations/{sessionId}/deny', 'post')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '409',
+        '503',
+      ]);
+      const confirmationSessionProperties = nestedSchemaProperties(
+        responseSchema(document, '/confirmations/{sessionId}', 'get')?.properties?.session,
+      );
+      const confirmationSessionParameter = document.paths[
+        '/confirmations/{sessionId}'
+      ]?.get?.parameters?.find((parameter) => parameter.name === 'sessionId');
+      expect(confirmationSessionParameter?.schema).toMatchObject({
+        type: 'string',
+        minLength: 1,
+        maxLength: 240,
+        pattern: '^[A-Za-z0-9_-]+$',
+      });
+      expect(confirmationSessionProperties).toHaveProperty('sessionId');
+      expect(confirmationSessionProperties).toHaveProperty('providerSlug');
+      expect(confirmationSessionProperties).toHaveProperty('mcpServerSlug');
+      expect(confirmationSessionProperties).toHaveProperty('toolWireName');
+      expect(confirmationSessionProperties).toHaveProperty('riskLevel');
+      expect(confirmationSessionProperties).toHaveProperty('intentDigest');
+      expect(confirmationSessionProperties).toHaveProperty('createdAt');
+      expect(confirmationSessionProperties).toHaveProperty('expiresAt');
+      expect(confirmationSessionProperties).toHaveProperty('status');
+      expect(confirmationSessionProperties).not.toHaveProperty('userId');
+      expect(confirmationSessionProperties).not.toHaveProperty('tokenHash');
+      expect(confirmationSessionProperties).not.toHaveProperty('requestArguments');
+      const approvalResponseProperties = responseSchema(
+        document,
+        '/confirmations/{sessionId}/approve',
+        'post',
+      )?.properties;
+      expect(approvalResponseProperties).toHaveProperty('confirmationToken');
+      expect(approvalResponseProperties).toHaveProperty('session');
       expect(
         responseCodes(
           document,
@@ -310,6 +377,14 @@ describe('OpenAPI generation', () => {
       expect(runtimeSafetyJson).not.toMatch(
         /counterKey|endpointUrl|authConfigRef|providerToken|rawToolPayload|databaseUrl|redisUrl|kmsMaterial/iu,
       );
+      const confirmationJson = JSON.stringify({
+        read: document.paths['/confirmations/{sessionId}'],
+        approve: document.paths['/confirmations/{sessionId}/approve'],
+        deny: document.paths['/confirmations/{sessionId}/deny'],
+      });
+      expect(confirmationJson).not.toMatch(
+        /requestArguments|rawArgs|tokenHash|providerToken|authConfigRef|cookie|secret|password/iu,
+      );
       expect(document.paths['/mcp']?.post?.tags).toEqual(['MCP']);
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
@@ -342,6 +417,14 @@ describe('OpenAPI generation', () => {
         '200',
         '401',
         '403',
+        '503',
+      ]);
+      expect(responseCodes(document, '/confirmations/{sessionId}', 'get')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
         '503',
       ]);
 

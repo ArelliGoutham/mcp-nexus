@@ -8,12 +8,18 @@ const confirmationTokenFieldNames = new Set([
   'confirmationToken',
 ]);
 
+export const highRiskConfirmationIdentifierPatternSource = '^[A-Za-z0-9_-]+$';
+export const highRiskConfirmationIdentifierPattern = new RegExp(
+  highRiskConfirmationIdentifierPatternSource,
+  'u',
+);
+
 const identifierSchema = z
   .string()
   .trim()
   .min(1)
   .max(240)
-  .regex(/^[A-Za-z0-9_-]+$/u);
+  .regex(highRiskConfirmationIdentifierPattern);
 
 export const highRiskConfirmationTargetSchema = z
   .object({
@@ -43,12 +49,38 @@ export const consumeHighRiskConfirmationInputSchema = highRiskConfirmationTarget
   requestArguments: z.unknown(),
 });
 
+export const readHighRiskConfirmationSessionInputSchema = z
+  .object({
+    sessionId: identifierSchema,
+  })
+  .strict();
+
+export const approveHighRiskConfirmationSessionInputSchema = z
+  .object({
+    sessionId: identifierSchema,
+    userId: identifierSchema,
+  })
+  .strict();
+
+export const denyHighRiskConfirmationSessionInputSchema =
+  approveHighRiskConfirmationSessionInputSchema;
+
+export const highRiskConfirmationSessionStatusSchema = z.enum([
+  'pending',
+  'approved',
+  'denied',
+  'consumed',
+  'expired',
+]);
+
 export const highRiskConfirmationSessionRecordSchema = highRiskConfirmationTargetSchema.extend({
   sessionId: identifierSchema,
   tokenHash: z.string().regex(/^hmac-sha256:[a-f0-9]{64}$/u),
   intentDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/u),
   createdAt: z.date(),
   expiresAt: z.date(),
+  approvedAt: z.date().optional(),
+  deniedAt: z.date().optional(),
   consumedAt: z.date().optional(),
 });
 
@@ -91,14 +123,75 @@ export interface HighRiskConfirmationSessionRecord extends HighRiskConfirmationT
   readonly createdAt: Date;
   /** Expiration timestamp. */
   readonly expiresAt: Date;
+  /** Timestamp set when the user has approved and a retry token has been issued. */
+  readonly approvedAt?: Date | undefined;
+  /** Timestamp set when the user explicitly denied the confirmation. */
+  readonly deniedAt?: Date | undefined;
   /** Timestamp set when the one-time token has been consumed. */
   readonly consumedAt?: Date | undefined;
+}
+
+/**
+ * Current confirmation session state derived from safe timestamps.
+ */
+export type HighRiskConfirmationSessionStatus = z.infer<
+  typeof highRiskConfirmationSessionStatusSchema
+>;
+
+/**
+ * Safe confirmation session details suitable for API authorization and display.
+ */
+export interface HighRiskConfirmationSessionDetails extends HighRiskConfirmationTarget {
+  /** Opaque confirmation session identifier. */
+  readonly sessionId: string;
+  /** Canonical digest for the sanitized request intent. */
+  readonly intentDigest: string;
+  /** Creation timestamp. */
+  readonly createdAt: Date;
+  /** Expiration timestamp. */
+  readonly expiresAt: Date;
+  /** Current state derived without exposing hashes or raw tokens. */
+  readonly status: HighRiskConfirmationSessionStatus;
 }
 
 /**
  * Store input for creating a pending high-risk confirmation session.
  */
 export type HighRiskConfirmationStoreCreateInput = HighRiskConfirmationSessionRecord;
+
+/**
+ * Store input for reading one confirmation session by opaque ID.
+ */
+export interface HighRiskConfirmationStoreReadInput {
+  /** Opaque confirmation session identifier. */
+  readonly sessionId: string;
+}
+
+/**
+ * Store input for atomically approving a pending confirmation session.
+ */
+export interface HighRiskConfirmationStoreApproveInput {
+  /** Opaque confirmation session identifier. */
+  readonly sessionId: string;
+  /** Pine Connect authenticated user identifier that must own the session. */
+  readonly userId: string;
+  /** Replacement hash for the approval-issued one-time token. */
+  readonly tokenHash: string;
+  /** Current timestamp supplied by the caller for deterministic expiry checks. */
+  readonly now: Date;
+}
+
+/**
+ * Store input for atomically denying a pending confirmation session.
+ */
+export interface HighRiskConfirmationStoreDenyInput {
+  /** Opaque confirmation session identifier. */
+  readonly sessionId: string;
+  /** Pine Connect authenticated user identifier that must own the session. */
+  readonly userId: string;
+  /** Current timestamp supplied by the caller for deterministic expiry checks. */
+  readonly now: Date;
+}
 
 /**
  * Store input for atomically consuming a matching, unexpired confirmation.
@@ -128,7 +221,63 @@ export type HighRiskConfirmationStoreConsumeResult =
       /** Whether a session was atomically consumed. */
       readonly consumed: false;
       /** Safe reason for rejection. */
-      readonly reason: 'not_found' | 'already_consumed' | 'expired' | 'mismatch';
+      readonly reason:
+        | 'not_found'
+        | 'already_consumed'
+        | 'expired'
+        | 'mismatch'
+        | 'denied'
+        | 'not_approved';
+    };
+
+/**
+ * Store result for atomic approval.
+ */
+export type HighRiskConfirmationStoreApproveResult =
+  | {
+      /** Whether the session was atomically approved. */
+      readonly approved: true;
+      /** Approved session record containing only safe metadata and hashes. */
+      readonly session: HighRiskConfirmationSessionRecord & { readonly approvedAt: Date };
+    }
+  | {
+      /** Whether the session was atomically approved. */
+      readonly approved: false;
+      /** Safe reason for rejection. */
+      readonly reason:
+        | 'not_found'
+        | 'already_approved'
+        | 'already_consumed'
+        | 'denied'
+        | 'expired'
+        | 'mismatch';
+      /** Safe session metadata when a record existed. */
+      readonly session?: HighRiskConfirmationSessionRecord | undefined;
+    };
+
+/**
+ * Store result for atomic denial.
+ */
+export type HighRiskConfirmationStoreDenyResult =
+  | {
+      /** Whether the session was atomically denied. */
+      readonly denied: true;
+      /** Denied session record containing only safe metadata and hashes. */
+      readonly session: HighRiskConfirmationSessionRecord & { readonly deniedAt: Date };
+    }
+  | {
+      /** Whether the session was atomically denied. */
+      readonly denied: false;
+      /** Safe reason for rejection. */
+      readonly reason:
+        | 'not_found'
+        | 'already_approved'
+        | 'already_consumed'
+        | 'denied'
+        | 'expired'
+        | 'mismatch';
+      /** Safe session metadata when a record existed. */
+      readonly session?: HighRiskConfirmationSessionRecord | undefined;
     };
 
 /**
@@ -140,6 +289,25 @@ export interface HighRiskConfirmationStore {
    * not store raw tokens or request arguments.
    */
   create(input: HighRiskConfirmationStoreCreateInput): Promise<void>;
+
+  /**
+   * Reads a confirmation session by opaque ID without exposing token hashes to
+   * API clients.
+   */
+  read(input: HighRiskConfirmationStoreReadInput): Promise<HighRiskConfirmationSessionRecord | null>;
+
+  /**
+   * Atomically approves a pending, unexpired session and replaces the stored
+   * token hash with the approval-issued one-time token hash.
+   */
+  approve(
+    input: HighRiskConfirmationStoreApproveInput,
+  ): Promise<HighRiskConfirmationStoreApproveResult>;
+
+  /**
+   * Atomically denies a pending, unexpired session.
+   */
+  deny(input: HighRiskConfirmationStoreDenyInput): Promise<HighRiskConfirmationStoreDenyResult>;
 
   /**
    * Atomically consumes a matching, unexpired, unused confirmation session.
@@ -200,6 +368,98 @@ export interface ConsumeHighRiskConfirmationInput extends HighRiskConfirmationTa
 }
 
 /**
+ * Input for reading a high-risk confirmation session.
+ */
+export interface ReadHighRiskConfirmationSessionInput {
+  /** Opaque confirmation session identifier. */
+  readonly sessionId: string;
+}
+
+/**
+ * Input for approving a high-risk confirmation session.
+ */
+export interface ApproveHighRiskConfirmationSessionInput {
+  /** Opaque confirmation session identifier. */
+  readonly sessionId: string;
+  /** Pine Connect authenticated user identifier that must own the session. */
+  readonly userId: string;
+}
+
+/**
+ * Input for denying a high-risk confirmation session.
+ */
+export type DenyHighRiskConfirmationSessionInput = ApproveHighRiskConfirmationSessionInput;
+
+/**
+ * Result returned after reading a high-risk confirmation session.
+ */
+export type ReadHighRiskConfirmationSessionResult =
+  | {
+      /** Whether the session was found. */
+      readonly found: true;
+      /** Safe session details including owner for server-side authorization. */
+      readonly session: HighRiskConfirmationSessionDetails;
+    }
+  | {
+      /** Whether the session was found. */
+      readonly found: false;
+      /** Safe rejection reason. */
+      readonly reason: 'not_found';
+    };
+
+/**
+ * Result returned after attempting confirmation approval.
+ */
+export type ApproveHighRiskConfirmationSessionResult =
+  | {
+      /** Whether the session was approved. */
+      readonly approved: true;
+      /** Approval-issued raw one-time token returned only to the authenticated user. */
+      readonly confirmationToken: string;
+      /** Safe session details. */
+      readonly session: HighRiskConfirmationSessionDetails;
+    }
+  | {
+      /** Whether the session was approved. */
+      readonly approved: false;
+      /** Safe rejection reason. */
+      readonly reason:
+        | 'not_found'
+        | 'already_approved'
+        | 'already_consumed'
+        | 'denied'
+        | 'expired'
+        | 'mismatch';
+      /** Safe session details when a record existed. */
+      readonly session?: HighRiskConfirmationSessionDetails | undefined;
+    };
+
+/**
+ * Result returned after attempting confirmation denial.
+ */
+export type DenyHighRiskConfirmationSessionResult =
+  | {
+      /** Whether the session was denied. */
+      readonly denied: true;
+      /** Safe session details. */
+      readonly session: HighRiskConfirmationSessionDetails;
+    }
+  | {
+      /** Whether the session was denied. */
+      readonly denied: false;
+      /** Safe rejection reason. */
+      readonly reason:
+        | 'not_found'
+        | 'already_approved'
+        | 'already_consumed'
+        | 'denied'
+        | 'expired'
+        | 'mismatch';
+      /** Safe session details when a record existed. */
+      readonly session?: HighRiskConfirmationSessionDetails | undefined;
+    };
+
+/**
  * Result returned after attempting confirmation consumption.
  */
 export type ConsumeHighRiskConfirmationResult =
@@ -215,7 +475,13 @@ export type ConsumeHighRiskConfirmationResult =
       /** Whether the confirmation was consumed. */
       readonly consumed: false;
       /** Safe rejection reason. */
-      readonly reason: 'not_found' | 'already_consumed' | 'expired' | 'mismatch';
+      readonly reason:
+        | 'not_found'
+        | 'already_consumed'
+        | 'expired'
+        | 'mismatch'
+        | 'denied'
+        | 'not_approved';
     };
 
 /**
@@ -278,6 +544,92 @@ export class HighRiskConfirmationService {
       confirmationToken,
       intentDigest,
       expiresAt,
+    };
+  }
+
+  /**
+   * Reads safe confirmation session details by opaque session ID.
+   */
+  async readSession(
+    input: ReadHighRiskConfirmationSessionInput,
+  ): Promise<ReadHighRiskConfirmationSessionResult> {
+    const parsed = readHighRiskConfirmationSessionInputSchema.parse(input);
+    const record = await this.store.read({ sessionId: parsed.sessionId });
+
+    if (record === null) {
+      return { found: false, reason: 'not_found' };
+    }
+
+    return {
+      found: true,
+      session: toHighRiskConfirmationSessionDetails(record, this.clock()),
+    };
+  }
+
+  /**
+   * Approves a pending session and returns a newly issued one-time token. The
+   * approval token replaces the create-time hash and is returned only once.
+   */
+  async approveSession(
+    input: ApproveHighRiskConfirmationSessionInput,
+  ): Promise<ApproveHighRiskConfirmationSessionResult> {
+    const parsed = approveHighRiskConfirmationSessionInputSchema.parse(input);
+    const now = this.clock();
+    const confirmationToken = randomBytes(this.tokenBytes).toString('base64url');
+    const approveResult = await this.store.approve({
+      sessionId: parsed.sessionId,
+      userId: parsed.userId,
+      tokenHash: hashHighRiskConfirmationToken({
+        token: confirmationToken,
+        secret: this.tokenHashSecret,
+      }),
+      now,
+    });
+
+    if (!approveResult.approved) {
+      return {
+        approved: false,
+        reason: approveResult.reason,
+        ...(approveResult.session === undefined
+          ? {}
+          : { session: toHighRiskConfirmationSessionDetails(approveResult.session, now) }),
+      };
+    }
+
+    return {
+      approved: true,
+      confirmationToken,
+      session: toHighRiskConfirmationSessionDetails(approveResult.session, now),
+    };
+  }
+
+  /**
+   * Denies a pending session for the authenticated owner.
+   */
+  async denySession(
+    input: DenyHighRiskConfirmationSessionInput,
+  ): Promise<DenyHighRiskConfirmationSessionResult> {
+    const parsed = denyHighRiskConfirmationSessionInputSchema.parse(input);
+    const now = this.clock();
+    const denyResult = await this.store.deny({
+      sessionId: parsed.sessionId,
+      userId: parsed.userId,
+      now,
+    });
+
+    if (!denyResult.denied) {
+      return {
+        denied: false,
+        reason: denyResult.reason,
+        ...(denyResult.session === undefined
+          ? {}
+          : { session: toHighRiskConfirmationSessionDetails(denyResult.session, now) }),
+      };
+    }
+
+    return {
+      denied: true,
+      session: toHighRiskConfirmationSessionDetails(denyResult.session, now),
     };
   }
 
@@ -402,6 +754,47 @@ function sanitizeHighRiskConfirmationTarget(
     toolWireName: parsed.toolWireName,
     riskLevel: parsed.riskLevel,
   };
+}
+
+function toHighRiskConfirmationSessionDetails(
+  record: HighRiskConfirmationSessionRecord,
+  now: Date,
+): HighRiskConfirmationSessionDetails {
+  return {
+    sessionId: record.sessionId,
+    userId: record.userId,
+    providerSlug: record.providerSlug,
+    mcpServerSlug: record.mcpServerSlug,
+    toolWireName: record.toolWireName,
+    riskLevel: record.riskLevel,
+    intentDigest: record.intentDigest,
+    createdAt: record.createdAt,
+    expiresAt: record.expiresAt,
+    status: deriveHighRiskConfirmationSessionStatus(record, now),
+  };
+}
+
+function deriveHighRiskConfirmationSessionStatus(
+  record: HighRiskConfirmationSessionRecord,
+  now: Date,
+): HighRiskConfirmationSessionStatus {
+  if (record.consumedAt !== undefined) {
+    return 'consumed';
+  }
+
+  if (record.deniedAt !== undefined) {
+    return 'denied';
+  }
+
+  if (record.expiresAt <= now) {
+    return 'expired';
+  }
+
+  if (record.approvedAt !== undefined) {
+    return 'approved';
+  }
+
+  return 'pending';
 }
 
 function canonicalizeValue(value: unknown): unknown {

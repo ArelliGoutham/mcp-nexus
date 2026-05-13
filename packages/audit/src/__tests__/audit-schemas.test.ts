@@ -112,6 +112,35 @@ describe('auditEventSchema', () => {
     expect(parsed.metadata).toEqual(metadata);
   });
 
+  it.each(['confirmation.access', 'confirmation.approve', 'confirmation.deny'] as const)(
+    'accepts safe high-risk confirmation audit metadata for %s',
+    (eventType) => {
+      const parsed = auditEventSchema.parse({
+        eventType,
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'high_risk_confirmation',
+        targetId: 'hiconf_session123',
+        requestId: 'req-123',
+        environment: 'prod',
+        decision: eventType === 'confirmation.access' ? 'allow' : 'deny',
+        reason: eventType === 'confirmation.access' ? 'confirmation_viewed' : 'denied',
+        metadata: {
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'swiggy',
+          toolWireName: 'swiggy__create_order',
+          riskLevel: 'high',
+          intentDigest: 'sha256:'.concat('a'.repeat(64)),
+          status: eventType === 'confirmation.deny' ? 'denied' : 'pending',
+        },
+      });
+
+      expect(parsed.eventType).toBe(eventType);
+      expect(JSON.stringify(parsed.metadata)).not.toMatch(
+        /requestArguments|rawArgs|tokenHash|confirmationToken|providerToken|cookie|secret/iu,
+      );
+    },
+  );
+
   it('rejects unregistered audit event types', () => {
     const result = auditEventSchema.safeParse({
       ...baseAuditEvent,
