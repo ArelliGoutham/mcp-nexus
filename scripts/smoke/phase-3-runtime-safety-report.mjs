@@ -194,23 +194,33 @@ async function readRuntimeSafetyProductionConfigStatus({ databaseUrl, pgModule }
 
   try {
     await client.connect();
-    await client.query('select 1 from runtime_kill_switches where environment = $1 limit 1', [
-      'prod',
-    ]);
-    await client.query(
-      'select 1 from runtime_rate_limit_policies where environment = $1 limit 1',
+    const killSwitchResult = await client.query(
+      'select 1 from runtime_kill_switches where environment = $1 and active = true limit 1',
+      ['prod'],
+    );
+    const rateLimitResult = await client.query(
+      'select 1 from runtime_rate_limit_policies where environment = $1 and active = true limit 1',
       ['prod'],
     );
 
     return {
-      hasActiveKillSwitchTableAccess: true,
-      hasActiveRateLimitTableAccess: true,
+      hasActiveKillSwitchTableAccess: hasPositiveSelectResult(killSwitchResult),
+      hasActiveRateLimitTableAccess: hasPositiveSelectResult(rateLimitResult),
     };
   } finally {
     if (typeof client.end === 'function') {
       await client.end().catch(() => undefined);
     }
   }
+}
+
+function hasPositiveSelectResult(result) {
+  return (
+    typeof result?.rowCount === 'number' &&
+    result.rowCount > 0 &&
+    Array.isArray(result.rows) &&
+    result.rows.length > 0
+  );
 }
 
 async function loadDefaultPgModule(sourceRoot) {

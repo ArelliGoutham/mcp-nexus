@@ -94,6 +94,64 @@ test('report fails if production runtime safety config is missing', async () => 
   assert.doesNotMatch(JSON.stringify(report), /DATABASE_URL|REDIS_URL|postgres:\/\/|redis:\/\//u);
 });
 
+test('explicit PostgreSQL scan fails when required production runtime safety rows are missing', async () => {
+  for (const queryResults of [
+    [{ rowCount: 0, rows: [] }, { rowCount: 1, rows: [{ '?column?': 1 }] }],
+    [{ rowCount: 1, rows: [{ '?column?': 1 }] }, { rowCount: 0, rows: [] }],
+  ]) {
+    const report = await buildPhase3RuntimeSafetyReport({
+      env: buildProductionPostgresScanEnv(),
+      pgModule: buildFakePgModule(queryResults),
+    });
+
+    assert.equal(report.status, 'fail');
+    assert.deepEqual(report.checks.at(3), {
+      name: 'postgres-runtime-safety-config-scan',
+      status: 'fail',
+      reason: 'postgres_scan_failed',
+    });
+    assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/pine/u);
+  }
+});
+
+test('explicit PostgreSQL scan passes when required production runtime safety rows are present', async () => {
+  const report = await buildPhase3RuntimeSafetyReport({
+    env: buildProductionPostgresScanEnv(),
+    pgModule: buildFakePgModule([
+      { rowCount: 1, rows: [{ '?column?': 1 }] },
+      { rowCount: 1, rows: [{ '?column?': 1 }] },
+    ]),
+  });
+
+  assert.equal(report.status, 'pass');
+  assert.deepEqual(report.checks.at(3), {
+    name: 'postgres-runtime-safety-config-scan',
+    status: 'pass',
+    reason: 'postgres_scan_passed',
+  });
+  assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/pine/u);
+});
+
+test('explicit PostgreSQL scan connection and query errors fail with sanitized evidence', async () => {
+  for (const pgModule of [
+    buildFakePgModule([], { connectError: new Error('postgres://user:pass@db.example/pine') }),
+    buildFakePgModule([], { queryError: new Error('DATABASE_URL=postgres://user:pass@db.example/pine') }),
+  ]) {
+    const report = await buildPhase3RuntimeSafetyReport({
+      env: buildProductionPostgresScanEnv(),
+      pgModule,
+    });
+
+    assert.equal(report.status, 'fail');
+    assert.deepEqual(report.checks.at(3), {
+      name: 'postgres-runtime-safety-config-scan',
+      status: 'fail',
+      reason: 'postgres_scan_failed',
+    });
+    assert.doesNotMatch(JSON.stringify(report), /DATABASE_URL|postgres:\/\/user:pass@db\.example\/pine/u);
+  }
+});
+
 test('report output excludes sensitive runtime values and unsafe references', async () => {
   const logs = [];
 
@@ -144,3 +202,36 @@ test('package.json exposes the phase 3 runtime safety smoke script', async () =>
     'node scripts/smoke/phase-3-runtime-safety-report.mjs',
   );
 });
+
+function buildProductionPostgresScanEnv() {
+  return {
+    PINE_ENV: 'prod',
+    RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+    RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+    RUNTIME_SAFETY_REPORT_POSTGRES_SCAN: '1',
+    DATABASE_URL: 'postgres://user:pass@db.example/pine',
+    REDIS_URL: 'redis://cache.example:6379/0',
+  };
+}
+
+function buildFakePgModule(queryResults, { connectError, queryError } = {}) {
+  return {
+    Client: class FakePgClient {
+      async connect() {
+        if (connectError) {
+          throw connectError;
+        }
+      }
+
+      async query() {
+        if (queryError) {
+          throw queryError;
+        }
+
+        return queryResults.shift() ?? { rowCount: 0, rows: [] };
+      }
+
+      async end() {}
+    },
+  };
+}
