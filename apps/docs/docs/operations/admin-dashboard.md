@@ -18,9 +18,11 @@ Audit event viewing is protected by the server-side `canViewSecurity` capability
 Runtime safety controls use separate server-side capabilities:
 
 - `pine_readonly_admin` can read safe runtime safety summaries.
-- `pine_admin` can read runtime safety summaries and activate emergency kill switches.
+- `pine_admin` can read runtime safety summaries. It can activate provider or tool emergency disables only when the server-side runtime safety policy grants that specific activation capability.
 - `pine_security_admin` can read runtime safety summaries, activate and deactivate emergency kill switches, and update runtime rate-limit policies.
 - `end_user` cannot access runtime safety admin APIs.
+
+Server-side capability flags are authoritative for runtime safety actions. Dashboard button visibility is an operator affordance only and is not the authorization boundary.
 
 ## Read-only APIs
 

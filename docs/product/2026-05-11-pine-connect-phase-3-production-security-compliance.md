@@ -229,10 +229,13 @@ Slice 31 supports emergency disable scopes for providers, MCP servers, endpoints
 Runtime safety RBAC is separate from ordinary registry mutation:
 
 - `pine_readonly_admin` can read safe runtime safety summaries.
-- `pine_admin` and `pine_security_admin` can activate emergency kill switches.
+- `pine_admin` can read safe runtime safety summaries. It can activate provider or tool emergency disables only when the server-side runtime safety policy grants that specific activation capability.
+- `pine_security_admin` can activate emergency kill switches.
 - Only `pine_security_admin` can deactivate emergency kill switches.
 - Only `pine_security_admin` can update runtime rate-limit policies.
 - `end_user` cannot access runtime safety admin APIs.
+
+Server-side capability flags are authoritative for runtime safety actions. Admin UI controls may hide unavailable actions, but UI visibility is not the authorization boundary.
 
 ### Require Confirmation For High-Risk Tools
 
