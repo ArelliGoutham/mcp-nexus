@@ -366,6 +366,30 @@ const sidebar: SidebarsConfig = {
         },
       ],
     },
+    {
+      type: "category",
+      label: "Confirmations",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/read-a-high-risk-confirmation-session",
+          label: "Read a high-risk confirmation session",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/approve-a-high-risk-confirmation-session",
+          label: "Approve a high-risk confirmation session",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/deny-a-high-risk-confirmation-session",
+          label: "Deny a high-risk confirmation session",
+          className: "api-method post",
+        },
+      ],
+    },
   ],
 };
 
