@@ -301,6 +301,29 @@ git diff --check
   - `pnpm --filter @pine-connect/web typecheck`
   - `git diff --check`
 
+## Task 5 Evidence
+
+- Red/green: smoke report tests were added before implementation for deterministic Slice 33 evidence, source-derived implementation and verification signals, missing required evidence, non-passing evidence, secret-like field rejection, safe JSON output, and package script exposure.
+- Red evidence:
+  - `node --test scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs` failed before implementation with `ERR_MODULE_NOT_FOUND` for `scripts/smoke/phase-3-high-risk-confirmation-report.mjs`.
+  - `node --test scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs` failed after adding implementation-source regressions because real repository evidence was missing the `safe_output_boundary` matcher.
+- Green evidence:
+  - `node --test scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs` passed with 9/9 tests.
+  - `pnpm smoke:phase3:high-risk-confirmation` passed and emitted sanitized Slice 33 evidence with `status: "pass"` and `missingRequiredChecks: []`.
+- Spec review: passed inline after verifying default smoke evidence is derived from implementation source plus verification source for high/restricted confirmation-required behavior, one-time consumption, expiry protection, mismatch protection, and safe-output checks.
+- Code quality review: passed inline for deterministic smoke module structure, safe markdown/JSON rendering, source-read failure behavior, and pre-output sensitive evidence rejection.
+- Audit eligibility: not applicable because Task 5 changes release evidence and documentation only; runtime confirmation audit events were implemented at the API/router boundary in earlier tasks.
+- Audit compliance: not applicable for this task scope; the smoke report rejects audit-unsafe fields and the docs maintain the existing masked-audit boundary.
+- Observability eligibility: not applicable because Task 5 does not change request handling, provider routing, external calls, queues, caches, or telemetry.
+- Observability compliance: not applicable for this task scope; smoke CLI errors are generic and safe.
+- Fresh verification:
+  - `node --test scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs`
+  - `pnpm smoke:phase3:high-risk-confirmation`
+  - `pnpm exec prettier --check docs/superpowers/plans/2026-05-13-slice-33-high-risk-tool-confirmation.md apps/docs/docs/operations/admin-dashboard.md docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md docs/product/2026-05-05-pine-connect-phase-tracker.md scripts/smoke/phase-3-high-risk-confirmation-report.mjs scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs package.json`
+  - `pnpm lint`
+  - `pnpm typecheck`
+  - `git diff --check`
+
 ## Completion Checklist
 
 - [x] Plan committed before implementation.
@@ -312,7 +335,7 @@ git diff --check
 - [x] Task 3 spec and quality reviews complete.
 - [x] Task 4 implemented with red/green evidence.
 - [x] Task 4 spec and quality reviews complete.
-- [ ] Task 5 implemented with red/green evidence.
-- [ ] Task 5 spec and quality reviews complete.
-- [ ] Final verification commands run.
+- [x] Task 5 implemented with red/green evidence.
+- [x] Task 5 spec and quality reviews complete.
+- [x] Final verification commands run.
 - [ ] Commit created and merged to `main`.

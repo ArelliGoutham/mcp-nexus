@@ -246,7 +246,18 @@ Acceptance criteria:
 - Tools classified as high-risk write or restricted require confirmation policy.
 - Runtime routing denies high-risk calls without a valid confirmation token or supported client confirmation flow.
 - Confirmation records are short-lived, scoped to user, tool, connector, and request intent.
+- Approval credentials are one-time use: successful retry consumes the approval, and reuse, expiry, or changed request intent denies with `confirmation_required`.
 - Confirmation audit events do not store sensitive prompt or provider payload data.
+
+MCP client retry behavior:
+
+1. The first high-risk or restricted tool call can return `confirmation_required` with a safe confirmation URL and session identifier.
+2. The client opens or presents that confirmation URL to the signed-in user.
+3. After the user approves, the confirmation page returns a one-time confirmation token for immediate retry.
+4. The client retries the same tool call with the original request intent plus the returned confirmation token in Pine Connect's reserved confirmation argument field.
+5. The client must not persist, log, display in history, or reuse the confirmation token. A changed tool, connector, user, or request intent requires a new confirmation session.
+
+The retry flow documentation intentionally omits token examples and secret-like placeholders.
 
 ## Phase 3 Architecture
 
@@ -404,6 +415,15 @@ Deliverables:
 - Customer confirmation UI.
 - MCP/runtime confirmation denial messages.
 - Tests proving high-risk tools cannot execute without confirmation.
+- Sanitized smoke evidence proving confirmation-required behavior, one-time consumption, expiry protection, mismatch protection, and safe output checks.
+
+Slice 33 implementation status: runtime, API, customer UI, and sanitized evidence are implemented. Run the deterministic release-gate smoke with:
+
+```bash
+pnpm smoke:phase3:high-risk-confirmation
+```
+
+The smoke does not start services or read runtime secret values. Its output contains only safe synthetic result codes and sanitized metadata, and it rejects provider tokens, refresh tokens, auth codes, cookies, callback state, endpoint URLs, raw tool arguments, confirmation tokens, token hashes, database URLs, Redis URLs, auth config references, raw user identifiers, and provider payloads before rendering JSON or markdown.
 
 ### Slice 34: Phase 3 Security Release Gate
 
@@ -456,7 +476,7 @@ Minimum verification for Phase 3 security slices:
 - Runtime router tests for deny-before-downstream-call behavior.
 - Vault tests proving token material is never returned or logged.
 - Audit/masking tests for every new event and admin view.
-- Release-gate smoke evidence for production guardrails.
+- Release-gate smoke evidence for production guardrails, runtime safety, immutable audit alerting, and high-risk confirmation.
 
 ## Open Decisions
 
@@ -464,4 +484,4 @@ Minimum verification for Phase 3 security slices:
 - Which managed production immutable audit adapter follows the local append-only file sink: object storage, database-backed outbox, or both.
 - Which managed alert sink follows the local file sink: webhook, Slack, PagerDuty, CloudWatch/EventBridge, or deployment-specific operations tooling.
 - Whether `pine_security_admin` alone can activate emergency kill switches or whether dual approval is required in production.
-- How MCP clients should support high-risk confirmation when the client has limited interactive UI support.
+- Whether future native MCP client UI affordances should replace the safe browser-confirmation fallback for high-risk confirmation.

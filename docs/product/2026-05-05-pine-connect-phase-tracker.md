@@ -96,7 +96,7 @@ Scope:
 - Strict production block for no-auth MCPs.
 - Required masking policies for logs, traces, and audit views.
 - Provider risk review checklist.
-- High-risk tool confirmation design.
+- High-risk tool confirmation implementation and sanitized evidence.
 - Runtime rate limiting per user, provider, MCP server, endpoint, and tool, with environment/risk-configured limits rather than hardcoded production values.
 - Emergency kill switch per provider, MCP server, endpoint, and tool.
 
@@ -107,6 +107,7 @@ Success criteria:
 - Sensitive tokens and PII do not appear in logs.
 - Production runtime safety policy fails closed when policy storage or rate-limit counters are unavailable.
 - Admins can respond quickly to unsafe provider, MCP server, endpoint, or tool behavior.
+- High-risk and restricted tool calls require explicit user confirmation with one-time approval consumption.
 
 ## Phase 4: External Developer Onboarding
 
@@ -276,4 +277,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 30 Production Environment Guardrails. Slice 30 added shared production endpoint guardrails, admin write protection before repository calls, runtime production no-auth denial even with unsafe database records, a legacy database constraint backfill, and sanitized release-gate evidence for production registry state.
 - [x] Complete Slice 31 Rate Limits And Emergency Kill Switches. Slice 31 added layered runtime rate limits, emergency disable scopes for providers, MCP servers, endpoints, and tools, RBAC-protected runtime safety controls, masked audit events for denials and kill-switch/rate-limit changes, production fail-closed runtime safety policy behavior, and generated OpenAPI docs for runtime safety APIs.
 - [x] Complete Slice 32 Immutable Audit And Alerting. Slice 32 added hash-chain immutable audit receipts, local memory and append-only file sinks, alert sink coverage for security-critical and suspicious patterns, production file-sink/fail-closed config requirements, and sanitized smoke evidence through `pnpm smoke:phase3:audit-alerting`. Residual risk: admin runtime safety mutation services still audit after repository mutation until a later transaction/outbox refactor.
+- [x] Complete Slice 33 High-Risk Tool Confirmation. Slice 33 added runtime confirmation enforcement for high-risk and restricted tools, short-lived confirmation sessions, authenticated approval/denial routes, customer confirmation UI, one-time approval consumption, expiry and mismatch protections, masked audit behavior, and sanitized smoke evidence through `pnpm smoke:phase3:high-risk-confirmation`.
 - [x] Create Phase 4 external developer onboarding implementation roadmap.

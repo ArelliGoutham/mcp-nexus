@@ -123,6 +123,20 @@ pnpm smoke:phase3:audit-alerting
 
 The smoke does not start services or require network access. Its output contains only safe synthetic event metadata, source/config evidence, hash-chain receipt summaries, and alert coverage rows. It must not include provider tokens, refresh tokens, auth codes, cookies, callback state, endpoint URLs, database URLs, Redis URLs, auth config references, raw user identifiers, or provider payloads.
 
+## High-Risk Tool Confirmation Evidence
+
+Slice 33 requires high-risk and restricted tool calls to pause for explicit user confirmation before Pine Connect resolves provider credentials or routes to external MCPs. The router denies unconfirmed calls with `confirmation_required`, and approved retries are scoped to the same user, provider, MCP server, tool, and request intent.
+
+MCP clients should handle `confirmation_required` by presenting the returned confirmation URL to the signed-in user. After approval, the client retries the same tool call once with the returned confirmation token in Pine Connect's reserved confirmation argument field. Clients must not store confirmation tokens, log them, place them in history, or reuse them. Expired, reused, or request-mismatched approvals must start a fresh confirmation flow.
+
+Run sanitized local smoke evidence with:
+
+```bash
+pnpm smoke:phase3:high-risk-confirmation
+```
+
+The smoke does not start services or require network access. Its output contains only safe synthetic result codes and sanitized metadata proving confirmation-required behavior, one-time consumption, expiry protection, mismatch protection, and safe-output checks. It must not include provider tokens, refresh tokens, auth codes, cookies, callback state, endpoint URLs, raw tool arguments, confirmation tokens, token hashes, database URLs, Redis URLs, auth config references, raw user identifiers, or provider payloads.
+
 ## Audit Viewer And Operations Summary
 
 The admin dashboard can show a masked audit event viewer for security-capable admins and an operations summary for admin roles. The audit viewer reads `GET /admin/audit-events`, which requires `canViewSecurity`. The operations summary reads `GET /admin/operations/summary`, which is available to admin roles with normal admin dashboard read access.
