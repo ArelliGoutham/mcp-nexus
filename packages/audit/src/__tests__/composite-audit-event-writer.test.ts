@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LocalAlertSink, SecurityAlertEvaluator } from '../alert-sink.js';
-import type { AuditEvent, AuditEventWriter, ImmutableAuditSink } from '../index.js';
+import type { AlertSink, AuditEvent, AuditEventType, AuditEventWriter, ImmutableAuditSink } from '../index.js';
 import {
   CompositeAuditEventWriter,
   isSecurityCriticalAuditEventType,
@@ -44,6 +44,12 @@ const createFailingImmutableSink = (errorMessage = 'append failed'): ImmutableAu
   readonly append: ReturnType<typeof vi.fn<ImmutableAuditSink['append']>>;
 } => ({
   append: vi.fn<ImmutableAuditSink['append']>(() => Promise.reject(new Error(errorMessage))),
+});
+
+const createFailingAlertSink = (errorMessage = 'alert failed'): AlertSink & {
+  readonly publish: ReturnType<typeof vi.fn<AlertSink['publish']>>;
+} => ({
+  publish: vi.fn<AlertSink['publish']>(() => Promise.reject(new Error(errorMessage))),
 });
 
 describe('CompositeAuditEventWriter', () => {
@@ -136,5 +142,74 @@ describe('CompositeAuditEventWriter', () => {
       expect(message).toMatch(/immutable audit write failed/u);
       expect(message).not.toMatch(/pinecommerce|swiggy__create_order|provider_1|req_1/u);
     });
+  });
+
+  it('throws a sanitized fail-closed error when non-critical immutable failure alerting fails', async () => {
+    const writer = new CompositeAuditEventWriter({
+      primaryWriter: createPrimaryWriter(),
+      immutableSink: createFailingImmutableSink(
+        'append failed for pinecommerce swiggy__create_order',
+      ),
+      alertSink: createFailingAlertSink('alert failed with provider_1 and req_1'),
+      alertEvaluator: new SecurityAlertEvaluator(),
+      failClosed: true,
+    });
+
+    await expect(writer.write(nonCriticalEvent)).rejects.toThrow(
+      /immutable audit alert publish failed/u,
+    );
+    await expect(writer.write(nonCriticalEvent)).rejects.not.toThrow(
+      /pinecommerce|swiggy__create_order|provider_1|req_1/u,
+    );
+  });
+
+  it('preserves fail-open behavior for non-critical immutable and alert failures when failClosed is false', async () => {
+    const primaryWriter = createPrimaryWriter();
+    const alertSink = createFailingAlertSink('alert failed with provider_1 and req_1');
+    const writer = new CompositeAuditEventWriter({
+      primaryWriter,
+      immutableSink: createFailingImmutableSink(
+        'append failed for pinecommerce swiggy__create_order',
+      ),
+      alertSink,
+      alertEvaluator: new SecurityAlertEvaluator(),
+      failClosed: false,
+    });
+
+    await expect(writer.write(nonCriticalEvent)).resolves.toBeUndefined();
+
+    expect(primaryWriter.write).toHaveBeenCalledOnce();
+    expect(alertSink.publish).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    'admin.kill_switch_activated',
+    'admin.kill_switch_deactivated',
+    'admin.rate_limit_policy_updated',
+    'auth.ai_client_connection_recorded',
+    'auth.keycloak_callback_denied',
+    'auth.keycloak_start_created',
+    'auth.keycloak_start_denied',
+    'auth.login_succeeded',
+    'auth.logout_succeeded',
+    'auth.pine_connect_authorize_denied',
+    'auth.session_created',
+    'auth.session_rejected',
+    'oauth.authorization_code_issued',
+    'oauth.authorization_denied',
+    'oauth.token_denied',
+    'oauth.token_issued',
+    'permission.granted',
+    'permission.revoked',
+    'provider.token_refresh_failed',
+    'provider.token_revoke_failed',
+    'runtime.kill_switch_denied',
+    'runtime.rate_limit_denied',
+    'runtime.tool_call_denied',
+    'vault.token_stored',
+    'vault.tokens_revoked',
+    'vault.tokens_rotated_after_refresh',
+  ] satisfies AuditEventType[])('treats %s as security critical for fail-closed immutable writes', (eventType) => {
+    expect(isSecurityCriticalAuditEventType(eventType)).toBe(true);
   });
 });

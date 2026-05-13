@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { addSensitiveMetadataIssues } from './sensitive-metadata.js';
+
 /**
  * JSON-compatible value accepted in audit event metadata.
  */
@@ -10,26 +12,6 @@ export type JsonValue =
   | null
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
-
-const exactSensitiveMetadataKeys = new Set([
-  'accesstoken',
-  'authconfigref',
-  'authorizationcode',
-  'cookie',
-  'endpointurl',
-  'rawproviderresponse',
-  'refreshtoken',
-  'toolrequestpayload',
-]);
-
-const sensitiveMaterialKeyPattern =
-  /token|secret|password|cookie|authorization|auth[_-]?code|api[_-]?key|jwt|bearer|client[_-]?assertion|credentials?/iu;
-
-const normalizeMetadataKey = (key: string): string => key.replace(/[_-]/gu, '').toLowerCase();
-
-const isSensitiveMetadataKey = (key: string): boolean =>
-  exactSensitiveMetadataKeys.has(normalizeMetadataKey(key)) ||
-  sensitiveMaterialKeyPattern.test(key);
 
 /**
  * Explicit event types accepted by the audit writer.
@@ -116,67 +98,6 @@ export const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
   ]),
 );
 
-const isJsonObject = (value: JsonValue): value is { readonly [key: string]: JsonValue } =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isJsonArray = (value: JsonValue): value is readonly JsonValue[] => Array.isArray(value);
-
-const nulCharacter = '\u0000';
-
-const formatMetadataPath = (path: readonly string[], key: string): string =>
-  [...path, key.includes(nulCharacter) ? '<invalid-key>' : key].join('.');
-
-const addSensitiveMetadataKeyIssues = (
-  value: JsonValue,
-  context: z.RefinementCtx,
-  path: readonly string[] = [],
-): void => {
-  if (isJsonArray(value)) {
-    value.forEach((item, index) => {
-      addSensitiveMetadataKeyIssues(item, context, [...path, `[${index}]`]);
-    });
-    return;
-  }
-
-  if (typeof value === 'string') {
-    if (value.includes(nulCharacter)) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['metadata', ...path],
-        message: `Audit metadata value at ${path.join('.')} contains a NUL character.`,
-      });
-    }
-
-    return;
-  }
-
-  if (!isJsonObject(value)) {
-    return;
-  }
-
-  for (const [key, nestedValue] of Object.entries(value)) {
-    const metadataPath = formatMetadataPath(path, key);
-
-    if (key.includes(nulCharacter)) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['metadata', ...path, key],
-        message: `Audit metadata key ${metadataPath} contains a NUL character.`,
-      });
-    }
-
-    if (isSensitiveMetadataKey(key)) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['metadata', ...path, key],
-        message: `Audit metadata key ${metadataPath} is sensitive.`,
-      });
-    }
-
-    addSensitiveMetadataKeyIssues(nestedValue, context, [...path, key]);
-  }
-};
-
 /**
  * Allowed outcome classifications for Pine Connect audit events.
  */
@@ -198,7 +119,10 @@ export const auditEventSchema = z
     metadata: z.record(z.string(), jsonValueSchema).default({}),
   })
   .superRefine((value, context) => {
-    addSensitiveMetadataKeyIssues(value.metadata, context);
+    addSensitiveMetadataIssues(value.metadata, context, {
+      rootPath: 'metadata',
+      label: 'Audit metadata',
+    });
   });
 
 /**

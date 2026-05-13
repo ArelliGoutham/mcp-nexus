@@ -129,6 +129,16 @@ describe('loadConfigFromEnv', () => {
     ).toThrow(/IMMUTABLE_AUDIT_FILE_PATH/u);
   });
 
+  it('requires immutable audit file sinks to declare a file path in any environment', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        IMMUTABLE_AUDIT_SINK: 'file',
+        IMMUTABLE_AUDIT_FILE_PATH: undefined,
+      }),
+    ).toThrow(/IMMUTABLE_AUDIT_FILE_PATH/u);
+  });
+
   it('requires production alerting to use the file sink', () => {
     expect(() =>
       loadConfigFromEnv({
@@ -142,6 +152,16 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...prodEnvWithRuntimeSafety,
+        ALERT_FILE_PATH: undefined,
+      }),
+    ).toThrow(/ALERT_FILE_PATH/u);
+  });
+
+  it('requires alert file sinks to declare a file path in any environment', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        ALERT_SINK: 'file',
         ALERT_FILE_PATH: undefined,
       }),
     ).toThrow(/ALERT_FILE_PATH/u);
