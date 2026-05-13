@@ -437,7 +437,7 @@ Security critical: yes. This task adds sanitized evidence for release review.
 - Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 
-- [ ] **Step 1: Write failing smoke test**
+- [x] **Step 1: Write failing smoke test**
 
 Create a Node test proving the smoke report:
 
@@ -450,11 +450,11 @@ Run: `node --test scripts/smoke/phase-3-audit-alerting-report.test.mjs`
 
 Expected: FAIL because smoke script does not exist.
 
-- [ ] **Step 2: Implement smoke report**
+- [x] **Step 2: Implement smoke report**
 
 Implement deterministic local report generation without reading `.env` secrets. The report should generate synthetic safe events through the audit package and assert no sensitive terms appear in serialized output.
 
-- [ ] **Step 3: Add package script**
+- [x] **Step 3: Add package script**
 
 Add:
 
@@ -462,11 +462,13 @@ Add:
 "smoke:phase3:audit-alerting": "node scripts/smoke/phase-3-audit-alerting-report.mjs"
 ```
 
-- [ ] **Step 4: Update docs**
+- [x] **Step 4: Update docs**
 
 Update the phase tracker and Phase 3 product doc to mark Slice 32 implemented and explain the current production adapter boundary. Update operations docs with safe alert/audit evidence behavior.
 
-- [ ] **Step 5: Run smoke and docs checks**
+Residual risk documented: admin runtime safety mutation services still audit after repository mutation until a later transaction/outbox refactor.
+
+- [x] **Step 5: Run smoke and docs checks**
 
 Run:
 
@@ -553,4 +555,3 @@ git branch -d slice-32-immutable-audit-alerting
 - Production fail-closed config: Task 4.
 - API runtime wiring: Task 5.
 - Final verification: Task 7.
-

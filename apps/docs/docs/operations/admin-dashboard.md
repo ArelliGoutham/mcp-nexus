@@ -4,7 +4,7 @@ title: Admin Dashboard
 
 The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
 
-Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches.
+Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches. Slice 32 adds immutable audit receipt and alerting evidence for security-critical operations.
 
 ## Roles
 
@@ -107,6 +107,22 @@ Production runtime safety fails closed. If Pine Connect cannot load runtime safe
 
 Rate-limit denials and emergency kill-switch denials write masked audit events with safe target metadata, scope or policy identifiers, retry/reset metadata when available, and request context. Kill-switch activation, deactivation, and rate-limit policy updates also write masked audit events. Admin mutation denials use safe structured warnings and access-denied responses without echoing submitted secret-like values.
 
+Residual risk: runtime safety mutation services currently write their audit event after the repository mutation succeeds. Until a later transaction/outbox refactor makes the mutation and audit write atomic, a post-mutation audit failure can leave the safety record changed while surfacing the failure to the caller.
+
+## Immutable Audit And Alerting Evidence
+
+Slice 32 wraps enabled audit writers with immutable receipt and alert sinks. The primary database audit row remains query-optimized for the dashboard, while the immutable sink records hash-chain receipts with sequence, previous hash, event hash, algorithm, and sink ID. Alert sinks receive sanitized security alerts for direct kill-switch activation, repeated auth/routing failures, provider refresh or revoke failures, repeated runtime denials, high-risk tool-call spikes, repeated tool-call failures, and immutable audit write failures.
+
+Local and development environments can use deterministic memory sinks or append-only file sinks for evidence. Production requires file sinks, fail-closed immutable audit behavior, and absolute file paths through `IMMUTABLE_AUDIT_SINK=file`, `IMMUTABLE_AUDIT_FAIL_CLOSED=true`, `IMMUTABLE_AUDIT_FILE_PATH`, `ALERT_SINK=file`, and `ALERT_FILE_PATH`.
+
+Run sanitized local smoke evidence with:
+
+```bash
+pnpm smoke:phase3:audit-alerting
+```
+
+The smoke does not start services or require network access. Its output contains only safe synthetic event metadata, source/config evidence, hash-chain receipt summaries, and alert coverage rows. It must not include provider tokens, refresh tokens, auth codes, cookies, callback state, endpoint URLs, database URLs, Redis URLs, auth config references, raw user identifiers, or provider payloads.
+
 ## Audit Viewer And Operations Summary
 
 The admin dashboard can show a masked audit event viewer for security-capable admins and an operations summary for admin roles. The audit viewer reads `GET /admin/audit-events`, which requires `canViewSecurity`. The operations summary reads `GET /admin/operations/summary`, which is available to admin roles with normal admin dashboard read access.
@@ -119,7 +135,7 @@ The audit read model masks persisted metadata before returning it to the dashboa
 
 The operations summary reports registry and recent audit-signal-derived health for the current runtime environment. It is useful for seeing configured provider/server/endpoint/tool totals, active/degraded/unavailable provider counts, and the most recent denied/error audit signal that may explain degraded health.
 
-Known limitation: Slice 26 does not perform live credentialed provider health probes. Provider health is derived from registry status plus recent masked audit decisions and error signals. Active provider probing, provider-specific credentials, probe scheduling, alerting, and immutable audit storage remain later production hardening work.
+Known limitation: Slice 26 does not perform live credentialed provider health probes. Provider health is derived from registry status plus recent masked audit decisions and error signals. Active provider probing, provider-specific credentials, and probe scheduling remain later production hardening work.
 
 ## Mutation APIs
 
