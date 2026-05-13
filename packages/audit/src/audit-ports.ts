@@ -1,4 +1,5 @@
 import type { AuditEvent } from './audit-schemas.js';
+import type { AlertSink } from './alert-sink.js';
 import type { ImmutableAuditSink } from './immutable-audit-sink.js';
 
 /**
@@ -8,4 +9,4 @@ export interface AuditEventWriter {
   write(event: AuditEvent): Promise<void>;
 }
 
-export type { ImmutableAuditSink };
+export type { AlertSink, ImmutableAuditSink };
