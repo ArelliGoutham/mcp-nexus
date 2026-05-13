@@ -30,9 +30,7 @@ export interface KeycloakAuthAdapter {
     readonly promptLogin?: boolean;
   }): Promise<string>;
   /** Builds a Keycloak end-session URL that redirects back to Pine Connect after SSO logout. */
-  buildEndSessionUrl(input: {
-    readonly postLogoutRedirectUri: string;
-  }): Promise<string>;
+  buildEndSessionUrl(input: { readonly postLogoutRedirectUri: string }): Promise<string>;
   /** Exchanges a Keycloak callback authorization code for a safe Pine Connect identity. */
   handleCallback(input: {
     readonly code: string;
@@ -80,9 +78,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
   /**
    * Builds a Keycloak end-session URL from the configured issuer path.
    */
-  buildEndSessionUrl(input: {
-    readonly postLogoutRedirectUri: string;
-  }): Promise<string> {
+  buildEndSessionUrl(input: { readonly postLogoutRedirectUri: string }): Promise<string> {
     const endSessionUrl = new URL(
       `${new URL(this.config.keycloak.issuerUrl).pathname.replace(/\/$/, '')}/protocol/openid-connect/logout`,
       this.config.keycloak.issuerUrl,
@@ -141,7 +137,8 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       readStringClaim(claims, 'preferred_username') ??
       readStringClaim(userInfo, 'preferred_username') ??
       email;
-    const enabled = readBooleanClaim(claims, 'enabled') ?? readBooleanClaim(userInfo, 'enabled') ?? true;
+    const enabled =
+      readBooleanClaim(claims, 'enabled') ?? readBooleanClaim(userInfo, 'enabled') ?? true;
 
     if (!email || !displayName || !enabled) {
       throw new Error('Invalid Keycloak identity.');
@@ -219,7 +216,7 @@ function decodeJwtPayload(accessToken: string | undefined): Record<string, unkno
   }
 
   try {
-    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    const decoded: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     return decoded && typeof decoded === 'object' && !Array.isArray(decoded)
       ? (decoded as Record<string, unknown>)
       : undefined;
@@ -235,7 +232,9 @@ function readRealmRoles(source: Record<string, unknown> | undefined): readonly s
   }
 
   const roles = (realmAccess as { readonly roles?: unknown }).roles;
-  return Array.isArray(roles) ? roles.filter((role): role is string => typeof role === 'string') : [];
+  return Array.isArray(roles)
+    ? roles.filter((role): role is string => typeof role === 'string')
+    : [];
 }
 
 function readStringArrayClaim(
@@ -243,10 +242,15 @@ function readStringArrayClaim(
   claimName: string,
 ): readonly string[] {
   const value = source?.[claimName];
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string')
+    : [];
 }
 
-function readStringClaim(source: Record<string, unknown> | undefined, claimName: string): string | null {
+function readStringClaim(
+  source: Record<string, unknown> | undefined,
+  claimName: string,
+): string | null {
   const value = source?.[claimName];
   return typeof value === 'string' && value.trim().length > 0 ? value : null;
 }
