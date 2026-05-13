@@ -10,6 +10,7 @@ hide_title: true
   <div className="pc-doc-actions">
     <a className="pc-doc-primary" href="/validation/phase-1-release-gate">Phase 1 release gate</a>
     <a className="pc-doc-secondary" href="/validation/phase-2-admin-release-gate">Phase 2 admin release gate</a>
+    <a className="pc-doc-secondary" href="/validation/phase-3-security-release-gate">Phase 3 security release gate</a>
     <a className="pc-doc-secondary" href="/validation/demo-readiness">Demo readiness</a>
     <a className="pc-doc-secondary" href="/validation/slice-11b-runbook">Slice 11B runbook</a>
   </div>
@@ -23,6 +24,10 @@ hide_title: true
   <a className="pc-doc-card" href="/validation/phase-2-admin-release-gate">
     <strong>Phase 2 admin release gate</strong>
     <span>Validate admin RBAC, registry management, audit masking, operations summaries, OpenAPI docs, and release evidence.</span>
+  </a>
+  <a className="pc-doc-card" href="/validation/phase-3-security-release-gate">
+    <strong>Phase 3 security release gate</strong>
+    <span>Aggregate KMS, token lifecycle, production guardrail, runtime safety, audit, alerting, confirmation, masking, docs, and OpenAPI evidence.</span>
   </a>
   <a className="pc-doc-card" href="/validation/demo-readiness">
     <strong>Demo readiness</strong>
@@ -54,10 +59,15 @@ Use the [Phase 1 Release Gate](/validation/phase-1-release-gate) to separate aut
 
 Use the [Phase 2 Admin Release Gate](/validation/phase-2-admin-release-gate) to validate admin RBAC, registry management, audit masking, operations summaries, generated OpenAPI docs, and sanitized release evidence before local Phase 2 sign-off.
 
+## Phase 3 Security Release Gate
+
+Use the [Phase 3 Security Release Gate](/validation/phase-3-security-release-gate) to validate local production-security evidence before Phase 3 sign-off.
+
 ## Validation coverage
 
 - Local no-auth MCP: verifies the gateway can route to local fixtures in local/dev environments only.
 - Swiggy/live-gated evidence: captures real-provider validation only when credentials and live access are available.
 - OAuth client flow: checks dynamic client registration, protected resource metadata, authorization, token exchange, and MCP access.
 - Phase 2 admin validation: checks admin roles, registry mutation boundaries, masked audit and operations read models, generated admin API docs, and evidence packaging.
+- Phase 3 security validation: checks KMS-shaped vault evidence, token lifecycle hardening, production guardrails, runtime safety, immutable audit, alerting, high-risk confirmation, masking, docs, and OpenAPI evidence.
 - Audit/observability checks: confirms each validation path has an explicit audit and observability eligibility decision.
