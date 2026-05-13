@@ -282,7 +282,7 @@ export function registerMcpOAuthRoute(
       decision: 'allow',
       reason: 'authorization_code_issued',
       metadata: {
-        resource: parsed.data.resource,
+        resource: 'mcp',
         scopes: parseScope(parsed.data.scope),
       },
     });
@@ -353,7 +353,7 @@ export function registerMcpOAuthRoute(
       decision: 'allow',
       reason: 'access_granted',
       metadata: {
-        resource: parsed.data.resource,
+        resource: 'mcp',
         scopes: result.scope.split(/\s+/u).filter(Boolean),
         expiresInSeconds: result.expiresIn,
       },

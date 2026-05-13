@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { appendFile, mkdir } from 'node:fs/promises';
+import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import { auditEventSchema, type AuditEvent, type JsonValue } from './audit-schemas.js';
@@ -137,6 +137,7 @@ export class FileImmutableAuditSink implements ImmutableAuditSink {
   readonly #filePath: string;
   readonly #sinkId: string;
   #lastReceipt: ImmutableAuditReceipt | null = null;
+  #resumeAttempted = false;
   #writeQueue: Promise<void> = Promise.resolve();
 
   constructor(options: FileImmutableAuditSinkOptions) {
@@ -158,6 +159,8 @@ export class FileImmutableAuditSink implements ImmutableAuditSink {
   }
 
   async #appendParsedEvent(parsedEvent: AuditEvent): Promise<ImmutableAuditReceipt> {
+    await this.#resumeFromExistingFile();
+
     const previousHash = this.#lastReceipt?.eventHash ?? null;
     const sequence = (this.#lastReceipt?.sequence ?? 0) + 1;
     const receipt = createImmutableAuditReceipt({
@@ -173,7 +176,11 @@ export class FileImmutableAuditSink implements ImmutableAuditSink {
 
     try {
       await mkdir(dirname(this.#filePath), { recursive: true });
-      await appendFile(this.#filePath, `${record}\n`, 'utf8');
+      await appendFile(this.#filePath, `${record}\n`, {
+        encoding: 'utf8',
+        flag: 'a',
+        mode: 0o600,
+      });
     } catch {
       throw new Error('immutable audit file sink write failed');
     }
@@ -182,4 +189,79 @@ export class FileImmutableAuditSink implements ImmutableAuditSink {
 
     return receipt;
   }
+
+  async #resumeFromExistingFile(): Promise<void> {
+    if (this.#resumeAttempted) {
+      return;
+    }
+    this.#resumeAttempted = true;
+
+    let content: string;
+    try {
+      content = await readFile(this.#filePath, 'utf8');
+    } catch (error: unknown) {
+      if (isNodeError(error) && error.code === 'ENOENT') {
+        return;
+      }
+
+      throw new Error('immutable audit file sink write failed');
+    }
+
+    const lines = content
+      .trimEnd()
+      .split('\n')
+      .filter((line) => line.length > 0);
+
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      const receipt = parseImmutableAuditReceipt(lines[index]!);
+      if (receipt !== null && receipt.sinkId === this.#sinkId) {
+        this.#lastReceipt = receipt;
+        return;
+      }
+    }
+  }
+}
+
+function parseImmutableAuditReceipt(line: string): ImmutableAuditReceipt | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return null;
+  }
+
+  if (typeof parsed !== 'object' || parsed === null || !('receipt' in parsed)) {
+    return null;
+  }
+
+  const receipt = (parsed as { readonly receipt?: unknown }).receipt;
+  if (typeof receipt !== 'object' || receipt === null) {
+    return null;
+  }
+
+  const candidate = receipt as Partial<ImmutableAuditReceipt>;
+  if (
+    typeof candidate.sinkId !== 'string' ||
+    typeof candidate.sequence !== 'number' ||
+    !Number.isInteger(candidate.sequence) ||
+    candidate.sequence < 1 ||
+    (candidate.previousHash !== null && typeof candidate.previousHash !== 'string') ||
+    typeof candidate.eventHash !== 'string' ||
+    !/^[a-f0-9]{64}$/u.test(candidate.eventHash) ||
+    candidate.algorithm !== 'sha256'
+  ) {
+    return null;
+  }
+
+  return {
+    sinkId: candidate.sinkId,
+    sequence: candidate.sequence,
+    previousHash: candidate.previousHash,
+    eventHash: candidate.eventHash,
+    algorithm: candidate.algorithm,
+  };
+}
+
+function isNodeError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && 'code' in error;
 }

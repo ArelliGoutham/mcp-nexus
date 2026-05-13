@@ -119,6 +119,14 @@ export const auditEventSchema = z
     metadata: z.record(z.string(), jsonValueSchema).default({}),
   })
   .superRefine((value, context) => {
+    if (value.targetId !== null && isUrlLikeIdentifier(value.targetId)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['targetId'],
+        message: 'Audit targetId must not contain a URL.',
+      });
+    }
+
     addSensitiveMetadataIssues(value.metadata, context, {
       rootPath: 'metadata',
       label: 'Audit metadata',
@@ -139,3 +147,12 @@ export type AuditEventType = z.infer<typeof auditEventTypeSchema>;
  * Masked audit event accepted by the audit writer port.
  */
 export type AuditEvent = z.infer<typeof auditEventSchema>;
+
+const isUrlLikeIdentifier = (value: string): boolean => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};

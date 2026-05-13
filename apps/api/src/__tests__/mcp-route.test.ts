@@ -341,8 +341,11 @@ describe('/mcp route', () => {
   });
 
   it('rejects unauthenticated MCP requests', async () => {
+    const auditWriter = {
+      write: vi.fn(() => Promise.resolve()),
+    };
     const app = await buildApiApp(config, {
-      serviceFactory: () => createServices(),
+      serviceFactory: () => createServices({ auditWriter }),
     });
 
     const response = await app.inject({
@@ -362,6 +365,15 @@ describe('/mcp route', () => {
     });
     expect(response.body).not.toContain('signed-session-cookie-value');
     expect(response.headers['www-authenticate']).toBe(expectedMcpChallenge());
+    expect(auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'mcp.auth_denied',
+        targetType: 'mcp_resource',
+        targetId: 'mcp',
+        metadata: { source: 'none' },
+      }),
+    );
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(config.urls.mcpPublicUrl);
 
     await app.close();
   });

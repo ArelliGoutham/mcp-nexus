@@ -129,6 +129,15 @@ describe('loadConfigFromEnv', () => {
     ).toThrow(/IMMUTABLE_AUDIT_FILE_PATH/u);
   });
 
+  it('requires production immutable audit file paths to be absolute', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        IMMUTABLE_AUDIT_FILE_PATH: 'var/lib/pine-connect/audit/immutable-audit.jsonl',
+      }),
+    ).toThrow(/IMMUTABLE_AUDIT_FILE_PATH.*absolute/u);
+  });
+
   it('requires immutable audit file sinks to declare a file path in any environment', () => {
     expect(() =>
       loadConfigFromEnv({
@@ -155,6 +164,15 @@ describe('loadConfigFromEnv', () => {
         ALERT_FILE_PATH: undefined,
       }),
     ).toThrow(/ALERT_FILE_PATH/u);
+  });
+
+  it('requires production alert file paths to be absolute', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        ALERT_FILE_PATH: 'var/log/pine-connect/audit-alerts.jsonl',
+      }),
+    ).toThrow(/ALERT_FILE_PATH.*absolute/u);
   });
 
   it('requires alert file sinks to declare a file path in any environment', () => {

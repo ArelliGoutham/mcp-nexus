@@ -113,6 +113,7 @@ Verification:
 - Security-critical audit write failure follows configured fail-closed policy.
 - Alerts include safe metadata only.
 - Audit read models remain masked.
+- Residual risk: admin runtime safety mutation services still write immutable audit evidence after repository mutation because the audit payload depends on persisted IDs and the service boundary has no shared transaction spanning repository and audit sinks. Moving fail-closed audit pre-mutation requires a broader transaction/outbox refactor and is out of scope for Slice 32.
 
 ### Slice 33: High-Risk Tool Confirmation
 

@@ -1,3 +1,5 @@
+import { isAbsolute } from 'node:path';
+
 import { z } from 'zod';
 
 const environmentSchema = z.enum(['local', 'dev', 'uat', 'prod']);
@@ -279,6 +281,19 @@ const rawConfigSchema = z
       });
     }
 
+    if (
+      value.PINE_ENV === 'prod' &&
+      value.IMMUTABLE_AUDIT_SINK === 'file' &&
+      value.IMMUTABLE_AUDIT_FILE_PATH !== undefined &&
+      !isAbsolute(value.IMMUTABLE_AUDIT_FILE_PATH)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['IMMUTABLE_AUDIT_FILE_PATH'],
+        message: 'IMMUTABLE_AUDIT_FILE_PATH must be absolute when PINE_ENV=prod',
+      });
+    }
+
     if (value.PINE_ENV === 'prod' && value.ALERT_SINK !== 'file') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -292,6 +307,19 @@ const rawConfigSchema = z
         code: z.ZodIssueCode.custom,
         path: ['ALERT_FILE_PATH'],
         message: 'ALERT_FILE_PATH is required when ALERT_SINK=file',
+      });
+    }
+
+    if (
+      value.PINE_ENV === 'prod' &&
+      value.ALERT_SINK === 'file' &&
+      value.ALERT_FILE_PATH !== undefined &&
+      !isAbsolute(value.ALERT_FILE_PATH)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ALERT_FILE_PATH'],
+        message: 'ALERT_FILE_PATH must be absolute when PINE_ENV=prod',
       });
     }
 

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -111,6 +111,39 @@ describe('FileImmutableAuditSink', () => {
       },
     });
     expect(JSON.stringify(records)).not.toMatch(/accessToken|authorizationCode|secret/iu);
+  });
+
+  it('resumes the hash chain when appending to an existing JSONL file', async () => {
+    const filePath = await createTempFilePath('resumed-immutable-audit.jsonl');
+    const firstSink = new FileImmutableAuditSink({ sinkId: 'file-test', filePath });
+    const first = await firstSink.append(baseEvent);
+
+    const restartedSink = new FileImmutableAuditSink({ sinkId: 'file-test', filePath });
+    const second = await restartedSink.append({ ...baseEvent, requestId: 'req_2' });
+    const records = await readJsonLines(filePath);
+
+    expect(records).toHaveLength(2);
+    expect(second).toMatchObject({
+      sinkId: 'file-test',
+      sequence: 2,
+      previousHash: first.eventHash,
+    });
+    expect(records[1]).toMatchObject({
+      receipt: {
+        sequence: 2,
+        previousHash: first.eventHash,
+        eventHash: second.eventHash,
+      },
+    });
+  });
+
+  it('creates immutable audit files without group or world permissions where supported', async () => {
+    const filePath = await createTempFilePath('restricted-immutable-audit.jsonl');
+    const sink = new FileImmutableAuditSink({ sinkId: 'file-test', filePath });
+
+    await sink.append(baseEvent);
+
+    expect((await stat(filePath)).mode & 0o077).toBe(0);
   });
 
   it('rejects sensitive immutable audit metadata before writing to a file', async () => {
