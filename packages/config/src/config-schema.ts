@@ -8,6 +8,7 @@ const tokenEncryptionModeSchema = z.enum(['local', 'kms']);
 const tokenEncryptionKmsProviderSchema = z.enum(['local-fake', 'aws', 'gcp', 'azure']);
 const runtimeSafetyPolicySourceSchema = z.enum(['database', 'none']);
 const runtimeSafetyCounterAdapterSchema = z.enum(['memory', 'redis']);
+const evidenceSinkSchema = z.enum(['memory', 'file', 'disabled']);
 const httpUrlSchema = z
   .string()
   .url()
@@ -97,6 +98,11 @@ const rawConfigSchema = z
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
     AUDIT_ENABLED: booleanStringSchema.default('true'),
+    IMMUTABLE_AUDIT_SINK: evidenceSinkSchema.default('memory'),
+    IMMUTABLE_AUDIT_FAIL_CLOSED: booleanStringSchema.default('false'),
+    IMMUTABLE_AUDIT_FILE_PATH: z.string().trim().min(1).optional(),
+    ALERT_SINK: evidenceSinkSchema.default('memory'),
+    ALERT_FILE_PATH: z.string().trim().min(1).optional(),
     ALLOW_NO_AUTH_MCP: booleanStringSchema.default('false'),
     RUNTIME_SAFETY_POLICY_SOURCE: runtimeSafetyPolicySourceSchema.optional(),
     RUNTIME_SAFETY_COUNTER_ADAPTER: runtimeSafetyCounterAdapterSchema.optional(),
@@ -249,6 +255,46 @@ const rawConfigSchema = z
       });
     }
 
+    if (value.PINE_ENV === 'prod' && value.IMMUTABLE_AUDIT_SINK !== 'file') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['IMMUTABLE_AUDIT_SINK'],
+        message: 'IMMUTABLE_AUDIT_SINK=file is required when PINE_ENV=prod',
+      });
+    }
+
+    if (value.PINE_ENV === 'prod' && !value.IMMUTABLE_AUDIT_FAIL_CLOSED) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['IMMUTABLE_AUDIT_FAIL_CLOSED'],
+        message: 'IMMUTABLE_AUDIT_FAIL_CLOSED=true is required when PINE_ENV=prod',
+      });
+    }
+
+    if (value.PINE_ENV === 'prod' && value.IMMUTABLE_AUDIT_FILE_PATH === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['IMMUTABLE_AUDIT_FILE_PATH'],
+        message: 'IMMUTABLE_AUDIT_FILE_PATH is required when PINE_ENV=prod',
+      });
+    }
+
+    if (value.PINE_ENV === 'prod' && value.ALERT_SINK !== 'file') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ALERT_SINK'],
+        message: 'ALERT_SINK=file is required when PINE_ENV=prod',
+      });
+    }
+
+    if (value.PINE_ENV === 'prod' && value.ALERT_FILE_PATH === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ALERT_FILE_PATH'],
+        message: 'ALERT_FILE_PATH is required when PINE_ENV=prod',
+      });
+    }
+
     if (value.ALLOW_NO_AUTH_MCP && value.PINE_ENV !== 'local' && value.PINE_ENV !== 'dev') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -311,6 +357,11 @@ export type RuntimeSafetyPolicySource = z.infer<typeof runtimeSafetyPolicySource
  * Adapter used to consume runtime rate-limit counters.
  */
 export type RuntimeSafetyCounterAdapter = z.infer<typeof runtimeSafetyCounterAdapterSchema>;
+
+/**
+ * Local evidence sink mode for immutable audit receipts and operational alerts.
+ */
+export type EvidenceSink = z.infer<typeof evidenceSinkSchema>;
 
 /**
  * Runtime OAuth configuration for an external MCP provider auth reference.
@@ -382,6 +433,15 @@ export interface PineConfig {
   };
   readonly audit: {
     readonly enabled: boolean;
+    readonly immutable: {
+      readonly sink: EvidenceSink;
+      readonly failClosed: boolean;
+      readonly filePath: string | null;
+    };
+  };
+  readonly alerting: {
+    readonly sink: EvidenceSink;
+    readonly filePath: string | null;
   };
   readonly provider: {
     readonly allowNoAuthMcp: boolean;
@@ -470,6 +530,15 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     },
     audit: {
       enabled: parsed.AUDIT_ENABLED,
+      immutable: {
+        sink: parsed.IMMUTABLE_AUDIT_SINK,
+        failClosed: parsed.IMMUTABLE_AUDIT_FAIL_CLOSED,
+        filePath: parsed.IMMUTABLE_AUDIT_FILE_PATH ?? null,
+      },
+    },
+    alerting: {
+      sink: parsed.ALERT_SINK,
+      filePath: parsed.ALERT_FILE_PATH ?? null,
     },
     provider: {
       allowNoAuthMcp: parsed.ALLOW_NO_AUTH_MCP,
