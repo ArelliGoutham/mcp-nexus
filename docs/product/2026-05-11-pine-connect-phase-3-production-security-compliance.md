@@ -440,6 +440,16 @@ Deliverables:
 - Masking evidence.
 - Phase 3 docs and OpenAPI verification.
 
+Implemented local release gate:
+
+```bash
+pnpm smoke:phase3:security-release
+```
+
+The command writes sanitized evidence to `docs/templates/phase-3-security-release-evidence.md` and fails closed when required evidence is missing, blocked, or unsafe.
+
+Local release evidence is Codex-owned. Live provider validation, managed cloud KMS configuration, object-lock storage, SIEM/PagerDuty routing, and production credential provisioning remain operator-owned deployment evidence.
+
 ## Phase 3 Release Criteria
 
 Phase 3 can be called complete when:
