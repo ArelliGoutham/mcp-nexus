@@ -10,6 +10,14 @@ const tokenEncryptionModeSchema = z.enum(['local', 'kms']);
 const tokenEncryptionKmsProviderSchema = z.enum(['local-fake', 'aws', 'gcp', 'azure']);
 const runtimeSafetyPolicySourceSchema = z.enum(['database', 'none']);
 const runtimeSafetyCounterAdapterSchema = z.enum(['memory', 'redis']);
+const highRiskConfirmationStoreSchema = z.enum(['memory', 'redis']);
+const highRiskConfirmationRiskLevelSchema = z.enum([
+  'low',
+  'medium',
+  'high',
+  'restricted',
+  'unknown',
+]);
 const evidenceSinkSchema = z.enum(['memory', 'file', 'disabled']);
 const httpUrlSchema = z
   .string()
@@ -55,6 +63,26 @@ const ttlSecondsSchema = z.coerce
   .max(60 * 60 * 24 * 30);
 const providerCallTimeoutMsSchema = z.coerce.number().int().min(100).max(30000);
 const providerCallMaxRetriesSchema = z.coerce.number().int().min(0).max(3);
+const highRiskConfirmationTtlSecondsSchema = z.coerce.number().int().min(60).max(900);
+const highRiskConfirmationRequiredRiskLevelsSchema = z
+  .string()
+  .default('high,restricted')
+  .transform((value, ctx) => {
+    const parsed = value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+
+    if (parsed.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one risk level is required',
+      });
+      return z.NEVER;
+    }
+
+    return parsed.map((entry) => highRiskConfirmationRiskLevelSchema.parse(entry));
+  });
 const providerOAuthConfigRefPattern =
   /^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$/u;
 const sensitiveProviderOAuthQueryKeyPattern =
@@ -108,6 +136,12 @@ const rawConfigSchema = z
     ALLOW_NO_AUTH_MCP: booleanStringSchema.default('false'),
     RUNTIME_SAFETY_POLICY_SOURCE: runtimeSafetyPolicySourceSchema.optional(),
     RUNTIME_SAFETY_COUNTER_ADAPTER: runtimeSafetyCounterAdapterSchema.optional(),
+    HIGH_RISK_CONFIRMATION_ENABLED: booleanStringSchema.default('true'),
+    HIGH_RISK_CONFIRMATION_STORE: highRiskConfirmationStoreSchema.optional(),
+    HIGH_RISK_CONFIRMATION_TTL_SECONDS: highRiskConfirmationTtlSecondsSchema.default(300),
+    HIGH_RISK_CONFIRMATION_BASE_URL: httpUrlSchema.optional(),
+    HIGH_RISK_CONFIRMATION_REQUIRED_RISK_LEVELS:
+      highRiskConfirmationRequiredRiskLevelsSchema.default('high,restricted'),
     PROVIDER_CALL_TIMEOUT_MS: providerCallTimeoutMsSchema.default(5000),
     PROVIDER_CALL_MAX_RETRIES: providerCallMaxRetriesSchema.default(1),
     PROVIDER_OAUTH_CONFIGS_JSON: z.string().default('{}'),
@@ -359,6 +393,24 @@ const rawConfigSchema = z
           'RUNTIME_SAFETY_COUNTER_ADAPTER=memory is allowed only when PINE_ENV is local or dev',
       });
     }
+
+    const highRiskConfirmationStore =
+      value.HIGH_RISK_CONFIRMATION_STORE ?? (value.PINE_ENV === 'prod' ? 'redis' : 'memory');
+    const productionRuntime =
+      value.PINE_ENV === 'prod' || value.NODE_ENV === 'production';
+
+    if (
+      productionRuntime &&
+      value.HIGH_RISK_CONFIRMATION_ENABLED &&
+      highRiskConfirmationStore === 'memory'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['HIGH_RISK_CONFIRMATION_STORE'],
+        message:
+          'HIGH_RISK_CONFIRMATION_STORE=memory is not allowed when NODE_ENV=production or PINE_ENV=prod and high-risk confirmation is enabled',
+      });
+    }
   });
 
 /**
@@ -385,6 +437,16 @@ export type RuntimeSafetyPolicySource = z.infer<typeof runtimeSafetyPolicySource
  * Adapter used to consume runtime rate-limit counters.
  */
 export type RuntimeSafetyCounterAdapter = z.infer<typeof runtimeSafetyCounterAdapterSchema>;
+
+/**
+ * Store adapter used for short-lived high-risk confirmation sessions.
+ */
+export type HighRiskConfirmationStore = z.infer<typeof highRiskConfirmationStoreSchema>;
+
+/**
+ * Risk levels that can require runtime high-risk confirmation.
+ */
+export type HighRiskConfirmationRiskLevel = z.infer<typeof highRiskConfirmationRiskLevelSchema>;
 
 /**
  * Local evidence sink mode for immutable audit receipts and operational alerts.
@@ -479,6 +541,13 @@ export interface PineConfig {
   readonly runtimeSafety: {
     readonly policySource: RuntimeSafetyPolicySource;
     readonly counterAdapter: RuntimeSafetyCounterAdapter | null;
+  };
+  readonly highRiskConfirmation: {
+    readonly enabled: boolean;
+    readonly store: HighRiskConfirmationStore;
+    readonly ttlSeconds: number;
+    readonly baseUrl: string;
+    readonly requiredRiskLevels: readonly HighRiskConfirmationRiskLevel[];
   };
   readonly providerOAuth: {
     readonly configs: Readonly<Record<string, ProviderOAuthRuntimeConfig>>;
@@ -576,6 +645,14 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     runtimeSafety: {
       policySource: parsed.RUNTIME_SAFETY_POLICY_SOURCE ?? 'none',
       counterAdapter: parsed.RUNTIME_SAFETY_COUNTER_ADAPTER ?? null,
+    },
+    highRiskConfirmation: {
+      enabled: parsed.HIGH_RISK_CONFIRMATION_ENABLED,
+      store:
+        parsed.HIGH_RISK_CONFIRMATION_STORE ?? (parsed.PINE_ENV === 'prod' ? 'redis' : 'memory'),
+      ttlSeconds: parsed.HIGH_RISK_CONFIRMATION_TTL_SECONDS,
+      baseUrl: parsed.HIGH_RISK_CONFIRMATION_BASE_URL ?? parsed.APP_BASE_URL,
+      requiredRiskLevels: parsed.HIGH_RISK_CONFIRMATION_REQUIRED_RISK_LEVELS,
     },
     providerOAuth: {
       configs: providerOAuthConfigs,

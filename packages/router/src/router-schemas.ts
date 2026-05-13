@@ -24,6 +24,8 @@ export const runtimeDenialReasons = [
   'runtime_safety_policy_unavailable',
   'emergency_kill_switch_active',
   'rate_limit_exceeded',
+  'confirmation_required',
+  'confirmation_policy_unavailable',
 ] as const;
 
 /**

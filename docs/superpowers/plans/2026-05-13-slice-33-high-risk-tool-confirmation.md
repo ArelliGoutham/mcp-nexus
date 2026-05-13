@@ -266,8 +266,8 @@ git diff --check
 - [x] Plan committed before implementation.
 - [x] Task 1 implemented with red/green evidence.
 - [x] Task 1 spec and quality reviews complete.
-- [ ] Task 2 implemented with red/green evidence.
-- [ ] Task 2 spec and quality reviews complete.
+- [x] Task 2 implemented with red/green evidence.
+- [x] Task 2 spec and quality reviews complete.
 - [ ] Task 3 implemented with red/green evidence.
 - [ ] Task 3 spec and quality reviews complete.
 - [ ] Task 4 implemented with red/green evidence.
