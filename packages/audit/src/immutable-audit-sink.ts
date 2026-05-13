@@ -181,8 +181,8 @@ export class FileImmutableAuditSink implements ImmutableAuditSink {
         flag: 'a',
         mode: 0o600,
       });
-    } catch {
-      throw new Error('immutable audit file sink write failed');
+    } catch (error: unknown) {
+      throw new Error('immutable audit file sink write failed', { cause: error });
     }
 
     this.#lastReceipt = receipt;
@@ -204,7 +204,7 @@ export class FileImmutableAuditSink implements ImmutableAuditSink {
         return;
       }
 
-      throw new Error('immutable audit file sink write failed');
+      throw new Error('immutable audit file sink write failed', { cause: error });
     }
 
     const lines = content
