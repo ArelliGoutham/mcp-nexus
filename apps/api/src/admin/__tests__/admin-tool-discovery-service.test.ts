@@ -8,97 +8,105 @@ const discoveredAt = new Date('2026-05-10T12:00:00.000Z');
 
 function createHarness() {
   const repository = {
-    getMcpServerWithTools: vi.fn<RegistryRepository['getMcpServerWithTools']>(async () => ({
-      provider: {
-        id: 'provider-id',
-        slug: 'swiggy',
-        displayName: 'Swiggy',
-        description: null,
-        status: 'active' as const,
-      },
-      server: {
-        id: 'server-id',
-        providerId: 'provider-id',
-        categoryId: null,
-        slug: 'instamart',
-        displayName: 'Instamart MCP',
-        description: null,
-        authBoundary: 'mcp_server' as const,
-        status: 'active' as const,
-      },
-      categorySlug: null,
-      endpoints: [
-        {
-          id: 'local-endpoint-id',
-          mcpServerId: 'server-id',
-          environment: 'local' as const,
-          endpointUrl: 'http://localhost:8787/mcp?token=raw-token',
-          transport: 'streamable_http' as const,
-          authType: 'none' as const,
-          authConfigRef: null,
+    getMcpServerWithTools: vi.fn<RegistryRepository['getMcpServerWithTools']>(() =>
+      Promise.resolve({
+        provider: {
+          id: 'provider-id',
+          slug: 'swiggy',
+          displayName: 'Swiggy',
+          description: null,
           status: 'active' as const,
         },
-        {
-          id: 'uat-endpoint-id',
-          mcpServerId: 'server-id',
-          environment: 'uat' as const,
-          endpointUrl: 'https://provider.example/mcp?code=raw-code&state=raw-state',
-          transport: 'streamable_http' as const,
-          authType: 'oauth2' as const,
-          authConfigRef: 'provider-auth-config:swiggy',
+        server: {
+          id: 'server-id',
+          providerId: 'provider-id',
+          categoryId: null,
+          slug: 'instamart',
+          displayName: 'Instamart MCP',
+          description: null,
+          authBoundary: 'mcp_server' as const,
           status: 'active' as const,
         },
-      ],
-      tools: [],
-    })),
+        categorySlug: null,
+        endpoints: [
+          {
+            id: 'local-endpoint-id',
+            mcpServerId: 'server-id',
+            environment: 'local' as const,
+            endpointUrl: 'http://localhost:8787/mcp?token=raw-token',
+            transport: 'streamable_http' as const,
+            authType: 'none' as const,
+            authConfigRef: null,
+            status: 'active' as const,
+          },
+          {
+            id: 'uat-endpoint-id',
+            mcpServerId: 'server-id',
+            environment: 'uat' as const,
+            endpointUrl: 'https://provider.example/mcp?code=raw-code&state=raw-state',
+            transport: 'streamable_http' as const,
+            authType: 'oauth2' as const,
+            authConfigRef: 'provider-auth-config:swiggy',
+            status: 'active' as const,
+          },
+        ],
+        tools: [],
+      }),
+    ),
     recordDiscoveredMcpTools: vi.fn<RegistryRepository['recordDiscoveredMcpTools']>(
-      async (providerSlug, mcpServerSlug, tools, timestamp) =>
-        tools.map((tool, index) => ({
-          id: `tool-id-${index + 1}`,
-          providerSlug,
-          mcpServerSlug,
-          name: tool.name,
-          wireName: tool.wireName,
-          displayName: tool.displayName,
-          description: tool.description,
-          inputSchema: tool.inputSchema,
-          outputSchema: tool.outputSchema,
-          requiredScopes: tool.requiredScopes,
-          riskLevel: 'medium' as const,
-          defaultPermission: 'ask_user' as const,
-          defaultVisibility: 'hidden' as const,
-          status: 'draft' as const,
-          discoveredAt: timestamp,
-        })),
+      (providerSlug, mcpServerSlug, tools, timestamp) =>
+        Promise.resolve(
+          tools.map((tool, index) => ({
+            id: `tool-id-${index + 1}`,
+            providerSlug,
+            mcpServerSlug,
+            name: tool.name,
+            wireName: tool.wireName,
+            displayName: tool.displayName,
+            description: tool.description,
+            inputSchema: tool.inputSchema,
+            outputSchema: tool.outputSchema,
+            requiredScopes: tool.requiredScopes,
+            riskLevel: 'medium' as const,
+            defaultPermission: 'ask_user' as const,
+            defaultVisibility: 'hidden' as const,
+            status: 'draft' as const,
+            discoveredAt: timestamp,
+          })),
+        ),
     ),
     listAdminMcpTools: vi.fn<RegistryRepository['listAdminMcpTools']>(),
     updateAdminMcpTool: vi.fn<RegistryRepository['updateAdminMcpTool']>(),
   };
   const providerClient = {
     callTool: vi.fn<ProviderMcpClient['callTool']>(),
-    listTools: vi.fn<NonNullable<ProviderMcpClient['listTools']>>(async () => ({
-      ok: true,
-      tools: [
-        {
-          name: 'search_products',
-          title: 'Search Products',
-          description: 'Search inventory.',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              query: {
-                type: 'string',
-                examples: ['Bearer raw-token'],
-                default: 'cookie=raw-cookie',
+    listTools: vi.fn<NonNullable<ProviderMcpClient['listTools']>>(() =>
+      Promise.resolve({
+        ok: true,
+        tools: [
+          {
+            name: 'search_products',
+            title: 'Search Products',
+            description: 'Search inventory.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                query: {
+                  type: 'string',
+                  examples: ['Bearer raw-token'],
+                  default: 'cookie=raw-cookie',
+                },
               },
             },
+            outputSchema: { type: 'object' },
           },
-          outputSchema: { type: 'object' },
-        },
-      ],
-    })),
+        ],
+      }),
+    ),
   };
-  const auditWriter = { write: vi.fn<AuditEventWriter['write']>(async () => undefined) };
+  const auditWriter = {
+    write: vi.fn<AuditEventWriter['write']>(() => Promise.resolve(undefined)),
+  };
   const service = new AdminToolDiscoveryService({
     registryRepository: repository,
     providerClient,
@@ -108,6 +116,30 @@ function createHarness() {
   });
 
   return { auditWriter, providerClient, repository, service };
+}
+
+function getFirstDiscoveredTools(
+  repository: ReturnType<typeof createHarness>['repository'],
+): Parameters<RegistryRepository['recordDiscoveredMcpTools']>[2] {
+  const [call] = repository.recordDiscoveredMcpTools.mock.calls;
+
+  if (!call) {
+    throw new Error('Expected discovered tools to be recorded.');
+  }
+
+  return call[2];
+}
+
+function getFirstAuditEvent(
+  auditWriter: ReturnType<typeof createHarness>['auditWriter'],
+): Parameters<AuditEventWriter['write']>[0] {
+  const [call] = auditWriter.write.mock.calls;
+
+  if (!call) {
+    throw new Error('Expected audit event to be written.');
+  }
+
+  return call[0];
 }
 
 describe('AdminToolDiscoveryService', () => {
@@ -177,17 +209,15 @@ describe('AdminToolDiscoveryService', () => {
     });
 
     expect(result.ok).toBe(true);
-    const [, , discoveredTools] = repository.recordDiscoveredMcpTools.mock.calls[0] ?? [];
-    expect(discoveredTools).toEqual([
-      expect.objectContaining({
-        name: 'search.products',
-        wireName: expect.stringMatching(/^swiggy_instamart__search_products_[a-f0-9]{8}$/u),
-      }),
-      expect.objectContaining({
-        name: 'search/products',
-        wireName: expect.stringMatching(/^swiggy_instamart__search_products_[a-f0-9]{8}$/u),
-      }),
-    ]);
+    const discoveredTools = getFirstDiscoveredTools(repository);
+    expect(discoveredTools[0]?.name).toBe('search.products');
+    expect(discoveredTools[0]?.wireName).toMatch(
+      /^swiggy_instamart__search_products_[a-f0-9]{8}$/u,
+    );
+    expect(discoveredTools[1]?.name).toBe('search/products');
+    expect(discoveredTools[1]?.wireName).toMatch(
+      /^swiggy_instamart__search_products_[a-f0-9]{8}$/u,
+    );
     expect(discoveredTools?.[0]?.wireName).not.toBe(discoveredTools?.[1]?.wireName);
   });
 
@@ -217,14 +247,10 @@ describe('AdminToolDiscoveryService', () => {
     });
 
     expect(result.ok).toBe(true);
-    const [, , discoveredTools] = repository.recordDiscoveredMcpTools.mock.calls[0] ?? [];
-    expect(discoveredTools?.[0]).toEqual(
-      expect.objectContaining({
-        name: nativeToolName,
-        wireName: expect.stringMatching(
-          new RegExp(`^${providerSlug}_${mcpServerSlug}__lookup_x+_[a-f0-9]{8}$`, 'u'),
-        ),
-      }),
+    const discoveredTools = getFirstDiscoveredTools(repository);
+    expect(discoveredTools[0]?.name).toBe(nativeToolName);
+    expect(discoveredTools[0]?.wireName).toMatch(
+      new RegExp(`^${providerSlug}_${mcpServerSlug}__lookup_x+_[a-f0-9]{8}$`, 'u'),
     );
     expect(discoveredTools?.[0]?.wireName.length).toBeLessThanOrEqual(240);
   });
@@ -281,7 +307,8 @@ describe('AdminToolDiscoveryService', () => {
       ok: false,
       error: {
         code: 'provider_auth_required_for_discovery',
-        message: 'Provider service credentials are required before this endpoint can be discovered.',
+        message:
+          'Provider service credentials are required before this endpoint can be discovered.',
         retryable: false,
       },
     });
@@ -360,16 +387,13 @@ describe('AdminToolDiscoveryService', () => {
       },
     });
 
-    expect(auditWriter.write).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventType: 'admin.mcp_tool_metadata_updated',
-        metadata: expect.objectContaining({
-          providerSlug: 'swiggy',
-          mcpServerSlug: 'instamart',
-          wireName: 'swiggy_instamart__lookup_raw_token_1234abcd',
-        }),
-      }),
-    );
+    const auditEvent = getFirstAuditEvent(auditWriter);
+    expect(auditEvent.eventType).toBe('admin.mcp_tool_metadata_updated');
+    expect(auditEvent.metadata).toMatchObject({
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'instamart',
+      wireName: 'swiggy_instamart__lookup_raw_token_1234abcd',
+    });
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(/lookup\.raw-token/iu);
   });
 
