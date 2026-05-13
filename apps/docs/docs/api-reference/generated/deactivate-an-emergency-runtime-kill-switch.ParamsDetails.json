@@ -1,0 +1,1 @@
+{"parameters":[{"schema":{"type":"string","minLength":1,"maxLength":240},"in":"path","name":"id","required":true}]}

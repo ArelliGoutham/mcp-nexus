@@ -53,6 +53,7 @@ Examples:
 - No-auth MCP endpoints must be blocked in production even if a database record exists.
 - Tools with unknown or restricted risk classification must not be exposed to end users by default.
 - Emergency-disabled providers, MCP servers, endpoints, or tools must be blocked before downstream routing.
+- Runtime safety policy storage and rate-limit counters must fail closed in production. If Pine Connect cannot load emergency controls or consume configured rate-limit counters, routing is denied with a safe runtime safety reason before external MCP execution.
 
 ### Secrets Never Leave The Vault Boundary
 
@@ -202,9 +203,14 @@ As Pine Connect security, I want rate limits per user, provider, MCP server, and
 Acceptance criteria:
 
 - Runtime checks apply layered rate limits before downstream MCP calls.
-- Limits are configurable by environment and risk class.
+- Layered scopes are cumulative: user, user-provider, user-provider-MCP, user-provider-MCP-endpoint, and user-provider-MCP-tool.
+- Limits are configurable by environment, scope, and risk class.
+- Production limit values must come from configuration or runtime policy storage, not hardcoded domain defaults or documentation examples.
+- Production denies with `runtime_safety_policy_unavailable` when policy data or rate-limit counters cannot be validated.
 - Rate-limit denials write masked audit events.
 - High-risk and restricted tools can have stricter limits than read-only tools.
+
+Slice 31 enforces rate limits in the runtime routing path before provider token use or downstream MCP calls. The implementation keeps rate-limit counter keys payload-free and safe for operational metadata, and it records only safe scope, policy, retry, and target fields in audit/observability surfaces.
 
 ### Activate Emergency Kill Switches
 
@@ -217,6 +223,16 @@ Acceptance criteria:
 - Runtime routing checks emergency status before external MCP calls.
 - Activation and removal write immutable audit-eligible events.
 - Customer and admin UIs show safe disabled states.
+
+Slice 31 supports emergency disable scopes for providers, MCP servers, endpoints, and tools. More specific active controls take priority when multiple records match the same runtime target. Kill-switch decisions write masked runtime denial audit events with safe slugs or IDs only; activation, deactivation, and denied mutation attempts use the admin runtime safety authorization path and never expose provider payloads, endpoint URLs, credentials, cookies, callback state, or raw user identifiers.
+
+Runtime safety RBAC is separate from ordinary registry mutation:
+
+- `pine_readonly_admin` can read safe runtime safety summaries.
+- `pine_admin` and `pine_security_admin` can activate emergency kill switches.
+- Only `pine_security_admin` can deactivate emergency kill switches.
+- Only `pine_security_admin` can update runtime rate-limit policies.
+- `end_user` cannot access runtime safety admin APIs.
 
 ### Require Confirmation For High-Risk Tools
 

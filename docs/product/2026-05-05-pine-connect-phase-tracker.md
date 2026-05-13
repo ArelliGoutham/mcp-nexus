@@ -97,15 +97,16 @@ Scope:
 - Required masking policies for logs, traces, and audit views.
 - Provider risk review checklist.
 - High-risk tool confirmation design.
-- Rate limiting per user, provider, and tool.
-- Emergency kill switch per provider and per tool.
+- Runtime rate limiting per user, provider, MCP server, endpoint, and tool, with environment/risk-configured limits rather than hardcoded production values.
+- Emergency kill switch per provider, MCP server, endpoint, and tool.
 
 Success criteria:
 
 - Production audit cannot be disabled.
 - No-auth MCPs cannot be promoted to production.
 - Sensitive tokens and PII do not appear in logs.
-- Admins can respond quickly to unsafe provider or tool behavior.
+- Production runtime safety policy fails closed when policy storage or rate-limit counters are unavailable.
+- Admins can respond quickly to unsafe provider, MCP server, endpoint, or tool behavior.
 
 ## Phase 4: External Developer Onboarding
 
@@ -273,4 +274,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 29 Token Rotation, Revoke, And Disconnect Hardening. Slice 29 added atomic refresh token rotation, provider token revocation, disconnect credential tombstoning, guarded refresh/disconnect concurrency handling, and masked token lifecycle audit behavior.
 - [x] Create Slice 30 Production Environment Guardrails implementation plan.
 - [x] Complete Slice 30 Production Environment Guardrails. Slice 30 added shared production endpoint guardrails, admin write protection before repository calls, runtime production no-auth denial even with unsafe database records, a legacy database constraint backfill, and sanitized release-gate evidence for production registry state.
+- [x] Complete Slice 31 Rate Limits And Emergency Kill Switches. Slice 31 added layered runtime rate limits, emergency disable scopes for providers, MCP servers, endpoints, and tools, RBAC-protected runtime safety controls, masked audit events for denials and kill-switch/rate-limit changes, production fail-closed runtime safety policy behavior, and generated OpenAPI docs for runtime safety APIs.
 - [x] Create Phase 4 external developer onboarding implementation roadmap.
