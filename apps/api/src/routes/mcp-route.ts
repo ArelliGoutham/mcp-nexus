@@ -210,7 +210,7 @@ async function writeMcpAuthDeniedAuditEvent(input: {
     eventType: 'mcp.auth_denied',
     actorUserId: null,
     targetType: 'mcp_resource',
-    targetId: input.config.urls.mcpPublicUrl,
+    targetId: 'mcp',
     requestId: input.requestId,
     environment: input.config.environment,
     decision: 'deny',

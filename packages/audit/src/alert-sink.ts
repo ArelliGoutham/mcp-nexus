@@ -42,6 +42,18 @@ export const securityAlertSchema = z
     metadata: z.record(z.string(), jsonValueSchema).default({}),
   })
   .superRefine((value, context) => {
+    if (
+      value.targetId !== undefined &&
+      value.targetId !== null &&
+      isUrlLikeIdentifier(value.targetId)
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['targetId'],
+        message: 'Security alert targetId must not contain a URL.',
+      });
+    }
+
     addSensitiveMetadataIssues(value.metadata, context, {
       rootPath: 'metadata',
       label: 'Security alert metadata',
@@ -96,7 +108,11 @@ export class FileAlertSink implements AlertSink {
   async #publishParsedAlert(parsedAlert: SecurityAlert): Promise<void> {
     try {
       await mkdir(dirname(this.#filePath), { recursive: true });
-      await appendFile(this.#filePath, `${JSON.stringify(parsedAlert)}\n`, 'utf8');
+      await appendFile(this.#filePath, `${JSON.stringify(parsedAlert)}\n`, {
+        encoding: 'utf8',
+        flag: 'a',
+        mode: 0o600,
+      });
     } catch {
       throw new Error('alert file sink write failed');
     }
@@ -105,6 +121,8 @@ export class FileAlertSink implements AlertSink {
 
 export interface SecurityAlertEvaluatorOptions {
   repeatedEventThreshold?: number;
+  windowMs?: number;
+  maxTrackedKeys?: number;
 }
 
 const directAlertTypes = {
@@ -195,10 +213,14 @@ const repeatedAlertRules: readonly RepeatedAlertRule[] = [
 
 export class SecurityAlertEvaluator {
   readonly #repeatedEventThreshold: number;
-  readonly #eventCounts = new Map<string, number>();
+  readonly #repeatedEventWindowMs: number;
+  readonly #maxTrackedRepeatedEventKeys: number;
+  readonly #eventCounts = new Map<string, { occurrences: number; lastSeenAt: number }>();
 
   constructor(options: SecurityAlertEvaluatorOptions = {}) {
     this.#repeatedEventThreshold = options.repeatedEventThreshold ?? 3;
+    this.#repeatedEventWindowMs = options.windowMs ?? 5 * 60 * 1000;
+    this.#maxTrackedRepeatedEventKeys = options.maxTrackedKeys ?? 10_000;
   }
 
   evaluate(event: AuditEvent): SecurityAlert[] {
@@ -237,6 +259,9 @@ export class SecurityAlertEvaluator {
   }
 
   #incrementRepeatedEventCount(event: AuditEvent, alertType: SecurityAlert['alertType']): number {
+    const now = Date.now();
+    this.#pruneExpiredRepeatedEventCounts(now);
+
     const eventCountKey = [
       alertType,
       event.eventType,
@@ -246,10 +271,36 @@ export class SecurityAlertEvaluator {
       event.environment,
       event.reason,
     ].join('|');
-    const occurrences = (this.#eventCounts.get(eventCountKey) ?? 0) + 1;
-    this.#eventCounts.set(eventCountKey, occurrences);
+    const previous = this.#eventCounts.get(eventCountKey);
+    const occurrences = (previous?.occurrences ?? 0) + 1;
+    this.#eventCounts.delete(eventCountKey);
+    this.#eventCounts.set(eventCountKey, { occurrences, lastSeenAt: now });
+    this.#pruneExcessRepeatedEventCounts();
 
     return occurrences;
+  }
+
+  #pruneExpiredRepeatedEventCounts(now: number): void {
+    const cutoff = now - this.#repeatedEventWindowMs;
+
+    for (const [key, value] of this.#eventCounts.entries()) {
+      if (value.lastSeenAt >= cutoff) {
+        continue;
+      }
+
+      this.#eventCounts.delete(key);
+    }
+  }
+
+  #pruneExcessRepeatedEventCounts(): void {
+    while (this.#eventCounts.size > this.#maxTrackedRepeatedEventKeys) {
+      const oldestKey = this.#eventCounts.keys().next().value;
+      if (oldestKey === undefined) {
+        return;
+      }
+
+      this.#eventCounts.delete(oldestKey);
+    }
   }
 
   #createAlert(
@@ -269,3 +320,12 @@ export class SecurityAlertEvaluator {
     });
   }
 }
+
+const isUrlLikeIdentifier = (value: string): boolean => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};

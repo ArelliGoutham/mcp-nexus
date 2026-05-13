@@ -1,8 +1,8 @@
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FileAlertSink,
   LocalAlertSink,
@@ -88,6 +88,10 @@ const highRiskToolCallEvent = {
 } as const;
 
 describe('LocalAlertSink', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('publishes a safe alert for kill switch activation events', async () => {
     const sink = new LocalAlertSink();
     const evaluator = new SecurityAlertEvaluator();
@@ -212,6 +216,48 @@ describe('LocalAlertSink', () => {
     });
   });
 
+  it('tracks repeated events only within the configured time window', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-13T00:00:00.000Z'));
+    const evaluator = new SecurityAlertEvaluator({
+      repeatedEventThreshold: 3,
+      windowMs: 1_000,
+    });
+
+    expect(evaluator.evaluate(deniedToolCallEvent)).toEqual([]);
+    vi.setSystemTime(new Date('2026-05-13T00:00:02.000Z'));
+    expect(evaluator.evaluate({ ...deniedToolCallEvent, requestId: 'req_2' })).toEqual([]);
+    expect(evaluator.evaluate({ ...deniedToolCallEvent, requestId: 'req_3' })).toEqual([]);
+    const alerts = evaluator.evaluate({ ...deniedToolCallEvent, requestId: 'req_4' });
+
+    expect(alerts).toEqual([
+      expect.objectContaining({
+        alertType: 'runtime.repeated_denial',
+        occurrences: 3,
+        requestId: 'req_4',
+      }),
+    ]);
+  });
+
+  it('bounds repeated-event tracking by evicting old unique keys', () => {
+    const evaluator = new SecurityAlertEvaluator({
+      repeatedEventThreshold: 2,
+      windowMs: 60_000,
+      maxTrackedKeys: 1,
+    });
+
+    expect(evaluator.evaluate(deniedToolCallEvent)).toEqual([]);
+    expect(
+      evaluator.evaluate({
+        ...deniedToolCallEvent,
+        targetId: 'tool_2',
+        requestId: 'req_other',
+      }),
+    ).toEqual([]);
+
+    expect(evaluator.evaluate({ ...deniedToolCallEvent, requestId: 'req_2' })).toEqual([]);
+  });
+
   it('rejects sensitive alert metadata before publish', async () => {
     const sink = new LocalAlertSink();
     const unsafeAlert = securityAlertSchema.parse({
@@ -284,6 +330,25 @@ describe('FileAlertSink', () => {
     await sink.publish(alert);
 
     expect(await readJsonLines(filePath)).toEqual([alert]);
+  });
+
+  it('creates alert files without group or world permissions where supported', async () => {
+    const filePath = await createTempAlertFilePath('restricted-alerts.jsonl');
+    const sink = new FileAlertSink({ filePath });
+    const alert = securityAlertSchema.parse({
+      alertType: 'admin.kill_switch_activated',
+      severity: 'critical',
+      eventType: 'admin.kill_switch_activated',
+      requestId: 'req_1',
+      environment: 'local',
+      reason: 'emergency_control_activated',
+      occurrences: 1,
+      metadata: { providerSlug: 'pinecommerce' },
+    });
+
+    await sink.publish(alert);
+
+    expect((await stat(filePath)).mode & 0o077).toBe(0);
   });
 
   it('rejects sensitive alert metadata before writing to a file', async () => {

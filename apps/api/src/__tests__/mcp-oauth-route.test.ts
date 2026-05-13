@@ -299,6 +299,18 @@ describe('MCP OAuth routes', () => {
         roles: ['end_user'],
       }),
     );
+    expect(services.auditWriter.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'oauth.authorization_code_issued',
+        metadata: expect.objectContaining({
+          resource: 'mcp',
+          scopes: ['mcp:tools.read'],
+        }),
+      }),
+    );
+    expect(JSON.stringify(services.auditWriter.write.mock.calls)).not.toContain(
+      config.urls.mcpPublicUrl,
+    );
 
     await app.close();
   });
@@ -543,7 +555,15 @@ describe('MCP OAuth routes', () => {
         eventType: 'oauth.token_issued',
         decision: 'allow',
         targetId: 'pc_client_test',
+        metadata: expect.objectContaining({
+          resource: 'mcp',
+          scopes: ['mcp:tools.read'],
+          expiresInSeconds: 3600,
+        }),
       }),
+    );
+    expect(JSON.stringify(services.auditWriter.write.mock.calls)).not.toContain(
+      config.urls.mcpPublicUrl,
     );
 
     await app.close();

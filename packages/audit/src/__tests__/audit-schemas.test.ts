@@ -124,6 +124,42 @@ describe('auditEventSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('rejects URL-like audit target identifiers', () => {
+    const result = auditEventSchema.safeParse({
+      ...baseAuditEvent,
+      eventType: 'mcp.auth_denied',
+      targetType: 'mcp_resource',
+      targetId: 'https://api.pineconnect.example/mcp',
+      metadata: {
+        source: 'header',
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toMatch(/targetId.*URL/iu);
+    }
+  });
+
+  it('rejects URL-like audit metadata values', () => {
+    const result = auditEventSchema.safeParse({
+      ...baseAuditEvent,
+      eventType: 'oauth.authorization_code_issued',
+      targetType: 'mcp_oauth_authorization',
+      targetId: 'pc_client_test',
+      decision: 'allow',
+      reason: 'authorization_code_issued',
+      metadata: {
+        resource: 'https://api.pineconnect.example/mcp',
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toMatch(/resource.*sensitive/iu);
+    }
+  });
+
   it('rejects sensitive audit metadata keys', () => {
     expect(() =>
       auditEventSchema.parse({
