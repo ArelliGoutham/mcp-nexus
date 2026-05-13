@@ -282,6 +282,25 @@ git diff --check
   - `pnpm --filter @pine-connect/api typecheck`
   - `git diff --check`
 
+## Task 4 Evidence
+
+- Red/green: customer confirmation UI tests were added before implementation for pending metadata, approve/deny actions, safe terminal states, unauthenticated sign-in, stale navigation, late approval responses, and synchronous stale-token rendering during session changes.
+- Red evidence:
+  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx` failed before the session-change reset because `first-session-retry-token` remained visible after navigation.
+  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx` failed before the in-flight mutation guard because `late-first-session-token` and `swiggy.checkout` replaced the new session view.
+  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx` failed before session-scoped render state because an already approved retry token rendered synchronously for a different `sessionId`.
+- Spec review: passed for route, customer API client, safe metadata rendering, approve/deny states, sign-in behavior, and no raw argument display.
+- Code quality review: approved after session-scoped render state and stale approve/deny response guards.
+- Audit eligibility: customer UI does not emit audit events directly; Task 3 API routes remain the audited boundary for access, approve, and deny decisions.
+- Audit compliance: passed for Task 4 scope because the UI renders only safe API fields and does not log or persist raw arguments, provider tokens, auth codes, or confirmation token hashes.
+- Observability eligibility: applicable only at the API/runtime boundary for this slice; Task 4 adds no telemetry or background jobs.
+- Observability compliance: passed for Task 4 scope through safe user-facing errors and no secret-bearing client diagnostics.
+- Fresh verification:
+  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx`
+  - `pnpm --filter @pine-connect/web lint`
+  - `pnpm --filter @pine-connect/web typecheck`
+  - `git diff --check`
+
 ## Completion Checklist
 
 - [x] Plan committed before implementation.
@@ -291,8 +310,8 @@ git diff --check
 - [x] Task 2 spec and quality reviews complete.
 - [x] Task 3 implemented with red/green evidence.
 - [x] Task 3 spec and quality reviews complete.
-- [ ] Task 4 implemented with red/green evidence.
-- [ ] Task 4 spec and quality reviews complete.
+- [x] Task 4 implemented with red/green evidence.
+- [x] Task 4 spec and quality reviews complete.
 - [ ] Task 5 implemented with red/green evidence.
 - [ ] Task 5 spec and quality reviews complete.
 - [ ] Final verification commands run.

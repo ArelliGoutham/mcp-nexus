@@ -17,6 +17,13 @@ const safeConnectorApiErrorMessages = new Set([
   'Pine Connect could not validate that permission request.',
   'Pine Connect could not find that tool for this connector.',
   'Pine Connect could not update connector permissions. Try again shortly.',
+  'Sign in to Pine Connect to manage high-risk confirmations.',
+  'Your Pine Connect account cannot manage high-risk confirmations.',
+  'Pine Connect could not validate that confirmation request.',
+  'Pine Connect could not find that confirmation session.',
+  'Your Pine Connect account cannot access that confirmation session.',
+  'That confirmation session can no longer be changed.',
+  'Pine Connect could not safely record that confirmation decision. Try again shortly.',
   'Logout could not be completed. Please try again.',
 ]);
 
@@ -134,6 +141,43 @@ export interface ConnectorPermissionMutationResponse {
   readonly toolId: string;
   readonly permission: ConnectorToolPermission;
   readonly source: string;
+}
+
+/** Customer-visible lifecycle state for a high-risk confirmation session. */
+export type HighRiskConfirmationStatus =
+  | 'pending'
+  | 'approved'
+  | 'denied'
+  | 'expired'
+  | 'consumed';
+
+/** Safe high-risk confirmation metadata returned to the customer UI. */
+export interface HighRiskConfirmationSession {
+  readonly sessionId: string;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly toolWireName: string;
+  readonly riskLevel: string;
+  readonly intentDigest: string;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  readonly status: HighRiskConfirmationStatus;
+}
+
+/** Safe read response for one high-risk confirmation session. */
+export interface HighRiskConfirmationSessionResponse {
+  readonly session: HighRiskConfirmationSession;
+}
+
+/** Safe approve response containing the one-time manual retry token. */
+export interface ApproveHighRiskConfirmationResponse {
+  readonly confirmationToken: string;
+  readonly session: HighRiskConfirmationSession;
+}
+
+/** Safe deny response for one high-risk confirmation session. */
+export interface DenyHighRiskConfirmationResponse {
+  readonly session: HighRiskConfirmationSession;
 }
 
 /**
@@ -318,6 +362,45 @@ export async function revokeConnectorToolPermission(
   return sanitizeConnectorPermissionMutationResponse(result);
 }
 
+/** Loads safe customer-facing metadata for one high-risk confirmation session. */
+export async function getHighRiskConfirmationSession(
+  sessionId: string,
+): Promise<HighRiskConfirmationSessionResponse> {
+  const result = await fetchJson(
+    `/confirmations/${encodeURIComponent(sessionId)}`,
+    {},
+    isHighRiskConfirmationSessionResponse,
+  );
+
+  return sanitizeHighRiskConfirmationSessionResponse(result);
+}
+
+/** Approves one pending high-risk confirmation session and returns its one-time retry token. */
+export async function approveHighRiskConfirmationSession(
+  sessionId: string,
+): Promise<ApproveHighRiskConfirmationResponse> {
+  const result = await fetchJson(
+    `/confirmations/${encodeURIComponent(sessionId)}/approve`,
+    { method: 'POST' },
+    isApproveHighRiskConfirmationResponse,
+  );
+
+  return sanitizeApproveHighRiskConfirmationResponse(result);
+}
+
+/** Denies one pending high-risk confirmation session. */
+export async function denyHighRiskConfirmationSession(
+  sessionId: string,
+): Promise<DenyHighRiskConfirmationResponse> {
+  const result = await fetchJson(
+    `/confirmations/${encodeURIComponent(sessionId)}/deny`,
+    { method: 'POST' },
+    isDenyHighRiskConfirmationResponse,
+  );
+
+  return sanitizeDenyHighRiskConfirmationResponse(result);
+}
+
 export async function fetchJson<T>(
   path: string,
   init: RequestInit,
@@ -440,6 +523,47 @@ function sanitizeConnectorPermissionMutationResponse(
     toolId: result.toolId,
     permission: result.permission,
     source: result.source,
+  };
+}
+
+function sanitizeHighRiskConfirmationSessionResponse(
+  result: HighRiskConfirmationSessionResponse,
+): HighRiskConfirmationSessionResponse {
+  return {
+    session: sanitizeHighRiskConfirmationSession(result.session),
+  };
+}
+
+function sanitizeApproveHighRiskConfirmationResponse(
+  result: ApproveHighRiskConfirmationResponse,
+): ApproveHighRiskConfirmationResponse {
+  return {
+    confirmationToken: result.confirmationToken,
+    session: sanitizeHighRiskConfirmationSession(result.session),
+  };
+}
+
+function sanitizeDenyHighRiskConfirmationResponse(
+  result: DenyHighRiskConfirmationResponse,
+): DenyHighRiskConfirmationResponse {
+  return {
+    session: sanitizeHighRiskConfirmationSession(result.session),
+  };
+}
+
+function sanitizeHighRiskConfirmationSession(
+  session: HighRiskConfirmationSession,
+): HighRiskConfirmationSession {
+  return {
+    sessionId: session.sessionId,
+    providerSlug: session.providerSlug,
+    mcpServerSlug: session.mcpServerSlug,
+    toolWireName: session.toolWireName,
+    riskLevel: session.riskLevel,
+    intentDigest: session.intentDigest,
+    createdAt: session.createdAt,
+    expiresAt: session.expiresAt,
+    status: session.status,
   };
 }
 
@@ -622,6 +746,54 @@ function isConnectorPermissionMutationResponse(
     typeof value.toolId === 'string' &&
     isConnectorToolPermission(value.permission) &&
     typeof value.source === 'string'
+  );
+}
+
+function isHighRiskConfirmationSessionResponse(
+  value: unknown,
+): value is HighRiskConfirmationSessionResponse {
+  return isJsonObject(value) && isHighRiskConfirmationSession(value.session);
+}
+
+function isApproveHighRiskConfirmationResponse(
+  value: unknown,
+): value is ApproveHighRiskConfirmationResponse {
+  return (
+    isJsonObject(value) &&
+    typeof value.confirmationToken === 'string' &&
+    value.confirmationToken.trim().length > 0 &&
+    isHighRiskConfirmationSession(value.session)
+  );
+}
+
+function isDenyHighRiskConfirmationResponse(
+  value: unknown,
+): value is DenyHighRiskConfirmationResponse {
+  return isJsonObject(value) && isHighRiskConfirmationSession(value.session);
+}
+
+function isHighRiskConfirmationSession(value: unknown): value is HighRiskConfirmationSession {
+  return (
+    isJsonObject(value) &&
+    typeof value.sessionId === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.toolWireName === 'string' &&
+    typeof value.riskLevel === 'string' &&
+    typeof value.intentDigest === 'string' &&
+    typeof value.createdAt === 'string' &&
+    typeof value.expiresAt === 'string' &&
+    isHighRiskConfirmationStatus(value.status)
+  );
+}
+
+function isHighRiskConfirmationStatus(value: unknown): value is HighRiskConfirmationStatus {
+  return (
+    value === 'pending' ||
+    value === 'approved' ||
+    value === 'denied' ||
+    value === 'expired' ||
+    value === 'consumed'
   );
 }
 
