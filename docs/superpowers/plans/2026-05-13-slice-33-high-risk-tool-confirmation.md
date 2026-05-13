@@ -338,4 +338,4 @@ git diff --check
 - [x] Task 5 implemented with red/green evidence.
 - [x] Task 5 spec and quality reviews complete.
 - [x] Final verification commands run.
-- [ ] Commit created and merged to `main`.
+- [x] Commit created and merged to `main`.
