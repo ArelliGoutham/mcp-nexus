@@ -82,14 +82,7 @@ export class CompositeAuditEventWriter implements AuditEventWriter {
       await this.#immutableSink.append(parsedEvent);
     } catch {
       const securityCritical = isSecurityCriticalAuditEventType(parsedEvent.eventType);
-      const immutableFailureAlertPublished = await this.#publishImmutableFailureAlert(
-        parsedEvent,
-        securityCritical,
-      );
-
-      if (this.#failClosed && !securityCritical && !immutableFailureAlertPublished) {
-        throw new Error('immutable audit alert publish failed');
-      }
+      await this.#publishImmutableFailureAlert(parsedEvent, securityCritical);
 
       if (this.#failClosed && securityCritical) {
         throw new Error('immutable audit write failed');
