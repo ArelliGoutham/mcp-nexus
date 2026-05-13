@@ -381,6 +381,18 @@ Deliverables:
 - Security-critical audit fail-closed policy.
 - Masked alert and audit evidence docs.
 
+Implementation status: complete. Slice 32 writes security-relevant audit events through a composite writer that preserves the primary database audit row and appends a hash-chain receipt to the immutable sink. Local and development environments can use deterministic memory sinks; file sinks write append-only JSONL records with restricted file permissions for local release evidence. Production config requires `IMMUTABLE_AUDIT_SINK=file`, `IMMUTABLE_AUDIT_FAIL_CLOSED=true`, an absolute `IMMUTABLE_AUDIT_FILE_PATH`, `ALERT_SINK=file`, and an absolute `ALERT_FILE_PATH`.
+
+Alerting now covers direct kill-switch activation, provider refresh/revoke failures, repeated auth failures, repeated routing failures, repeated runtime denials, high-risk tool-call spikes, repeated generic tool-call failures, and immutable audit write failures. The deterministic release evidence command is:
+
+```bash
+pnpm smoke:phase3:audit-alerting
+```
+
+The smoke does not start services or read runtime secret values. It generates sanitized immutable hash-chain evidence, alert coverage evidence, sink configuration evidence, and sensitive-output checks from safe synthetic events and committed source/config.
+
+Residual risk: admin runtime safety mutation services still write their audit events after repository mutation. Until a later transaction/outbox refactor moves those mutation and audit writes into a single atomic boundary, a post-mutation audit failure can leave the repository change applied while surfacing the failure to the caller.
+
 ### Slice 33: High-Risk Tool Confirmation
 
 Goal: Require explicit user confirmation before high-risk or restricted tool execution.
@@ -449,7 +461,7 @@ Minimum verification for Phase 3 security slices:
 ## Open Decisions
 
 - Which production KMS provider is first: AWS KMS, GCP Cloud KMS, Azure Key Vault, or a cloud-agnostic envelope interface with one first adapter.
-- Whether immutable audit storage starts with append-only object storage, database hash chaining, or both.
-- Which alert sink is first: webhook, Slack, PagerDuty, CloudWatch/EventBridge, or local-only evidence until deployment planning.
+- Which managed production immutable audit adapter follows the local append-only file sink: object storage, database-backed outbox, or both.
+- Which managed alert sink follows the local file sink: webhook, Slack, PagerDuty, CloudWatch/EventBridge, or deployment-specific operations tooling.
 - Whether `pine_security_admin` alone can activate emergency kill switches or whether dual approval is required in production.
 - How MCP clients should support high-risk confirmation when the client has limited interactive UI support.

@@ -25,6 +25,7 @@
     "smoke:phase1:local-evidence": "node scripts/smoke/phase-1-local-validation-report.mjs",
     "smoke:phase2:admin-release": "node scripts/smoke/phase-2-admin-release-report.mjs",
     "smoke:phase3:guardrails": "node scripts/smoke/phase-3-production-guardrails-report.mjs",
+    "smoke:phase3:audit-alerting": "node scripts/smoke/phase-3-audit-alerting-report.mjs",
     "smoke:phase3:runtime-safety": "node scripts/smoke/phase-3-runtime-safety-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
