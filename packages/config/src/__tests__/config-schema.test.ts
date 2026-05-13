@@ -88,6 +88,56 @@ describe('loadConfigFromEnv', () => {
     expect(config.provider.callMaxRetries).toBe(1);
   });
 
+  it('loads local high-risk confirmation defaults', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.highRiskConfirmation).toEqual({
+      enabled: true,
+      store: 'memory',
+      ttlSeconds: 300,
+      baseUrl: 'http://localhost:3000',
+      requiredRiskLevels: ['high', 'restricted'],
+    });
+  });
+
+  it('defaults production high-risk confirmation storage to redis when enabled', () => {
+    const config = loadConfigFromEnv(prodEnvWithRuntimeSafety);
+
+    expect(config.highRiskConfirmation).toMatchObject({
+      enabled: true,
+      store: 'redis',
+    });
+  });
+
+  it('rejects production high-risk confirmation memory storage when enabled', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        HIGH_RISK_CONFIRMATION_STORE: 'memory',
+      }),
+    ).toThrow(/HIGH_RISK_CONFIRMATION_STORE=memory/u);
+  });
+
+  it('rejects NODE_ENV production high-risk confirmation memory storage when enabled', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        NODE_ENV: 'production',
+        HIGH_RISK_CONFIRMATION_ENABLED: 'true',
+        HIGH_RISK_CONFIRMATION_STORE: 'memory',
+      }),
+    ).toThrow(/HIGH_RISK_CONFIRMATION_STORE=memory/u);
+  });
+
+  it('parses configured high-risk confirmation risk levels', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      HIGH_RISK_CONFIRMATION_REQUIRED_RISK_LEVELS: 'restricted, high',
+    });
+
+    expect(config.highRiskConfirmation.requiredRiskLevels).toEqual(['restricted', 'high']);
+  });
+
   it('loads production immutable audit and alerting file sinks', () => {
     const config = loadConfigFromEnv(prodEnvWithRuntimeSafety);
 

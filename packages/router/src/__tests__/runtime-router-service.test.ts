@@ -84,6 +84,7 @@ type RuntimeSafetyDeniedReason = Extract<
   'runtime_safety_policy_unavailable' | 'emergency_kill_switch_active' | 'rate_limit_exceeded'
 >;
 type RuntimeSafetySafeTargetMetadata = Partial<NonNullable<DeniedRuntimePolicyDecision['safeTarget']>>;
+type HighRiskConfirmationServicePort = ConstructorParameters<typeof RuntimeRouterService>[0]['confirmationService'];
 
 const allowedDecision = (endpoint: McpEndpointRecord = oauthEndpoint): AllowedRuntimePolicyDecision => ({
   allowed: true,
@@ -147,6 +148,10 @@ class RuntimeRouterHarness {
   readonly policyService = {
     decide: vi.fn(() => Promise.resolve(this.policyDecision)),
   };
+  readonly createConfirmationSessionMock = vi.fn<NonNullable<HighRiskConfirmationServicePort>['createSession']>();
+  readonly consumeConfirmationMock = vi.fn<NonNullable<HighRiskConfirmationServicePort>['consumeConfirmation']>();
+  confirmationEnabled = false;
+  confirmationRequiredRiskLevels: readonly ('high' | 'restricted')[] = ['high', 'restricted'];
 
   createService() {
     return new RuntimeRouterService({
@@ -158,6 +163,15 @@ class RuntimeRouterHarness {
       providerClient: this.providerClient,
       auditWriter: this.auditWriter,
       now: () => now,
+      confirmationService: {
+        createSession: this.createConfirmationSessionMock,
+        consumeConfirmation: this.consumeConfirmationMock,
+      },
+      highRiskConfirmation: {
+        enabled: this.confirmationEnabled,
+        requiredRiskLevels: this.confirmationRequiredRiskLevels,
+        baseUrl: 'https://app.dev.pineconnect.example',
+      },
     });
   }
 
@@ -172,6 +186,343 @@ class RuntimeRouterHarness {
 }
 
 describe('RuntimeRouterService', () => {
+  it('denies high-risk calls without confirmation before token resolution or provider calls', async () => {
+    const harness = new RuntimeRouterHarness();
+    const highRiskTool = { ...tool, riskLevel: 'high' as const };
+    harness.confirmationEnabled = true;
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: highRiskTool,
+        requiredScopes: highRiskTool.requiredScopes,
+      },
+    };
+    harness.createConfirmationSessionMock.mockResolvedValueOnce({
+      sessionId: 'hiconf_session_1',
+      confirmationToken: 'raw-confirmation-token',
+      intentDigest: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      expiresAt: new Date('2026-05-07T00:05:00.000Z'),
+    });
+
+    const result = await harness.call({ query: 'milk', secret: 'do-not-return' });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'confirmation_required',
+          reason: 'confirmation_required',
+          confirmation: {
+            url: 'https://app.dev.pineconnect.example/confirmations/hiconf_session_1',
+            sessionId: 'hiconf_session_1',
+            toolWireName: tool.wireName,
+            riskLevel: 'high',
+            intentDigest: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            expiresAt: '2026-05-07T00:05:00.000Z',
+          },
+        },
+      },
+    });
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toMatch(/raw-confirmation-token|do-not-return|milk/u);
+  });
+
+  it('denies restricted calls without confirmation before token resolution or provider calls', async () => {
+    const harness = new RuntimeRouterHarness();
+    const restrictedTool = { ...tool, riskLevel: 'restricted' as const };
+    harness.confirmationEnabled = true;
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: restrictedTool,
+        requiredScopes: restrictedTool.requiredScopes,
+      },
+    };
+    harness.createConfirmationSessionMock.mockResolvedValueOnce({
+      sessionId: 'hiconf_session_2',
+      confirmationToken: 'raw-confirmation-token',
+      intentDigest: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      expiresAt: new Date('2026-05-07T00:05:00.000Z'),
+    });
+
+    const result = await harness.call({ query: 'milk' });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'confirmation_required',
+          reason: 'confirmation_required',
+          confirmation: {
+            sessionId: 'hiconf_session_2',
+            riskLevel: 'restricted',
+          },
+        },
+      },
+    });
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+  });
+
+  it.each(['low', 'medium'] as const)(
+    'continues %s-risk calls without confirmation and preserves provider confirmationToken arguments',
+    async (riskLevel) => {
+      const harness = new RuntimeRouterHarness();
+      const lowerRiskTool = { ...tool, riskLevel };
+      harness.confirmationEnabled = true;
+      harness.policyDecision = {
+        ...allowedDecision(),
+        target: {
+          ...allowedDecision().target,
+          tool: lowerRiskTool,
+          requiredScopes: lowerRiskTool.requiredScopes,
+        },
+      };
+
+      await harness.call({
+        query: 'milk',
+        confirmationToken: 'provider-native-confirmation-token',
+        nested: {
+          confirmationToken: 'provider-native-nested-token',
+        },
+      });
+
+      expect(harness.createConfirmationSessionMock).not.toHaveBeenCalled();
+      expect(harness.consumeConfirmationMock).not.toHaveBeenCalled();
+      expect(harness.resolveProviderTokenMock).toHaveBeenCalled();
+      expect(harness.providerCallToolMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          arguments: {
+            query: 'milk',
+            confirmationToken: 'provider-native-confirmation-token',
+            nested: {
+              confirmationToken: 'provider-native-nested-token',
+            },
+          },
+        }),
+      );
+    },
+  );
+
+  it('passes provider confirmationToken arguments through unchanged when confirmation is disabled', async () => {
+    const harness = new RuntimeRouterHarness();
+    const highRiskTool = { ...tool, riskLevel: 'high' as const };
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: highRiskTool,
+        requiredScopes: highRiskTool.requiredScopes,
+      },
+    };
+
+    await harness.call({
+      query: 'milk',
+      confirmationToken: 'provider-native-confirmation-token',
+      nested: {
+        confirmationToken: 'provider-native-nested-token',
+      },
+    });
+
+    expect(harness.createConfirmationSessionMock).not.toHaveBeenCalled();
+    expect(harness.consumeConfirmationMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arguments: {
+          query: 'milk',
+          confirmationToken: 'provider-native-confirmation-token',
+          nested: {
+            confirmationToken: 'provider-native-nested-token',
+          },
+        },
+      }),
+    );
+  });
+
+  it('allows high-risk calls with a valid confirmation token', async () => {
+    const harness = new RuntimeRouterHarness();
+    const highRiskTool = { ...tool, riskLevel: 'high' as const };
+    harness.confirmationEnabled = true;
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: highRiskTool,
+        requiredScopes: highRiskTool.requiredScopes,
+      },
+    };
+    harness.consumeConfirmationMock.mockResolvedValueOnce({
+      consumed: true,
+      sessionId: 'hiconf_session_1',
+      consumedAt: now,
+    });
+
+    const result = await harness.call({
+      query: 'milk',
+      pineConnectConfirmationToken: {
+        sessionId: 'hiconf_session_1',
+        token: 'raw-confirmation-token',
+      },
+    });
+
+    expect(result.isError).toBeUndefined();
+    expect(harness.consumeConfirmationMock).toHaveBeenCalledWith({
+      userId: connection.userId,
+      providerSlug: provider.slug,
+      mcpServerSlug: server.slug,
+      toolWireName: tool.wireName,
+      riskLevel: 'high',
+      sessionId: 'hiconf_session_1',
+      confirmationToken: 'raw-confirmation-token',
+      requestArguments: { query: 'milk' },
+    });
+    expect(harness.providerCallToolMock).toHaveBeenCalled();
+  });
+
+  it.each(['not_found', 'mismatch', 'expired', 'already_consumed'] as const)(
+    'denies %s confirmation consume failures before token resolution or provider calls',
+    async (reason) => {
+      const harness = new RuntimeRouterHarness();
+      const highRiskTool = { ...tool, riskLevel: 'high' as const };
+      harness.confirmationEnabled = true;
+      harness.policyDecision = {
+        ...allowedDecision(),
+        target: {
+          ...allowedDecision().target,
+          tool: highRiskTool,
+          requiredScopes: highRiskTool.requiredScopes,
+        },
+      };
+      harness.consumeConfirmationMock.mockResolvedValueOnce({ consumed: false, reason });
+
+      const result = await harness.call({
+        query: 'milk',
+        confirmationToken: {
+          sessionId: 'hiconf_session_1',
+          token: 'wrong-token',
+        },
+      });
+
+      expect(result).toMatchObject({
+        isError: true,
+        structuredContent: {
+          error: {
+            code: 'confirmation_required',
+            reason: 'confirmation_required',
+          },
+        },
+      });
+      expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+      expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('denies malformed confirmation token data without creating a new session or calling providers', async () => {
+    const harness = new RuntimeRouterHarness();
+    const highRiskTool = { ...tool, riskLevel: 'high' as const };
+    harness.confirmationEnabled = true;
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: highRiskTool,
+        requiredScopes: highRiskTool.requiredScopes,
+      },
+    };
+
+    const result = await harness.call({
+      query: 'milk',
+      pineConnectConfirmationToken: {
+        sessionId: 'hiconf_session_1',
+      },
+    });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'confirmation_required',
+          reason: 'confirmation_required',
+        },
+      },
+    });
+    expect(harness.createConfirmationSessionMock).not.toHaveBeenCalled();
+    expect(harness.consumeConfirmationMock).not.toHaveBeenCalled();
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when confirmation policy is unavailable', async () => {
+    const harness = new RuntimeRouterHarness();
+    const highRiskTool = { ...tool, riskLevel: 'high' as const };
+    harness.confirmationEnabled = true;
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: highRiskTool,
+        requiredScopes: highRiskTool.requiredScopes,
+      },
+    };
+    harness.createConfirmationSessionMock.mockRejectedValueOnce(new Error('store offline'));
+
+    const result = await harness.call({ query: 'milk' });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'confirmation_policy_unavailable',
+          reason: 'confirmation_policy_unavailable',
+        },
+      },
+    });
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+  });
+
+  it('strips confirmation token fields from provider-bound arguments', async () => {
+    const harness = new RuntimeRouterHarness();
+    const highRiskTool = { ...tool, riskLevel: 'high' as const };
+    harness.confirmationEnabled = true;
+    harness.policyDecision = {
+      ...allowedDecision(),
+      target: {
+        ...allowedDecision().target,
+        tool: highRiskTool,
+        requiredScopes: highRiskTool.requiredScopes,
+      },
+    };
+    harness.consumeConfirmationMock.mockResolvedValueOnce({
+      consumed: true,
+      sessionId: 'hiconf_session_1',
+      consumedAt: now,
+    });
+
+    await harness.call({
+      query: 'milk',
+      _pineConnectConfirmationToken: {
+        sessionId: 'hiconf_session_1',
+        token: 'raw-confirmation-token',
+      },
+      nested: {
+        confirmationToken: 'nested-confirmation-token',
+      },
+    });
+
+    expect(harness.providerCallToolMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arguments: {
+          query: 'milk',
+          nested: {},
+        },
+      }),
+    );
+  });
+
   it('refreshes expired provider tokens through the resolver before calling the downstream MCP', async () => {
     const harness = new RuntimeRouterHarness();
     harness.resolveProviderTokenMock.mockResolvedValueOnce({

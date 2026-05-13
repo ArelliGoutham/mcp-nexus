@@ -1,6 +1,12 @@
 import type { AuditEventWriter, JsonValue } from '@pine-connect/audit';
 import type { UserConnection } from '@pine-connect/connections';
 import type { EndpointEnvironment } from '@pine-connect/registry';
+import {
+  computeHighRiskConfirmationIntentDigest,
+  stripConfirmationTokenFields,
+  type HighRiskConfirmationService,
+  type RiskClass,
+} from '@pine-connect/security';
 
 import { summarizeMaskedPayload } from './masking.js';
 import type { ProviderMcpClient, ProviderMcpSafeError } from './provider-mcp-client.js';
@@ -75,6 +81,26 @@ export interface ProviderTokenResolver {
 export type RuntimeRouterClock = () => Date;
 
 /**
+ * Runtime high-risk confirmation policy used by the router after allow decisions.
+ */
+export interface RuntimeRouterHighRiskConfirmationPolicy {
+  /** Whether confirmation enforcement is active. */
+  readonly enabled: boolean;
+  /** Risk levels that require a consumed confirmation before provider calls. */
+  readonly requiredRiskLevels: readonly RiskClass[];
+  /** UI base URL used to construct safe confirmation challenge links. */
+  readonly baseUrl: string;
+}
+
+/**
+ * Confirmation service port used at the router boundary.
+ */
+export type RuntimeRouterHighRiskConfirmationService = Pick<
+  HighRiskConfirmationService,
+  'createSession' | 'consumeConfirmation'
+>;
+
+/**
  * Dependencies required by RuntimeRouterService.
  */
 export interface RuntimeRouterServiceOptions {
@@ -90,6 +116,10 @@ export interface RuntimeRouterServiceOptions {
   readonly auditWriter: AuditEventWriter;
   /** Clock used for deterministic duration metadata. */
   readonly now: RuntimeRouterClock;
+  /** Optional high-risk confirmation service used before token/provider boundaries. */
+  readonly confirmationService?: RuntimeRouterHighRiskConfirmationService;
+  /** Optional high-risk confirmation enforcement policy. */
+  readonly highRiskConfirmation?: RuntimeRouterHighRiskConfirmationPolicy;
 }
 
 /**
@@ -102,6 +132,8 @@ export class RuntimeRouterService {
   private readonly providerClient: ProviderMcpClient;
   private readonly auditWriter: AuditEventWriter;
   private readonly now: RuntimeRouterClock;
+  private readonly confirmationService: RuntimeRouterHighRiskConfirmationService | undefined;
+  private readonly highRiskConfirmation: RuntimeRouterHighRiskConfirmationPolicy;
 
   /**
    * Creates a runtime router service with replaceable policy, token resolver, provider, and audit ports.
@@ -113,6 +145,12 @@ export class RuntimeRouterService {
     this.providerClient = options.providerClient;
     this.auditWriter = options.auditWriter;
     this.now = options.now;
+    this.confirmationService = options.confirmationService;
+    this.highRiskConfirmation = options.highRiskConfirmation ?? {
+      enabled: false,
+      requiredRiskLevels: [],
+      baseUrl: '',
+    };
   }
 
   /**
@@ -139,6 +177,13 @@ export class RuntimeRouterService {
       return safeErrorResult(decision.reason);
     }
 
+    const confirmationDecision = await this.enforceHighRiskConfirmation(input, decision);
+
+    if (!confirmationDecision.allowed) {
+      return confirmationDecision.result;
+    }
+
+    const providerArguments = confirmationDecision.providerArguments;
     const providerToken = await this.resolveProviderToken(input, decision);
 
     if (!providerToken.available) {
@@ -156,7 +201,7 @@ export class RuntimeRouterService {
       endpointUrl: decision.target.activeEndpoint.endpointUrl,
       requestId: input.requestId,
       nativeToolName: decision.target.tool.name,
-      arguments: input.arguments,
+      arguments: providerArguments,
       providerToken: providerToken.rawToken,
     });
 
@@ -172,7 +217,7 @@ export class RuntimeRouterService {
         reason: 'provider_call_completed',
         metadata: {
           ...allowedTargetMetadata(decision),
-          ...payloadSummaryMetadata('argumentPayload', summarizeMaskedPayload(input.arguments)),
+          ...payloadSummaryMetadata('argumentPayload', summarizeMaskedPayload(providerArguments)),
           ...payloadSummaryMetadata('providerResultPayload', summarizeMaskedPayload(providerResult.result)),
           durationMs: Math.max(0, this.now().getTime() - startedAt.getTime()),
         },
@@ -192,7 +237,7 @@ export class RuntimeRouterService {
       reason: 'provider_call_failed',
       metadata: {
         ...allowedTargetMetadata(decision),
-        ...payloadSummaryMetadata('argumentPayload', summarizeMaskedPayload(input.arguments)),
+        ...payloadSummaryMetadata('argumentPayload', summarizeMaskedPayload(providerArguments)),
         upstreamFailureKind: providerResult.error.code,
         providerStatus: providerResult.error.status ?? null,
         providerRetryable: providerResult.error.retryable,
@@ -231,6 +276,95 @@ export class RuntimeRouterService {
       mcpServerSlug: decision.target.server.slug,
       authConfigRef: decision.target.activeEndpoint.authConfigRef,
     });
+  }
+
+  private async enforceHighRiskConfirmation(
+    input: RuntimeRouterToolCallInput,
+    decision: Extract<RuntimePolicyDecision, { readonly allowed: true }>,
+  ): Promise<
+    | { readonly allowed: true; readonly providerArguments: unknown }
+    | { readonly allowed: false; readonly result: RuntimeRouterToolCallResult }
+  > {
+    if (
+      !this.highRiskConfirmation.enabled ||
+      !this.highRiskConfirmation.requiredRiskLevels.includes(decision.target.tool.riskLevel)
+    ) {
+      return { allowed: true, providerArguments: input.arguments };
+    }
+
+    const providerArguments = stripConfirmationTokenFields(input.arguments);
+
+    if (this.confirmationService === undefined) {
+      await this.writeConfirmationDeniedAudit(input, decision, 'confirmation_policy_unavailable');
+      return { allowed: false, result: safeErrorResult('confirmation_policy_unavailable') };
+    }
+
+    const target = {
+      userId: input.user.id,
+      providerSlug: decision.target.provider.slug,
+      mcpServerSlug: decision.target.server.slug,
+      toolWireName: decision.target.tool.wireName,
+      riskLevel: decision.target.tool.riskLevel,
+    };
+    const extractedToken = extractConfirmationToken(input.arguments);
+
+    if (extractedToken.kind === 'malformed') {
+      await this.writeConfirmationDeniedAudit(input, decision, 'confirmation_required', {
+        confirmationRejectReason: 'malformed_confirmation_token',
+      });
+      return { allowed: false, result: safeErrorResult('confirmation_required') };
+    }
+
+    try {
+      if (extractedToken.kind === 'missing') {
+        const session = await this.confirmationService.createSession({
+          ...target,
+          requestArguments: providerArguments,
+        });
+        const confirmation = {
+          url: confirmationUrl(this.highRiskConfirmation.baseUrl, session.sessionId),
+          sessionId: session.sessionId,
+          toolWireName: decision.target.tool.wireName,
+          riskLevel: decision.target.tool.riskLevel,
+          intentDigest: session.intentDigest,
+          expiresAt: session.expiresAt.toISOString(),
+        };
+
+        await this.writeConfirmationDeniedAudit(input, decision, 'confirmation_required', {
+          confirmationSessionId: session.sessionId,
+          confirmationIntentDigest: session.intentDigest,
+          confirmationExpiresAt: session.expiresAt.toISOString(),
+        });
+
+        return {
+          allowed: false,
+          result: safeErrorResult('confirmation_required', { confirmation }),
+        };
+      }
+
+      const consumeResult = await this.confirmationService.consumeConfirmation({
+        ...target,
+        sessionId: extractedToken.sessionId,
+        confirmationToken: extractedToken.confirmationToken,
+        requestArguments: providerArguments,
+      });
+
+      if (!consumeResult.consumed) {
+        await this.writeConfirmationDeniedAudit(input, decision, 'confirmation_required', {
+          confirmationRejectReason: consumeResult.reason,
+          confirmationIntentDigest: computeHighRiskConfirmationIntentDigest({
+            ...target,
+            requestArguments: providerArguments,
+          }),
+        });
+        return { allowed: false, result: safeErrorResult('confirmation_required') };
+      }
+    } catch {
+      await this.writeConfirmationDeniedAudit(input, decision, 'confirmation_policy_unavailable');
+      return { allowed: false, result: safeErrorResult('confirmation_policy_unavailable') };
+    }
+
+    return { allowed: true, providerArguments };
   }
 
   private async writeDecisionAudit(
@@ -285,11 +419,54 @@ export class RuntimeRouterService {
       metadata: deniedTargetMetadata(input, decision),
     });
   }
+
+  private async writeConfirmationDeniedAudit(
+    input: RuntimeRouterToolCallInput,
+    decision: Extract<RuntimePolicyDecision, { readonly allowed: true }>,
+    reason: 'confirmation_required' | 'confirmation_policy_unavailable',
+    metadata: Record<string, JsonValue> = {},
+  ): Promise<void> {
+    await this.auditWriter.write({
+      eventType: 'mcp.tool_call_decision',
+      actorUserId: input.user.id,
+      targetType: 'mcp_tool',
+      targetId: decision.target.tool.id,
+      requestId: input.requestId,
+      environment: this.environment,
+      decision: 'deny',
+      reason,
+      metadata: {
+        ...allowedTargetMetadata(decision),
+        confirmationRiskLevel: decision.target.tool.riskLevel,
+        ...metadata,
+      },
+    });
+  }
 }
+
+interface ExtractedConfirmationToken {
+  readonly sessionId: string;
+  readonly confirmationToken: string;
+}
+
+type ConfirmationTokenExtraction =
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'malformed' }
+  | ({ readonly kind: 'present' } & ExtractedConfirmationToken);
 
 const safeErrorResult = (
   reason: RuntimeDenialReason,
-  options: { readonly reconnectUrl?: string } = {},
+  options: {
+    readonly reconnectUrl?: string;
+    readonly confirmation?: {
+      readonly url: string;
+      readonly sessionId: string;
+      readonly toolWireName: string;
+      readonly riskLevel: RiskClass;
+      readonly intentDigest: string;
+      readonly expiresAt: string;
+    };
+  } = {},
 ): RuntimeRouterToolCallResult => {
   const error =
     reason === 'provider_reconnect_required'
@@ -298,6 +475,12 @@ const safeErrorResult = (
           reason,
           ...(options.reconnectUrl === undefined ? {} : { reconnectUrl: options.reconnectUrl }),
         }
+      : reason === 'confirmation_required'
+        ? {
+            code: reason,
+            reason,
+            ...(options.confirmation === undefined ? {} : { confirmation: options.confirmation }),
+          }
       : {
           code: reason,
           reason,
@@ -339,6 +522,40 @@ const normalizeProviderSuccess = (result: unknown): RuntimeRouterToolCallResult 
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const extractConfirmationToken = (argumentsValue: unknown): ConfirmationTokenExtraction => {
+  if (!isObject(argumentsValue)) {
+    return { kind: 'missing' };
+  }
+
+  for (const key of [
+    '_pineConnectConfirmationToken',
+    'pineConnectConfirmationToken',
+    'confirmationToken',
+  ]) {
+    const value = argumentsValue[key];
+
+    if (value === undefined) {
+      continue;
+    }
+
+    if (isObject(value)) {
+      const sessionId = value.sessionId;
+      const confirmationToken = value.token ?? value.confirmationToken;
+
+      if (typeof sessionId === 'string' && typeof confirmationToken === 'string') {
+        return { kind: 'present', sessionId, confirmationToken };
+      }
+    }
+
+    return { kind: 'malformed' };
+  }
+
+  return { kind: 'missing' };
+};
+
+const confirmationUrl = (baseUrl: string, sessionId: string): string =>
+  `${baseUrl.replace(/\/+$/u, '')}/confirmations/${sessionId}`;
 
 const runtimeSafetyDenialReasons = new Set<RuntimeDenialReason>([
   'runtime_safety_policy_unavailable',
