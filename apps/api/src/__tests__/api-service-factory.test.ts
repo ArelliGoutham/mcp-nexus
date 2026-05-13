@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as PineConnectAudit from '@pine-connect/audit';
+import { loadConfigFromEnv } from '@pine-connect/config';
 import type * as PineConnectDb from '@pine-connect/db';
 import type * as PineConnectSecurity from '@pine-connect/security';
 import type { StoreEncryptedVaultTokenInput, StoredVaultToken } from '@pine-connect/db';
@@ -66,6 +68,54 @@ const securityMocks = vi.hoisted(() => {
     }),
     RedisRateLimitCounterStore: vi.fn(function RedisRateLimitCounterStoreMock() {
       return redisRateLimitCounterStore;
+    }),
+  };
+});
+
+const auditMocks = vi.hoisted(() => {
+  const compositeAuditWriter = {
+    write: vi.fn(() => Promise.resolve()),
+  };
+  const localImmutableAuditSink = {
+    append: vi.fn(),
+  };
+  const fileImmutableAuditSink = {
+    append: vi.fn(),
+  };
+  const localAlertSink = {
+    publish: vi.fn(),
+  };
+  const fileAlertSink = {
+    publish: vi.fn(),
+  };
+  const securityAlertEvaluator = {
+    evaluate: vi.fn(() => []),
+  };
+
+  return {
+    compositeAuditWriter,
+    localImmutableAuditSink,
+    fileImmutableAuditSink,
+    localAlertSink,
+    fileAlertSink,
+    securityAlertEvaluator,
+    CompositeAuditEventWriter: vi.fn(function CompositeAuditEventWriterMock() {
+      return compositeAuditWriter;
+    }),
+    LocalImmutableAuditSink: vi.fn(function LocalImmutableAuditSinkMock() {
+      return localImmutableAuditSink;
+    }),
+    FileImmutableAuditSink: vi.fn(function FileImmutableAuditSinkMock() {
+      return fileImmutableAuditSink;
+    }),
+    LocalAlertSink: vi.fn(function LocalAlertSinkMock() {
+      return localAlertSink;
+    }),
+    FileAlertSink: vi.fn(function FileAlertSinkMock() {
+      return fileAlertSink;
+    }),
+    SecurityAlertEvaluator: vi.fn(function SecurityAlertEvaluatorMock() {
+      return securityAlertEvaluator;
     }),
   };
 });
@@ -152,6 +202,20 @@ vi.mock('@pine-connect/security', async () => {
     RuntimeSafetyPolicyService: securityMocks.RuntimeSafetyPolicyService,
     InMemoryRateLimitCounterStore: securityMocks.InMemoryRateLimitCounterStore,
     RedisRateLimitCounterStore: securityMocks.RedisRateLimitCounterStore,
+  };
+});
+
+vi.mock('@pine-connect/audit', async () => {
+  const actual = await vi.importActual<typeof PineConnectAudit>('@pine-connect/audit');
+
+  return {
+    ...actual,
+    CompositeAuditEventWriter: auditMocks.CompositeAuditEventWriter,
+    LocalImmutableAuditSink: auditMocks.LocalImmutableAuditSink,
+    FileImmutableAuditSink: auditMocks.FileImmutableAuditSink,
+    LocalAlertSink: auditMocks.LocalAlertSink,
+    FileAlertSink: auditMocks.FileAlertSink,
+    SecurityAlertEvaluator: auditMocks.SecurityAlertEvaluator,
   };
 });
 
@@ -340,6 +404,37 @@ function withRuntimeSafetyConfig(
   };
 }
 
+const validProdEnv = {
+  PINE_ENV: 'prod',
+  NODE_ENV: 'production',
+  API_HOST: '127.0.0.1',
+  API_PORT: '4000',
+  API_PUBLIC_URL: 'https://api.pineconnect.example',
+  APP_BASE_URL: 'https://app.pineconnect.example',
+  MCP_PUBLIC_URL: 'https://api.pineconnect.example/mcp',
+  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
+  REDIS_URL: 'redis://localhost:6379',
+  KEYCLOAK_ISSUER_URL: 'https://auth.pineconnect.example/realms/pine-connect',
+  KEYCLOAK_CLIENT_ID: 'pine-connect-web',
+  KEYCLOAK_CLIENT_SECRET: 'local-secret',
+  AUTH_MODE: 'keycloak',
+  SESSION_SECRET: 'local-development-session-secret-change-me-0001',
+  SESSION_COOKIE_SECURE: 'true',
+  TOKEN_ENCRYPTION_MODE: 'kms',
+  TOKEN_ENCRYPTION_KEY_VERSION: 'prod-v1',
+  TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+  TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
+  LOG_LEVEL: 'info',
+  LOGGING_ENABLED: 'true',
+  RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+  RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+  IMMUTABLE_AUDIT_SINK: 'file',
+  IMMUTABLE_AUDIT_FAIL_CLOSED: 'true',
+  IMMUTABLE_AUDIT_FILE_PATH: '/var/lib/pine-connect/audit/immutable-audit.jsonl',
+  ALERT_SINK: 'file',
+  ALERT_FILE_PATH: '/var/log/pine-connect/audit-alerts.jsonl',
+} as const;
+
 function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}): ApiServiceBundle {
   return {
     authService: createAuthService(),
@@ -359,6 +454,128 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     ...overrides,
   };
 }
+
+type CompositeAuditWriterOptionsForTest = {
+  readonly primaryWriter?: unknown;
+  readonly immutableSink?: unknown;
+  readonly alertSink?: unknown;
+  readonly alertEvaluator?: unknown;
+  readonly failClosed?: boolean;
+};
+
+describe('createApiServiceFactory audit writer wiring', () => {
+  it('wraps the durable audit writer with memory immutable audit and alert sinks when audit is enabled', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(auditMocks.LocalImmutableAuditSink).toHaveBeenCalledWith({
+        sinkId: 'pine-connect-api-local',
+      });
+      expect(auditMocks.LocalAlertSink).toHaveBeenCalledTimes(1);
+      expect(auditMocks.SecurityAlertEvaluator).toHaveBeenCalledTimes(1);
+      expect(auditMocks.CompositeAuditEventWriter).toHaveBeenCalledTimes(1);
+      const compositeOptions = firstMockCallArgument(
+        auditMocks.CompositeAuditEventWriter,
+      ) as CompositeAuditWriterOptionsForTest | undefined;
+      expect(compositeOptions?.primaryWriter).toBeTypeOf('object');
+      expect(compositeOptions).toMatchObject({
+        immutableSink: auditMocks.localImmutableAuditSink,
+        alertSink: auditMocks.localAlertSink,
+        alertEvaluator: auditMocks.securityAlertEvaluator,
+        failClosed: false,
+      });
+      expect(auditMocks.FileImmutableAuditSink).not.toHaveBeenCalled();
+      expect(auditMocks.FileAlertSink).not.toHaveBeenCalled();
+      expect(bundle.auditWriter).toBe(auditMocks.compositeAuditWriter);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('wires configured file immutable audit and alert sinks', async () => {
+    const factoryConfig = withRuntimeSafetyConfig({
+      audit: {
+        immutable: {
+          sink: 'file',
+          failClosed: true,
+          filePath: '/tmp/pine-connect/immutable-audit.jsonl',
+        },
+      },
+      alerting: {
+        sink: 'file',
+        filePath: '/tmp/pine-connect/audit-alerts.jsonl',
+      },
+    });
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(auditMocks.FileImmutableAuditSink).toHaveBeenCalledWith({
+        sinkId: 'pine-connect-api-local',
+        filePath: '/tmp/pine-connect/immutable-audit.jsonl',
+      });
+      expect(auditMocks.FileAlertSink).toHaveBeenCalledWith({
+        filePath: '/tmp/pine-connect/audit-alerts.jsonl',
+      });
+      expect(auditMocks.CompositeAuditEventWriter).toHaveBeenCalledTimes(1);
+      const compositeOptions = firstMockCallArgument(
+        auditMocks.CompositeAuditEventWriter,
+      ) as CompositeAuditWriterOptionsForTest | undefined;
+      expect(compositeOptions).toMatchObject({
+        immutableSink: auditMocks.fileImmutableAuditSink,
+        alertSink: auditMocks.fileAlertSink,
+        failClosed: true,
+      });
+      expect(auditMocks.LocalImmutableAuditSink).not.toHaveBeenCalled();
+      expect(auditMocks.LocalAlertSink).not.toHaveBeenCalled();
+      expect(bundle.auditWriter).toBe(auditMocks.compositeAuditWriter);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('rejects disabled immutable audit configuration in production config validation', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validProdEnv,
+        IMMUTABLE_AUDIT_SINK: 'disabled',
+      }),
+    ).toThrow(/IMMUTABLE_AUDIT_SINK=file/u);
+  });
+
+  it('uses the disabled audit writer without immutable audit or alert sinks when local audit is disabled', async () => {
+    const factoryConfig = withRuntimeSafetyConfig({
+      audit: { enabled: false },
+    });
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      await expect(bundle.auditWriter.write({
+        eventType: 'connectorcatalog.access',
+        actorUserId: null,
+        targetType: 'connector_catalog',
+        targetId: 'catalog',
+        requestId: 'req_disabled_audit',
+        environment: 'local',
+        decision: 'allow',
+        reason: 'audit_disabled_test',
+        metadata: {},
+      })).resolves.toBeUndefined();
+      expect(auditMocks.CompositeAuditEventWriter).not.toHaveBeenCalled();
+      expect(auditMocks.LocalImmutableAuditSink).not.toHaveBeenCalled();
+      expect(auditMocks.FileImmutableAuditSink).not.toHaveBeenCalled();
+      expect(auditMocks.LocalAlertSink).not.toHaveBeenCalled();
+      expect(auditMocks.FileAlertSink).not.toHaveBeenCalled();
+      expect(auditMocks.SecurityAlertEvaluator).not.toHaveBeenCalled();
+      expect(bundle.auditWriter).not.toBe(auditMocks.compositeAuditWriter);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+});
 
 describe('createApiServiceFactory runtime router wiring', () => {
   it('creates a usable vault token service for local fake-KMS config', async () => {

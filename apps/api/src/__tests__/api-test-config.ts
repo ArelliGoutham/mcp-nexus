@@ -12,6 +12,7 @@ type ApiTestConfigOverrides = {
   readonly session?: Partial<PineConfig['session']>;
   readonly logging?: Partial<PineConfig['logging']>;
   readonly audit?: Partial<PineConfig['audit']>;
+  readonly alerting?: Partial<PineConfig['alerting']>;
   readonly provider?: Partial<PineConfig['provider']>;
   readonly runtimeSafety?: Partial<PineConfig['runtimeSafety']>;
   readonly providerOAuth?: Partial<PineConfig['providerOAuth']>;
@@ -59,6 +60,15 @@ const baseApiTestConfig: PineConfig = {
   },
   audit: {
     enabled: true,
+    immutable: {
+      sink: 'memory',
+      failClosed: false,
+      filePath: null,
+    },
+  },
+  alerting: {
+    sink: 'memory',
+    filePath: null,
   },
   provider: {
     allowNoAuthMcp: true,
@@ -129,6 +139,14 @@ export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): Pin
     audit: {
       ...baseApiTestConfig.audit,
       ...overrides.audit,
+      immutable: {
+        ...baseApiTestConfig.audit.immutable,
+        ...overrides.audit?.immutable,
+      },
+    },
+    alerting: {
+      ...baseApiTestConfig.alerting,
+      ...overrides.alerting,
     },
     provider: {
       ...baseApiTestConfig.provider,
