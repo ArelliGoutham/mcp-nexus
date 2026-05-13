@@ -22,6 +22,7 @@ import {
 import { isSafeAuthScopeValue, isSensitiveAuthQueryKey } from './auth/auth-url-policy.js';
 import { registerConnectorConnectionRoute } from './connections/connector-connection-route.js';
 import { registerConnectorPermissionRoute } from './connections/connector-permission-route.js';
+import { registerHighRiskConfirmationRoute } from './high-risk-confirmations/high-risk-confirmation-route.js';
 import { registerProviderOAuthRoute } from './provider-oauth/provider-oauth-route.js';
 import { registerAdminRoute } from './routes/admin-route.js';
 import { registerAuthRoute } from './routes/auth-route.js';
@@ -97,6 +98,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'permissionService',
   'vaultTokenService',
   'runtimeRouterService',
+  'highRiskConfirmationService',
   'keycloakAuthStateStore',
   'providerOAuthService',
   'providerTokenRevokeService',
@@ -173,6 +175,13 @@ const REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS = [
   'listExternalTools',
   'callExternalTool',
 ] as const satisfies readonly (keyof ApiServiceBundle['runtimeRouterService'])[];
+const REQUIRED_HIGH_RISK_CONFIRMATION_SERVICE_METHODS = [
+  'createSession',
+  'readSession',
+  'approveSession',
+  'denySession',
+  'consumeConfirmation',
+] as const satisfies readonly (keyof ApiServiceBundle['highRiskConfirmationService'])[];
 const REQUIRED_RUNTIME_SAFETY_REPOSITORY_METHODS = [
   'listRuntimeSafetyControls',
   'activateKillSwitch',
@@ -488,6 +497,11 @@ export async function buildApiApp(
     registryRepository: serviceBundle.registryRepository,
     permissionService: serviceBundle.permissionService,
   });
+  await registerHighRiskConfirmationRoute(app, config, {
+    authService: serviceBundle.authService,
+    highRiskConfirmationService: serviceBundle.highRiskConfirmationService,
+    auditWriter: serviceBundle.auditWriter,
+  });
   await registerMcpOAuthRoute(app, config, {
     authService: serviceBundle.authService,
     mcpOAuthService: serviceBundle.mcpOAuthService,
@@ -550,6 +564,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
         'runtimeRouterService' in result &&
         !isRuntimeRouterService(
           (result as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
+        'highRiskConfirmationService' in result &&
+        !isHighRiskConfirmationService(
+          (result as { readonly highRiskConfirmationService?: unknown })
+            .highRiskConfirmationService,
         )
       ) {
         throw new Error('Pine Connect API service factory returned an invalid service bundle.');
@@ -636,6 +660,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           ? (result as { readonly runtimeRouterService: ApiServiceBundle['runtimeRouterService'] })
               .runtimeRouterService
           : createUnsupportedRuntimeRouterService(),
+        highRiskConfirmationService: isHighRiskConfirmationService(
+          (result as { readonly highRiskConfirmationService?: unknown })
+            .highRiskConfirmationService,
+        )
+          ? (
+              result as {
+                readonly highRiskConfirmationService: ApiServiceBundle['highRiskConfirmationService'];
+              }
+            ).highRiskConfirmationService
+          : createUnsupportedHighRiskConfirmationService(),
         providerOAuthService: isProviderOAuthService(
           (result as { readonly providerOAuthService?: unknown }).providerOAuthService,
         )
@@ -715,6 +749,7 @@ async function normalizeAuthServiceFactory(
       permissionService: createUnsupportedPermissionService(),
       vaultTokenService: createUnsupportedVaultTokenService(),
       runtimeRouterService: createUnsupportedRuntimeRouterService(),
+      highRiskConfirmationService: createUnsupportedHighRiskConfirmationService(),
       runtimeSafetyRepository: createUnsupportedRuntimeSafetyRepository(),
       providerOAuthService: createUnsupportedProviderOAuthService(),
       providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
@@ -738,6 +773,7 @@ async function normalizeAuthServiceFactory(
     permissionService: createUnsupportedPermissionService(),
     vaultTokenService: createUnsupportedVaultTokenService(),
     runtimeRouterService: createUnsupportedRuntimeRouterService(),
+    highRiskConfirmationService: createUnsupportedHighRiskConfirmationService(),
     runtimeSafetyRepository: createUnsupportedRuntimeSafetyRepository(),
     providerOAuthService: createUnsupportedProviderOAuthService(),
     providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
@@ -775,6 +811,10 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     'runtimeRouterService' in value &&
     isRuntimeRouterService(
       (value as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
+    ) &&
+    'highRiskConfirmationService' in value &&
+    isHighRiskConfirmationService(
+      (value as { readonly highRiskConfirmationService?: unknown }).highRiskConfirmationService,
     ) &&
     'runtimeSafetyRepository' in value &&
     isRuntimeSafetyRepository(
@@ -966,6 +1006,19 @@ function isRuntimeRouterService(value: unknown): value is ApiServiceBundle['runt
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_RUNTIME_ROUTER_SERVICE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isHighRiskConfirmationService(
+  value: unknown,
+): value is ApiServiceBundle['highRiskConfirmationService'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_HIGH_RISK_CONFIRMATION_SERVICE_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1173,6 +1226,22 @@ function createUnsupportedRuntimeRouterService(): ApiServiceBundle['runtimeRoute
   return {
     listExternalTools: () => Promise.resolve([]),
     callExternalTool: fail,
+  };
+}
+
+function createUnsupportedHighRiskConfirmationService(): ApiServiceBundle['highRiskConfirmationService'] {
+  const fail = () => {
+    throw new Error(
+      'High-risk confirmation service is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    createSession: fail,
+    readSession: fail,
+    approveSession: fail,
+    denySession: fail,
+    consumeConfirmation: fail,
   };
 }
 

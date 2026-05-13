@@ -261,6 +261,27 @@ git diff --check
 - Audit and observability eligibility review before commit.
 - Final full-slice review before merge.
 
+## Task 3 Evidence
+
+- Red/green: route, store, factory, OpenAPI, security, and audit tests were added before/focused with implementation.
+- Spec review: passed after Redis TTL preservation and safe route-schema fixes.
+- Code quality review: approved after pre-mutation audit fail-closed, route param validation, and Redis readiness checks.
+- Audit eligibility: applicable because confirmation access, approve, and deny are security-sensitive user decisions.
+- Audit compliance: passed; `confirmation.access`, `confirmation.approve`, and `confirmation.deny` are registered and tested with safe metadata.
+- Observability eligibility: applicable because this touches request handling, Redis behavior, and security allow/deny decisions.
+- Observability compliance: passed for Task 3 scope through safe API errors, Redis readiness failure coverage, and no secret-bearing diagnostic payloads.
+- Fresh verification:
+  - `pnpm --filter @pine-connect/security test -- high-risk-confirmation-service.test.ts`
+  - `pnpm --filter @pine-connect/api test -- high-risk-confirmation-route.test.ts api-service-factory.test.ts openapi-generation.test.ts`
+  - `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts`
+  - `pnpm --filter @pine-connect/security lint`
+  - `pnpm --filter @pine-connect/api lint`
+  - `pnpm --filter @pine-connect/audit lint`
+  - `pnpm --filter @pine-connect/security typecheck`
+  - `pnpm --filter @pine-connect/audit typecheck`
+  - `pnpm --filter @pine-connect/api typecheck`
+  - `git diff --check`
+
 ## Completion Checklist
 
 - [x] Plan committed before implementation.
@@ -268,8 +289,8 @@ git diff --check
 - [x] Task 1 spec and quality reviews complete.
 - [x] Task 2 implemented with red/green evidence.
 - [x] Task 2 spec and quality reviews complete.
-- [ ] Task 3 implemented with red/green evidence.
-- [ ] Task 3 spec and quality reviews complete.
+- [x] Task 3 implemented with red/green evidence.
+- [x] Task 3 spec and quality reviews complete.
 - [ ] Task 4 implemented with red/green evidence.
 - [ ] Task 4 spec and quality reviews complete.
 - [ ] Task 5 implemented with red/green evidence.

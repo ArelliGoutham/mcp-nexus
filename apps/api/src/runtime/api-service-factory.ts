@@ -49,9 +49,11 @@ import {
   RuntimeRouterService,
 } from '@pine-connect/router';
 import {
+  HighRiskConfirmationService,
   InMemoryRateLimitCounterStore,
   RedisRateLimitCounterStore,
   RuntimeSafetyPolicyService,
+  type HighRiskConfirmationStore,
   type RateLimitCounterStore,
   type RuntimeSafetyPolicyRepository,
 } from '@pine-connect/security';
@@ -63,6 +65,11 @@ import {
 } from '../auth/keycloak-auth-state-store.js';
 import { RedisDeepLinkStore } from '../deep-links/redis-deep-link-store.js';
 import { RegistryConnectorTargetResolver } from '../deep-links/registry-connector-target-resolver.js';
+import { MemoryHighRiskConfirmationStore } from '../high-risk-confirmations/memory-high-risk-confirmation-store.js';
+import {
+  RedisHighRiskConfirmationStore,
+  type RedisHighRiskConfirmationClient,
+} from '../high-risk-confirmations/redis-high-risk-confirmation-store.js';
 import type { AdminRuntimeSafetyRepository } from '../admin/admin-runtime-safety-service.js';
 import { FetchProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
 import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
@@ -149,6 +156,14 @@ export interface ApiRuntimeRouterService {
 }
 
 /**
+ * High-risk confirmation service surface used by router and customer routes.
+ */
+export type ApiHighRiskConfirmationService = Pick<
+  HighRiskConfirmationService,
+  'createSession' | 'readSession' | 'approveSession' | 'denySession' | 'consumeConfirmation'
+>;
+
+/**
  * Provider OAuth service surface used by connector OAuth routes.
  */
 export type ApiProviderOAuthService = Pick<ProviderOAuthService, 'start' | 'completeCallback'>;
@@ -208,6 +223,8 @@ export interface ApiServiceBundle {
   readonly providerTokenRevokeService: ApiProviderTokenRevokeService;
   /** Runtime router service used for external MCP tools. */
   readonly runtimeRouterService: ApiRuntimeRouterService;
+  /** High-risk confirmation service used by runtime router and confirmation APIs. */
+  readonly highRiskConfirmationService: ApiHighRiskConfirmationService;
   /** Runtime safety repository used by admin emergency-control APIs. */
   readonly runtimeSafetyRepository: AdminRuntimeSafetyRepository;
   /** Provider MCP client used by admin discovery APIs. */
@@ -226,6 +243,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'permissionService'
   | 'vaultTokenService'
   | 'runtimeRouterService'
+  | 'highRiskConfirmationService'
   | 'runtimeSafetyRepository'
   | 'providerOAuthService'
   | 'providerTokenRevokeService'
@@ -238,6 +256,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'connectionService'
       | 'permissionService'
       | 'runtimeRouterService'
+      | 'highRiskConfirmationService'
       | 'providerOAuthService'
       | 'providerTokenRevokeService'
       | 'providerMcpClient'
@@ -280,8 +299,15 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const permissionRepository = new KyselyPermissionRepository(db);
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
       const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
+      const highRiskConfirmationService = new HighRiskConfirmationService({
+        store: createHighRiskConfirmationStore(config, redis),
+        tokenHashSecret: config.session.secret,
+        ttlSeconds: config.highRiskConfirmation.ttlSeconds,
+        clock: () => new Date(),
+      });
 
       await validateRateLimitCounterStoreReadiness(config, redis);
+      await validateHighRiskConfirmationStoreReadiness(config, redis);
       await validateRuntimeSafetyRepositoryReadiness(runtimeSafetyRepository);
 
       const authOptions: PineAuthServiceOptions = {
@@ -365,8 +391,10 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
           vaultTokenService,
           runtimeSafetyRepository,
           rateLimitCounterStore,
+          confirmationService: highRiskConfirmationService,
           auditWriter,
         }),
+        highRiskConfirmationService,
         runtimeSafetyRepository,
         auditWriter,
         close: async () => {
@@ -449,6 +477,7 @@ function createRuntimeRouterService(input: {
   readonly vaultTokenService: ApiProviderRefreshVaultTokenService;
   readonly runtimeSafetyRepository: RuntimeSafetyPolicyRepository;
   readonly rateLimitCounterStore: RateLimitCounterStore;
+  readonly confirmationService: ApiHighRiskConfirmationService;
   readonly auditWriter: AuditEventWriter;
 }): ApiRuntimeRouterService {
   const now = () => new Date();
@@ -487,6 +516,12 @@ function createRuntimeRouterService(input: {
     }),
     auditWriter: input.auditWriter,
     now,
+    confirmationService: input.confirmationService,
+    highRiskConfirmation: {
+      enabled: input.config.highRiskConfirmation.enabled,
+      requiredRiskLevels: input.config.highRiskConfirmation.requiredRiskLevels,
+      baseUrl: input.config.highRiskConfirmation.baseUrl,
+    },
   });
 
   return {
@@ -637,11 +672,49 @@ function createRateLimitCounterStore(config: PineConfig, redis: Redis): RateLimi
   throw new Error('A runtime safety rate-limit counter adapter config is required.');
 }
 
+function createHighRiskConfirmationStore(
+  config: PineConfig,
+  redis: Redis,
+): HighRiskConfirmationStore {
+  if (config.highRiskConfirmation.store === 'memory') {
+    if (
+      config.highRiskConfirmation.enabled &&
+      (config.environment === 'prod' || config.nodeEnvironment === 'production')
+    ) {
+      throw new Error(
+        'HIGH_RISK_CONFIRMATION_STORE=memory is not allowed when high-risk confirmation is enabled in production.',
+      );
+    }
+
+    return new MemoryHighRiskConfirmationStore();
+  }
+
+  if (config.highRiskConfirmation.store === 'redis') {
+    return new RedisHighRiskConfirmationStore({
+      redis: redis as unknown as RedisHighRiskConfirmationClient,
+      retentionSeconds: config.highRiskConfirmation.ttlSeconds * 2,
+    });
+  }
+
+  throw new Error('A high-risk confirmation store config is required.');
+}
+
 async function validateRateLimitCounterStoreReadiness(
   config: PineConfig,
   redis: Redis,
 ): Promise<void> {
   if (config.runtimeSafety.counterAdapter !== 'redis') {
+    return;
+  }
+
+  await redis.ping();
+}
+
+async function validateHighRiskConfirmationStoreReadiness(
+  config: PineConfig,
+  redis: Redis,
+): Promise<void> {
+  if (config.highRiskConfirmation.store !== 'redis') {
     return;
   }
 
