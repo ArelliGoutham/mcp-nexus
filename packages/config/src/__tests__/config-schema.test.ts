@@ -48,6 +48,11 @@ const prodEnvWithRuntimeSafety = {
   ...prodRuntimeSafetyEnv,
   RUNTIME_SAFETY_POLICY_SOURCE: 'database',
   RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+  IMMUTABLE_AUDIT_SINK: 'file',
+  IMMUTABLE_AUDIT_FAIL_CLOSED: 'true',
+  IMMUTABLE_AUDIT_FILE_PATH: '/var/lib/pine-connect/audit/immutable-audit.jsonl',
+  ALERT_SINK: 'file',
+  ALERT_FILE_PATH: '/var/log/pine-connect/audit-alerts.jsonl',
 };
 
 describe('loadConfigFromEnv', () => {
@@ -69,16 +74,84 @@ describe('loadConfigFromEnv', () => {
     const config = loadConfigFromEnv(validEnv);
 
     expect(config.audit.enabled).toBe(true);
+    expect(config.audit.immutable).toEqual({
+      sink: 'memory',
+      failClosed: false,
+      filePath: null,
+    });
+    expect(config.alerting).toEqual({
+      sink: 'memory',
+      filePath: null,
+    });
     expect(config.provider.allowNoAuthMcp).toBe(false);
     expect(config.provider.callTimeoutMs).toBe(5000);
     expect(config.provider.callMaxRetries).toBe(1);
   });
 
+  it('loads production immutable audit and alerting file sinks', () => {
+    const config = loadConfigFromEnv(prodEnvWithRuntimeSafety);
+
+    expect(config.audit.immutable).toEqual({
+      sink: 'file',
+      failClosed: true,
+      filePath: '/var/lib/pine-connect/audit/immutable-audit.jsonl',
+    });
+    expect(config.alerting).toEqual({
+      sink: 'file',
+      filePath: '/var/log/pine-connect/audit-alerts.jsonl',
+    });
+  });
+
+  it('requires production immutable audit to use the file sink', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        IMMUTABLE_AUDIT_SINK: 'memory',
+      }),
+    ).toThrow(/IMMUTABLE_AUDIT_SINK=file/u);
+  });
+
+  it('requires production immutable audit to fail closed', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        IMMUTABLE_AUDIT_FAIL_CLOSED: 'false',
+      }),
+    ).toThrow(/IMMUTABLE_AUDIT_FAIL_CLOSED=true/u);
+  });
+
+  it('requires production immutable audit file path', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        IMMUTABLE_AUDIT_FILE_PATH: undefined,
+      }),
+    ).toThrow(/IMMUTABLE_AUDIT_FILE_PATH/u);
+  });
+
+  it('requires production alerting to use the file sink', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        ALERT_SINK: 'memory',
+      }),
+    ).toThrow(/ALERT_SINK=file/u);
+  });
+
+  it('requires production alerting file path', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        ALERT_FILE_PATH: undefined,
+      }),
+    ).toThrow(/ALERT_FILE_PATH/u);
+  });
+
   it('requires production to explicitly configure a rate-limit counter adapter', () => {
     expect(() =>
       loadConfigFromEnv({
-        ...prodRuntimeSafetyEnv,
-        RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+        ...prodEnvWithRuntimeSafety,
+        RUNTIME_SAFETY_COUNTER_ADAPTER: undefined,
       }),
     ).toThrow(/RUNTIME_SAFETY_COUNTER_ADAPTER/u);
   });
@@ -86,9 +159,8 @@ describe('loadConfigFromEnv', () => {
   it('requires production to use the database-backed runtime safety policy repository', () => {
     expect(() =>
       loadConfigFromEnv({
-        ...prodRuntimeSafetyEnv,
+        ...prodEnvWithRuntimeSafety,
         RUNTIME_SAFETY_POLICY_SOURCE: 'none',
-        RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
       }),
     ).toThrow(/RUNTIME_SAFETY_POLICY_SOURCE=database/u);
   });
@@ -118,9 +190,7 @@ describe('loadConfigFromEnv', () => {
 
   it('does not hardcode production numeric rate-limit defaults in config output', () => {
     const config = loadConfigFromEnv({
-      ...prodRuntimeSafetyEnv,
-      RUNTIME_SAFETY_POLICY_SOURCE: 'database',
-      RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+      ...prodEnvWithRuntimeSafety,
     });
 
     expect(config.runtimeSafety).toEqual({
