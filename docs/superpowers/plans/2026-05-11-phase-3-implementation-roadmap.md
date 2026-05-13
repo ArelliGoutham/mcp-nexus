@@ -154,6 +154,14 @@ Verification:
 - Phase 3 controls are traceable to product acceptance criteria.
 - Docs and generated API reference are current.
 
+Implementation evidence:
+
+- `pnpm smoke:phase3:security-release`
+- `docs/templates/phase-3-security-release-evidence.md`
+- `apps/docs/docs/validation/phase-3-security-release-gate.md`
+
+Completion boundary: local source/docs/OpenAPI evidence is automated; live provider and managed infrastructure evidence remains operator-owned.
+
 ## Current Focus
 
 Start with Slice 28. The vault is the highest-risk production boundary because Pine Connect stores external provider credentials on behalf of users. KMS-backed encryption must be stable before adding revoke/delete, immutable audit, alerting, and confirmation controls.
