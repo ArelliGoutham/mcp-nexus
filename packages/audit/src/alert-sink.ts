@@ -31,12 +31,14 @@ const isSensitiveAlertMetadataKey = (key: string): boolean =>
 const isJsonObject = (value: JsonValue): value is { readonly [key: string]: JsonValue } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const isJsonArray = (value: JsonValue): value is readonly JsonValue[] => Array.isArray(value);
+
 const addSensitiveAlertMetadataKeyIssues = (
   value: JsonValue,
   context: z.RefinementCtx,
   path: readonly string[] = [],
 ): void => {
-  if (Array.isArray(value)) {
+  if (isJsonArray(value)) {
     value.forEach((item, index) => {
       addSensitiveAlertMetadataKeyIssues(item, context, [...path, `[${index}]`]);
     });
@@ -104,8 +106,10 @@ export class LocalAlertSink implements AlertSink {
     return this.#alerts;
   }
 
-  async publish(alert: SecurityAlert): Promise<void> {
-    this.#alerts.push(securityAlertSchema.parse(alert));
+  publish(alert: SecurityAlert): Promise<void> {
+    return Promise.resolve().then(() => {
+      this.#alerts.push(securityAlertSchema.parse(alert));
+    });
   }
 }
 
@@ -118,6 +122,11 @@ const directAlertTypes = {
   'provider.token_refresh_failed': 'high',
   'provider.token_revoke_failed': 'high',
 } as const;
+
+type DirectAlertEventType = keyof typeof directAlertTypes;
+
+const isDirectAlertEventType = (eventType: AuditEvent['eventType']): eventType is DirectAlertEventType =>
+  Object.hasOwn(directAlertTypes, eventType);
 
 const repeatedEventTypes = new Set<AuditEvent['eventType']>([
   'runtime.tool_call_denied',
@@ -136,13 +145,12 @@ export class SecurityAlertEvaluator {
   evaluate(event: AuditEvent): SecurityAlert[] {
     const parsedEvent = auditEventSchema.parse(event);
     const alerts: SecurityAlert[] = [];
-    const directSeverity = directAlertTypes[parsedEvent.eventType as keyof typeof directAlertTypes];
 
-    if (directSeverity !== undefined) {
+    if (isDirectAlertEventType(parsedEvent.eventType)) {
       alerts.push(
         this.#createAlert(parsedEvent, {
           alertType: parsedEvent.eventType,
-          severity: directSeverity,
+          severity: directAlertTypes[parsedEvent.eventType],
           occurrences: 1,
         }),
       );

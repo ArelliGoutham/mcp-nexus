@@ -69,28 +69,30 @@ export class LocalImmutableAuditSink implements ImmutableAuditSink {
     return this.#entries;
   }
 
-  async append(event: AuditEvent): Promise<ImmutableAuditReceipt> {
-    const parsedEvent = auditEventSchema.parse(event);
-    const previousHash = this.#entries.at(-1)?.receipt.eventHash ?? null;
-    const sequence = this.#entries.length + 1;
-    const eventHash = sha256Hex(
-      canonicalJsonStringify({
-        event: canonicalizeAuditEvent(parsedEvent),
-        previousHash,
-        sequence,
+  append(event: AuditEvent): Promise<ImmutableAuditReceipt> {
+    return Promise.resolve().then(() => {
+      const parsedEvent = auditEventSchema.parse(event);
+      const previousHash = this.#entries.at(-1)?.receipt.eventHash ?? null;
+      const sequence = this.#entries.length + 1;
+      const eventHash = sha256Hex(
+        canonicalJsonStringify({
+          event: canonicalizeAuditEvent(parsedEvent),
+          previousHash,
+          sequence,
+          sinkId: this.#sinkId,
+        }),
+      );
+      const receipt: ImmutableAuditReceipt = {
         sinkId: this.#sinkId,
-      }),
-    );
-    const receipt: ImmutableAuditReceipt = {
-      sinkId: this.#sinkId,
-      sequence,
-      previousHash,
-      eventHash,
-      algorithm: 'sha256',
-    };
+        sequence,
+        previousHash,
+        eventHash,
+        algorithm: 'sha256',
+      };
 
-    this.#entries.push({ event: parsedEvent, receipt });
+      this.#entries.push({ event: parsedEvent, receipt });
 
-    return receipt;
+      return receipt;
+    });
   }
 }

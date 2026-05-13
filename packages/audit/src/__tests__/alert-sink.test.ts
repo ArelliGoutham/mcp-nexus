@@ -37,7 +37,7 @@ describe('LocalAlertSink', () => {
     const alerts = evaluator.evaluate(killSwitchEvent);
     expect(alerts).toHaveLength(1);
 
-    await sink.publish(alerts[0]);
+    await sink.publish(alerts[0]!);
 
     expect(sink.alerts).toEqual([
       expect.objectContaining({
@@ -61,7 +61,7 @@ describe('LocalAlertSink', () => {
     const alerts = evaluator.evaluate({ ...deniedToolCallEvent, requestId: 'req_3' });
 
     expect(alerts).toHaveLength(1);
-    await sink.publish(alerts[0]);
+    await sink.publish(alerts[0]!);
 
     expect(sink.alerts[0]).toMatchObject({
       alertType: 'runtime.repeated_denial',
