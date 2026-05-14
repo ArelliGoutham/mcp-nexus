@@ -436,6 +436,19 @@ function createProviderSubmissionRepository(): ApiServiceBundle['providerSubmiss
   };
 }
 
+function createMcpServerSubmissionRepository(): ApiServiceBundle['mcpServerSubmissionRepository'] {
+  return {
+    createDraft: vi.fn(),
+    listForDeveloper: vi.fn(() => Promise.resolve([])),
+    updateDeveloperDraft: vi.fn(() => Promise.resolve(null)),
+    submitDeveloperDraft: vi.fn(() => Promise.resolve(null)),
+    listForAdminReview: vi.fn(() => Promise.resolve([])),
+    findById: vi.fn(() => Promise.resolve(null)),
+    findPromotionDetailsById: vi.fn(() => Promise.resolve(null)),
+    reviewSubmission: vi.fn(() => Promise.resolve(null)),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -499,6 +512,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     runtimeSafetyRepository: createRuntimeSafetyRepository(),
     developerMembershipRepository: createDeveloperMembershipRepository(),
     providerSubmissionRepository: createProviderSubmissionRepository(),
+    mcpServerSubmissionRepository: createMcpServerSubmissionRepository(),
     ...overrides,
   };
 }

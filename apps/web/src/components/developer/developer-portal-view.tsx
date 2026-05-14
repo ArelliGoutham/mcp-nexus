@@ -2,13 +2,19 @@
 
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
+  createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
   DeveloperApiError,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listMcpServerSubmissions,
   listProviderSubmissions,
+  submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
+  type McpServerSubmission,
+  type McpServerSubmissionDraftInput,
   type ProviderSubmission,
   type ProviderSubmissionDraftInput,
   type DeveloperSessionResponse,
@@ -237,18 +243,30 @@ function DeveloperProvidersSection({ session }: { readonly session: DeveloperSes
 function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperSessionResponse }) {
   const [submissionState, setSubmissionState] = useState<
     | { readonly status: 'loading' }
-    | { readonly status: 'ready'; readonly submissions: readonly ProviderSubmission[] }
+    | {
+        readonly status: 'ready';
+        readonly providerSubmissions: readonly ProviderSubmission[];
+        readonly mcpServerSubmissions: readonly McpServerSubmission[];
+      }
     | { readonly status: 'error'; readonly message: string }
   >({ status: 'loading' });
   const [formState, setFormState] = useState<ProviderSubmissionFormState | null>(null);
+  const [mcpFormState, setMcpFormState] = useState<McpServerSubmissionFormState | null>(null);
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
 
   async function loadSubmissions(): Promise<void> {
     try {
-      const result = await listProviderSubmissions();
-      setSubmissionState({ status: 'ready', submissions: result.submissions });
+      const [providerResult, mcpServerResult] = await Promise.all([
+        listProviderSubmissions(),
+        listMcpServerSubmissions(),
+      ]);
+      setSubmissionState({
+        status: 'ready',
+        providerSubmissions: providerResult.submissions,
+        mcpServerSubmissions: mcpServerResult.submissions,
+      });
     } catch (error) {
       setSubmissionState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
     }
@@ -257,9 +275,15 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
   useEffect(() => {
     let cancelled = false;
 
-    void listProviderSubmissions()
-      .then((result) => {
-        if (!cancelled) setSubmissionState({ status: 'ready', submissions: result.submissions });
+    void Promise.all([listProviderSubmissions(), listMcpServerSubmissions()])
+      .then(([providerResult, mcpServerResult]) => {
+        if (!cancelled) {
+          setSubmissionState({
+            status: 'ready',
+            providerSubmissions: providerResult.submissions,
+            mcpServerSubmissions: mcpServerResult.submissions,
+          });
+        }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -324,7 +348,62 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
     }
   }
 
-  const submissions = submissionState.status === 'ready' ? submissionState.submissions : [];
+  async function submitMcpForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mcpFormState === null) return;
+
+    setSubmittingId(mcpFormState.mode === 'edit' ? mcpFormState.submissionId : 'new-mcp');
+    setMutationError(null);
+    setMutationMessage(null);
+
+    const inputResult = toMcpServerSubmissionInput(mcpFormState);
+    if (inputResult.status === 'invalid') {
+      setSubmittingId(null);
+      setMutationError(inputResult.message);
+      return;
+    }
+
+    try {
+      if (mcpFormState.mode === 'create') {
+        await createMcpServerSubmissionDraft({
+          providerId: mcpFormState.providerId,
+          ...inputResult.input,
+        });
+        setMutationMessage('MCP server submission draft saved.');
+      } else if (mcpFormState.submissionId !== null) {
+        await updateMcpServerSubmissionDraft(mcpFormState.submissionId, inputResult.input);
+        setMutationMessage('MCP server submission draft updated.');
+      }
+
+      setMcpFormState(null);
+      await loadSubmissions();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  async function submitMcpForReview(submissionId: string) {
+    setSubmittingId(submissionId);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await submitMcpServerSubmissionDraft(submissionId);
+      setMutationMessage('MCP server submission sent for Pine review.');
+      await loadSubmissions();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  const submissions =
+    submissionState.status === 'ready' ? submissionState.providerSubmissions : [];
+  const mcpServerSubmissions =
+    submissionState.status === 'ready' ? submissionState.mcpServerSubmissions : [];
   const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
 
   return (
@@ -342,12 +421,26 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
           className="auth-primary-action"
           onClick={() => {
             setFormState(emptyProviderSubmissionForm(activeMemberships[0]?.providerId ?? ''));
+            setMcpFormState(null);
             setMutationError(null);
             setMutationMessage(null);
           }}
           type="button"
         >
           New provider submission
+        </button>
+        <button
+          className="auth-secondary-action"
+          onClick={() => {
+            const membership = activeMemberships[0];
+            setMcpFormState(emptyMcpServerSubmissionForm(membership));
+            setFormState(null);
+            setMutationError(null);
+            setMutationMessage(null);
+          }}
+          type="button"
+        >
+          New MCP server submission
         </button>
       </div>
       {mutationError === null ? null : (
@@ -369,6 +462,18 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
           onChange={setFormState}
           onSubmit={(event) => {
             void submitForm(event);
+          }}
+        />
+      )}
+      {mcpFormState === null ? null : (
+        <McpServerSubmissionForm
+          formState={mcpFormState}
+          memberships={activeMemberships}
+          submitting={submittingId !== null}
+          onCancel={() => setMcpFormState(null)}
+          onChange={setMcpFormState}
+          onSubmit={(event) => {
+            void submitMcpForm(event);
           }}
         />
       )}
@@ -440,6 +545,38 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
               </div>
             </article>
           ))}
+        </section>
+      ) : null}
+      {submissionState.status === 'ready' ? (
+        <section aria-label="MCP server submissions" className="pc-card-section">
+          <div className="section-head">
+            <div>
+              <h3>MCP server submissions</h3>
+              <p>Submit MCP server metadata and endpoint drafts for Pine review.</p>
+            </div>
+          </div>
+          {mcpServerSubmissions.length === 0 ? (
+            <p className="muted">No MCP server submissions have been created yet.</p>
+          ) : (
+            <section className="pc-connector-grid" aria-label="MCP server submission cards">
+              {mcpServerSubmissions.map((submission) => (
+                <McpServerSubmissionCard
+                  key={submission.id}
+                  submission={submission}
+                  submitting={submittingId !== null}
+                  onEdit={() => {
+                    setMcpFormState(editMcpServerSubmissionForm(submission));
+                    setFormState(null);
+                    setMutationError(null);
+                    setMutationMessage(null);
+                  }}
+                  onSubmit={() => {
+                    void submitMcpForReview(submission.id);
+                  }}
+                />
+              ))}
+            </section>
+          )}
         </section>
       ) : null}
     </>
@@ -763,6 +900,276 @@ function ProviderSubmissionForm({
   );
 }
 
+function McpServerSubmissionCard({
+  submission,
+  submitting,
+  onEdit,
+  onSubmit,
+}: {
+  readonly submission: McpServerSubmission;
+  readonly submitting: boolean;
+  readonly onEdit: () => void;
+  readonly onSubmit: () => void;
+}) {
+  return (
+    <article
+      aria-label={`${submission.mcpServerDisplayName} MCP server submission`}
+      className="pc-connector-card"
+    >
+      <span className="pc-card-top pc-card-top-between">
+        <span className="pc-card-copy">
+          <span className="eyebrow">{submission.providerSlug}</span>
+          <h3>{submission.mcpServerDisplayName}</h3>
+          <span className="pc-card-description">{submission.description ?? 'No MCP description yet.'}</span>
+        </span>
+        <span className={getSubmissionBadgeClassName(submission.status)}>
+          {formatSubmissionStatus(submission.status)}
+        </span>
+      </span>
+      <span className="pc-card-top">
+        <span className="pc-badge">{submission.mcpServerSlug}</span>
+        <span className="pc-badge">{submission.authBoundary}</span>
+        {submission.categorySlug === null ? null : (
+          <span className="pc-badge">{submission.categorySlug}</span>
+        )}
+      </span>
+      <section className="pc-card-stack" aria-label={`${submission.mcpServerDisplayName} endpoints`}>
+        {submission.endpoints.map((endpoint) => (
+          <div className="pc-inline-detail" key={endpoint.id}>
+            <strong>{endpoint.environment}</strong>
+            <span>{endpoint.endpointHost}</span>
+            <span>{endpoint.endpointPath}</span>
+            <span>{endpoint.transport}</span>
+            <span>{endpoint.authType}</span>
+            {endpoint.hasAuthConfigRef ? <span className="pc-badge">auth config masked</span> : null}
+            {endpoint.hasAuthMetadata ? <span className="pc-badge">auth metadata masked</span> : null}
+            {endpoint.hasAuthSecret ? <span className="pc-badge pc-badge-warning">secret present</span> : null}
+          </div>
+        ))}
+      </section>
+      {submission.reviewComment === null ? null : (
+        <span className="pc-badge pc-badge-warning">Pine feedback available</span>
+      )}
+      <div className="connector-actions">
+        {isEditableMcpSubmission(submission) ? (
+          <button className="auth-secondary-action" onClick={onEdit} type="button">
+            Edit MCP submission
+          </button>
+        ) : null}
+        {isEditableMcpSubmission(submission) ? (
+          <button className="auth-primary-action" disabled={submitting} onClick={onSubmit} type="button">
+            {submitting ? 'Submitting MCP' : 'Submit MCP for Pine review'}
+          </button>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+interface McpServerSubmissionFormState {
+  readonly mode: 'create' | 'edit';
+  readonly submissionId: string | null;
+  readonly providerId: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string;
+  readonly categorySlug: string;
+  readonly authBoundary: 'provider' | 'mcp_server';
+  readonly endpointEnvironment: 'local' | 'dev' | 'uat' | 'prod';
+  readonly endpointUrl: string;
+  readonly endpointTransport: 'streamable_http' | 'sse';
+  readonly endpointAuthType: 'none' | 'oauth2';
+  readonly endpointAuthConfigRef: string;
+  readonly endpointAuthMetadataJson: string;
+  readonly endpointAuthSecret: string;
+  readonly endpointStatus: 'draft' | 'active' | 'disabled' | 'archived';
+}
+
+function McpServerSubmissionForm({
+  formState,
+  memberships,
+  submitting,
+  onCancel,
+  onChange,
+  onSubmit,
+}: {
+  readonly formState: McpServerSubmissionFormState;
+  readonly memberships: readonly DeveloperSessionResponse['memberships'][number][];
+  readonly submitting: boolean;
+  readonly onCancel: () => void;
+  readonly onChange: (state: McpServerSubmissionFormState) => void;
+  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <form className="pc-admin-form" onSubmit={onSubmit}>
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">MCP server</p>
+          <h3>{formState.mode === 'create' ? 'Create MCP server submission' : 'Edit MCP server submission'}</h3>
+          {formState.mode === 'edit' ? (
+            <p>Endpoint URL is write-only. Re-enter it before saving endpoint changes.</p>
+          ) : null}
+        </div>
+      </div>
+      <div className="pc-admin-form-grid">
+        <label>
+          Provider
+          <select
+            disabled={formState.mode === 'edit'}
+            value={formState.providerId}
+            onChange={(event) => onChange({ ...formState, providerId: event.currentTarget.value })}
+          >
+            {memberships.map((membership) => (
+              <option key={membership.id} value={membership.providerId}>
+                {membership.providerDisplayName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          MCP server slug
+          <input
+            required
+            value={formState.mcpServerSlug}
+            onChange={(event) => onChange({ ...formState, mcpServerSlug: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          MCP server display name
+          <input
+            required
+            value={formState.mcpServerDisplayName}
+            onChange={(event) =>
+              onChange({ ...formState, mcpServerDisplayName: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          MCP description
+          <textarea
+            value={formState.description}
+            onChange={(event) => onChange({ ...formState, description: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          MCP category slug
+          <input
+            value={formState.categorySlug}
+            onChange={(event) => onChange({ ...formState, categorySlug: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Auth boundary
+          <select
+            value={formState.authBoundary}
+            onChange={(event) =>
+              onChange({
+                ...formState,
+                authBoundary: event.currentTarget.value === 'mcp_server' ? 'mcp_server' : 'provider',
+              })
+            }
+          >
+            <option value="provider">Provider</option>
+            <option value="mcp_server">MCP server</option>
+          </select>
+        </label>
+        <label>
+          Endpoint environment
+          <select
+            value={formState.endpointEnvironment}
+            onChange={(event) =>
+              onChange({
+                ...formState,
+                endpointEnvironment: toEndpointEnvironment(event.currentTarget.value),
+              })
+            }
+          >
+            <option value="local">local</option>
+            <option value="dev">dev</option>
+            <option value="uat">uat</option>
+            <option value="prod">prod</option>
+          </select>
+        </label>
+        <label>
+          Endpoint URL
+          <input
+            required
+            value={formState.endpointUrl}
+            onChange={(event) => onChange({ ...formState, endpointUrl: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Endpoint transport
+          <select
+            value={formState.endpointTransport}
+            onChange={(event) =>
+              onChange({
+                ...formState,
+                endpointTransport:
+                  event.currentTarget.value === 'sse' ? 'sse' : 'streamable_http',
+              })
+            }
+          >
+            <option value="streamable_http">streamable_http</option>
+            <option value="sse">sse</option>
+          </select>
+        </label>
+        <label>
+          Endpoint auth type
+          <select
+            value={formState.endpointAuthType}
+            onChange={(event) =>
+              onChange({
+                ...formState,
+                endpointAuthType: event.currentTarget.value === 'oauth2' ? 'oauth2' : 'none',
+              })
+            }
+          >
+            <option value="none">none</option>
+            <option value="oauth2">oauth2</option>
+          </select>
+        </label>
+        <label>
+          Endpoint auth config ref
+          <input
+            value={formState.endpointAuthConfigRef}
+            onChange={(event) =>
+              onChange({ ...formState, endpointAuthConfigRef: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Endpoint auth metadata JSON
+          <textarea
+            value={formState.endpointAuthMetadataJson}
+            onChange={(event) =>
+              onChange({ ...formState, endpointAuthMetadataJson: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Endpoint auth secret
+          <input
+            type="password"
+            value={formState.endpointAuthSecret}
+            onChange={(event) =>
+              onChange({ ...formState, endpointAuthSecret: event.currentTarget.value })
+            }
+          />
+        </label>
+      </div>
+      <div className="connector-actions">
+        <button className="auth-primary-action" disabled={submitting} type="submit">
+          {formState.mode === 'create' ? 'Save MCP draft' : 'Save MCP changes'}
+        </button>
+        <button className="auth-secondary-action" onClick={onCancel} type="button">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function emptyProviderSubmissionForm(providerId: string): ProviderSubmissionFormState {
   return {
     mode: 'create',
@@ -776,6 +1183,54 @@ function emptyProviderSubmissionForm(providerId: string): ProviderSubmissionForm
     documentationUrl: '',
     categorySlug: '',
     businessMetadataJson: '{}',
+  };
+}
+
+function emptyMcpServerSubmissionForm(
+  membership: DeveloperSessionResponse['memberships'][number] | undefined,
+): McpServerSubmissionFormState {
+  return {
+    mode: 'create',
+    submissionId: null,
+    providerId: membership?.providerId ?? '',
+    mcpServerSlug: '',
+    mcpServerDisplayName: '',
+    description: '',
+    categorySlug: '',
+    authBoundary: 'provider',
+    endpointEnvironment: 'uat',
+    endpointUrl: '',
+    endpointTransport: 'streamable_http',
+    endpointAuthType: 'oauth2',
+    endpointAuthConfigRef:
+      membership === undefined ? '' : `provider-auth-config:${membership.providerSlug}`,
+    endpointAuthMetadataJson: '{}',
+    endpointAuthSecret: '',
+    endpointStatus: 'draft',
+  };
+}
+
+function editMcpServerSubmissionForm(
+  submission: McpServerSubmission,
+): McpServerSubmissionFormState {
+  const endpoint = submission.endpoints[0];
+  return {
+    mode: 'edit',
+    submissionId: submission.id,
+    providerId: submission.providerId,
+    mcpServerSlug: submission.mcpServerSlug,
+    mcpServerDisplayName: submission.mcpServerDisplayName,
+    description: submission.description ?? '',
+    categorySlug: submission.categorySlug ?? '',
+    authBoundary: submission.authBoundary,
+    endpointEnvironment: endpoint?.environment ?? 'uat',
+    endpointUrl: '',
+    endpointTransport: endpoint?.transport ?? 'streamable_http',
+    endpointAuthType: endpoint?.authType ?? 'oauth2',
+    endpointAuthConfigRef: '',
+    endpointAuthMetadataJson: '{}',
+    endpointAuthSecret: '',
+    endpointStatus: endpoint?.status ?? 'draft',
   };
 }
 
@@ -820,6 +1275,43 @@ function toProviderSubmissionInput(
   };
 }
 
+function toMcpServerSubmissionInput(
+  formState: McpServerSubmissionFormState,
+):
+  | { readonly status: 'valid'; readonly input: McpServerSubmissionDraftInput }
+  | { readonly status: 'invalid'; readonly message: string } {
+  const authMetadata = parseAuthMetadata(formState.endpointAuthMetadataJson);
+  if (authMetadata.status === 'invalid') {
+    return authMetadata;
+  }
+
+  return {
+    status: 'valid',
+    input: {
+      mcpServerSlug: formState.mcpServerSlug.trim(),
+      mcpServerDisplayName: formState.mcpServerDisplayName.trim(),
+      description: nullableTrimmedText(formState.description),
+      categorySlug: nullableTrimmedText(formState.categorySlug),
+      authBoundary: formState.authBoundary,
+      endpoints: [
+        {
+          environment: formState.endpointEnvironment,
+          endpointUrl: formState.endpointUrl.trim(),
+          transport: formState.endpointTransport,
+          authType: formState.endpointAuthType,
+          authConfigRef:
+            formState.endpointAuthType === 'none'
+              ? null
+              : nullableTrimmedText(formState.endpointAuthConfigRef),
+          authMetadata: authMetadata.value,
+          authSecret: nullableTrimmedText(formState.endpointAuthSecret),
+          status: formState.endpointStatus,
+        },
+      ],
+    },
+  };
+}
+
 function parseBusinessMetadata(
   value: string,
 ): { readonly status: 'valid'; readonly value: Record<string, unknown> } | {
@@ -841,12 +1333,37 @@ function parseBusinessMetadata(
   };
 }
 
+function parseAuthMetadata(
+  value: string,
+): { readonly status: 'valid'; readonly value: Record<string, unknown> } | {
+  readonly status: 'invalid';
+  readonly message: string;
+} {
+  try {
+    const parsed: unknown = JSON.parse(value.trim().length === 0 ? '{}' : value);
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      return { status: 'valid', value: parsed as Record<string, unknown> };
+    }
+  } catch {
+    // Fall through to the safe user-facing validation message below.
+  }
+
+  return {
+    status: 'invalid',
+    message: 'Endpoint auth metadata must be a JSON object.',
+  };
+}
+
 function nullableTrimmedText(value: string): string | null {
   const trimmed = value.trim();
   return trimmed.length === 0 ? null : trimmed;
 }
 
 function isEditableSubmission(submission: ProviderSubmission): boolean {
+  return submission.status === 'draft' || submission.status === 'changes_requested';
+}
+
+function isEditableMcpSubmission(submission: McpServerSubmission): boolean {
   return submission.status === 'draft' || submission.status === 'changes_requested';
 }
 
@@ -858,6 +1375,11 @@ function getSubmissionBadgeClassName(status: ProviderSubmission['status']): stri
   if (status === 'approved') return 'pc-badge pc-badge-success';
   if (status === 'rejected' || status === 'changes_requested') return 'pc-badge pc-badge-warning';
   return 'pc-badge';
+}
+
+function toEndpointEnvironment(value: string): McpServerSubmissionFormState['endpointEnvironment'] {
+  if (value === 'local' || value === 'dev' || value === 'prod') return value;
+  return 'uat';
 }
 
 function MetricCard({ label, value }: { readonly label: string; readonly value: string }) {

@@ -36,6 +36,7 @@ import {
   KyselyConnectionRepository,
   KyselyDeveloperMembershipRepository,
   KyselyMcpOAuthRepository,
+  KyselyMcpServerSubmissionRepository,
   KyselyPermissionRepository,
   KyselyProviderSubmissionRepository,
   KyselyRegistryRepository,
@@ -207,6 +208,21 @@ export type ApiProviderSubmissionRepository = Pick<
 >;
 
 /**
+ * MCP server submission repository surface used by developer and admin review APIs.
+ */
+export type ApiMcpServerSubmissionRepository = Pick<
+  KyselyMcpServerSubmissionRepository,
+  | 'createDraft'
+  | 'listForDeveloper'
+  | 'updateDeveloperDraft'
+  | 'submitDeveloperDraft'
+  | 'listForAdminReview'
+  | 'findById'
+  | 'findPromotionDetailsById'
+  | 'reviewSubmission'
+>;
+
+/**
  * Audit event reader surface used by admin audit and operations views.
  */
 export interface ApiAuditEventReader {
@@ -261,6 +277,8 @@ export interface ApiServiceBundle {
   readonly developerMembershipRepository: ApiDeveloperMembershipRepository;
   /** Provider submission repository used by developer drafts and admin review APIs. */
   readonly providerSubmissionRepository: ApiProviderSubmissionRepository;
+  /** MCP server submission repository used by developer drafts and admin review APIs. */
+  readonly mcpServerSubmissionRepository: ApiMcpServerSubmissionRepository;
   /** Releases resources created by the factory, such as database and Redis clients. */
   readonly close?: () => Promise<void>;
 }
@@ -282,6 +300,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'providerMcpClient'
   | 'developerMembershipRepository'
   | 'providerSubmissionRepository'
+  | 'mcpServerSubmissionRepository'
 > &
   Partial<
     Pick<
@@ -296,6 +315,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'providerMcpClient'
       | 'developerMembershipRepository'
       | 'providerSubmissionRepository'
+      | 'mcpServerSubmissionRepository'
     >
   > & {
     readonly vaultTokenService?: Pick<
@@ -335,6 +355,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const permissionRepository = new KyselyPermissionRepository(db);
       const developerMembershipRepository = new KyselyDeveloperMembershipRepository(db);
       const providerSubmissionRepository = new KyselyProviderSubmissionRepository(db);
+      const mcpServerSubmissionRepository = new KyselyMcpServerSubmissionRepository(db);
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
       const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
       const highRiskConfirmationService = new HighRiskConfirmationService({
@@ -422,6 +443,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         }),
         developerMembershipRepository,
         providerSubmissionRepository,
+        mcpServerSubmissionRepository,
         runtimeRouterService: createRuntimeRouterService({
           config,
           registryRepository,

@@ -40,6 +40,11 @@ import {
   adminProviderSubmissionReviewSchema,
   type AdminProviderSubmissionReviewResult,
 } from '../admin/admin-provider-submission-review-service.js';
+import {
+  AdminMcpServerSubmissionReviewService,
+  adminMcpServerSubmissionReviewSchema,
+  type AdminMcpServerSubmissionReviewResult,
+} from '../admin/admin-mcp-server-submission-review-service.js';
 import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
 import {
   AdminRuntimeSafetyAccessDeniedError,
@@ -78,6 +83,7 @@ type AdminRouteServices = Pick<
   | 'runtimeSafetyRepository'
   | 'developerMembershipRepository'
   | 'providerSubmissionRepository'
+  | 'mcpServerSubmissionRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -162,6 +168,22 @@ const providerSubmissionParamsJsonSchema = {
 } as const;
 
 const providerSubmissionReviewBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['decision'],
+  properties: {
+    decision: { type: 'string', enum: ['approve', 'reject', 'request_changes'] },
+    reviewComment: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+  },
+} as const;
+
+const mcpServerSubmissionParamsSchema = z
+  .object({
+    submissionId: z.string().uuid(),
+  })
+  .strict();
+
+const mcpServerSubmissionReviewBodyJsonSchema = {
   type: 'object',
   additionalProperties: false,
   required: ['decision'],
@@ -843,6 +865,12 @@ export function registerAdminRoute(
     registryRepository: services.registryRepository,
     auditWriter: services.auditWriter,
   });
+  const mcpServerSubmissionReviewService = new AdminMcpServerSubmissionReviewService({
+    config,
+    submissionRepository: services.mcpServerSubmissionRepository,
+    registryRepository: services.registryRepository,
+    auditWriter: services.auditWriter,
+  });
 
   app.get(
     '/admin/session',
@@ -1045,6 +1073,113 @@ export function registerAdminRoute(
         return reply.code(503).send({
           error: 'provider_submission_review_unavailable',
           message: 'Pine Connect could not review that provider submission. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.get(
+    '/admin/mcp-server-submissions',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List MCP server submissions for admin review',
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      try {
+        return sendMcpServerSubmissionReviewResult(
+          reply,
+          await mcpServerSubmissionReviewService.listSubmissions(),
+        );
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'mcp_server_submission_repository_unavailable',
+          },
+          'Admin MCP server submission review queue unavailable.',
+        );
+        return reply.code(503).send({
+          error: 'mcp_server_submission_review_unavailable',
+          message: 'Pine Connect could not load MCP server submissions. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.post(
+    '/admin/mcp-server-submissions/:submissionId/review',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Review a submitted MCP server and endpoint draft',
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+        body: mcpServerSubmissionReviewBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+      }
+
+      const params = mcpServerSubmissionParamsSchema.safeParse(request.params);
+      const body = adminMcpServerSubmissionReviewSchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        return sendMcpServerSubmissionReviewResult(
+          reply,
+          await mcpServerSubmissionReviewService.review({
+            requestId: request.id,
+            actor: currentAdmin.user,
+            adminAccess: currentAdmin.adminAccess,
+            submissionId: params.data.submissionId,
+            body: body.data,
+          }),
+        );
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'mcp_server_submission_review_failed',
+          },
+          'Admin MCP server submission review failed.',
+        );
+        return reply.code(503).send({
+          error: 'mcp_server_submission_review_unavailable',
+          message: 'Pine Connect could not review that MCP server submission. Try again shortly.',
         });
       }
     },
@@ -3053,6 +3188,32 @@ function sendProviderSubmissionReviewResult(
   return reply.code(404).send({
     error: 'provider_submission_not_found',
     message: 'Pine Connect could not find a submitted provider submission to review.',
+  });
+}
+
+function sendMcpServerSubmissionReviewResult(
+  reply: FastifyReply,
+  result: AdminMcpServerSubmissionReviewResult,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ submissions: result.submissions });
+  }
+
+  if (result.status === 'allowed') {
+    return reply.send({ submission: result.submission });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'mcp_server_submission_review_denied',
+      message: 'Your Pine Connect admin account cannot review that MCP server submission.',
+      reason: result.reason,
+    });
+  }
+
+  return reply.code(404).send({
+    error: 'mcp_server_submission_not_found',
+    message: 'Pine Connect could not find a submitted MCP server submission to review.',
   });
 }
 

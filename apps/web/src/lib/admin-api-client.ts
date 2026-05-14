@@ -28,6 +28,10 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not validate that provider submission review request.',
   'Pine Connect could not find a submitted provider submission to review.',
   'Pine Connect could not review that provider submission. Try again shortly.',
+  'Pine Connect could not load MCP server submissions. Try again shortly.',
+  'Pine Connect could not validate that MCP server submission review request.',
+  'Pine Connect could not find a submitted MCP server submission to review.',
+  'Pine Connect could not review that MCP server submission. Try again shortly.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -391,6 +395,70 @@ export interface AdminProviderSubmissionMutationResponse {
   readonly submission: AdminProviderSubmission;
 }
 
+/** Safe MCP server submission status rendered in admin review UI. */
+export type AdminMcpServerSubmissionStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'approved'
+  | 'rejected';
+
+/** Safe MCP endpoint submission DTO returned for admin review. */
+export interface AdminMcpEndpointSubmission {
+  readonly id: string;
+  readonly environment: string;
+  readonly endpointHost: string;
+  readonly endpointPath: string;
+  readonly transport: string;
+  readonly authType: string;
+  readonly hasAuthConfigRef: boolean;
+  readonly hasAuthMetadata: boolean;
+  readonly hasAuthSecret: boolean;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe MCP server submission DTO returned for admin review. */
+export interface AdminMcpServerSubmission {
+  readonly id: string;
+  readonly providerId: string;
+  readonly mcpServerId: string | null;
+  readonly createdByUserId: string;
+  readonly updatedByUserId: string | null;
+  readonly submittedByUserId: string | null;
+  readonly reviewedByUserId: string | null;
+  readonly status: AdminMcpServerSubmissionStatus;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: string;
+  readonly reviewComment: string | null;
+  readonly endpoints: readonly AdminMcpEndpointSubmission[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly submittedAt: string | null;
+  readonly reviewedAt: string | null;
+}
+
+/** API response wrapper for MCP server submissions awaiting admin review. */
+export interface AdminMcpServerSubmissionsResponse {
+  readonly submissions: readonly AdminMcpServerSubmission[];
+}
+
+/** Admin review payload for MCP server submissions. */
+export interface AdminMcpServerSubmissionReviewInput {
+  readonly decision: 'approve' | 'reject' | 'request_changes';
+  readonly reviewComment: string | null;
+}
+
+/** API response wrapper for MCP server submission review mutations. */
+export interface AdminMcpServerSubmissionMutationResponse {
+  readonly submission: AdminMcpServerSubmission;
+}
+
 /** Query filters accepted by the masked admin audit event read API. */
 export interface AdminAuditEventFilters {
   readonly eventType?: string;
@@ -634,6 +702,29 @@ export async function reviewAdminProviderSubmission(
     jsonMutationInit('POST', input),
     isAdminProviderSubmissionMutationResponse,
   );
+}
+
+/** Lists safe MCP server submissions for Pine admin review. */
+export async function listAdminMcpServerSubmissions(): Promise<AdminMcpServerSubmissionsResponse> {
+  const body = await fetchAdminJson(
+    '/admin/mcp-server-submissions',
+    {},
+    isAdminMcpServerSubmissionsResponse,
+  );
+  return toSafeAdminMcpServerSubmissionsResponse(body);
+}
+
+/** Applies a Pine admin decision to a submitted MCP server draft. */
+export async function reviewAdminMcpServerSubmission(
+  submissionId: string,
+  input: AdminMcpServerSubmissionReviewInput,
+): Promise<AdminMcpServerSubmissionMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/mcp-server-submissions/${encodeURIComponent(submissionId)}/review`,
+    jsonMutationInit('POST', input),
+    isAdminMcpServerSubmissionMutationResponse,
+  );
+  return toSafeAdminMcpServerSubmissionMutationResponse(body);
 }
 
 /** Lists safe runtime kill-switches and rate-limit policies for admin controls. */
@@ -1128,6 +1219,79 @@ function isAdminProviderSubmissionStatus(
   );
 }
 
+function isAdminMcpServerSubmissionsResponse(
+  value: unknown,
+): value is AdminMcpServerSubmissionsResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.submissions) &&
+    value.submissions.every(isAdminMcpServerSubmission)
+  );
+}
+
+function isAdminMcpServerSubmissionMutationResponse(
+  value: unknown,
+): value is AdminMcpServerSubmissionMutationResponse {
+  return isJsonObject(value) && isAdminMcpServerSubmission(value.submission);
+}
+
+function isAdminMcpServerSubmission(value: unknown): value is AdminMcpServerSubmission {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerId === 'string' &&
+    isNullableString(value.mcpServerId) &&
+    typeof value.createdByUserId === 'string' &&
+    isNullableString(value.updatedByUserId) &&
+    isNullableString(value.submittedByUserId) &&
+    isNullableString(value.reviewedByUserId) &&
+    isAdminMcpServerSubmissionStatus(value.status) &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.mcpServerDisplayName === 'string' &&
+    isNullableString(value.description) &&
+    isNullableString(value.categorySlug) &&
+    typeof value.authBoundary === 'string' &&
+    isNullableString(value.reviewComment) &&
+    Array.isArray(value.endpoints) &&
+    value.endpoints.every(isAdminMcpEndpointSubmission) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string' &&
+    isNullableString(value.submittedAt) &&
+    isNullableString(value.reviewedAt)
+  );
+}
+
+function isAdminMcpEndpointSubmission(value: unknown): value is AdminMcpEndpointSubmission {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.environment === 'string' &&
+    typeof value.endpointHost === 'string' &&
+    typeof value.endpointPath === 'string' &&
+    typeof value.transport === 'string' &&
+    typeof value.authType === 'string' &&
+    typeof value.hasAuthConfigRef === 'boolean' &&
+    typeof value.hasAuthMetadata === 'boolean' &&
+    typeof value.hasAuthSecret === 'boolean' &&
+    typeof value.status === 'string' &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function isAdminMcpServerSubmissionStatus(
+  value: unknown,
+): value is AdminMcpServerSubmissionStatus {
+  return (
+    value === 'draft' ||
+    value === 'submitted' ||
+    value === 'changes_requested' ||
+    value === 'approved' ||
+    value === 'rejected'
+  );
+}
+
 function isAdminRuntimeSafetyControlsResponse(
   value: unknown,
 ): value is AdminRuntimeSafetyControlsResponse {
@@ -1541,6 +1705,62 @@ function hasUnsafeToolSchemaValue(value: unknown): boolean {
   return Object.entries(value).some(
     ([key, nestedValue]) => unsafeToolSchemaKeys.has(key) || hasUnsafeToolSchemaValue(nestedValue),
   );
+}
+
+function toSafeAdminMcpServerSubmissionsResponse(
+  response: AdminMcpServerSubmissionsResponse,
+): AdminMcpServerSubmissionsResponse {
+  return {
+    submissions: response.submissions.map(toSafeAdminMcpServerSubmission),
+  };
+}
+
+function toSafeAdminMcpServerSubmissionMutationResponse(
+  response: AdminMcpServerSubmissionMutationResponse,
+): AdminMcpServerSubmissionMutationResponse {
+  return {
+    submission: toSafeAdminMcpServerSubmission(response.submission),
+  };
+}
+
+function toSafeAdminMcpServerSubmission(
+  submission: AdminMcpServerSubmission,
+): AdminMcpServerSubmission {
+  return {
+    id: submission.id,
+    providerId: submission.providerId,
+    mcpServerId: submission.mcpServerId,
+    createdByUserId: submission.createdByUserId,
+    updatedByUserId: submission.updatedByUserId,
+    submittedByUserId: submission.submittedByUserId,
+    reviewedByUserId: submission.reviewedByUserId,
+    status: submission.status,
+    providerSlug: submission.providerSlug,
+    mcpServerSlug: submission.mcpServerSlug,
+    mcpServerDisplayName: submission.mcpServerDisplayName,
+    description: submission.description,
+    categorySlug: submission.categorySlug,
+    authBoundary: submission.authBoundary,
+    reviewComment: submission.reviewComment,
+    endpoints: submission.endpoints.map((endpoint) => ({
+      id: endpoint.id,
+      environment: endpoint.environment,
+      endpointHost: endpoint.endpointHost,
+      endpointPath: endpoint.endpointPath,
+      transport: endpoint.transport,
+      authType: endpoint.authType,
+      hasAuthConfigRef: endpoint.hasAuthConfigRef,
+      hasAuthMetadata: endpoint.hasAuthMetadata,
+      hasAuthSecret: endpoint.hasAuthSecret,
+      status: endpoint.status,
+      createdAt: endpoint.createdAt,
+      updatedAt: endpoint.updatedAt,
+    })),
+    createdAt: submission.createdAt,
+    updatedAt: submission.updatedAt,
+    submittedAt: submission.submittedAt,
+    reviewedAt: submission.reviewedAt,
+  };
 }
 
 function isJsonObject(value: unknown): value is JsonObject {

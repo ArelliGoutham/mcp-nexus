@@ -19,6 +19,7 @@ describe('auth migrations', () => {
       '0011_create_runtime_safety_controls',
       '0012_create_provider_developer_memberships',
       '0013_create_provider_submissions',
+      '0014_create_mcp_server_submissions',
     ]);
     expect(typeof migrations['0004_create_auth_foundation']?.up).toBe('function');
     expect(typeof migrations['0004_create_auth_foundation']?.down).toBe('function');
@@ -50,6 +51,12 @@ describe('auth migrations', () => {
       'function',
     );
     expect(typeof migrations['0013_create_provider_submissions']?.down).toBe(
+      'function',
+    );
+    expect(typeof migrations['0014_create_mcp_server_submissions']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0014_create_mcp_server_submissions']?.down).toBe(
       'function',
     );
   });

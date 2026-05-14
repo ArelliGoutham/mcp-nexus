@@ -451,6 +451,89 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('provider-secret');
   });
 
+  it('renders MCP server submission review queue and approve controls for mutable admins', async () => {
+    const reviewCalls: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/audit-events?limit=25')) {
+          return Promise.resolve(adminAuditEventsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
+          return Promise.resolve(adminMcpServerSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/review') && method === 'POST') {
+          const body = typeof init?.body === 'string' ? init.body : '{}';
+          reviewCalls.push(JSON.parse(body));
+          return Promise.resolve(
+            Response.json({
+              submission: {
+                ...mcpServerSubmissionFixture(),
+                status: 'approved',
+                reviewedByUserId: 'admin-1',
+                reviewedAt: '2026-05-14T08:07:00.000Z',
+              },
+            }),
+          );
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', {
+      name: 'MCP server submission review queue',
+    });
+    expect(within(queue).getByRole('heading', { name: 'MCP server submissions' })).toBeTruthy();
+    expect(within(queue).getByRole('heading', { name: 'Swiggy Instamart MCP' })).toBeTruthy();
+    expect(within(queue).getByText('local')).toBeTruthy();
+    expect(within(queue).getByText('mcp.swiggy.example')).toBeTruthy();
+    expect(within(queue).getByText('/in')).toBeTruthy();
+    expect(within(queue).getByText('auth config masked')).toBeTruthy();
+    expect(within(queue).getByText('auth metadata masked')).toBeTruthy();
+    expect(within(queue).getByText('secret present')).toBeTruthy();
+
+    fireEvent.click(within(queue).getByRole('button', { name: 'Approve MCP server submission' }));
+
+    await waitFor(() =>
+      expect(reviewCalls).toContainEqual({ decision: 'approve', reviewComment: null }),
+    );
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/in?token=raw');
+    expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
+    expect(document.body.textContent).not.toContain('raw-mcp-secret');
+    expect(document.body.textContent).not.toContain('clientSecret');
+  });
+
   it('hides provider submission review controls for read-only admins', async () => {
     vi.stubGlobal(
       'fetch',
@@ -473,6 +556,39 @@ describe('AdminRegistryOverview', () => {
     expect(within(queue).getByRole('heading', { name: 'Swiggy' })).toBeTruthy();
     expect(within(queue).queryByRole('button', { name: 'Approve submission' })).toBeNull();
     expect(within(queue).getByText('Read-only admins can review provider submissions but cannot apply decisions.')).toBeTruthy();
+  });
+
+  it('hides MCP server submission review controls for read-only admins', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce(adminAuditEventsResponse())
+        .mockResolvedValueOnce(adminProviderSubmissionsResponse())
+        .mockResolvedValueOnce(adminMcpServerSubmissionsResponse()),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', {
+      name: 'MCP server submission review queue',
+    });
+    expect(within(queue).getByRole('heading', { name: 'Swiggy Instamart MCP' })).toBeTruthy();
+    expect(
+      within(queue).queryByRole('button', { name: 'Approve MCP server submission' }),
+    ).toBeNull();
+    expect(
+      within(queue).getByText(
+        'Read-only admins can review MCP server submissions but cannot apply decisions.',
+      ),
+    ).toBeTruthy();
   });
 
   it('shows operations summary and an explicit no-access audit state for read-only admins', async () => {
@@ -886,5 +1002,60 @@ function providerSubmissionFixture() {
     submittedAt: '2026-05-14T08:02:00.000Z',
     reviewedAt: null,
     refreshToken: 'provider-secret',
+  };
+}
+
+function adminMcpServerSubmissionsResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        submissions: [mcpServerSubmissionFixture()],
+      }),
+  };
+}
+
+function mcpServerSubmissionFixture() {
+  return {
+    id: 'mcp-submission-1',
+    providerId: 'provider-1',
+    mcpServerId: null,
+    createdByUserId: 'developer-1',
+    updatedByUserId: 'developer-1',
+    submittedByUserId: 'developer-1',
+    reviewedByUserId: null,
+    status: 'submitted',
+    providerSlug: 'swiggy',
+    mcpServerSlug: 'instamart',
+    mcpServerDisplayName: 'Swiggy Instamart MCP',
+    description: 'Quick commerce MCP tools.',
+    categorySlug: 'quick-commerce',
+    authBoundary: 'provider',
+    reviewComment: null,
+    endpoints: [
+      {
+        id: 'endpoint-submission-1',
+        environment: 'local',
+        endpointHost: 'mcp.swiggy.example',
+        endpointPath: '/in',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authBoundary: 'provider',
+        hasAuthConfigRef: true,
+        hasAuthSecret: true,
+        hasAuthMetadata: true,
+        status: 'draft',
+        endpointUrl: 'https://mcp.swiggy.example/in?token=raw',
+        authConfigRef: 'provider-auth-config:swiggy',
+        authSecret: 'raw-mcp-secret',
+        authMetadata: { clientSecret: 'raw-client-secret' },
+        createdAt: '2026-05-14T08:04:30.000Z',
+        updatedAt: '2026-05-14T08:05:30.000Z',
+      },
+    ],
+    createdAt: '2026-05-14T08:04:00.000Z',
+    updatedAt: '2026-05-14T08:05:00.000Z',
+    submittedAt: '2026-05-14T08:06:00.000Z',
+    reviewedAt: null,
   };
 }

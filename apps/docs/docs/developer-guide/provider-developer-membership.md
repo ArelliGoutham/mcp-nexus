@@ -95,6 +95,57 @@ or OAuth client secrets into profile submissions. MCP server details, endpoint
 auth metadata, endpoint secrets, validation jobs, and tool discovery preview are
 handled by later Phase 4 slices.
 
+## MCP server and endpoint submissions
+
+Slice 38 adds MCP server and endpoint submissions for active provider
+memberships. Provider developers can draft MCP server metadata and one or more
+environment-scoped endpoint definitions for providers they own. Pine admins
+review submitted drafts before Pine Connect promotes the MCP server and endpoint
+records into the internal registry.
+
+The MCP server submission lifecycle uses the same state model as provider
+profile submissions:
+
+1. `draft`: a provider developer has started MCP server and endpoint metadata.
+2. `submitted`: the developer has sent the MCP server draft to Pine for review.
+3. `changes_requested`: a Pine admin returned safe review feedback.
+4. `approved`: a Pine admin approved the submission and Pine Connect promoted
+   the server and endpoints into the registry.
+5. `rejected`: a Pine admin rejected the submission.
+
+Provider developers can edit only `draft` and `changes_requested` MCP server
+submissions. They cannot publish MCP servers, activate production endpoints, run
+tool discovery approval, or mutate registry records directly.
+
+Required MCP server fields:
+
+- Owned provider.
+- MCP server slug.
+- MCP server display name.
+- Auth boundary: `provider` or `mcp_server`.
+- At least one endpoint draft.
+
+Required endpoint fields:
+
+- Environment.
+- Endpoint URL.
+- Transport.
+- Auth type.
+- Endpoint status.
+
+Endpoint URL and auth configuration references are accepted only as write-side
+inputs. API reads and portal views expose safe host/path summaries and boolean
+masking flags such as `hasAuthConfigRef`, `hasAuthMetadata`, and
+`hasAuthSecret`. Do not put provider access tokens, refresh tokens,
+authorization codes, API keys, passwords, session cookies, OAuth client
+secrets, or raw auth metadata values into descriptions, review comments, docs,
+screenshots, tickets, or logs.
+
+Production no-auth endpoint submissions are rejected before persistence. OAuth
+endpoints must reference an auth configuration that matches the selected auth
+boundary, for example a provider-level auth config for provider-bound servers or
+an MCP-server-level auth config for isolated MCP server auth.
+
 ## Submission APIs
 
 Provider developers use:
@@ -103,11 +154,17 @@ Provider developers use:
 - `POST /developer/provider-submissions`
 - `PATCH /developer/provider-submissions/:submissionId`
 - `POST /developer/provider-submissions/:submissionId/submit`
+- `GET /developer/mcp-server-submissions`
+- `POST /developer/mcp-server-submissions`
+- `PATCH /developer/mcp-server-submissions/:submissionId`
+- `POST /developer/mcp-server-submissions/:submissionId/submit`
 
 Pine admins use:
 
 - `GET /admin/provider-submissions`
 - `POST /admin/provider-submissions/:submissionId/review`
+- `GET /admin/mcp-server-submissions`
+- `POST /admin/mcp-server-submissions/:submissionId/review`
 
 Generated OpenAPI pages for these routes live under the API Reference section.
 
@@ -125,6 +182,5 @@ docs/development/auth-local-testing.md
 
 ## Deferred work
 
-MCP server submission forms, endpoint validation jobs, tool discovery preview,
-and full provider self-service workflows are intentionally deferred to later
-Phase 4 slices.
+Endpoint validation jobs, tool discovery preview, and full provider
+self-service release gates are intentionally deferred to later Phase 4 slices.

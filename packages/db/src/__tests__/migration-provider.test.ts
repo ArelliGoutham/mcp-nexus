@@ -48,4 +48,15 @@ describe('createMigrationProvider', () => {
     expect(typeof submissionMigration?.up).toBe('function');
     expect(typeof submissionMigration?.down).toBe('function');
   });
+
+  it('exposes the MCP server submission workflow migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const submissionMigration = migrations['0014_create_mcp_server_submissions'];
+
+    expect(Object.keys(migrations)).toContain('0014_create_mcp_server_submissions');
+    expect(submissionMigration).toBeDefined();
+    expect(typeof submissionMigration?.up).toBe('function');
+    expect(typeof submissionMigration?.down).toBe('function');
+  });
 });

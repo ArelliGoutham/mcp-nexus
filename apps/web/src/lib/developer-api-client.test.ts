@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DeveloperApiError,
+  createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listMcpServerSubmissions,
   listProviderSubmissions,
+  submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
 } from './developer-api-client.js';
 
@@ -378,6 +382,261 @@ describe('developer-api-client', () => {
     await expect(listProviderSubmissions()).rejects.toMatchObject({
       statusCode: 403,
       userMessage: 'Your Pine Connect account cannot manage that provider submission.',
+    });
+  });
+
+  it('lists safe developer-owned MCP server submissions without unsafe endpoint fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              submissions: [
+                {
+                  id: 'mcp-submission-1',
+                  providerId: 'provider-1',
+                  mcpServerId: null,
+                  createdByUserId: 'developer-1',
+                  updatedByUserId: 'developer-1',
+                  submittedByUserId: null,
+                  reviewedByUserId: null,
+                  status: 'draft',
+                  providerSlug: 'swiggy',
+                  mcpServerSlug: 'swiggy-food',
+                  mcpServerDisplayName: 'Swiggy Food',
+                  description: 'Food ordering MCP.',
+                  categorySlug: 'food',
+                  authBoundary: 'provider',
+                  reviewComment: null,
+                  endpoints: [
+                    {
+                      id: 'endpoint-1',
+                      environment: 'uat',
+                      endpointHost: 'mcp.swiggy.example',
+                      endpointPath: '/food',
+                      transport: 'streamable_http',
+                      authType: 'oauth2',
+                      hasAuthConfigRef: true,
+                      hasAuthMetadata: true,
+                      hasAuthSecret: true,
+                      status: 'draft',
+                      createdAt: '2026-05-14T08:00:00.000Z',
+                      updatedAt: '2026-05-14T08:00:00.000Z',
+                      endpointUrl: 'https://mcp.swiggy.example/food',
+                      authConfigRef: 'provider-auth-config:swiggy',
+                      authSecret: 'oauth-secret',
+                      authMetadata: { clientSecret: 'raw-secret' },
+                    },
+                  ],
+                  createdAt: '2026-05-14T08:00:00.000Z',
+                  updatedAt: '2026-05-14T08:00:00.000Z',
+                  submittedAt: null,
+                  reviewedAt: null,
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    const result = await listMcpServerSubmissions();
+
+    expect(result).toMatchObject({
+      submissions: [
+        {
+          id: 'mcp-submission-1',
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'swiggy-food',
+          mcpServerDisplayName: 'Swiggy Food',
+          authBoundary: 'provider',
+          endpoints: [
+            {
+              environment: 'uat',
+              endpointHost: 'mcp.swiggy.example',
+              endpointPath: '/food',
+              authType: 'oauth2',
+              hasAuthConfigRef: true,
+              hasAuthMetadata: true,
+              hasAuthSecret: true,
+            },
+          ],
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('oauth-secret');
+    expect(JSON.stringify(result)).not.toContain('provider-auth-config:swiggy');
+    expect(JSON.stringify(result)).not.toContain('https://mcp.swiggy.example/food');
+    expect(fetch).toHaveBeenCalledWith('http://localhost:4000/developer/mcp-server-submissions', {
+      credentials: 'include',
+    });
+  });
+
+  it('creates, updates, and submits MCP server submission drafts through safe mutation calls', async () => {
+    const submission = {
+      id: 'mcp-submission-1',
+      providerId: 'provider-1',
+      mcpServerId: null,
+      createdByUserId: 'developer-1',
+      updatedByUserId: 'developer-1',
+      submittedByUserId: null,
+      reviewedByUserId: null,
+      status: 'draft',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'swiggy-food',
+      mcpServerDisplayName: 'Swiggy Food',
+      description: 'Food ordering MCP.',
+      categorySlug: 'food',
+      authBoundary: 'provider',
+      reviewComment: null,
+      endpoints: [
+        {
+          id: 'endpoint-1',
+          environment: 'uat',
+          endpointHost: 'mcp.swiggy.example',
+          endpointPath: '/food',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          hasAuthConfigRef: true,
+          hasAuthMetadata: false,
+          hasAuthSecret: true,
+          status: 'draft',
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:00:00.000Z',
+        },
+      ],
+      createdAt: '2026-05-14T08:00:00.000Z',
+      updatedAt: '2026-05-14T08:00:00.000Z',
+      submittedAt: null,
+      reviewedAt: null,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 201,
+          json: () => Promise.resolve({ submission }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              submission: {
+                ...submission,
+                description: 'Updated MCP server.',
+                updatedAt: '2026-05-14T08:01:00.000Z',
+              },
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              submission: {
+                ...submission,
+                status: 'submitted',
+                submittedByUserId: 'developer-1',
+                submittedAt: '2026-05-14T08:02:00.000Z',
+              },
+            }),
+        }),
+    );
+
+    const input = {
+      mcpServerSlug: 'swiggy-food',
+      mcpServerDisplayName: 'Swiggy Food',
+      description: 'Food ordering MCP.',
+      categorySlug: 'food',
+      authBoundary: 'provider' as const,
+      endpoints: [
+        {
+          environment: 'uat' as const,
+          endpointUrl: 'https://mcp.swiggy.example/food',
+          transport: 'streamable_http' as const,
+          authType: 'oauth2' as const,
+          authConfigRef: 'provider-auth-config:swiggy',
+          authMetadata: {},
+          authSecret: 'oauth-secret',
+          status: 'draft' as const,
+        },
+      ],
+    };
+
+    await expect(
+      createMcpServerSubmissionDraft({ providerId: 'provider-1', ...input }),
+    ).resolves.toMatchObject({ submission: { id: 'mcp-submission-1', status: 'draft' } });
+    await expect(
+      updateMcpServerSubmissionDraft('mcp-submission-1', {
+        ...input,
+        description: 'Updated MCP server.',
+      }),
+    ).resolves.toMatchObject({
+      submission: { id: 'mcp-submission-1', description: 'Updated MCP server.' },
+    });
+    await expect(submitMcpServerSubmissionDraft('mcp-submission-1')).resolves.toMatchObject({
+      submission: { id: 'mcp-submission-1', status: 'submitted' },
+    });
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/developer/mcp-server-submissions',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ providerId: 'provider-1', ...input }),
+        credentials: 'include',
+      },
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:4000/developer/mcp-server-submissions/mcp-submission-1',
+      {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...input,
+          description: 'Updated MCP server.',
+        }),
+        credentials: 'include',
+      },
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      'http://localhost:4000/developer/mcp-server-submissions/mcp-submission-1/submit',
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+    );
+  });
+
+  it('uses safe MCP server submission errors without exposing raw response fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 400,
+          json: () =>
+            Promise.resolve({
+              error: 'invalid_mcp_server_submission',
+              message: 'MCP server submission input is invalid.',
+              endpointUrl: 'https://mcp.swiggy.example/prod',
+              authSecret: 'oauth-secret',
+            }),
+        }),
+      ),
+    );
+
+    await expect(listMcpServerSubmissions()).rejects.toMatchObject({
+      statusCode: 400,
+      userMessage: 'MCP server submission input is invalid.',
     });
   });
 });

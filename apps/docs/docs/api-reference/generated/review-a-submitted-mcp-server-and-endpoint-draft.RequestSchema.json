@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["decision"],"properties":{"decision":{"type":"string","enum":["approve","reject","request_changes"]},"reviewComment":{"anyOf":[{"type":"string","maxLength":2000},{"type":"null"}]}}}}}}}
