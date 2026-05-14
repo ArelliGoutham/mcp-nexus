@@ -32,6 +32,8 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not validate that MCP server submission review request.',
   'Pine Connect could not find a submitted MCP server submission to review.',
   'Pine Connect could not review that MCP server submission. Try again shortly.',
+  'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+  'Your Pine Connect admin account cannot review that MCP server submission.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -448,10 +450,83 @@ export interface AdminMcpServerSubmissionsResponse {
   readonly submissions: readonly AdminMcpServerSubmission[];
 }
 
+/** Endpoint validation run lifecycle states shown in admin review evidence. */
+export type AdminMcpEndpointValidationRunStatus =
+  | 'queued'
+  | 'running'
+  | 'passed'
+  | 'failed'
+  | 'blocked'
+  | 'cancelled';
+
+/** Endpoint validation check type returned by admin validation evidence APIs. */
+export type AdminMcpEndpointValidationCheckType =
+  | 'reachability'
+  | 'mcp_initialize'
+  | 'mcp_tools_list'
+  | 'oauth_metadata';
+
+/** Endpoint validation check lifecycle states shown in admin validation evidence. */
+export type AdminMcpEndpointValidationCheckStatus =
+  | 'queued'
+  | 'running'
+  | 'passed'
+  | 'failed'
+  | 'skipped';
+
+/** Safe endpoint validation check DTO returned for admin review. */
+export interface AdminMcpEndpointValidationCheck {
+  readonly id: string;
+  readonly validationRunId: string;
+  readonly checkType: AdminMcpEndpointValidationCheckType;
+  readonly status: AdminMcpEndpointValidationCheckStatus;
+  readonly safeCode: string | null;
+  readonly safeMessage: string | null;
+  readonly httpStatus: number | null;
+  readonly retryable: boolean;
+  readonly durationMs: number | null;
+  readonly safeMetadata: JsonObject;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe endpoint validation run DTO returned for admin review. */
+export interface AdminMcpEndpointValidationRun {
+  readonly id: string;
+  readonly serverSubmissionId: string;
+  readonly endpointSubmissionId: string;
+  readonly providerId: string;
+  readonly requestedByUserId: string | null;
+  readonly requestId: string;
+  readonly queueJobId: string | null;
+  readonly status: AdminMcpEndpointValidationRunStatus;
+  readonly environment: string;
+  readonly transport: string;
+  readonly authType: string;
+  readonly endpointHost: string;
+  readonly endpointPath: string;
+  readonly safeSummary: string | null;
+  readonly safeFailureCode: string | null;
+  readonly safeFailureMessage: string | null;
+  readonly attemptCount: number;
+  readonly durationMs: number | null;
+  readonly startedAt: string | null;
+  readonly completedAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly checks: readonly AdminMcpEndpointValidationCheck[];
+}
+
+/** API response wrapper for admin validation evidence history. */
+export interface AdminMcpEndpointValidationRunsResponse {
+  readonly validationRuns: readonly AdminMcpEndpointValidationRun[];
+}
+
 /** Admin review payload for MCP server submissions. */
 export interface AdminMcpServerSubmissionReviewInput {
   readonly decision: 'approve' | 'reject' | 'request_changes';
   readonly reviewComment: string | null;
+  readonly validationOverrideReason?: string | null;
 }
 
 /** API response wrapper for MCP server submission review mutations. */
@@ -712,6 +787,18 @@ export async function listAdminMcpServerSubmissions(): Promise<AdminMcpServerSub
     isAdminMcpServerSubmissionsResponse,
   );
   return toSafeAdminMcpServerSubmissionsResponse(body);
+}
+
+/** Lists safe MCP endpoint validation evidence for a submitted MCP server draft. */
+export async function listAdminMcpEndpointValidationRuns(
+  submissionId: string,
+): Promise<AdminMcpEndpointValidationRunsResponse> {
+  const body = await fetchAdminJson(
+    `/admin/mcp-server-submissions/${encodeURIComponent(submissionId)}/validation-runs`,
+    {},
+    isAdminMcpEndpointValidationRunsResponse,
+  );
+  return toSafeAdminMcpEndpointValidationRunsResponse(body);
 }
 
 /** Applies a Pine admin decision to a submitted MCP server draft. */
@@ -1235,6 +1322,104 @@ function isAdminMcpServerSubmissionMutationResponse(
   return isJsonObject(value) && isAdminMcpServerSubmission(value.submission);
 }
 
+function isAdminMcpEndpointValidationRunsResponse(
+  value: unknown,
+): value is AdminMcpEndpointValidationRunsResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.validationRuns) &&
+    value.validationRuns.every(isAdminMcpEndpointValidationRun)
+  );
+}
+
+function isAdminMcpEndpointValidationRun(
+  value: unknown,
+): value is AdminMcpEndpointValidationRun {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.serverSubmissionId === 'string' &&
+    typeof value.endpointSubmissionId === 'string' &&
+    typeof value.providerId === 'string' &&
+    isNullableString(value.requestedByUserId) &&
+    typeof value.requestId === 'string' &&
+    isNullableString(value.queueJobId) &&
+    isAdminMcpEndpointValidationRunStatus(value.status) &&
+    typeof value.environment === 'string' &&
+    typeof value.transport === 'string' &&
+    typeof value.authType === 'string' &&
+    typeof value.endpointHost === 'string' &&
+    typeof value.endpointPath === 'string' &&
+    isNullableString(value.safeSummary) &&
+    isNullableString(value.safeFailureCode) &&
+    isNullableString(value.safeFailureMessage) &&
+    typeof value.attemptCount === 'number' &&
+    isNullableNumber(value.durationMs) &&
+    isNullableString(value.startedAt) &&
+    isNullableString(value.completedAt) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string' &&
+    Array.isArray(value.checks) &&
+    value.checks.every(isAdminMcpEndpointValidationCheck)
+  );
+}
+
+function isAdminMcpEndpointValidationCheck(
+  value: unknown,
+): value is AdminMcpEndpointValidationCheck {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.validationRunId === 'string' &&
+    isAdminMcpEndpointValidationCheckType(value.checkType) &&
+    isAdminMcpEndpointValidationCheckStatus(value.status) &&
+    isNullableString(value.safeCode) &&
+    isNullableString(value.safeMessage) &&
+    isNullableNumber(value.httpStatus) &&
+    typeof value.retryable === 'boolean' &&
+    isNullableNumber(value.durationMs) &&
+    isJsonObject(value.safeMetadata) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function isAdminMcpEndpointValidationRunStatus(
+  value: unknown,
+): value is AdminMcpEndpointValidationRunStatus {
+  return (
+    value === 'queued' ||
+    value === 'running' ||
+    value === 'passed' ||
+    value === 'failed' ||
+    value === 'blocked' ||
+    value === 'cancelled'
+  );
+}
+
+function isAdminMcpEndpointValidationCheckType(
+  value: unknown,
+): value is AdminMcpEndpointValidationCheckType {
+  return (
+    value === 'reachability' ||
+    value === 'mcp_initialize' ||
+    value === 'mcp_tools_list' ||
+    value === 'oauth_metadata'
+  );
+}
+
+function isAdminMcpEndpointValidationCheckStatus(
+  value: unknown,
+): value is AdminMcpEndpointValidationCheckStatus {
+  return (
+    value === 'queued' ||
+    value === 'running' ||
+    value === 'passed' ||
+    value === 'failed' ||
+    value === 'skipped'
+  );
+}
+
 function isAdminMcpServerSubmission(value: unknown): value is AdminMcpServerSubmission {
   return (
     isJsonObject(value) &&
@@ -1278,6 +1463,10 @@ function isAdminMcpEndpointSubmission(value: unknown): value is AdminMcpEndpoint
     typeof value.createdAt === 'string' &&
     typeof value.updatedAt === 'string'
   );
+}
+
+function isNullableNumber(value: unknown): value is number | null {
+  return value === null || typeof value === 'number';
 }
 
 function isAdminMcpServerSubmissionStatus(
@@ -1721,6 +1910,71 @@ function toSafeAdminMcpServerSubmissionMutationResponse(
   return {
     submission: toSafeAdminMcpServerSubmission(response.submission),
   };
+}
+
+function toSafeAdminMcpEndpointValidationRunsResponse(
+  response: AdminMcpEndpointValidationRunsResponse,
+): AdminMcpEndpointValidationRunsResponse {
+  return {
+    validationRuns: response.validationRuns.map(toSafeAdminMcpEndpointValidationRun),
+  };
+}
+
+function toSafeAdminMcpEndpointValidationRun(
+  run: AdminMcpEndpointValidationRun,
+): AdminMcpEndpointValidationRun {
+  return {
+    id: run.id,
+    serverSubmissionId: run.serverSubmissionId,
+    endpointSubmissionId: run.endpointSubmissionId,
+    providerId: run.providerId,
+    requestedByUserId: run.requestedByUserId,
+    requestId: run.requestId,
+    queueJobId: run.queueJobId,
+    status: run.status,
+    environment: run.environment,
+    transport: run.transport,
+    authType: run.authType,
+    endpointHost: run.endpointHost,
+    endpointPath: run.endpointPath,
+    safeSummary: run.safeSummary,
+    safeFailureCode: run.safeFailureCode,
+    safeFailureMessage: run.safeFailureMessage,
+    attemptCount: run.attemptCount,
+    durationMs: run.durationMs,
+    startedAt: run.startedAt,
+    completedAt: run.completedAt,
+    createdAt: run.createdAt,
+    updatedAt: run.updatedAt,
+    checks: run.checks.map((check) => ({
+      id: check.id,
+      validationRunId: check.validationRunId,
+      checkType: check.checkType,
+      status: check.status,
+      safeCode: check.safeCode,
+      safeMessage: check.safeMessage,
+      httpStatus: check.httpStatus,
+      retryable: check.retryable,
+      durationMs: check.durationMs,
+      safeMetadata: toSafeJsonObject(check.safeMetadata),
+      createdAt: check.createdAt,
+      updatedAt: check.updatedAt,
+    })),
+  };
+}
+
+function toSafeJsonObject(value: JsonObject): JsonObject {
+  return Object.fromEntries(
+    Object.entries(value).filter(([key, nestedValue]) => {
+      if (unsafeAuditMetadataKeyPattern.test(key)) {
+        return false;
+      }
+      if (hasUnsafeAdminReadValue(nestedValue)) {
+        return false;
+      }
+      return true;
+    }),
+  );
 }
 
 function toSafeAdminMcpServerSubmission(

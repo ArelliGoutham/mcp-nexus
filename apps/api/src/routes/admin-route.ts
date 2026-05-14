@@ -84,6 +84,7 @@ type AdminRouteServices = Pick<
   | 'developerMembershipRepository'
   | 'providerSubmissionRepository'
   | 'mcpServerSubmissionRepository'
+  | 'mcpEndpointValidationRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -190,6 +191,9 @@ const mcpServerSubmissionReviewBodyJsonSchema = {
   properties: {
     decision: { type: 'string', enum: ['approve', 'reject', 'request_changes'] },
     reviewComment: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    validationOverrideReason: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 2000 }, { type: 'null' }],
+    },
   },
 } as const;
 
@@ -868,6 +872,7 @@ export function registerAdminRoute(
   const mcpServerSubmissionReviewService = new AdminMcpServerSubmissionReviewService({
     config,
     submissionRepository: services.mcpServerSubmissionRepository,
+    validationRepository: services.mcpEndpointValidationRepository,
     registryRepository: services.registryRepository,
     auditWriter: services.auditWriter,
   });
@@ -1117,6 +1122,57 @@ export function registerAdminRoute(
         return reply.code(503).send({
           error: 'mcp_server_submission_review_unavailable',
           message: 'Pine Connect could not load MCP server submissions. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.get(
+    '/admin/mcp-server-submissions/:submissionId/validation-runs',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List safe MCP endpoint validation evidence for admin review',
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      const params = mcpServerSubmissionParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        return sendMcpServerSubmissionReviewResult(
+          reply,
+          await mcpServerSubmissionReviewService.listValidationRuns(params.data.submissionId),
+        );
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'mcp_endpoint_validation_evidence_read_failed',
+          },
+          'Admin MCP endpoint validation evidence read failed.',
+        );
+        return reply.code(503).send({
+          error: 'mcp_endpoint_validation_evidence_unavailable',
+          message: 'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
         });
       }
     },
@@ -3197,6 +3253,10 @@ function sendMcpServerSubmissionReviewResult(
 ): FastifyReply {
   if (result.status === 'listed') {
     return reply.send({ submissions: result.submissions });
+  }
+
+  if (result.status === 'validation_runs_listed') {
+    return reply.send({ validationRuns: result.validationRuns });
   }
 
   if (result.status === 'allowed') {

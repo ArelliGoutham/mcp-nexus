@@ -350,6 +350,74 @@ export interface McpEndpointSubmissionTable {
   readonly updated_at: TimestampColumn;
 }
 
+export type McpEndpointValidationRunStatus =
+  | 'queued'
+  | 'running'
+  | 'passed'
+  | 'failed'
+  | 'blocked'
+  | 'cancelled';
+
+export type McpEndpointValidationCheckType =
+  | 'reachability'
+  | 'mcp_initialize'
+  | 'mcp_tools_list'
+  | 'oauth_metadata';
+
+export type McpEndpointValidationCheckStatus =
+  | 'queued'
+  | 'running'
+  | 'passed'
+  | 'failed'
+  | 'skipped';
+
+/**
+ * Row shape for safe endpoint validation run evidence. Raw endpoint URLs and
+ * auth references remain on endpoint submissions and are not copied here.
+ */
+export interface McpEndpointValidationRunTable {
+  readonly id: Generated<string>;
+  readonly server_submission_id: string;
+  readonly endpoint_submission_id: string;
+  readonly provider_id: string;
+  readonly requested_by_user_id: string | null;
+  readonly request_id: string;
+  readonly queue_job_id: string | null;
+  readonly status: McpEndpointValidationRunStatus;
+  readonly environment: EndpointEnvironment;
+  readonly transport: EndpointTransport;
+  readonly auth_type: EndpointAuthType;
+  readonly endpoint_host: string;
+  readonly endpoint_path: string;
+  readonly safe_summary: string | null;
+  readonly safe_failure_code: string | null;
+  readonly safe_failure_message: string | null;
+  readonly attempt_count: ColumnType<number, number | undefined, number>;
+  readonly duration_ms: number | null;
+  readonly started_at: NullableTimestampColumn;
+  readonly completed_at: NullableTimestampColumn;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for individual safe validation check evidence.
+ */
+export interface McpEndpointValidationCheckTable {
+  readonly id: Generated<string>;
+  readonly validation_run_id: string;
+  readonly check_type: McpEndpointValidationCheckType;
+  readonly status: McpEndpointValidationCheckStatus;
+  readonly safe_code: string | null;
+  readonly safe_message: string | null;
+  readonly http_status: number | null;
+  readonly retryable: ColumnType<boolean, boolean | undefined, boolean>;
+  readonly duration_ms: number | null;
+  readonly safe_metadata: JsonObjectColumn;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
 /**
  * Row shape for masked audit events written by auth and security-sensitive workflows.
  */
@@ -428,6 +496,8 @@ export interface PineDatabase {
   readonly provider_submissions: ProviderSubmissionTable;
   readonly mcp_server_submissions: McpServerSubmissionTable;
   readonly mcp_endpoint_submissions: McpEndpointSubmissionTable;
+  readonly mcp_endpoint_validation_runs: McpEndpointValidationRunTable;
+  readonly mcp_endpoint_validation_checks: McpEndpointValidationCheckTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

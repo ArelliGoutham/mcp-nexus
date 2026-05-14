@@ -100,6 +100,55 @@ describe('loadConfigFromEnv', () => {
     });
   });
 
+  it('loads deterministic local MCP endpoint validation queue defaults', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.endpointValidation).toEqual({
+      queueAdapter: 'memory',
+      queueName: 'pine-connect:mcp-endpoint-validation',
+      workerConcurrency: 1,
+      timeoutMs: 5000,
+      maxRetries: 1,
+      staleAfterSeconds: 86400,
+    });
+  });
+
+  it('requires production MCP endpoint validation to use BullMQ', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER: 'memory',
+      }),
+    ).toThrow(/MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER=bullmq/u);
+  });
+
+  it('validates MCP endpoint validation queue ranges', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY: '0',
+      }),
+    ).toThrow(/MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY/u);
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_ENDPOINT_VALIDATION_TIMEOUT_MS: '50',
+      }),
+    ).toThrow(/MCP_ENDPOINT_VALIDATION_TIMEOUT_MS/u);
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_ENDPOINT_VALIDATION_MAX_RETRIES: '9',
+      }),
+    ).toThrow(/MCP_ENDPOINT_VALIDATION_MAX_RETRIES/u);
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS: '30',
+      }),
+    ).toThrow(/MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS/u);
+  });
+
   it('defaults production high-risk confirmation storage to redis when enabled', () => {
     const config = loadConfigFromEnv(prodEnvWithRuntimeSafety);
 

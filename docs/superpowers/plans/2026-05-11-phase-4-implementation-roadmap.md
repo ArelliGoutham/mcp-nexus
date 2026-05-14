@@ -155,22 +155,39 @@ Residual boundary:
 
 Goal: Let developers run safe validation against submitted MCP endpoints before Pine approval.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-39-provider-side-validation-jobs.md`.
+
 Deliverables:
 
-- Validation job queue using Redis/BullMQ.
-- Endpoint reachability validation.
-- MCP `initialize` and `tools/list` validation.
-- OAuth metadata validation when auth is configured.
-- Safe validation result storage.
-- Provider-visible validation history.
-- Sanitized failure reasons.
+- [x] Validation run and check persistence with safe read models.
+- [x] Validation job queue abstraction with deterministic memory adapter and Redis/BullMQ production adapter.
+- [x] Endpoint reachability validation.
+- [x] MCP `initialize` and `tools/list` validation.
+- [x] OAuth challenge/resource metadata validation when auth is configured.
+- [x] Safe validation result storage.
+- [x] Provider-visible validation history and retry action.
+- [x] Admin-visible validation evidence.
+- [x] Sanitized failure reasons.
+- [x] Approval gate that blocks missing, failed, blocked, running, queued, or stale validation.
+- [x] Explicit security-visible validation override with safe audit metadata.
 
 Verification:
 
-- Validation jobs never store raw provider response bodies or secrets.
-- Developers see actionable safe errors.
-- Pine admins can see validation evidence during review.
-- Failed validation blocks approval until resolved or explicitly overridden by Pine policy.
+- [x] Validation jobs never store raw provider response bodies or secrets.
+- [x] Queue payloads contain only validation run ID and request ID.
+- [x] Developers see actionable safe validation errors.
+- [x] Pine admins can see validation evidence during review.
+- [x] Failed validation blocks approval until resolved or explicitly overridden by Pine security policy.
+- [x] Production configuration cannot silently use the memory validation queue.
+- [x] Focused db/config/api/web validation tests cover persistence, queue config, worker behavior, developer routes, admin routes, developer UI, and admin UI evidence.
+
+Residual boundary:
+
+- Tool discovery preview and review handoff remain Slice 40.
+- Unified provider/MCP/tool review queues remain Slice 41.
+- Provider-facing documentation and sandbox polish remain Slice 42.
+- Repeatable release-gate evidence remains Slice 43.
+- Live third-party provider validation still depends on approved provider endpoints, allow-lists, credentials, and sanitized operator evidence.
 
 ### Slice 40: Tool Discovery Preview And Review Handoff
 

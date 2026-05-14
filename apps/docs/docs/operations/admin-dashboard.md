@@ -74,6 +74,50 @@ The admin dashboard does not render raw input or output schemas. It shows safe s
 
 Tool discovery and metadata updates write masked audit events. Audit metadata contains safe slugs, environment, endpoint environment, status, counts, failure code, changed field names, and request ID. It must not contain endpoint URLs, auth config refs, provider tokens, provider response bodies, cookies, auth codes, callback state, or raw schema examples/defaults.
 
+## Provider Endpoint Validation Evidence
+
+Slice 39 adds provider-side MCP endpoint validation evidence to admin review.
+Provider developers can request validation for owned MCP endpoint submissions,
+but Pine admins still control approval and production promotion.
+
+Admin review uses:
+
+- `GET /admin/mcp-server-submissions/:submissionId/validation-runs`
+- `POST /admin/mcp-server-submissions/:submissionId/review`
+
+The review endpoint accepts an optional `validationOverrideReason`. Approval
+fails closed unless every submitted endpoint has a current latest validation run
+with status `passed`. Missing, failed, blocked, running, queued, or stale
+validation evidence blocks standard approval. The staleness threshold is
+environment-configured with `MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS`.
+
+Only security-visible admins can use a validation override. The override must
+include an explicit reason and writes masked audit metadata. The audit metadata
+captures safe identifiers, decision, validation status summary, and reason
+length. It does not include endpoint URLs, auth config references, raw auth
+metadata, headers, provider response bodies, tokens, cookies, auth codes,
+passwords, API keys, OAuth client secrets, or request bodies.
+
+Validation worker configuration is environment-driven:
+
+- `MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER`
+- `MCP_ENDPOINT_VALIDATION_QUEUE_NAME`
+- `MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY`
+- `MCP_ENDPOINT_VALIDATION_TIMEOUT_MS`
+- `MCP_ENDPOINT_VALIDATION_MAX_RETRIES`
+- `MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS`
+
+Local and test environments can use the deterministic memory adapter.
+Production must use the Redis/BullMQ adapter and fails closed during startup if
+validation queue readiness cannot be verified.
+
+Safe troubleshooting should use the validation run status, safe failure code,
+safe failure message, check type, check status, retryability, safe HTTP status,
+duration, environment, and request or run IDs. Operators should not ask
+providers to paste raw endpoint URLs with credentials, raw auth references,
+headers, tokens, OAuth metadata documents, provider response bodies, or
+request/response captures into tickets, screenshots, logs, or docs.
+
 ## Status Controls And Runtime Enforcement
 
 `pine_admin` can change lifecycle status without opening full metadata edit forms. Status controls are available for provider companies, MCP servers, environment endpoints, and individual tools.
