@@ -490,6 +490,9 @@ describe('AdminRegistryOverview', () => {
         if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
           return Promise.resolve(adminMcpServerSubmissionsResponse());
         }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
+          return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'passed' }));
+        }
         if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/review') && method === 'POST') {
           const body = typeof init?.body === 'string' ? init.body : '{}';
           reviewCalls.push(JSON.parse(body));
@@ -532,6 +535,149 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
     expect(document.body.textContent).not.toContain('raw-mcp-secret');
     expect(document.body.textContent).not.toContain('clientSecret');
+  });
+
+  it('renders MCP endpoint validation evidence and blocks approval when validation failed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: false, canMutateRegistry: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
+          return Promise.resolve(adminMcpServerSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
+          return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'failed' }));
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', {
+      name: 'MCP server submission review queue',
+    });
+    expect(within(queue).getByText('Validation evidence')).toBeTruthy();
+    expect(within(queue).getAllByText('failed').length).toBeGreaterThanOrEqual(1);
+    expect(
+      within(queue).getAllByText('Provider OAuth metadata is unreachable.').length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(within(queue).getByText('oauth_metadata')).toBeTruthy();
+    expect(within(queue).getByText('Validation must pass before approval.')).toBeTruthy();
+    expect(within(queue).getByRole('button', { name: 'Approve MCP server submission' })).toBeDisabled();
+    expect(within(queue).queryByLabelText('Validation override reason')).toBeNull();
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/in?token=raw');
+    expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
+    expect(document.body.textContent).not.toContain('raw provider body');
+  });
+
+  it('lets security-visible admins approve with an explicit validation override reason', async () => {
+    const reviewCalls: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/audit-events?limit=25')) {
+          return Promise.resolve(adminAuditEventsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
+          return Promise.resolve(adminMcpServerSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
+          return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'failed' }));
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/review') && method === 'POST') {
+          const body = typeof init?.body === 'string' ? init.body : '{}';
+          reviewCalls.push(JSON.parse(body));
+          return Promise.resolve(
+            Response.json({
+              submission: {
+                ...mcpServerSubmissionFixture(),
+                status: 'approved',
+                reviewedByUserId: 'admin-1',
+                reviewedAt: '2026-05-14T08:07:00.000Z',
+              },
+            }),
+          );
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', {
+      name: 'MCP server submission review queue',
+    });
+    const overrideInput = within(queue).getByLabelText('Validation override reason');
+    fireEvent.change(overrideInput, {
+      target: { value: 'Security admin reviewed provider evidence ticket PC-123.' },
+    });
+    fireEvent.click(within(queue).getByRole('button', { name: 'Approve MCP server submission' }));
+
+    await waitFor(() =>
+      expect(reviewCalls).toContainEqual({
+        decision: 'approve',
+        reviewComment: null,
+        validationOverrideReason: 'Security admin reviewed provider evidence ticket PC-123.',
+      }),
+    );
   });
 
   it('hides provider submission review controls for read-only admins', async () => {
@@ -1011,6 +1157,64 @@ function adminMcpServerSubmissionsResponse() {
     json: () =>
       Promise.resolve({
         submissions: [mcpServerSubmissionFixture()],
+      }),
+  };
+}
+
+function adminMcpEndpointValidationRunsResponse({
+  status,
+}: {
+  readonly status: 'passed' | 'failed' | 'blocked';
+}) {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        validationRuns: [
+          {
+            id: 'validation-run-1',
+            serverSubmissionId: 'mcp-submission-1',
+            endpointSubmissionId: 'endpoint-submission-1',
+            providerId: 'provider-1',
+            requestedByUserId: 'developer-1',
+            requestId: 'request-1',
+            queueJobId: 'queue-job-1',
+            status,
+            environment: 'local',
+            transport: 'streamable_http',
+            authType: 'oauth2',
+            endpointHost: 'mcp.swiggy.example',
+            endpointPath: '/in',
+            safeSummary: status === 'passed' ? 'Endpoint validation passed.' : 'OAuth metadata could not be reached.',
+            safeFailureCode: status === 'passed' ? null : 'oauth_metadata_unreachable',
+            safeFailureMessage: status === 'passed' ? null : 'Provider OAuth metadata is unreachable.',
+            attemptCount: 1,
+            durationMs: 120,
+            startedAt: '2026-05-14T08:01:00.000Z',
+            completedAt: '2026-05-14T08:01:02.000Z',
+            createdAt: '2026-05-14T08:00:00.000Z',
+            updatedAt: '2026-05-14T08:01:02.000Z',
+            checks: [
+              {
+                id: 'check-1',
+                validationRunId: 'validation-run-1',
+                checkType: 'oauth_metadata',
+                status: status === 'passed' ? 'passed' : 'failed',
+                safeCode: status === 'passed' ? null : 'oauth_metadata_unreachable',
+                safeMessage: status === 'passed' ? 'OAuth metadata is reachable.' : 'Provider OAuth metadata is unreachable.',
+                httpStatus: status === 'passed' ? 200 : 503,
+                retryable: status !== 'passed',
+                durationMs: 119,
+                safeMetadata: { metadataReachable: status === 'passed', providerResponse: 'raw provider body' },
+                createdAt: '2026-05-14T08:00:00.000Z',
+                updatedAt: '2026-05-14T08:01:02.000Z',
+                endpointUrl: 'https://mcp.swiggy.example/in?token=raw',
+              },
+            ],
+            endpointUrl: 'https://mcp.swiggy.example/in?token=raw',
+            authConfigRef: 'provider-auth-config:swiggy',
+          },
+        ],
       }),
   };
 }

@@ -34,6 +34,7 @@
     "@pine-connect/router": "workspace:*",
     "@pine-connect/security": "workspace:*",
     "@pine-connect/vault": "workspace:*",
+    "bullmq": "^5.76.8",
     "fastify": "^5.0.0",
     "ioredis": "^5.10.1",
     "openid-client": "^6.8.4",

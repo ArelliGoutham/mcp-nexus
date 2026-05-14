@@ -246,6 +246,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-safe-mcp-endpoint-validation-evidence-for-admin-review",
+          label: "List safe MCP endpoint validation evidence for admin review",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/review-a-submitted-mcp-server-and-endpoint-draft",
           label: "Review a submitted MCP server and endpoint draft",
           className: "api-method post",
@@ -452,6 +458,18 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-pine-review",
           label: "Submit a developer-owned MCP server submission for Pine review",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-safe-mcp-endpoint-validation-runs-for-a-developer-submission",
+          label: "List safe MCP endpoint validation runs for a developer submission",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/request-safe-mcp-endpoint-validation-for-a-developer-submission",
+          label: "Request safe MCP endpoint validation for a developer submission",
           className: "api-method post",
         },
       ],

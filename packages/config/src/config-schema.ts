@@ -11,6 +11,7 @@ const tokenEncryptionKmsProviderSchema = z.enum(['local-fake', 'aws', 'gcp', 'az
 const runtimeSafetyPolicySourceSchema = z.enum(['database', 'none']);
 const runtimeSafetyCounterAdapterSchema = z.enum(['memory', 'redis']);
 const highRiskConfirmationStoreSchema = z.enum(['memory', 'redis']);
+const mcpEndpointValidationQueueAdapterSchema = z.enum(['memory', 'bullmq']);
 const highRiskConfirmationRiskLevelSchema = z.enum([
   'low',
   'medium',
@@ -63,6 +64,28 @@ const ttlSecondsSchema = z.coerce
   .max(60 * 60 * 24 * 30);
 const providerCallTimeoutMsSchema = z.coerce.number().int().min(100).max(30000);
 const providerCallMaxRetriesSchema = z.coerce.number().int().min(0).max(3);
+const mcpEndpointValidationWorkerConcurrencySchema = z.coerce
+  .number()
+  .int()
+  .min(1, { message: 'MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY must be at least 1' })
+  .max(64, { message: 'MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY must be at most 64' });
+const mcpEndpointValidationTimeoutMsSchema = z.coerce
+  .number()
+  .int()
+  .min(100, { message: 'MCP_ENDPOINT_VALIDATION_TIMEOUT_MS must be at least 100' })
+  .max(60000, { message: 'MCP_ENDPOINT_VALIDATION_TIMEOUT_MS must be at most 60000' });
+const mcpEndpointValidationMaxRetriesSchema = z.coerce
+  .number()
+  .int()
+  .min(0, { message: 'MCP_ENDPOINT_VALIDATION_MAX_RETRIES must be at least 0' })
+  .max(5, { message: 'MCP_ENDPOINT_VALIDATION_MAX_RETRIES must be at most 5' });
+const mcpEndpointValidationStaleAfterSecondsSchema = z.coerce
+  .number()
+  .int()
+  .min(60, { message: 'MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS must be at least 60' })
+  .max(60 * 60 * 24 * 30, {
+    message: 'MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS must be at most 2592000',
+  });
 const highRiskConfirmationTtlSecondsSchema = z.coerce.number().int().min(60).max(900);
 const highRiskConfirmationRequiredRiskLevelsSchema = z
   .string()
@@ -144,6 +167,22 @@ const rawConfigSchema = z
       highRiskConfirmationRequiredRiskLevelsSchema.default('high,restricted'),
     PROVIDER_CALL_TIMEOUT_MS: providerCallTimeoutMsSchema.default(5000),
     PROVIDER_CALL_MAX_RETRIES: providerCallMaxRetriesSchema.default(1),
+    MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER:
+      mcpEndpointValidationQueueAdapterSchema.optional(),
+    MCP_ENDPOINT_VALIDATION_QUEUE_NAME: z
+      .string()
+      .trim()
+      .min(1)
+      .max(160)
+      .default('pine-connect:mcp-endpoint-validation'),
+    MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY:
+      mcpEndpointValidationWorkerConcurrencySchema.default(1),
+    MCP_ENDPOINT_VALIDATION_TIMEOUT_MS:
+      mcpEndpointValidationTimeoutMsSchema.default(5000),
+    MCP_ENDPOINT_VALIDATION_MAX_RETRIES:
+      mcpEndpointValidationMaxRetriesSchema.default(1),
+    MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS:
+      mcpEndpointValidationStaleAfterSecondsSchema.default(86400),
     PROVIDER_OAUTH_CONFIGS_JSON: z.string().default('{}'),
   })
   .superRefine((value, ctx) => {
@@ -396,6 +435,9 @@ const rawConfigSchema = z
 
     const highRiskConfirmationStore =
       value.HIGH_RISK_CONFIRMATION_STORE ?? (value.PINE_ENV === 'prod' ? 'redis' : 'memory');
+    const endpointValidationQueueAdapter =
+      value.MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER ??
+      (value.PINE_ENV === 'prod' ? 'bullmq' : 'memory');
     const productionRuntime =
       value.PINE_ENV === 'prod' || value.NODE_ENV === 'production';
 
@@ -409,6 +451,15 @@ const rawConfigSchema = z
         path: ['HIGH_RISK_CONFIRMATION_STORE'],
         message:
           'HIGH_RISK_CONFIRMATION_STORE=memory is not allowed when NODE_ENV=production or PINE_ENV=prod and high-risk confirmation is enabled',
+      });
+    }
+
+    if (value.PINE_ENV === 'prod' && endpointValidationQueueAdapter !== 'bullmq') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER'],
+        message:
+          'MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER=bullmq is required when PINE_ENV=prod',
       });
     }
   });
@@ -442,6 +493,13 @@ export type RuntimeSafetyCounterAdapter = z.infer<typeof runtimeSafetyCounterAda
  * Store adapter used for short-lived high-risk confirmation sessions.
  */
 export type HighRiskConfirmationStore = z.infer<typeof highRiskConfirmationStoreSchema>;
+
+/**
+ * Queue adapter used for provider-side MCP endpoint validation jobs.
+ */
+export type McpEndpointValidationQueueAdapter = z.infer<
+  typeof mcpEndpointValidationQueueAdapterSchema
+>;
 
 /**
  * Risk levels that can require runtime high-risk confirmation.
@@ -537,6 +595,14 @@ export interface PineConfig {
     readonly allowNoAuthMcp: boolean;
     readonly callTimeoutMs: number;
     readonly callMaxRetries: number;
+  };
+  readonly endpointValidation: {
+    readonly queueAdapter: McpEndpointValidationQueueAdapter;
+    readonly queueName: string;
+    readonly workerConcurrency: number;
+    readonly timeoutMs: number;
+    readonly maxRetries: number;
+    readonly staleAfterSeconds: number;
   };
   readonly runtimeSafety: {
     readonly policySource: RuntimeSafetyPolicySource;
@@ -641,6 +707,16 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       allowNoAuthMcp: parsed.ALLOW_NO_AUTH_MCP,
       callTimeoutMs: parsed.PROVIDER_CALL_TIMEOUT_MS,
       callMaxRetries: parsed.PROVIDER_CALL_MAX_RETRIES,
+    },
+    endpointValidation: {
+      queueAdapter:
+        parsed.MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER ??
+        (parsed.PINE_ENV === 'prod' ? 'bullmq' : 'memory'),
+      queueName: parsed.MCP_ENDPOINT_VALIDATION_QUEUE_NAME,
+      workerConcurrency: parsed.MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY,
+      timeoutMs: parsed.MCP_ENDPOINT_VALIDATION_TIMEOUT_MS,
+      maxRetries: parsed.MCP_ENDPOINT_VALIDATION_MAX_RETRIES,
+      staleAfterSeconds: parsed.MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS,
     },
     runtimeSafety: {
       policySource: parsed.RUNTIME_SAFETY_POLICY_SOURCE ?? 'none',

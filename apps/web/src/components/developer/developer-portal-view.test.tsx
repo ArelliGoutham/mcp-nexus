@@ -6,8 +6,10 @@ import {
   createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
   getDeveloperSession,
+  listMcpEndpointValidationRuns,
   listMcpServerSubmissions,
   listProviderSubmissions,
+  requestMcpEndpointValidationRun,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
   updateMcpServerSubmissionDraft,
@@ -26,8 +28,10 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
     createMcpServerSubmissionDraft: vi.fn(),
     createProviderSubmissionDraft: vi.fn(),
     getDeveloperSession: vi.fn(),
+    listMcpEndpointValidationRuns: vi.fn(),
     listMcpServerSubmissions: vi.fn(),
     listProviderSubmissions: vi.fn(),
+    requestMcpEndpointValidationRun: vi.fn(),
     submitMcpServerSubmissionDraft: vi.fn(),
     submitProviderSubmissionDraft: vi.fn(),
     updateMcpServerSubmissionDraft: vi.fn(),
@@ -180,6 +184,78 @@ describe('DeveloperPortalView', () => {
         },
       ],
     });
+    vi.mocked(listMcpEndpointValidationRuns).mockResolvedValue({
+      validationRuns: [
+        {
+          id: 'validation-run-1',
+          serverSubmissionId: 'mcp-submission-1',
+          endpointSubmissionId: 'endpoint-1',
+          providerId: 'provider-1',
+          requestedByUserId: 'developer-1',
+          requestId: 'request-1',
+          queueJobId: 'queue-job-1',
+          status: 'failed',
+          environment: 'uat',
+          transport: 'streamable_http',
+          authType: 'oauth2',
+          endpointHost: 'mcp.swiggy.example',
+          endpointPath: '/food',
+          safeSummary: 'OAuth metadata could not be reached.',
+          safeFailureCode: 'oauth_metadata_unreachable',
+          safeFailureMessage: 'Provider OAuth metadata is unreachable.',
+          attemptCount: 1,
+          durationMs: 123,
+          startedAt: '2026-05-14T08:01:00.000Z',
+          completedAt: '2026-05-14T08:01:02.000Z',
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:01:02.000Z',
+          checks: [
+            {
+              id: 'check-1',
+              validationRunId: 'validation-run-1',
+              checkType: 'oauth_metadata',
+              status: 'failed',
+              safeCode: 'oauth_metadata_unreachable',
+              safeMessage: 'Provider OAuth metadata is unreachable.',
+              httpStatus: 503,
+              retryable: true,
+              durationMs: 120,
+              safeMetadata: { metadataReachable: false },
+              createdAt: '2026-05-14T08:00:00.000Z',
+              updatedAt: '2026-05-14T08:01:02.000Z',
+            },
+          ],
+        },
+      ],
+    });
+    vi.mocked(requestMcpEndpointValidationRun).mockResolvedValue({
+      validationRun: {
+        id: 'validation-run-2',
+        serverSubmissionId: 'mcp-submission-1',
+        endpointSubmissionId: 'endpoint-1',
+        providerId: 'provider-1',
+        requestedByUserId: 'developer-1',
+        requestId: 'request-2',
+        queueJobId: 'queue-job-2',
+        status: 'queued',
+        environment: 'uat',
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        endpointHost: 'mcp.swiggy.example',
+        endpointPath: '/food',
+        safeSummary: null,
+        safeFailureCode: null,
+        safeFailureMessage: null,
+        attemptCount: 0,
+        durationMs: null,
+        startedAt: null,
+        completedAt: null,
+        createdAt: '2026-05-14T08:03:00.000Z',
+        updatedAt: '2026-05-14T08:03:00.000Z',
+        checks: [],
+      },
+      queueJobId: 'queue-job-2',
+    });
   });
 
   afterEach(() => {
@@ -221,11 +297,36 @@ describe('DeveloperPortalView', () => {
     expect(screen.getByText('owner')).toBeTruthy();
   });
 
-  it('renders route-specific submission and validation zero states', async () => {
+  it('renders live validation runs with provider filters and safe failure details', async () => {
     render(<DeveloperPortalView activeSection="validation" />);
 
     expect(await screen.findByRole('heading', { name: 'Validation' })).toBeTruthy();
-    expect(screen.getByText('Validation jobs arrive in Slice 39.')).toBeTruthy();
+    expect(await screen.findByText('Swiggy Food')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Swiggy' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(screen.getAllByText('failed').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Provider OAuth metadata is unreachable.').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('mcp.swiggy.example')).toBeTruthy();
+    expect(screen.getByText('/food')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Run validation' })).toBeTruthy();
+    expect(listMcpEndpointValidationRuns).toHaveBeenCalledWith('mcp-submission-1');
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
+    expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
+    expect(document.body.textContent).not.toContain('oauth-secret');
+  });
+
+  it('requests endpoint validation from the validation page', async () => {
+    render(<DeveloperPortalView activeSection="validation" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Run validation' }));
+
+    await waitFor(() =>
+      expect(requestMcpEndpointValidationRun).toHaveBeenCalledWith(
+        'mcp-submission-1',
+        'endpoint-1',
+      ),
+    );
+    expect(await screen.findByText('Validation queued for Swiggy Food.')).toBeTruthy();
   });
 
   it('renders live provider submissions with safe status counts', async () => {
@@ -260,11 +361,28 @@ describe('DeveloperPortalView', () => {
     expect(within(mcpCard).getByText('auth config masked')).toBeTruthy();
     expect(within(mcpCard).getByText('auth metadata masked')).toBeTruthy();
     expect(within(mcpCard).getByText('secret present')).toBeTruthy();
+    expect(within(mcpCard).getByText('Validation: failed')).toBeTruthy();
+    expect(within(mcpCard).getByRole('button', { name: 'Run endpoint validation' })).toBeTruthy();
     expect(within(mcpCard).getByRole('button', { name: 'Edit MCP submission' })).toBeTruthy();
     expect(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
     expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
     expect(document.body.textContent).not.toContain('oauth-secret');
+  });
+
+  it('requests endpoint validation from MCP submission cards', async () => {
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    const mcpCard = await screen.findByRole('article', { name: 'Swiggy Food MCP server submission' });
+    fireEvent.click(within(mcpCard).getByRole('button', { name: 'Run endpoint validation' }));
+
+    await waitFor(() =>
+      expect(requestMcpEndpointValidationRun).toHaveBeenCalledWith(
+        'mcp-submission-1',
+        'endpoint-1',
+      ),
+    );
+    expect(await screen.findByText('Endpoint validation queued.')).toBeTruthy();
   });
 
   it('creates a provider submission draft from active membership data', async () => {
