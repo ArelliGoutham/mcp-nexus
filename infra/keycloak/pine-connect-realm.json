@@ -20,6 +20,10 @@
       {
         "name": "pine_readonly_admin",
         "description": "Read-only administrator"
+      },
+      {
+        "name": "provider_developer",
+        "description": "External provider developer"
       }
     ]
   },
@@ -131,6 +135,22 @@
         }
       ],
       "realmRoles": ["pine_readonly_admin"]
+    },
+    {
+      "username": "local-developer",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "local-developer@pineconnect.local",
+      "firstName": "Local",
+      "lastName": "Developer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-developer-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["provider_developer"]
     }
   ]
 }

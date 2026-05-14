@@ -5,6 +5,8 @@ import type {
   AuthEnvironment,
   PineRole,
   PineUser,
+  ProviderDeveloperMembershipRole,
+  ProviderDeveloperMembershipStatus,
 } from '@pine-connect/auth';
 import type { UserConnection } from '@pine-connect/connections';
 import type { AuditDecision } from '@pine-connect/audit';
@@ -260,6 +262,24 @@ export interface UserToolPermissionTable {
 }
 
 /**
+ * Row shape for provider developer memberships used by developer onboarding APIs.
+ */
+export interface ProviderDeveloperMembershipTable {
+  readonly id: Generated<string>;
+  readonly provider_id: string;
+  readonly user_id: string;
+  readonly user_subject: string;
+  readonly user_email: string;
+  readonly display_name: string;
+  readonly role: ProviderDeveloperMembershipRole;
+  readonly status: ProviderDeveloperMembershipStatus;
+  readonly created_by_user_id: string | null;
+  readonly updated_by_user_id: string | null;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
  * Row shape for masked audit events written by auth and security-sensitive workflows.
  */
 export interface AuditEventTable {
@@ -333,6 +353,7 @@ export interface PineDatabase {
   readonly user_connections: UserConnectionTable;
   readonly vault_tokens: VaultTokenTable;
   readonly user_tool_permissions: UserToolPermissionTable;
+  readonly provider_developer_memberships: ProviderDeveloperMembershipTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

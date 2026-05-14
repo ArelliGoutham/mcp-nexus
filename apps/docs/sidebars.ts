@@ -9,7 +9,11 @@ const sidebars = {
     {
       type: 'category',
       label: 'Developer Guide',
-      items: ['developer-guide/local-setup', 'developer-guide/openapi-docs'],
+      items: [
+        'developer-guide/local-setup',
+        'developer-guide/openapi-docs',
+        'developer-guide/provider-developer-membership',
+      ],
     },
     {
       type: 'category',

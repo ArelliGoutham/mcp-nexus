@@ -12,6 +12,7 @@ import * as mcpToolNativeNameMigration from './migrations/0008_relax_mcp_tool_na
 import * as vaultTokenEncryptionMetadataMigration from './migrations/0009_add_vault_token_encryption_metadata.js';
 import * as prodNoAuthEndpointConstraintMigration from './migrations/0010_backfill_prod_no_auth_endpoint_constraint.js';
 import * as runtimeSafetyControlsMigration from './migrations/0011_create_runtime_safety_controls.js';
+import * as providerDeveloperMembershipsMigration from './migrations/0012_create_provider_developer_memberships.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -33,6 +34,8 @@ export function createMigrationProvider(): MigrationProvider {
         '0010_backfill_prod_no_auth_endpoint_constraint':
           prodNoAuthEndpointConstraintMigration,
         '0011_create_runtime_safety_controls': runtimeSafetyControlsMigration,
+        '0012_create_provider_developer_memberships':
+          providerDeveloperMembershipsMigration,
       });
     },
   };

@@ -297,6 +297,69 @@ describe('OpenAPI generation', () => {
         'user',
         'adminAccess',
       ]);
+      expect(document.paths['/developer/session']?.get?.tags).toEqual(['Developer']);
+      expect(responseCodes(document, '/developer/session', 'get')).toEqual([
+        '200',
+        '401',
+        '403',
+        '503',
+      ]);
+      const developerSessionSchema = responseSchema(document, '/developer/session', 'get');
+      expect(developerSessionSchema?.required).toEqual([
+        'authenticated',
+        'user',
+        'capabilities',
+        'memberships',
+      ]);
+      const developerMembershipProperties = nestedSchemaProperties(
+        (developerSessionSchema?.properties?.memberships as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(developerMembershipProperties).toHaveProperty('providerId');
+      expect(developerMembershipProperties).toHaveProperty('providerSlug');
+      expect(developerMembershipProperties).toHaveProperty('membershipRole');
+      expect(developerMembershipProperties).toHaveProperty('status');
+      expect(developerMembershipProperties).not.toHaveProperty('providerSecret');
+      expect(developerMembershipProperties).not.toHaveProperty('authConfigRef');
+
+      expect(responseCodes(document, '/admin/provider-memberships', 'get')).toEqual([
+        '200',
+        '401',
+        '403',
+        '503',
+      ]);
+      expect(responseCodes(document, '/admin/provider-memberships', 'post')).toEqual([
+        '201',
+        '400',
+        '401',
+        '403',
+        '503',
+      ]);
+      expect(responseCodes(document, '/admin/provider-memberships/{membershipId}', 'patch')).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+        '404',
+        '503',
+      ]);
+      const adminMembershipListSchema = responseSchema(
+        document,
+        '/admin/provider-memberships',
+        'get',
+      );
+      expect(adminMembershipListSchema?.required).toEqual(['memberships']);
+      const adminMembershipProperties = nestedSchemaProperties(
+        (adminMembershipListSchema?.properties?.memberships as OpenApiTestSchema | undefined)
+          ?.items,
+      );
+      expect(adminMembershipProperties).toHaveProperty('id');
+      expect(adminMembershipProperties).toHaveProperty('providerId');
+      expect(adminMembershipProperties).toHaveProperty('userEmail');
+      expect(adminMembershipProperties).toHaveProperty('membershipRole');
+      expect(adminMembershipProperties).toHaveProperty('status');
+      expect(adminMembershipProperties).not.toHaveProperty('sessionCookie');
+      expect(adminMembershipProperties).not.toHaveProperty('providerToken');
+
       const adminAuditEventsSchema = responseSchema(document, '/admin/audit-events', 'get');
       expect(adminAuditEventsSchema?.required).toEqual(['events', 'limit']);
       const adminAuditEventProperties = nestedSchemaProperties(
@@ -515,6 +578,28 @@ describe('OpenAPI generation', () => {
         'register-a-public-mcp-o-auth-client.RequestSchema.json',
       ).body?.content?.['application/json']?.schema?.required,
     ).toEqual(['redirect_uris']);
+
+    expect(
+      Object.keys(
+        readGeneratedJson<GeneratedStatusCodesDocument>(
+          'read-current-developer-session-and-provider-memberships.StatusCodes.json',
+        ).responses,
+      ).sort(),
+    ).toEqual(['200', '401', '403', '503']);
+    expect(
+      Object.keys(
+        readGeneratedJson<GeneratedStatusCodesDocument>(
+          'create-a-provider-developer-membership.StatusCodes.json',
+        ).responses,
+      ).sort(),
+    ).toEqual(['201', '400', '401', '403', '503']);
+    expect(
+      Object.keys(
+        readGeneratedJson<GeneratedStatusCodesDocument>(
+          'update-a-provider-developer-membership.StatusCodes.json',
+        ).responses,
+      ).sort(),
+    ).toEqual(['200', '400', '401', '403', '404', '503']);
 
     const authorizeScopeParameter = readGeneratedJson<GeneratedParamsDocument>(
       'authorize-mcp-client-access-to-pine-connect.ParamsDetails.json',

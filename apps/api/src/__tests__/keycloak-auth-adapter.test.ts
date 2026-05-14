@@ -172,6 +172,32 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
 
     expect(identity.roles).toEqual(['pine_admin']);
   });
+
+  it('maps provider developer roles from Keycloak access token realm roles', async () => {
+    openIdClient.authorizationCodeGrant.mockResolvedValueOnce({
+      claims: () => ({
+        sub: 'local-developer-subject',
+        email: 'local-developer@pineconnect.local',
+        name: 'Local Developer',
+      }),
+      access_token: createUnsignedJwt({
+        realm_access: {
+          roles: ['provider_developer'],
+        },
+      }),
+    });
+    openIdClient.fetchUserInfo.mockResolvedValueOnce({});
+    const adapter = new OpenIdClientKeycloakAuthAdapter(baseConfig);
+
+    const identity = await adapter.handleCallback({
+      code: 'opaque-code',
+      state: 'stored-state',
+      expectedState: 'stored-state',
+      redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
+    });
+
+    expect(identity.roles).toEqual(['provider_developer']);
+  });
 });
 
 function createUnsignedJwt(payload: Record<string, unknown>): string {
