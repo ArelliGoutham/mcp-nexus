@@ -57,6 +57,9 @@ describe('AdminShell', () => {
       within(sidebar).getByRole('link', { name: 'Admin account' }).getAttribute('href'),
     ).toBe('/account');
     expect(
+      within(sidebar).getByRole('link', { name: 'Developer portal' }).getAttribute('href'),
+    ).toBe('/developer');
+    expect(
       within(sidebar).getByRole('link', { name: 'Customer portal' }).getAttribute('href'),
     ).toBe('/connectors');
   });
