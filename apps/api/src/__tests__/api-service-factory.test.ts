@@ -147,6 +147,21 @@ const redisMocks = vi.hoisted(() => {
   };
 });
 
+const bullmqMocks = vi.hoisted(() => {
+  const queue = {
+    add: vi.fn(() => Promise.resolve({ id: 'bullmq-validation-job' })),
+    close: vi.fn(() => Promise.resolve()),
+    waitUntilReady: vi.fn(() => Promise.resolve()),
+  };
+
+  return {
+    queue,
+    Queue: vi.fn(function QueueMock() {
+      return queue;
+    }),
+  };
+});
+
 const dbMocks = vi.hoisted(() => {
   const db = { destroy: vi.fn(() => Promise.resolve()) };
   const runtimeSafetyRepository = {
@@ -234,6 +249,10 @@ vi.mock('@pine-connect/audit', async () => {
 
 vi.mock('ioredis', () => ({
   Redis: redisMocks.Redis,
+}));
+
+vi.mock('bullmq', () => ({
+  Queue: bullmqMocks.Queue,
 }));
 
 vi.mock('../provider-oauth/provider-token-refresh-service.js', () => ({
@@ -449,6 +468,19 @@ function createMcpServerSubmissionRepository(): ApiServiceBundle['mcpServerSubmi
   };
 }
 
+function createMcpEndpointValidationRepository(): ApiServiceBundle['mcpEndpointValidationRepository'] {
+  return {
+    createQueuedRun: vi.fn(),
+    listForDeveloperSubmission: vi.fn(() => Promise.resolve([])),
+    listForAdminSubmission: vi.fn(() => Promise.resolve([])),
+    claimQueuedRun: vi.fn(() => Promise.resolve(null)),
+    writeCheckResult: vi.fn(() => Promise.resolve(null)),
+    completeRun: vi.fn(() => Promise.resolve(null)),
+    findBackendTargetByRunId: vi.fn(() => Promise.resolve(null)),
+    findLatestByEndpointSubmissionId: vi.fn(() => Promise.resolve(null)),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -513,6 +545,16 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     developerMembershipRepository: createDeveloperMembershipRepository(),
     providerSubmissionRepository: createProviderSubmissionRepository(),
     mcpServerSubmissionRepository: createMcpServerSubmissionRepository(),
+    mcpEndpointValidationRepository: createMcpEndpointValidationRepository(),
+    mcpEndpointValidationQueue: {
+      enqueue: vi.fn(() =>
+        Promise.resolve({
+          jobId: 'test-validation-job',
+        }),
+      ),
+      checkReadiness: vi.fn(() => Promise.resolve()),
+      close: vi.fn(() => Promise.resolve()),
+    },
     ...overrides,
   };
 }
@@ -970,6 +1012,116 @@ describe('createApiServiceFactory runtime router wiring', () => {
     } finally {
       await bundle.close?.();
     }
+  });
+
+  it('wires a deterministic in-memory MCP endpoint validation queue locally', async () => {
+    const factoryConfig = withRuntimeSafetyConfig({
+      endpointValidation: {
+        queueAdapter: 'memory',
+        queueName: 'local-validation',
+        workerConcurrency: 1,
+        timeoutMs: 2500,
+        maxRetries: 0,
+        staleAfterSeconds: 600,
+      },
+    });
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(bundle.mcpEndpointValidationRepository).toBeDefined();
+      if (!bundle.mcpEndpointValidationQueue) {
+        throw new Error('Expected MCP endpoint validation queue to be wired.');
+      }
+      const result = await bundle.mcpEndpointValidationQueue.enqueue({
+        validationRunId: '11111111-1111-4111-8111-111111111111',
+        requestId: 'req_validation_queue',
+      });
+      expect(result.jobId).toMatch(/^memory-validation-/u);
+      expect(JSON.stringify(result)).not.toMatch(/endpointUrl|authConfigRef|secret|token/iu);
+      expect(bullmqMocks.Queue).not.toHaveBeenCalled();
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('wires a BullMQ MCP endpoint validation queue with config-driven name in production', async () => {
+    const factoryConfig = {
+      ...createApiTestConfig({ environment: 'prod' }),
+      runtimeSafety: {
+        policySource: 'database',
+        counterAdapter: 'redis',
+      },
+      endpointValidation: {
+        queueAdapter: 'bullmq',
+        queueName: 'prod-provider-validation',
+        workerConcurrency: 4,
+        timeoutMs: 8000,
+        maxRetries: 2,
+        staleAfterSeconds: 3600,
+      },
+    } as ReturnType<typeof createApiTestConfig>;
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(bullmqMocks.Queue).toHaveBeenCalledWith(
+        'prod-provider-validation',
+        expect.objectContaining({
+          connection: redisMocks.redisClient,
+        }),
+      );
+      expect(bullmqMocks.queue.waitUntilReady).toHaveBeenCalled();
+      if (!bundle.mcpEndpointValidationQueue) {
+        throw new Error('Expected MCP endpoint validation queue to be wired.');
+      }
+      const result = await bundle.mcpEndpointValidationQueue.enqueue({
+        validationRunId: '22222222-2222-4222-8222-222222222222',
+        requestId: 'req_bullmq_validation_queue',
+      });
+      expect(result).toEqual({ jobId: 'bullmq-validation-job' });
+      expect(bullmqMocks.queue.add).toHaveBeenCalledWith(
+        'validate-endpoint',
+        {
+          validationRunId: '22222222-2222-4222-8222-222222222222',
+          requestId: 'req_bullmq_validation_queue',
+        },
+        expect.objectContaining({
+          attempts: 3,
+        }),
+      );
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('refuses startup when BullMQ validation queue readiness fails', async () => {
+    bullmqMocks.queue.waitUntilReady.mockRejectedValueOnce(
+      new Error('validation queue unavailable'),
+    );
+    const factoryConfig = {
+      ...createApiTestConfig({ environment: 'prod' }),
+      runtimeSafety: {
+        policySource: 'database',
+        counterAdapter: 'redis',
+      },
+      endpointValidation: {
+        queueAdapter: 'bullmq',
+        queueName: 'prod-provider-validation',
+        workerConcurrency: 4,
+        timeoutMs: 8000,
+        maxRetries: 2,
+        staleAfterSeconds: 3600,
+      },
+    } as ReturnType<typeof createApiTestConfig>;
+
+    await expect(createApiServiceFactory(factoryConfig)()).rejects.toThrow(
+      /validation queue unavailable/u,
+    );
+    expect(routerMocks.RuntimePolicyService).not.toHaveBeenCalled();
+    expect(bullmqMocks.queue.close).toHaveBeenCalled();
+    expect(redisMocks.redisClient.disconnect).toHaveBeenCalled();
+    expect(dbMocks.db.destroy).toHaveBeenCalled();
   });
 
   it('refuses startup and cleans up when Redis counter readiness fails in production', async () => {

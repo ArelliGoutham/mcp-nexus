@@ -17,6 +17,7 @@ type ApiTestConfigOverrides = {
   readonly runtimeSafety?: Partial<PineConfig['runtimeSafety']>;
   readonly highRiskConfirmation?: Partial<PineConfig['highRiskConfirmation']>;
   readonly providerOAuth?: Partial<PineConfig['providerOAuth']>;
+  readonly endpointValidation?: Partial<PineConfig['endpointValidation']>;
   readonly deepLinks?: Partial<PineConfig['deepLinks']>;
   readonly mcpOAuth?: Partial<PineConfig['mcpOAuth']>;
   readonly vault?: Partial<PineConfig['vault']>;
@@ -89,6 +90,14 @@ const baseApiTestConfig: PineConfig = {
   },
   providerOAuth: {
     configs: {},
+  },
+  endpointValidation: {
+    queueAdapter: 'memory',
+    queueName: 'pine-connect:mcp-endpoint-validation',
+    workerConcurrency: 1,
+    timeoutMs: 5000,
+    maxRetries: 1,
+    staleAfterSeconds: 86400,
   },
   deepLinks: {
     ttlSeconds: 600,
@@ -174,6 +183,11 @@ export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): Pin
     providerOAuth: {
       ...baseApiTestConfig.providerOAuth,
       ...overrides.providerOAuth,
+    },
+    endpointValidation: {
+      ...baseApiTestConfig.endpointValidation,
+      queueAdapter: environment === 'prod' ? 'bullmq' : 'memory',
+      ...overrides.endpointValidation,
     },
     deepLinks: {
       ...baseApiTestConfig.deepLinks,

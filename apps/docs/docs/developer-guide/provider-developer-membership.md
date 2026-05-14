@@ -168,6 +168,46 @@ Pine admins use:
 
 Generated OpenAPI pages for these routes live under the API Reference section.
 
+## Endpoint validation jobs
+
+Slice 39 adds asynchronous MCP endpoint validation for owned MCP server
+submissions. Provider developers can request validation for endpoint drafts
+before Pine review, then inspect safe validation history in the developer
+portal.
+
+Provider developers use:
+
+- `GET /developer/mcp-server-submissions/:submissionId/validation-runs`
+- `POST /developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/validation-runs`
+
+Validation jobs run through the configured validation queue. The queue payload
+contains only the validation run ID and request ID; raw endpoint URLs, auth
+configuration references, endpoint secrets, tokens, cookies, API keys, OAuth
+authorization codes, headers, request bodies, and provider response bodies are
+not placed on the queue.
+
+Validation checks are intentionally narrow:
+
+- Reachability confirms the endpoint can be contacted within the configured
+  timeout.
+- MCP `initialize` confirms the endpoint behaves like an MCP server.
+- MCP `tools/list` confirms a safe tool count can be discovered when endpoint
+  auth policy permits it.
+- OAuth endpoints validate authorization challenge and resource metadata rather
+  than attempting to store or replay provider credentials.
+
+Validation results store only sanitized evidence: environment, transport, auth
+type, safe host/path summary, status, safe failure code/message, check type,
+check status, retryability, HTTP status where safe, duration, and timestamps.
+They do not store raw upstream bodies, raw OAuth metadata, raw headers, auth
+references, endpoint URLs, provider tokens, or provider secrets.
+
+Pine admins see the same sanitized validation evidence during MCP server
+submission review. Approval fails closed when endpoint validation is missing,
+failed, blocked, or stale. A security-visible admin can approve with an explicit
+validation override reason, but the override is audited and does not bypass the
+masked evidence boundary.
+
 ## Local testing
 
 The local Keycloak realm includes a deterministic provider developer user for
@@ -182,5 +222,6 @@ docs/development/auth-local-testing.md
 
 ## Deferred work
 
-Endpoint validation jobs, tool discovery preview, and full provider
-self-service release gates are intentionally deferred to later Phase 4 slices.
+Tool discovery preview, unified review queues, provider documentation hardening,
+and full provider self-service release gates are intentionally deferred to later
+Phase 4 slices.

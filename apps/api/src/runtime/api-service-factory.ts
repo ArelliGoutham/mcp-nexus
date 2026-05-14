@@ -35,6 +35,7 @@ import {
   KyselyAuthRepository,
   KyselyConnectionRepository,
   KyselyDeveloperMembershipRepository,
+  KyselyMcpEndpointValidationRepository,
   KyselyMcpOAuthRepository,
   KyselyMcpServerSubmissionRepository,
   KyselyPermissionRepository,
@@ -74,6 +75,11 @@ import {
   type RedisHighRiskConfirmationClient,
 } from '../high-risk-confirmations/redis-high-risk-confirmation-store.js';
 import type { AdminRuntimeSafetyRepository } from '../admin/admin-runtime-safety-service.js';
+import { BullMqMcpEndpointValidationQueue } from '../developer/bullmq-mcp-endpoint-validation-queue.js';
+import {
+  InMemoryMcpEndpointValidationQueue,
+  type McpEndpointValidationQueue,
+} from '../developer/mcp-endpoint-validation-queue.js';
 import { FetchProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
 import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
 import { RedisProviderOAuthStateStore } from '../provider-oauth/redis-provider-oauth-state-store.js';
@@ -223,6 +229,21 @@ export type ApiMcpServerSubmissionRepository = Pick<
 >;
 
 /**
+ * MCP endpoint validation repository surface used by developer validation jobs.
+ */
+export type ApiMcpEndpointValidationRepository = Pick<
+  KyselyMcpEndpointValidationRepository,
+  | 'createQueuedRun'
+  | 'listForDeveloperSubmission'
+  | 'listForAdminSubmission'
+  | 'claimQueuedRun'
+  | 'writeCheckResult'
+  | 'completeRun'
+  | 'findBackendTargetByRunId'
+  | 'findLatestByEndpointSubmissionId'
+>;
+
+/**
  * Audit event reader surface used by admin audit and operations views.
  */
 export interface ApiAuditEventReader {
@@ -279,6 +300,10 @@ export interface ApiServiceBundle {
   readonly providerSubmissionRepository: ApiProviderSubmissionRepository;
   /** MCP server submission repository used by developer drafts and admin review APIs. */
   readonly mcpServerSubmissionRepository: ApiMcpServerSubmissionRepository;
+  /** MCP endpoint validation repository used by developer validation jobs. */
+  readonly mcpEndpointValidationRepository: ApiMcpEndpointValidationRepository;
+  /** MCP endpoint validation queue used to run safe asynchronous validation jobs. */
+  readonly mcpEndpointValidationQueue: McpEndpointValidationQueue;
   /** Releases resources created by the factory, such as database and Redis clients. */
   readonly close?: () => Promise<void>;
 }
@@ -301,6 +326,8 @@ export type ApiLegacyServiceBundle = Omit<
   | 'developerMembershipRepository'
   | 'providerSubmissionRepository'
   | 'mcpServerSubmissionRepository'
+  | 'mcpEndpointValidationRepository'
+  | 'mcpEndpointValidationQueue'
 > &
   Partial<
     Pick<
@@ -316,6 +343,8 @@ export type ApiLegacyServiceBundle = Omit<
       | 'developerMembershipRepository'
       | 'providerSubmissionRepository'
       | 'mcpServerSubmissionRepository'
+      | 'mcpEndpointValidationRepository'
+      | 'mcpEndpointValidationQueue'
     >
   > & {
     readonly vaultTokenService?: Pick<
@@ -340,6 +369,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
   return async () => {
     const db = createDatabase(config.database.url);
     let redis: Redis | undefined;
+    let mcpEndpointValidationQueue: McpEndpointValidationQueue | undefined;
 
     try {
       redis = new Redis(config.redis.url, {
@@ -356,6 +386,9 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const developerMembershipRepository = new KyselyDeveloperMembershipRepository(db);
       const providerSubmissionRepository = new KyselyProviderSubmissionRepository(db);
       const mcpServerSubmissionRepository = new KyselyMcpServerSubmissionRepository(db);
+      const mcpEndpointValidationRepository =
+        new KyselyMcpEndpointValidationRepository(db);
+      mcpEndpointValidationQueue = createMcpEndpointValidationQueue(config, redis);
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
       const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
       const highRiskConfirmationService = new HighRiskConfirmationService({
@@ -367,6 +400,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
 
       await validateRateLimitCounterStoreReadiness(config, redis);
       await validateHighRiskConfirmationStoreReadiness(config, redis);
+      await validateMcpEndpointValidationQueueReadiness(mcpEndpointValidationQueue);
       await validateRuntimeSafetyRepositoryReadiness(runtimeSafetyRepository);
 
       const authOptions: PineAuthServiceOptions = {
@@ -444,6 +478,8 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         developerMembershipRepository,
         providerSubmissionRepository,
         mcpServerSubmissionRepository,
+        mcpEndpointValidationRepository,
+        mcpEndpointValidationQueue,
         runtimeRouterService: createRuntimeRouterService({
           config,
           registryRepository,
@@ -460,12 +496,14 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         runtimeSafetyRepository,
         auditWriter,
         close: async () => {
+          await mcpEndpointValidationQueue?.close?.();
           redisClient.disconnect();
           await db.destroy();
         },
       };
     } catch (error) {
       try {
+        await mcpEndpointValidationQueue?.close?.();
         redis?.disconnect();
         await db.destroy();
       } catch {
@@ -475,6 +513,39 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       throw error;
     }
   };
+}
+
+function createMcpEndpointValidationQueue(
+  config: PineConfig,
+  redis: Redis,
+): McpEndpointValidationQueue {
+  const adapter = config.endpointValidation.queueAdapter;
+
+  if (adapter === 'memory') {
+    if (config.environment !== 'local' && config.environment !== 'dev') {
+      throw new Error(
+        `The in-memory MCP endpoint validation queue is not allowed when PINE_ENV=${config.environment}.`,
+      );
+    }
+
+    return new InMemoryMcpEndpointValidationQueue();
+  }
+
+  if (adapter === 'bullmq') {
+    return new BullMqMcpEndpointValidationQueue({
+      queueName: config.endpointValidation.queueName,
+      redis,
+      maxRetries: config.endpointValidation.maxRetries,
+    });
+  }
+
+  throw new Error('A MCP endpoint validation queue adapter config is required.');
+}
+
+async function validateMcpEndpointValidationQueueReadiness(
+  queue: McpEndpointValidationQueue,
+): Promise<void> {
+  await queue.checkReadiness?.();
 }
 
 function createVaultTokenService(input: {

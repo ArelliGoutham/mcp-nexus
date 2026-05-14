@@ -12,6 +12,7 @@ import {
   getAdminRegistrySummary,
   getAdminSession,
   listAdminAuditEvents,
+  listAdminMcpEndpointValidationRuns,
   listAdminMcpEndpoints,
   listAdminMcpServers,
   listAdminMcpServerSubmissions,
@@ -30,6 +31,7 @@ import {
   updateAdminProviderStatus,
   type AdminMaskedAuditEvent,
   type AdminMcpEndpointSummary,
+  type AdminMcpEndpointValidationRun,
   type AdminMcpServerSummary,
   type AdminMcpServerSubmission,
   type AdminMcpToolSummary,
@@ -62,6 +64,11 @@ interface LoadedAdminRegistry {
   readonly providerSubmissionError: string | null;
   readonly mcpServerSubmissions: readonly AdminMcpServerSubmission[];
   readonly mcpServerSubmissionError: string | null;
+  readonly validationRunsByMcpSubmissionId: ReadonlyMap<
+    string,
+    readonly AdminMcpEndpointValidationRun[]
+  >;
+  readonly validationEvidenceError: string | null;
 }
 
 interface ServerLoadErrors {
@@ -194,6 +201,20 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       listAdminMcpServerSubmissions,
       'Pine Connect could not load MCP server submissions. Try again shortly.',
     );
+    const validationRunResults = await Promise.all(
+      (mcpServerSubmissionResult.data?.submissions ?? []).map(async (submission) => {
+        try {
+          const result = await listAdminMcpEndpointValidationRuns(submission.id);
+          return { submissionId: submission.id, validationRuns: result.validationRuns, error: null } as const;
+        } catch {
+          return {
+            submissionId: submission.id,
+            validationRuns: [],
+            error: 'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+          } as const;
+        }
+      }),
+    );
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -228,6 +249,11 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       providerSubmissionError: providerSubmissionResult.error,
       mcpServerSubmissions: mcpServerSubmissionResult.data?.submissions ?? [],
       mcpServerSubmissionError: mcpServerSubmissionResult.error,
+      validationRunsByMcpSubmissionId: new Map(
+        validationRunResults.map((result) => [result.submissionId, result.validationRuns] as const),
+      ),
+      validationEvidenceError:
+        validationRunResults.find((result) => result.error !== null)?.error ?? null,
     };
   }, []);
 
@@ -525,6 +551,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   async function reviewMcpServerSubmission(
     submission: AdminMcpServerSubmission,
     decision: 'approve' | 'reject' | 'request_changes',
+    validationOverrideReason?: string,
   ) {
     const reviewComment =
       decision === 'request_changes'
@@ -536,7 +563,13 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     setMutationMessage(null);
 
     try {
-      await reviewAdminMcpServerSubmission(submission.id, { decision, reviewComment });
+      await reviewAdminMcpServerSubmission(submission.id, {
+        decision,
+        reviewComment,
+        ...(validationOverrideReason === undefined
+          ? {}
+          : { validationOverrideReason }),
+      });
       setMutationMessage(
         decision === 'approve'
           ? 'MCP server submission approved.'
@@ -1069,11 +1102,14 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       {showRegistryOverview ? (
         <McpServerSubmissionReviewQueue
           canMutateRegistry={canMutateRegistry}
+          canViewSecurity={registry.session.adminAccess.canViewSecurity}
           error={registry.mcpServerSubmissionError}
           isSubmitting={submittingMutation}
           submissions={registry.mcpServerSubmissions}
-          onReview={(submission, decision) => {
-            void reviewMcpServerSubmission(submission, decision);
+          validationError={registry.validationEvidenceError}
+          validationRunsBySubmissionId={registry.validationRunsByMcpSubmissionId}
+          onReview={(submission, decision, validationOverrideReason) => {
+            void reviewMcpServerSubmission(submission, decision, validationOverrideReason);
           }}
         />
       ) : null}
@@ -1764,20 +1800,31 @@ function ProviderSubmissionReviewQueue({
 
 function McpServerSubmissionReviewQueue({
   canMutateRegistry,
+  canViewSecurity,
   error,
   isSubmitting,
   submissions,
+  validationError,
+  validationRunsBySubmissionId,
   onReview,
 }: {
   readonly canMutateRegistry: boolean;
+  readonly canViewSecurity: boolean;
   readonly error: string | null;
   readonly isSubmitting: boolean;
   readonly submissions: readonly AdminMcpServerSubmission[];
+  readonly validationError: string | null;
+  readonly validationRunsBySubmissionId: ReadonlyMap<
+    string,
+    readonly AdminMcpEndpointValidationRun[]
+  >;
   readonly onReview: (
     submission: AdminMcpServerSubmission,
     decision: 'approve' | 'reject' | 'request_changes',
+    validationOverrideReason?: string,
   ) => void;
 }) {
+  const [overrideReasons, setOverrideReasons] = useState<Record<string, string>>({});
   const reviewableSubmissions = submissions.filter((submission) =>
     ['submitted', 'changes_requested'].includes(submission.status),
   );
@@ -1797,6 +1844,7 @@ function McpServerSubmissionReviewQueue({
         </div>
       </header>
       {error === null ? null : <p className="auth-error">{error}</p>}
+      {validationError === null ? null : <p className="auth-error">{validationError}</p>}
       {canMutateRegistry ? null : (
         <p className="pc-card-description">
           Read-only admins can review MCP server submissions but cannot apply decisions.
@@ -1806,7 +1854,19 @@ function McpServerSubmissionReviewQueue({
         <p className="pc-card-description">No MCP server submissions are waiting for review.</p>
       ) : (
         <div className="pc-connector-grid">
-          {reviewableSubmissions.map((submission) => (
+          {reviewableSubmissions.map((submission) => {
+            const validationRuns = validationRunsBySubmissionId.get(submission.id) ?? [];
+            const validationPassed = hasPassedValidationForEveryEndpoint(
+              submission,
+              validationRuns,
+            );
+            const overrideReason = overrideReasons[submission.id]?.trim() ?? '';
+            const canOverrideValidation = canViewSecurity && !validationPassed;
+            const approveDisabled =
+              isSubmitting ||
+              (!validationPassed && (!canOverrideValidation || overrideReason.length === 0));
+
+            return (
             <article className="pc-connector-card pc-admin-card" key={submission.id}>
               <div className="pc-card-top pc-card-top-between">
                 <div className="pc-card-copy">
@@ -1854,6 +1914,66 @@ function McpServerSubmissionReviewQueue({
                   ))}
                 </div>
               </div>
+              <section
+                className="pc-card-stack"
+                aria-label={`${submission.mcpServerDisplayName} validation evidence`}
+              >
+                <p className="eyebrow">Validation evidence</p>
+                {submission.endpoints.map((endpoint) => {
+                  const latestRun = getLatestAdminValidationRun(validationRuns, endpoint.id);
+                  return (
+                    <div className="pc-inline-detail" key={endpoint.id}>
+                      <strong>
+                        {endpoint.environment} {endpoint.endpointHost}
+                        {endpoint.endpointPath}
+                      </strong>
+                      {latestRun === undefined ? (
+                        <span>No validation evidence has been recorded yet.</span>
+                      ) : (
+                        <>
+                          <span className={getValidationStatusClassName(latestRun.status)}>
+                            {latestRun.status}
+                          </span>
+                          <span>
+                            {latestRun.safeFailureMessage ??
+                              latestRun.safeSummary ??
+                              'Validation evidence has no summary.'}
+                          </span>
+                          <span>
+                            {latestRun.checks.length} validation check
+                            {latestRun.checks.length === 1 ? '' : 's'}
+                          </span>
+                          {latestRun.checks.map((check) => (
+                            <span className="pc-inline-detail" key={check.id}>
+                              <strong>{check.checkType}</strong>
+                              <span>{check.status}</span>
+                              {check.safeMessage === null ? null : <span>{check.safeMessage}</span>}
+                            </span>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+              {validationPassed ? null : (
+                <p className="pc-card-description">Validation must pass before approval.</p>
+              )}
+              {canOverrideValidation ? (
+                <label className="pc-field">
+                  <span>Validation override reason</span>
+                  <textarea
+                    value={overrideReasons[submission.id] ?? ''}
+                    onChange={(event) =>
+                      setOverrideReasons((current) => ({
+                        ...current,
+                        [submission.id]: event.currentTarget.value,
+                      }))
+                    }
+                    rows={3}
+                  />
+                </label>
+              ) : null}
               {submission.reviewComment === null ? null : (
                 <p className="pc-card-description">Review note: {submission.reviewComment}</p>
               )}
@@ -1861,9 +1981,15 @@ function McpServerSubmissionReviewQueue({
                 <div className="connector-actions">
                   <button
                     className="auth-primary-action"
-                    disabled={isSubmitting}
+                    disabled={approveDisabled}
                     type="button"
-                    onClick={() => onReview(submission, 'approve')}
+                    onClick={() =>
+                      onReview(
+                        submission,
+                        'approve',
+                        canOverrideValidation ? overrideReason : undefined,
+                      )
+                    }
                   >
                     Approve MCP server submission
                   </button>
@@ -1886,7 +2012,8 @@ function McpServerSubmissionReviewQueue({
                 </div>
               ) : null}
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
@@ -2088,6 +2215,34 @@ function getSubmissionStatusClassName(
   if (status === 'approved') return 'pc-badge pc-badge-success';
 
   return 'pc-badge';
+}
+
+function getValidationStatusClassName(status: AdminMcpEndpointValidationRun['status']): string {
+  if (status === 'passed') return 'pc-badge pc-badge-success';
+  if (status === 'failed' || status === 'blocked') return 'pc-badge pc-badge-warning';
+
+  return 'pc-badge';
+}
+
+function hasPassedValidationForEveryEndpoint(
+  submission: AdminMcpServerSubmission,
+  validationRuns: readonly AdminMcpEndpointValidationRun[],
+): boolean {
+  return (
+    submission.endpoints.length > 0 &&
+    submission.endpoints.every(
+      (endpoint) => getLatestAdminValidationRun(validationRuns, endpoint.id)?.status === 'passed',
+    )
+  );
+}
+
+function getLatestAdminValidationRun(
+  validationRuns: readonly AdminMcpEndpointValidationRun[],
+  endpointSubmissionId: string,
+): AdminMcpEndpointValidationRun | undefined {
+  return validationRuns
+    .filter((run) => run.endpointSubmissionId === endpointSubmissionId)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0];
 }
 
 function formatStatus(status: string): string {

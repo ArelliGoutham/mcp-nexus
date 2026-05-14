@@ -16,12 +16,17 @@ const safeDeveloperApiErrorMessages = new Set([
   'Pine Connect could not verify your session. Try again shortly.',
   'Provider submission input is invalid.',
   'MCP server submission input is invalid.',
+  'Your Pine Connect account cannot validate that MCP endpoint submission.',
+  'Pine Connect could not find that MCP endpoint submission.',
+  'Pine Connect could not process endpoint validation. Try again shortly.',
 ]);
 
 const developerDeniedReasons = new Set([
   'provider_developer_role_required',
   'active_provider_membership_required',
   'provider_membership_required',
+  'editable_submission_required',
+  'validatable_endpoint_required',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -196,6 +201,84 @@ export interface McpServerSubmissionMutationResponse {
   readonly submission: McpServerSubmission;
 }
 
+/** Endpoint validation run lifecycle states shown in the developer portal. */
+export type McpEndpointValidationRunStatus =
+  | 'queued'
+  | 'running'
+  | 'passed'
+  | 'failed'
+  | 'blocked'
+  | 'cancelled';
+
+/** Endpoint validation check type returned by validation APIs. */
+export type McpEndpointValidationCheckType =
+  | 'reachability'
+  | 'mcp_initialize'
+  | 'mcp_tools_list'
+  | 'oauth_metadata';
+
+/** Endpoint validation check lifecycle states shown in validation history. */
+export type McpEndpointValidationCheckStatus =
+  | 'queued'
+  | 'running'
+  | 'passed'
+  | 'failed'
+  | 'skipped';
+
+/** Safe endpoint validation check DTO returned by developer APIs. */
+export interface McpEndpointValidationCheck {
+  readonly id: string;
+  readonly validationRunId: string;
+  readonly checkType: McpEndpointValidationCheckType;
+  readonly status: McpEndpointValidationCheckStatus;
+  readonly safeCode: string | null;
+  readonly safeMessage: string | null;
+  readonly httpStatus: number | null;
+  readonly retryable: boolean;
+  readonly durationMs: number | null;
+  readonly safeMetadata: JsonObject;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe endpoint validation run DTO returned by developer APIs. */
+export interface McpEndpointValidationRun {
+  readonly id: string;
+  readonly serverSubmissionId: string;
+  readonly endpointSubmissionId: string;
+  readonly providerId: string;
+  readonly requestedByUserId: string | null;
+  readonly requestId: string;
+  readonly queueJobId: string | null;
+  readonly status: McpEndpointValidationRunStatus;
+  readonly environment: McpEndpointEnvironment;
+  readonly transport: McpEndpointTransport;
+  readonly authType: McpEndpointAuthType;
+  readonly endpointHost: string;
+  readonly endpointPath: string;
+  readonly safeSummary: string | null;
+  readonly safeFailureCode: string | null;
+  readonly safeFailureMessage: string | null;
+  readonly attemptCount: number;
+  readonly durationMs: number | null;
+  readonly startedAt: string | null;
+  readonly completedAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly checks: readonly McpEndpointValidationCheck[];
+}
+
+/** API response wrapper for developer-owned endpoint validation history. */
+export interface McpEndpointValidationRunsResponse {
+  readonly validationRuns: readonly McpEndpointValidationRun[];
+}
+
+/** API response wrapper for a newly queued endpoint validation request. */
+export interface McpEndpointValidationMutationResponse {
+  readonly validationRun: McpEndpointValidationRun;
+  readonly queueJobId: string;
+}
+
 /** Developer MCP endpoint submission create/update payload. */
 export interface McpEndpointSubmissionDraftInput {
   readonly environment: McpEndpointEnvironment;
@@ -346,6 +429,30 @@ export async function submitMcpServerSubmissionDraft(
   return toMcpServerSubmissionMutationResponse(body);
 }
 
+/** Lists safe validation history for a developer-owned MCP server submission. */
+export async function listMcpEndpointValidationRuns(
+  submissionId: string,
+): Promise<McpEndpointValidationRunsResponse> {
+  const body = await fetchJson(
+    `/developer/mcp-server-submissions/${encodeURIComponent(submissionId)}/validation-runs`,
+  );
+  return toMcpEndpointValidationRunsResponse(body);
+}
+
+/** Requests validation for one developer-owned MCP endpoint submission. */
+export async function requestMcpEndpointValidationRun(
+  submissionId: string,
+  endpointSubmissionId: string,
+): Promise<McpEndpointValidationMutationResponse> {
+  const body = await fetchJson(
+    `/developer/mcp-server-submissions/${encodeURIComponent(
+      submissionId,
+    )}/endpoints/${encodeURIComponent(endpointSubmissionId)}/validation-runs`,
+    { method: 'POST' },
+  );
+  return toMcpEndpointValidationMutationResponse(body);
+}
+
 function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
   return {
     method,
@@ -480,6 +587,37 @@ function toMcpServerSubmissionMutationResponse(
   };
 }
 
+function toMcpEndpointValidationRunsResponse(
+  body: unknown,
+): McpEndpointValidationRunsResponse {
+  if (!isMcpEndpointValidationRunsResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    validationRuns: body.validationRuns.map(toSafeMcpEndpointValidationRun),
+  };
+}
+
+function toMcpEndpointValidationMutationResponse(
+  body: unknown,
+): McpEndpointValidationMutationResponse {
+  if (!isMcpEndpointValidationMutationResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    validationRun: toSafeMcpEndpointValidationRun(body.validationRun),
+    queueJobId: body.queueJobId,
+  };
+}
+
 function toSafeDeveloperSessionUser(user: DeveloperSessionUser): DeveloperSessionUser {
   return {
     ...(user.id === undefined ? {} : { id: user.id }),
@@ -564,6 +702,26 @@ function isMcpServerSubmissionMutationResponse(
   return isJsonObject(body) && isMcpServerSubmission(body.submission);
 }
 
+function isMcpEndpointValidationRunsResponse(
+  body: unknown,
+): body is McpEndpointValidationRunsResponse {
+  return (
+    isJsonObject(body) &&
+    Array.isArray(body.validationRuns) &&
+    body.validationRuns.every(isMcpEndpointValidationRun)
+  );
+}
+
+function isMcpEndpointValidationMutationResponse(
+  body: unknown,
+): body is McpEndpointValidationMutationResponse {
+  return (
+    isJsonObject(body) &&
+    isMcpEndpointValidationRun(body.validationRun) &&
+    typeof body.queueJobId === 'string'
+  );
+}
+
 function isProviderSubmission(body: unknown): body is ProviderSubmission {
   return (
     isJsonObject(body) &&
@@ -646,6 +804,54 @@ function isMcpEndpointSubmission(body: unknown): body is McpEndpointSubmission {
   );
 }
 
+function isMcpEndpointValidationRun(body: unknown): body is McpEndpointValidationRun {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.serverSubmissionId === 'string' &&
+    typeof body.endpointSubmissionId === 'string' &&
+    typeof body.providerId === 'string' &&
+    isNullableString(body.requestedByUserId) &&
+    typeof body.requestId === 'string' &&
+    isNullableString(body.queueJobId) &&
+    isMcpEndpointValidationRunStatus(body.status) &&
+    isMcpEndpointEnvironment(body.environment) &&
+    isMcpEndpointTransport(body.transport) &&
+    isMcpEndpointAuthType(body.authType) &&
+    typeof body.endpointHost === 'string' &&
+    typeof body.endpointPath === 'string' &&
+    isNullableString(body.safeSummary) &&
+    isNullableString(body.safeFailureCode) &&
+    isNullableString(body.safeFailureMessage) &&
+    typeof body.attemptCount === 'number' &&
+    isNullableNumber(body.durationMs) &&
+    isNullableString(body.startedAt) &&
+    isNullableString(body.completedAt) &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string' &&
+    Array.isArray(body.checks) &&
+    body.checks.every(isMcpEndpointValidationCheck)
+  );
+}
+
+function isMcpEndpointValidationCheck(body: unknown): body is McpEndpointValidationCheck {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.validationRunId === 'string' &&
+    isMcpEndpointValidationCheckType(body.checkType) &&
+    isMcpEndpointValidationCheckStatus(body.status) &&
+    isNullableString(body.safeCode) &&
+    isNullableString(body.safeMessage) &&
+    isNullableNumber(body.httpStatus) &&
+    typeof body.retryable === 'boolean' &&
+    isNullableNumber(body.durationMs) &&
+    isJsonObject(body.safeMetadata) &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string'
+  );
+}
+
 function isMcpServerSubmissionStatus(body: unknown): body is McpServerSubmissionStatus {
   return (
     body === 'draft' ||
@@ -676,8 +882,48 @@ function isMcpSubmissionAuthBoundary(body: unknown): body is McpSubmissionAuthBo
   return body === 'provider' || body === 'mcp_server';
 }
 
+function isMcpEndpointValidationRunStatus(
+  body: unknown,
+): body is McpEndpointValidationRunStatus {
+  return (
+    body === 'queued' ||
+    body === 'running' ||
+    body === 'passed' ||
+    body === 'failed' ||
+    body === 'blocked' ||
+    body === 'cancelled'
+  );
+}
+
+function isMcpEndpointValidationCheckType(
+  body: unknown,
+): body is McpEndpointValidationCheckType {
+  return (
+    body === 'reachability' ||
+    body === 'mcp_initialize' ||
+    body === 'mcp_tools_list' ||
+    body === 'oauth_metadata'
+  );
+}
+
+function isMcpEndpointValidationCheckStatus(
+  body: unknown,
+): body is McpEndpointValidationCheckStatus {
+  return (
+    body === 'queued' ||
+    body === 'running' ||
+    body === 'passed' ||
+    body === 'failed' ||
+    body === 'skipped'
+  );
+}
+
 function isNullableString(body: unknown): body is string | null {
   return body === null || typeof body === 'string';
+}
+
+function isNullableNumber(body: unknown): body is number | null {
+  return body === null || typeof body === 'number';
 }
 
 function toSafeProviderSubmission(submission: ProviderSubmission): ProviderSubmission {
@@ -741,6 +987,49 @@ function toSafeMcpServerSubmission(submission: McpServerSubmission): McpServerSu
     updatedAt: submission.updatedAt,
     submittedAt: submission.submittedAt,
     reviewedAt: submission.reviewedAt,
+  };
+}
+
+function toSafeMcpEndpointValidationRun(
+  run: McpEndpointValidationRun,
+): McpEndpointValidationRun {
+  return {
+    id: run.id,
+    serverSubmissionId: run.serverSubmissionId,
+    endpointSubmissionId: run.endpointSubmissionId,
+    providerId: run.providerId,
+    requestedByUserId: run.requestedByUserId,
+    requestId: run.requestId,
+    queueJobId: run.queueJobId,
+    status: run.status,
+    environment: run.environment,
+    transport: run.transport,
+    authType: run.authType,
+    endpointHost: run.endpointHost,
+    endpointPath: run.endpointPath,
+    safeSummary: run.safeSummary,
+    safeFailureCode: run.safeFailureCode,
+    safeFailureMessage: run.safeFailureMessage,
+    attemptCount: run.attemptCount,
+    durationMs: run.durationMs,
+    startedAt: run.startedAt,
+    completedAt: run.completedAt,
+    createdAt: run.createdAt,
+    updatedAt: run.updatedAt,
+    checks: run.checks.map((check) => ({
+      id: check.id,
+      validationRunId: check.validationRunId,
+      checkType: check.checkType,
+      status: check.status,
+      safeCode: check.safeCode,
+      safeMessage: check.safeMessage,
+      httpStatus: check.httpStatus,
+      retryable: check.retryable,
+      durationMs: check.durationMs,
+      safeMetadata: check.safeMetadata,
+      createdAt: check.createdAt,
+      updatedAt: check.updatedAt,
+    })),
   };
 }
 

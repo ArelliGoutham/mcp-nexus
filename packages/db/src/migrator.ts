@@ -15,6 +15,7 @@ import * as runtimeSafetyControlsMigration from './migrations/0011_create_runtim
 import * as providerDeveloperMembershipsMigration from './migrations/0012_create_provider_developer_memberships.js';
 import * as providerSubmissionsMigration from './migrations/0013_create_provider_submissions.js';
 import * as mcpServerSubmissionsMigration from './migrations/0014_create_mcp_server_submissions.js';
+import * as mcpEndpointValidationRunsMigration from './migrations/0015_create_mcp_endpoint_validation_runs.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -40,6 +41,8 @@ export function createMigrationProvider(): MigrationProvider {
           providerDeveloperMembershipsMigration,
         '0013_create_provider_submissions': providerSubmissionsMigration,
         '0014_create_mcp_server_submissions': mcpServerSubmissionsMigration,
+        '0015_create_mcp_endpoint_validation_runs':
+          mcpEndpointValidationRunsMigration,
       });
     },
   };

@@ -1,0 +1,1 @@
+{"parameters":[{"schema":{"type":"string","format":"uuid"},"in":"path","name":"submissionId","required":true},{"schema":{"type":"string","format":"uuid"},"in":"path","name":"endpointSubmissionId","required":true}]}
