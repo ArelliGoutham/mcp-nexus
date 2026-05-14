@@ -9,6 +9,7 @@ interface UserPortalShellProps {
     | {
         readonly email?: string;
         readonly displayName?: string;
+        readonly roles?: readonly string[];
       }
     | undefined;
   readonly children: ReactNode;
@@ -89,6 +90,12 @@ export function UserPortalShell({
               href="/account"
               aria-label="Workspace account"
               data-label="Account"
+            />
+            <a
+              className="pc-sidebar-link"
+              href="/developer"
+              aria-label="Workspace developer portal"
+              data-label="Developer Portal"
             />
             <a
               className="pc-sidebar-link"

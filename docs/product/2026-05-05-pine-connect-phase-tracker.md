@@ -130,6 +130,8 @@ Success criteria:
 - External developers can submit hosted MCPs without Pine Connect manually collecting all metadata.
 - Pine Connect management still controls production approval.
 - Providers can test their integrations before production exposure.
+- Provider developer identity is separate from customer and internal Pine admin identity.
+- Provider ownership is resolved from Pine Connect memberships, not from client-side UI state.
 
 ## Phase 5: Marketplace And Commercialization
 
@@ -203,6 +205,8 @@ Implementation status note:
 - Live Swiggy validation is intentionally deferred and can be resumed later without blocking Phase 2 local/admin development.
 - Phase 3 starts with production security and compliance controls. The Phase 3 product document is `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`.
 - Phase 4 moves Pine Connect toward controlled external developer onboarding. The Phase 4 implementation roadmap is `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`.
+- Slice 35 adds the external `provider_developer` role, provider developer membership persistence, developer session capability API, admin membership management APIs, and masked audit coverage for membership changes and denied developer access. Provider self-service submission remains deferred to later Phase 4 slices.
+- Slice 36 adds the separate `/developer` portal route group, provider membership switcher, onboarding checklist, submission/validation zero states, safe developer account/logout controls, and explicit customer/admin/developer portal boundary links. Provider submissions and validation jobs remain deferred to later Phase 4 slices.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -280,3 +284,5 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 33 High-Risk Tool Confirmation. Slice 33 added runtime confirmation enforcement for high-risk and restricted tools, short-lived confirmation sessions, authenticated approval/denial routes, customer confirmation UI, one-time approval consumption, expiry and mismatch protections, masked audit behavior, and sanitized smoke evidence through `pnpm smoke:phase3:high-risk-confirmation`.
 - [x] Complete Slice 34 Phase 3 Security Release Gate. Slice 34 added `pnpm smoke:phase3:security-release`, sanitized local release evidence at `docs/templates/phase-3-security-release-evidence.md`, Docusaurus validation guidance, docs/OpenAPI evidence checks, and explicit local-versus-operator-owned evidence boundaries. Residual risk: live Swiggy/provider evidence and managed production infrastructure evidence remain deployment/operator-owned.
 - [x] Create Phase 4 external developer onboarding implementation roadmap.
+- [x] Complete Slice 35 Developer Identity And Provider Membership. Slice 35 added the `provider_developer` identity role, local Keycloak developer user, provider developer membership persistence, ownership policy, `GET /developer/session`, admin membership list/create/update APIs, masked audit events, generated OpenAPI docs, and local auth documentation. Residual risk: full developer portal UI and provider self-service submission workflows are intentionally deferred to later Phase 4 slices.
+- [x] Complete Slice 36 Developer Portal Shell And Navigation. Slice 36 added the dedicated developer portal pages under `/developer`, safe UI states backed by `GET /developer/session`, active provider membership switcher, onboarding checklist, submission/validation zero-state summaries, developer account/logout controls, and portal boundary links. Residual risk: provider submission writes, validation jobs, tool preview, and admin review workflow remain deferred.

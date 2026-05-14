@@ -141,6 +141,60 @@ describe('auditEventSchema', () => {
     },
   );
 
+  it.each([
+    'developer.session_accessed',
+    'developer.access_denied',
+    'developer.membership_created',
+    'developer.membership_updated',
+    'developer.membership_deactivated',
+  ] as const)('accepts safe developer audit metadata for %s', (eventType) => {
+    const parsed = auditEventSchema.parse({
+      eventType,
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'provider_developer_membership',
+      targetId: '018f3a1a-0000-7000-9000-000000000002',
+      requestId: 'req-123',
+      environment: 'local',
+      decision: eventType === 'developer.access_denied' ? 'deny' : 'allow',
+      reason:
+        eventType === 'developer.access_denied'
+          ? 'provider_developer_role_required'
+          : 'developer_membership_checked',
+      metadata: {
+        providerId: '018f3a1a-0000-7000-9000-000000000003',
+        membershipId: '018f3a1a-0000-7000-9000-000000000002',
+        membershipRole: 'developer',
+        membershipStatus: 'active',
+        decision: eventType === 'developer.access_denied' ? 'deny' : 'allow',
+        reason: 'active_provider_membership',
+      },
+    });
+
+    expect(parsed.eventType).toBe(eventType);
+    expect(JSON.stringify(parsed.metadata)).not.toMatch(
+      /accessToken|refreshToken|authorizationCode|cookie|secret|password/iu,
+    );
+  });
+
+  it('rejects sensitive developer audit metadata', () => {
+    expect(() =>
+      auditEventSchema.parse({
+        eventType: 'developer.membership_created',
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'provider_developer_membership',
+        targetId: '018f3a1a-0000-7000-9000-000000000002',
+        requestId: 'req-123',
+        environment: 'local',
+        decision: 'allow',
+        reason: 'membership_created',
+        metadata: {
+          providerId: '018f3a1a-0000-7000-9000-000000000003',
+          accessToken: 'raw-token',
+        },
+      }),
+    ).toThrow(/accessToken.*sensitive/i);
+  });
+
   it('rejects unregistered audit event types', () => {
     const result = auditEventSchema.safeParse({
       ...baseAuditEvent,

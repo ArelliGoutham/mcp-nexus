@@ -7,7 +7,7 @@ describe('UserPortalShell', () => {
     cleanup();
   });
 
-  it('exposes the admin dashboard below the customer account navigation', () => {
+  it('exposes the developer portal and admin dashboard below the customer account navigation', () => {
     render(
       <UserPortalShell
         activeSection="account"
@@ -16,6 +16,10 @@ describe('UserPortalShell', () => {
         <p>Customer workspace</p>
       </UserPortalShell>,
     );
+
+    const developerLink = screen.getByLabelText('Workspace developer portal');
+    expect(developerLink.getAttribute('href')).toBe('/developer');
+    expect(developerLink.getAttribute('data-label')).toBe('Developer Portal');
 
     const adminLink = screen.getByLabelText('Workspace admin dashboard');
     expect(adminLink.getAttribute('href')).toBe('/admin');
