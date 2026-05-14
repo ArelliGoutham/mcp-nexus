@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DeveloperApiError,
   type DeveloperSessionResponse,
+  createProviderSubmissionDraft,
   getDeveloperSession,
+  listProviderSubmissions,
+  submitProviderSubmissionDraft,
+  updateProviderSubmissionDraft,
 } from '../../lib/developer-api-client.js';
 import {
   logoutKeycloakSession,
@@ -15,7 +19,11 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
+    createProviderSubmissionDraft: vi.fn(),
     getDeveloperSession: vi.fn(),
+    listProviderSubmissions: vi.fn(),
+    submitProviderSubmissionDraft: vi.fn(),
+    updateProviderSubmissionDraft: vi.fn(),
   };
 });
 
@@ -71,7 +79,58 @@ const developerSession = {
 
 describe('DeveloperPortalView', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.mocked(getDeveloperSession).mockResolvedValue(developerSession);
+    vi.mocked(listProviderSubmissions).mockResolvedValue({
+      submissions: [
+        {
+          id: 'submission-1',
+          providerId: 'provider-1',
+          createdByUserId: 'developer-1',
+          updatedByUserId: 'developer-1',
+          submittedByUserId: null,
+          reviewedByUserId: null,
+          status: 'draft',
+          providerSlug: 'swiggy',
+          providerDisplayName: 'Swiggy',
+          description: 'Quick commerce provider profile.',
+          supportEmail: 'support@swiggy.example',
+          supportUrl: null,
+          businessWebsiteUrl: 'https://swiggy.example',
+          documentationUrl: null,
+          categorySlug: 'quick-commerce',
+          businessMetadata: { operatingCountries: ['IN'] },
+          reviewComment: null,
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:00:00.000Z',
+          submittedAt: null,
+          reviewedAt: null,
+        },
+        {
+          id: 'submission-2',
+          providerId: 'provider-2',
+          createdByUserId: 'developer-1',
+          updatedByUserId: 'developer-1',
+          submittedByUserId: 'developer-1',
+          reviewedByUserId: null,
+          status: 'submitted',
+          providerSlug: 'pinecommerce',
+          providerDisplayName: 'Pinecommerce',
+          description: null,
+          supportEmail: 'support@pinecommerce.example',
+          supportUrl: null,
+          businessWebsiteUrl: null,
+          documentationUrl: null,
+          categorySlug: null,
+          businessMetadata: {},
+          reviewComment: null,
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:00:00.000Z',
+          submittedAt: '2026-05-14T08:02:00.000Z',
+          reviewedAt: null,
+        },
+      ],
+    });
   });
 
   afterEach(() => {
@@ -114,14 +173,134 @@ describe('DeveloperPortalView', () => {
   });
 
   it('renders route-specific submission and validation zero states', async () => {
-    const { rerender } = render(<DeveloperPortalView activeSection="submissions" />);
+    render(<DeveloperPortalView activeSection="validation" />);
 
-    expect(await screen.findByRole('heading', { name: 'Submissions' })).toBeTruthy();
-    expect(screen.getByText('Provider submission forms arrive in Slice 37.')).toBeTruthy();
-
-    rerender(<DeveloperPortalView activeSection="validation" />);
     expect(await screen.findByRole('heading', { name: 'Validation' })).toBeTruthy();
     expect(screen.getByText('Validation jobs arrive in Slice 39.')).toBeTruthy();
+  });
+
+  it('renders live provider submissions with safe status counts', async () => {
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    expect(await screen.findByRole('heading', { name: 'Provider submissions' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New provider submission' })).toBeTruthy();
+    const draftCard = await screen.findByRole('article', { name: 'Swiggy provider submission' });
+
+    const statusOverview = screen.getByRole('region', { name: 'Submission status overview' });
+    expect(within(statusOverview).getByText('Draft submissions')).toBeTruthy();
+    expect(within(statusOverview).getAllByText('1')).toHaveLength(2);
+    expect(within(statusOverview).getByText('Submitted for review')).toBeTruthy();
+
+    expect(within(draftCard).getByText('draft')).toBeTruthy();
+    expect(within(draftCard).getByText('support@swiggy.example')).toBeTruthy();
+    expect(within(draftCard).getByRole('button', { name: 'Edit submission' })).toBeTruthy();
+    expect(within(draftCard).getByRole('button', { name: 'Submit for Pine review' })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('provider-secret');
+  });
+
+  it('creates a provider submission draft from active membership data', async () => {
+    vi.mocked(createProviderSubmissionDraft).mockResolvedValue({
+      submission: {
+        id: 'submission-3',
+        providerId: 'provider-1',
+        createdByUserId: 'developer-1',
+        updatedByUserId: 'developer-1',
+        submittedByUserId: null,
+        reviewedByUserId: null,
+        status: 'draft',
+        providerSlug: 'swiggy',
+        providerDisplayName: 'Swiggy India',
+        description: 'Updated profile.',
+        supportEmail: 'support@swiggy.example',
+        supportUrl: null,
+        businessWebsiteUrl: 'https://swiggy.example',
+        documentationUrl: null,
+        categorySlug: 'quick-commerce',
+        businessMetadata: { country: 'IN' },
+        reviewComment: null,
+        createdAt: '2026-05-14T08:05:00.000Z',
+        updatedAt: '2026-05-14T08:05:00.000Z',
+        submittedAt: null,
+        reviewedAt: null,
+      },
+    });
+
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New provider submission' }));
+    fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'provider-1' } });
+    fireEvent.change(screen.getByLabelText('Provider display name'), {
+      target: { value: 'Swiggy India' },
+    });
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'Updated profile.' },
+    });
+    fireEvent.change(screen.getByLabelText('Support email'), {
+      target: { value: 'support@swiggy.example' },
+    });
+    fireEvent.change(screen.getByLabelText('Business website URL'), {
+      target: { value: 'https://swiggy.example' },
+    });
+    fireEvent.change(screen.getByLabelText('Category slug'), {
+      target: { value: 'quick-commerce' },
+    });
+    fireEvent.change(screen.getByLabelText('Business metadata JSON'), {
+      target: { value: '{"country":"IN"}' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(createProviderSubmissionDraft).toHaveBeenCalledWith({
+        providerId: 'provider-1',
+        providerDisplayName: 'Swiggy India',
+        description: 'Updated profile.',
+        supportEmail: 'support@swiggy.example',
+        supportUrl: null,
+        businessWebsiteUrl: 'https://swiggy.example',
+        documentationUrl: null,
+        categorySlug: 'quick-commerce',
+        businessMetadata: { country: 'IN' },
+      }),
+    );
+    expect(listProviderSubmissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('edits and submits editable provider submissions', async () => {
+    vi.mocked(updateProviderSubmissionDraft).mockResolvedValue({
+      submission: {
+        ...(await vi.mocked(listProviderSubmissions).getMockImplementation()?.())?.submissions[0],
+        description: 'Changed profile.',
+      } as never,
+    });
+    vi.mocked(submitProviderSubmissionDraft).mockResolvedValue({
+      submission: {
+        ...(await vi.mocked(listProviderSubmissions).getMockImplementation()?.())?.submissions[0],
+        status: 'submitted',
+        submittedByUserId: 'developer-1',
+        submittedAt: '2026-05-14T08:06:00.000Z',
+      } as never,
+    });
+
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    const draftCard = await screen.findByRole('article', { name: 'Swiggy provider submission' });
+    fireEvent.click(within(draftCard).getByRole('button', { name: 'Edit submission' }));
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'Changed profile.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateProviderSubmissionDraft).toHaveBeenCalledWith(
+        'submission-1',
+        expect.objectContaining({ description: 'Changed profile.' }),
+      ),
+    );
+
+    fireEvent.click(within(draftCard).getByRole('button', { name: 'Submit for Pine review' }));
+    await waitFor(() =>
+      expect(submitProviderSubmissionDraft).toHaveBeenCalledWith('submission-1'),
+    );
   });
 
   it('renders safe account controls and logout actions', async () => {

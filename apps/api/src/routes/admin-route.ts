@@ -35,6 +35,11 @@ import {
   adminProviderMembershipCreateSchema,
   adminProviderMembershipUpdateSchema,
 } from '../admin/admin-provider-membership-service.js';
+import {
+  AdminProviderSubmissionReviewService,
+  adminProviderSubmissionReviewSchema,
+  type AdminProviderSubmissionReviewResult,
+} from '../admin/admin-provider-submission-review-service.js';
 import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
 import {
   AdminRuntimeSafetyAccessDeniedError,
@@ -72,6 +77,7 @@ type AdminRouteServices = Pick<
   | 'providerMcpClient'
   | 'runtimeSafetyRepository'
   | 'developerMembershipRepository'
+  | 'providerSubmissionRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -137,6 +143,31 @@ const providerMembershipParamsJsonSchema = {
   required: ['membershipId'],
   properties: {
     membershipId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const providerSubmissionParamsSchema = z
+  .object({
+    submissionId: z.string().uuid(),
+  })
+  .strict();
+
+const providerSubmissionParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['submissionId'],
+  properties: {
+    submissionId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const providerSubmissionReviewBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['decision'],
+  properties: {
+    decision: { type: 'string', enum: ['approve', 'reject', 'request_changes'] },
+    reviewComment: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
   },
 } as const;
 
@@ -806,6 +837,12 @@ export function registerAdminRoute(
     repository: services.developerMembershipRepository,
     auditWriter: services.auditWriter,
   });
+  const providerSubmissionReviewService = new AdminProviderSubmissionReviewService({
+    config,
+    submissionRepository: services.providerSubmissionRepository,
+    registryRepository: services.registryRepository,
+    auditWriter: services.auditWriter,
+  });
 
   app.get(
     '/admin/session',
@@ -903,6 +940,112 @@ export function registerAdminRoute(
           'Admin provider developer membership read failed.',
         );
         return reply.code(503).send(providerMembershipReadUnavailableBody());
+      }
+    },
+  );
+
+  app.get(
+    '/admin/provider-submissions',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List provider submissions for admin review',
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      try {
+        return sendProviderSubmissionReviewResult(
+          reply,
+          await providerSubmissionReviewService.listSubmissions(),
+        );
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'provider_submission_repository_unavailable',
+          },
+          'Admin provider submission review queue unavailable.',
+        );
+        return reply.code(503).send({
+          error: 'provider_submission_review_unavailable',
+          message: 'Pine Connect could not load provider submissions. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.post(
+    '/admin/provider-submissions/:submissionId/review',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Review a submitted provider profile draft',
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+        body: providerSubmissionReviewBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+      }
+
+      const params = providerSubmissionParamsSchema.safeParse(request.params);
+      const body = adminProviderSubmissionReviewSchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        return sendProviderSubmissionReviewResult(
+          reply,
+          await providerSubmissionReviewService.review({
+            requestId: request.id,
+            actor: currentAdmin.user,
+            submissionId: params.data.submissionId,
+            body: body.data,
+          }),
+        );
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'provider_submission_review_failed',
+          },
+          'Admin provider submission review failed.',
+        );
+        return reply.code(503).send({
+          error: 'provider_submission_review_unavailable',
+          message: 'Pine Connect could not review that provider submission. Try again shortly.',
+        });
       }
     },
   );
@@ -2892,6 +3035,24 @@ function sendDiscoveryError(
     error: error.code,
     message: error.message,
     retryable: error.retryable,
+  });
+}
+
+function sendProviderSubmissionReviewResult(
+  reply: FastifyReply,
+  result: AdminProviderSubmissionReviewResult,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ submissions: result.submissions });
+  }
+
+  if (result.status === 'allowed') {
+    return reply.send({ submission: result.submission });
+  }
+
+  return reply.code(404).send({
+    error: 'provider_submission_not_found',
+    message: 'Pine Connect could not find a submitted provider submission to review.',
   });
 }
 

@@ -424,6 +424,18 @@ function createDeveloperMembershipRepository(): ApiServiceBundle['developerMembe
   };
 }
 
+function createProviderSubmissionRepository(): ApiServiceBundle['providerSubmissionRepository'] {
+  return {
+    createDraft: vi.fn(),
+    listForDeveloper: vi.fn(() => Promise.resolve([])),
+    updateDeveloperDraft: vi.fn(() => Promise.resolve(null)),
+    submitDeveloperDraft: vi.fn(() => Promise.resolve(null)),
+    listForAdminReview: vi.fn(() => Promise.resolve([])),
+    findById: vi.fn(() => Promise.resolve(null)),
+    reviewSubmission: vi.fn(() => Promise.resolve(null)),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -486,6 +498,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     providerMcpClient: createProviderMcpClient(),
     runtimeSafetyRepository: createRuntimeSafetyRepository(),
     developerMembershipRepository: createDeveloperMembershipRepository(),
+    providerSubmissionRepository: createProviderSubmissionRepository(),
     ...overrides,
   };
 }

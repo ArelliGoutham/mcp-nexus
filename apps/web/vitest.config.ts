@@ -5,7 +5,10 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.tsx'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    pool: 'threads',
+    fileParallelism: false,
+    maxWorkers: 1,
     setupFiles: ['./vitest.setup.ts'],
   },
 });

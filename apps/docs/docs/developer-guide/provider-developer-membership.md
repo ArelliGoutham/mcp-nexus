@@ -53,8 +53,63 @@ providers, review the onboarding checklist, and use safe account/logout
 controls. Customer connector management remains under `/connectors`, and Pine
 admin management remains under `/admin`.
 
-Submission forms, endpoint validation jobs, tool discovery preview, and review
-workflow are intentionally deferred to later Phase 4 slices.
+## Provider profile submissions
+
+Slice 37 adds provider company profile submissions for active provider
+memberships. Provider developers can draft, edit, and submit profile metadata
+for providers they own. Pine admins review the submission before controlled
+registry fields are updated.
+
+The provider profile submission lifecycle is:
+
+1. `draft`: a provider developer has started profile metadata for an owned
+   provider.
+2. `submitted`: the developer has sent the profile to Pine for review.
+3. `changes_requested`: a Pine admin returned safe review feedback.
+4. `approved`: a Pine admin approved the submission and Pine Connect updated
+   controlled provider registry metadata.
+5. `rejected`: a Pine admin rejected the submission.
+
+Provider developers can edit only `draft` and `changes_requested` submissions.
+They cannot approve, reject, publish, or directly mutate production registry
+records.
+
+Required profile fields:
+
+- Provider membership and provider ID.
+- Display name.
+- Support email.
+
+Optional metadata:
+
+- Provider description.
+- Support URL.
+- Business website URL.
+- Documentation URL.
+- Category slug.
+- Non-secret business metadata.
+
+Provider submissions are metadata-only. Do not put provider tokens, refresh
+tokens, auth codes, API keys, passwords, session cookies, endpoint credentials,
+or OAuth client secrets into profile submissions. MCP server details, endpoint
+auth metadata, endpoint secrets, validation jobs, and tool discovery preview are
+handled by later Phase 4 slices.
+
+## Submission APIs
+
+Provider developers use:
+
+- `GET /developer/provider-submissions`
+- `POST /developer/provider-submissions`
+- `PATCH /developer/provider-submissions/:submissionId`
+- `POST /developer/provider-submissions/:submissionId/submit`
+
+Pine admins use:
+
+- `GET /admin/provider-submissions`
+- `POST /admin/provider-submissions/:submissionId/review`
+
+Generated OpenAPI pages for these routes live under the API Reference section.
 
 ## Local testing
 
@@ -70,5 +125,6 @@ docs/development/auth-local-testing.md
 
 ## Deferred work
 
-Provider submission forms, validation jobs, tool discovery preview, and provider
-self-service workflows are intentionally deferred to later Phase 4 slices.
+MCP server submission forms, endpoint validation jobs, tool discovery preview,
+and full provider self-service workflows are intentionally deferred to later
+Phase 4 slices.
