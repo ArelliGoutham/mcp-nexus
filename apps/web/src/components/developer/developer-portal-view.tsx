@@ -7,12 +7,16 @@ import {
   DeveloperApiError,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listMcpEndpointValidationRuns,
   listMcpServerSubmissions,
   listProviderSubmissions,
+  requestMcpEndpointValidationRun,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
   updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
+  type McpEndpointSubmission,
+  type McpEndpointValidationRun,
   type McpServerSubmission,
   type McpServerSubmissionDraftInput,
   type ProviderSubmission,
@@ -38,6 +42,8 @@ type LoadState =
       readonly message: string;
       readonly reason?: string;
     };
+
+type ValidationRunsBySubmissionId = Record<string, readonly McpEndpointValidationRun[]>;
 
 const onboardingChecklist = [
   'Provider profile',
@@ -247,6 +253,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
         readonly status: 'ready';
         readonly providerSubmissions: readonly ProviderSubmission[];
         readonly mcpServerSubmissions: readonly McpServerSubmission[];
+        readonly validationRunsBySubmissionId: ValidationRunsBySubmissionId;
       }
     | { readonly status: 'error'; readonly message: string }
   >({ status: 'loading' });
@@ -262,10 +269,14 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
         listProviderSubmissions(),
         listMcpServerSubmissions(),
       ]);
+      const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
+        mcpServerResult.submissions,
+      );
       setSubmissionState({
         status: 'ready',
         providerSubmissions: providerResult.submissions,
         mcpServerSubmissions: mcpServerResult.submissions,
+        validationRunsBySubmissionId,
       });
     } catch (error) {
       setSubmissionState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
@@ -276,12 +287,16 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
     let cancelled = false;
 
     void Promise.all([listProviderSubmissions(), listMcpServerSubmissions()])
-      .then(([providerResult, mcpServerResult]) => {
+      .then(async ([providerResult, mcpServerResult]) => {
+        const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
+          mcpServerResult.submissions,
+        );
         if (!cancelled) {
           setSubmissionState({
             status: 'ready',
             providerSubmissions: providerResult.submissions,
             mcpServerSubmissions: mcpServerResult.submissions,
+            validationRunsBySubmissionId,
           });
         }
       })
@@ -400,10 +415,28 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
     }
   }
 
+  async function runEndpointValidation(submissionId: string, endpointSubmissionId: string) {
+    setSubmittingId(`validation:${endpointSubmissionId}`);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await requestMcpEndpointValidationRun(submissionId, endpointSubmissionId);
+      setMutationMessage('Endpoint validation queued.');
+      await loadSubmissions();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
   const submissions =
     submissionState.status === 'ready' ? submissionState.providerSubmissions : [];
   const mcpServerSubmissions =
     submissionState.status === 'ready' ? submissionState.mcpServerSubmissions : [];
+  const validationRunsBySubmissionId =
+    submissionState.status === 'ready' ? submissionState.validationRunsBySubmissionId : {};
   const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
 
   return (
@@ -564,6 +597,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
                   key={submission.id}
                   submission={submission}
                   submitting={submittingId !== null}
+                  validationRuns={validationRunsBySubmissionId[submission.id] ?? []}
                   onEdit={() => {
                     setMcpFormState(editMcpServerSubmissionForm(submission));
                     setFormState(null);
@@ -572,6 +606,9 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
                   }}
                   onSubmit={() => {
                     void submitMcpForReview(submission.id);
+                  }}
+                  onRunValidation={(endpointSubmissionId) => {
+                    void runEndpointValidation(submission.id, endpointSubmissionId);
                   }}
                 />
               ))}
@@ -584,19 +621,221 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
 }
 
 function DeveloperValidationSection({ session }: { readonly session: DeveloperSessionResponse }) {
+  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
+  const [state, setState] = useState<
+    | { readonly status: 'loading' }
+    | {
+        readonly status: 'ready';
+        readonly submissions: readonly McpServerSubmission[];
+        readonly validationRunsBySubmissionId: ValidationRunsBySubmissionId;
+      }
+    | { readonly status: 'error'; readonly message: string }
+  >({ status: 'loading' });
+  const [mutationMessage, setMutationMessage] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const [runningEndpointId, setRunningEndpointId] = useState<string | null>(null);
+
+  async function loadValidation(): Promise<void> {
+    try {
+      const submissionResult = await listMcpServerSubmissions();
+      const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
+        submissionResult.submissions,
+      );
+      setState({
+        status: 'ready',
+        submissions: submissionResult.submissions,
+        validationRunsBySubmissionId,
+      });
+    } catch (error) {
+      setState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void listMcpServerSubmissions()
+      .then(async (submissionResult) => {
+        const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
+          submissionResult.submissions,
+        );
+        if (!cancelled) {
+          setState({
+            status: 'ready',
+            submissions: submissionResult.submissions,
+            validationRunsBySubmissionId,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function runValidation(submission: McpServerSubmission, endpoint: McpEndpointSubmission) {
+    setRunningEndpointId(endpoint.id);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await requestMcpEndpointValidationRun(submission.id, endpoint.id);
+      setMutationMessage(`Validation queued for ${submission.mcpServerDisplayName}.`);
+      await loadValidation();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setRunningEndpointId(null);
+    }
+  }
+
+  const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
+  const submissions =
+    state.status === 'ready'
+      ? state.submissions.filter((submission) =>
+          selectedProviderId === null ? true : submission.providerId === selectedProviderId,
+        )
+      : [];
+  const validationRuns =
+    state.status === 'ready'
+      ? Object.values(state.validationRunsBySubmissionId).flat()
+      : [];
+  const failedOrBlockedCount = validationRuns.filter(
+    (run) => run.status === 'failed' || run.status === 'blocked',
+  ).length;
+  const activeRunCount = validationRuns.filter(
+    (run) => run.status === 'queued' || run.status === 'running',
+  ).length;
+
   return (
     <>
       <header className="workspace-header">
         <p className="eyebrow">Developer portal</p>
         <h2>Validation</h2>
-        <p>Validation jobs arrive in Slice 39.</p>
+        <p>
+          Request endpoint validation for owned MCP server submissions and review sanitized
+          evidence before Pine review.
+        </p>
       </header>
+      <div className="connector-actions" aria-label="Provider validation filters">
+        <button
+          className={selectedProviderId === null ? 'auth-primary-action' : 'auth-secondary-action'}
+          onClick={() => setSelectedProviderId(null)}
+          type="button"
+        >
+          All providers
+        </button>
+        {activeMemberships.map((membership) => (
+          <button
+            className={
+              selectedProviderId === membership.providerId
+                ? 'auth-primary-action'
+                : 'auth-secondary-action'
+            }
+            key={membership.id}
+            onClick={() => setSelectedProviderId(membership.providerId)}
+            type="button"
+          >
+            {membership.providerDisplayName}
+          </button>
+        ))}
+      </div>
       <section className="pc-stat-grid" aria-label="Validation readiness">
         <MetricCard label="Owned providers" value={String(session.memberships.length)} />
-        <MetricCard label="Reachability checks" value="0" />
-        <MetricCard label="Tool discovery runs" value="0" />
-        <MetricCard label="Blocked issues" value="0" />
+        <MetricCard label="Validation runs" value={String(validationRuns.length)} />
+        <MetricCard label="Queued or running" value={String(activeRunCount)} />
+        <MetricCard label="Failed or blocked" value={String(failedOrBlockedCount)} />
       </section>
+      {mutationError === null ? null : (
+        <p className="auth-error" role="alert">
+          {mutationError}
+        </p>
+      )}
+      {mutationMessage === null ? null : (
+        <p className="auth-secondary-action" role="status">
+          {mutationMessage}
+        </p>
+      )}
+      {state.status === 'loading' ? <p className="muted">Loading validation runs</p> : null}
+      {state.status === 'error' ? (
+        <p className="auth-error" role="alert">
+          {state.message}
+        </p>
+      ) : null}
+      {state.status === 'ready' && submissions.length === 0 ? (
+        <p className="muted">No MCP server submissions are available for this provider filter.</p>
+      ) : null}
+      {state.status === 'ready' && submissions.length > 0 ? (
+        <section className="pc-connector-grid" aria-label="Endpoint validation runs">
+          {submissions.flatMap((submission) =>
+            submission.endpoints.map((endpoint) => {
+              const latestRun = getLatestValidationRun(
+                state.validationRunsBySubmissionId[submission.id] ?? [],
+                endpoint.id,
+              );
+              return (
+                <article
+                  className="pc-connector-card"
+                  key={`${submission.id}:${endpoint.id}`}
+                  aria-label={`${submission.mcpServerDisplayName} endpoint validation`}
+                >
+                  <span className="pc-card-top pc-card-top-between">
+                    <span className="pc-card-copy">
+                      <span className="eyebrow">{submission.providerSlug}</span>
+                      <h3>{submission.mcpServerDisplayName}</h3>
+                      <span className="pc-card-description">
+                        {endpoint.environment} / {endpoint.transport} / {endpoint.authType}
+                      </span>
+                    </span>
+                    <span className={getValidationBadgeClassName(latestRun?.status ?? 'queued')}>
+                      {latestRun?.status ?? 'not run'}
+                    </span>
+                  </span>
+                  <span className="pc-card-top">
+                    <span className="pc-badge">{endpoint.endpointHost}</span>
+                    <span className="pc-badge">{endpoint.endpointPath}</span>
+                  </span>
+                  <p className="pc-card-description">
+                    {latestRun?.safeFailureMessage ??
+                      latestRun?.safeSummary ??
+                      'No validation evidence has been recorded yet.'}
+                  </p>
+                  <div className="connector-actions">
+                    {isValidatableEndpoint(submission, endpoint) ? (
+                      <button
+                        className="auth-primary-action"
+                        disabled={runningEndpointId !== null}
+                        onClick={() => {
+                          void runValidation(submission, endpoint);
+                        }}
+                        type="button"
+                      >
+                        {runningEndpointId === endpoint.id ? 'Queueing validation' : 'Run validation'}
+                      </button>
+                    ) : null}
+                  </div>
+                  {latestRun === undefined ? null : (
+                    <section className="pc-card-stack" aria-label={`${submission.mcpServerDisplayName} validation checks`}>
+                      {latestRun.checks.map((check) => (
+                        <span className="pc-inline-detail" key={check.id}>
+                          <strong>{check.checkType}</strong>
+                          <span>{check.status}</span>
+                          {check.safeMessage === null ? null : <span>{check.safeMessage}</span>}
+                        </span>
+                      ))}
+                    </section>
+                  )}
+                </article>
+              );
+            }),
+          )}
+        </section>
+      ) : null}
     </>
   );
 }
@@ -903,13 +1142,17 @@ function ProviderSubmissionForm({
 function McpServerSubmissionCard({
   submission,
   submitting,
+  validationRuns,
   onEdit,
   onSubmit,
+  onRunValidation,
 }: {
   readonly submission: McpServerSubmission;
   readonly submitting: boolean;
+  readonly validationRuns: readonly McpEndpointValidationRun[];
   readonly onEdit: () => void;
   readonly onSubmit: () => void;
+  readonly onRunValidation: (endpointSubmissionId: string) => void;
 }) {
   return (
     <article
@@ -934,18 +1177,36 @@ function McpServerSubmissionCard({
         )}
       </span>
       <section className="pc-card-stack" aria-label={`${submission.mcpServerDisplayName} endpoints`}>
-        {submission.endpoints.map((endpoint) => (
-          <div className="pc-inline-detail" key={endpoint.id}>
-            <strong>{endpoint.environment}</strong>
-            <span>{endpoint.endpointHost}</span>
-            <span>{endpoint.endpointPath}</span>
-            <span>{endpoint.transport}</span>
-            <span>{endpoint.authType}</span>
-            {endpoint.hasAuthConfigRef ? <span className="pc-badge">auth config masked</span> : null}
-            {endpoint.hasAuthMetadata ? <span className="pc-badge">auth metadata masked</span> : null}
-            {endpoint.hasAuthSecret ? <span className="pc-badge pc-badge-warning">secret present</span> : null}
-          </div>
-        ))}
+        {submission.endpoints.map((endpoint) => {
+          const latestRun = getLatestValidationRun(validationRuns, endpoint.id);
+          return (
+            <div className="pc-inline-detail" key={endpoint.id}>
+              <strong>{endpoint.environment}</strong>
+              <span>{endpoint.endpointHost}</span>
+              <span>{endpoint.endpointPath}</span>
+              <span>{endpoint.transport}</span>
+              <span>{endpoint.authType}</span>
+              {latestRun === undefined ? null : (
+                <span className={getValidationBadgeClassName(latestRun.status)}>
+                  Validation: {latestRun.status}
+                </span>
+              )}
+              {endpoint.hasAuthConfigRef ? <span className="pc-badge">auth config masked</span> : null}
+              {endpoint.hasAuthMetadata ? <span className="pc-badge">auth metadata masked</span> : null}
+              {endpoint.hasAuthSecret ? <span className="pc-badge pc-badge-warning">secret present</span> : null}
+              {isValidatableEndpoint(submission, endpoint) ? (
+                <button
+                  className="auth-secondary-action"
+                  disabled={submitting}
+                  onClick={() => onRunValidation(endpoint.id)}
+                  type="button"
+                >
+                  Run endpoint validation
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
       </section>
       {submission.reviewComment === null ? null : (
         <span className="pc-badge pc-badge-warning">Pine feedback available</span>
@@ -1367,6 +1628,40 @@ function isEditableMcpSubmission(submission: McpServerSubmission): boolean {
   return submission.status === 'draft' || submission.status === 'changes_requested';
 }
 
+function isValidatableEndpoint(
+  submission: McpServerSubmission,
+  endpoint: McpEndpointSubmission,
+): boolean {
+  const submissionAllowsValidation =
+    submission.status === 'draft' ||
+    submission.status === 'changes_requested' ||
+    submission.status === 'submitted';
+  const endpointAllowsValidation = endpoint.status === 'draft' || endpoint.status === 'active';
+  return submissionAllowsValidation && endpointAllowsValidation;
+}
+
+async function loadValidationRunsBySubmissionId(
+  submissions: readonly McpServerSubmission[],
+): Promise<ValidationRunsBySubmissionId> {
+  const entries = await Promise.all(
+    submissions.map(async (submission) => {
+      const result = await listMcpEndpointValidationRuns(submission.id);
+      return [submission.id, result.validationRuns] as const;
+    }),
+  );
+
+  return Object.fromEntries(entries);
+}
+
+function getLatestValidationRun(
+  runs: readonly McpEndpointValidationRun[],
+  endpointSubmissionId: string,
+): McpEndpointValidationRun | undefined {
+  return runs
+    .filter((run) => run.endpointSubmissionId === endpointSubmissionId)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0];
+}
+
 function formatSubmissionStatus(status: ProviderSubmission['status']): string {
   return status.replaceAll('_', ' ');
 }
@@ -1374,6 +1669,12 @@ function formatSubmissionStatus(status: ProviderSubmission['status']): string {
 function getSubmissionBadgeClassName(status: ProviderSubmission['status']): string {
   if (status === 'approved') return 'pc-badge pc-badge-success';
   if (status === 'rejected' || status === 'changes_requested') return 'pc-badge pc-badge-warning';
+  return 'pc-badge';
+}
+
+function getValidationBadgeClassName(status: McpEndpointValidationRun['status'] | 'not run'): string {
+  if (status === 'passed') return 'pc-badge pc-badge-success';
+  if (status === 'failed' || status === 'blocked') return 'pc-badge pc-badge-warning';
   return 'pc-badge';
 }
 

@@ -59,4 +59,18 @@ describe('createMigrationProvider', () => {
     expect(typeof submissionMigration?.up).toBe('function');
     expect(typeof submissionMigration?.down).toBe('function');
   });
+
+  it('exposes the MCP endpoint validation run migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const validationMigration =
+      migrations['0015_create_mcp_endpoint_validation_runs'];
+
+    expect(Object.keys(migrations)).toContain(
+      '0015_create_mcp_endpoint_validation_runs',
+    );
+    expect(validationMigration).toBeDefined();
+    expect(typeof validationMigration?.up).toBe('function');
+    expect(typeof validationMigration?.down).toBe('function');
+  });
 });

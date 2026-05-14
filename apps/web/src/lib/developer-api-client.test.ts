@@ -5,8 +5,10 @@ import {
   createProviderSubmissionDraft,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listMcpEndpointValidationRuns,
   listMcpServerSubmissions,
   listProviderSubmissions,
+  requestMcpEndpointValidationRun,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
   updateMcpServerSubmissionDraft,
@@ -637,6 +639,169 @@ describe('developer-api-client', () => {
     await expect(listMcpServerSubmissions()).rejects.toMatchObject({
       statusCode: 400,
       userMessage: 'MCP server submission input is invalid.',
+    });
+  });
+
+  it('lists safe MCP endpoint validation runs without unsafe validation fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              validationRuns: [
+                {
+                  id: 'validation-run-1',
+                  serverSubmissionId: 'mcp-submission-1',
+                  endpointSubmissionId: 'endpoint-1',
+                  providerId: 'provider-1',
+                  requestedByUserId: 'developer-1',
+                  requestId: 'request-1',
+                  queueJobId: 'queue-job-1',
+                  status: 'failed',
+                  environment: 'uat',
+                  transport: 'streamable_http',
+                  authType: 'oauth2',
+                  endpointHost: 'mcp.swiggy.example',
+                  endpointPath: '/food',
+                  safeSummary: 'OAuth metadata could not be reached.',
+                  safeFailureCode: 'oauth_metadata_unreachable',
+                  safeFailureMessage: 'Provider OAuth metadata is unreachable.',
+                  attemptCount: 1,
+                  durationMs: 123,
+                  startedAt: '2026-05-14T08:01:00.000Z',
+                  completedAt: '2026-05-14T08:01:02.000Z',
+                  createdAt: '2026-05-14T08:00:00.000Z',
+                  updatedAt: '2026-05-14T08:01:02.000Z',
+                  checks: [
+                    {
+                      id: 'check-1',
+                      validationRunId: 'validation-run-1',
+                      checkType: 'oauth_metadata',
+                      status: 'failed',
+                      safeCode: 'oauth_metadata_unreachable',
+                      safeMessage: 'Provider OAuth metadata is unreachable.',
+                      httpStatus: 503,
+                      retryable: true,
+                      durationMs: 120,
+                      safeMetadata: { metadataReachable: false },
+                      createdAt: '2026-05-14T08:00:00.000Z',
+                      updatedAt: '2026-05-14T08:01:02.000Z',
+                    },
+                  ],
+                  endpointUrl: 'https://mcp.swiggy.example/food',
+                  authConfigRef: 'provider-auth-config:swiggy',
+                  rawProviderResponse: 'token=secret',
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    const result = await listMcpEndpointValidationRuns('mcp-submission-1');
+
+    expect(result).toMatchObject({
+      validationRuns: [
+        {
+          id: 'validation-run-1',
+          status: 'failed',
+          endpointHost: 'mcp.swiggy.example',
+          endpointPath: '/food',
+          safeFailureCode: 'oauth_metadata_unreachable',
+          checks: [{ checkType: 'oauth_metadata', safeMetadata: { metadataReachable: false } }],
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('https://mcp.swiggy.example/food');
+    expect(JSON.stringify(result)).not.toContain('provider-auth-config:swiggy');
+    expect(JSON.stringify(result)).not.toContain('token=secret');
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/developer/mcp-server-submissions/mcp-submission-1/validation-runs',
+      { credentials: 'include' },
+    );
+  });
+
+  it('requests validation for an MCP endpoint submission through a safe mutation call', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 202,
+          json: () =>
+            Promise.resolve({
+              validationRun: {
+                id: 'validation-run-2',
+                serverSubmissionId: 'mcp-submission-1',
+                endpointSubmissionId: 'endpoint-1',
+                providerId: 'provider-1',
+                requestedByUserId: 'developer-1',
+                requestId: 'request-2',
+                queueJobId: 'queue-job-2',
+                status: 'queued',
+                environment: 'uat',
+                transport: 'streamable_http',
+                authType: 'oauth2',
+                endpointHost: 'mcp.swiggy.example',
+                endpointPath: '/food',
+                safeSummary: null,
+                safeFailureCode: null,
+                safeFailureMessage: null,
+                attemptCount: 0,
+                durationMs: null,
+                startedAt: null,
+                completedAt: null,
+                createdAt: '2026-05-14T08:03:00.000Z',
+                updatedAt: '2026-05-14T08:03:00.000Z',
+                checks: [],
+              },
+              queueJobId: 'queue-job-2',
+            }),
+        }),
+      ),
+    );
+
+    await expect(
+      requestMcpEndpointValidationRun('mcp-submission-1', 'endpoint-1'),
+    ).resolves.toMatchObject({
+      validationRun: {
+        id: 'validation-run-2',
+        status: 'queued',
+        endpointSubmissionId: 'endpoint-1',
+      },
+      queueJobId: 'queue-job-2',
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/developer/mcp-server-submissions/mcp-submission-1/endpoints/endpoint-1/validation-runs',
+      { method: 'POST', credentials: 'include' },
+    );
+  });
+
+  it('uses safe validation errors without exposing raw response fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 403,
+          json: () =>
+            Promise.resolve({
+              error: 'developer_mcp_endpoint_validation_denied',
+              message: 'Your Pine Connect account cannot validate that MCP endpoint submission.',
+              reason: 'editable_submission_required',
+              endpointUrl: 'https://mcp.swiggy.example/prod',
+              authSecret: 'oauth-secret',
+            }),
+        }),
+      ),
+    );
+
+    await expect(listMcpEndpointValidationRuns('mcp-submission-1')).rejects.toMatchObject({
+      statusCode: 403,
+      userMessage: 'Your Pine Connect account cannot validate that MCP endpoint submission.',
     });
   });
 });

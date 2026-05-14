@@ -20,6 +20,7 @@ describe('registry migrations', () => {
       '0012_create_provider_developer_memberships',
       '0013_create_provider_submissions',
       '0014_create_mcp_server_submissions',
+      '0015_create_mcp_endpoint_validation_runs',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
@@ -73,5 +74,11 @@ describe('registry migrations', () => {
     expect(typeof migrations['0014_create_mcp_server_submissions']?.down).toBe(
       'function',
     );
+    expect(
+      typeof migrations['0015_create_mcp_endpoint_validation_runs']?.up,
+    ).toBe('function');
+    expect(
+      typeof migrations['0015_create_mcp_endpoint_validation_runs']?.down,
+    ).toBe('function');
   });
 });

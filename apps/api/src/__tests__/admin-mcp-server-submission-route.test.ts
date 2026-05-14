@@ -1,6 +1,7 @@
 import type { PineRole } from '@pine-connect/auth';
 import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
 import type {
+  StoredMcpEndpointValidationRun,
   McpServerSubmissionPromotionDetails,
   StoredMcpServerSubmission,
 } from '@pine-connect/db';
@@ -16,6 +17,7 @@ const providerId = '22222222-2222-4222-8222-222222222222';
 const developerUserId = '33333333-3333-4333-8333-333333333333';
 const submissionId = '44444444-4444-4444-8444-444444444444';
 const endpointId = '66666666-6666-4666-8666-666666666666';
+const validationRunId = '77777777-7777-4777-8777-777777777777';
 
 const submittedSubmission = {
   id: submissionId,
@@ -76,7 +78,50 @@ const promotionDetails = {
   ],
 } as const satisfies McpServerSubmissionPromotionDetails;
 
+const passedValidationRun = {
+  id: validationRunId,
+  serverSubmissionId: submissionId,
+  endpointSubmissionId: endpointId,
+  providerId,
+  requestedByUserId: developerUserId,
+  requestId: 'req-validation',
+  queueJobId: 'safe-validation-job-1',
+  status: 'passed',
+  environment: 'uat',
+  transport: 'streamable_http',
+  authType: 'oauth2',
+  endpointHost: 'uat.swiggy.example',
+  endpointPath: '/mcp',
+  safeSummary: 'Validation passed.',
+  safeFailureCode: null,
+  safeFailureMessage: null,
+  attemptCount: 1,
+  durationMs: 42,
+  startedAt: new Date('2026-05-14T00:01:30.000Z'),
+  completedAt: new Date('2026-05-14T00:02:00.000Z'),
+  createdAt: new Date('2026-05-14T00:01:00.000Z'),
+  updatedAt: new Date('2026-05-14T00:02:00.000Z'),
+  checks: [
+    {
+      id: '88888888-8888-4888-8888-888888888888',
+      validationRunId,
+      checkType: 'oauth_metadata',
+      status: 'passed',
+      safeCode: null,
+      safeMessage: 'OAuth metadata is reachable.',
+      httpStatus: 200,
+      retryable: false,
+      durationMs: 21,
+      safeMetadata: { metadataReachable: true },
+      createdAt: new Date('2026-05-14T00:01:00.000Z'),
+      updatedAt: new Date('2026-05-14T00:02:00.000Z'),
+    },
+  ],
+} as const satisfies StoredMcpEndpointValidationRun;
+
 type McpServerSubmissionRepository = ApiServiceBundle['mcpServerSubmissionRepository'];
+type McpEndpointValidationRepository =
+  ApiServiceBundle['mcpEndpointValidationRepository'];
 
 function createAuditWriter(): AuditEventWriter & {
   readonly write: ReturnType<typeof vi.fn<ApiServiceBundle['auditWriter']['write']>>;
@@ -124,6 +169,7 @@ function createServices(
   overrides: {
     readonly roles?: readonly PineRole[];
     readonly mcpServerSubmissionRepository?: McpServerSubmissionRepository;
+    readonly mcpEndpointValidationRepository?: McpEndpointValidationRepository;
     readonly auditWriter?: AuditEventWriter & {
       readonly write: ReturnType<typeof vi.fn<ApiServiceBundle['auditWriter']['write']>>;
     };
@@ -132,6 +178,7 @@ function createServices(
   } = {},
 ): ApiLegacyServiceBundle & {
   readonly mcpServerSubmissionRepository: McpServerSubmissionRepository;
+  readonly mcpEndpointValidationRepository: McpEndpointValidationRepository;
 } {
   const roles = overrides.roles ?? (['pine_admin', 'pine_security_admin'] satisfies PineRole[]);
   const registryOverrides: {
@@ -186,6 +233,8 @@ function createServices(
     providerSubmissionRepository: createProviderSubmissionRepository(),
     mcpServerSubmissionRepository:
       overrides.mcpServerSubmissionRepository ?? createMcpServerSubmissionRepository(),
+    mcpEndpointValidationRepository:
+      overrides.mcpEndpointValidationRepository ?? createMcpEndpointValidationRepository(),
   };
 }
 
@@ -195,6 +244,27 @@ function createMcpOAuthService(): ApiServiceBundle['mcpOAuthService'] {
     createAuthorizationCode: vi.fn(),
     exchangeAuthorizationCode: vi.fn(),
     verifyAccessToken: vi.fn(),
+  };
+}
+
+function createMcpEndpointValidationRepository(
+  overrides: Partial<McpEndpointValidationRepository> = {},
+): McpEndpointValidationRepository {
+  return {
+    createQueuedRun: vi.fn(),
+    listForDeveloperSubmission: vi.fn(),
+    listForAdminSubmission: vi.fn<McpEndpointValidationRepository['listForAdminSubmission']>(
+      () => Promise.resolve([passedValidationRun]),
+    ),
+    claimQueuedRun: vi.fn(),
+    writeCheckResult: vi.fn(),
+    completeRun: vi.fn(),
+    findBackendTargetByRunId: vi.fn(),
+    findLatestByEndpointSubmissionId:
+      vi.fn<McpEndpointValidationRepository['findLatestByEndpointSubmissionId']>(() =>
+        Promise.resolve(passedValidationRun),
+      ),
+    ...overrides,
   };
 }
 
@@ -302,6 +372,39 @@ describe('admin MCP server submission routes', () => {
       expect(response.body).not.toContain('mcp-auth-config:checkout');
     },
   );
+
+  it('allows readonly admins to list safe validation evidence for MCP server submissions', async () => {
+    const services = createServices({ roles: ['pine_readonly_admin'] });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/admin/mcp-server-submissions/${submissionId}/validation-runs`,
+      cookies: { pine_connect_session: signedSessionCookie },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ validationRuns: [toValidationRunJson(passedValidationRun)] });
+    expect(services.mcpEndpointValidationRepository.listForAdminSubmission).toHaveBeenCalledWith(
+      submissionId,
+    );
+    expect(response.body).not.toContain('https://uat.swiggy.example/mcp');
+    expect(response.body).not.toContain('mcp-auth-config:checkout');
+  });
+
+  it('blocks non-admin users from listing validation evidence', async () => {
+    const services = createServices({ roles: ['end_user'] });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/admin/mcp-server-submissions/${submissionId}/validation-runs`,
+      cookies: { pine_connect_session: signedSessionCookie },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(services.mcpEndpointValidationRepository.listForAdminSubmission).not.toHaveBeenCalled();
+  });
 
   it('blocks readonly admins from reviewing MCP server submissions', async () => {
     const services = createServices({ roles: ['pine_readonly_admin'] });
@@ -420,6 +523,127 @@ describe('admin MCP server submission routes', () => {
     expect(response.statusCode).toBe(200);
     expect(services.mcpServerSubmissionRepository.reviewSubmission).toHaveBeenCalled();
   });
+
+  it('denies MCP server approval when endpoint validation is missing', async () => {
+    const services = createServices({
+      mcpEndpointValidationRepository: createMcpEndpointValidationRepository({
+        findLatestByEndpointSubmissionId: vi.fn(() => Promise.resolve(null)),
+      }),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/admin/mcp-server-submissions/${submissionId}/review`,
+      cookies: { pine_connect_session: signedSessionCookie },
+      payload: { decision: 'approve', reviewComment: 'Looks good.' },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ reason: 'endpoint_validation_required' });
+    expect(services.mcpServerSubmissionRepository.reviewSubmission).not.toHaveBeenCalled();
+  });
+
+  it('denies MCP server approval when latest endpoint validation failed or is blocked', async () => {
+    const services = createServices({
+      mcpEndpointValidationRepository: createMcpEndpointValidationRepository({
+        findLatestByEndpointSubmissionId: vi.fn(() =>
+          Promise.resolve({
+            ...passedValidationRun,
+            status: 'failed' as const,
+            safeFailureCode: 'provider_http_error',
+            safeFailureMessage: 'Provider endpoint returned an error.',
+          }),
+        ),
+      }),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/admin/mcp-server-submissions/${submissionId}/review`,
+      cookies: { pine_connect_session: signedSessionCookie },
+      payload: { decision: 'approve', reviewComment: 'Looks good.' },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ reason: 'endpoint_validation_not_passed' });
+    expect(services.mcpServerSubmissionRepository.reviewSubmission).not.toHaveBeenCalled();
+  });
+
+  it('denies MCP server approval when latest endpoint validation is stale', async () => {
+    const services = createServices({
+      mcpEndpointValidationRepository: createMcpEndpointValidationRepository({
+        findLatestByEndpointSubmissionId: vi.fn(() =>
+          Promise.resolve({
+            ...passedValidationRun,
+            completedAt: new Date('2026-05-01T00:00:00.000Z'),
+          }),
+        ),
+      }),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/admin/mcp-server-submissions/${submissionId}/review`,
+      cookies: { pine_connect_session: signedSessionCookie },
+      payload: { decision: 'approve', reviewComment: 'Looks good.' },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ reason: 'endpoint_validation_stale' });
+    expect(services.mcpServerSubmissionRepository.reviewSubmission).not.toHaveBeenCalled();
+  });
+
+  it('allows security-visible admins to override failed validation with a safe reason marker', async () => {
+    const auditWriter = createAuditWriter();
+    const services = createServices({
+      auditWriter,
+      mcpEndpointValidationRepository: createMcpEndpointValidationRepository({
+        findLatestByEndpointSubmissionId: vi.fn(() =>
+          Promise.resolve({
+            ...passedValidationRun,
+            status: 'failed' as const,
+            safeFailureCode: 'provider_http_error',
+            safeFailureMessage: 'Provider endpoint returned an error.',
+          }),
+        ),
+      }),
+    });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/admin/mcp-server-submissions/${submissionId}/review`,
+      cookies: { pine_connect_session: signedSessionCookie },
+      payload: {
+        decision: 'approve',
+        reviewComment: 'Looks good.',
+        validationOverrideReason: 'Manual security review passed.',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(services.mcpServerSubmissionRepository.reviewSubmission).toHaveBeenCalled();
+    const auditEvent = auditWriter.write.mock.calls.at(-1)?.[0];
+    expect(auditEvent).toBeDefined();
+    if (auditEvent === undefined) {
+      throw new Error('Expected approval audit event.');
+    }
+
+    expect(auditEvent.eventType).toBe('admin.mcp_server_submission_approved');
+    expect(auditEvent.metadata).toMatchObject({
+      validationOverride: true,
+      validationOverrideReasonLength: 'Manual security review passed.'.length,
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(
+      'Manual security review passed.',
+    );
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(
+      'https://uat.swiggy.example/mcp',
+    );
+  });
 });
 
 function toSubmissionJson(submission: StoredMcpServerSubmission) {
@@ -434,5 +658,20 @@ function toSubmissionJson(submission: StoredMcpServerSubmission) {
     updatedAt: submission.updatedAt.toISOString(),
     submittedAt: submission.submittedAt?.toISOString() ?? null,
     reviewedAt: submission.reviewedAt?.toISOString() ?? null,
+  };
+}
+
+function toValidationRunJson(run: StoredMcpEndpointValidationRun) {
+  return {
+    ...run,
+    checks: run.checks.map((check) => ({
+      ...check,
+      createdAt: check.createdAt.toISOString(),
+      updatedAt: check.updatedAt.toISOString(),
+    })),
+    startedAt: run.startedAt?.toISOString() ?? null,
+    completedAt: run.completedAt?.toISOString() ?? null,
+    createdAt: run.createdAt.toISOString(),
+    updatedAt: run.updatedAt.toISOString(),
   };
 }

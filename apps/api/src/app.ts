@@ -107,6 +107,8 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'runtimeSafetyRepository',
   'developerMembershipRepository',
   'mcpServerSubmissionRepository',
+  'mcpEndpointValidationRepository',
+  'mcpEndpointValidationQueue',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -227,6 +229,19 @@ const REQUIRED_MCP_SERVER_SUBMISSION_REPOSITORY_METHODS = [
   'findPromotionDetailsById',
   'reviewSubmission',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpServerSubmissionRepository'])[];
+const REQUIRED_MCP_ENDPOINT_VALIDATION_REPOSITORY_METHODS = [
+  'createQueuedRun',
+  'listForDeveloperSubmission',
+  'listForAdminSubmission',
+  'claimQueuedRun',
+  'writeCheckResult',
+  'completeRun',
+  'findBackendTargetByRunId',
+  'findLatestByEndpointSubmissionId',
+] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationRepository'])[];
+const REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS = [
+  'enqueue',
+] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationQueue'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -502,6 +517,7 @@ export async function buildApiApp(
     developerMembershipRepository: serviceBundle.developerMembershipRepository,
     providerSubmissionRepository: serviceBundle.providerSubmissionRepository,
     mcpServerSubmissionRepository: serviceBundle.mcpServerSubmissionRepository,
+    mcpEndpointValidationRepository: serviceBundle.mcpEndpointValidationRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -514,6 +530,8 @@ export async function buildApiApp(
     developerMembershipRepository: serviceBundle.developerMembershipRepository,
     providerSubmissionRepository: serviceBundle.providerSubmissionRepository,
     mcpServerSubmissionRepository: serviceBundle.mcpServerSubmissionRepository,
+    mcpEndpointValidationRepository: serviceBundle.mcpEndpointValidationRepository,
+    mcpEndpointValidationQueue: serviceBundle.mcpEndpointValidationQueue,
   });
   await registerConnectorDeepLinkRoute(app, config, {
     authService: serviceBundle.authService,
@@ -685,6 +703,26 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'mcpEndpointValidationRepository' in result &&
+        !isMcpEndpointValidationRepository(
+          (result as { readonly mcpEndpointValidationRepository?: unknown })
+            .mcpEndpointValidationRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
+        'mcpEndpointValidationQueue' in result &&
+        !isMcpEndpointValidationQueue(
+          (result as { readonly mcpEndpointValidationQueue?: unknown })
+            .mcpEndpointValidationQueue,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'runtimeSafetyRepository' in result &&
         !isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
@@ -790,6 +828,26 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).mcpServerSubmissionRepository
           : createUnsupportedMcpServerSubmissionRepository(),
+        mcpEndpointValidationRepository: isMcpEndpointValidationRepository(
+          (result as { readonly mcpEndpointValidationRepository?: unknown })
+            .mcpEndpointValidationRepository,
+        )
+          ? (
+              result as {
+                readonly mcpEndpointValidationRepository: ApiServiceBundle['mcpEndpointValidationRepository'];
+              }
+            ).mcpEndpointValidationRepository
+          : createUnsupportedMcpEndpointValidationRepository(),
+        mcpEndpointValidationQueue: isMcpEndpointValidationQueue(
+          (result as { readonly mcpEndpointValidationQueue?: unknown })
+            .mcpEndpointValidationQueue,
+        )
+          ? (
+              result as {
+                readonly mcpEndpointValidationQueue: ApiServiceBundle['mcpEndpointValidationQueue'];
+              }
+            ).mcpEndpointValidationQueue
+          : createUnsupportedMcpEndpointValidationQueue(),
         runtimeSafetyRepository: isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
         )
@@ -856,6 +914,8 @@ async function normalizeAuthServiceFactory(
       developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
       providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
       mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
+      mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
+      mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
     };
   }
   const authService = normalizeApiAuthService(result);
@@ -883,6 +943,8 @@ async function normalizeAuthServiceFactory(
     developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
     providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
     mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
+    mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
+    mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
   };
 }
 
@@ -949,6 +1011,16 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     isMcpServerSubmissionRepository(
       (value as { readonly mcpServerSubmissionRepository?: unknown })
         .mcpServerSubmissionRepository,
+    ) &&
+    'mcpEndpointValidationRepository' in value &&
+    isMcpEndpointValidationRepository(
+      (value as { readonly mcpEndpointValidationRepository?: unknown })
+        .mcpEndpointValidationRepository,
+    ) &&
+    'mcpEndpointValidationQueue' in value &&
+    isMcpEndpointValidationQueue(
+      (value as { readonly mcpEndpointValidationQueue?: unknown })
+        .mcpEndpointValidationQueue,
     )
   );
 }
@@ -1230,6 +1302,32 @@ function isMcpServerSubmissionRepository(
   );
 }
 
+function isMcpEndpointValidationRepository(
+  value: unknown,
+): value is ApiServiceBundle['mcpEndpointValidationRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_MCP_ENDPOINT_VALIDATION_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isMcpEndpointValidationQueue(
+  value: unknown,
+): value is ApiServiceBundle['mcpEndpointValidationQueue'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -1503,5 +1601,36 @@ function createUnsupportedMcpServerSubmissionRepository(): ApiServiceBundle['mcp
     findById: fail,
     findPromotionDetailsById: fail,
     reviewSubmission: fail,
+  };
+}
+
+function createUnsupportedMcpEndpointValidationRepository(): ApiServiceBundle['mcpEndpointValidationRepository'] {
+  const fail = () => {
+    throw new Error(
+      'MCP endpoint validation repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    createQueuedRun: fail,
+    listForDeveloperSubmission: fail,
+    listForAdminSubmission: fail,
+    claimQueuedRun: fail,
+    writeCheckResult: fail,
+    completeRun: fail,
+    findBackendTargetByRunId: fail,
+    findLatestByEndpointSubmissionId: fail,
+  };
+}
+
+function createUnsupportedMcpEndpointValidationQueue(): ApiServiceBundle['mcpEndpointValidationQueue'] {
+  const fail = () => {
+    throw new Error(
+      'MCP endpoint validation queue is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    enqueue: fail,
   };
 }

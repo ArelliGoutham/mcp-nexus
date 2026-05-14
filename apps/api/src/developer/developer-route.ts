@@ -23,6 +23,10 @@ import {
   type DeveloperMcpServerSubmissionResult,
 } from './mcp-server-submission-service.js';
 import {
+  DeveloperMcpEndpointValidationService,
+  type DeveloperMcpEndpointValidationResult,
+} from './mcp-endpoint-validation-service.js';
+import {
   developerSessionResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
@@ -34,6 +38,8 @@ type DeveloperRouteServices = Pick<ApiServiceBundle, 'authService' | 'auditWrite
   readonly developerMembershipRepository: DeveloperMembershipRepository;
   readonly providerSubmissionRepository: ApiServiceBundle['providerSubmissionRepository'];
   readonly mcpServerSubmissionRepository: ApiServiceBundle['mcpServerSubmissionRepository'];
+  readonly mcpEndpointValidationRepository: ApiServiceBundle['mcpEndpointValidationRepository'];
+  readonly mcpEndpointValidationQueue: ApiServiceBundle['mcpEndpointValidationQueue'];
 };
 
 const providerSubmissionParamsSchema = z
@@ -86,6 +92,13 @@ const mcpServerSubmissionParamsSchema = z
   })
   .strict();
 
+const mcpServerSubmissionEndpointParamsSchema = z
+  .object({
+    submissionId: z.string().uuid(),
+    endpointSubmissionId: z.string().uuid(),
+  })
+  .strict();
+
 const mcpServerSubmissionEndpointBodyJsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -134,6 +147,16 @@ const mcpServerSubmissionCreateBodyJsonSchema = {
   },
 } as const;
 
+const mcpServerSubmissionEndpointParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['submissionId', 'endpointSubmissionId'],
+  properties: {
+    submissionId: { type: 'string', format: 'uuid' },
+    endpointSubmissionId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
 /**
  * Registers developer onboarding session APIs.
  */
@@ -157,6 +180,14 @@ export function registerDeveloperRoute(
     config,
     membershipRepository: services.developerMembershipRepository,
     submissionRepository: services.mcpServerSubmissionRepository,
+    auditWriter: services.auditWriter,
+  });
+  const mcpEndpointValidationService = new DeveloperMcpEndpointValidationService({
+    config,
+    membershipRepository: services.developerMembershipRepository,
+    submissionRepository: services.mcpServerSubmissionRepository,
+    validationRepository: services.mcpEndpointValidationRepository,
+    validationQueue: services.mcpEndpointValidationQueue,
     auditWriter: services.auditWriter,
   });
 
@@ -559,6 +590,91 @@ export function registerDeveloperRoute(
       );
     },
   );
+
+  app.get(
+    '/developer/mcp-server-submissions/:submissionId/validation-runs',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'List safe MCP endpoint validation runs for a developer submission',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = mcpServerSubmissionParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMcpEndpointValidationInput());
+      }
+
+      return sendMcpEndpointValidationResult(
+        reply,
+        await mcpEndpointValidationService.listForSubmission({
+          requestId: request.id,
+          user,
+          submissionId: params.data.submissionId,
+        }),
+      );
+    },
+  );
+
+  app.post(
+    '/developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/validation-runs',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          202: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'Request safe MCP endpoint validation for a developer submission',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: mcpServerSubmissionEndpointParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = mcpServerSubmissionEndpointParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMcpEndpointValidationInput());
+      }
+
+      return sendMcpEndpointValidationResult(
+        reply,
+        await mcpEndpointValidationService.requestValidation({
+          requestId: request.id,
+          user,
+          submissionId: params.data.submissionId,
+          endpointSubmissionId: params.data.endpointSubmissionId,
+        }),
+      );
+    },
+  );
 }
 
 async function resolveDeveloperUser(
@@ -665,6 +781,42 @@ function sendMcpServerSubmissionResult(
   });
 }
 
+function sendMcpEndpointValidationResult(
+  reply: FastifyReply,
+  result: DeveloperMcpEndpointValidationResult,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ validationRuns: result.validationRuns });
+  }
+
+  if (result.status === 'queued') {
+    return reply.code(202).send({
+      validationRun: result.validationRun,
+      queueJobId: result.queueJobId,
+    });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'developer_mcp_endpoint_validation_denied',
+      message: 'Your Pine Connect account cannot validate that MCP endpoint submission.',
+      reason: result.reason,
+    });
+  }
+
+  if (result.status === 'not_found') {
+    return reply.code(404).send({
+      error: 'mcp_endpoint_validation_target_not_found',
+      message: 'Pine Connect could not find that MCP endpoint submission.',
+    });
+  }
+
+  return reply.code(503).send({
+    error: 'mcp_endpoint_validation_unavailable',
+    message: 'Pine Connect could not process endpoint validation. Try again shortly.',
+  });
+}
+
 function invalidProviderSubmissionInput(): {
   readonly error: string;
   readonly message: string;
@@ -682,5 +834,15 @@ function invalidMcpServerSubmissionInput(): {
   return {
     error: 'invalid_mcp_server_submission_input',
     message: 'MCP server submission input is invalid.',
+  };
+}
+
+function invalidMcpEndpointValidationInput(): {
+  readonly error: string;
+  readonly message: string;
+} {
+  return {
+    error: 'invalid_mcp_endpoint_validation_input',
+    message: 'MCP endpoint validation input is invalid.',
   };
 }

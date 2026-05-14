@@ -1,6 +1,11 @@
 export type {
   AiClientConnectionTable,
   AuditEventTable,
+  McpEndpointValidationCheckStatus,
+  McpEndpointValidationCheckTable,
+  McpEndpointValidationCheckType,
+  McpEndpointValidationRunStatus,
+  McpEndpointValidationRunTable,
   McpEndpointSubmissionTable,
   McpEndpointTable,
   McpOAuthAuthorizationCodeTable,
@@ -54,6 +59,15 @@ export {
   type StoredMcpServerSubmission,
   type UpdateMcpServerSubmissionDraftInput,
 } from './developer/kysely-mcp-server-submission-repository.js';
+export {
+  KyselyMcpEndpointValidationRepository,
+  type CompleteMcpEndpointValidationRunInput,
+  type CreateMcpEndpointValidationRunInput,
+  type McpEndpointValidationBackendTarget,
+  type StoredMcpEndpointValidationCheck,
+  type StoredMcpEndpointValidationRun,
+  type WriteMcpEndpointValidationCheckResultInput,
+} from './developer/kysely-mcp-endpoint-validation-repository.js';
 export { KyselyMcpOAuthRepository } from './auth/kysely-mcp-oauth-repository.js';
 export { KyselyPermissionRepository } from './permissions/kysely-permission-repository.js';
 export { KyselyRegistryRepository } from './registry/kysely-registry-repository.js';
