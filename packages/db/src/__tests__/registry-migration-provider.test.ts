@@ -18,6 +18,7 @@ describe('registry migrations', () => {
       '0010_backfill_prod_no_auth_endpoint_constraint',
       '0011_create_runtime_safety_controls',
       '0012_create_provider_developer_memberships',
+      '0013_create_provider_submissions',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
@@ -59,5 +60,11 @@ describe('registry migrations', () => {
     expect(
       typeof migrations['0012_create_provider_developer_memberships']?.down,
     ).toBe('function');
+    expect(typeof migrations['0013_create_provider_submissions']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0013_create_provider_submissions']?.down).toBe(
+      'function',
+    );
   });
 });

@@ -280,6 +280,33 @@ export interface ProviderDeveloperMembershipTable {
 }
 
 /**
+ * Row shape for provider company metadata submissions prepared by external developers.
+ */
+export interface ProviderSubmissionTable {
+  readonly id: Generated<string>;
+  readonly provider_id: string;
+  readonly created_by_user_id: string;
+  readonly updated_by_user_id: string | null;
+  readonly submitted_by_user_id: string | null;
+  readonly reviewed_by_user_id: string | null;
+  readonly status: 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
+  readonly provider_slug: string;
+  readonly provider_display_name: string;
+  readonly description: string | null;
+  readonly support_email: string;
+  readonly support_url: string | null;
+  readonly business_website_url: string | null;
+  readonly documentation_url: string | null;
+  readonly category_slug: string | null;
+  readonly business_metadata: JsonObjectColumn;
+  readonly review_comment: string | null;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly submitted_at: NullableTimestampColumn;
+  readonly reviewed_at: NullableTimestampColumn;
+}
+
+/**
  * Row shape for masked audit events written by auth and security-sensitive workflows.
  */
 export interface AuditEventTable {
@@ -354,6 +381,7 @@ export interface PineDatabase {
   readonly vault_tokens: VaultTokenTable;
   readonly user_tool_permissions: UserToolPermissionTable;
   readonly provider_developer_memberships: ProviderDeveloperMembershipTable;
+  readonly provider_submissions: ProviderSubmissionTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

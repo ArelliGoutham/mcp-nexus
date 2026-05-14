@@ -24,6 +24,10 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not validate that runtime safety request.',
   'Pine Connect could not find that runtime safety control.',
   'Pine Connect could not apply runtime safety controls. Try again shortly.',
+  'Pine Connect could not load provider submissions. Try again shortly.',
+  'Pine Connect could not validate that provider submission review request.',
+  'Pine Connect could not find a submitted provider submission to review.',
+  'Pine Connect could not review that provider submission. Try again shortly.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -338,6 +342,55 @@ export interface AdminMaskedAuditEventsResponse {
   readonly limit: number;
 }
 
+/** Safe provider profile submission status rendered in admin review UI. */
+export type AdminProviderSubmissionStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'approved'
+  | 'rejected';
+
+/** Safe provider profile submission DTO returned for admin review. */
+export interface AdminProviderSubmission {
+  readonly id: string;
+  readonly providerId: string;
+  readonly createdByUserId: string;
+  readonly updatedByUserId: string | null;
+  readonly submittedByUserId: string | null;
+  readonly reviewedByUserId: string | null;
+  readonly status: AdminProviderSubmissionStatus;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly description: string | null;
+  readonly supportEmail: string;
+  readonly supportUrl: string | null;
+  readonly businessWebsiteUrl: string | null;
+  readonly documentationUrl: string | null;
+  readonly categorySlug: string | null;
+  readonly businessMetadata: JsonObject;
+  readonly reviewComment: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly submittedAt: string | null;
+  readonly reviewedAt: string | null;
+}
+
+/** API response wrapper for provider submissions awaiting admin review. */
+export interface AdminProviderSubmissionsResponse {
+  readonly submissions: readonly AdminProviderSubmission[];
+}
+
+/** Admin review payload for provider profile submissions. */
+export interface AdminProviderSubmissionReviewInput {
+  readonly decision: 'approve' | 'reject' | 'request_changes';
+  readonly reviewComment: string | null;
+}
+
+/** API response wrapper for provider submission review mutations. */
+export interface AdminProviderSubmissionMutationResponse {
+  readonly submission: AdminProviderSubmission;
+}
+
 /** Query filters accepted by the masked admin audit event read API. */
 export interface AdminAuditEventFilters {
   readonly eventType?: string;
@@ -559,6 +612,27 @@ export async function listAdminAuditEvents(
     `/admin/audit-events?${params.toString()}`,
     {},
     isAdminMaskedAuditEventsResponse,
+  );
+}
+
+/** Lists safe provider profile submissions for Pine admin review. */
+export async function listAdminProviderSubmissions(): Promise<AdminProviderSubmissionsResponse> {
+  return fetchAdminJson(
+    '/admin/provider-submissions',
+    {},
+    isAdminProviderSubmissionsResponse,
+  );
+}
+
+/** Applies a Pine admin decision to a submitted provider profile draft. */
+export async function reviewAdminProviderSubmission(
+  submissionId: string,
+  input: AdminProviderSubmissionReviewInput,
+): Promise<AdminProviderSubmissionMutationResponse> {
+  return fetchAdminJson(
+    `/admin/provider-submissions/${encodeURIComponent(submissionId)}/review`,
+    jsonMutationInit('POST', input),
+    isAdminProviderSubmissionMutationResponse,
   );
 }
 
@@ -996,6 +1070,61 @@ function isAdminMaskedAuditEvent(value: unknown): value is AdminMaskedAuditEvent
     isJsonObject(value.metadata) &&
     !hasUnsafeAdminReadValue(value.metadata) &&
     typeof value.createdAt === 'string'
+  );
+}
+
+function isAdminProviderSubmissionsResponse(
+  value: unknown,
+): value is AdminProviderSubmissionsResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.submissions) &&
+    value.submissions.every(isAdminProviderSubmission)
+  );
+}
+
+function isAdminProviderSubmissionMutationResponse(
+  value: unknown,
+): value is AdminProviderSubmissionMutationResponse {
+  return isJsonObject(value) && isAdminProviderSubmission(value.submission);
+}
+
+function isAdminProviderSubmission(value: unknown): value is AdminProviderSubmission {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerId === 'string' &&
+    typeof value.createdByUserId === 'string' &&
+    isNullableString(value.updatedByUserId) &&
+    isNullableString(value.submittedByUserId) &&
+    isNullableString(value.reviewedByUserId) &&
+    isAdminProviderSubmissionStatus(value.status) &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.providerDisplayName === 'string' &&
+    isNullableString(value.description) &&
+    typeof value.supportEmail === 'string' &&
+    isNullableString(value.supportUrl) &&
+    isNullableString(value.businessWebsiteUrl) &&
+    isNullableString(value.documentationUrl) &&
+    isNullableString(value.categorySlug) &&
+    isJsonObject(value.businessMetadata) &&
+    isNullableString(value.reviewComment) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string' &&
+    isNullableString(value.submittedAt) &&
+    isNullableString(value.reviewedAt)
+  );
+}
+
+function isAdminProviderSubmissionStatus(
+  value: unknown,
+): value is AdminProviderSubmissionStatus {
+  return (
+    value === 'draft' ||
+    value === 'submitted' ||
+    value === 'changes_requested' ||
+    value === 'approved' ||
+    value === 'rejected'
   );
 }
 

@@ -100,22 +100,29 @@ Residual boundary:
 
 Goal: Let external developers submit provider company metadata for Pine review.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-37-provider-submission-workflow.md`.
+
 Deliverables:
 
-- Provider submission draft model.
-- Provider profile form.
-- Support/contact metadata.
-- Category and business metadata capture.
-- Submission state machine: draft, submitted, changes_requested, approved, rejected.
-- Pine admin review queue for provider submissions.
-- Audit events for submission state changes.
+- [x] Provider submission draft model.
+- [x] Provider profile form.
+- [x] Support/contact metadata.
+- [x] Category and business metadata capture.
+- [x] Submission state machine: draft, submitted, changes_requested, approved, rejected.
+- [x] Pine admin review queue for provider submissions.
+- [x] Audit events for submission state changes.
 
 Verification:
 
-- Developers can create and edit drafts for owned provider organizations.
-- Developers cannot publish directly into production registry.
-- Pine admins can approve, reject, or request changes.
-- Approved submissions create or update controlled registry records through admin policy.
+- [x] Developers can create and edit drafts for owned provider organizations.
+- [x] Developers cannot publish directly into production registry.
+- [x] Pine admins can approve, reject, or request changes.
+- [x] Approved submissions create or update controlled registry records through admin policy.
+
+Residual boundary:
+
+- MCP server submissions, endpoint auth metadata, validation jobs, and tool
+  discovery preview remain deferred to Slices 38-40.
 
 ### Slice 38: MCP Server And Endpoint Submission Workflow
 

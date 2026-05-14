@@ -6,8 +6,12 @@ const genericDeveloperApiErrorMessage =
 const safeDeveloperApiErrorMessages = new Set([
   'Sign in to access Pine Connect developer onboarding.',
   'Your Pine Connect account cannot access developer onboarding.',
+  'Your Pine Connect account cannot manage that provider submission.',
+  'Pine Connect could not find that provider submission.',
   'Pine Connect could not verify developer access. Try again shortly.',
+  'Pine Connect could not verify provider submission access. Try again shortly.',
   'Pine Connect could not verify your session. Try again shortly.',
+  'Provider submission input is invalid.',
 ]);
 
 const developerDeniedReasons = new Set([
@@ -54,6 +58,66 @@ export interface DeveloperSessionResponse {
   readonly memberships: readonly DeveloperProviderMembership[];
 }
 
+/** Provider submission lifecycle states shown in the developer portal. */
+export type ProviderSubmissionStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'approved'
+  | 'rejected';
+
+/** Safe provider submission DTO returned by developer APIs. */
+export interface ProviderSubmission {
+  readonly id: string;
+  readonly providerId: string;
+  readonly createdByUserId: string;
+  readonly updatedByUserId: string | null;
+  readonly submittedByUserId: string | null;
+  readonly reviewedByUserId: string | null;
+  readonly status: ProviderSubmissionStatus;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly description: string | null;
+  readonly supportEmail: string;
+  readonly supportUrl: string | null;
+  readonly businessWebsiteUrl: string | null;
+  readonly documentationUrl: string | null;
+  readonly categorySlug: string | null;
+  readonly businessMetadata: JsonObject;
+  readonly reviewComment: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly submittedAt: string | null;
+  readonly reviewedAt: string | null;
+}
+
+/** API response wrapper for developer-owned provider submissions. */
+export interface ProviderSubmissionsResponse {
+  readonly submissions: readonly ProviderSubmission[];
+}
+
+/** API response wrapper for provider submission mutations. */
+export interface ProviderSubmissionMutationResponse {
+  readonly submission: ProviderSubmission;
+}
+
+/** Developer provider submission create/update payload. */
+export interface ProviderSubmissionDraftInput {
+  readonly providerDisplayName: string;
+  readonly description: string | null;
+  readonly supportEmail: string;
+  readonly supportUrl: string | null;
+  readonly businessWebsiteUrl: string | null;
+  readonly documentationUrl: string | null;
+  readonly categorySlug: string | null;
+  readonly businessMetadata: JsonObject;
+}
+
+/** Developer provider submission create payload. */
+export interface CreateProviderSubmissionDraftInput extends ProviderSubmissionDraftInput {
+  readonly providerId: string;
+}
+
 /**
  * Error thrown for non-OK developer API responses after sensitive fields have
  * been discarded.
@@ -97,8 +161,57 @@ export async function getDeveloperSession(): Promise<DeveloperSessionResponse> {
   return toDeveloperSessionResponse(body);
 }
 
-async function fetchJson(path: string): Promise<unknown> {
+/** Lists provider submission drafts and review history owned by this developer. */
+export async function listProviderSubmissions(): Promise<ProviderSubmissionsResponse> {
+  const body = await fetchJson('/developer/provider-submissions');
+  return toProviderSubmissionsResponse(body);
+}
+
+/** Creates a new provider submission draft for an active provider membership. */
+export async function createProviderSubmissionDraft(
+  input: CreateProviderSubmissionDraftInput,
+): Promise<ProviderSubmissionMutationResponse> {
+  const body = await fetchJson(
+    '/developer/provider-submissions',
+    jsonMutationInit('POST', input),
+  );
+  return toProviderSubmissionMutationResponse(body);
+}
+
+/** Updates a developer-owned editable provider submission draft. */
+export async function updateProviderSubmissionDraft(
+  submissionId: string,
+  input: ProviderSubmissionDraftInput,
+): Promise<ProviderSubmissionMutationResponse> {
+  const body = await fetchJson(
+    `/developer/provider-submissions/${encodeURIComponent(submissionId)}`,
+    jsonMutationInit('PATCH', input),
+  );
+  return toProviderSubmissionMutationResponse(body);
+}
+
+/** Submits a developer-owned provider submission draft for Pine review. */
+export async function submitProviderSubmissionDraft(
+  submissionId: string,
+): Promise<ProviderSubmissionMutationResponse> {
+  const body = await fetchJson(
+    `/developer/provider-submissions/${encodeURIComponent(submissionId)}/submit`,
+    { method: 'POST' },
+  );
+  return toProviderSubmissionMutationResponse(body);
+}
+
+function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
+  return {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  };
+}
+
+async function fetchJson(path: string, init: RequestInit = {}): Promise<unknown> {
   const response = await fetch(`${getPublicApiBaseUrl()}${path}`, {
+    ...init,
     credentials: 'include',
   });
   const body: unknown = await response.json().catch(() => undefined);
@@ -168,6 +281,32 @@ function toDeveloperSessionResponse(body: unknown): DeveloperSessionResponse {
   };
 }
 
+function toProviderSubmissionsResponse(body: unknown): ProviderSubmissionsResponse {
+  if (!isProviderSubmissionsResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    submissions: body.submissions.map(toSafeProviderSubmission),
+  };
+}
+
+function toProviderSubmissionMutationResponse(body: unknown): ProviderSubmissionMutationResponse {
+  if (!isProviderSubmissionMutationResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    submission: toSafeProviderSubmission(body.submission),
+  };
+}
+
 function toSafeDeveloperSessionUser(user: DeveloperSessionUser): DeveloperSessionUser {
   return {
     ...(user.id === undefined ? {} : { id: user.id }),
@@ -222,6 +361,87 @@ function isDeveloperProviderMembership(body: unknown): body is DeveloperProvider
     (body.membershipRole === 'developer' || body.membershipRole === 'owner') &&
     (body.status === 'active' || body.status === 'inactive')
   );
+}
+
+function isProviderSubmissionsResponse(body: unknown): body is ProviderSubmissionsResponse {
+  return (
+    isJsonObject(body) &&
+    Array.isArray(body.submissions) &&
+    body.submissions.every(isProviderSubmission)
+  );
+}
+
+function isProviderSubmissionMutationResponse(
+  body: unknown,
+): body is ProviderSubmissionMutationResponse {
+  return isJsonObject(body) && isProviderSubmission(body.submission);
+}
+
+function isProviderSubmission(body: unknown): body is ProviderSubmission {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.providerId === 'string' &&
+    typeof body.createdByUserId === 'string' &&
+    isNullableString(body.updatedByUserId) &&
+    isNullableString(body.submittedByUserId) &&
+    isNullableString(body.reviewedByUserId) &&
+    isProviderSubmissionStatus(body.status) &&
+    typeof body.providerSlug === 'string' &&
+    typeof body.providerDisplayName === 'string' &&
+    isNullableString(body.description) &&
+    typeof body.supportEmail === 'string' &&
+    isNullableString(body.supportUrl) &&
+    isNullableString(body.businessWebsiteUrl) &&
+    isNullableString(body.documentationUrl) &&
+    isNullableString(body.categorySlug) &&
+    isJsonObject(body.businessMetadata) &&
+    isNullableString(body.reviewComment) &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string' &&
+    isNullableString(body.submittedAt) &&
+    isNullableString(body.reviewedAt)
+  );
+}
+
+function isProviderSubmissionStatus(body: unknown): body is ProviderSubmissionStatus {
+  return (
+    body === 'draft' ||
+    body === 'submitted' ||
+    body === 'changes_requested' ||
+    body === 'approved' ||
+    body === 'rejected'
+  );
+}
+
+function isNullableString(body: unknown): body is string | null {
+  return body === null || typeof body === 'string';
+}
+
+function toSafeProviderSubmission(submission: ProviderSubmission): ProviderSubmission {
+  return {
+    id: submission.id,
+    providerId: submission.providerId,
+    createdByUserId: submission.createdByUserId,
+    updatedByUserId: submission.updatedByUserId,
+    submittedByUserId: submission.submittedByUserId,
+    reviewedByUserId: submission.reviewedByUserId,
+    status: submission.status,
+    providerSlug: submission.providerSlug,
+    providerDisplayName: submission.providerDisplayName,
+    description: submission.description,
+    supportEmail: submission.supportEmail,
+    supportUrl: submission.supportUrl,
+    businessWebsiteUrl: submission.businessWebsiteUrl,
+    documentationUrl: submission.documentationUrl,
+    categorySlug: submission.categorySlug,
+    businessMetadata: submission.businessMetadata,
+    reviewComment: submission.reviewComment,
+    createdAt: submission.createdAt,
+    updatedAt: submission.updatedAt,
+    submittedAt: submission.submittedAt,
+    reviewedAt: submission.reviewedAt,
+  };
 }
 
 function isJsonObject(body: unknown): body is JsonObject {

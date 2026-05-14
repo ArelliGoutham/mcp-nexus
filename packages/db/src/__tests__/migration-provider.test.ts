@@ -37,4 +37,15 @@ describe('createMigrationProvider', () => {
     expect(typeof membershipMigration?.up).toBe('function');
     expect(typeof membershipMigration?.down).toBe('function');
   });
+
+  it('exposes the provider submission workflow migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const submissionMigration = migrations['0013_create_provider_submissions'];
+
+    expect(Object.keys(migrations)).toContain('0013_create_provider_submissions');
+    expect(submissionMigration).toBeDefined();
+    expect(typeof submissionMigration?.up).toBe('function');
+    expect(typeof submissionMigration?.down).toBe('function');
+  });
 });
