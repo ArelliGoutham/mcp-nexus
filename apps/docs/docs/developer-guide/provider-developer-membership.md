@@ -39,6 +39,23 @@ table and denies access when the user has no active membership.
 
 Generated OpenAPI pages for these routes live under the API Reference section.
 
+## Developer portal
+
+Slice 36 adds the dedicated provider developer portal at:
+
+```text
+http://localhost:3000/developer
+```
+
+The portal uses `GET /developer/session` as its access gate. Authorized
+provider developers can see active provider memberships, switch between owned
+providers, review the onboarding checklist, and use safe account/logout
+controls. Customer connector management remains under `/connectors`, and Pine
+admin management remains under `/admin`.
+
+Submission forms, endpoint validation jobs, tool discovery preview, and review
+workflow are intentionally deferred to later Phase 4 slices.
+
 ## Local testing
 
 The local Keycloak realm includes a deterministic provider developer user for
@@ -53,7 +70,5 @@ docs/development/auth-local-testing.md
 
 ## Deferred work
 
-The full developer portal, provider submission forms, validation jobs, and
-provider self-service workflows are intentionally deferred to later Phase 4
-slices. Slice 35 only establishes the production-grade identity, membership,
-authorization, audit, and API foundation.
+Provider submission forms, validation jobs, tool discovery preview, and provider
+self-service workflows are intentionally deferred to later Phase 4 slices.

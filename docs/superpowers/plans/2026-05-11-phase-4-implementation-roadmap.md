@@ -73,21 +73,28 @@ Residual boundary:
 
 Goal: Create the provider/developer-facing portal surface with clear separation from customer and admin portals.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-36-developer-portal-shell-navigation.md`.
+
 Deliverables:
 
-- Developer portal route group.
-- Provider switcher for developers with multiple provider memberships.
-- Onboarding checklist view.
-- Submission status overview.
-- Safe account/logout controls.
-- Link boundaries between customer, admin, and developer portals.
+- [x] Developer portal route group.
+- [x] Provider switcher for developers with multiple provider memberships.
+- [x] Onboarding checklist view.
+- [x] Submission status overview.
+- [x] Safe account/logout controls.
+- [x] Link boundaries between customer, admin, and developer portals.
 
 Verification:
 
-- Developer portal loads for authorized provider developers.
-- Internal admin dashboard remains separate.
-- Customer portal remains separate.
-- Unauthorized users see safe access-denied or sign-in flows.
+- [x] Developer portal loads for authorized provider developers.
+- [x] Internal admin dashboard remains separate.
+- [x] Customer portal remains separate.
+- [x] Unauthorized users see safe access-denied or sign-in flows.
+
+Residual boundary:
+
+- Provider submission forms, endpoint validation jobs, tool discovery preview,
+  and admin review workflows remain deferred to later Phase 4 slices.
 
 ### Slice 37: Provider Submission Workflow
 

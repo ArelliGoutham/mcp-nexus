@@ -419,6 +419,16 @@ a {
   gap: 12px;
 }
 
+.pc-card-section {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--pc-border);
+  border-radius: 16px;
+  background: var(--pc-surface);
+  box-shadow: var(--pc-shadow-sm);
+}
+
 .pc-stat-card,
 .pc-status-card {
   display: grid;
@@ -464,6 +474,10 @@ a {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.pc-connector-card .pc-stat-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .pc-connector-grid {
@@ -578,6 +592,32 @@ a {
   margin: 0;
   color: var(--pc-ink-strong);
   font-size: 18px;
+}
+
+.pc-checklist {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.pc-checklist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pc-border);
+}
+
+.pc-checklist li:last-child {
+  border-bottom: 0;
+}
+
+.pc-checklist strong {
+  color: var(--pc-ink-strong);
+  font-size: 13px;
 }
 
 .pc-tool-row {
