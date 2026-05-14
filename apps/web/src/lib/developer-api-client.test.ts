@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DeveloperApiError,
+  createProviderSubmissionDraft,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listProviderSubmissions,
+  submitProviderSubmissionDraft,
+  updateProviderSubmissionDraft,
 } from './developer-api-client.js';
 
 describe('developer-api-client', () => {
@@ -176,5 +180,204 @@ describe('developer-api-client', () => {
     expect(getDeveloperApiErrorMessage(error)).toBe(
       'Your Pine Connect account cannot access developer onboarding.',
     );
+  });
+
+  it('lists safe developer-owned provider submissions without unsafe fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              submissions: [
+                {
+                  id: 'submission-1',
+                  providerId: 'provider-1',
+                  createdByUserId: 'developer-1',
+                  updatedByUserId: 'developer-1',
+                  submittedByUserId: null,
+                  reviewedByUserId: null,
+                  status: 'draft',
+                  providerSlug: 'swiggy',
+                  providerDisplayName: 'Swiggy',
+                  description: 'Quick commerce provider.',
+                  supportEmail: 'support@swiggy.example',
+                  supportUrl: 'https://support.swiggy.example',
+                  businessWebsiteUrl: 'https://swiggy.example',
+                  documentationUrl: 'https://docs.swiggy.example',
+                  categorySlug: 'quick-commerce',
+                  businessMetadata: { operatingCountries: ['IN'] },
+                  reviewComment: null,
+                  createdAt: '2026-05-14T08:00:00.000Z',
+                  updatedAt: '2026-05-14T08:00:00.000Z',
+                  submittedAt: null,
+                  reviewedAt: null,
+                  refreshToken: 'provider-secret',
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    await expect(listProviderSubmissions()).resolves.toMatchObject({
+      submissions: [
+        {
+          id: 'submission-1',
+          providerSlug: 'swiggy',
+          providerDisplayName: 'Swiggy',
+          status: 'draft',
+          supportEmail: 'support@swiggy.example',
+          businessMetadata: { operatingCountries: ['IN'] },
+        },
+      ],
+    });
+    expect(fetch).toHaveBeenCalledWith('http://localhost:4000/developer/provider-submissions', {
+      credentials: 'include',
+    });
+  });
+
+  it('creates, updates, and submits provider submission drafts through safe mutation calls', async () => {
+    const submission = {
+      id: 'submission-1',
+      providerId: 'provider-1',
+      createdByUserId: 'developer-1',
+      updatedByUserId: 'developer-1',
+      submittedByUserId: null,
+      reviewedByUserId: null,
+      status: 'draft',
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      description: 'Quick commerce provider.',
+      supportEmail: 'support@swiggy.example',
+      supportUrl: null,
+      businessWebsiteUrl: null,
+      documentationUrl: null,
+      categorySlug: 'quick-commerce',
+      businessMetadata: {},
+      reviewComment: null,
+      createdAt: '2026-05-14T08:00:00.000Z',
+      updatedAt: '2026-05-14T08:00:00.000Z',
+      submittedAt: null,
+      reviewedAt: null,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 201,
+          json: () => Promise.resolve({ submission }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              submission: {
+                ...submission,
+                description: 'Updated provider profile.',
+                updatedAt: '2026-05-14T08:01:00.000Z',
+              },
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              submission: {
+                ...submission,
+                status: 'submitted',
+                submittedByUserId: 'developer-1',
+                submittedAt: '2026-05-14T08:02:00.000Z',
+              },
+            }),
+        }),
+    );
+
+    const input = {
+      providerDisplayName: 'Swiggy',
+      description: 'Quick commerce provider.',
+      supportEmail: 'support@swiggy.example',
+      supportUrl: null,
+      businessWebsiteUrl: null,
+      documentationUrl: null,
+      categorySlug: 'quick-commerce',
+      businessMetadata: {},
+    };
+
+    await expect(
+      createProviderSubmissionDraft({ providerId: 'provider-1', ...input }),
+    ).resolves.toMatchObject({ submission: { id: 'submission-1', status: 'draft' } });
+    await expect(
+      updateProviderSubmissionDraft('submission-1', {
+        ...input,
+        description: 'Updated provider profile.',
+      }),
+    ).resolves.toMatchObject({
+      submission: { id: 'submission-1', description: 'Updated provider profile.' },
+    });
+    await expect(submitProviderSubmissionDraft('submission-1')).resolves.toMatchObject({
+      submission: { id: 'submission-1', status: 'submitted' },
+    });
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/developer/provider-submissions',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ providerId: 'provider-1', ...input }),
+        credentials: 'include',
+      },
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:4000/developer/provider-submissions/submission-1',
+      {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...input,
+          description: 'Updated provider profile.',
+        }),
+        credentials: 'include',
+      },
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      'http://localhost:4000/developer/provider-submissions/submission-1/submit',
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+    );
+  });
+
+  it('uses safe provider submission errors without exposing raw response fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 403,
+          json: () =>
+            Promise.resolve({
+              error: 'developer_provider_submission_denied',
+              message: 'Your Pine Connect account cannot manage that provider submission.',
+              refreshToken: 'provider-secret',
+            }),
+        }),
+      ),
+    );
+
+    await expect(listProviderSubmissions()).rejects.toMatchObject({
+      statusCode: 403,
+      userMessage: 'Your Pine Connect account cannot manage that provider submission.',
+    });
   });
 });

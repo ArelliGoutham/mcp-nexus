@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminRegistryOverview } from './admin-registry-overview.js';
 
@@ -382,6 +382,99 @@ describe('AdminRegistryOverview', () => {
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
   });
 
+  it('renders provider submission review queue and approve controls for mutable admins', async () => {
+    const reviewCalls: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/audit-events?limit=25')) {
+          return Promise.resolve(adminAuditEventsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions/submission-1/review') && method === 'POST') {
+          const body = typeof init?.body === 'string' ? init.body : '{}';
+          reviewCalls.push(JSON.parse(body));
+          return Promise.resolve(
+            Response.json({
+              submission: {
+                ...providerSubmissionFixture(),
+                status: 'approved',
+                reviewedByUserId: 'admin-1',
+                reviewedAt: '2026-05-14T08:03:00.000Z',
+              },
+            }),
+          );
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', { name: 'Provider submission review queue' });
+    expect(within(queue).getByRole('heading', { name: 'Provider submissions' })).toBeTruthy();
+    expect(within(queue).getByRole('heading', { name: 'Swiggy' })).toBeTruthy();
+    expect(within(queue).getByText('submitted')).toBeTruthy();
+    fireEvent.click(within(queue).getByRole('button', { name: 'Approve submission' }));
+
+    await waitFor(() =>
+      expect(reviewCalls).toContainEqual({ decision: 'approve', reviewComment: null }),
+    );
+    expect(document.body.textContent).not.toContain('provider-secret');
+  });
+
+  it('hides provider submission review controls for read-only admins', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+        .mockResolvedValueOnce(adminRegistrySummaryResponse())
+        .mockResolvedValueOnce(adminProvidersResponse())
+        .mockResolvedValueOnce(adminMcpServersResponse())
+        .mockResolvedValueOnce(adminMcpEndpointsResponse())
+        .mockResolvedValueOnce(adminMcpToolsResponse())
+        .mockResolvedValueOnce(adminOperationsSummaryResponse())
+        .mockResolvedValueOnce(adminAuditEventsResponse())
+        .mockResolvedValueOnce(adminProviderSubmissionsResponse()),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', { name: 'Provider submission review queue' });
+    expect(within(queue).getByRole('heading', { name: 'Swiggy' })).toBeTruthy();
+    expect(within(queue).queryByRole('button', { name: 'Approve submission' })).toBeNull();
+    expect(within(queue).getByText('Read-only admins can review provider submissions but cannot apply decisions.')).toBeTruthy();
+  });
+
   it('shows operations summary and an explicit no-access audit state for read-only admins', async () => {
     vi.stubGlobal(
       'fetch',
@@ -542,8 +635,10 @@ describe('AdminRegistryOverview', () => {
 
 function adminSessionResponse({
   canViewSecurity,
+  canMutateRegistry = false,
 }: {
   readonly canViewSecurity: boolean;
+  readonly canMutateRegistry?: boolean;
 }) {
   return {
     ok: true,
@@ -559,9 +654,13 @@ function adminSessionResponse({
         adminAccess: {
           isAdmin: true,
           canReadRegistry: true,
-          canMutateRegistry: false,
+          canMutateRegistry,
           canViewSecurity,
-          role: canViewSecurity ? 'pine_security_admin' : 'pine_readonly_admin',
+          role: canMutateRegistry
+            ? 'pine_admin'
+            : canViewSecurity
+              ? 'pine_security_admin'
+              : 'pine_readonly_admin',
         },
       }),
   };
@@ -750,5 +849,42 @@ function adminAuditEventsResponse() {
         ],
         limit: 25,
       }),
+  };
+}
+
+function adminProviderSubmissionsResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        submissions: [providerSubmissionFixture()],
+      }),
+  };
+}
+
+function providerSubmissionFixture() {
+  return {
+    id: 'submission-1',
+    providerId: 'provider-1',
+    createdByUserId: 'developer-1',
+    updatedByUserId: 'developer-1',
+    submittedByUserId: 'developer-1',
+    reviewedByUserId: null,
+    status: 'submitted',
+    providerSlug: 'swiggy',
+    providerDisplayName: 'Swiggy',
+    description: 'Quick commerce provider profile.',
+    supportEmail: 'support@swiggy.example',
+    supportUrl: null,
+    businessWebsiteUrl: 'https://swiggy.example',
+    documentationUrl: null,
+    categorySlug: 'quick-commerce',
+    businessMetadata: { operatingCountries: ['IN'] },
+    reviewComment: null,
+    createdAt: '2026-05-14T08:00:00.000Z',
+    updatedAt: '2026-05-14T08:01:00.000Z',
+    submittedAt: '2026-05-14T08:02:00.000Z',
+    reviewedAt: null,
+    refreshToken: 'provider-secret',
   };
 }

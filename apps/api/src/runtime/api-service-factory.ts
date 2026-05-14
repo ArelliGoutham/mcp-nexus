@@ -37,6 +37,7 @@ import {
   KyselyDeveloperMembershipRepository,
   KyselyMcpOAuthRepository,
   KyselyPermissionRepository,
+  KyselyProviderSubmissionRepository,
   KyselyRegistryRepository,
   KyselyRuntimeSafetyRepository,
   KyselyVaultTokenRepository,
@@ -192,6 +193,20 @@ export type ApiDeveloperMembershipRepository = Pick<
 >;
 
 /**
+ * Provider submission repository surface used by developer and admin review APIs.
+ */
+export type ApiProviderSubmissionRepository = Pick<
+  KyselyProviderSubmissionRepository,
+  | 'createDraft'
+  | 'listForDeveloper'
+  | 'updateDeveloperDraft'
+  | 'submitDeveloperDraft'
+  | 'listForAdminReview'
+  | 'findById'
+  | 'reviewSubmission'
+>;
+
+/**
  * Audit event reader surface used by admin audit and operations views.
  */
 export interface ApiAuditEventReader {
@@ -244,6 +259,8 @@ export interface ApiServiceBundle {
   readonly providerMcpClient: ApiProviderMcpClient;
   /** Developer membership repository used by developer onboarding APIs. */
   readonly developerMembershipRepository: ApiDeveloperMembershipRepository;
+  /** Provider submission repository used by developer drafts and admin review APIs. */
+  readonly providerSubmissionRepository: ApiProviderSubmissionRepository;
   /** Releases resources created by the factory, such as database and Redis clients. */
   readonly close?: () => Promise<void>;
 }
@@ -264,6 +281,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'providerTokenRevokeService'
   | 'providerMcpClient'
   | 'developerMembershipRepository'
+  | 'providerSubmissionRepository'
 > &
   Partial<
     Pick<
@@ -277,6 +295,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'providerTokenRevokeService'
       | 'providerMcpClient'
       | 'developerMembershipRepository'
+      | 'providerSubmissionRepository'
     >
   > & {
     readonly vaultTokenService?: Pick<
@@ -315,6 +334,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const vaultTokenRepository = new KyselyVaultTokenRepository(db);
       const permissionRepository = new KyselyPermissionRepository(db);
       const developerMembershipRepository = new KyselyDeveloperMembershipRepository(db);
+      const providerSubmissionRepository = new KyselyProviderSubmissionRepository(db);
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
       const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
       const highRiskConfirmationService = new HighRiskConfirmationService({
@@ -401,6 +421,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
           maxRetries: config.provider.callMaxRetries,
         }),
         developerMembershipRepository,
+        providerSubmissionRepository,
         runtimeRouterService: createRuntimeRouterService({
           config,
           registryRepository,
