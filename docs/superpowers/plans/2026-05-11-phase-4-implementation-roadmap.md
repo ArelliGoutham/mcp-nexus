@@ -128,21 +128,28 @@ Residual boundary:
 
 Goal: Let developers submit MCP server metadata and lower-environment endpoint details under an approved or reviewable provider profile.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-38-mcp-server-endpoint-submission-workflow.md`.
+
 Deliverables:
 
-- MCP server submission model.
-- Endpoint submission model with environment targeting.
-- Auth boundary selection: provider-level or MCP-server-level.
-- Endpoint auth metadata capture without exposing secrets in reads.
-- Production endpoint submission requires admin/security review.
-- Production no-auth endpoint submissions are rejected.
+- [x] MCP server submission model.
+- [x] Endpoint submission model with environment targeting.
+- [x] Auth boundary selection: provider-level or MCP-server-level.
+- [x] Endpoint auth metadata capture without exposing secrets in reads.
+- [x] Production endpoint submission requires admin/security review.
+- [x] Production no-auth endpoint submissions are rejected.
 
 Verification:
 
-- Developers can submit dev/UAT endpoint metadata for owned providers.
-- Endpoint secrets are write-only and masked in all reads.
-- Developers cannot submit no-auth production endpoints.
-- Pine admins can approve endpoint promotion into registry.
+- [x] Developers can submit lower-environment endpoint metadata for owned providers.
+- [x] Endpoint secrets are write-only and masked in all reads.
+- [x] Developers cannot submit no-auth production endpoints.
+- [x] Pine admins can approve endpoint promotion into registry.
+
+Residual boundary:
+
+- Endpoint validation jobs, provider-visible validation history, tool discovery
+  preview, and unified review queues remain deferred to Slices 39-41.
 
 ### Slice 39: Provider-Side Validation Jobs
 

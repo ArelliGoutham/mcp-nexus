@@ -16,4 +16,11 @@ describe('admin portal CSS contract', () => {
     expect(globalsCss).toMatch(/\.pc-metadata-card strong\s*\{[^}]*font-size:\s*12px/su);
     expect(globalsCss).toMatch(/\.pc-metadata-card strong\s*\{[^}]*overflow-wrap:\s*anywhere/su);
   });
+
+  it('renders inline endpoint metadata as compact stacked details', () => {
+    expect(globalsCss).toMatch(/\.pc-card-stack\s*\{[^}]*display:\s*grid/su);
+    expect(globalsCss).toMatch(/\.pc-inline-detail\s*\{[^}]*background:\s*var\(--pc-surface-soft\)/su);
+    expect(globalsCss).toMatch(/\.pc-inline-detail span:not\(\.pc-badge\)\s*\{[^}]*font-size:\s*12px/su);
+    expect(globalsCss).toMatch(/\.pc-inline-detail span:not\(\.pc-badge\)\s*\{[^}]*overflow-wrap:\s*anywhere/su);
+  });
 });

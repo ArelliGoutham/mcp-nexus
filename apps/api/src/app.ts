@@ -106,6 +106,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'providerMcpClient',
   'runtimeSafetyRepository',
   'developerMembershipRepository',
+  'mcpServerSubmissionRepository',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -216,6 +217,16 @@ const REQUIRED_PROVIDER_SUBMISSION_REPOSITORY_METHODS = [
   'findById',
   'reviewSubmission',
 ] as const satisfies readonly (keyof ApiServiceBundle['providerSubmissionRepository'])[];
+const REQUIRED_MCP_SERVER_SUBMISSION_REPOSITORY_METHODS = [
+  'createDraft',
+  'listForDeveloper',
+  'updateDeveloperDraft',
+  'submitDeveloperDraft',
+  'listForAdminReview',
+  'findById',
+  'findPromotionDetailsById',
+  'reviewSubmission',
+] as const satisfies readonly (keyof ApiServiceBundle['mcpServerSubmissionRepository'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -490,6 +501,7 @@ export async function buildApiApp(
     runtimeSafetyRepository: serviceBundle.runtimeSafetyRepository,
     developerMembershipRepository: serviceBundle.developerMembershipRepository,
     providerSubmissionRepository: serviceBundle.providerSubmissionRepository,
+    mcpServerSubmissionRepository: serviceBundle.mcpServerSubmissionRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -501,6 +513,7 @@ export async function buildApiApp(
     auditWriter: serviceBundle.auditWriter,
     developerMembershipRepository: serviceBundle.developerMembershipRepository,
     providerSubmissionRepository: serviceBundle.providerSubmissionRepository,
+    mcpServerSubmissionRepository: serviceBundle.mcpServerSubmissionRepository,
   });
   await registerConnectorDeepLinkRoute(app, config, {
     authService: serviceBundle.authService,
@@ -662,6 +675,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'mcpServerSubmissionRepository' in result &&
+        !isMcpServerSubmissionRepository(
+          (result as { readonly mcpServerSubmissionRepository?: unknown })
+            .mcpServerSubmissionRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'runtimeSafetyRepository' in result &&
         !isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
@@ -757,6 +780,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).providerSubmissionRepository
           : createUnsupportedProviderSubmissionRepository(),
+        mcpServerSubmissionRepository: isMcpServerSubmissionRepository(
+          (result as { readonly mcpServerSubmissionRepository?: unknown })
+            .mcpServerSubmissionRepository,
+        )
+          ? (
+              result as {
+                readonly mcpServerSubmissionRepository: ApiServiceBundle['mcpServerSubmissionRepository'];
+              }
+            ).mcpServerSubmissionRepository
+          : createUnsupportedMcpServerSubmissionRepository(),
         runtimeSafetyRepository: isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
         )
@@ -822,6 +855,7 @@ async function normalizeAuthServiceFactory(
       providerMcpClient: createUnsupportedProviderMcpClient(),
       developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
       providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
+      mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
     };
   }
   const authService = normalizeApiAuthService(result);
@@ -848,6 +882,7 @@ async function normalizeAuthServiceFactory(
     providerMcpClient: createUnsupportedProviderMcpClient(),
     developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
     providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
+    mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
   };
 }
 
@@ -909,6 +944,11 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     isProviderSubmissionRepository(
       (value as { readonly providerSubmissionRepository?: unknown })
         .providerSubmissionRepository,
+    ) &&
+    'mcpServerSubmissionRepository' in value &&
+    isMcpServerSubmissionRepository(
+      (value as { readonly mcpServerSubmissionRepository?: unknown })
+        .mcpServerSubmissionRepository,
     )
   );
 }
@@ -1177,6 +1217,19 @@ function isProviderSubmissionRepository(
   );
 }
 
+function isMcpServerSubmissionRepository(
+  value: unknown,
+): value is ApiServiceBundle['mcpServerSubmissionRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_MCP_SERVER_SUBMISSION_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -1430,6 +1483,25 @@ function createUnsupportedProviderSubmissionRepository(): ApiServiceBundle['prov
     submitDeveloperDraft: fail,
     listForAdminReview: fail,
     findById: fail,
+    reviewSubmission: fail,
+  };
+}
+
+function createUnsupportedMcpServerSubmissionRepository(): ApiServiceBundle['mcpServerSubmissionRepository'] {
+  const fail = () => {
+    throw new Error(
+      'MCP server submission repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    createDraft: fail,
+    listForDeveloper: fail,
+    updateDeveloperDraft: fail,
+    submitDeveloperDraft: fail,
+    listForAdminReview: fail,
+    findById: fail,
+    findPromotionDetailsById: fail,
     reviewSubmission: fail,
   };
 }

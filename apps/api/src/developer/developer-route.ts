@@ -17,6 +17,12 @@ import {
   type DeveloperProviderSubmissionResult,
 } from './provider-submission-service.js';
 import {
+  DeveloperMcpServerSubmissionService,
+  developerMcpServerSubmissionCreateSchema,
+  developerMcpServerSubmissionUpdateSchema,
+  type DeveloperMcpServerSubmissionResult,
+} from './mcp-server-submission-service.js';
+import {
   developerSessionResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
@@ -27,6 +33,7 @@ import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 type DeveloperRouteServices = Pick<ApiServiceBundle, 'authService' | 'auditWriter'> & {
   readonly developerMembershipRepository: DeveloperMembershipRepository;
   readonly providerSubmissionRepository: ApiServiceBundle['providerSubmissionRepository'];
+  readonly mcpServerSubmissionRepository: ApiServiceBundle['mcpServerSubmissionRepository'];
 };
 
 const providerSubmissionParamsSchema = z
@@ -73,6 +80,60 @@ const providerSubmissionCreateBodyJsonSchema = {
   },
 } as const;
 
+const mcpServerSubmissionParamsSchema = z
+  .object({
+    submissionId: z.string().uuid(),
+  })
+  .strict();
+
+const mcpServerSubmissionEndpointBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['environment', 'endpointUrl', 'transport', 'authType'],
+  properties: {
+    environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+    endpointUrl: { type: 'string', format: 'uri', maxLength: 2048 },
+    transport: { type: 'string', enum: ['streamable_http', 'sse'] },
+    authType: { type: 'string', enum: ['none', 'oauth2'] },
+    authConfigRef: {
+      anyOf: [{ type: 'string', maxLength: 240 }, { type: 'null' }],
+    },
+    authMetadata: { type: 'object', additionalProperties: true },
+    authSecret: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 4096 }, { type: 'null' }],
+    },
+    status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
+  },
+} as const;
+
+const mcpServerSubmissionBaseBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['mcpServerSlug', 'mcpServerDisplayName', 'authBoundary', 'endpoints'],
+  properties: {
+    mcpServerSlug: { type: 'string', minLength: 2, maxLength: 80 },
+    mcpServerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'null' }] },
+    categorySlug: { anyOf: [{ type: 'string', minLength: 1, maxLength: 80 }, { type: 'null' }] },
+    authBoundary: { type: 'string', enum: ['provider', 'mcp_server'] },
+    endpoints: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 12,
+      items: mcpServerSubmissionEndpointBodyJsonSchema,
+    },
+  },
+} as const;
+
+const mcpServerSubmissionCreateBodyJsonSchema = {
+  ...mcpServerSubmissionBaseBodyJsonSchema,
+  required: ['providerId', ...mcpServerSubmissionBaseBodyJsonSchema.required],
+  properties: {
+    providerId: { type: 'string', format: 'uuid' },
+    ...mcpServerSubmissionBaseBodyJsonSchema.properties,
+  },
+} as const;
+
 /**
  * Registers developer onboarding session APIs.
  */
@@ -90,6 +151,12 @@ export function registerDeveloperRoute(
     config,
     membershipRepository: services.developerMembershipRepository,
     submissionRepository: services.providerSubmissionRepository,
+    auditWriter: services.auditWriter,
+  });
+  const mcpServerSubmissionService = new DeveloperMcpServerSubmissionService({
+    config,
+    membershipRepository: services.developerMembershipRepository,
+    submissionRepository: services.mcpServerSubmissionRepository,
     auditWriter: services.auditWriter,
   });
 
@@ -330,6 +397,168 @@ export function registerDeveloperRoute(
       );
     },
   );
+
+  app.get(
+    '/developer/mcp-server-submissions',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'List developer-owned MCP server submissions',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      return sendMcpServerSubmissionResult(
+        reply,
+        await mcpServerSubmissionService.list({
+          requestId: request.id,
+          user,
+        }),
+      );
+    },
+  );
+
+  app.post(
+    '/developer/mcp-server-submissions',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          201: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'Create an MCP server submission draft',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        body: mcpServerSubmissionCreateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const body = developerMcpServerSubmissionCreateSchema.safeParse(request.body);
+      if (!body.success) {
+        return reply.code(400).send(invalidMcpServerSubmissionInput());
+      }
+
+      return sendMcpServerSubmissionResult(
+        reply,
+        await mcpServerSubmissionService.createDraft({
+          requestId: request.id,
+          user,
+          body: body.data,
+        }),
+        201,
+      );
+    },
+  );
+
+  app.patch(
+    '/developer/mcp-server-submissions/:submissionId',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'Update a developer-owned MCP server submission draft',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+        body: mcpServerSubmissionBaseBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = mcpServerSubmissionParamsSchema.safeParse(request.params);
+      const body = developerMcpServerSubmissionUpdateSchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidMcpServerSubmissionInput());
+      }
+
+      return sendMcpServerSubmissionResult(
+        reply,
+        await mcpServerSubmissionService.updateDraft({
+          requestId: request.id,
+          user,
+          submissionId: params.data.submissionId,
+          body: body.data,
+        }),
+      );
+    },
+  );
+
+  app.post(
+    '/developer/mcp-server-submissions/:submissionId/submit',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'Submit a developer-owned MCP server submission for Pine review',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = mcpServerSubmissionParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMcpServerSubmissionInput());
+      }
+
+      return sendMcpServerSubmissionResult(
+        reply,
+        await mcpServerSubmissionService.submitDraft({
+          requestId: request.id,
+          user,
+          submissionId: params.data.submissionId,
+        }),
+      );
+    },
+  );
 }
 
 async function resolveDeveloperUser(
@@ -402,6 +631,40 @@ function sendProviderSubmissionResult(
   });
 }
 
+function sendMcpServerSubmissionResult(
+  reply: FastifyReply,
+  result: DeveloperMcpServerSubmissionResult,
+  successStatusCode = 200,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ submissions: result.submissions });
+  }
+
+  if (result.status === 'allowed') {
+    return reply.code(successStatusCode).send({ submission: result.submission });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'developer_mcp_server_submission_denied',
+      message: 'Your Pine Connect account cannot manage that MCP server submission.',
+      reason: result.reason,
+    });
+  }
+
+  if (result.status === 'not_found') {
+    return reply.code(404).send({
+      error: 'mcp_server_submission_not_found',
+      message: 'Pine Connect could not find that MCP server submission.',
+    });
+  }
+
+  return reply.code(503).send({
+    error: 'mcp_server_submission_unavailable',
+    message: 'Pine Connect could not verify MCP server submission access. Try again shortly.',
+  });
+}
+
 function invalidProviderSubmissionInput(): {
   readonly error: string;
   readonly message: string;
@@ -409,5 +672,15 @@ function invalidProviderSubmissionInput(): {
   return {
     error: 'invalid_provider_submission_input',
     message: 'Provider submission input is invalid.',
+  };
+}
+
+function invalidMcpServerSubmissionInput(): {
+  readonly error: string;
+  readonly message: string;
+} {
+  return {
+    error: 'invalid_mcp_server_submission_input',
+    message: 'MCP server submission input is invalid.',
   };
 }

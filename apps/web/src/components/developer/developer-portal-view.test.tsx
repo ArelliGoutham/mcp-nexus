@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DeveloperApiError,
   type DeveloperSessionResponse,
+  createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
   getDeveloperSession,
+  listMcpServerSubmissions,
   listProviderSubmissions,
+  submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
 } from '../../lib/developer-api-client.js';
 import {
@@ -19,10 +23,14 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
+    createMcpServerSubmissionDraft: vi.fn(),
     createProviderSubmissionDraft: vi.fn(),
     getDeveloperSession: vi.fn(),
+    listMcpServerSubmissions: vi.fn(),
     listProviderSubmissions: vi.fn(),
+    submitMcpServerSubmissionDraft: vi.fn(),
     submitProviderSubmissionDraft: vi.fn(),
+    updateMcpServerSubmissionDraft: vi.fn(),
     updateProviderSubmissionDraft: vi.fn(),
   };
 });
@@ -131,6 +139,47 @@ describe('DeveloperPortalView', () => {
         },
       ],
     });
+    vi.mocked(listMcpServerSubmissions).mockResolvedValue({
+      submissions: [
+        {
+          id: 'mcp-submission-1',
+          providerId: 'provider-1',
+          mcpServerId: null,
+          createdByUserId: 'developer-1',
+          updatedByUserId: 'developer-1',
+          submittedByUserId: null,
+          reviewedByUserId: null,
+          status: 'draft',
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'swiggy-food',
+          mcpServerDisplayName: 'Swiggy Food',
+          description: 'Food ordering MCP.',
+          categorySlug: 'food',
+          authBoundary: 'provider',
+          reviewComment: null,
+          endpoints: [
+            {
+              id: 'endpoint-1',
+              environment: 'uat',
+              endpointHost: 'mcp.swiggy.example',
+              endpointPath: '/food',
+              transport: 'streamable_http',
+              authType: 'oauth2',
+              hasAuthConfigRef: true,
+              hasAuthMetadata: true,
+              hasAuthSecret: true,
+              status: 'draft',
+              createdAt: '2026-05-14T08:00:00.000Z',
+              updatedAt: '2026-05-14T08:00:00.000Z',
+            },
+          ],
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:00:00.000Z',
+          submittedAt: null,
+          reviewedAt: null,
+        },
+      ],
+    });
   });
 
   afterEach(() => {
@@ -198,6 +247,26 @@ describe('DeveloperPortalView', () => {
     expect(document.body.textContent).not.toContain('provider-secret');
   });
 
+  it('renders MCP server submission cards with masked endpoint and auth data', async () => {
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    expect(await screen.findByRole('heading', { name: 'Provider submissions' })).toBeTruthy();
+    const mcpCard = await screen.findByRole('article', { name: 'Swiggy Food MCP server submission' });
+
+    expect(within(mcpCard).getByText('swiggy-food')).toBeTruthy();
+    expect(within(mcpCard).getByText('mcp.swiggy.example')).toBeTruthy();
+    expect(within(mcpCard).getByText('/food')).toBeTruthy();
+    expect(within(mcpCard).getByText('uat')).toBeTruthy();
+    expect(within(mcpCard).getByText('auth config masked')).toBeTruthy();
+    expect(within(mcpCard).getByText('auth metadata masked')).toBeTruthy();
+    expect(within(mcpCard).getByText('secret present')).toBeTruthy();
+    expect(within(mcpCard).getByRole('button', { name: 'Edit MCP submission' })).toBeTruthy();
+    expect(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
+    expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
+    expect(document.body.textContent).not.toContain('oauth-secret');
+  });
+
   it('creates a provider submission draft from active membership data', async () => {
     vi.mocked(createProviderSubmissionDraft).mockResolvedValue({
       submission: {
@@ -263,6 +332,173 @@ describe('DeveloperPortalView', () => {
       }),
     );
     expect(listProviderSubmissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('creates an MCP server submission draft from active membership data', async () => {
+    vi.mocked(createMcpServerSubmissionDraft).mockResolvedValue({
+      submission: {
+        id: 'mcp-submission-2',
+        providerId: 'provider-1',
+        mcpServerId: null,
+        createdByUserId: 'developer-1',
+        updatedByUserId: 'developer-1',
+        submittedByUserId: null,
+        reviewedByUserId: null,
+        status: 'draft',
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'swiggy-instamart',
+        mcpServerDisplayName: 'Swiggy Instamart',
+        description: 'Quick commerce MCP.',
+        categorySlug: 'quick-commerce',
+        authBoundary: 'provider',
+        reviewComment: null,
+        endpoints: [
+          {
+            id: 'endpoint-2',
+            environment: 'uat',
+            endpointHost: 'mcp.swiggy.example',
+            endpointPath: '/in',
+            transport: 'streamable_http',
+            authType: 'none',
+            hasAuthConfigRef: false,
+            hasAuthMetadata: false,
+            hasAuthSecret: false,
+            status: 'draft',
+            createdAt: '2026-05-14T08:05:00.000Z',
+            updatedAt: '2026-05-14T08:05:00.000Z',
+          },
+        ],
+        createdAt: '2026-05-14T08:05:00.000Z',
+        updatedAt: '2026-05-14T08:05:00.000Z',
+        submittedAt: null,
+        reviewedAt: null,
+      },
+    });
+
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New MCP server submission' }));
+    fireEvent.change(screen.getByLabelText('MCP server slug'), {
+      target: { value: 'swiggy-instamart' },
+    });
+    fireEvent.change(screen.getByLabelText('MCP server display name'), {
+      target: { value: 'Swiggy Instamart' },
+    });
+    fireEvent.change(screen.getByLabelText('MCP description'), {
+      target: { value: 'Quick commerce MCP.' },
+    });
+    fireEvent.change(screen.getByLabelText('MCP category slug'), {
+      target: { value: 'quick-commerce' },
+    });
+    fireEvent.change(screen.getByLabelText('Endpoint URL'), {
+      target: { value: 'https://mcp.swiggy.example/in' },
+    });
+    fireEvent.change(screen.getByLabelText('Endpoint auth type'), {
+      target: { value: 'none' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save MCP draft' }));
+
+    await waitFor(() =>
+      expect(createMcpServerSubmissionDraft).toHaveBeenCalledWith({
+        providerId: 'provider-1',
+        mcpServerSlug: 'swiggy-instamart',
+        mcpServerDisplayName: 'Swiggy Instamart',
+        description: 'Quick commerce MCP.',
+        categorySlug: 'quick-commerce',
+        authBoundary: 'provider',
+        endpoints: [
+          {
+            environment: 'uat',
+            endpointUrl: 'https://mcp.swiggy.example/in',
+            transport: 'streamable_http',
+            authType: 'none',
+            authConfigRef: null,
+            authMetadata: {},
+            authSecret: null,
+            status: 'draft',
+          },
+        ],
+      }),
+    );
+    expect(listMcpServerSubmissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('edits and submits editable MCP server submissions', async () => {
+    vi.mocked(updateMcpServerSubmissionDraft).mockResolvedValue({
+      submission: {
+        ...(await vi.mocked(listMcpServerSubmissions).getMockImplementation()?.())?.submissions[0],
+        description: 'Updated MCP description.',
+      } as never,
+    });
+    vi.mocked(submitMcpServerSubmissionDraft).mockResolvedValue({
+      submission: {
+        ...(await vi.mocked(listMcpServerSubmissions).getMockImplementation()?.())?.submissions[0],
+        status: 'submitted',
+        submittedByUserId: 'developer-1',
+        submittedAt: '2026-05-14T08:06:00.000Z',
+      } as never,
+    });
+
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    const mcpCard = await screen.findByRole('article', { name: 'Swiggy Food MCP server submission' });
+    fireEvent.click(within(mcpCard).getByRole('button', { name: 'Edit MCP submission' }));
+    fireEvent.change(screen.getByLabelText('MCP description'), {
+      target: { value: 'Updated MCP description.' },
+    });
+    fireEvent.change(screen.getByLabelText('Endpoint URL'), {
+      target: { value: 'https://mcp.swiggy.example/food' },
+    });
+    fireEvent.change(screen.getByLabelText('Endpoint auth config ref'), {
+      target: { value: 'provider-auth-config:swiggy' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save MCP changes' }));
+
+    await waitFor(() =>
+      expect(updateMcpServerSubmissionDraft).toHaveBeenCalledWith(
+        'mcp-submission-1',
+        expect.objectContaining({ description: 'Updated MCP description.' }),
+      ),
+    );
+
+    fireEvent.click(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' }));
+    await waitFor(() =>
+      expect(submitMcpServerSubmissionDraft).toHaveBeenCalledWith('mcp-submission-1'),
+    );
+  });
+
+  it('shows safe MCP submission validation errors for production no-auth endpoints', async () => {
+    vi.mocked(createMcpServerSubmissionDraft).mockRejectedValue(
+      new DeveloperApiError({
+        statusCode: 400,
+        userMessage: 'MCP server submission input is invalid.',
+      }),
+    );
+
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New MCP server submission' }));
+    fireEvent.change(screen.getByLabelText('MCP server slug'), {
+      target: { value: 'swiggy-prod' },
+    });
+    fireEvent.change(screen.getByLabelText('MCP server display name'), {
+      target: { value: 'Swiggy Prod' },
+    });
+    fireEvent.change(screen.getByLabelText('Endpoint environment'), {
+      target: { value: 'prod' },
+    });
+    fireEvent.change(screen.getByLabelText('Endpoint URL'), {
+      target: { value: 'https://mcp.swiggy.example/prod' },
+    });
+    fireEvent.change(screen.getByLabelText('Endpoint auth type'), {
+      target: { value: 'none' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save MCP draft' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'MCP server submission input is invalid.',
+    );
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/prod');
   });
 
   it('edits and submits editable provider submissions', async () => {

@@ -14,9 +14,11 @@ import {
   listAdminAuditEvents,
   listAdminMcpEndpoints,
   listAdminMcpServers,
+  listAdminMcpServerSubmissions,
   listAdminMcpTools,
   listAdminProviderSubmissions,
   listAdminProviders,
+  reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
   updateAdminMcpEndpoint,
   updateAdminMcpEndpointStatus,
@@ -29,6 +31,7 @@ import {
   type AdminMaskedAuditEvent,
   type AdminMcpEndpointSummary,
   type AdminMcpServerSummary,
+  type AdminMcpServerSubmission,
   type AdminMcpToolSummary,
   type AdminOperationsSummary,
   type AdminProviderSubmission,
@@ -57,6 +60,8 @@ interface LoadedAdminRegistry {
   readonly auditError: string | null;
   readonly providerSubmissions: readonly AdminProviderSubmission[];
   readonly providerSubmissionError: string | null;
+  readonly mcpServerSubmissions: readonly AdminMcpServerSubmission[];
+  readonly mcpServerSubmissionError: string | null;
 }
 
 interface ServerLoadErrors {
@@ -185,6 +190,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       listAdminProviderSubmissions,
       'Pine Connect could not load provider submissions. Try again shortly.',
     );
+    const mcpServerSubmissionResult = await loadSafeAdminSection(
+      listAdminMcpServerSubmissions,
+      'Pine Connect could not load MCP server submissions. Try again shortly.',
+    );
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -217,6 +226,8 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       auditError: auditResult?.error ?? null,
       providerSubmissions: providerSubmissionResult.data?.submissions ?? [],
       providerSubmissionError: providerSubmissionResult.error,
+      mcpServerSubmissions: mcpServerSubmissionResult.data?.submissions ?? [],
+      mcpServerSubmissionError: mcpServerSubmissionResult.error,
     };
   }, []);
 
@@ -502,6 +513,36 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           : decision === 'reject'
             ? 'Provider submission rejected.'
             : 'Provider submission returned for changes.',
+      );
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function reviewMcpServerSubmission(
+    submission: AdminMcpServerSubmission,
+    decision: 'approve' | 'reject' | 'request_changes',
+  ) {
+    const reviewComment =
+      decision === 'request_changes'
+        ? 'Please update the MCP server endpoint details before resubmitting.'
+        : null;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await reviewAdminMcpServerSubmission(submission.id, { decision, reviewComment });
+      setMutationMessage(
+        decision === 'approve'
+          ? 'MCP server submission approved.'
+          : decision === 'reject'
+            ? 'MCP server submission rejected.'
+            : 'MCP server submission returned for changes.',
       );
       await refreshRegistryData();
     } catch (error: unknown) {
@@ -1021,6 +1062,18 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           submissions={registry.providerSubmissions}
           onReview={(submission, decision) => {
             void reviewProviderSubmission(submission, decision);
+          }}
+        />
+      ) : null}
+
+      {showRegistryOverview ? (
+        <McpServerSubmissionReviewQueue
+          canMutateRegistry={canMutateRegistry}
+          error={registry.mcpServerSubmissionError}
+          isSubmitting={submittingMutation}
+          submissions={registry.mcpServerSubmissions}
+          onReview={(submission, decision) => {
+            void reviewMcpServerSubmission(submission, decision);
           }}
         />
       ) : null}
@@ -1709,6 +1762,137 @@ function ProviderSubmissionReviewQueue({
   );
 }
 
+function McpServerSubmissionReviewQueue({
+  canMutateRegistry,
+  error,
+  isSubmitting,
+  submissions,
+  onReview,
+}: {
+  readonly canMutateRegistry: boolean;
+  readonly error: string | null;
+  readonly isSubmitting: boolean;
+  readonly submissions: readonly AdminMcpServerSubmission[];
+  readonly onReview: (
+    submission: AdminMcpServerSubmission,
+    decision: 'approve' | 'reject' | 'request_changes',
+  ) => void;
+}) {
+  const reviewableSubmissions = submissions.filter((submission) =>
+    ['submitted', 'changes_requested'].includes(submission.status),
+  );
+
+  return (
+    <section
+      className="connector-section"
+      id="mcp-server-submissions"
+      role="region"
+      aria-label="MCP server submission review queue"
+    >
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">MCP server onboarding</p>
+          <h3>MCP server submissions</h3>
+          <p>Review MCP server endpoint drafts before they are promoted into the registry.</p>
+        </div>
+      </header>
+      {error === null ? null : <p className="auth-error">{error}</p>}
+      {canMutateRegistry ? null : (
+        <p className="pc-card-description">
+          Read-only admins can review MCP server submissions but cannot apply decisions.
+        </p>
+      )}
+      {reviewableSubmissions.length === 0 ? (
+        <p className="pc-card-description">No MCP server submissions are waiting for review.</p>
+      ) : (
+        <div className="pc-connector-grid">
+          {reviewableSubmissions.map((submission) => (
+            <article className="pc-connector-card pc-admin-card" key={submission.id}>
+              <div className="pc-card-top pc-card-top-between">
+                <div className="pc-card-copy">
+                  <h4 className="pc-entity-title">{submission.mcpServerDisplayName}</h4>
+                  <p className="pc-card-description">
+                    {submission.providerSlug} / {submission.mcpServerSlug} submitted{' '}
+                    {formatNullableTimestamp(submission.submittedAt)}
+                  </p>
+                </div>
+                <span className={getSubmissionStatusClassName(submission.status)}>
+                  {formatStatus(submission.status)}
+                </span>
+              </div>
+              <p className="pc-card-description">
+                {submission.description ?? 'No MCP server description supplied.'}
+              </p>
+              <div
+                className="pc-card-top"
+                aria-label={`${submission.mcpServerDisplayName} submission details`}
+              >
+                <span className="pc-badge">{submission.authBoundary}</span>
+                {submission.categorySlug === null ? null : (
+                  <span className="pc-badge">{submission.categorySlug}</span>
+                )}
+                <span className="pc-badge">{submission.endpoints.length} endpoint drafts</span>
+              </div>
+              <div aria-label={`${submission.mcpServerDisplayName} endpoint drafts`}>
+                <p className="eyebrow">Endpoint drafts</p>
+                <div className="pc-card-top">
+                  {submission.endpoints.map((endpoint) => (
+                    <div className="pc-stat-card" key={endpoint.environment}>
+                      <span>{endpoint.environment}</span>
+                      <strong>{endpoint.endpointHost}</strong>
+                      <span>{endpoint.endpointPath}</span>
+                      <span>{endpoint.transport}</span>
+                      <span>{endpoint.authType}</span>
+                      <span>{submission.authBoundary}</span>
+                      <span>{endpoint.hasAuthConfigRef ? 'auth config masked' : 'no auth config'}</span>
+                      <span>{endpoint.hasAuthMetadata ? 'auth metadata masked' : 'no auth metadata'}</span>
+                      <span>{endpoint.hasAuthSecret ? 'secret present' : 'no secret'}</span>
+                      <span className={getStatusClassName(endpoint.status)}>
+                        {formatStatus(endpoint.status)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {submission.reviewComment === null ? null : (
+                <p className="pc-card-description">Review note: {submission.reviewComment}</p>
+              )}
+              {canMutateRegistry ? (
+                <div className="connector-actions">
+                  <button
+                    className="auth-primary-action"
+                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => onReview(submission, 'approve')}
+                  >
+                    Approve MCP server submission
+                  </button>
+                  <button
+                    className="auth-secondary-action"
+                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => onReview(submission, 'request_changes')}
+                  >
+                    Request MCP server changes
+                  </button>
+                  <button
+                    className="auth-secondary-action"
+                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => onReview(submission, 'reject')}
+                  >
+                    Reject MCP server submission
+                  </button>
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function OperationsSummarySection({
   error,
   summary,
@@ -1897,7 +2081,9 @@ function getDecisionClassName(decision: string): string {
   return decision === 'allow' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning';
 }
 
-function getSubmissionStatusClassName(status: AdminProviderSubmission['status']): string {
+function getSubmissionStatusClassName(
+  status: AdminProviderSubmission['status'] | AdminMcpServerSubmission['status'],
+): string {
   if (status === 'submitted') return 'pc-badge pc-badge-warning';
   if (status === 'approved') return 'pc-badge pc-badge-success';
 

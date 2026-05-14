@@ -14,6 +14,7 @@ import * as prodNoAuthEndpointConstraintMigration from './migrations/0010_backfi
 import * as runtimeSafetyControlsMigration from './migrations/0011_create_runtime_safety_controls.js';
 import * as providerDeveloperMembershipsMigration from './migrations/0012_create_provider_developer_memberships.js';
 import * as providerSubmissionsMigration from './migrations/0013_create_provider_submissions.js';
+import * as mcpServerSubmissionsMigration from './migrations/0014_create_mcp_server_submissions.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -38,6 +39,7 @@ export function createMigrationProvider(): MigrationProvider {
         '0012_create_provider_developer_memberships':
           providerDeveloperMembershipsMigration,
         '0013_create_provider_submissions': providerSubmissionsMigration,
+        '0014_create_mcp_server_submissions': mcpServerSubmissionsMigration,
       });
     },
   };

@@ -307,6 +307,50 @@ export interface ProviderSubmissionTable {
 }
 
 /**
+ * Row shape for MCP server metadata submissions prepared by external developers.
+ */
+export interface McpServerSubmissionTable {
+  readonly id: Generated<string>;
+  readonly provider_id: string;
+  readonly mcp_server_id: string | null;
+  readonly created_by_user_id: string;
+  readonly updated_by_user_id: string | null;
+  readonly submitted_by_user_id: string | null;
+  readonly reviewed_by_user_id: string | null;
+  readonly status: 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
+  readonly provider_slug: string;
+  readonly mcp_server_slug: string;
+  readonly mcp_server_display_name: string;
+  readonly description: string | null;
+  readonly category_slug: string | null;
+  readonly auth_boundary: AuthBoundary;
+  readonly review_comment: string | null;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly submitted_at: NullableTimestampColumn;
+  readonly reviewed_at: NullableTimestampColumn;
+}
+
+/**
+ * Row shape for environment-scoped MCP endpoint submissions.
+ */
+export interface McpEndpointSubmissionTable {
+  readonly id: Generated<string>;
+  readonly server_submission_id: string;
+  readonly environment: EndpointEnvironment;
+  readonly endpoint_url: string;
+  readonly transport: EndpointTransport;
+  readonly auth_type: EndpointAuthType;
+  readonly auth_config_ref: string | null;
+  readonly auth_metadata: JsonObjectColumn;
+  readonly auth_secret_fingerprint: string | null;
+  readonly auth_secret_last_provided_at: NullableTimestampColumn;
+  readonly status: ProviderStatus;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
  * Row shape for masked audit events written by auth and security-sensitive workflows.
  */
 export interface AuditEventTable {
@@ -382,6 +426,8 @@ export interface PineDatabase {
   readonly user_tool_permissions: UserToolPermissionTable;
   readonly provider_developer_memberships: ProviderDeveloperMembershipTable;
   readonly provider_submissions: ProviderSubmissionTable;
+  readonly mcp_server_submissions: McpServerSubmissionTable;
+  readonly mcp_endpoint_submissions: McpEndpointSubmissionTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

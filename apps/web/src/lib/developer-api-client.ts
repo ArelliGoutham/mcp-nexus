@@ -7,16 +7,21 @@ const safeDeveloperApiErrorMessages = new Set([
   'Sign in to access Pine Connect developer onboarding.',
   'Your Pine Connect account cannot access developer onboarding.',
   'Your Pine Connect account cannot manage that provider submission.',
+  'Your Pine Connect account cannot manage that MCP server submission.',
   'Pine Connect could not find that provider submission.',
+  'Pine Connect could not find that MCP server submission.',
   'Pine Connect could not verify developer access. Try again shortly.',
   'Pine Connect could not verify provider submission access. Try again shortly.',
+  'Pine Connect could not verify MCP server submission access. Try again shortly.',
   'Pine Connect could not verify your session. Try again shortly.',
   'Provider submission input is invalid.',
+  'MCP server submission input is invalid.',
 ]);
 
 const developerDeniedReasons = new Set([
   'provider_developer_role_required',
   'active_provider_membership_required',
+  'provider_membership_required',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -118,6 +123,106 @@ export interface CreateProviderSubmissionDraftInput extends ProviderSubmissionDr
   readonly providerId: string;
 }
 
+/** MCP server submission lifecycle states shown in the developer portal. */
+export type McpServerSubmissionStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'approved'
+  | 'rejected';
+
+/** Registry object status for endpoint submission rows. */
+export type McpEndpointSubmissionStatus = 'draft' | 'active' | 'disabled' | 'archived';
+
+/** Environment targeted by an MCP endpoint submission. */
+export type McpEndpointEnvironment = 'local' | 'dev' | 'uat' | 'prod';
+
+/** MCP transport selected for an endpoint submission. */
+export type McpEndpointTransport = 'streamable_http' | 'sse';
+
+/** Auth type selected for an MCP endpoint submission. */
+export type McpEndpointAuthType = 'none' | 'oauth2';
+
+/** Auth ownership boundary selected for an MCP server submission. */
+export type McpSubmissionAuthBoundary = 'provider' | 'mcp_server';
+
+/** Safe endpoint submission DTO returned by developer APIs. */
+export interface McpEndpointSubmission {
+  readonly id: string;
+  readonly environment: McpEndpointEnvironment;
+  readonly endpointHost: string;
+  readonly endpointPath: string;
+  readonly transport: McpEndpointTransport;
+  readonly authType: McpEndpointAuthType;
+  readonly hasAuthConfigRef: boolean;
+  readonly hasAuthMetadata: boolean;
+  readonly hasAuthSecret: boolean;
+  readonly status: McpEndpointSubmissionStatus;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe MCP server submission DTO returned by developer APIs. */
+export interface McpServerSubmission {
+  readonly id: string;
+  readonly providerId: string;
+  readonly mcpServerId: string | null;
+  readonly createdByUserId: string;
+  readonly updatedByUserId: string | null;
+  readonly submittedByUserId: string | null;
+  readonly reviewedByUserId: string | null;
+  readonly status: McpServerSubmissionStatus;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: McpSubmissionAuthBoundary;
+  readonly reviewComment: string | null;
+  readonly endpoints: readonly McpEndpointSubmission[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly submittedAt: string | null;
+  readonly reviewedAt: string | null;
+}
+
+/** API response wrapper for developer-owned MCP server submissions. */
+export interface McpServerSubmissionsResponse {
+  readonly submissions: readonly McpServerSubmission[];
+}
+
+/** API response wrapper for MCP server submission mutations. */
+export interface McpServerSubmissionMutationResponse {
+  readonly submission: McpServerSubmission;
+}
+
+/** Developer MCP endpoint submission create/update payload. */
+export interface McpEndpointSubmissionDraftInput {
+  readonly environment: McpEndpointEnvironment;
+  readonly endpointUrl: string;
+  readonly transport: McpEndpointTransport;
+  readonly authType: McpEndpointAuthType;
+  readonly authConfigRef: string | null;
+  readonly authMetadata: JsonObject;
+  readonly authSecret: string | null;
+  readonly status: McpEndpointSubmissionStatus;
+}
+
+/** Developer MCP server submission create/update payload. */
+export interface McpServerSubmissionDraftInput {
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly description: string | null;
+  readonly categorySlug: string | null;
+  readonly authBoundary: McpSubmissionAuthBoundary;
+  readonly endpoints: readonly McpEndpointSubmissionDraftInput[];
+}
+
+/** Developer MCP server submission create payload. */
+export interface CreateMcpServerSubmissionDraftInput extends McpServerSubmissionDraftInput {
+  readonly providerId: string;
+}
+
 /**
  * Error thrown for non-OK developer API responses after sensitive fields have
  * been discarded.
@@ -199,6 +304,46 @@ export async function submitProviderSubmissionDraft(
     { method: 'POST' },
   );
   return toProviderSubmissionMutationResponse(body);
+}
+
+/** Lists MCP server submission drafts and review history owned by this developer. */
+export async function listMcpServerSubmissions(): Promise<McpServerSubmissionsResponse> {
+  const body = await fetchJson('/developer/mcp-server-submissions');
+  return toMcpServerSubmissionsResponse(body);
+}
+
+/** Creates a new MCP server submission draft for an active provider membership. */
+export async function createMcpServerSubmissionDraft(
+  input: CreateMcpServerSubmissionDraftInput,
+): Promise<McpServerSubmissionMutationResponse> {
+  const body = await fetchJson(
+    '/developer/mcp-server-submissions',
+    jsonMutationInit('POST', input),
+  );
+  return toMcpServerSubmissionMutationResponse(body);
+}
+
+/** Updates a developer-owned editable MCP server submission draft. */
+export async function updateMcpServerSubmissionDraft(
+  submissionId: string,
+  input: McpServerSubmissionDraftInput,
+): Promise<McpServerSubmissionMutationResponse> {
+  const body = await fetchJson(
+    `/developer/mcp-server-submissions/${encodeURIComponent(submissionId)}`,
+    jsonMutationInit('PATCH', input),
+  );
+  return toMcpServerSubmissionMutationResponse(body);
+}
+
+/** Submits a developer-owned MCP server submission draft for Pine review. */
+export async function submitMcpServerSubmissionDraft(
+  submissionId: string,
+): Promise<McpServerSubmissionMutationResponse> {
+  const body = await fetchJson(
+    `/developer/mcp-server-submissions/${encodeURIComponent(submissionId)}/submit`,
+    { method: 'POST' },
+  );
+  return toMcpServerSubmissionMutationResponse(body);
 }
 
 function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
@@ -307,6 +452,34 @@ function toProviderSubmissionMutationResponse(body: unknown): ProviderSubmission
   };
 }
 
+function toMcpServerSubmissionsResponse(body: unknown): McpServerSubmissionsResponse {
+  if (!isMcpServerSubmissionsResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    submissions: body.submissions.map(toSafeMcpServerSubmission),
+  };
+}
+
+function toMcpServerSubmissionMutationResponse(
+  body: unknown,
+): McpServerSubmissionMutationResponse {
+  if (!isMcpServerSubmissionMutationResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    submission: toSafeMcpServerSubmission(body.submission),
+  };
+}
+
 function toSafeDeveloperSessionUser(user: DeveloperSessionUser): DeveloperSessionUser {
   return {
     ...(user.id === undefined ? {} : { id: user.id }),
@@ -377,6 +550,20 @@ function isProviderSubmissionMutationResponse(
   return isJsonObject(body) && isProviderSubmission(body.submission);
 }
 
+function isMcpServerSubmissionsResponse(body: unknown): body is McpServerSubmissionsResponse {
+  return (
+    isJsonObject(body) &&
+    Array.isArray(body.submissions) &&
+    body.submissions.every(isMcpServerSubmission)
+  );
+}
+
+function isMcpServerSubmissionMutationResponse(
+  body: unknown,
+): body is McpServerSubmissionMutationResponse {
+  return isJsonObject(body) && isMcpServerSubmission(body.submission);
+}
+
 function isProviderSubmission(body: unknown): body is ProviderSubmission {
   return (
     isJsonObject(body) &&
@@ -414,6 +601,81 @@ function isProviderSubmissionStatus(body: unknown): body is ProviderSubmissionSt
   );
 }
 
+function isMcpServerSubmission(body: unknown): body is McpServerSubmission {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.providerId === 'string' &&
+    isNullableString(body.mcpServerId) &&
+    typeof body.createdByUserId === 'string' &&
+    isNullableString(body.updatedByUserId) &&
+    isNullableString(body.submittedByUserId) &&
+    isNullableString(body.reviewedByUserId) &&
+    isMcpServerSubmissionStatus(body.status) &&
+    typeof body.providerSlug === 'string' &&
+    typeof body.mcpServerSlug === 'string' &&
+    typeof body.mcpServerDisplayName === 'string' &&
+    isNullableString(body.description) &&
+    isNullableString(body.categorySlug) &&
+    isMcpSubmissionAuthBoundary(body.authBoundary) &&
+    isNullableString(body.reviewComment) &&
+    Array.isArray(body.endpoints) &&
+    body.endpoints.every(isMcpEndpointSubmission) &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string' &&
+    isNullableString(body.submittedAt) &&
+    isNullableString(body.reviewedAt)
+  );
+}
+
+function isMcpEndpointSubmission(body: unknown): body is McpEndpointSubmission {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    isMcpEndpointEnvironment(body.environment) &&
+    typeof body.endpointHost === 'string' &&
+    typeof body.endpointPath === 'string' &&
+    isMcpEndpointTransport(body.transport) &&
+    isMcpEndpointAuthType(body.authType) &&
+    typeof body.hasAuthConfigRef === 'boolean' &&
+    typeof body.hasAuthMetadata === 'boolean' &&
+    typeof body.hasAuthSecret === 'boolean' &&
+    isMcpEndpointSubmissionStatus(body.status) &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string'
+  );
+}
+
+function isMcpServerSubmissionStatus(body: unknown): body is McpServerSubmissionStatus {
+  return (
+    body === 'draft' ||
+    body === 'submitted' ||
+    body === 'changes_requested' ||
+    body === 'approved' ||
+    body === 'rejected'
+  );
+}
+
+function isMcpEndpointSubmissionStatus(body: unknown): body is McpEndpointSubmissionStatus {
+  return body === 'draft' || body === 'active' || body === 'disabled' || body === 'archived';
+}
+
+function isMcpEndpointEnvironment(body: unknown): body is McpEndpointEnvironment {
+  return body === 'local' || body === 'dev' || body === 'uat' || body === 'prod';
+}
+
+function isMcpEndpointTransport(body: unknown): body is McpEndpointTransport {
+  return body === 'streamable_http' || body === 'sse';
+}
+
+function isMcpEndpointAuthType(body: unknown): body is McpEndpointAuthType {
+  return body === 'none' || body === 'oauth2';
+}
+
+function isMcpSubmissionAuthBoundary(body: unknown): body is McpSubmissionAuthBoundary {
+  return body === 'provider' || body === 'mcp_server';
+}
+
 function isNullableString(body: unknown): body is string | null {
   return body === null || typeof body === 'string';
 }
@@ -437,6 +699,44 @@ function toSafeProviderSubmission(submission: ProviderSubmission): ProviderSubmi
     categorySlug: submission.categorySlug,
     businessMetadata: submission.businessMetadata,
     reviewComment: submission.reviewComment,
+    createdAt: submission.createdAt,
+    updatedAt: submission.updatedAt,
+    submittedAt: submission.submittedAt,
+    reviewedAt: submission.reviewedAt,
+  };
+}
+
+function toSafeMcpServerSubmission(submission: McpServerSubmission): McpServerSubmission {
+  return {
+    id: submission.id,
+    providerId: submission.providerId,
+    mcpServerId: submission.mcpServerId,
+    createdByUserId: submission.createdByUserId,
+    updatedByUserId: submission.updatedByUserId,
+    submittedByUserId: submission.submittedByUserId,
+    reviewedByUserId: submission.reviewedByUserId,
+    status: submission.status,
+    providerSlug: submission.providerSlug,
+    mcpServerSlug: submission.mcpServerSlug,
+    mcpServerDisplayName: submission.mcpServerDisplayName,
+    description: submission.description,
+    categorySlug: submission.categorySlug,
+    authBoundary: submission.authBoundary,
+    reviewComment: submission.reviewComment,
+    endpoints: submission.endpoints.map((endpoint) => ({
+      id: endpoint.id,
+      environment: endpoint.environment,
+      endpointHost: endpoint.endpointHost,
+      endpointPath: endpoint.endpointPath,
+      transport: endpoint.transport,
+      authType: endpoint.authType,
+      hasAuthConfigRef: endpoint.hasAuthConfigRef,
+      hasAuthMetadata: endpoint.hasAuthMetadata,
+      hasAuthSecret: endpoint.hasAuthSecret,
+      status: endpoint.status,
+      createdAt: endpoint.createdAt,
+      updatedAt: endpoint.updatedAt,
+    })),
     createdAt: submission.createdAt,
     updatedAt: submission.updatedAt,
     submittedAt: submission.submittedAt,
