@@ -13,6 +13,7 @@ describe('auth schemas', () => {
       'pine_admin',
       'pine_security_admin',
       'pine_readonly_admin',
+      'provider_developer',
     ]);
   });
 
@@ -42,6 +43,20 @@ describe('auth schemas', () => {
     });
 
     expect(parsed.roles).toEqual(['end_user']);
+  });
+
+  it('validates provider developer Pine Connect sessions', () => {
+    const parsed = pineSessionSchema.parse({
+      id: '018f3a1a-0000-7000-9000-000000000011',
+      userId: '018f3a1a-0000-7000-9000-000000000002',
+      sessionBinding: 'sha256:masked-provider-developer-binding',
+      roles: ['provider_developer'],
+      createdAt: new Date('2026-05-14T00:00:00.000Z'),
+      expiresAt: new Date('2026-05-14T01:00:00.000Z'),
+      revokedAt: null,
+    });
+
+    expect(parsed.roles).toEqual(['provider_developer']);
   });
 
   it('rejects sessions without roles', () => {

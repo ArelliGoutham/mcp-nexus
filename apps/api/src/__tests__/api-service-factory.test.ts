@@ -414,6 +414,16 @@ function createRuntimeSafetyRepository(): ApiServiceBundle['runtimeSafetyReposit
   };
 }
 
+function createDeveloperMembershipRepository(): ApiServiceBundle['developerMembershipRepository'] {
+  return {
+    createMembership: vi.fn(),
+    updateMembership: vi.fn(),
+    listActiveMembershipsForUser: vi.fn(() => Promise.resolve([])),
+    listAdminMemberships: vi.fn(() => Promise.resolve([])),
+    findMembershipById: vi.fn(() => Promise.resolve(null)),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -475,6 +485,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     providerTokenRevokeService: createProviderTokenRevokeService(),
     providerMcpClient: createProviderMcpClient(),
     runtimeSafetyRepository: createRuntimeSafetyRepository(),
+    developerMembershipRepository: createDeveloperMembershipRepository(),
     ...overrides,
   };
 }

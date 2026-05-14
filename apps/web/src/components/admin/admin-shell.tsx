@@ -75,6 +75,9 @@ export function AdminShell({
             <a className="pc-sidebar-link" href="/account" aria-label="Admin account">
               Account
             </a>
+            <a className="pc-sidebar-link" href="/developer" aria-label="Developer portal">
+              Developer portal
+            </a>
             <a className="pc-sidebar-link" href="/connectors" aria-label="Customer portal">
               Customer portal
             </a>

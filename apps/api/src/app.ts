@@ -22,6 +22,7 @@ import {
 import { isSafeAuthScopeValue, isSensitiveAuthQueryKey } from './auth/auth-url-policy.js';
 import { registerConnectorConnectionRoute } from './connections/connector-connection-route.js';
 import { registerConnectorPermissionRoute } from './connections/connector-permission-route.js';
+import { registerDeveloperRoute } from './developer/developer-route.js';
 import { registerHighRiskConfirmationRoute } from './high-risk-confirmations/high-risk-confirmation-route.js';
 import { registerProviderOAuthRoute } from './provider-oauth/provider-oauth-route.js';
 import { registerAdminRoute } from './routes/admin-route.js';
@@ -104,6 +105,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'providerTokenRevokeService',
   'providerMcpClient',
   'runtimeSafetyRepository',
+  'developerMembershipRepository',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -198,6 +200,13 @@ const REQUIRED_PROVIDER_TOKEN_REVOKE_SERVICE_METHODS = [
 const REQUIRED_PROVIDER_MCP_CLIENT_METHODS = [
   'callTool',
 ] as const satisfies readonly (keyof ApiServiceBundle['providerMcpClient'])[];
+const REQUIRED_DEVELOPER_MEMBERSHIP_REPOSITORY_METHODS = [
+  'createMembership',
+  'updateMembership',
+  'listActiveMembershipsForUser',
+  'listAdminMemberships',
+  'findMembershipById',
+] as const satisfies readonly (keyof ApiServiceBundle['developerMembershipRepository'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -470,11 +479,17 @@ export async function buildApiApp(
     auditEventReader: serviceBundle.auditEventReader,
     providerMcpClient: serviceBundle.providerMcpClient,
     runtimeSafetyRepository: serviceBundle.runtimeSafetyRepository,
+    developerMembershipRepository: serviceBundle.developerMembershipRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
     registryRepository: serviceBundle.registryRepository,
     auditWriter: serviceBundle.auditWriter,
+  });
+  registerDeveloperRoute(app, config, {
+    authService: serviceBundle.authService,
+    auditWriter: serviceBundle.auditWriter,
+    developerMembershipRepository: serviceBundle.developerMembershipRepository,
   });
   await registerConnectorDeepLinkRoute(app, config, {
     authService: serviceBundle.authService,
@@ -616,6 +631,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'developerMembershipRepository' in result &&
+        !isDeveloperMembershipRepository(
+          (result as { readonly developerMembershipRepository?: unknown })
+            .developerMembershipRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'runtimeSafetyRepository' in result &&
         !isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
@@ -691,6 +716,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           ? (result as { readonly providerMcpClient: ApiServiceBundle['providerMcpClient'] })
               .providerMcpClient
           : createUnsupportedProviderMcpClient(),
+        developerMembershipRepository: isDeveloperMembershipRepository(
+          (result as { readonly developerMembershipRepository?: unknown })
+            .developerMembershipRepository,
+        )
+          ? (
+              result as {
+                readonly developerMembershipRepository: ApiServiceBundle['developerMembershipRepository'];
+              }
+            ).developerMembershipRepository
+          : createUnsupportedDeveloperMembershipRepository(),
         runtimeSafetyRepository: isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
         )
@@ -754,6 +789,7 @@ async function normalizeAuthServiceFactory(
       providerOAuthService: createUnsupportedProviderOAuthService(),
       providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
       providerMcpClient: createUnsupportedProviderMcpClient(),
+      developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
     };
   }
   const authService = normalizeApiAuthService(result);
@@ -778,6 +814,7 @@ async function normalizeAuthServiceFactory(
     providerOAuthService: createUnsupportedProviderOAuthService(),
     providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
     providerMcpClient: createUnsupportedProviderMcpClient(),
+    developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
   };
 }
 
@@ -829,7 +866,12 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
       (value as { readonly providerTokenRevokeService?: unknown }).providerTokenRevokeService,
     ) &&
     'providerMcpClient' in value &&
-    isProviderMcpClient((value as { readonly providerMcpClient?: unknown }).providerMcpClient)
+    isProviderMcpClient((value as { readonly providerMcpClient?: unknown }).providerMcpClient) &&
+    'developerMembershipRepository' in value &&
+    isDeveloperMembershipRepository(
+      (value as { readonly developerMembershipRepository?: unknown })
+        .developerMembershipRepository,
+    )
   );
 }
 
@@ -1071,6 +1113,19 @@ function isProviderMcpClient(value: unknown): value is ApiServiceBundle['provide
   );
 }
 
+function isDeveloperMembershipRepository(
+  value: unknown,
+): value is ApiServiceBundle['developerMembershipRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_DEVELOPER_MEMBERSHIP_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -1291,5 +1346,21 @@ function createUnsupportedProviderMcpClient(): ApiServiceBundle['providerMcpClie
   return {
     callTool: fail,
     listTools: fail,
+  };
+}
+
+function createUnsupportedDeveloperMembershipRepository(): ApiServiceBundle['developerMembershipRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Developer membership repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    createMembership: fail,
+    updateMembership: fail,
+    listActiveMembershipsForUser: fail,
+    listAdminMemberships: fail,
+    findMembershipById: fail,
   };
 }

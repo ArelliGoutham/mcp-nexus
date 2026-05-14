@@ -17,6 +17,7 @@ describe('registry migrations', () => {
       '0009_add_vault_token_encryption_metadata',
       '0010_backfill_prod_no_auth_endpoint_constraint',
       '0011_create_runtime_safety_controls',
+      '0012_create_provider_developer_memberships',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
@@ -52,5 +53,11 @@ describe('registry migrations', () => {
     expect(typeof migrations['0011_create_runtime_safety_controls']?.down).toBe(
       'function',
     );
+    expect(
+      typeof migrations['0012_create_provider_developer_memberships']?.up,
+    ).toBe('function');
+    expect(
+      typeof migrations['0012_create_provider_developer_memberships']?.down,
+    ).toBe('function');
   });
 });

@@ -94,6 +94,26 @@ These deterministic credentials are local-only and must not be used outside the 
 | Username               | Password                  | Realm role            |
 | ---------------------- | ------------------------- | --------------------- |
 | `local-user`           | `local-password`          | `end_user`            |
+| `local-developer`      | `local-developer-password` | `provider_developer` |
 | `local-admin`          | `local-admin-password`    | `pine_admin`          |
 | `local-security-admin` | `local-security-password` | `pine_security_admin` |
 | `local-readonly-admin` | `local-readonly-password` | `pine_readonly_admin` |
+
+## Provider Developer Membership Testing
+
+`provider_developer` is only an identity role. It does not grant ownership of every
+provider. Pine Connect resolves provider ownership from the
+`provider_developer_memberships` table.
+
+For Slice 35 local testing:
+
+1. Sign in with `local-developer` only to verify the Keycloak role mapping.
+2. Create an active provider developer membership through the admin membership
+   API or an admin-managed seed/migration flow.
+3. Call `GET /developer/session` to verify the developer can see only safe
+   provider membership metadata.
+
+Provider developers cannot create or activate their own memberships in Slice 35.
+Only Pine admin membership APIs can create, update, or deactivate memberships.
+The full developer portal and provider submission workflows are intentionally
+deferred to later Phase 4 slices.
