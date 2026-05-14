@@ -207,6 +207,15 @@ const REQUIRED_DEVELOPER_MEMBERSHIP_REPOSITORY_METHODS = [
   'listAdminMemberships',
   'findMembershipById',
 ] as const satisfies readonly (keyof ApiServiceBundle['developerMembershipRepository'])[];
+const REQUIRED_PROVIDER_SUBMISSION_REPOSITORY_METHODS = [
+  'createDraft',
+  'listForDeveloper',
+  'updateDeveloperDraft',
+  'submitDeveloperDraft',
+  'listForAdminReview',
+  'findById',
+  'reviewSubmission',
+] as const satisfies readonly (keyof ApiServiceBundle['providerSubmissionRepository'])[];
 
 /**
  * Optional service overrides used by tests to avoid live PostgreSQL or Keycloak dependencies.
@@ -480,6 +489,7 @@ export async function buildApiApp(
     providerMcpClient: serviceBundle.providerMcpClient,
     runtimeSafetyRepository: serviceBundle.runtimeSafetyRepository,
     developerMembershipRepository: serviceBundle.developerMembershipRepository,
+    providerSubmissionRepository: serviceBundle.providerSubmissionRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -490,6 +500,7 @@ export async function buildApiApp(
     authService: serviceBundle.authService,
     auditWriter: serviceBundle.auditWriter,
     developerMembershipRepository: serviceBundle.developerMembershipRepository,
+    providerSubmissionRepository: serviceBundle.providerSubmissionRepository,
   });
   await registerConnectorDeepLinkRoute(app, config, {
     authService: serviceBundle.authService,
@@ -641,6 +652,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'providerSubmissionRepository' in result &&
+        !isProviderSubmissionRepository(
+          (result as { readonly providerSubmissionRepository?: unknown })
+            .providerSubmissionRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'runtimeSafetyRepository' in result &&
         !isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
@@ -726,6 +747,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).developerMembershipRepository
           : createUnsupportedDeveloperMembershipRepository(),
+        providerSubmissionRepository: isProviderSubmissionRepository(
+          (result as { readonly providerSubmissionRepository?: unknown })
+            .providerSubmissionRepository,
+        )
+          ? (
+              result as {
+                readonly providerSubmissionRepository: ApiServiceBundle['providerSubmissionRepository'];
+              }
+            ).providerSubmissionRepository
+          : createUnsupportedProviderSubmissionRepository(),
         runtimeSafetyRepository: isRuntimeSafetyRepository(
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
         )
@@ -790,6 +821,7 @@ async function normalizeAuthServiceFactory(
       providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
       providerMcpClient: createUnsupportedProviderMcpClient(),
       developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
+      providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
     };
   }
   const authService = normalizeApiAuthService(result);
@@ -815,6 +847,7 @@ async function normalizeAuthServiceFactory(
     providerTokenRevokeService: createUnsupportedProviderTokenRevokeService(),
     providerMcpClient: createUnsupportedProviderMcpClient(),
     developerMembershipRepository: createUnsupportedDeveloperMembershipRepository(),
+    providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
   };
 }
 
@@ -871,6 +904,11 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     isDeveloperMembershipRepository(
       (value as { readonly developerMembershipRepository?: unknown })
         .developerMembershipRepository,
+    ) &&
+    'providerSubmissionRepository' in value &&
+    isProviderSubmissionRepository(
+      (value as { readonly providerSubmissionRepository?: unknown })
+        .providerSubmissionRepository,
     )
   );
 }
@@ -1126,6 +1164,19 @@ function isDeveloperMembershipRepository(
   );
 }
 
+function isProviderSubmissionRepository(
+  value: unknown,
+): value is ApiServiceBundle['providerSubmissionRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_PROVIDER_SUBMISSION_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
 function isOptionalCloseHook(value: unknown): value is ApiServiceBundle['close'] {
   return value === undefined || typeof value === 'function';
 }
@@ -1362,5 +1413,23 @@ function createUnsupportedDeveloperMembershipRepository(): ApiServiceBundle['dev
     listActiveMembershipsForUser: fail,
     listAdminMemberships: fail,
     findMembershipById: fail,
+  };
+}
+
+function createUnsupportedProviderSubmissionRepository(): ApiServiceBundle['providerSubmissionRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Provider submission repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    createDraft: fail,
+    listForDeveloper: fail,
+    updateDeveloperDraft: fail,
+    submitDeveloperDraft: fail,
+    listForAdminReview: fail,
+    findById: fail,
+    reviewSubmission: fail,
   };
 }

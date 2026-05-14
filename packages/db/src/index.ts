@@ -10,6 +10,7 @@ export type {
   PineSessionTable,
   PineUserTable,
   ProviderDeveloperMembershipTable,
+  ProviderSubmissionTable,
   ProviderCategoryTable,
   ProviderTable,
   RuntimeKillSwitchTable,
@@ -31,6 +32,14 @@ export {
   type StoredProviderDeveloperMembership,
   type UpdateProviderDeveloperMembershipInput,
 } from './developer/kysely-developer-membership-repository.js';
+export {
+  KyselyProviderSubmissionRepository,
+  type CreateProviderSubmissionDraftInput,
+  type ProviderSubmissionStatus,
+  type ReviewProviderSubmissionInput,
+  type StoredProviderSubmission,
+  type UpdateProviderSubmissionDraftInput,
+} from './developer/kysely-provider-submission-repository.js';
 export { KyselyMcpOAuthRepository } from './auth/kysely-mcp-oauth-repository.js';
 export { KyselyPermissionRepository } from './permissions/kysely-permission-repository.js';
 export { KyselyRegistryRepository } from './registry/kysely-registry-repository.js';

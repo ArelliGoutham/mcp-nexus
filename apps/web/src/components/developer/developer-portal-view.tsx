@@ -1,10 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
+  createProviderSubmissionDraft,
   DeveloperApiError,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listProviderSubmissions,
+  submitProviderSubmissionDraft,
+  updateProviderSubmissionDraft,
+  type ProviderSubmission,
+  type ProviderSubmissionDraftInput,
   type DeveloperSessionResponse,
 } from '../../lib/developer-api-client.js';
 import {
@@ -229,14 +235,213 @@ function DeveloperProvidersSection({ session }: { readonly session: DeveloperSes
 }
 
 function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperSessionResponse }) {
+  const [submissionState, setSubmissionState] = useState<
+    | { readonly status: 'loading' }
+    | { readonly status: 'ready'; readonly submissions: readonly ProviderSubmission[] }
+    | { readonly status: 'error'; readonly message: string }
+  >({ status: 'loading' });
+  const [formState, setFormState] = useState<ProviderSubmissionFormState | null>(null);
+  const [mutationMessage, setMutationMessage] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+
+  async function loadSubmissions(): Promise<void> {
+    try {
+      const result = await listProviderSubmissions();
+      setSubmissionState({ status: 'ready', submissions: result.submissions });
+    } catch (error) {
+      setSubmissionState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void listProviderSubmissions()
+      .then((result) => {
+        if (!cancelled) setSubmissionState({ status: 'ready', submissions: result.submissions });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setSubmissionState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function submitForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (formState === null) return;
+
+    setSubmittingId(formState.mode === 'edit' ? formState.submissionId : 'new');
+    setMutationError(null);
+    setMutationMessage(null);
+
+    const inputResult = toProviderSubmissionInput(formState);
+    if (inputResult.status === 'invalid') {
+      setSubmittingId(null);
+      setMutationError(inputResult.message);
+      return;
+    }
+
+    try {
+      if (formState.mode === 'create') {
+        await createProviderSubmissionDraft({
+          providerId: formState.providerId,
+          ...inputResult.input,
+        });
+        setMutationMessage('Provider submission draft saved.');
+      } else if (formState.submissionId !== null) {
+        await updateProviderSubmissionDraft(formState.submissionId, inputResult.input);
+        setMutationMessage('Provider submission draft updated.');
+      }
+
+      setFormState(null);
+      await loadSubmissions();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  async function submitForReview(submissionId: string) {
+    setSubmittingId(submissionId);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await submitProviderSubmissionDraft(submissionId);
+      setMutationMessage('Provider submission sent for Pine review.');
+      await loadSubmissions();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  const submissions = submissionState.status === 'ready' ? submissionState.submissions : [];
+  const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
+
   return (
     <>
       <header className="workspace-header">
         <p className="eyebrow">Developer portal</p>
-        <h2>Submissions</h2>
-        <p>Provider submission forms arrive in Slice 37.</p>
+        <h2>Provider submissions</h2>
+        <p>
+          Draft provider profile changes and send them to Pine review. Approved submissions update
+          the controlled registry through admin policy.
+        </p>
       </header>
-      <DeveloperSubmissionStatus providerCount={session.memberships.length} />
+      <div className="connector-actions">
+        <button
+          className="auth-primary-action"
+          onClick={() => {
+            setFormState(emptyProviderSubmissionForm(activeMemberships[0]?.providerId ?? ''));
+            setMutationError(null);
+            setMutationMessage(null);
+          }}
+          type="button"
+        >
+          New provider submission
+        </button>
+      </div>
+      {mutationError === null ? null : (
+        <p className="auth-error" role="alert">
+          {mutationError}
+        </p>
+      )}
+      {mutationMessage === null ? null : (
+        <p className="auth-secondary-action" role="status">
+          {mutationMessage}
+        </p>
+      )}
+      {formState === null ? null : (
+        <ProviderSubmissionForm
+          formState={formState}
+          memberships={activeMemberships}
+          submitting={submittingId !== null}
+          onCancel={() => setFormState(null)}
+          onChange={setFormState}
+          onSubmit={(event) => {
+            void submitForm(event);
+          }}
+        />
+      )}
+      <DeveloperSubmissionStatus submissions={submissions} />
+      {submissionState.status === 'loading' ? <p className="muted">Loading submissions</p> : null}
+      {submissionState.status === 'error' ? (
+        <p className="auth-error" role="alert">
+          {submissionState.message}
+        </p>
+      ) : null}
+      {submissionState.status === 'ready' && submissions.length === 0 ? (
+        <p className="muted">No provider submissions have been created yet.</p>
+      ) : null}
+      {submissionState.status === 'ready' && submissions.length > 0 ? (
+        <section className="pc-connector-grid" aria-label="Provider submissions">
+          {submissions.map((submission) => (
+            <article
+              aria-label={`${submission.providerDisplayName} provider submission`}
+              className="pc-connector-card"
+              key={submission.id}
+            >
+              <span className="pc-card-top pc-card-top-between">
+                <span className="pc-card-copy">
+                  <span className="eyebrow">{submission.providerSlug}</span>
+                  <h3>{submission.providerDisplayName}</h3>
+                  <span className="pc-card-description">
+                    {submission.description ?? 'No profile description yet.'}
+                  </span>
+                </span>
+                <span className={getSubmissionBadgeClassName(submission.status)}>
+                  {formatSubmissionStatus(submission.status)}
+                </span>
+              </span>
+              <span className="pc-card-description">{submission.supportEmail}</span>
+              <span className="pc-card-top">
+                {submission.categorySlug === null ? null : (
+                  <span className="pc-badge">{submission.categorySlug}</span>
+                )}
+                {submission.reviewComment === null ? null : (
+                  <span className="pc-badge pc-badge-warning">Pine feedback available</span>
+                )}
+              </span>
+              <div className="connector-actions">
+                {isEditableSubmission(submission) ? (
+                  <button
+                    className="auth-secondary-action"
+                    onClick={() => {
+                      setFormState(editProviderSubmissionForm(submission));
+                      setMutationError(null);
+                      setMutationMessage(null);
+                    }}
+                    type="button"
+                  >
+                    Edit submission
+                  </button>
+                ) : null}
+                {isEditableSubmission(submission) ? (
+                  <button
+                    className="auth-primary-action"
+                    disabled={submittingId !== null}
+                    onClick={() => {
+                      void submitForReview(submission.id);
+                    }}
+                    type="button"
+                  >
+                    {submittingId === submission.id ? 'Submitting' : 'Submit for Pine review'}
+                  </button>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </section>
+      ) : null}
     </>
   );
 }
@@ -372,23 +577,287 @@ function DeveloperChecklist() {
   );
 }
 
-function DeveloperSubmissionStatus({ providerCount = 0 }: { readonly providerCount?: number }) {
+function DeveloperSubmissionStatus({
+  providerCount = 0,
+  submissions = [],
+}: {
+  readonly providerCount?: number;
+  readonly submissions?: readonly ProviderSubmission[];
+}) {
+  const draftCount = submissions.filter((submission) => submission.status === 'draft').length;
+  const submittedCount = submissions.filter((submission) => submission.status === 'submitted').length;
+  const changesRequestedCount = submissions.filter(
+    (submission) => submission.status === 'changes_requested',
+  ).length;
+  const approvedCount = submissions.filter((submission) => submission.status === 'approved').length;
+
   return (
     <section className="pc-connector-card" aria-label="Submission status overview">
       <div className="section-head">
         <div>
           <h3>Submission status overview</h3>
-          <p>{providerCount} provider membership(s) ready for future submissions.</p>
+          <p>
+            {submissions.length > 0
+              ? `${submissions.length} provider submission(s) in this workspace.`
+              : `${providerCount} provider membership(s) ready for future submissions.`}
+          </p>
         </div>
       </div>
       <section className="pc-stat-grid">
-        <MetricCard label="Draft submissions" value="0" />
-        <MetricCard label="Submitted for review" value="0" />
-        <MetricCard label="Validation runs" value="0" />
-        <MetricCard label="Approved changes" value="0" />
+        <MetricCard label="Draft submissions" value={String(draftCount)} />
+        <MetricCard label="Submitted for review" value={String(submittedCount)} />
+        <MetricCard label="Changes requested" value={String(changesRequestedCount)} />
+        <MetricCard label="Approved changes" value={String(approvedCount)} />
       </section>
     </section>
   );
+}
+
+interface ProviderSubmissionFormState {
+  readonly mode: 'create' | 'edit';
+  readonly submissionId: string | null;
+  readonly providerId: string;
+  readonly providerDisplayName: string;
+  readonly description: string;
+  readonly supportEmail: string;
+  readonly supportUrl: string;
+  readonly businessWebsiteUrl: string;
+  readonly documentationUrl: string;
+  readonly categorySlug: string;
+  readonly businessMetadataJson: string;
+}
+
+function ProviderSubmissionForm({
+  formState,
+  memberships,
+  submitting,
+  onCancel,
+  onChange,
+  onSubmit,
+}: {
+  readonly formState: ProviderSubmissionFormState;
+  readonly memberships: readonly DeveloperSessionResponse['memberships'][number][];
+  readonly submitting: boolean;
+  readonly onCancel: () => void;
+  readonly onChange: (state: ProviderSubmissionFormState) => void;
+  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <form className="pc-admin-form" onSubmit={onSubmit}>
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">Provider profile</p>
+          <h3>{formState.mode === 'create' ? 'Create provider submission' : 'Edit provider submission'}</h3>
+        </div>
+      </div>
+      <div className="pc-admin-form-grid">
+        <label>
+          Provider
+          <select
+            disabled={formState.mode === 'edit'}
+            value={formState.providerId}
+            onChange={(event) => {
+              const membership = memberships.find(
+                (candidate) => candidate.providerId === event.currentTarget.value,
+              );
+              onChange({
+                ...formState,
+                providerId: event.currentTarget.value,
+                providerDisplayName:
+                  formState.providerDisplayName.trim().length > 0
+                    ? formState.providerDisplayName
+                    : membership?.providerDisplayName ?? '',
+              });
+            }}
+          >
+            {memberships.map((membership) => (
+              <option key={membership.id} value={membership.providerId}>
+                {membership.providerDisplayName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Provider display name
+          <input
+            required
+            value={formState.providerDisplayName}
+            onChange={(event) =>
+              onChange({ ...formState, providerDisplayName: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Description
+          <textarea
+            value={formState.description}
+            onChange={(event) =>
+              onChange({ ...formState, description: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Support email
+          <input
+            required
+            type="email"
+            value={formState.supportEmail}
+            onChange={(event) =>
+              onChange({ ...formState, supportEmail: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Support URL
+          <input
+            value={formState.supportUrl}
+            onChange={(event) => onChange({ ...formState, supportUrl: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Business website URL
+          <input
+            value={formState.businessWebsiteUrl}
+            onChange={(event) =>
+              onChange({ ...formState, businessWebsiteUrl: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Documentation URL
+          <input
+            value={formState.documentationUrl}
+            onChange={(event) =>
+              onChange({ ...formState, documentationUrl: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Category slug
+          <input
+            value={formState.categorySlug}
+            onChange={(event) =>
+              onChange({ ...formState, categorySlug: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Business metadata JSON
+          <textarea
+            value={formState.businessMetadataJson}
+            onChange={(event) =>
+              onChange({ ...formState, businessMetadataJson: event.currentTarget.value })
+            }
+          />
+        </label>
+      </div>
+      <div className="connector-actions">
+        <button className="auth-primary-action" disabled={submitting} type="submit">
+          {formState.mode === 'create' ? 'Save draft' : 'Save changes'}
+        </button>
+        <button className="auth-secondary-action" onClick={onCancel} type="button">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function emptyProviderSubmissionForm(providerId: string): ProviderSubmissionFormState {
+  return {
+    mode: 'create',
+    submissionId: null,
+    providerId,
+    providerDisplayName: '',
+    description: '',
+    supportEmail: '',
+    supportUrl: '',
+    businessWebsiteUrl: '',
+    documentationUrl: '',
+    categorySlug: '',
+    businessMetadataJson: '{}',
+  };
+}
+
+function editProviderSubmissionForm(submission: ProviderSubmission): ProviderSubmissionFormState {
+  return {
+    mode: 'edit',
+    submissionId: submission.id,
+    providerId: submission.providerId,
+    providerDisplayName: submission.providerDisplayName,
+    description: submission.description ?? '',
+    supportEmail: submission.supportEmail,
+    supportUrl: submission.supportUrl ?? '',
+    businessWebsiteUrl: submission.businessWebsiteUrl ?? '',
+    documentationUrl: submission.documentationUrl ?? '',
+    categorySlug: submission.categorySlug ?? '',
+    businessMetadataJson: JSON.stringify(submission.businessMetadata, null, 2),
+  };
+}
+
+function toProviderSubmissionInput(
+  formState: ProviderSubmissionFormState,
+):
+  | { readonly status: 'valid'; readonly input: ProviderSubmissionDraftInput }
+  | { readonly status: 'invalid'; readonly message: string } {
+  const metadata = parseBusinessMetadata(formState.businessMetadataJson);
+  if (metadata.status === 'invalid') {
+    return metadata;
+  }
+
+  return {
+    status: 'valid',
+    input: {
+      providerDisplayName: formState.providerDisplayName.trim(),
+      description: nullableTrimmedText(formState.description),
+      supportEmail: formState.supportEmail.trim(),
+      supportUrl: nullableTrimmedText(formState.supportUrl),
+      businessWebsiteUrl: nullableTrimmedText(formState.businessWebsiteUrl),
+      documentationUrl: nullableTrimmedText(formState.documentationUrl),
+      categorySlug: nullableTrimmedText(formState.categorySlug),
+      businessMetadata: metadata.value,
+    },
+  };
+}
+
+function parseBusinessMetadata(
+  value: string,
+): { readonly status: 'valid'; readonly value: Record<string, unknown> } | {
+  readonly status: 'invalid';
+  readonly message: string;
+} {
+  try {
+    const parsed: unknown = JSON.parse(value.trim().length === 0 ? '{}' : value);
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      return { status: 'valid', value: parsed as Record<string, unknown> };
+    }
+  } catch {
+    // Fall through to the safe user-facing validation message below.
+  }
+
+  return {
+    status: 'invalid',
+    message: 'Business metadata must be a JSON object.',
+  };
+}
+
+function nullableTrimmedText(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed;
+}
+
+function isEditableSubmission(submission: ProviderSubmission): boolean {
+  return submission.status === 'draft' || submission.status === 'changes_requested';
+}
+
+function formatSubmissionStatus(status: ProviderSubmission['status']): string {
+  return status.replaceAll('_', ' ');
+}
+
+function getSubmissionBadgeClassName(status: ProviderSubmission['status']): string {
+  if (status === 'approved') return 'pc-badge pc-badge-success';
+  if (status === 'rejected' || status === 'changes_requested') return 'pc-badge pc-badge-warning';
+  return 'pc-badge';
 }
 
 function MetricCard({ label, value }: { readonly label: string; readonly value: string }) {

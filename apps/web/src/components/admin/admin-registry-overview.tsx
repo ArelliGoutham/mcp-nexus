@@ -15,7 +15,9 @@ import {
   listAdminMcpEndpoints,
   listAdminMcpServers,
   listAdminMcpTools,
+  listAdminProviderSubmissions,
   listAdminProviders,
+  reviewAdminProviderSubmission,
   updateAdminMcpEndpoint,
   updateAdminMcpEndpointStatus,
   updateAdminMcpServer,
@@ -29,6 +31,7 @@ import {
   type AdminMcpServerSummary,
   type AdminMcpToolSummary,
   type AdminOperationsSummary,
+  type AdminProviderSubmission,
   type AdminProviderSummary,
   type AdminRegistrySummary,
   type AdminSessionResponse,
@@ -52,6 +55,8 @@ interface LoadedAdminRegistry {
   readonly operationsError: string | null;
   readonly auditEvents: readonly AdminMaskedAuditEvent[] | null;
   readonly auditError: string | null;
+  readonly providerSubmissions: readonly AdminProviderSubmission[];
+  readonly providerSubmissionError: string | null;
 }
 
 interface ServerLoadErrors {
@@ -176,6 +181,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           'Pine Connect could not load masked audit events. Try again shortly.',
         )
       : null;
+    const providerSubmissionResult = await loadSafeAdminSection(
+      listAdminProviderSubmissions,
+      'Pine Connect could not load provider submissions. Try again shortly.',
+    );
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -206,6 +215,8 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       operationsError: operationsResult.error,
       auditEvents: auditResult?.data?.events ?? null,
       auditError: auditResult?.error ?? null,
+      providerSubmissions: providerSubmissionResult.data?.submissions ?? [],
+      providerSubmissionError: providerSubmissionResult.error,
     };
   }, []);
 
@@ -467,6 +478,36 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     } finally {
       setSubmittingMutation(false);
       setStatusMutationKey(null);
+    }
+  }
+
+  async function reviewProviderSubmission(
+    submission: AdminProviderSubmission,
+    decision: 'approve' | 'reject' | 'request_changes',
+  ) {
+    const reviewComment =
+      decision === 'request_changes'
+        ? 'Please update the provider profile details before resubmitting.'
+        : null;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await reviewAdminProviderSubmission(submission.id, { decision, reviewComment });
+      setMutationMessage(
+        decision === 'approve'
+          ? 'Provider submission approved.'
+          : decision === 'reject'
+            ? 'Provider submission rejected.'
+            : 'Provider submission returned for changes.',
+      );
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
     }
   }
 
@@ -970,6 +1011,18 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           <RegistryStat label="Tools" value={registry.summary.toolCount} />
           <RegistryStat label="Disabled objects" value={registry.summary.disabledObjectCount} />
         </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <ProviderSubmissionReviewQueue
+          canMutateRegistry={canMutateRegistry}
+          error={registry.providerSubmissionError}
+          isSubmitting={submittingMutation}
+          submissions={registry.providerSubmissions}
+          onReview={(submission, decision) => {
+            void reviewProviderSubmission(submission, decision);
+          }}
+        />
       ) : null}
 
       {showRegistryOverview || activeSection === 'operations' ? (
@@ -1545,6 +1598,117 @@ function RegistryStat({ label, value }: { readonly label: string; readonly value
   );
 }
 
+function ProviderSubmissionReviewQueue({
+  canMutateRegistry,
+  error,
+  isSubmitting,
+  submissions,
+  onReview,
+}: {
+  readonly canMutateRegistry: boolean;
+  readonly error: string | null;
+  readonly isSubmitting: boolean;
+  readonly submissions: readonly AdminProviderSubmission[];
+  readonly onReview: (
+    submission: AdminProviderSubmission,
+    decision: 'approve' | 'reject' | 'request_changes',
+  ) => void;
+}) {
+  const reviewableSubmissions = submissions.filter((submission) =>
+    ['submitted', 'changes_requested'].includes(submission.status),
+  );
+
+  return (
+    <section
+      className="connector-section"
+      id="provider-submissions"
+      role="region"
+      aria-label="Provider submission review queue"
+    >
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">Provider onboarding</p>
+          <h3>Provider submissions</h3>
+          <p>Review provider company profile drafts before registry metadata is updated.</p>
+        </div>
+      </header>
+      {error === null ? null : <p className="auth-error">{error}</p>}
+      {canMutateRegistry ? null : (
+        <p className="pc-card-description">
+          Read-only admins can review provider submissions but cannot apply decisions.
+        </p>
+      )}
+      {reviewableSubmissions.length === 0 ? (
+        <p className="pc-card-description">No provider submissions are waiting for review.</p>
+      ) : (
+        <div className="pc-connector-grid">
+          {reviewableSubmissions.map((submission) => (
+            <article className="pc-connector-card pc-admin-card" key={submission.id}>
+              <div className="pc-card-top pc-card-top-between">
+                <div className="pc-card-copy">
+                  <h4 className="pc-entity-title">{submission.providerDisplayName}</h4>
+                  <p className="pc-card-description">
+                    {submission.providerSlug} submitted {formatNullableTimestamp(submission.submittedAt)}
+                  </p>
+                </div>
+                <span className={getSubmissionStatusClassName(submission.status)}>
+                  {formatStatus(submission.status)}
+                </span>
+              </div>
+              <p className="pc-card-description">
+                {submission.description ?? 'No provider description supplied.'}
+              </p>
+              <div className="pc-card-top" aria-label={`${submission.providerDisplayName} submission details`}>
+                <span className="pc-badge">{submission.supportEmail}</span>
+                {submission.categorySlug === null ? null : (
+                  <span className="pc-badge">{submission.categorySlug}</span>
+                )}
+                {submission.businessWebsiteUrl === null ? null : (
+                  <span className="pc-badge">business website</span>
+                )}
+                {submission.documentationUrl === null ? null : (
+                  <span className="pc-badge">documentation</span>
+                )}
+              </div>
+              {submission.reviewComment === null ? null : (
+                <p className="pc-card-description">Review note: {submission.reviewComment}</p>
+              )}
+              {canMutateRegistry ? (
+                <div className="connector-actions">
+                  <button
+                    className="auth-primary-action"
+                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => onReview(submission, 'approve')}
+                  >
+                    Approve submission
+                  </button>
+                  <button
+                    className="auth-secondary-action"
+                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => onReview(submission, 'request_changes')}
+                  >
+                    Request changes
+                  </button>
+                  <button
+                    className="auth-secondary-action"
+                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => onReview(submission, 'reject')}
+                  >
+                    Reject submission
+                  </button>
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function OperationsSummarySection({
   error,
   summary,
@@ -1733,8 +1897,19 @@ function getDecisionClassName(decision: string): string {
   return decision === 'allow' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning';
 }
 
+function getSubmissionStatusClassName(status: AdminProviderSubmission['status']): string {
+  if (status === 'submitted') return 'pc-badge pc-badge-warning';
+  if (status === 'approved') return 'pc-badge pc-badge-success';
+
+  return 'pc-badge';
+}
+
 function formatStatus(status: string): string {
   return status.replaceAll('_', ' ');
+}
+
+function formatNullableTimestamp(value: string | null): string {
+  return value === null ? 'not submitted' : formatTimestamp(value);
 }
 
 function formatTimestamp(value: string): string {
