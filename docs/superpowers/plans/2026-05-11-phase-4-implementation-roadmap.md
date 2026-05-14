@@ -45,21 +45,29 @@ Out of scope:
 
 Goal: Add the minimum account model for external provider developers without weakening Pine Connect admin RBAC.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-35-developer-identity-provider-membership.md`.
+
 Deliverables:
 
-- Keycloak role/group model for `provider_developer`.
-- Provider organization membership data model.
-- Developer session capability API.
-- Server-side authorization policy for provider-owned resources.
-- Developer access-denied states.
-- Audit events for membership changes.
+- [x] Keycloak role/group model for `provider_developer`.
+- [x] Provider organization membership data model.
+- [x] Developer session capability API.
+- [x] Server-side authorization policy for provider-owned resources.
+- [x] Developer access-denied states.
+- [x] Pine admin membership management API primitives.
+- [x] Audit events for membership changes and denied developer access.
 
 Verification:
 
-- `provider_developer` cannot access internal admin routes.
-- `provider_developer` can access only owned provider onboarding resources.
-- `end_user` cannot access developer onboarding routes.
-- `pine_admin` can view and manage developer/provider membership.
+- [x] `provider_developer` cannot access internal admin routes.
+- [x] `provider_developer` can access only owned provider onboarding resources.
+- [x] `end_user` cannot access developer onboarding routes.
+- [x] `pine_admin` can view and manage developer/provider membership.
+
+Residual boundary:
+
+- Provider self-service membership, provider submission forms, and full developer
+  portal UI remain deferred to later Phase 4 slices.
 
 ### Slice 36: Developer Portal Shell And Navigation
 

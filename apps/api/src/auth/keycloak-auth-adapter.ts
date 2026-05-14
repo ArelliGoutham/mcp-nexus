@@ -16,6 +16,7 @@ const knownRoles = new Set<PineRole>([
   'pine_admin',
   'pine_security_admin',
   'pine_readonly_admin',
+  'provider_developer',
 ]);
 
 /**

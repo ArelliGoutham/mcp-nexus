@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"minProperties":1,"properties":{"membershipRole":{"type":"string","enum":["developer","owner"]},"status":{"type":"string","enum":["active","inactive"]}}}}}}}

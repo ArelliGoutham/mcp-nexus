@@ -216,6 +216,24 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-provider-developer-memberships-for-admin-management",
+          label: "List provider developer memberships for admin management",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/create-a-provider-developer-membership",
+          label: "Create a provider developer membership",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-a-provider-developer-membership",
+          label: "Update a provider developer membership",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-masked-audit-events-for-admin-security-views",
           label: "List masked audit events for admin security views",
           className: "api-method get",
@@ -351,6 +369,18 @@ const sidebar: SidebarsConfig = {
           id: "api-reference/generated/update-mcp-tool-status",
           label: "Update MCP tool status",
           className: "api-method patch",
+        },
+      ],
+    },
+    {
+      type: "category",
+      label: "Developer",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/read-current-developer-session-and-provider-memberships",
+          label: "Read current developer session and provider memberships",
+          className: "api-method get",
         },
       ],
     },

@@ -23,4 +23,18 @@ describe('createMigrationProvider', () => {
     expect(typeof authFoundationMigration?.up).toBe('function');
     expect(typeof authFoundationMigration?.down).toBe('function');
   });
+
+  it('exposes the provider developer membership migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const membershipMigration =
+      migrations['0012_create_provider_developer_memberships'];
+
+    expect(Object.keys(migrations)).toContain(
+      '0012_create_provider_developer_memberships',
+    );
+    expect(membershipMigration).toBeDefined();
+    expect(typeof membershipMigration?.up).toBe('function');
+    expect(typeof membershipMigration?.down).toBe('function');
+  });
 });

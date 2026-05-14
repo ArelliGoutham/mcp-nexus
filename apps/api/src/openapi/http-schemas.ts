@@ -198,6 +198,130 @@ export const authSessionResponseSchema = {
   },
 } as const;
 
+export const currentUserDetailsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'email', 'displayName', 'roles'],
+  properties: {
+    id: { type: 'string', minLength: 1, maxLength: 240 },
+    email: { type: 'string', format: 'email', maxLength: 320 },
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    roles: {
+      type: 'array',
+      items: { type: 'string', minLength: 1, maxLength: 80 },
+    },
+  },
+} as const;
+
+export const providerDeveloperMembershipJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'providerId',
+    'providerSlug',
+    'providerDisplayName',
+    'userId',
+    'userSubject',
+    'userEmail',
+    'displayName',
+    'membershipRole',
+    'status',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    providerId: { type: 'string', format: 'uuid' },
+    providerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    providerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+    userId: { type: 'string', format: 'uuid' },
+    userSubject: { type: 'string', minLength: 1, maxLength: 240 },
+    userEmail: { type: 'string', format: 'email', maxLength: 320 },
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    membershipRole: { type: 'string', enum: ['developer', 'owner'] },
+    status: { type: 'string', enum: ['active', 'inactive'] },
+  },
+} as const;
+
+export const developerSessionResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['authenticated', 'user', 'capabilities', 'memberships'],
+  properties: {
+    authenticated: { type: 'boolean', const: true },
+    user: currentUserDetailsJsonSchema,
+    capabilities: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['canAccessDeveloperPortal', 'canManageProviderSubmissions', 'reason'],
+      properties: {
+        canAccessDeveloperPortal: { type: 'boolean' },
+        canManageProviderSubmissions: { type: 'boolean', const: false },
+        reason: {
+          type: 'string',
+          enum: [
+            'active_provider_membership',
+            'active_provider_membership_required',
+            'provider_developer_role_required',
+          ],
+        },
+      },
+    },
+    memberships: {
+      type: 'array',
+      items: providerDeveloperMembershipJsonSchema,
+    },
+  },
+} as const;
+
+export const adminProviderDeveloperMembershipJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'providerId',
+    'providerSlug',
+    'providerDisplayName',
+    'userId',
+    'userSubject',
+    'userEmail',
+    'displayName',
+    'membershipRole',
+    'status',
+    'createdByUserId',
+    'updatedByUserId',
+    'createdAt',
+    'updatedAt',
+  ],
+  properties: {
+    ...providerDeveloperMembershipJsonSchema.properties,
+    createdByUserId: nullableSafeStringJsonSchema,
+    updatedByUserId: nullableSafeStringJsonSchema,
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const adminProviderMembershipListResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['memberships'],
+  properties: {
+    memberships: {
+      type: 'array',
+      items: adminProviderDeveloperMembershipJsonSchema,
+    },
+  },
+} as const;
+
+export const adminProviderMembershipMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['membership'],
+  properties: {
+    membership: adminProviderDeveloperMembershipJsonSchema,
+  },
+} as const;
+
 export const healthResponseSchema = {
   type: 'object',
   additionalProperties: false,

@@ -30,6 +30,11 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
+import {
+  AdminProviderMembershipService,
+  adminProviderMembershipCreateSchema,
+  adminProviderMembershipUpdateSchema,
+} from '../admin/admin-provider-membership-service.js';
 import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
 import {
   AdminRuntimeSafetyAccessDeniedError,
@@ -46,6 +51,8 @@ import {
   type CurrentUserDetails,
 } from '../auth/current-user.js';
 import {
+  adminProviderMembershipListResponseJsonSchema,
+  adminProviderMembershipMutationResponseJsonSchema,
   adminRuntimeSafetyControlsResponseJsonSchema,
   adminRuntimeSafetyKillSwitchCreateBodyJsonSchema,
   adminRuntimeSafetyKillSwitchMutationResponseJsonSchema,
@@ -64,6 +71,7 @@ type AdminRouteServices = Pick<
   | 'auditWriter'
   | 'providerMcpClient'
   | 'runtimeSafetyRepository'
+  | 'developerMembershipRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -120,6 +128,48 @@ const toolParamsJsonSchema = {
   required: ['toolId'],
   properties: {
     toolId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const providerMembershipParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['membershipId'],
+  properties: {
+    membershipId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const providerMembershipCreateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'providerId',
+    'userId',
+    'userSubject',
+    'userEmail',
+    'displayName',
+    'membershipRole',
+    'status',
+  ],
+  properties: {
+    providerId: { type: 'string', format: 'uuid' },
+    userId: { type: 'string', format: 'uuid' },
+    userSubject: { type: 'string', minLength: 1, maxLength: 240 },
+    userEmail: { type: 'string', format: 'email', maxLength: 320 },
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    membershipRole: { type: 'string', enum: ['developer', 'owner'] },
+    status: { type: 'string', enum: ['active', 'inactive'] },
+  },
+} as const;
+
+const providerMembershipUpdateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    membershipRole: { type: 'string', enum: ['developer', 'owner'] },
+    status: { type: 'string', enum: ['active', 'inactive'] },
   },
 } as const;
 
@@ -751,6 +801,11 @@ export function registerAdminRoute(
     auditWriter: services.auditWriter,
     environment: config.environment,
   });
+  const providerMembershipService = new AdminProviderMembershipService({
+    config,
+    repository: services.developerMembershipRepository,
+    auditWriter: services.auditWriter,
+  });
 
   app.get(
     '/admin/session',
@@ -811,6 +866,167 @@ export function registerAdminRoute(
           await services.registryRepository.getAdminRegistrySummary(config.environment),
         ),
       });
+    },
+  );
+
+  app.get(
+    '/admin/provider-memberships',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminProviderMembershipListResponseJsonSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List provider developer memberships for admin management',
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      try {
+        return reply.send({ memberships: await providerMembershipService.listMemberships() });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'provider_membership_read_failed',
+          },
+          'Admin provider developer membership read failed.',
+        );
+        return reply.code(503).send(providerMembershipReadUnavailableBody());
+      }
+    },
+  );
+
+  app.post(
+    '/admin/provider-memberships',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          201: adminProviderMembershipMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Create a provider developer membership',
+        security: [{ PineConnectSession: [] }],
+        body: providerMembershipCreateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyProviderMembershipMutation(request, currentAdmin));
+      }
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidProviderMembershipInputBody());
+      }
+
+      const input = adminProviderMembershipCreateSchema.safeParse(request.body);
+      if (!input.success) {
+        return reply.code(400).send(invalidProviderMembershipInputBody());
+      }
+
+      try {
+        const membership = await providerMembershipService.createMembership({
+          actor: currentAdmin.user,
+          requestId: request.id,
+          input: input.data,
+        });
+        return reply.code(201).send({ membership });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'provider_membership_mutation_failed',
+          },
+          'Admin provider developer membership create failed.',
+        );
+        return reply.code(503).send(providerMembershipMutationUnavailableBody());
+      }
+    },
+  );
+
+  app.patch(
+    '/admin/provider-memberships/:membershipId',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminProviderMembershipMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Update a provider developer membership',
+        security: [{ PineConnectSession: [] }],
+        params: providerMembershipParamsJsonSchema,
+        body: providerMembershipUpdateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyProviderMembershipMutation(request, currentAdmin));
+      }
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidProviderMembershipInputBody());
+      }
+
+      const params = request.params as { readonly membershipId: string };
+      const membershipId = z.string().uuid().safeParse(params.membershipId);
+      const input = adminProviderMembershipUpdateSchema.safeParse(request.body);
+      if (!membershipId.success || !input.success) {
+        return reply.code(400).send(invalidProviderMembershipInputBody());
+      }
+
+      try {
+        const membership = await providerMembershipService.updateMembership({
+          actor: currentAdmin.user,
+          requestId: request.id,
+          membershipId: membershipId.data,
+          input: input.data,
+        });
+        if (membership === null) {
+          return reply.code(404).send(providerMembershipNotFoundBody());
+        }
+
+        return reply.send({ membership });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'provider_membership_mutation_failed',
+          },
+          'Admin provider developer membership update failed.',
+        );
+        return reply.code(503).send(providerMembershipMutationUnavailableBody());
+      }
     },
   );
 
@@ -2284,6 +2500,31 @@ function registryMutationForbiddenBody() {
   };
 }
 
+function providerMembershipMutationForbiddenBody() {
+  return {
+    error: 'insufficient_admin_role',
+    message: 'Your Pine Connect account cannot mutate provider developer memberships.',
+  };
+}
+
+function denyProviderMembershipMutation(
+  request: FastifyRequest,
+  currentAdmin: AuthenticatedAdminResolution,
+) {
+  request.log.warn(
+    {
+      actorUserId: currentAdmin.user.id,
+      roles: currentAdmin.user.roles,
+      role: currentAdmin.adminAccess.role,
+      reason: 'provider_membership_mutation_denied',
+      requestId: request.id,
+    },
+    'Admin provider developer membership mutation denied.',
+  );
+
+  return providerMembershipMutationForbiddenBody();
+}
+
 function denyRegistryMutation(request: FastifyRequest, currentAdmin: AuthenticatedAdminResolution) {
   request.log.warn(
     {
@@ -2303,6 +2544,34 @@ function invalidRegistryInputBody() {
   return {
     error: 'invalid_registry_mutation_input',
     message: 'Pine Connect could not validate that registry mutation request.',
+  };
+}
+
+function invalidProviderMembershipInputBody() {
+  return {
+    error: 'invalid_provider_membership_input',
+    message: 'Pine Connect could not validate that developer membership request.',
+  };
+}
+
+function providerMembershipNotFoundBody() {
+  return {
+    error: 'provider_membership_not_found',
+    message: 'Pine Connect could not find that developer membership.',
+  };
+}
+
+function providerMembershipReadUnavailableBody() {
+  return {
+    error: 'provider_memberships_unavailable',
+    message: 'Pine Connect could not read developer memberships. Try again shortly.',
+  };
+}
+
+function providerMembershipMutationUnavailableBody() {
+  return {
+    error: 'provider_membership_mutation_unavailable',
+    message: 'Pine Connect could not apply that developer membership change. Try again shortly.',
   };
 }
 
