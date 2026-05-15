@@ -537,6 +537,165 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('clientSecret');
   });
 
+  it('renders unified submission review queue detail and applies Pine admin decisions', async () => {
+    const decisionCalls: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/audit-events?limit=25')) {
+          return Promise.resolve(adminAuditEventsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
+          return Promise.resolve(adminMcpServerSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
+          return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'passed' }));
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/tool-previews')) {
+          return Promise.resolve(adminMcpToolPreviewRunsResponse());
+        }
+        if (url.endsWith('/admin/reviews')) {
+          return Promise.resolve(adminSubmissionReviewsResponse());
+        }
+        if (url.endsWith('/admin/reviews/provider_submission/11111111-1111-4111-8111-111111111111')) {
+          return Promise.resolve(adminSubmissionReviewDetailResponse('provider_submission'));
+        }
+        if (url.endsWith('/admin/reviews/mcp_server_submission/22222222-2222-4222-8222-222222222222')) {
+          return Promise.resolve(adminSubmissionReviewDetailResponse('mcp_server_submission'));
+        }
+        if (
+          url.endsWith(
+            '/admin/reviews/mcp_server_submission/22222222-2222-4222-8222-222222222222/decision',
+          ) &&
+          method === 'POST'
+        ) {
+          const body = typeof init?.body === 'string' ? init.body : '{}';
+          decisionCalls.push(JSON.parse(body));
+          return Promise.resolve(adminSubmissionReviewDecisionResponse());
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', { name: 'Unified submission review queue' });
+    expect(within(queue).getByRole('heading', { name: 'Submission review workflow' })).toBeTruthy();
+    expect(within(queue).getByRole('heading', { name: 'Swiggy provider profile' })).toBeTruthy();
+    expect(within(queue).getByRole('heading', { name: 'Swiggy Instamart MCP' })).toBeTruthy();
+    expect(within(queue).getByText('Validation: passed')).toBeTruthy();
+    expect(within(queue).getByText('Tool preview: completed')).toBeTruthy();
+    expect(within(queue).getByText('Security review required for high-risk tools.')).toBeTruthy();
+    expect(within(queue).getAllByText('developer_visible').length).toBeGreaterThan(0);
+    expect(within(queue).getAllByText('Please provide production evidence.').length).toBeGreaterThan(0);
+    expect(within(queue).getAllByText('safeTicket: PC-123').length).toBeGreaterThan(0);
+
+    fireEvent.click(within(queue).getByRole('button', { name: 'Approve Swiggy Instamart MCP review' }));
+
+    await waitFor(() =>
+      expect(decisionCalls).toContainEqual({
+        decision: 'approve',
+        message: 'Approved by Pine admin.',
+      }),
+    );
+    expect(document.body.textContent).not.toContain('https://provider.example.test');
+    expect(document.body.textContent).not.toContain('raw-auth-ref');
+    expect(document.body.textContent).not.toContain('providerResponseBody');
+    expect(document.body.textContent).not.toContain('raw-secret');
+  });
+
+  it('renders unified review queue as read-only without mutation controls', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/audit-events?limit=25')) {
+          return Promise.resolve(adminAuditEventsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
+          return Promise.resolve(adminMcpServerSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/reviews')) {
+          return Promise.resolve(adminSubmissionReviewsResponse());
+        }
+        if (url.endsWith('/admin/reviews/provider_submission/11111111-1111-4111-8111-111111111111')) {
+          return Promise.resolve(adminSubmissionReviewDetailResponse('provider_submission'));
+        }
+        if (url.endsWith('/admin/reviews/mcp_server_submission/22222222-2222-4222-8222-222222222222')) {
+          return Promise.resolve(adminSubmissionReviewDetailResponse('mcp_server_submission'));
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', { name: 'Unified submission review queue' });
+    expect(
+      within(queue).getByText('Read-only admins can review workflow status but cannot change decisions.'),
+    ).toBeTruthy();
+    expect(within(queue).queryByRole('button', { name: /Approve .* review/u })).toBeNull();
+    expect(within(queue).queryByRole('button', { name: /Add internal comment/u })).toBeNull();
+    expect(document.body.textContent).not.toContain('raw-secret');
+  });
+
   it('renders MCP tool preview evidence and imports preview runs only for mutable admins', async () => {
     const importCalls: string[] = [];
     vi.stubGlobal(
@@ -1281,6 +1440,146 @@ function adminProviderSubmissionsResponse() {
         submissions: [providerSubmissionFixture()],
       }),
   };
+}
+
+function adminSubmissionReviewsResponse() {
+  return Response.json({
+    reviews: [
+      {
+        resourceType: 'provider_submission',
+        resourceId: '11111111-1111-4111-8111-111111111111',
+        providerId: 'provider-1',
+        providerSlug: 'swiggy',
+        title: 'Swiggy provider profile',
+        status: 'submitted',
+        riskSummary: 'ready',
+        validationStatus: 'not_required',
+        toolPreviewStatus: 'not_required',
+        securityReviewStatus: 'passed',
+        lastActivityAt: '2026-05-15T08:00:00.000Z',
+        endpointUrl: 'https://provider.example.test/mcp?token=raw',
+      },
+      {
+        resourceType: 'mcp_server_submission',
+        resourceId: '22222222-2222-4222-8222-222222222222',
+        providerId: 'provider-1',
+        providerSlug: 'swiggy',
+        title: 'Swiggy Instamart MCP',
+        status: 'submitted',
+        riskSummary: 'production gate required',
+        validationStatus: 'passed',
+        toolPreviewStatus: 'completed',
+        securityReviewStatus: 'required',
+        lastActivityAt: '2026-05-15T08:01:00.000Z',
+        authConfigRef: 'raw-auth-ref',
+      },
+    ],
+  });
+}
+
+function adminSubmissionReviewDetailResponse(
+  resourceType: 'provider_submission' | 'mcp_server_submission',
+) {
+  const resourceId =
+    resourceType === 'provider_submission'
+      ? '11111111-1111-4111-8111-111111111111'
+      : '22222222-2222-4222-8222-222222222222';
+  const title =
+    resourceType === 'provider_submission'
+      ? 'Swiggy provider profile'
+      : 'Swiggy Instamart MCP';
+
+  return Response.json({
+    review: {
+      item: {
+        resourceType,
+        resourceId,
+        providerId: 'provider-1',
+        providerSlug: 'swiggy',
+        title,
+        status: 'submitted',
+        riskSummary: resourceType === 'provider_submission' ? 'ready' : 'production gate required',
+        validationStatus: resourceType === 'provider_submission' ? 'not_required' : 'passed',
+        toolPreviewStatus: resourceType === 'provider_submission' ? 'not_required' : 'completed',
+        securityReviewStatus: resourceType === 'provider_submission' ? 'passed' : 'required',
+        lastActivityAt: '2026-05-15T08:01:00.000Z',
+        endpointUrl: 'https://provider.example.test/mcp?token=raw',
+      },
+      checklist: {
+        id: `checklist-${resourceType}`,
+        resourceType,
+        resourceId,
+        providerId: 'provider-1',
+        securityReviewStatus: resourceType === 'provider_submission' ? 'passed' : 'required',
+        validationReviewStatus: resourceType === 'provider_submission' ? 'not_required' : 'passed',
+        toolPreviewReviewStatus: resourceType === 'provider_submission' ? 'not_required' : 'required',
+        riskReviewStatus: resourceType === 'provider_submission' ? 'not_required' : 'required',
+        productionGateStatus: resourceType === 'provider_submission' ? 'passed' : 'required',
+        safeSummary:
+          resourceType === 'provider_submission'
+            ? 'Provider profile reviewed.'
+            : 'Security review required for high-risk tools.',
+        updatedByUserId: 'admin-1',
+        createdAt: '2026-05-15T08:00:00.000Z',
+        updatedAt: '2026-05-15T08:01:00.000Z',
+        authConfigRef: 'raw-auth-ref',
+      },
+      validationSummary: {
+        status: resourceType === 'provider_submission' ? 'not_required' : 'passed',
+      },
+      toolPreviewSummary: {
+        status: resourceType === 'provider_submission' ? 'not_required' : 'completed',
+      },
+      events: [
+        {
+          id: `event-${resourceType}`,
+          resourceType,
+          resourceId,
+          providerId: 'provider-1',
+          actorUserId: 'admin-1',
+          eventType: 'admin.review_comment_added',
+          decision: 'none',
+          visibility: 'developer_visible',
+          safeMessage: 'Please provide production evidence.',
+          safeReasonCode: 'developer_feedback',
+          metadata: {
+            safeTicket: 'PC-123',
+            endpointUrl: 'https://provider.example.test/mcp?token=raw',
+            providerResponseBody: '{"token":"raw"}',
+          },
+          requestId: 'request-1',
+          createdAt: '2026-05-15T08:02:00.000Z',
+          authMetadata: { clientSecret: 'raw-secret' },
+        },
+      ],
+    },
+  });
+}
+
+function adminSubmissionReviewDecisionResponse() {
+  return Response.json({
+    submission: {
+      id: '22222222-2222-4222-8222-222222222222',
+      status: 'approved',
+      reviewComment: 'Approved by Pine admin.',
+      endpointUrl: 'https://provider.example.test/mcp?token=raw',
+    },
+    event: {
+      id: 'event-decision',
+      resourceType: 'mcp_server_submission',
+      resourceId: '22222222-2222-4222-8222-222222222222',
+      providerId: 'provider-1',
+      actorUserId: 'admin-1',
+      eventType: 'admin.review_decision_applied',
+      decision: 'allow',
+      visibility: 'developer_visible',
+      safeMessage: 'Approved by Pine admin.',
+      safeReasonCode: 'approved',
+      metadata: { decision: 'approve', providerResponseBody: '{"token":"raw"}' },
+      requestId: 'request-decision',
+      createdAt: '2026-05-15T08:05:00.000Z',
+    },
+  });
 }
 
 function providerSubmissionFixture() {

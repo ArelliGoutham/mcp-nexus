@@ -55,6 +55,216 @@ const optionalDateTimeJsonSchema = {
   format: 'date-time',
 } as const;
 
+const submissionReviewResourceTypeJsonSchema = {
+  type: 'string',
+  enum: ['provider_submission', 'mcp_server_submission'],
+} as const;
+
+const submissionReviewDecisionJsonSchema = {
+  type: 'string',
+  enum: ['allow', 'deny', 'none'],
+} as const;
+
+const submissionReviewVisibilityJsonSchema = {
+  type: 'string',
+  enum: ['internal', 'developer_visible'],
+} as const;
+
+const submissionReviewStandardChecklistStatusJsonSchema = {
+  type: 'string',
+  enum: ['not_required', 'required', 'passed', 'blocked'],
+} as const;
+
+const submissionReviewValidationChecklistStatusJsonSchema = {
+  type: 'string',
+  enum: ['not_required', 'required', 'passed', 'blocked', 'overridden'],
+} as const;
+
+export const submissionReviewEventJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'resourceType',
+    'resourceId',
+    'providerId',
+    'actorUserId',
+    'eventType',
+    'decision',
+    'visibility',
+    'safeMessage',
+    'safeReasonCode',
+    'metadata',
+    'requestId',
+    'createdAt',
+  ],
+  properties: {
+    id: { type: 'string', minLength: 1, maxLength: 240 },
+    resourceType: submissionReviewResourceTypeJsonSchema,
+    resourceId: { type: 'string', minLength: 1, maxLength: 240 },
+    providerId: { type: 'string', minLength: 1, maxLength: 240 },
+    actorUserId: nullableSafeStringJsonSchema,
+    eventType: { type: 'string', minLength: 1, maxLength: 240 },
+    decision: submissionReviewDecisionJsonSchema,
+    visibility: submissionReviewVisibilityJsonSchema,
+    safeMessage: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+    safeReasonCode: nullableSafeStringJsonSchema,
+    metadata: { type: 'object', additionalProperties: true },
+    requestId: { type: 'string', minLength: 1, maxLength: 128 },
+    createdAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const submissionReviewChecklistJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'resourceType',
+    'resourceId',
+    'providerId',
+    'securityReviewStatus',
+    'validationReviewStatus',
+    'toolPreviewReviewStatus',
+    'riskReviewStatus',
+    'productionGateStatus',
+    'safeSummary',
+    'updatedByUserId',
+    'createdAt',
+    'updatedAt',
+  ],
+  properties: {
+    id: { type: 'string', minLength: 1, maxLength: 240 },
+    resourceType: submissionReviewResourceTypeJsonSchema,
+    resourceId: { type: 'string', minLength: 1, maxLength: 240 },
+    providerId: { type: 'string', minLength: 1, maxLength: 240 },
+    securityReviewStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    validationReviewStatus: submissionReviewValidationChecklistStatusJsonSchema,
+    toolPreviewReviewStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    riskReviewStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    productionGateStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    safeSummary: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+    updatedByUserId: nullableSafeStringJsonSchema,
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const submissionReviewQueueItemJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'resourceType',
+    'resourceId',
+    'providerId',
+    'providerSlug',
+    'title',
+    'status',
+    'riskSummary',
+    'validationStatus',
+    'toolPreviewStatus',
+    'securityReviewStatus',
+    'lastActivityAt',
+  ],
+  properties: {
+    resourceType: submissionReviewResourceTypeJsonSchema,
+    resourceId: { type: 'string', minLength: 1, maxLength: 240 },
+    providerId: { type: 'string', minLength: 1, maxLength: 240 },
+    providerSlug: { type: 'string', minLength: 1, maxLength: 240 },
+    title: { type: 'string', minLength: 1, maxLength: 240 },
+    status: { type: 'string', minLength: 1, maxLength: 80 },
+    riskSummary: { type: 'string', minLength: 1, maxLength: 240 },
+    validationStatus: { type: 'string', minLength: 1, maxLength: 80 },
+    toolPreviewStatus: { type: 'string', minLength: 1, maxLength: 80 },
+    securityReviewStatus: { type: 'string', minLength: 1, maxLength: 80 },
+    lastActivityAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const submissionReviewQueueResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['reviews'],
+  properties: {
+    reviews: {
+      type: 'array',
+      items: submissionReviewQueueItemJsonSchema,
+    },
+  },
+} as const;
+
+export const submissionReviewDetailResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['review'],
+  properties: {
+    review: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['item', 'checklist', 'validationSummary', 'toolPreviewSummary', 'events'],
+      properties: {
+        item: submissionReviewQueueItemJsonSchema,
+        checklist: {
+          anyOf: [submissionReviewChecklistJsonSchema, { type: 'null' }],
+        },
+        validationSummary: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['status'],
+          properties: {
+            status: { type: 'string', minLength: 1, maxLength: 80 },
+          },
+        },
+        toolPreviewSummary: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['status'],
+          properties: {
+            status: { type: 'string', minLength: 1, maxLength: 80 },
+          },
+        },
+        events: {
+          type: 'array',
+          items: submissionReviewEventJsonSchema,
+        },
+      },
+    },
+  },
+} as const;
+
+export const submissionReviewCommentBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['visibility', 'message'],
+  properties: {
+    visibility: submissionReviewVisibilityJsonSchema,
+    message: { type: 'string', minLength: 1, maxLength: 2000 },
+  },
+} as const;
+
+export const submissionReviewChecklistPatchBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    securityReviewStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    validationReviewStatus: submissionReviewValidationChecklistStatusJsonSchema,
+    toolPreviewReviewStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    riskReviewStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    productionGateStatus: submissionReviewStandardChecklistStatusJsonSchema,
+    safeSummary: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+  },
+} as const;
+
+export const submissionReviewDecisionBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['decision'],
+  properties: {
+    decision: { type: 'string', enum: ['approve', 'reject', 'request_changes'] },
+    message: { type: 'string', minLength: 1, maxLength: 2000 },
+  },
+} as const;
+
 export const adminRuntimeSafetyKillSwitchJsonSchema = {
   type: 'object',
   additionalProperties: false,

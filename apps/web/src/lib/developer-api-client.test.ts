@@ -3,11 +3,13 @@ import {
   DeveloperApiError,
   createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
+  getDeveloperReviewFeedback,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
   listMcpEndpointValidationRuns,
   listMcpToolPreviewRuns,
   listMcpServerSubmissions,
+  listDeveloperReviewFeedback,
   listProviderSubmissions,
   requestMcpEndpointValidationRun,
   requestMcpToolPreviewRun,
@@ -975,6 +977,126 @@ describe('developer-api-client', () => {
       userMessage: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
     });
   });
+
+  it('lists safe developer review feedback without internal events or unsafe metadata', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              reviews: [createDeveloperReviewFeedbackResponse()],
+            }),
+        }),
+      ),
+    );
+
+    const result = await listDeveloperReviewFeedback();
+
+    expect(result).toMatchObject({
+      reviews: [
+        {
+          item: {
+            resourceType: 'provider_submission',
+            resourceId: 'provider-submission-1',
+            providerSlug: 'swiggy',
+            title: 'Swiggy',
+            status: 'changes_requested',
+          },
+          checklist: {
+            validationReviewStatus: 'blocked',
+            safeSummary: 'Validation evidence needs one more production-like run.',
+          },
+          validationSummary: { status: 'failed' },
+          toolPreviewSummary: { status: 'passed' },
+          events: [
+            {
+              eventType: 'comment_added',
+              visibility: 'developer_visible',
+              safeMessage: 'Please add validation evidence for the production endpoint.',
+              metadata: {
+                ticket: 'PC-123',
+                nested: { safeReasonCode: 'validation_evidence_missing' },
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.reviews[0]?.events).toHaveLength(1);
+    expect(JSON.stringify(result)).not.toContain('Internal reviewer note');
+    expect(JSON.stringify(result)).not.toContain('bearer raw-token');
+    expect(JSON.stringify(result)).not.toContain('rawProviderResponse');
+    expect(JSON.stringify(result)).not.toContain('https://mcp.swiggy.example/food');
+    expect(fetch).toHaveBeenCalledWith('http://localhost:4000/developer/reviews', {
+      credentials: 'include',
+    });
+  });
+
+  it('reads one safe developer review feedback detail', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              review: createDeveloperReviewFeedbackResponse({
+                resourceType: 'mcp_server_submission',
+                resourceId: 'mcp-submission-1',
+                title: 'Swiggy Food MCP',
+              }),
+            }),
+        }),
+      ),
+    );
+
+    await expect(
+      getDeveloperReviewFeedback('mcp_server_submission', 'mcp-submission-1'),
+    ).resolves.toMatchObject({
+      review: {
+        item: {
+          resourceType: 'mcp_server_submission',
+          resourceId: 'mcp-submission-1',
+          title: 'Swiggy Food MCP',
+        },
+        events: [{ visibility: 'developer_visible' }],
+      },
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/developer/reviews/mcp_server_submission/mcp-submission-1',
+      { credentials: 'include' },
+    );
+  });
+
+  it('uses safe developer review feedback errors without exposing raw fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 403,
+          json: () =>
+            Promise.resolve({
+              error: 'developer_review_feedback_denied',
+              message: 'Your Pine Connect account cannot access developer review feedback.',
+              reason: 'provider_developer_role_required',
+              refreshToken: 'provider-secret',
+              authCode: 'secret-code',
+            }),
+        }),
+      ),
+    );
+
+    await expect(listDeveloperReviewFeedback()).rejects.toMatchObject({
+      statusCode: 403,
+      reason: 'provider_developer_role_required',
+      userMessage: 'Your Pine Connect account cannot access developer review feedback.',
+    });
+  });
 });
 
 function createToolPreviewRunResponse() {
@@ -1027,6 +1149,92 @@ function createToolPreviewRunResponse() {
           createdAt: '2026-05-14T08:04:00.000Z',
           updatedAt: '2026-05-14T08:04:01.000Z',
         },
+      },
+    ],
+  };
+}
+
+function createDeveloperReviewFeedbackResponse(
+  overrides: Partial<{
+    readonly resourceType: 'provider_submission' | 'mcp_server_submission';
+    readonly resourceId: string;
+    readonly title: string;
+  }> = {},
+) {
+  const resourceType = overrides.resourceType ?? 'provider_submission';
+  const resourceId = overrides.resourceId ?? 'provider-submission-1';
+  return {
+    item: {
+      resourceType,
+      resourceId,
+      providerId: 'provider-1',
+      providerSlug: 'swiggy',
+      title: overrides.title ?? 'Swiggy',
+      status: 'changes_requested',
+      riskSummary: 'medium',
+      validationStatus: 'failed',
+      toolPreviewStatus: 'passed',
+      securityReviewStatus: 'required',
+      lastActivityAt: '2026-05-14T08:10:00.000Z',
+      endpointUrl: 'https://mcp.swiggy.example/food',
+      authSecret: 'oauth-secret',
+    },
+    checklist: {
+      id: 'checklist-1',
+      resourceType,
+      resourceId,
+      providerId: 'provider-1',
+      securityReviewStatus: 'required',
+      validationReviewStatus: 'blocked',
+      toolPreviewReviewStatus: 'passed',
+      riskReviewStatus: 'required',
+      productionGateStatus: 'required',
+      safeSummary: 'Validation evidence needs one more production-like run.',
+      updatedByUserId: 'pine-reviewer-1',
+      createdAt: '2026-05-14T08:09:00.000Z',
+      updatedAt: '2026-05-14T08:10:00.000Z',
+      rawProviderResponse: 'bearer raw-token',
+    },
+    validationSummary: { status: 'failed', endpointUrl: 'https://mcp.swiggy.example/food' },
+    toolPreviewSummary: { status: 'passed', authConfigRef: 'provider-auth-config:swiggy' },
+    events: [
+      {
+        id: 'event-1',
+        resourceType,
+        resourceId,
+        providerId: 'provider-1',
+        actorUserId: 'pine-reviewer-1',
+        eventType: 'comment_added',
+        decision: 'deny',
+        visibility: 'developer_visible',
+        safeMessage: 'Please add validation evidence for the production endpoint.',
+        safeReasonCode: 'validation_evidence_missing',
+        metadata: {
+          ticket: 'PC-123',
+          rawProviderResponse: 'bearer raw-token',
+          callbackUrl: 'https://mcp.swiggy.example/food',
+          nested: {
+            safeReasonCode: 'validation_evidence_missing',
+            authSecret: 'oauth-secret',
+          },
+        },
+        requestId: 'request-1',
+        createdAt: '2026-05-14T08:10:00.000Z',
+      },
+      {
+        id: 'event-2',
+        resourceType,
+        resourceId,
+        providerId: 'provider-1',
+        actorUserId: 'pine-reviewer-1',
+        eventType: 'comment_added',
+        decision: 'deny',
+        visibility: 'internal',
+        safeMessage: 'Internal reviewer note',
+        safeReasonCode: 'internal_note',
+        metadata: { ticket: 'PC-internal' },
+        requestId: 'request-2',
+        createdAt: '2026-05-14T08:11:00.000Z',
       },
     ],
   };

@@ -4,7 +4,7 @@ title: Admin Dashboard
 
 The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
 
-Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches. Slice 32 adds immutable audit receipt and alerting evidence for security-critical operations.
+Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches. Slice 32 adds immutable audit receipt and alerting evidence for security-critical operations. Slice 41 adds a unified provider and MCP submission review queue with safe comments, checklist gates, admin/security decisions, and developer-visible feedback.
 
 ## Roles
 
@@ -36,6 +36,8 @@ Server-side capability flags are authoritative for runtime safety actions. Dashb
 - `GET /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints`
 - `GET /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools`
 - `GET /admin/runtime-safety`
+- `GET /admin/reviews`
+- `GET /admin/reviews/:resourceType/:resourceId`
 
 ## Provider And MCP Server Management
 
@@ -152,6 +154,47 @@ endpoint URLs, auth config references, raw auth metadata, tokens, cookies, API
 keys, OAuth authorization codes, passwords, raw headers, raw provider response
 bodies, or raw rejected schemas.
 
+## Unified Submission Review Queue
+
+Slice 41 adds a unified review queue for submitted provider profile drafts and
+submitted MCP server drafts. The queue is separate from the legacy
+provider-only and MCP-only review lists, but it promotes approved submissions
+through the same controlled registry paths.
+
+Admin review uses:
+
+- `GET /admin/reviews`
+- `GET /admin/reviews/:resourceType/:resourceId`
+- `POST /admin/reviews/:resourceType/:resourceId/comments`
+- `PATCH /admin/reviews/:resourceType/:resourceId/checklist`
+- `POST /admin/reviews/:resourceType/:resourceId/decision`
+
+`pine_readonly_admin` can list the queue and read safe detail evidence, but it
+cannot add comments, update checklist gates, or apply decisions. `pine_admin`
+can process standard submissions. Production-sensitive approval gates,
+validation overrides, high-risk tool preview gates, and restricted review gates
+require a security-visible admin capability where policy requires it.
+
+Review comments are safe text only. Pine Connect rejects unsafe comments before
+persistence when they look like tokens, cookies, passwords, API keys, OAuth
+authorization codes, endpoint URLs, or other secret-bearing material. Admins can
+mark comments as internal-only or developer-visible. Developer-visible comments
+are intended for actionable change requests and never include backend-only
+metadata.
+
+Review checklist state tracks safe standard and validation/tool-preview gates.
+Checklist updates and decisions write masked audit events with safe resource
+IDs, changed fields, decisions, and reason codes. Audit metadata does not store
+raw comment bodies, endpoint URLs, auth config references, auth metadata,
+provider response bodies, raw rejected schemas, tokens, cookies, auth codes,
+passwords, or API keys.
+
+Operational logs for review reads and mutations include request ID, actor user
+ID where available, resource type, resource ID, safe result status, safe reason
+code, and duration. Logs must not include raw comments, provider payloads,
+endpoint URLs, auth refs, auth metadata, provider credentials, or rejected raw
+schemas.
+
 ## Status Controls And Runtime Enforcement
 
 `pine_admin` can change lifecycle status without opening full metadata edit forms. Status controls are available for provider companies, MCP servers, environment endpoints, and individual tools.
@@ -246,6 +289,9 @@ Known limitation: Slice 26 does not perform live credentialed provider health pr
 - `POST /admin/runtime-safety/kill-switches`
 - `POST /admin/runtime-safety/kill-switches/:id/deactivate`
 - `POST /admin/runtime-safety/rate-limit-policies`
+- `POST /admin/reviews/:resourceType/:resourceId/comments`
+- `PATCH /admin/reviews/:resourceType/:resourceId/checklist`
+- `POST /admin/reviews/:resourceType/:resourceId/decision`
 
 ## Masking boundary
 

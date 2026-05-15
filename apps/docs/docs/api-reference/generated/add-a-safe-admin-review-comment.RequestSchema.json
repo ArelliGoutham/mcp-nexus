@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["visibility","message"],"properties":{"visibility":{"type":"string","enum":["internal","developer_visible"]},"message":{"type":"string","minLength":1,"maxLength":2000}}}}}}}

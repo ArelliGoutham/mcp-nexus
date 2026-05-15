@@ -35,6 +35,7 @@ import {
   adminProviderMembershipCreateSchema,
   adminProviderMembershipUpdateSchema,
 } from '../admin/admin-provider-membership-service.js';
+import { AdminReviewWorkflowService } from '../admin/admin-review-workflow-service.js';
 import {
   AdminProviderSubmissionReviewService,
   adminProviderSubmissionReviewSchema,
@@ -76,6 +77,13 @@ import {
   errorResponseSchema,
   genericObjectResponseSchema,
   mcpToolPreviewRunsResponseJsonSchema,
+  submissionReviewChecklistJsonSchema,
+  submissionReviewChecklistPatchBodyJsonSchema,
+  submissionReviewCommentBodyJsonSchema,
+  submissionReviewDecisionBodyJsonSchema,
+  submissionReviewDetailResponseJsonSchema,
+  submissionReviewEventJsonSchema,
+  submissionReviewQueueResponseJsonSchema,
 } from '../openapi/http-schemas.js';
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -92,6 +100,7 @@ type AdminRouteServices = Pick<
   | 'mcpServerSubmissionRepository'
   | 'mcpEndpointValidationRepository'
   | 'mcpToolPreviewRepository'
+  | 'submissionReviewRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -159,6 +168,54 @@ const providerMembershipParamsJsonSchema = {
     membershipId: { type: 'string', format: 'uuid' },
   },
 } as const;
+
+const submissionReviewParamsSchema = z
+  .object({
+    resourceType: z.enum(['provider_submission', 'mcp_server_submission']),
+    resourceId: z.string().uuid(),
+  })
+  .strict();
+
+const submissionReviewParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['resourceType', 'resourceId'],
+  properties: {
+    resourceType: {
+      type: 'string',
+      enum: ['provider_submission', 'mcp_server_submission'],
+    },
+    resourceId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const submissionReviewCommentBodySchema = z
+  .object({
+    visibility: z.enum(['internal', 'developer_visible']),
+    message: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
+const submissionReviewChecklistPatchBodySchema = z
+  .object({
+    securityReviewStatus: z.enum(['not_required', 'required', 'passed', 'blocked']).optional(),
+    validationReviewStatus: z
+      .enum(['not_required', 'required', 'passed', 'blocked', 'overridden'])
+      .optional(),
+    toolPreviewReviewStatus: z.enum(['not_required', 'required', 'passed', 'blocked']).optional(),
+    riskReviewStatus: z.enum(['not_required', 'required', 'passed', 'blocked']).optional(),
+    productionGateStatus: z.enum(['not_required', 'required', 'passed', 'blocked']).optional(),
+    safeSummary: z.string().trim().min(1).max(2000).nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
+const submissionReviewDecisionBodySchema = z
+  .object({
+    decision: z.enum(['approve', 'reject', 'request_changes']),
+    message: z.string().trim().min(1).max(2000).nullable().optional(),
+  })
+  .strict();
 
 const providerSubmissionParamsSchema = z
   .object({
@@ -898,6 +955,13 @@ export function registerAdminRoute(
     registryRepository: services.registryRepository,
     auditWriter: services.auditWriter,
   });
+  const reviewWorkflowService = new AdminReviewWorkflowService({
+    config,
+    reviewRepository: services.submissionReviewRepository,
+    auditWriter: services.auditWriter,
+    providerSubmissionReviewService,
+    mcpServerSubmissionReviewService,
+  });
   const mcpToolPreviewImportService = new AdminMcpToolPreviewImportService({
     config,
     previewRepository: services.mcpToolPreviewRepository,
@@ -965,6 +1029,456 @@ export function registerAdminRoute(
           await services.registryRepository.getAdminRegistrySummary(config.environment),
         ),
       });
+    },
+  );
+
+  app.get(
+    '/admin/reviews',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: submissionReviewQueueResponseJsonSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List unified provider and MCP submission review queue',
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const startTime = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      try {
+        const result = await reviewWorkflowService.listQueue();
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            queueCount: result.reviews.length,
+            safeStatus: result.status,
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review queue listed.',
+        );
+        return reply.send({ reviews: result.reviews });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            reason: 'submission_review_queue_read_failed',
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review queue unavailable.',
+        );
+        return reply.code(503).send({
+          error: 'submission_review_queue_unavailable',
+          message: 'Pine Connect could not load submission reviews. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.get(
+    '/admin/reviews/:resourceType/:resourceId',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: submissionReviewDetailResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Read safe unified submission review detail',
+        security: [{ PineConnectSession: [] }],
+        params: submissionReviewParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startTime = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      const params = submissionReviewParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        const result = await reviewWorkflowService.getDetail(params.data);
+        if (result.status === 'not_found') {
+          request.log.info(
+            {
+              requestId: request.id,
+              actorUserId: currentAdmin.user.id,
+              resourceType: params.data.resourceType,
+              resourceId: params.data.resourceId,
+              safeStatus: result.status,
+              safeReasonCode: 'submission_review_not_found',
+              durationMs: Date.now() - startTime,
+            },
+            'Admin submission review detail not found.',
+          );
+          return reply.code(404).send({
+            error: 'submission_review_not_found',
+            message: 'Pine Connect could not find that submission review.',
+          });
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: result.review.item.resourceType,
+            resourceId: result.review.item.resourceId,
+            providerId: result.review.item.providerId,
+            safeStatus: result.status,
+            safeReasonCode: 'submission_review_detail_returned',
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review detail read.',
+        );
+        return reply.send({ review: result.review });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: params.data.resourceType,
+            resourceId: params.data.resourceId,
+            reason: 'submission_review_detail_read_failed',
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review detail unavailable.',
+        );
+        return reply.code(503).send({
+          error: 'submission_review_detail_unavailable',
+          message: 'Pine Connect could not load that submission review. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.post(
+    '/admin/reviews/:resourceType/:resourceId/comments',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          201: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['event'],
+            properties: { event: submissionReviewEventJsonSchema },
+          },
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Add a safe admin review comment',
+        security: [{ PineConnectSession: [] }],
+        params: submissionReviewParamsJsonSchema,
+        body: submissionReviewCommentBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startTime = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+      }
+
+      const params = submissionReviewParamsSchema.safeParse(request.params);
+      const body = submissionReviewCommentBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        const result = await reviewWorkflowService.addComment({
+          requestId: request.id,
+          actor: currentAdmin.user,
+          resourceType: params.data.resourceType,
+          resourceId: params.data.resourceId,
+          body: body.data,
+        });
+        if (result.status === 'not_found') {
+          return reply.code(404).send(submissionReviewNotFoundBody());
+        }
+        if (result.status === 'denied') {
+          request.log.warn(
+            {
+              requestId: request.id,
+              actorUserId: currentAdmin.user.id,
+              resourceType: params.data.resourceType,
+              resourceId: params.data.resourceId,
+              safeStatus: result.status,
+              safeReasonCode: result.reason,
+              durationMs: Date.now() - startTime,
+            },
+            'Admin submission review comment rejected.',
+          );
+          return reply.code(400).send({
+            error: 'unsafe_review_comment',
+            message: 'Pine Connect rejected that review comment because it may contain unsafe material.',
+            reason: result.reason,
+          });
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: result.event.resourceType,
+            resourceId: result.event.resourceId,
+            providerId: result.event.providerId,
+            safeStatus: result.status,
+            safeReasonCode: result.event.safeReasonCode,
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review comment added.',
+        );
+        return reply.code(201).send({ event: result.event });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: params.data.resourceType,
+            resourceId: params.data.resourceId,
+            reason: 'submission_review_comment_failed',
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review comment failed.',
+        );
+        return reply.code(503).send({
+          error: 'submission_review_comment_unavailable',
+          message: 'Pine Connect could not add that review comment. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.patch(
+    '/admin/reviews/:resourceType/:resourceId/checklist',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['checklist'],
+            properties: { checklist: submissionReviewChecklistJsonSchema },
+          },
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Update submission review checklist gates',
+        security: [{ PineConnectSession: [] }],
+        params: submissionReviewParamsJsonSchema,
+        body: submissionReviewChecklistPatchBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startTime = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+      }
+
+      const params = submissionReviewParamsSchema.safeParse(request.params);
+      const body = submissionReviewChecklistPatchBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        const result = await reviewWorkflowService.updateChecklist({
+          requestId: request.id,
+          actor: currentAdmin.user,
+          adminAccess: currentAdmin.adminAccess,
+          resourceType: params.data.resourceType,
+          resourceId: params.data.resourceId,
+          body: body.data,
+        });
+        if (result.status === 'not_found') {
+          return reply.code(404).send(submissionReviewNotFoundBody());
+        }
+        if (result.status === 'denied') {
+          return reply.code(result.reason.startsWith('security_admin') ? 403 : 400).send({
+            error: result.reason.startsWith('security_admin')
+              ? 'insufficient_admin_role'
+              : 'unsafe_review_checklist',
+            message: 'Pine Connect could not apply that review checklist update.',
+            reason: result.reason,
+          });
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: result.checklist.resourceType,
+            resourceId: result.checklist.resourceId,
+            providerId: result.checklist.providerId,
+            safeStatus: result.status,
+            safeReasonCode: 'review_checklist_updated',
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review checklist updated.',
+        );
+        return reply.send({ checklist: result.checklist });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: params.data.resourceType,
+            resourceId: params.data.resourceId,
+            reason: 'submission_review_checklist_failed',
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review checklist failed.',
+        );
+        return reply.code(503).send({
+          error: 'submission_review_checklist_unavailable',
+          message: 'Pine Connect could not update that review checklist. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.post(
+    '/admin/reviews/:resourceType/:resourceId/decision',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Apply a submission review decision',
+        security: [{ PineConnectSession: [] }],
+        params: submissionReviewParamsJsonSchema,
+        body: submissionReviewDecisionBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startTime = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+      }
+
+      const params = submissionReviewParamsSchema.safeParse(request.params);
+      const body = submissionReviewDecisionBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        const result = await reviewWorkflowService.applyDecision({
+          requestId: request.id,
+          actor: currentAdmin.user,
+          adminAccess: currentAdmin.adminAccess,
+          resourceType: params.data.resourceType,
+          resourceId: params.data.resourceId,
+          body: body.data,
+        });
+        if (result.status === 'not_found') {
+          return reply.code(404).send(submissionReviewNotFoundBody());
+        }
+        if (result.status === 'denied') {
+          request.log.warn(
+            {
+              requestId: request.id,
+              actorUserId: currentAdmin.user.id,
+              resourceType: params.data.resourceType,
+              resourceId: params.data.resourceId,
+              safeStatus: result.status,
+              safeReasonCode: result.reason,
+              durationMs: Date.now() - startTime,
+            },
+            'Admin submission review decision denied.',
+          );
+          return reply.code(403).send({
+            error: 'submission_review_decision_denied',
+            message: 'Pine Connect denied that submission review decision.',
+            reason: result.reason,
+          });
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: result.event.resourceType,
+            resourceId: result.event.resourceId,
+            providerId: result.event.providerId,
+            safeStatus: result.status,
+            safeReasonCode: result.event.safeReasonCode,
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review decision applied.',
+        );
+        return reply.send({ submission: result.submission, event: result.event });
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            resourceType: params.data.resourceType,
+            resourceId: params.data.resourceId,
+            reason: 'submission_review_decision_failed',
+            durationMs: Date.now() - startTime,
+          },
+          'Admin submission review decision failed.',
+        );
+        return reply.code(503).send({
+          error: 'submission_review_decision_unavailable',
+          message: 'Pine Connect could not apply that review decision. Try again shortly.',
+        });
+      }
     },
   );
 
@@ -3020,6 +3534,13 @@ function invalidRegistryInputBody() {
   return {
     error: 'invalid_registry_mutation_input',
     message: 'Pine Connect could not validate that registry mutation request.',
+  };
+}
+
+function submissionReviewNotFoundBody() {
+  return {
+    error: 'submission_review_not_found',
+    message: 'Pine Connect could not find that submission review.',
   };
 }
 

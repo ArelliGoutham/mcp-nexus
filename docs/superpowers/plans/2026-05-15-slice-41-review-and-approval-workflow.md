@@ -73,277 +73,296 @@ Modify:
 
 ## Task 1: Review Persistence Foundation
 
-- [ ] Add failing migration-provider test expecting `0017_create_submission_review_workflow`.
-- [ ] Add failing repository tests for:
-  - [ ] creating append-only review events for provider submissions.
-  - [ ] creating append-only review events for MCP server submissions.
-  - [ ] upserting current checklist state.
-  - [ ] listing review queue summaries sorted by latest activity.
-  - [ ] reading admin review detail with internal and developer-visible events.
-  - [ ] reading developer-visible events for owned resources only.
-  - [ ] denying developer-visible reads for unowned resources.
-  - [ ] proving safe reads never return endpoint URLs, auth config refs, auth metadata, raw provider bodies, raw rejected schemas, or secrets.
-- [ ] Add `0017_create_submission_review_workflow.ts` with:
-  - [ ] `submission_review_events`
-  - [ ] `submission_review_checklists`
-  - [ ] resource type checks for `provider_submission` and `mcp_server_submission`.
-  - [ ] visibility checks for `internal` and `developer_visible`.
-  - [ ] indexes for resource lookup, provider lookup, visibility lookup, and latest activity ordering.
-- [ ] Add table types to `PineDatabase`.
-- [ ] Add `KyselySubmissionReviewRepository`.
-- [ ] Export repository and safe read/input types from `@pine-connect/db`.
-- [ ] Run:
-  - [ ] `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
-  - [ ] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts`
-- [ ] Complete the **Per-Task Inline Gate** for Task 1.
+- [x] Add failing migration-provider test expecting `0017_create_submission_review_workflow`.
+- [x] Add failing repository tests for:
+  - [x] creating append-only review events for provider submissions.
+  - [x] creating append-only review events for MCP server submissions.
+  - [x] upserting current checklist state.
+  - [x] listing review queue summaries sorted by latest activity.
+  - [x] reading admin review detail with internal and developer-visible events.
+  - [x] reading developer-visible events for owned resources only.
+  - [x] denying developer-visible reads for unowned resources.
+  - [x] proving safe reads never return endpoint URLs, auth config refs, auth metadata, raw provider bodies, raw rejected schemas, or secrets.
+- [x] Add `0017_create_submission_review_workflow.ts` with:
+  - [x] `submission_review_events`
+  - [x] `submission_review_checklists`
+  - [x] resource type checks for `provider_submission` and `mcp_server_submission`.
+  - [x] visibility checks for `internal` and `developer_visible`.
+  - [x] indexes for resource lookup, provider lookup, visibility lookup, and latest activity ordering.
+- [x] Add table types to `PineDatabase`.
+- [x] Add `KyselySubmissionReviewRepository`.
+- [x] Export repository and safe read/input types from `@pine-connect/db`.
+- [x] Run:
+  - [x] `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts`
+- [x] Complete the **Per-Task Inline Gate** for Task 1.
 
 Task 1 inline gate:
 
-- [ ] Spec check: persistence supports unified queue, review events, checklist state, admin detail, and developer-visible feedback from the design.
-- [ ] Code-quality check: persistence logic is isolated in the DB package; repository methods expose safe, focused operations.
-- [ ] Security review: tests prove safe reads omit secrets, endpoint/auth internals, internal-only notes from developer-visible DTOs, and raw provider data.
-- [ ] Audit review: not applicable in Task 1 because no actor-facing route or mutation is exposed yet.
-- [ ] Observability review: not applicable in Task 1 because no runtime route/log path is introduced yet.
-- [ ] Focused verification: record the migration-provider and repository test results.
+- [x] Spec check: persistence supports unified queue, review events, checklist state, admin detail, and developer-visible feedback from the design.
+- [x] Code-quality check: persistence logic is isolated in the DB package; repository methods expose safe, focused operations.
+- [x] Security review: tests prove safe reads omit secrets, endpoint/auth internals, internal-only notes from developer-visible DTOs, and raw provider data.
+- [x] Audit review: not applicable in Task 1 because no actor-facing route or mutation is exposed yet.
+- [x] Observability review: not applicable in Task 1 because no runtime route/log path is introduced yet.
+- [x] Focused verification: `pnpm --filter @pine-connect/db test -- migration-provider.test.ts` passed with 9 files / 20 tests; `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts` passed with 23 files / 119 tests. Additional DB `typecheck` and `lint` passed.
 
 ## Task 2: Safe Review DTOs, Comment Scrubbing, And Audit Events
 
-- [ ] Add failing audit schema tests for:
-  - [ ] `admin.review_comment_added`
-  - [ ] `admin.review_checklist_updated`
-  - [ ] `admin.review_decision_denied`
-  - [ ] `developer.review_feedback_accessed`
-  - [ ] `developer.review_feedback_access_denied`
-- [ ] Add failing API unit tests for safe comment validation:
-  - [ ] rejects bearer tokens.
-  - [ ] rejects cookies.
-  - [ ] rejects API keys.
-  - [ ] rejects passwords.
-  - [ ] rejects OAuth authorization codes.
-  - [ ] rejects endpoint URLs in developer-visible comments.
-  - [ ] accepts safe change-request text.
-- [ ] Implement shared review DTO and comment scrubber in `apps/api/src/admin/admin-review-workflow-service.ts`.
-- [ ] Add OpenAPI schema placeholders in `apps/api/src/openapi/http-schemas.ts` for review queue/detail/comment/checklist/decision DTOs.
-- [ ] Run:
-  - [ ] `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts`
-  - [ ] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
-- [ ] Complete the **Per-Task Inline Gate** for Task 2.
+- [x] Add failing audit schema tests for:
+  - [x] `admin.review_comment_added`
+  - [x] `admin.review_checklist_updated`
+  - [x] `admin.review_decision_denied`
+  - [x] `developer.review_feedback_accessed`
+  - [x] `developer.review_feedback_access_denied`
+- [x] Add failing API unit tests for safe comment validation:
+  - [x] rejects bearer tokens.
+  - [x] rejects cookies.
+  - [x] rejects API keys.
+  - [x] rejects passwords.
+  - [x] rejects OAuth authorization codes.
+  - [x] rejects endpoint URLs in developer-visible comments.
+  - [x] accepts safe change-request text.
+- [x] Implement shared review DTO and comment scrubber in `apps/api/src/admin/admin-review-workflow-service.ts`.
+- [x] Add OpenAPI schema placeholders in `apps/api/src/openapi/http-schemas.ts` for review queue/detail/comment/checklist/decision DTOs.
+- [x] Run:
+  - [x] `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts`
+  - [x] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
+- [x] Complete the **Per-Task Inline Gate** for Task 2.
 
 Task 2 inline gate:
 
-- [ ] Spec check: DTOs and validation match the admin/developer API boundary and masking requirements.
-- [ ] Code-quality check: scrubbing is reusable and not duplicated across routes.
-- [ ] Security review: unsafe comments are rejected before persistence and developer-visible DTOs cannot carry internal notes.
-- [ ] Audit review: new event types exist and tests cover safe event names.
-- [ ] Observability review: no runtime logs yet; verify safe reason codes are available for later route logging.
-- [ ] Focused verification: record audit and focused API test results.
+- [x] Spec check: DTOs and validation match the admin/developer API boundary and masking requirements.
+- [x] Code-quality check: scrubbing is reusable and not duplicated across routes.
+- [x] Security review: unsafe comments are rejected before persistence and developer-visible DTOs cannot carry internal notes.
+- [x] Audit review: new event types exist and tests cover safe event names.
+- [x] Observability review: no runtime logs yet; safe denial reason codes are returned for later route logging.
+- [x] Focused verification: `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts` passed with 5 files / 146 tests; `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 545 tests. Additional audit/API lint and typecheck passed.
 
 ## Task 3: Admin Unified Review Queue And Detail APIs
 
-- [ ] Add failing admin route tests for:
-  - [ ] unauthenticated access returns 401.
-  - [ ] `end_user` and `provider_developer` access returns 403.
-  - [ ] `pine_readonly_admin` can list unified review queue.
-  - [ ] `pine_readonly_admin` can read unified review detail.
-  - [ ] queue includes provider submissions and MCP server submissions.
-  - [ ] detail includes safe validation and tool preview summary for MCP server submissions.
-  - [ ] detail omits endpoint URLs, auth refs, auth metadata, raw provider bodies, raw schemas, internal secrets, and developer-invisible comments where not applicable.
-- [ ] Implement `AdminReviewWorkflowService.listQueue`.
-- [ ] Implement `AdminReviewWorkflowService.getDetail`.
-- [ ] Add routes:
-  - [ ] `GET /admin/reviews`
-  - [ ] `GET /admin/reviews/:resourceType/:resourceId`
-- [ ] Add structured logs with request ID, actor user ID, resource type, resource ID, provider ID, queue count/detail result, safe reason code, and duration.
-- [ ] Run:
-  - [ ] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
-- [ ] Complete the **Per-Task Inline Gate** for Task 3.
+- [x] Add failing admin route tests for:
+  - [x] unauthenticated access returns 401.
+  - [x] `end_user` and `provider_developer` access returns 403.
+  - [x] `pine_readonly_admin` can list unified review queue.
+  - [x] `pine_readonly_admin` can read unified review detail.
+  - [x] queue includes provider submissions and MCP server submissions.
+  - [x] detail includes safe validation and tool preview summary for MCP server submissions.
+  - [x] detail omits endpoint URLs, auth refs, auth metadata, raw provider bodies, raw schemas, internal secrets, and developer-invisible comments where not applicable.
+- [x] Implement `AdminReviewWorkflowService.listQueue`.
+- [x] Implement `AdminReviewWorkflowService.getDetail`.
+- [x] Add routes:
+  - [x] `GET /admin/reviews`
+  - [x] `GET /admin/reviews/:resourceType/:resourceId`
+- [x] Add structured logs with request ID, actor user ID, resource type, resource ID, provider ID, queue count/detail result, safe reason code, and duration.
+- [x] Run:
+  - [x] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
+- [x] Complete the **Per-Task Inline Gate** for Task 3.
 
 Task 3 inline gate:
 
-- [ ] Spec check: admin queue/detail APIs match the unified review queue and evidence requirements.
-- [ ] Code-quality check: routes only parse input and call services; service composes existing submission/validation/preview repositories.
-- [ ] Security review: all admin authorization is server-side and safe DTO tests cover omitted secrets.
-- [ ] Audit review: read-only list/detail access does not require mutation audit; document if no audit event is written for admin reads.
-- [ ] Observability review: logs include request/resource/status metadata without raw comments, endpoint URLs, or auth material.
-- [ ] Focused verification: record focused admin route test result.
+- [x] Spec check: admin queue/detail APIs match the unified review queue and evidence requirements.
+- [x] Code-quality check: routes parse input, authorize, log safe status, and call `AdminReviewWorkflowService`; DTO and metadata scrubbing remain in the service.
+- [x] Security review: all admin authorization is server-side and safe DTO tests cover omitted endpoint URLs, auth refs, auth metadata, raw provider bodies, raw schemas, and secrets.
+- [x] Audit review: read-only list/detail access does not require mutation audit; no audit event is written for admin reads.
+- [x] Observability review: logs include request ID, actor user ID, resource type, resource ID, provider ID where available, queue count/detail result, reason codes, and duration without raw comments, endpoint URLs, or auth material.
+- [x] Focused verification: `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 550 tests after regenerating `apps/docs/static/openapi/pine-connect-api.json`. Additional API `typecheck` and `lint` passed.
 
 ## Task 4: Admin Comments, Checklist, And Decision APIs
 
-- [ ] Add failing admin route tests for:
-  - [ ] read-only admin cannot add comments.
-  - [ ] read-only admin cannot update checklist.
-  - [ ] read-only admin cannot approve/reject/request changes.
-  - [ ] `pine_admin` can add internal safe comments.
-  - [ ] `pine_admin` can add developer-visible safe comments.
-  - [ ] `pine_admin` can request changes with developer-visible safe feedback.
-  - [ ] `pine_admin` can reject standard submissions.
-  - [ ] `pine_admin` can approve standard submissions when gates pass.
-  - [ ] security-visible admin is required for production endpoint approval, validation override, and high-risk/restricted checklist gates.
-  - [ ] unsafe comments are rejected and not persisted.
-  - [ ] audit metadata includes safe IDs, decision, changed fields, and reason codes only.
-- [ ] Implement `AdminReviewWorkflowService.addComment`.
-- [ ] Implement `AdminReviewWorkflowService.updateChecklist`.
-- [ ] Implement `AdminReviewWorkflowService.applyDecision`.
-- [ ] Route decisions through existing provider/MCP review services for registry promotion and validation gates.
-- [ ] Add routes:
-  - [ ] `POST /admin/reviews/:resourceType/:resourceId/comments`
-  - [ ] `PATCH /admin/reviews/:resourceType/:resourceId/checklist`
-  - [ ] `POST /admin/reviews/:resourceType/:resourceId/decision`
-- [ ] Write audit events:
-  - [ ] `admin.review_comment_added`
-  - [ ] `admin.review_checklist_updated`
-  - [ ] `admin.review_decision_denied`
-  - [ ] existing provider/MCP review decision events.
-- [ ] Run:
-  - [ ] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
-  - [ ] `pnpm --filter @pine-connect/api test -- admin-mcp-server-submission-route.test.ts admin-provider-submission-route.test.ts`
-- [ ] Complete the **Per-Task Inline Gate** for Task 4.
+- [x] Add failing admin route tests for:
+  - [x] read-only admin cannot add comments.
+  - [x] read-only admin cannot update checklist.
+  - [x] read-only admin cannot approve/reject/request changes.
+  - [x] `pine_admin` can add internal safe comments.
+  - [x] `pine_admin` can add developer-visible safe comments.
+  - [x] `pine_admin` can request changes with developer-visible safe feedback.
+  - [x] `pine_admin` can reject standard submissions.
+  - [x] `pine_admin` can approve standard submissions when gates pass.
+  - [x] security-visible admin is required for production endpoint approval, validation override, and high-risk/restricted checklist gates.
+  - [x] unsafe comments are rejected and not persisted.
+  - [x] audit metadata includes safe IDs, decision, changed fields, and reason codes only.
+- [x] Implement `AdminReviewWorkflowService.addComment`.
+- [x] Implement `AdminReviewWorkflowService.updateChecklist`.
+- [x] Implement `AdminReviewWorkflowService.applyDecision`.
+- [x] Route decisions through existing provider/MCP review services for registry promotion and validation gates.
+- [x] Add routes:
+  - [x] `POST /admin/reviews/:resourceType/:resourceId/comments`
+  - [x] `PATCH /admin/reviews/:resourceType/:resourceId/checklist`
+  - [x] `POST /admin/reviews/:resourceType/:resourceId/decision`
+- [x] Write audit events:
+  - [x] `admin.review_comment_added`
+  - [x] `admin.review_checklist_updated`
+  - [x] `admin.review_decision_denied`
+  - [x] existing provider/MCP review decision events.
+- [x] Run:
+  - [x] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
+  - [x] `pnpm --filter @pine-connect/api test -- admin-mcp-server-submission-route.test.ts admin-provider-submission-route.test.ts`
+- [x] Complete the **Per-Task Inline Gate** for Task 4.
 
 Task 4 inline gate:
 
-- [ ] Spec check: comments, checklist, and decisions match the Slice 41 workflow and keep existing promotion paths.
-- [ ] Code-quality check: decision orchestration is in the review service; provider/MCP review services remain focused and reusable.
-- [ ] Security review: RBAC, security-visible gates, unsafe comment rejection, and terminal-state checks are covered server-side.
-- [ ] Audit review: mutation and denial events write safe metadata only; comment bodies are not copied to audit metadata.
-- [ ] Observability review: mutation logs include request/resource/decision/reason metadata without raw comments or secrets.
-- [ ] Focused verification: record focused admin route and compatibility route test results.
+- [x] Spec check: comments, checklist, and decisions match the Slice 41 workflow and keep existing provider/MCP promotion paths.
+- [x] Code-quality check: decision orchestration is in `AdminReviewWorkflowService`; provider/MCP review services remain focused and reusable.
+- [x] Security review: RBAC checks are server-side, unsafe comments are rejected before persistence, current admin access enforces security-visible gate decisions, and existing provider/MCP services retain terminal-state checks.
+- [x] Audit review: mutation and denial events write safe metadata only; tests assert review comments are not copied into audit metadata.
+- [x] Observability review: mutation logs include request/resource/decision/reason metadata without raw comments or secrets.
+- [x] Focused verification: `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 561 tests; `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts admin-mcp-server-submission-route.test.ts admin-provider-submission-route.test.ts` passed with 42 files / 561 tests; `pnpm --filter @pine-connect/api typecheck` passed; `pnpm --filter @pine-connect/api lint` passed.
 
 ## Task 5: Developer-Visible Review Feedback APIs
 
-- [ ] Add failing developer route tests for:
-  - [ ] unauthenticated access returns 401.
-  - [ ] `end_user` access returns 403.
-  - [ ] provider developer can list review feedback for owned provider and MCP submissions.
-  - [ ] provider developer can read feedback detail for owned resources.
-  - [ ] provider developer cannot read unowned review feedback.
-  - [ ] internal-only review events never appear in developer responses.
-  - [ ] safe review comments and change-request reason codes are visible.
-  - [ ] developer feedback access audit metadata contains safe IDs only.
-- [ ] Implement `ReviewFeedbackService`.
-- [ ] Add routes:
-  - [ ] `GET /developer/reviews`
-  - [ ] `GET /developer/reviews/:resourceType/:resourceId`
-- [ ] Write audit events:
-  - [ ] `developer.review_feedback_accessed`
-  - [ ] `developer.review_feedback_access_denied`
-- [ ] Add structured logs with request ID, actor user ID, provider ID, resource type, resource ID, safe status, safe reason code, and duration.
-- [ ] Run:
-  - [ ] `pnpm --filter @pine-connect/api test -- developer-review-feedback-route.test.ts`
-- [ ] Complete the **Per-Task Inline Gate** for Task 5.
+- [x] Add failing developer route tests for:
+  - [x] unauthenticated access returns 401.
+  - [x] `end_user` access returns 403.
+  - [x] provider developer can list review feedback for owned provider and MCP submissions.
+  - [x] provider developer can read feedback detail for owned resources.
+  - [x] provider developer cannot read unowned review feedback.
+  - [x] internal-only review events never appear in developer responses.
+  - [x] safe review comments and change-request reason codes are visible.
+  - [x] developer feedback access audit metadata contains safe IDs only.
+- [x] Implement `ReviewFeedbackService`.
+- [x] Add routes:
+  - [x] `GET /developer/reviews`
+  - [x] `GET /developer/reviews/:resourceType/:resourceId`
+- [x] Write audit events:
+  - [x] `developer.review_feedback_accessed`
+  - [x] `developer.review_feedback_access_denied`
+- [x] Add structured logs with request ID, actor user ID, provider ID, resource type, resource ID, safe status, safe reason code, and duration.
+- [x] Run:
+  - [x] `pnpm --filter @pine-connect/api test -- developer-review-feedback-route.test.ts`
+- [x] Complete the **Per-Task Inline Gate** for Task 5.
 
 Task 5 inline gate:
 
-- [ ] Spec check: developer APIs expose only developer-visible feedback for owned submissions.
-- [ ] Code-quality check: provider ownership is resolved in the service/repository, not UI state.
-- [ ] Security review: tests cover unauthenticated, wrong role, unowned resource, and internal-comment isolation.
-- [ ] Audit review: access and denied events are safe and covered.
-- [ ] Observability review: logs include safe ownership/result metadata without internal notes or secrets.
-- [ ] Focused verification: record focused developer route test result.
+- [x] Spec check: developer APIs expose only developer-visible feedback for owned submissions through `GET /developer/reviews` and `GET /developer/reviews/:resourceType/:resourceId`.
+- [x] Code-quality check: provider ownership is resolved through `submissionReviewRepository.getDeveloperDetail` / `listDeveloperFeedbackForUser`; UI state is not trusted.
+- [x] Security review: tests cover unauthenticated, wrong role, unowned resource, and internal-comment isolation; response metadata is sanitized again at the service boundary.
+- [x] Audit review: `developer.review_feedback_accessed` and `developer.review_feedback_access_denied` are covered with safe IDs, safe reason codes, and no comment bodies.
+- [x] Observability review: route logs include request ID, actor user ID, scope/resource IDs, safe status/reason, event counts, provider IDs, and duration only.
+- [x] Focused verification: `pnpm --filter @pine-connect/api test -- developer-review-feedback-route.test.ts` passed with 43 files / 566 tests after OpenAPI regeneration.
+- [x] Type/lint verification: `pnpm --filter @pine-connect/api typecheck` and `pnpm --filter @pine-connect/api lint` passed.
 
 ## Task 6: Web Clients And Admin Review UI
 
-- [ ] Add failing admin API client tests for:
-  - [ ] review queue parsing.
-  - [ ] review detail parsing.
-  - [ ] comment mutation safe error mapping.
-  - [ ] checklist mutation safe error mapping.
-  - [ ] decision mutation safe error mapping.
-  - [ ] stripping unexpected raw endpoint/auth/provider response fields from parsed DTOs.
-- [ ] Add failing admin UI tests for:
-  - [ ] unified review queue renders provider and MCP submissions.
-  - [ ] review detail renders validation/tool preview/checklist evidence.
-  - [ ] read-only admins see read-only copy and no mutation buttons.
-  - [ ] Pine admins see standard decision controls.
-  - [ ] security-required gates show disabled or required reason controls when needed.
-  - [ ] internal/developer-visible comment controls render safely.
-  - [ ] raw endpoint URLs, auth refs, auth metadata, provider bodies, raw schemas, and secrets do not render.
-- [ ] Implement admin API client methods and DTO validators.
-- [ ] Add admin review queue/detail UI to `AdminRegistryOverview`.
-- [ ] Run:
-  - [ ] `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
-- [ ] Complete the **Per-Task Inline Gate** for Task 6.
+- [x] Add failing admin API client tests for:
+  - [x] review queue parsing.
+  - [x] review detail parsing.
+  - [x] comment mutation safe error mapping.
+  - [x] checklist mutation safe error mapping.
+  - [x] decision mutation safe error mapping.
+  - [x] stripping unexpected raw endpoint/auth/provider response fields from parsed DTOs.
+- [x] Add failing admin UI tests for:
+  - [x] unified review queue renders provider and MCP submissions.
+  - [x] review detail renders validation/tool preview/checklist evidence.
+  - [x] read-only admins see read-only copy and no mutation buttons.
+  - [x] Pine admins see standard decision controls.
+  - [x] security-required gates show disabled or required reason controls when needed.
+  - [x] internal/developer-visible comment controls render safely.
+  - [x] raw endpoint URLs, auth refs, auth metadata, provider bodies, raw schemas, and secrets do not render.
+- [x] Implement admin API client methods and DTO validators.
+- [x] Add admin review queue/detail UI to `AdminRegistryOverview`.
+- [x] Run:
+  - [x] `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
+- [x] Complete the **Per-Task Inline Gate** for Task 6.
 
 Task 6 inline gate:
 
-- [ ] Spec check: admin UI matches queue/detail/checklist/comment/decision requirements.
-- [ ] Code-quality check: DTO parsing stays in the API client; UI stays presentational and does not enforce authorization by itself.
-- [ ] Security review: parsed DTOs and rendered DOM omit backend-only fields and secrets.
-- [ ] Audit review: not directly applicable because the web UI calls already-audited API mutations.
-- [ ] Observability review: UI surfaces safe statuses/reason codes; backend owns request logs.
-- [ ] Focused verification: record focused web admin test result.
+- [x] Spec check: admin UI matches queue/detail/checklist/comment/decision requirements.
+  Evidence: `AdminRegistryOverview` renders the unified provider/MCP queue, safe detail events, checklist gates, comment controls, checklist update control, and decision controls from `/admin/reviews`.
+- [x] Code-quality check: DTO parsing stays in the API client; UI stays presentational and does not enforce authorization by itself.
+  Evidence: `admin-api-client.ts` owns the review DTO validators and safe reconstructors; UI uses capability flags from `/admin/session`.
+- [x] Security review: parsed DTOs and rendered DOM omit backend-only fields and secrets.
+  Evidence: client/UI tests inject raw endpoint URLs, auth refs, auth metadata, provider bodies, and secrets and assert they do not render.
+- [x] Audit review: not directly applicable because the web UI calls already-audited API mutations.
+  Evidence: UI mutations call comment/checklist/decision API routes; backend Task 4 route tests cover audit writes.
+- [x] Observability review: UI surfaces safe statuses/reason codes; backend owns request logs.
+  Evidence: UI renders safe checklist, evidence, event status, reason code, and safe mutation/load errors only.
+- [x] Focused verification: record focused web admin test result.
+  Evidence: `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx` -> 23 files, 197 tests passed. `pnpm --filter @pine-connect/web typecheck` passed. `pnpm --filter @pine-connect/web lint` passed.
 
 ## Task 7: Web Developer Feedback UI
 
-- [ ] Add failing developer API client tests for:
-  - [ ] review feedback list parsing.
-  - [ ] review feedback detail parsing.
-  - [ ] safe error mapping.
-  - [ ] stripping unexpected internal comments or secret-like fields.
-- [ ] Add failing developer UI tests for:
-  - [ ] provider submission cards show latest developer-visible review status.
-  - [ ] MCP submission cards show latest developer-visible review status.
-  - [ ] change-request comments render safe feedback.
-  - [ ] internal review notes do not render.
-  - [ ] raw endpoint/auth/provider response fields and secrets do not render.
-- [ ] Implement developer API client review methods and DTO validators.
-- [ ] Add developer feedback sections to existing provider/MCP submission UI.
-- [ ] Run:
-  - [ ] `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
-- [ ] Complete the **Per-Task Inline Gate** for Task 7.
+- [x] Add failing developer API client tests for:
+  - [x] review feedback list parsing.
+  - [x] review feedback detail parsing.
+  - [x] safe error mapping.
+  - [x] stripping unexpected internal comments or secret-like fields.
+- [x] Add failing developer UI tests for:
+  - [x] provider submission cards show latest developer-visible review status.
+  - [x] MCP submission cards show latest developer-visible review status.
+  - [x] change-request comments render safe feedback.
+  - [x] internal review notes do not render.
+  - [x] raw endpoint/auth/provider response fields and secrets do not render.
+- [x] Implement developer API client review methods and DTO validators.
+- [x] Add developer feedback sections to existing provider/MCP submission UI.
+- [x] Run:
+  - [x] `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
+- [x] Complete the **Per-Task Inline Gate** for Task 7.
 
 Task 7 inline gate:
 
-- [ ] Spec check: developer UI shows owned, developer-visible feedback only.
-- [ ] Code-quality check: API client handles safe DTO parsing; portal components do not duplicate ownership checks.
-- [ ] Security review: tests prove internal notes and raw secret-like fields do not render.
-- [ ] Audit review: not directly applicable because the web UI calls already-audited API reads.
-- [ ] Observability review: UI exposes safe review states and reason codes only.
-- [ ] Focused verification: record focused web developer test result.
+- [x] Spec check: developer portal surfaces owned, developer-visible review feedback for provider and MCP submissions.
+  Evidence: submission cards render latest review status, validation/tool-preview summary, checklist status, and developer-visible review events from `/developer/reviews`.
+- [x] Code-quality check: API client handles safe DTO parsing; portal components do not duplicate ownership checks.
+  Evidence: `developer-api-client.ts` validates and reconstructs safe review DTOs while `DeveloperSubmissionsSection` only maps review details by resource key and renders the feedback panel.
+- [x] Security review: tests prove internal notes and raw secret-like fields do not render.
+  Evidence: client/UI tests inject internal notes, endpoint URLs, auth refs, auth metadata, provider response values, token-like fields, and secret-like metadata and assert they are not rendered.
+- [x] Audit review: not directly applicable because the web UI calls already-audited API reads.
+  Evidence: no new mutation or server audit path changed in Task 7.
+- [x] Observability review: UI exposes safe review states and reason codes only.
+  Evidence: UI renders safe review status, validation/tool-preview status, checklist status, safe messages, and safe load errors without raw backend-only metadata.
+- [x] Focused verification: record focused web developer test result.
+  Evidence: red checks failed first for missing `listDeveloperReviewFeedback` / `getDeveloperReviewFeedback` and missing feedback UI. `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx` passed with 23 files / 203 tests; `pnpm --filter @pine-connect/web typecheck` passed; `pnpm --filter @pine-connect/web lint` passed.
 
 ## Task 8: OpenAPI, Docs, Roadmap, And Final Verification
 
-- [ ] Add/update OpenAPI schemas and generated docs for:
-  - [ ] `GET /admin/reviews`
-  - [ ] `GET /admin/reviews/:resourceType/:resourceId`
-  - [ ] `POST /admin/reviews/:resourceType/:resourceId/comments`
-  - [ ] `PATCH /admin/reviews/:resourceType/:resourceId/checklist`
-  - [ ] `POST /admin/reviews/:resourceType/:resourceId/decision`
-  - [ ] `GET /developer/reviews`
-  - [ ] `GET /developer/reviews/:resourceType/:resourceId`
-- [ ] Update Docusaurus docs:
-  - [ ] admin dashboard review queue guidance.
-  - [ ] developer review feedback guidance.
-  - [ ] security note for safe comments and internal-note boundaries.
-- [ ] Update Phase 4 roadmap status for Slice 41.
-- [ ] Update phase tracker with implemented capabilities and residual boundaries.
-- [ ] Run:
-  - [ ] `pnpm typecheck`
-  - [ ] `pnpm lint`
-  - [ ] `pnpm test`
-  - [ ] `pnpm --filter @pine-connect/docs build`
-  - [ ] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts`
-- [ ] Complete the **Per-Task Inline Gate** for Task 8.
+- [x] Add/update OpenAPI schemas and generated docs for:
+  - [x] `GET /admin/reviews`
+  - [x] `GET /admin/reviews/:resourceType/:resourceId`
+  - [x] `POST /admin/reviews/:resourceType/:resourceId/comments`
+  - [x] `PATCH /admin/reviews/:resourceType/:resourceId/checklist`
+  - [x] `POST /admin/reviews/:resourceType/:resourceId/decision`
+  - [x] `GET /developer/reviews`
+  - [x] `GET /developer/reviews/:resourceType/:resourceId`
+- [x] Update Docusaurus docs:
+  - [x] admin dashboard review queue guidance.
+  - [x] developer review feedback guidance.
+  - [x] security note for safe comments and internal-note boundaries.
+- [x] Update Phase 4 roadmap status for Slice 41.
+- [x] Update phase tracker with implemented capabilities and residual boundaries.
+- [x] Run:
+  - [x] `pnpm typecheck`
+  - [x] `pnpm lint`
+  - [x] `pnpm test`
+  - [x] `pnpm --filter @pine-connect/docs build`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts`
+- [x] Complete the **Per-Task Inline Gate** for Task 8.
 
 Task 8 inline gate:
 
-- [ ] Spec check: docs and roadmap describe the unified queue, checklist gates, safe comments, developer-visible feedback, and residual Slice 42/43 boundaries.
-- [ ] Code-quality check: generated docs use existing OpenAPI scripts; route schemas stay centralized.
-- [ ] Security review: docs and schemas avoid real credentials, endpoint secrets, auth refs, auth metadata, tokens, cookies, auth codes, passwords, API keys, provider bodies, and raw schemas.
-- [ ] Audit review: docs list audit events without exposing raw comment bodies or secrets.
-- [ ] Observability review: docs mention safe request/resource/status logging without raw comments or backend-only details.
-- [ ] Focused verification: record broad verification command results and any warnings.
+- [x] Spec check: docs and roadmap describe the unified queue, checklist gates, safe comments, developer-visible feedback, and residual Slice 42/43 boundaries.
+  Evidence: admin docs describe unified review APIs, safe comments, checklist gates, RBAC, audit, and logs; developer docs describe owned developer-visible feedback; roadmap marks Slice 41 complete and keeps release-gate/operator-owned work explicit.
+- [x] Code-quality check: generated docs use existing OpenAPI scripts; route schemas stay centralized.
+  Evidence: `pnpm docs:openapi` regenerated OpenAPI JSON and Docusaurus API docs from `apps/api/src/openapi/http-schemas.ts` and route schemas; no ad hoc generated API docs were hand-written.
+- [x] Security review: docs and schemas avoid real credentials, endpoint secrets, auth refs, auth metadata, tokens, cookies, auth codes, passwords, API keys, provider bodies, and raw schemas.
+  Evidence: admin/developer docs explicitly document the secret boundary and generated schemas use safe DTOs; no real credential material was added.
+- [x] Audit review: docs list audit events without exposing raw comment bodies or secrets.
+  Evidence: docs describe masked review audit metadata, safe IDs, changed fields, decisions, and reason codes, and explicitly state raw comment bodies and secret-like fields are excluded.
+- [x] Observability review: docs mention safe request/resource/status logging without raw comments or backend-only details.
+  Evidence: admin docs describe request ID, actor ID, resource type, resource ID, safe status, safe reason code, and duration logging while excluding raw comments and backend-only provider/auth details.
+- [x] Focused verification: record broad verification command results and any warnings.
+  Evidence: `pnpm docs:openapi` passed; `pnpm typecheck` passed; `pnpm lint` passed; `pnpm test` passed with root smoke tests plus all workspace suites; `pnpm --filter @pine-connect/docs build` passed with non-blocking generated `SchemaTabs` and CSS minimizer warnings; `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts` passed with 23 files / 119 tests.
 
 ## Completion Checklist
 
-- [ ] All task gates are checked.
-- [ ] Unified review queue covers provider and MCP server submissions.
-- [ ] Read-only admins cannot mutate review state.
-- [ ] Provider developers see only developer-visible feedback for owned submissions.
-- [ ] Internal notes never appear in developer APIs or UI.
-- [ ] Unsafe review comments are rejected before persistence.
-- [ ] Security-visible admin is required for production-sensitive and high-risk approval gates.
-- [ ] Existing provider/MCP registry promotion paths remain the only approval promotion mechanism.
-- [ ] Audit events are safe and covered.
-- [ ] Observability is safe and useful.
-- [ ] Focused and broad verification commands pass.
-- [ ] Commit only Slice 41 changes.
+- [x] All task gates are checked.
+- [x] Unified review queue covers provider and MCP server submissions.
+- [x] Read-only admins cannot mutate review state.
+- [x] Provider developers see only developer-visible feedback for owned submissions.
+- [x] Internal notes never appear in developer APIs or UI.
+- [x] Unsafe review comments are rejected before persistence.
+- [x] Security-visible admin is required for production-sensitive and high-risk approval gates.
+- [x] Existing provider/MCP registry promotion paths remain the only approval promotion mechanism.
+- [x] Audit events are safe and covered.
+- [x] Observability is safe and useful.
+- [x] Focused and broad verification commands pass.
+- [x] Commit only Slice 41 changes.

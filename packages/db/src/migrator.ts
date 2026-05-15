@@ -17,6 +17,7 @@ import * as providerSubmissionsMigration from './migrations/0013_create_provider
 import * as mcpServerSubmissionsMigration from './migrations/0014_create_mcp_server_submissions.js';
 import * as mcpEndpointValidationRunsMigration from './migrations/0015_create_mcp_endpoint_validation_runs.js';
 import * as mcpToolPreviewRunsMigration from './migrations/0016_create_mcp_tool_preview_runs.js';
+import * as submissionReviewWorkflowMigration from './migrations/0017_create_submission_review_workflow.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -45,6 +46,7 @@ export function createMigrationProvider(): MigrationProvider {
         '0015_create_mcp_endpoint_validation_runs':
           mcpEndpointValidationRunsMigration,
         '0016_create_mcp_tool_preview_runs': mcpToolPreviewRunsMigration,
+        '0017_create_submission_review_workflow': submissionReviewWorkflowMigration,
       });
     },
   };
