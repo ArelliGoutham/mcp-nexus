@@ -5,6 +5,7 @@ import {
   assertNoSensitivePhase4DeveloperReleaseEvidence,
   buildPhase4DeveloperReleaseReport,
   defaultPhase4DeveloperCommandChecks,
+  defaultPhase4DeveloperReleaseGeneratedAt,
   formatSafePhase4DeveloperReleaseError,
   requiredPhase4DeveloperReleaseEvidenceIds,
   runPhase4DeveloperReleaseReport,
@@ -180,6 +181,36 @@ test('writes the sanitized Markdown artifact through the CLI runner', async () =
   const artifact = [...writes.values()].join('\n');
   assert.match(artifact, /Phase 4 developer release status: pass/u);
   assert.doesNotMatch(artifact, /Bearer|client_secret|refresh_token/u);
+});
+
+test('uses a deterministic default generated timestamp for tracked release evidence', async () => {
+  const writes = [];
+  const fileSystem = {
+    async mkdir() {},
+    async readFile() {
+      return requiredPhase4DeveloperReleaseEvidenceIds.join('\n');
+    },
+    async writeFile(_filePath, content) {
+      writes.push(String(content));
+    },
+  };
+
+  await runPhase4DeveloperReleaseReport({
+    fileSystem,
+    logger: { log() {} },
+    sourceRoot: '/tmp/pine-connect',
+    sourceManifest: requiredPhase4DeveloperReleaseEvidenceIds.map((id) => ({
+      id,
+      label: `${id} evidence`,
+      paths: [`synthetic/${id}.txt`],
+      markers: [id],
+    })),
+  });
+
+  assert.match(
+    writes[0],
+    new RegExp(`Generated at: ${defaultPhase4DeveloperReleaseGeneratedAt}`, 'u'),
+  );
 });
 
 test('package script exists in the local workspace manifest', async () => {
