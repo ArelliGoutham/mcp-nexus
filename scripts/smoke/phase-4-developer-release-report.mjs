@@ -33,6 +33,8 @@ export const defaultPhase4DeveloperCommandChecks = [
 export const defaultPhase4DeveloperReleaseOutputPath =
   'docs/templates/phase-4-developer-release-evidence.md';
 
+export const defaultPhase4DeveloperReleaseGeneratedAt = '2026-05-15T00:00:00.000Z';
+
 export const safePhase4DeveloperReleaseErrorMessage =
   'Phase 4 developer release validation failed. Check sanitized local evidence.';
 
@@ -304,7 +306,11 @@ export async function runPhase4DeveloperReleaseReport({
   outputPath = defaultPhase4DeveloperReleaseOutputPath,
   commandChecks = defaultPhase4DeveloperCommandChecks,
   sourceManifest = defaultPhase4DeveloperSourceManifest,
-  now = () => new Date(),
+  now = () =>
+    new Date(
+      process.env.PHASE4_DEVELOPER_RELEASE_GENERATED_AT ??
+        defaultPhase4DeveloperReleaseGeneratedAt,
+    ),
 } = {}) {
   const evidenceGroups = await buildEvidenceGroupsFromSourceManifest({
     fileSystem,
