@@ -481,6 +481,19 @@ function createMcpEndpointValidationRepository(): ApiServiceBundle['mcpEndpointV
   };
 }
 
+function createMcpToolPreviewRepository(): ApiServiceBundle['mcpToolPreviewRepository'] {
+  return {
+    createRun: vi.fn(),
+    completeRunWithItems: vi.fn(),
+    listForDeveloperSubmission: vi.fn(() => Promise.resolve([])),
+    listForAdminSubmission: vi.fn(() => Promise.resolve([])),
+    upsertSuggestionForDeveloper: vi.fn(),
+    markImported: vi.fn(() => Promise.resolve(null)),
+    findBackendTargetByEndpointSubmissionId: vi.fn(() => Promise.resolve(null)),
+    findImportTargetForAdminRun: vi.fn(() => Promise.resolve(null)),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -546,6 +559,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     providerSubmissionRepository: createProviderSubmissionRepository(),
     mcpServerSubmissionRepository: createMcpServerSubmissionRepository(),
     mcpEndpointValidationRepository: createMcpEndpointValidationRepository(),
+    mcpToolPreviewRepository: createMcpToolPreviewRepository(),
     mcpEndpointValidationQueue: {
       enqueue: vi.fn(() =>
         Promise.resolve({

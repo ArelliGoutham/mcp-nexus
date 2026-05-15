@@ -73,4 +73,15 @@ describe('createMigrationProvider', () => {
     expect(typeof validationMigration?.up).toBe('function');
     expect(typeof validationMigration?.down).toBe('function');
   });
+
+  it('exposes the MCP tool preview run migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const previewMigration = migrations['0016_create_mcp_tool_preview_runs'];
+
+    expect(Object.keys(migrations)).toContain('0016_create_mcp_tool_preview_runs');
+    expect(previewMigration).toBeDefined();
+    expect(typeof previewMigration?.up).toBe('function');
+    expect(typeof previewMigration?.down).toBe('function');
+  });
 });

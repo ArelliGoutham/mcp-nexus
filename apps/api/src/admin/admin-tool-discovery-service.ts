@@ -1,15 +1,13 @@
 import type { AuditEventWriter } from '@pine-connect/audit';
 import type { PineEnvironment } from '@pine-connect/config';
 import {
-  discoveredMcpToolInputSchema,
   type AdminMcpToolSummary,
-  type DiscoveredMcpToolInput,
   type EndpointEnvironment,
   type McpToolUpdateInput,
   type RegistryRepository,
 } from '@pine-connect/registry';
 import type { ProviderMcpClient, ProviderMcpSafeError } from '@pine-connect/router';
-import { createHash } from 'node:crypto';
+import { sanitizeDiscoveredToolsForRegistry } from '../developer/mcp-tool-preview-sanitizer.js';
 import {
   writeAdminMcpToolDiscoveryAuditEvent,
   writeAdminMcpToolMetadataUpdateAuditEvent,
@@ -180,7 +178,7 @@ export class AdminToolDiscoveryService {
       return { ok: false, error: toSafeDiscoveryError(discovery.error) };
     }
 
-    const sanitizedTools = sanitizeDiscoveredTools({
+    const sanitizedTools = sanitizeDiscoveredToolsForRegistry({
       providerSlug: input.providerSlug,
       mcpServerSlug: input.mcpServerSlug,
       tools: discovery.tools,
@@ -277,87 +275,4 @@ function toSafeDiscoveryError(error: ProviderMcpSafeError): AdminToolDiscoveryEr
     ...(error.status === undefined ? {} : { status: error.status }),
     retryable: error.retryable,
   };
-}
-
-function sanitizeDiscoveredTools(input: {
-  readonly providerSlug: string;
-  readonly mcpServerSlug: string;
-  readonly tools: readonly {
-    readonly name: string;
-    readonly title?: string;
-    readonly displayName?: string;
-    readonly description?: string;
-    readonly inputSchema?: unknown;
-    readonly outputSchema?: unknown;
-  }[];
-}):
-  | { readonly ok: true; readonly tools: readonly DiscoveredMcpToolInput[] }
-  | { readonly ok: false } {
-  const tools: DiscoveredMcpToolInput[] = [];
-  const seenNames = new Set<string>();
-  const seenWireNames = new Set<string>();
-
-  for (const tool of input.tools) {
-    const candidate = discoveredMcpToolInputSchema.safeParse({
-      name: tool.name,
-      wireName: toDiscoveryWireName(input.providerSlug, input.mcpServerSlug, tool.name),
-      displayName: tool.title ?? tool.displayName ?? tool.name,
-      description: tool.description ?? null,
-      inputSchema: tool.inputSchema ?? {},
-      outputSchema: tool.outputSchema ?? {},
-      requiredScopes: [],
-    });
-
-    if (!candidate.success) {
-      return { ok: false };
-    }
-
-    if (seenNames.has(candidate.data.name) || seenWireNames.has(candidate.data.wireName)) {
-      return { ok: false };
-    }
-
-    seenNames.add(candidate.data.name);
-    seenWireNames.add(candidate.data.wireName);
-    tools.push(candidate.data);
-  }
-
-  return { ok: true, tools };
-}
-
-function toDiscoveryWireName(providerSlug: string, mcpServerSlug: string, nativeToolName: string): string {
-  const providerPart = toWireSlug(providerSlug);
-  const serverPart = toWireSlug(mcpServerSlug);
-  const prefix = `${providerPart}_${serverPart}__`;
-  const nativePart = toWireSlug(nativeToolName) || 'tool';
-  const trimmedNativeName = nativeToolName.trim();
-  const maxToolPartLength = Math.max(1, maxWireNameLength - prefix.length);
-
-  if (trimmedNativeName === nativePart && nativePart.length <= maxToolPartLength) {
-    return `${prefix}${nativePart}`;
-  }
-
-  const hashSuffix = `_${shortHash(trimmedNativeName)}`;
-  const maxBaseLength = Math.max(1, maxToolPartLength - hashSuffix.length);
-  const basePart = truncateWirePart(nativePart, maxBaseLength);
-
-  return `${prefix}${basePart}${hashSuffix}`;
-}
-
-function shortHash(value: string): string {
-  return createHash('sha256').update(value).digest('hex').slice(0, 8);
-}
-
-const maxWireNameLength = 240;
-
-function truncateWirePart(value: string, maxLength: number): string {
-  return (value.slice(0, maxLength).replace(/_+$/gu, '') || 'tool').slice(0, maxLength);
-}
-
-function toWireSlug(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '_')
-    .replace(/^_+|_+$/gu, '')
-    .replace(/_{2,}/gu, '_');
 }

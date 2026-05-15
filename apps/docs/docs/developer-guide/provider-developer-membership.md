@@ -208,6 +208,40 @@ failed, blocked, or stale. A security-visible admin can approve with an explicit
 validation override reason, but the override is audited and does not bypass the
 masked evidence boundary.
 
+## Tool discovery preview and advisory suggestions
+
+Slice 40 lets provider developers request a safe MCP `tools/list` preview for
+owned MCP endpoint submissions after endpoint validation has passed. The preview
+is for review and metadata discussion only; it does not enable runtime tools,
+change Pine Connect permissions, or publish anything to customers.
+
+Provider developers use:
+
+- `GET /developer/mcp-server-submissions/:submissionId/tool-previews`
+- `POST /developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/tool-previews`
+- `PATCH /developer/tool-preview-items/:previewItemId/suggestion`
+
+Preview requests require the signed-in user to have an active provider
+developer membership for the submitted MCP server. Standard preview requests
+also require a current passed validation run for the endpoint. Local lower
+environments can allow preview without validation only when the configured
+`TOOL_PREVIEW_ALLOW_WITHOUT_VALIDATION_IN_LOCAL=true` policy is enabled.
+
+Preview persistence stores only sanitized evidence: tool native name, wire
+name, display name, description, sanitized input/output schema shape, schema
+fingerprint, masking status, safe warning codes, counts, timestamps, and
+developer advisory suggestions. It must not store endpoint URLs, auth config
+references, raw auth metadata, tokens, cookies, API keys, OAuth authorization
+codes, passwords, raw headers, raw provider response bodies, rejected raw
+schemas, or provider credentials.
+
+Developer suggestions can include display name, description, category, risk
+level, default permission, and notes within configured size limits. Suggestions
+are advisory. Pine admins and security admins retain final status, risk,
+visibility, default permission, and runtime exposure decisions. OAuth-backed
+preview calls can return the safe failure `provider_auth_required_for_preview`
+until a provider discovery credential model is configured.
+
 ## Local testing
 
 The local Keycloak realm includes a deterministic provider developer user for
@@ -222,6 +256,6 @@ docs/development/auth-local-testing.md
 
 ## Deferred work
 
-Tool discovery preview, unified review queues, provider documentation hardening,
-and full provider self-service release gates are intentionally deferred to later
-Phase 4 slices.
+Unified review queues, provider documentation hardening, production provider
+discovery credentials, and full provider self-service release gates are
+intentionally deferred to later Phase 4 slices.

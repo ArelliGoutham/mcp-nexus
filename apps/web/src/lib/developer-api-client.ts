@@ -19,6 +19,10 @@ const safeDeveloperApiErrorMessages = new Set([
   'Your Pine Connect account cannot validate that MCP endpoint submission.',
   'Pine Connect could not find that MCP endpoint submission.',
   'Pine Connect could not process endpoint validation. Try again shortly.',
+  'Your Pine Connect account cannot preview that MCP endpoint submission.',
+  'Pine Connect could not preview MCP tools. Try again shortly.',
+  'MCP tool preview input is invalid.',
+  'MCP tool preview suggestion input is invalid.',
 ]);
 
 const developerDeniedReasons = new Set([
@@ -27,6 +31,9 @@ const developerDeniedReasons = new Set([
   'provider_membership_required',
   'editable_submission_required',
   'validatable_endpoint_required',
+  'previewable_endpoint_required',
+  'fresh_passed_validation_required',
+  'preview_item_not_owned_or_editable',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -279,6 +286,109 @@ export interface McpEndpointValidationMutationResponse {
   readonly queueJobId: string;
 }
 
+/** Safe MCP tool preview run lifecycle states shown in the developer portal. */
+export type McpToolPreviewRunStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'blocked'
+  | 'imported';
+
+/** Safe MCP tool preview masking status returned by preview APIs. */
+export type McpToolPreviewMaskingStatus = 'clean' | 'masked' | 'rejected';
+
+/** Advisory developer risk suggestion values. */
+export type McpToolPreviewSuggestedRiskLevel =
+  | 'low'
+  | 'medium'
+  | 'high'
+  | 'restricted'
+  | 'unknown';
+
+/** Advisory developer default permission suggestion values. */
+export type McpToolPreviewSuggestedDefaultPermission = 'deny' | 'allow_after_connection';
+
+/** Advisory developer suggestion returned for one preview item. */
+export interface McpToolPreviewSuggestion {
+  readonly id: string;
+  readonly previewItemId: string;
+  readonly suggestedDisplayName: string | null;
+  readonly suggestedDescription: string | null;
+  readonly suggestedCategorySlug: string | null;
+  readonly suggestedRiskLevel: McpToolPreviewSuggestedRiskLevel | null;
+  readonly suggestedDefaultPermission: McpToolPreviewSuggestedDefaultPermission | null;
+  readonly developerNotes: string | null;
+  readonly updatedByUserId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe sanitized preview item returned to provider developers. */
+export interface McpToolPreviewItem {
+  readonly id: string;
+  readonly previewRunId: string;
+  readonly nativeName: string;
+  readonly wireName: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly inputSchema: JsonObject;
+  readonly outputSchema: JsonObject;
+  readonly schemaFingerprint: string;
+  readonly maskingStatus: McpToolPreviewMaskingStatus;
+  readonly safeWarnings: readonly string[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly suggestion: McpToolPreviewSuggestion | null;
+}
+
+/** Safe MCP tools/list preview evidence returned to provider developers. */
+export interface McpToolPreviewRun {
+  readonly id: string;
+  readonly serverSubmissionId: string;
+  readonly endpointSubmissionId: string;
+  readonly validationRunId: string | null;
+  readonly providerId: string;
+  readonly requestedByUserId: string | null;
+  readonly requestId: string;
+  readonly status: McpToolPreviewRunStatus;
+  readonly environment: McpEndpointEnvironment;
+  readonly safeFailureCode: string | null;
+  readonly safeFailureMessage: string | null;
+  readonly toolCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly completedAt: string | null;
+  readonly importedAt: string | null;
+  readonly importedByUserId: string | null;
+  readonly items: readonly McpToolPreviewItem[];
+}
+
+/** API response wrapper for safe MCP tool preview evidence. */
+export interface McpToolPreviewRunsResponse {
+  readonly previewRuns: readonly McpToolPreviewRun[];
+}
+
+/** API response wrapper for a requested safe MCP tool preview run. */
+export interface McpToolPreviewMutationResponse {
+  readonly previewRun: McpToolPreviewRun;
+}
+
+/** API response wrapper for an advisory preview item suggestion update. */
+export interface McpToolPreviewSuggestionMutationResponse {
+  readonly suggestion: McpToolPreviewSuggestion;
+}
+
+/** Developer advisory preview item suggestion payload. */
+export interface McpToolPreviewSuggestionInput {
+  readonly suggestedDisplayName?: string | null;
+  readonly suggestedDescription?: string | null;
+  readonly suggestedCategorySlug?: string | null;
+  readonly suggestedRiskLevel?: McpToolPreviewSuggestedRiskLevel | null;
+  readonly suggestedDefaultPermission?: McpToolPreviewSuggestedDefaultPermission | null;
+  readonly developerNotes?: string | null;
+}
+
 /** Developer MCP endpoint submission create/update payload. */
 export interface McpEndpointSubmissionDraftInput {
   readonly environment: McpEndpointEnvironment;
@@ -453,6 +563,42 @@ export async function requestMcpEndpointValidationRun(
   return toMcpEndpointValidationMutationResponse(body);
 }
 
+/** Lists safe tools/list preview evidence for a developer-owned MCP server submission. */
+export async function listMcpToolPreviewRuns(
+  submissionId: string,
+): Promise<McpToolPreviewRunsResponse> {
+  const body = await fetchJson(
+    `/developer/mcp-server-submissions/${encodeURIComponent(submissionId)}/tool-previews`,
+  );
+  return toMcpToolPreviewRunsResponse(body);
+}
+
+/** Requests a safe tools/list preview for one developer-owned MCP endpoint submission. */
+export async function requestMcpToolPreviewRun(
+  submissionId: string,
+  endpointSubmissionId: string,
+): Promise<McpToolPreviewMutationResponse> {
+  const body = await fetchJson(
+    `/developer/mcp-server-submissions/${encodeURIComponent(
+      submissionId,
+    )}/endpoints/${encodeURIComponent(endpointSubmissionId)}/tool-previews`,
+    { method: 'POST' },
+  );
+  return toMcpToolPreviewMutationResponse(body);
+}
+
+/** Updates advisory metadata for one developer-owned preview item. */
+export async function updateMcpToolPreviewSuggestion(
+  previewItemId: string,
+  input: McpToolPreviewSuggestionInput,
+): Promise<McpToolPreviewSuggestionMutationResponse> {
+  const body = await fetchJson(
+    `/developer/tool-preview-items/${encodeURIComponent(previewItemId)}/suggestion`,
+    jsonMutationInit('PATCH', input),
+  );
+  return toMcpToolPreviewSuggestionMutationResponse(body);
+}
+
 function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
   return {
     method,
@@ -618,6 +764,47 @@ function toMcpEndpointValidationMutationResponse(
   };
 }
 
+function toMcpToolPreviewRunsResponse(body: unknown): McpToolPreviewRunsResponse {
+  if (!isMcpToolPreviewRunsResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    previewRuns: body.previewRuns.map(toSafeMcpToolPreviewRun),
+  };
+}
+
+function toMcpToolPreviewMutationResponse(body: unknown): McpToolPreviewMutationResponse {
+  if (!isMcpToolPreviewMutationResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    previewRun: toSafeMcpToolPreviewRun(body.previewRun),
+  };
+}
+
+function toMcpToolPreviewSuggestionMutationResponse(
+  body: unknown,
+): McpToolPreviewSuggestionMutationResponse {
+  if (!isMcpToolPreviewSuggestionMutationResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    suggestion: toSafeMcpToolPreviewSuggestion(body.suggestion),
+  };
+}
+
 function toSafeDeveloperSessionUser(user: DeveloperSessionUser): DeveloperSessionUser {
   return {
     ...(user.id === undefined ? {} : { id: user.id }),
@@ -720,6 +907,26 @@ function isMcpEndpointValidationMutationResponse(
     isMcpEndpointValidationRun(body.validationRun) &&
     typeof body.queueJobId === 'string'
   );
+}
+
+function isMcpToolPreviewRunsResponse(body: unknown): body is McpToolPreviewRunsResponse {
+  return (
+    isJsonObject(body) &&
+    Array.isArray(body.previewRuns) &&
+    body.previewRuns.every(isMcpToolPreviewRun)
+  );
+}
+
+function isMcpToolPreviewMutationResponse(
+  body: unknown,
+): body is McpToolPreviewMutationResponse {
+  return isJsonObject(body) && isMcpToolPreviewRun(body.previewRun);
+}
+
+function isMcpToolPreviewSuggestionMutationResponse(
+  body: unknown,
+): body is McpToolPreviewSuggestionMutationResponse {
+  return isJsonObject(body) && isMcpToolPreviewSuggestion(body.suggestion);
 }
 
 function isProviderSubmission(body: unknown): body is ProviderSubmission {
@@ -852,6 +1059,71 @@ function isMcpEndpointValidationCheck(body: unknown): body is McpEndpointValidat
   );
 }
 
+function isMcpToolPreviewRun(body: unknown): body is McpToolPreviewRun {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.serverSubmissionId === 'string' &&
+    typeof body.endpointSubmissionId === 'string' &&
+    isNullableString(body.validationRunId) &&
+    typeof body.providerId === 'string' &&
+    isNullableString(body.requestedByUserId) &&
+    typeof body.requestId === 'string' &&
+    isMcpToolPreviewRunStatus(body.status) &&
+    isMcpEndpointEnvironment(body.environment) &&
+    isNullableString(body.safeFailureCode) &&
+    isNullableString(body.safeFailureMessage) &&
+    typeof body.toolCount === 'number' &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string' &&
+    isNullableString(body.completedAt) &&
+    isNullableString(body.importedAt) &&
+    isNullableString(body.importedByUserId) &&
+    Array.isArray(body.items) &&
+    body.items.every(isMcpToolPreviewItem)
+  );
+}
+
+function isMcpToolPreviewItem(body: unknown): body is McpToolPreviewItem {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.previewRunId === 'string' &&
+    typeof body.nativeName === 'string' &&
+    typeof body.wireName === 'string' &&
+    typeof body.displayName === 'string' &&
+    isNullableString(body.description) &&
+    isJsonObject(body.inputSchema) &&
+    isJsonObject(body.outputSchema) &&
+    typeof body.schemaFingerprint === 'string' &&
+    isMcpToolPreviewMaskingStatus(body.maskingStatus) &&
+    Array.isArray(body.safeWarnings) &&
+    body.safeWarnings.every((warning) => typeof warning === 'string') &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string' &&
+    (body.suggestion === null || isMcpToolPreviewSuggestion(body.suggestion))
+  );
+}
+
+function isMcpToolPreviewSuggestion(body: unknown): body is McpToolPreviewSuggestion {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.previewItemId === 'string' &&
+    isNullableString(body.suggestedDisplayName) &&
+    isNullableString(body.suggestedDescription) &&
+    isNullableString(body.suggestedCategorySlug) &&
+    (body.suggestedRiskLevel === null ||
+      isMcpToolPreviewSuggestedRiskLevel(body.suggestedRiskLevel)) &&
+    (body.suggestedDefaultPermission === null ||
+      isMcpToolPreviewSuggestedDefaultPermission(body.suggestedDefaultPermission)) &&
+    isNullableString(body.developerNotes) &&
+    typeof body.updatedByUserId === 'string' &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string'
+  );
+}
+
 function isMcpServerSubmissionStatus(body: unknown): body is McpServerSubmissionStatus {
   return (
     body === 'draft' ||
@@ -893,6 +1165,39 @@ function isMcpEndpointValidationRunStatus(
     body === 'blocked' ||
     body === 'cancelled'
   );
+}
+
+function isMcpToolPreviewRunStatus(body: unknown): body is McpToolPreviewRunStatus {
+  return (
+    body === 'queued' ||
+    body === 'running' ||
+    body === 'completed' ||
+    body === 'failed' ||
+    body === 'blocked' ||
+    body === 'imported'
+  );
+}
+
+function isMcpToolPreviewMaskingStatus(body: unknown): body is McpToolPreviewMaskingStatus {
+  return body === 'clean' || body === 'masked' || body === 'rejected';
+}
+
+function isMcpToolPreviewSuggestedRiskLevel(
+  body: unknown,
+): body is McpToolPreviewSuggestedRiskLevel {
+  return (
+    body === 'low' ||
+    body === 'medium' ||
+    body === 'high' ||
+    body === 'restricted' ||
+    body === 'unknown'
+  );
+}
+
+function isMcpToolPreviewSuggestedDefaultPermission(
+  body: unknown,
+): body is McpToolPreviewSuggestedDefaultPermission {
+  return body === 'deny' || body === 'allow_after_connection';
 }
 
 function isMcpEndpointValidationCheckType(
@@ -1030,6 +1335,63 @@ function toSafeMcpEndpointValidationRun(
       createdAt: check.createdAt,
       updatedAt: check.updatedAt,
     })),
+  };
+}
+
+function toSafeMcpToolPreviewRun(run: McpToolPreviewRun): McpToolPreviewRun {
+  return {
+    id: run.id,
+    serverSubmissionId: run.serverSubmissionId,
+    endpointSubmissionId: run.endpointSubmissionId,
+    validationRunId: run.validationRunId,
+    providerId: run.providerId,
+    requestedByUserId: run.requestedByUserId,
+    requestId: run.requestId,
+    status: run.status,
+    environment: run.environment,
+    safeFailureCode: run.safeFailureCode,
+    safeFailureMessage: run.safeFailureMessage,
+    toolCount: run.toolCount,
+    createdAt: run.createdAt,
+    updatedAt: run.updatedAt,
+    completedAt: run.completedAt,
+    importedAt: run.importedAt,
+    importedByUserId: run.importedByUserId,
+    items: run.items.map((item) => ({
+      id: item.id,
+      previewRunId: item.previewRunId,
+      nativeName: item.nativeName,
+      wireName: item.wireName,
+      displayName: item.displayName,
+      description: item.description,
+      inputSchema: item.inputSchema,
+      outputSchema: item.outputSchema,
+      schemaFingerprint: item.schemaFingerprint,
+      maskingStatus: item.maskingStatus,
+      safeWarnings: [...item.safeWarnings],
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      suggestion:
+        item.suggestion === null ? null : toSafeMcpToolPreviewSuggestion(item.suggestion),
+    })),
+  };
+}
+
+function toSafeMcpToolPreviewSuggestion(
+  suggestion: McpToolPreviewSuggestion,
+): McpToolPreviewSuggestion {
+  return {
+    id: suggestion.id,
+    previewItemId: suggestion.previewItemId,
+    suggestedDisplayName: suggestion.suggestedDisplayName,
+    suggestedDescription: suggestion.suggestedDescription,
+    suggestedCategorySlug: suggestion.suggestedCategorySlug,
+    suggestedRiskLevel: suggestion.suggestedRiskLevel,
+    suggestedDefaultPermission: suggestion.suggestedDefaultPermission,
+    developerNotes: suggestion.developerNotes,
+    updatedByUserId: suggestion.updatedByUserId,
+    createdAt: suggestion.createdAt,
+    updatedAt: suggestion.updatedAt,
   };
 }
 

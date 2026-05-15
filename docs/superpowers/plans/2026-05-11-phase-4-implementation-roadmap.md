@@ -193,20 +193,28 @@ Residual boundary:
 
 Goal: Let developers preview discovered tools while Pine Connect still owns final tool classification and approval.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-40-tool-discovery-preview-and-review-handoff.md`.
+
 Deliverables:
 
-- Developer-visible discovered tool preview.
-- Tool schema and description preview with masking.
-- Developer suggested categories and risk notes.
-- Admin review handoff that imports suggestions into existing Phase 2 tool review workflows.
-- Audit events for tool preview and suggestion changes.
+- [x] Developer-visible discovered tool preview.
+- [x] Tool schema and description preview with masking.
+- [x] Developer suggested categories and risk notes.
+- [x] Admin review handoff that imports suggestions into existing Phase 2 tool review workflows.
+- [x] Audit events for tool preview and suggestion changes.
 
 Verification:
 
-- Developers can preview tools for owned submissions only.
-- Developers cannot enable tools for users.
-- Pine admins retain final risk, status, and default permission decisions.
-- Tool preview data is sanitized before display.
+- [x] Developers can preview tools for owned submissions only.
+- [x] Developers cannot enable tools for users.
+- [x] Pine admins retain final risk, status, and default permission decisions.
+- [x] Tool preview data is sanitized before display.
+
+Residual boundary:
+
+- Unified provider/MCP/tool review queues remain Slice 41.
+- Provider-auth discovery credentials for OAuth-backed preview calls remain a later production credential model.
+- Live third-party provider promotion still requires approved endpoints, operator-owned credentials, and sanitized release evidence.
 
 ### Slice 41: Review And Approval Workflow
 

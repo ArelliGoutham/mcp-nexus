@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  importAdminMcpToolPreviewRun,
   listAdminMcpEndpointValidationRuns,
   listAdminMcpServerSubmissions,
+  listAdminMcpToolPreviewRuns,
   listAdminProviderSubmissions,
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
@@ -153,6 +155,213 @@ describe('admin-api-client provider submissions', () => {
         reviewComment: 'Not enough profile detail.',
       }),
     ).rejects.toThrow('Pine Connect could not find a submitted provider submission to review.');
+  });
+
+  it('lists safe MCP tool preview evidence for admin review', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              previewRuns: [
+                {
+                  id: 'preview-run-1',
+                  serverSubmissionId: 'mcp-submission-1',
+                  endpointSubmissionId: 'endpoint-submission-1',
+                  validationRunId: 'validation-run-1',
+                  providerId: 'provider-1',
+                  requestedByUserId: 'developer-1',
+                  requestId: 'request-1',
+                  status: 'completed',
+                  environment: 'local',
+                  safeFailureCode: null,
+                  safeFailureMessage: null,
+                  toolCount: 1,
+                  createdAt: '2026-05-14T08:00:00.000Z',
+                  updatedAt: '2026-05-14T08:01:00.000Z',
+                  completedAt: '2026-05-14T08:01:00.000Z',
+                  importedAt: null,
+                  importedByUserId: null,
+                  items: [
+                    {
+                      id: 'preview-item-1',
+                      previewRunId: 'preview-run-1',
+                      nativeName: 'create_order',
+                      wireName: 'swiggy__create_order',
+                      displayName: 'Create order',
+                      description: 'Create an order.',
+                      inputSchema: { type: 'object', properties: { cartId: { type: 'string' } } },
+                      outputSchema: { type: 'object', properties: {} },
+                      schemaFingerprint: 'sha256:abc123',
+                      maskingStatus: 'clean',
+                      safeWarnings: ['examples removed'],
+                      createdAt: '2026-05-14T08:00:00.000Z',
+                      updatedAt: '2026-05-14T08:00:00.000Z',
+                      suggestion: {
+                        id: 'suggestion-1',
+                        previewItemId: 'preview-item-1',
+                        suggestedDisplayName: 'Place order',
+                        suggestedDescription: 'Place an ecommerce order.',
+                        suggestedCategorySlug: 'commerce',
+                        suggestedRiskLevel: 'high',
+                        suggestedDefaultPermission: 'ask_user',
+                        developerNotes: null,
+                        updatedByUserId: 'developer-1',
+                        createdAt: '2026-05-14T08:00:00.000Z',
+                        updatedAt: '2026-05-14T08:01:00.000Z',
+                      },
+                      endpointUrl: 'https://mcp.swiggy.example/in?token=raw-token',
+                      authConfigRef: 'provider-auth-config:swiggy',
+                      authMetadata: { clientSecret: 'raw-client-secret' },
+                    },
+                  ],
+                  providerResponseBody: '{"token":"raw"}',
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    const result = await listAdminMcpToolPreviewRuns('mcp-submission-1');
+
+    expect(result).toMatchObject({
+      previewRuns: [
+        {
+          id: 'preview-run-1',
+          status: 'completed',
+          toolCount: 1,
+          items: [
+            {
+              nativeName: 'create_order',
+              wireName: 'swiggy__create_order',
+              schemaFingerprint: 'sha256:abc123',
+              maskingStatus: 'clean',
+              suggestion: {
+                suggestedDisplayName: 'Place order',
+                suggestedRiskLevel: 'high',
+                developerNotes: null,
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('https://mcp.swiggy.example');
+    expect(JSON.stringify(result)).not.toContain('provider-auth-config:swiggy');
+    expect(JSON.stringify(result)).not.toContain('raw-client-secret');
+    expect(JSON.stringify(result)).not.toContain('providerResponseBody');
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/admin/mcp-server-submissions/mcp-submission-1/tool-previews',
+      { credentials: 'include' },
+    );
+  });
+
+  it('imports a safe MCP tool preview run into admin tool review', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              previewRun: {
+                id: 'preview-run-1',
+                serverSubmissionId: 'mcp-submission-1',
+                endpointSubmissionId: 'endpoint-submission-1',
+                validationRunId: 'validation-run-1',
+                providerId: 'provider-1',
+                requestedByUserId: 'developer-1',
+                requestId: 'request-1',
+                status: 'completed',
+                environment: 'local',
+                safeFailureCode: null,
+                safeFailureMessage: null,
+                toolCount: 1,
+                createdAt: '2026-05-14T08:00:00.000Z',
+                updatedAt: '2026-05-14T08:01:00.000Z',
+                completedAt: '2026-05-14T08:01:00.000Z',
+                importedAt: '2026-05-14T08:02:00.000Z',
+                importedByUserId: 'admin-1',
+                items: [],
+              },
+              tools: [
+                {
+                  id: 'tool-1',
+                  providerSlug: 'swiggy',
+                  mcpServerSlug: 'instamart',
+                  name: 'create_order',
+                  wireName: 'swiggy__create_order',
+                  displayName: 'Place order',
+                  description: 'Place an ecommerce order.',
+                  inputSchema: { type: 'object', properties: { cartId: { type: 'string' } } },
+                  outputSchema: { type: 'object', properties: {} },
+                  requiredScopes: [],
+                  riskLevel: 'medium',
+                  defaultPermission: 'ask_user',
+                  defaultVisibility: 'hidden',
+                  status: 'draft',
+                  discoveredAt: '2026-05-14T08:02:00.000Z',
+                  endpointUrl: 'https://mcp.swiggy.example/in?token=raw-token',
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    const result = await importAdminMcpToolPreviewRun('preview-run-1');
+
+    expect(result).toMatchObject({
+      previewRun: {
+        id: 'preview-run-1',
+        importedAt: '2026-05-14T08:02:00.000Z',
+        importedByUserId: 'admin-1',
+      },
+      tools: [
+        {
+          id: 'tool-1',
+          wireName: 'swiggy__create_order',
+          displayName: 'Place order',
+          defaultPermission: 'ask_user',
+          defaultVisibility: 'hidden',
+          status: 'draft',
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('https://mcp.swiggy.example');
+    expect(JSON.stringify(result)).not.toContain('raw-token');
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/admin/tool-preview-runs/preview-run-1/import',
+      { method: 'POST', credentials: 'include' },
+    );
+  });
+
+  it('maps MCP tool preview import failures to safe admin messages', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 403,
+          json: () =>
+            Promise.resolve({
+              error: 'mcp_tool_preview_import_denied',
+              message: 'Your Pine Connect admin account cannot import that MCP tool preview.',
+              reason: 'security_admin_required_for_high_risk_preview_import',
+              endpointUrl: 'https://mcp.swiggy.example/in?token=raw-token',
+            }),
+        }),
+      ),
+    );
+
+    await expect(importAdminMcpToolPreviewRun('preview-run-1')).rejects.toThrow(
+      'Your Pine Connect admin account cannot import that MCP tool preview.',
+    );
   });
 
   it('lists safe MCP server submissions for admin review without unsafe endpoint fields', async () => {

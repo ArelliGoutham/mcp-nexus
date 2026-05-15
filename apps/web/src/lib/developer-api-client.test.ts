@@ -6,11 +6,14 @@ import {
   getDeveloperApiErrorMessage,
   getDeveloperSession,
   listMcpEndpointValidationRuns,
+  listMcpToolPreviewRuns,
   listMcpServerSubmissions,
   listProviderSubmissions,
   requestMcpEndpointValidationRun,
+  requestMcpToolPreviewRun,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateMcpToolPreviewSuggestion,
   updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
 } from './developer-api-client.js';
@@ -804,4 +807,227 @@ describe('developer-api-client', () => {
       userMessage: 'Your Pine Connect account cannot validate that MCP endpoint submission.',
     });
   });
+
+  it('lists safe MCP tool preview runs without backend endpoint or auth fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              previewRuns: [createToolPreviewRunResponse()],
+            }),
+        }),
+      ),
+    );
+
+    const result = await listMcpToolPreviewRuns('mcp-submission-1');
+
+    expect(result).toMatchObject({
+      previewRuns: [
+        {
+          id: 'preview-run-1',
+          status: 'completed',
+          toolCount: 1,
+          items: [
+            {
+              id: 'preview-item-1',
+              wireName: 'swiggy_food__search_products',
+              maskingStatus: 'masked',
+              schemaFingerprint:
+                'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+              suggestion: {
+                suggestedDisplayName: 'Search catalog',
+                suggestedRiskLevel: 'low',
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('https://mcp.swiggy.example/food');
+    expect(JSON.stringify(result)).not.toContain('provider-auth-config:swiggy');
+    expect(JSON.stringify(result)).not.toContain('raw-token');
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/developer/mcp-server-submissions/mcp-submission-1/tool-previews',
+      { credentials: 'include' },
+    );
+  });
+
+  it('requests an MCP tool preview for an endpoint through a safe mutation call', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 201,
+          json: () =>
+            Promise.resolve({
+              previewRun: createToolPreviewRunResponse(),
+            }),
+        }),
+      ),
+    );
+
+    await expect(
+      requestMcpToolPreviewRun('mcp-submission-1', 'endpoint-1'),
+    ).resolves.toMatchObject({
+      previewRun: {
+        id: 'preview-run-1',
+        status: 'completed',
+        endpointSubmissionId: 'endpoint-1',
+      },
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/developer/mcp-server-submissions/mcp-submission-1/endpoints/endpoint-1/tool-previews',
+      { method: 'POST', credentials: 'include' },
+    );
+  });
+
+  it('updates advisory MCP tool preview suggestions through a safe mutation call', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              suggestion: {
+                id: 'suggestion-1',
+                previewItemId: 'preview-item-1',
+                suggestedDisplayName: 'Search catalog',
+                suggestedDescription: 'Read-only catalog search.',
+                suggestedCategorySlug: 'commerce',
+                suggestedRiskLevel: 'low',
+                suggestedDefaultPermission: 'allow_after_connection',
+                developerNotes: 'No checkout side effects.',
+                updatedByUserId: 'developer-1',
+                createdAt: '2026-05-14T08:04:00.000Z',
+                updatedAt: '2026-05-14T08:04:01.000Z',
+                rawProviderResponse: 'raw-token',
+              },
+            }),
+        }),
+      ),
+    );
+
+    const result = await updateMcpToolPreviewSuggestion('preview-item-1', {
+      suggestedDisplayName: 'Search catalog',
+      suggestedDescription: 'Read-only catalog search.',
+      suggestedCategorySlug: 'commerce',
+      suggestedRiskLevel: 'low',
+      suggestedDefaultPermission: 'allow_after_connection',
+      developerNotes: 'No checkout side effects.',
+    });
+
+    expect(result).toMatchObject({
+      suggestion: {
+        id: 'suggestion-1',
+        previewItemId: 'preview-item-1',
+        suggestedRiskLevel: 'low',
+        developerNotes: 'No checkout side effects.',
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('raw-token');
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:4000/developer/tool-preview-items/preview-item-1/suggestion',
+      {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          suggestedDisplayName: 'Search catalog',
+          suggestedDescription: 'Read-only catalog search.',
+          suggestedCategorySlug: 'commerce',
+          suggestedRiskLevel: 'low',
+          suggestedDefaultPermission: 'allow_after_connection',
+          developerNotes: 'No checkout side effects.',
+        }),
+        credentials: 'include',
+      },
+    );
+  });
+
+  it('uses safe MCP tool preview errors without exposing raw response fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 403,
+          json: () =>
+            Promise.resolve({
+              error: 'developer_mcp_tool_preview_denied',
+              message: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+              reason: 'fresh_passed_validation_required',
+              endpointUrl: 'https://mcp.swiggy.example/prod',
+              authSecret: 'oauth-secret',
+            }),
+        }),
+      ),
+    );
+
+    await expect(requestMcpToolPreviewRun('mcp-submission-1', 'endpoint-1')).rejects.toMatchObject({
+      statusCode: 403,
+      reason: 'fresh_passed_validation_required',
+      userMessage: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+    });
+  });
 });
+
+function createToolPreviewRunResponse() {
+  return {
+    id: 'preview-run-1',
+    serverSubmissionId: 'mcp-submission-1',
+    endpointSubmissionId: 'endpoint-1',
+    validationRunId: 'validation-run-1',
+    providerId: 'provider-1',
+    requestedByUserId: 'developer-1',
+    requestId: 'request-preview-1',
+    status: 'completed',
+    environment: 'uat',
+    safeFailureCode: null,
+    safeFailureMessage: null,
+    toolCount: 1,
+    createdAt: '2026-05-14T08:03:00.000Z',
+    updatedAt: '2026-05-14T08:03:01.000Z',
+    completedAt: '2026-05-14T08:03:01.000Z',
+    importedAt: null,
+    importedByUserId: null,
+    items: [
+      {
+        id: 'preview-item-1',
+        previewRunId: 'preview-run-1',
+        nativeName: 'search_products',
+        wireName: 'swiggy_food__search_products',
+        displayName: 'Search products',
+        description: 'Search available products. [masked]',
+        inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+        outputSchema: {},
+        schemaFingerprint: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        maskingStatus: 'masked',
+        safeWarnings: ['description_masked'],
+        createdAt: '2026-05-14T08:03:01.000Z',
+        updatedAt: '2026-05-14T08:03:01.000Z',
+        endpointUrl: 'https://mcp.swiggy.example/food',
+        authConfigRef: 'provider-auth-config:swiggy',
+        rawProviderResponse: 'raw-token',
+        suggestion: {
+          id: 'suggestion-1',
+          previewItemId: 'preview-item-1',
+          suggestedDisplayName: 'Search catalog',
+          suggestedDescription: 'Read-only catalog search.',
+          suggestedCategorySlug: 'commerce',
+          suggestedRiskLevel: 'low',
+          suggestedDefaultPermission: 'allow_after_connection',
+          developerNotes: 'No checkout side effects.',
+          updatedByUserId: 'developer-1',
+          createdAt: '2026-05-14T08:04:00.000Z',
+          updatedAt: '2026-05-14T08:04:01.000Z',
+        },
+      },
+    ],
+  };
+}

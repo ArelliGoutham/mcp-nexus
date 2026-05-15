@@ -118,6 +118,40 @@ providers to paste raw endpoint URLs with credentials, raw auth references,
 headers, tokens, OAuth metadata documents, provider response bodies, or
 request/response captures into tickets, screenshots, logs, or docs.
 
+## Tool Preview Review Handoff
+
+Slice 40 adds sanitized MCP tool preview evidence to the admin MCP server
+submission review surface. Provider developers can request `tools/list` preview
+runs for owned submissions, but those records remain advisory until a Pine admin
+imports them into the existing admin tool review workflow.
+
+Admin review uses:
+
+- `GET /admin/mcp-server-submissions/:submissionId/tool-previews`
+- `POST /admin/tool-preview-runs/:previewRunId/import`
+
+Read-only admins can inspect sanitized preview runs, tool items, masking
+statuses, schema fingerprints, warnings, and advisory suggestions. Admins with
+registry mutation capability can import completed preview runs. High-risk or
+restricted advisory risk suggestions require security-visible admin capability
+where policy requires it.
+
+Importing preview evidence creates or updates admin-reviewable tool metadata
+with conservative defaults and does not auto-enable runtime tools. Pine admins
+retain final risk, status, default visibility, default permission, and customer
+exposure decisions.
+
+Tool preview import writes safe audit events:
+
+- `admin.mcp_tool_preview_imported`
+- `admin.mcp_tool_preview_import_denied`
+
+Audit metadata contains safe run IDs, submission IDs, slugs, counts, decisions,
+and reason codes only. Admin tool preview reads and imports must not expose raw
+endpoint URLs, auth config references, raw auth metadata, tokens, cookies, API
+keys, OAuth authorization codes, passwords, raw headers, raw provider response
+bodies, or raw rejected schemas.
+
 ## Status Controls And Runtime Enforcement
 
 `pine_admin` can change lifecycle status without opening full metadata edit forms. Status controls are available for provider companies, MCP servers, environment endpoints, and individual tools.

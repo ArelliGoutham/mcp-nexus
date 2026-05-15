@@ -18,6 +18,7 @@ type ApiTestConfigOverrides = {
   readonly highRiskConfirmation?: Partial<PineConfig['highRiskConfirmation']>;
   readonly providerOAuth?: Partial<PineConfig['providerOAuth']>;
   readonly endpointValidation?: Partial<PineConfig['endpointValidation']>;
+  readonly toolPreview?: Partial<PineConfig['toolPreview']>;
   readonly deepLinks?: Partial<PineConfig['deepLinks']>;
   readonly mcpOAuth?: Partial<PineConfig['mcpOAuth']>;
   readonly vault?: Partial<PineConfig['vault']>;
@@ -98,6 +99,13 @@ const baseApiTestConfig: PineConfig = {
     timeoutMs: 5000,
     maxRetries: 1,
     staleAfterSeconds: 86400,
+  },
+  toolPreview: {
+    maxToolsPerRun: 100,
+    maxDescriptionChars: 2000,
+    maxSchemaBytes: 32768,
+    maxDeveloperNotesChars: 2000,
+    allowLowerEnvironmentPreviewWithoutValidation: true,
   },
   deepLinks: {
     ttlSeconds: 600,
@@ -188,6 +196,11 @@ export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): Pin
       ...baseApiTestConfig.endpointValidation,
       queueAdapter: environment === 'prod' ? 'bullmq' : 'memory',
       ...overrides.endpointValidation,
+    },
+    toolPreview: {
+      ...baseApiTestConfig.toolPreview,
+      allowLowerEnvironmentPreviewWithoutValidation: environment === 'local',
+      ...overrides.toolPreview,
     },
     deepLinks: {
       ...baseApiTestConfig.deepLinks,

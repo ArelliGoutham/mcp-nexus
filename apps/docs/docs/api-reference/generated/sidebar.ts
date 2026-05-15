@@ -252,6 +252,18 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-safe-mcp-tool-preview-evidence-for-admin-review",
+          label: "List safe MCP tool preview evidence for admin review",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/import-safe-mcp-tool-preview-evidence-into-admin-tool-review",
+          label: "Import safe MCP tool preview evidence into admin tool review",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/review-a-submitted-mcp-server-and-endpoint-draft",
           label: "Review a submitted MCP server and endpoint draft",
           className: "api-method post",
@@ -465,6 +477,24 @@ const sidebar: SidebarsConfig = {
           id: "api-reference/generated/list-safe-mcp-endpoint-validation-runs-for-a-developer-submission",
           label: "List safe MCP endpoint validation runs for a developer submission",
           className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-safe-mcp-tool-preview-runs-for-a-developer-submission",
+          label: "List safe MCP tool preview runs for a developer submission",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/request-a-safe-mcp-tools-list-preview-for-a-developer-submission",
+          label: "Request a safe MCP tools/list preview for a developer submission",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-advisory-metadata-for-a-developer-owned-mcp-tool-preview-item",
+          label: "Update advisory metadata for a developer-owned MCP tool preview item",
+          className: "api-method patch",
         },
         {
           type: "doc",

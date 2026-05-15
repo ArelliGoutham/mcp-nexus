@@ -86,6 +86,26 @@ const mcpEndpointValidationStaleAfterSecondsSchema = z.coerce
   .max(60 * 60 * 24 * 30, {
     message: 'MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS must be at most 2592000',
   });
+const mcpToolPreviewMaxToolsPerRunSchema = z.coerce
+  .number()
+  .int()
+  .min(1, { message: 'MCP_TOOL_PREVIEW_MAX_TOOLS_PER_RUN must be at least 1' })
+  .max(500, { message: 'MCP_TOOL_PREVIEW_MAX_TOOLS_PER_RUN must be at most 500' });
+const mcpToolPreviewMaxDescriptionCharsSchema = z.coerce
+  .number()
+  .int()
+  .min(80, { message: 'MCP_TOOL_PREVIEW_MAX_DESCRIPTION_CHARS must be at least 80' })
+  .max(8000, { message: 'MCP_TOOL_PREVIEW_MAX_DESCRIPTION_CHARS must be at most 8000' });
+const mcpToolPreviewMaxSchemaBytesSchema = z.coerce
+  .number()
+  .int()
+  .min(256, { message: 'MCP_TOOL_PREVIEW_MAX_SCHEMA_BYTES must be at least 256' })
+  .max(262144, { message: 'MCP_TOOL_PREVIEW_MAX_SCHEMA_BYTES must be at most 262144' });
+const mcpToolPreviewMaxDeveloperNotesCharsSchema = z.coerce
+  .number()
+  .int()
+  .min(80, { message: 'MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS must be at least 80' })
+  .max(8000, { message: 'MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS must be at most 8000' });
 const highRiskConfirmationTtlSecondsSchema = z.coerce.number().int().min(60).max(900);
 const highRiskConfirmationRequiredRiskLevelsSchema = z
   .string()
@@ -183,6 +203,14 @@ const rawConfigSchema = z
       mcpEndpointValidationMaxRetriesSchema.default(1),
     MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS:
       mcpEndpointValidationStaleAfterSecondsSchema.default(86400),
+    MCP_TOOL_PREVIEW_MAX_TOOLS_PER_RUN: mcpToolPreviewMaxToolsPerRunSchema.default(100),
+    MCP_TOOL_PREVIEW_MAX_DESCRIPTION_CHARS:
+      mcpToolPreviewMaxDescriptionCharsSchema.default(2000),
+    MCP_TOOL_PREVIEW_MAX_SCHEMA_BYTES: mcpToolPreviewMaxSchemaBytesSchema.default(32768),
+    MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS:
+      mcpToolPreviewMaxDeveloperNotesCharsSchema.default(2000),
+    MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION:
+      booleanStringSchema.optional(),
     PROVIDER_OAUTH_CONFIGS_JSON: z.string().default('{}'),
   })
   .superRefine((value, ctx) => {
@@ -462,6 +490,19 @@ const rawConfigSchema = z
           'MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER=bullmq is required when PINE_ENV=prod',
       });
     }
+
+    if (
+      value.MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION === true &&
+      value.PINE_ENV !== 'local' &&
+      value.PINE_ENV !== 'dev'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION'],
+        message:
+          'MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION=true is allowed only when PINE_ENV is local or dev',
+      });
+    }
   });
 
 /**
@@ -604,6 +645,13 @@ export interface PineConfig {
     readonly maxRetries: number;
     readonly staleAfterSeconds: number;
   };
+  readonly toolPreview: {
+    readonly maxToolsPerRun: number;
+    readonly maxDescriptionChars: number;
+    readonly maxSchemaBytes: number;
+    readonly maxDeveloperNotesChars: number;
+    readonly allowLowerEnvironmentPreviewWithoutValidation: boolean;
+  };
   readonly runtimeSafety: {
     readonly policySource: RuntimeSafetyPolicySource;
     readonly counterAdapter: RuntimeSafetyCounterAdapter | null;
@@ -717,6 +765,15 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       timeoutMs: parsed.MCP_ENDPOINT_VALIDATION_TIMEOUT_MS,
       maxRetries: parsed.MCP_ENDPOINT_VALIDATION_MAX_RETRIES,
       staleAfterSeconds: parsed.MCP_ENDPOINT_VALIDATION_STALE_AFTER_SECONDS,
+    },
+    toolPreview: {
+      maxToolsPerRun: parsed.MCP_TOOL_PREVIEW_MAX_TOOLS_PER_RUN,
+      maxDescriptionChars: parsed.MCP_TOOL_PREVIEW_MAX_DESCRIPTION_CHARS,
+      maxSchemaBytes: parsed.MCP_TOOL_PREVIEW_MAX_SCHEMA_BYTES,
+      maxDeveloperNotesChars: parsed.MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS,
+      allowLowerEnvironmentPreviewWithoutValidation:
+        parsed.MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION ??
+        parsed.PINE_ENV === 'local',
     },
     runtimeSafety: {
       policySource: parsed.RUNTIME_SAFETY_POLICY_SOURCE ?? 'none',

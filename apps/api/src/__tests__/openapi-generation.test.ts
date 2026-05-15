@@ -440,6 +440,66 @@ describe('OpenAPI generation', () => {
       expect(runtimeSafetyJson).not.toMatch(
         /counterKey|endpointUrl|authConfigRef|providerToken|rawToolPayload|databaseUrl|redisUrl|kmsMaterial/iu,
       );
+      expect(
+        responseSchema(
+          document,
+          '/developer/mcp-server-submissions/{submissionId}/tool-previews',
+          'get',
+        )?.required,
+      ).toEqual(['previewRuns']);
+      const developerPreviewRunProperties = nestedSchemaProperties(
+        (
+          responseSchema(
+            document,
+            '/developer/mcp-server-submissions/{submissionId}/tool-previews',
+            'get',
+          )?.properties?.previewRuns as OpenApiTestSchema | undefined
+        )?.items,
+      );
+      expect(developerPreviewRunProperties).toHaveProperty('items');
+      const developerPreviewItemProperties = nestedSchemaProperties(
+        (developerPreviewRunProperties?.items as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(developerPreviewItemProperties).toHaveProperty('displayName');
+      expect(developerPreviewItemProperties).toHaveProperty('schemaFingerprint');
+      expect(developerPreviewItemProperties).toHaveProperty('suggestion');
+      expect(developerPreviewItemProperties).not.toHaveProperty('endpointUrl');
+      expect(developerPreviewItemProperties).not.toHaveProperty('authConfigRef');
+      expect(developerPreviewItemProperties).not.toHaveProperty('rawProviderResponse');
+      expect(
+        responseSchema(
+          document,
+          '/developer/mcp-server-submissions/{submissionId}/endpoints/{endpointSubmissionId}/tool-previews',
+          'post',
+          '201',
+        )?.required,
+      ).toEqual(['previewRun']);
+      expect(
+        responseSchema(document, '/developer/tool-preview-items/{previewItemId}/suggestion', 'patch')
+          ?.required,
+      ).toEqual(['suggestion']);
+      expect(
+        responseSchema(document, '/admin/mcp-server-submissions/{submissionId}/tool-previews', 'get')
+          ?.required,
+      ).toEqual(['previewRuns']);
+      expect(
+        responseSchema(document, '/admin/tool-preview-runs/{previewRunId}/import', 'post')
+          ?.required,
+      ).toEqual(['previewRun', 'tools']);
+      const previewOpenApiJson = JSON.stringify({
+        developerList:
+          document.paths['/developer/mcp-server-submissions/{submissionId}/tool-previews'],
+        developerRequest:
+          document.paths[
+            '/developer/mcp-server-submissions/{submissionId}/endpoints/{endpointSubmissionId}/tool-previews'
+          ],
+        developerSuggestion: document.paths['/developer/tool-preview-items/{previewItemId}/suggestion'],
+        adminList: document.paths['/admin/mcp-server-submissions/{submissionId}/tool-previews'],
+        adminImport: document.paths['/admin/tool-preview-runs/{previewRunId}/import'],
+      });
+      expect(previewOpenApiJson).not.toMatch(
+        /endpointUrl|authConfigRef|authMetadata|rawProviderResponse|providerToken|cookie|secret|password|apiKey|authorizationCode/iu,
+      );
       const confirmationJson = JSON.stringify({
         read: document.paths['/confirmations/{sessionId}'],
         approve: document.paths['/confirmations/{sessionId}/approve'],

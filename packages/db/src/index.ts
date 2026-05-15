@@ -12,6 +12,13 @@ export type {
   McpOAuthClientTable,
   McpServerSubmissionTable,
   McpServerTable,
+  McpToolPreviewItemTable,
+  McpToolPreviewMaskingStatus,
+  McpToolPreviewRunStatus,
+  McpToolPreviewRunTable,
+  McpToolPreviewSuggestionTable,
+  McpToolPreviewSuggestedDefaultPermission,
+  McpToolPreviewSuggestedRiskLevel,
   McpToolTable,
   PineDatabase,
   PineSessionTable,
@@ -68,6 +75,19 @@ export {
   type StoredMcpEndpointValidationRun,
   type WriteMcpEndpointValidationCheckResultInput,
 } from './developer/kysely-mcp-endpoint-validation-repository.js';
+export {
+  KyselyMcpToolPreviewRepository,
+  type CompleteMcpToolPreviewRunWithItemsInput,
+  type CreateMcpToolPreviewItemInput,
+  type CreateMcpToolPreviewRunInput,
+  type MarkMcpToolPreviewRunImportedInput,
+  type McpToolPreviewAdminImportTarget,
+  type McpToolPreviewBackendTarget,
+  type StoredMcpToolPreviewItem,
+  type StoredMcpToolPreviewRun,
+  type StoredMcpToolPreviewSuggestion,
+  type UpsertMcpToolPreviewSuggestionInput,
+} from './developer/kysely-mcp-tool-preview-repository.js';
 export { KyselyMcpOAuthRepository } from './auth/kysely-mcp-oauth-repository.js';
 export { KyselyPermissionRepository } from './permissions/kysely-permission-repository.js';
 export { KyselyRegistryRepository } from './registry/kysely-registry-repository.js';
