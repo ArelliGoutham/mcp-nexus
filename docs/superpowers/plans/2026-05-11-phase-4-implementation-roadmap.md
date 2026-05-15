@@ -302,9 +302,41 @@ Residual boundary:
   provisioning, managed observability routing, and final production rollout
   remain operator-owned deployment evidence.
 
+### Slice 44: Phase 4 Production Readiness Closure
+
+Goal: Make the remaining Phase 4 production rollout boundary explicit, sanitized, repeatable, and release-gated before Phase 5 begins.
+
+Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-44-phase-4-production-readiness-closure.md`.
+
+Deliverables:
+
+- [x] Production-readiness smoke command.
+- [x] Default blocked production evidence artifact.
+- [x] Sanitized operator evidence input contract.
+- [x] Secret and unsafe evidence rejection.
+- [x] Production-readiness Docusaurus validation guidance.
+- [x] Roadmap and product tracker closure notes.
+
+Verification:
+
+- [x] Default run fails closed without operator evidence.
+- [x] Safe operator-owned evidence can produce a passing report.
+- [x] Sensitive evidence is rejected before writing unsafe output.
+- [x] Production rollout remains Pine/operator-owned and does not become provider self-approval.
+
+Residual boundary:
+
+- Actual live provider validation, production allow-list changes, production
+  credential provisioning, managed observability routing, and rollout or
+  rollback execution remain operator-owned production activities. Slice 44
+  packages their required evidence without storing secrets or environment
+  details in git.
+
 ## Current Focus
 
-Start with Slice 35 only after Phase 3 prerequisites are understood. Developer onboarding introduces a new external actor type, so the first slice must prove identity, membership, and resource ownership boundaries before creating submission forms or validation jobs.
+Phase 4 is locally complete through Slice 44. Phase 5 may start with the
+production rollout boundary explicit and gated, while live provider execution
+and production environment changes remain operator-owned.
 
 ## Cross-Slice Requirements
 

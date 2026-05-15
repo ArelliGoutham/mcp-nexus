@@ -12,6 +12,7 @@ hide_title: true
     <a className="pc-doc-secondary" href="/validation/phase-2-admin-release-gate">Phase 2 admin release gate</a>
     <a className="pc-doc-secondary" href="/validation/phase-3-security-release-gate">Phase 3 security release gate</a>
     <a className="pc-doc-secondary" href="/validation/phase-4-developer-release-gate">Phase 4 developer release gate</a>
+    <a className="pc-doc-secondary" href="/validation/phase-4-production-readiness">Phase 4 production readiness</a>
     <a className="pc-doc-secondary" href="/validation/demo-readiness">Demo readiness</a>
     <a className="pc-doc-secondary" href="/validation/slice-11b-runbook">Slice 11B runbook</a>
   </div>
@@ -33,6 +34,10 @@ hide_title: true
   <a className="pc-doc-card" href="/validation/phase-4-developer-release-gate">
     <strong>Phase 4 developer release gate</strong>
     <span>Aggregate developer RBAC, provider submissions, endpoint validation, tool preview handoff, approval control, docs, masking, and OpenAPI evidence.</span>
+  </a>
+  <a className="pc-doc-card" href="/validation/phase-4-production-readiness">
+    <strong>Phase 4 production readiness</strong>
+    <span>Close operator-owned live provider validation, allow-listing, credential provisioning, observability routing, and rollout evidence before production exposure.</span>
   </a>
   <a className="pc-doc-card" href="/validation/demo-readiness">
     <strong>Demo readiness</strong>
@@ -76,6 +81,10 @@ Use the [Phase 3 Security Release Gate](/validation/phase-3-security-release-gat
 
 Use the [Phase 4 Developer Release Gate](/validation/phase-4-developer-release-gate) to validate local controlled external developer onboarding evidence before lower-environment Phase 4 sign-off.
 
+## Phase 4 Production Readiness
+
+Use the [Phase 4 Production Readiness](/validation/phase-4-production-readiness) gate to record sanitized operator-owned production rollout evidence before production exposure.
+
 ## Validation coverage
 
 - Local no-auth MCP: verifies the gateway can route to local fixtures in local/dev environments only.
@@ -86,6 +95,7 @@ Use the [Phase 4 Developer Release Gate](/validation/phase-4-developer-release-g
 - Phase 2 admin validation: checks admin roles, registry mutation boundaries, masked audit and operations read models, generated admin API docs, and evidence packaging.
 - Phase 3 security validation: checks KMS-shaped vault evidence, token lifecycle hardening, production guardrails, runtime safety, immutable audit, alerting, high-risk confirmation, masking, docs, and OpenAPI evidence.
 - Phase 4 developer validation: checks developer identity and provider membership, portal boundaries, provider submissions, MCP endpoint validation, tool preview handoff, Pine approval control, provider docs, audit masking, and OpenAPI evidence.
+- Phase 4 production readiness: checks operator-owned live provider validation, allow-listing, credential provisioning, managed observability routing, and rollout or rollback evidence.
 - Audit/observability checks: confirms each validation path has an explicit audit and observability eligibility decision.
 
 Use the
