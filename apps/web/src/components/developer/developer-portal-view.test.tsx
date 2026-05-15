@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DeveloperApiError,
   type DeveloperSessionResponse,
+  type DeveloperReviewFeedbackDetail,
   createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
   getDeveloperSession,
+  listDeveloperReviewFeedback,
   listMcpEndpointValidationRuns,
   listMcpToolPreviewRuns,
   listMcpServerSubmissions,
@@ -31,6 +33,7 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
     createMcpServerSubmissionDraft: vi.fn(),
     createProviderSubmissionDraft: vi.fn(),
     getDeveloperSession: vi.fn(),
+    listDeveloperReviewFeedback: vi.fn(),
     listMcpEndpointValidationRuns: vi.fn(),
     listMcpToolPreviewRuns: vi.fn(),
     listMcpServerSubmissions: vi.fn(),
@@ -265,6 +268,24 @@ describe('DeveloperPortalView', () => {
     vi.mocked(listMcpToolPreviewRuns).mockResolvedValue({
       previewRuns: [],
     });
+    vi.mocked(listDeveloperReviewFeedback).mockResolvedValue({
+      reviews: [
+        createReviewFeedback({
+          resourceType: 'provider_submission',
+          resourceId: 'submission-2',
+          title: 'Pinecommerce',
+          status: 'changes_requested',
+          safeMessage: 'Please add validation evidence for the production endpoint.',
+        }),
+        createReviewFeedback({
+          resourceType: 'mcp_server_submission',
+          resourceId: 'mcp-submission-1',
+          title: 'Swiggy Food',
+          status: 'changes_requested',
+          safeMessage: 'Tool preview is approved; production gate still needs security review.',
+        }),
+      ],
+    });
     vi.mocked(requestMcpToolPreviewRun).mockResolvedValue({
       previewRun: createToolPreviewRun(),
     });
@@ -489,13 +510,107 @@ describe('DeveloperPortalView', () => {
     expect(within(mcpCard).getByText('auth config masked')).toBeTruthy();
     expect(within(mcpCard).getByText('auth metadata masked')).toBeTruthy();
     expect(within(mcpCard).getByText('secret present')).toBeTruthy();
-    expect(within(mcpCard).getByText('Validation: failed')).toBeTruthy();
+    expect(within(mcpCard).getAllByText('Validation: failed').length).toBeGreaterThanOrEqual(1);
     expect(within(mcpCard).getByRole('button', { name: 'Run endpoint validation' })).toBeTruthy();
     expect(within(mcpCard).getByRole('button', { name: 'Edit MCP submission' })).toBeTruthy();
     expect(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
     expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
     expect(document.body.textContent).not.toContain('oauth-secret');
+  });
+
+  it('renders developer-visible review feedback on provider submission cards', async () => {
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    const providerCard = await screen.findByRole('article', {
+      name: 'Pinecommerce provider submission',
+    });
+
+    expect(within(providerCard).getByText('Latest Pine feedback')).toBeTruthy();
+    expect(within(providerCard).getByText('Review status: changes requested')).toBeTruthy();
+    expect(
+      within(providerCard).getByText('Please add validation evidence for the production endpoint.'),
+    ).toBeTruthy();
+    expect(within(providerCard).getByText('Validation: failed')).toBeTruthy();
+    expect(within(providerCard).getByText('Tool preview: passed')).toBeTruthy();
+  });
+
+  it('renders developer-visible review feedback on MCP submission cards', async () => {
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    const mcpCard = await screen.findByRole('article', {
+      name: 'Swiggy Food MCP server submission',
+    });
+
+    expect(within(mcpCard).getByText('Latest Pine feedback')).toBeTruthy();
+    expect(
+      within(mcpCard).getByText(
+        'Tool preview is approved; production gate still needs security review.',
+      ),
+    ).toBeTruthy();
+    expect(within(mcpCard).getByText('Production gate: required')).toBeTruthy();
+  });
+
+  it('does not render internal review notes or raw review metadata in submissions', async () => {
+    vi.mocked(listDeveloperReviewFeedback).mockResolvedValue({
+      reviews: [
+        {
+          ...createReviewFeedback({
+            resourceType: 'mcp_server_submission',
+            resourceId: 'mcp-submission-1',
+            title: 'Swiggy Food',
+            safeMessage: 'Developer-visible feedback only.',
+          }),
+          events: [
+            {
+              id: 'event-visible',
+              resourceType: 'mcp_server_submission',
+              resourceId: 'mcp-submission-1',
+              providerId: 'provider-1',
+              actorUserId: 'reviewer-1',
+              eventType: 'comment_added',
+              decision: 'deny',
+              visibility: 'developer_visible',
+              safeMessage: 'Developer-visible feedback only.',
+              safeReasonCode: 'validation_evidence_missing',
+              metadata: {
+                ticket: 'PC-123',
+                endpointUrl: 'https://mcp.swiggy.example/food',
+                token: 'bearer raw-token',
+              },
+              requestId: 'request-visible',
+              createdAt: '2026-05-14T08:10:00.000Z',
+            },
+            {
+              id: 'event-internal',
+              resourceType: 'mcp_server_submission',
+              resourceId: 'mcp-submission-1',
+              providerId: 'provider-1',
+              actorUserId: 'reviewer-1',
+              eventType: 'comment_added',
+              decision: 'deny',
+              visibility: 'internal',
+              safeMessage: 'Internal reviewer note',
+              safeReasonCode: 'internal_note',
+              metadata: { ticket: 'PC-internal' },
+              requestId: 'request-internal',
+              createdAt: '2026-05-14T08:11:00.000Z',
+            },
+          ] as unknown as DeveloperReviewFeedbackDetail['events'],
+        },
+      ],
+    });
+
+    render(<DeveloperPortalView activeSection="submissions" />);
+
+    const mcpCard = await screen.findByRole('article', {
+      name: 'Swiggy Food MCP server submission',
+    });
+    expect(within(mcpCard).getByText('Developer-visible feedback only.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Internal reviewer note');
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
+    expect(document.body.textContent).not.toContain('bearer raw-token');
+    expect(document.body.textContent).not.toContain('PC-internal');
   });
 
   it('requests endpoint validation from MCP submission cards', async () => {
@@ -880,6 +995,64 @@ function createPassedValidationRun() {
     createdAt: '2026-05-14T08:00:00.000Z',
     updatedAt: '2026-05-14T08:01:02.000Z',
     checks: [],
+  };
+}
+
+function createReviewFeedback(input: {
+  readonly resourceType: 'provider_submission' | 'mcp_server_submission';
+  readonly resourceId: string;
+  readonly title: string;
+  readonly status?: string;
+  readonly safeMessage: string;
+}): DeveloperReviewFeedbackDetail {
+  return {
+    item: {
+      resourceType: input.resourceType,
+      resourceId: input.resourceId,
+      providerId: 'provider-1',
+      providerSlug: 'swiggy',
+      title: input.title,
+      status: input.status ?? 'changes_requested',
+      riskSummary: 'production_gate_required',
+      validationStatus: 'failed',
+      toolPreviewStatus: 'passed',
+      securityReviewStatus: 'required',
+      lastActivityAt: '2026-05-14T08:10:00.000Z',
+    },
+    checklist: {
+      id: `checklist-${input.resourceId}`,
+      resourceType: input.resourceType,
+      resourceId: input.resourceId,
+      providerId: 'provider-1',
+      securityReviewStatus: 'required',
+      validationReviewStatus: 'blocked',
+      toolPreviewReviewStatus: 'passed',
+      riskReviewStatus: 'required',
+      productionGateStatus: 'required',
+      safeSummary: 'Validation evidence needs one more production-like run.',
+      updatedByUserId: 'reviewer-1',
+      createdAt: '2026-05-14T08:09:00.000Z',
+      updatedAt: '2026-05-14T08:10:00.000Z',
+    },
+    validationSummary: { status: 'failed' },
+    toolPreviewSummary: { status: 'passed' },
+    events: [
+      {
+        id: `event-${input.resourceId}`,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId,
+        providerId: 'provider-1',
+        actorUserId: 'reviewer-1',
+        eventType: 'comment_added',
+        decision: 'deny',
+        visibility: 'developer_visible',
+        safeMessage: input.safeMessage,
+        safeReasonCode: 'validation_evidence_missing',
+        metadata: { ticket: 'PC-123' },
+        requestId: 'request-1',
+        createdAt: '2026-05-14T08:10:00.000Z',
+      },
+    ],
   };
 }
 

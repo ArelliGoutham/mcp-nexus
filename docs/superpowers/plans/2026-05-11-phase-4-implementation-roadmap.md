@@ -149,7 +149,7 @@ Verification:
 Residual boundary:
 
 - Endpoint validation jobs, provider-visible validation history, tool discovery
-  preview, and unified review queues remain deferred to Slices 39-41.
+  preview, and unified review queues are completed by Slices 39-41.
 
 ### Slice 39: Provider-Side Validation Jobs
 
@@ -184,7 +184,7 @@ Verification:
 Residual boundary:
 
 - Tool discovery preview and review handoff remain Slice 40.
-- Unified provider/MCP/tool review queues remain Slice 41.
+- Unified provider/MCP submission review queues are completed in Slice 41.
 - Provider-facing documentation and sandbox polish remain Slice 42.
 - Repeatable release-gate evidence remains Slice 43.
 - Live third-party provider validation still depends on approved provider endpoints, allow-lists, credentials, and sanitized operator evidence.
@@ -212,7 +212,7 @@ Verification:
 
 Residual boundary:
 
-- Unified provider/MCP/tool review queues remain Slice 41.
+- Unified provider/MCP submission review queues are completed in Slice 41.
 - Provider-auth discovery credentials for OAuth-backed preview calls remain a later production credential model.
 - Live third-party provider promotion still requires approved endpoints, operator-owned credentials, and sanitized release evidence.
 
@@ -220,21 +220,31 @@ Residual boundary:
 
 Goal: Provide Pine admin/security admin workflows for reviewing external submissions and promoting approved configuration.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-41-review-and-approval-workflow.md`.
+
 Deliverables:
 
-- Unified review queue for provider, MCP server, endpoint, and tool submissions.
-- Review comments and change requests.
-- Approval/rejection actions with RBAC.
-- Security review checklist hooks from Phase 3 provider risk review.
-- Promotion into Phase 2 registry management records.
-- Immutable/audit-eligible review events.
+- [x] Unified review queue for provider profile and MCP server submissions.
+- [x] Safe review comments and change requests with internal or developer-visible visibility.
+- [x] Approval/rejection/change-request actions with server-side RBAC.
+- [x] Checklist gates for standard review, production-sensitive review, validation evidence, and tool preview evidence.
+- [x] Promotion into existing Phase 2 registry management records through the existing provider/MCP review services.
+- [x] Audit-eligible review events with safe metadata.
+- [x] Developer-visible review feedback APIs and portal rendering for owned submissions.
 
 Verification:
 
-- Read-only admins cannot approve or reject.
-- Pine admins can approve standard submissions.
-- Security admins are required for high-risk or production-sensitive approval gates where policy requires it.
-- Review comments do not expose secrets.
+- [x] Read-only admins cannot approve or reject.
+- [x] Pine admins can approve standard submissions.
+- [x] Security-visible admins are required for production-sensitive approval gates, validation override gates, and high-risk/restricted checklist gates where policy requires it.
+- [x] Review comments reject secret-like values before persistence.
+- [x] Developer APIs and UI expose only developer-visible feedback for provider-owned submissions.
+- [x] Internal notes, endpoint URLs, auth refs, auth metadata, provider response bodies, raw rejected schemas, tokens, cookies, auth codes, passwords, and API keys are not returned in developer-visible surfaces.
+
+Residual boundary:
+
+- Slice 41 unifies provider profile and MCP server submission review. Endpoint validation and tool preview evidence are included as safe summaries on MCP server review details, but endpoint-level and tool-level standalone submission queues remain out of scope until a future product decision requires them.
+- Live third-party provider validation, production allow-listing, production credential provisioning, managed observability routing, and final production rollout remain operator-owned deployment evidence.
 
 ### Slice 42: Provider Documentation And Sandbox Guide
 
@@ -260,7 +270,6 @@ Verification:
 
 Residual boundary:
 
-- Unified review queue implementation remains Slice 41.
 - Repeatable Phase 4 release-gate evidence remains Slice 43.
 
 ### Slice 43: Phase 4 External Developer Release Gate

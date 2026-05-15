@@ -216,6 +216,36 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-unified-provider-and-mcp-submission-review-queue",
+          label: "List unified provider and MCP submission review queue",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-safe-unified-submission-review-detail",
+          label: "Read safe unified submission review detail",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/add-a-safe-admin-review-comment",
+          label: "Add a safe admin review comment",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-submission-review-checklist-gates",
+          label: "Update submission review checklist gates",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/apply-a-submission-review-decision",
+          label: "Apply a submission review decision",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-provider-developer-memberships-for-admin-management",
           label: "List provider developer memberships for admin management",
           className: "api-method get",
@@ -422,6 +452,18 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api-reference/generated/read-current-developer-session-and-provider-memberships",
           label: "Read current developer session and provider memberships",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-developer-visible-review-feedback-for-owned-submissions",
+          label: "List developer-visible review feedback for owned submissions",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-developer-visible-review-feedback-for-an-owned-submission",
+          label: "Read developer-visible review feedback for an owned submission",
           className: "api-method get",
         },
         {

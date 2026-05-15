@@ -30,6 +30,13 @@ export type {
   RuntimeKillSwitchTable,
   RuntimeRateLimitPolicyTable,
   RuntimeMetadataTable,
+  SubmissionReviewChecklistTable,
+  SubmissionReviewDecision,
+  SubmissionReviewEventTable,
+  SubmissionReviewResourceType,
+  SubmissionReviewStandardChecklistStatus,
+  SubmissionReviewValidationChecklistStatus,
+  SubmissionReviewVisibility,
   UserConnectionTable,
   UserToolPermissionTable,
   VaultTokenTable,
@@ -88,6 +95,15 @@ export {
   type StoredMcpToolPreviewSuggestion,
   type UpsertMcpToolPreviewSuggestionInput,
 } from './developer/kysely-mcp-tool-preview-repository.js';
+export {
+  KyselySubmissionReviewRepository,
+  type CreateSubmissionReviewEventInput,
+  type StoredSubmissionReviewChecklist,
+  type StoredSubmissionReviewDetail,
+  type StoredSubmissionReviewEvent,
+  type StoredSubmissionReviewQueueItem,
+  type UpsertSubmissionReviewChecklistInput,
+} from './developer/kysely-submission-review-repository.js';
 export { KyselyMcpOAuthRepository } from './auth/kysely-mcp-oauth-repository.js';
 export { KyselyPermissionRepository } from './permissions/kysely-permission-repository.js';
 export { KyselyRegistryRepository } from './registry/kysely-registry-repository.js';
