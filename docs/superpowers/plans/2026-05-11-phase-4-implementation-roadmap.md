@@ -267,22 +267,31 @@ Residual boundary:
 
 Goal: Produce repeatable evidence that controlled developer onboarding is safe to release locally or in lower environments.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-43-phase-4-external-developer-release-gate.md`.
+
 Deliverables:
 
-- Developer onboarding smoke command.
-- Developer RBAC matrix evidence.
-- Submission workflow evidence.
-- Endpoint validation evidence.
-- Tool preview/review handoff evidence.
-- Masking and audit evidence.
-- Phase 4 release-gate documentation.
+- [x] Developer onboarding smoke command.
+- [x] Developer RBAC matrix evidence.
+- [x] Submission workflow evidence.
+- [x] Endpoint validation evidence.
+- [x] Tool preview/review handoff evidence.
+- [x] Masking and audit evidence.
+- [x] Phase 4 release-gate documentation.
 
 Verification:
 
-- Release evidence is sanitized.
-- External developers cannot bypass Pine approval.
-- Developer-owned resource isolation is proven.
-- Production approval remains controlled by Pine admin/security policy.
+- [x] Release evidence is sanitized.
+- [x] External developers cannot bypass Pine approval.
+- [x] Developer-owned resource isolation is proven.
+- [x] Production approval remains controlled by Pine admin/security policy.
+
+Residual boundary:
+
+- The Phase 4 release gate is deterministic local evidence. Live third-party
+  provider validation, production allow-listing, production credential
+  provisioning, managed observability routing, and final production rollout
+  remain operator-owned deployment evidence.
 
 ## Current Focus
 
