@@ -249,6 +249,40 @@ visibility, default permission, and runtime exposure decisions. OAuth-backed
 preview calls can return the safe failure `provider_auth_required_for_preview`
 until a provider discovery credential model is configured.
 
+## Review feedback from Pine
+
+Slice 41 adds developer-visible review feedback for owned provider profile and
+MCP server submissions. Provider developers can read the latest safe review
+state in the developer portal and through:
+
+- `GET /developer/reviews`
+- `GET /developer/reviews/:resourceType/:resourceId`
+
+Developer feedback is ownership-scoped. A provider developer can read feedback
+only for submissions owned by one of their active provider memberships. The
+server enforces ownership before returning any feedback; client-side provider
+switching is not the authorization boundary.
+
+Pine review feedback can include:
+
+- the current review queue status.
+- safe validation and tool-preview summaries.
+- safe checklist gate status.
+- developer-visible comments and change-request messages.
+- safe reason codes useful for resubmission.
+
+Internal review notes, security-only comments, endpoint URLs, auth config
+references, auth metadata values, provider response bodies, raw rejected
+schemas, tokens, cookies, OAuth authorization codes, passwords, API keys, and
+OAuth client secrets are not returned in developer review APIs or rendered in
+the developer portal.
+
+When Pine requests changes, update only provider-owned metadata and resubmit the
+draft through the provider or MCP server submission APIs. Do not paste provider
+credentials, raw endpoint URLs with credentials, tokens, cookies, auth codes,
+headers, provider response bodies, or raw validation captures into submission
+text, review replies, screenshots, tickets, or docs.
+
 ## Local testing
 
 The local Keycloak realm includes a deterministic provider developer user for
@@ -263,6 +297,7 @@ docs/development/auth-local-testing.md
 
 ## Deferred work
 
-Unified review queues, provider documentation hardening, production provider
-discovery credentials, and full provider self-service release gates are
-intentionally deferred to later Phase 4 slices.
+Production provider discovery credentials, live third-party validation,
+production allow-listing, managed observability routing, and final production
+rollout evidence remain deployment/operator-owned work outside the local
+developer onboarding implementation.

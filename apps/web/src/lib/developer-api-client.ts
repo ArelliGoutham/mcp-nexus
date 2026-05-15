@@ -23,6 +23,8 @@ const safeDeveloperApiErrorMessages = new Set([
   'Pine Connect could not preview MCP tools. Try again shortly.',
   'MCP tool preview input is invalid.',
   'MCP tool preview suggestion input is invalid.',
+  'Your Pine Connect account cannot access developer review feedback.',
+  'Pine Connect could not find developer review feedback for that resource.',
 ]);
 
 const developerDeniedReasons = new Set([
@@ -34,9 +36,25 @@ const developerDeniedReasons = new Set([
   'previewable_endpoint_required',
   'fresh_passed_validation_required',
   'preview_item_not_owned_or_editable',
+  'review_feedback_not_found_or_not_owned',
 ]);
 
 type JsonObject = Record<string, unknown>;
+type SanitizedDeveloperReviewMetadataObject = {
+  [key: string]: SanitizedDeveloperReviewMetadataValue;
+};
+type SanitizedDeveloperReviewMetadataValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly SanitizedDeveloperReviewMetadataValue[]
+  | SanitizedDeveloperReviewMetadataObject;
+
+const unsafeDeveloperReviewMetadataKeyPattern =
+  /token|secret|password|cookie|authorization|auth[\s_-]?code|\bcode\b|api[\s_-]?key|jwt|bearer|client[\s_-]?assertion|credentials?|state|endpointurl|providerresponse|raw.*(?:schema|body)|auth.*metadata/iu;
+const unsafeDeveloperReviewMetadataValuePattern =
+  /(bearer\s+[a-z0-9._~+/-]+|token=|secret=|api[_-]?key|https?:\/\/)/iu;
 
 /** Provider developer membership returned by the developer session API. */
 export interface DeveloperProviderMembership {
@@ -389,6 +407,108 @@ export interface McpToolPreviewSuggestionInput {
   readonly developerNotes?: string | null;
 }
 
+/** Submission review resource types visible to provider developers. */
+export type DeveloperReviewFeedbackResourceType =
+  | 'provider_submission'
+  | 'mcp_server_submission';
+
+/** Safe developer-visible submission review queue item. */
+export interface DeveloperReviewFeedbackQueueItem {
+  readonly resourceType: DeveloperReviewFeedbackResourceType;
+  readonly resourceId: string;
+  readonly providerId: string;
+  readonly providerSlug: string;
+  readonly title: string;
+  readonly status: string;
+  readonly riskSummary: string;
+  readonly validationStatus: string;
+  readonly toolPreviewStatus: string;
+  readonly securityReviewStatus: string;
+  readonly lastActivityAt: string;
+}
+
+/** Safe developer-visible submission review checklist. */
+export interface DeveloperReviewFeedbackChecklist {
+  readonly id: string;
+  readonly resourceType: DeveloperReviewFeedbackResourceType;
+  readonly resourceId: string;
+  readonly providerId: string;
+  readonly securityReviewStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly validationReviewStatus:
+    | 'not_required'
+    | 'required'
+    | 'passed'
+    | 'blocked'
+    | 'overridden';
+  readonly toolPreviewReviewStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly riskReviewStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly productionGateStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly safeSummary: string | null;
+  readonly updatedByUserId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe developer-visible submission review event. */
+export interface DeveloperReviewFeedbackEvent {
+  readonly id: string;
+  readonly resourceType: DeveloperReviewFeedbackResourceType;
+  readonly resourceId: string;
+  readonly providerId: string;
+  readonly actorUserId: string | null;
+  readonly eventType: string;
+  readonly decision: 'allow' | 'deny' | 'none';
+  readonly visibility: 'developer_visible';
+  readonly safeMessage: string | null;
+  readonly safeReasonCode: string | null;
+  readonly metadata: JsonObject;
+  readonly requestId: string;
+  readonly createdAt: string;
+}
+
+/** Safe developer-visible validation and tool preview summary evidence. */
+export interface DeveloperReviewFeedbackEvidenceSummary {
+  readonly status: string;
+}
+
+/** Safe review feedback detail returned to provider developers. */
+export interface DeveloperReviewFeedbackDetail {
+  readonly item: DeveloperReviewFeedbackQueueItem;
+  readonly checklist: DeveloperReviewFeedbackChecklist | null;
+  readonly validationSummary: DeveloperReviewFeedbackEvidenceSummary;
+  readonly toolPreviewSummary: DeveloperReviewFeedbackEvidenceSummary;
+  readonly events: readonly DeveloperReviewFeedbackEvent[];
+}
+
+/** API response wrapper for developer-visible review feedback queue. */
+export interface DeveloperReviewFeedbackListResponse {
+  readonly reviews: readonly DeveloperReviewFeedbackDetail[];
+}
+
+/** API response wrapper for one developer-visible review feedback detail. */
+export interface DeveloperReviewFeedbackDetailResponse {
+  readonly review: DeveloperReviewFeedbackDetail;
+}
+
+interface RawDeveloperReviewFeedbackEvent
+  extends Omit<DeveloperReviewFeedbackEvent, 'metadata' | 'visibility'> {
+  readonly visibility: string;
+  readonly metadata: JsonObject;
+}
+
+interface RawDeveloperReviewFeedbackDetail
+  extends Omit<DeveloperReviewFeedbackDetail, 'events'> {
+  readonly events: readonly RawDeveloperReviewFeedbackEvent[];
+}
+
+interface RawDeveloperReviewFeedbackListResponse {
+  readonly reviews: readonly RawDeveloperReviewFeedbackDetail[];
+}
+
+interface RawDeveloperReviewFeedbackDetailResponse {
+  readonly review: RawDeveloperReviewFeedbackDetail;
+}
+
 /** Developer MCP endpoint submission create/update payload. */
 export interface McpEndpointSubmissionDraftInput {
   readonly environment: McpEndpointEnvironment;
@@ -599,6 +719,23 @@ export async function updateMcpToolPreviewSuggestion(
   return toMcpToolPreviewSuggestionMutationResponse(body);
 }
 
+/** Lists developer-visible Pine review feedback for owned submissions. */
+export async function listDeveloperReviewFeedback(): Promise<DeveloperReviewFeedbackListResponse> {
+  const body = await fetchJson('/developer/reviews');
+  return toDeveloperReviewFeedbackListResponse(body);
+}
+
+/** Reads one developer-visible Pine review feedback detail for an owned submission. */
+export async function getDeveloperReviewFeedback(
+  resourceType: DeveloperReviewFeedbackResourceType,
+  resourceId: string,
+): Promise<DeveloperReviewFeedbackDetailResponse> {
+  const body = await fetchJson(
+    `/developer/reviews/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}`,
+  );
+  return toDeveloperReviewFeedbackDetailResponse(body);
+}
+
 function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
   return {
     method,
@@ -805,6 +942,36 @@ function toMcpToolPreviewSuggestionMutationResponse(
   };
 }
 
+function toDeveloperReviewFeedbackListResponse(
+  body: unknown,
+): DeveloperReviewFeedbackListResponse {
+  if (!isRawDeveloperReviewFeedbackListResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    reviews: body.reviews.map(toSafeDeveloperReviewFeedbackDetail),
+  };
+}
+
+function toDeveloperReviewFeedbackDetailResponse(
+  body: unknown,
+): DeveloperReviewFeedbackDetailResponse {
+  if (!isRawDeveloperReviewFeedbackDetailResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    review: toSafeDeveloperReviewFeedbackDetail(body.review),
+  };
+}
+
 function toSafeDeveloperSessionUser(user: DeveloperSessionUser): DeveloperSessionUser {
   return {
     ...(user.id === undefined ? {} : { id: user.id }),
@@ -927,6 +1094,103 @@ function isMcpToolPreviewSuggestionMutationResponse(
   body: unknown,
 ): body is McpToolPreviewSuggestionMutationResponse {
   return isJsonObject(body) && isMcpToolPreviewSuggestion(body.suggestion);
+}
+
+function isRawDeveloperReviewFeedbackListResponse(
+  body: unknown,
+): body is RawDeveloperReviewFeedbackListResponse {
+  return (
+    isJsonObject(body) &&
+    Array.isArray(body.reviews) &&
+    body.reviews.every(isRawDeveloperReviewFeedbackDetail)
+  );
+}
+
+function isRawDeveloperReviewFeedbackDetailResponse(
+  body: unknown,
+): body is RawDeveloperReviewFeedbackDetailResponse {
+  return isJsonObject(body) && isRawDeveloperReviewFeedbackDetail(body.review);
+}
+
+function isRawDeveloperReviewFeedbackDetail(
+  body: unknown,
+): body is RawDeveloperReviewFeedbackDetail {
+  return (
+    isJsonObject(body) &&
+    isDeveloperReviewFeedbackQueueItem(body.item) &&
+    (body.checklist === null || isDeveloperReviewFeedbackChecklist(body.checklist)) &&
+    isDeveloperReviewFeedbackEvidenceSummary(body.validationSummary) &&
+    isDeveloperReviewFeedbackEvidenceSummary(body.toolPreviewSummary) &&
+    Array.isArray(body.events) &&
+    body.events.every(isRawDeveloperReviewFeedbackEvent)
+  );
+}
+
+function isDeveloperReviewFeedbackQueueItem(
+  body: unknown,
+): body is DeveloperReviewFeedbackQueueItem {
+  return (
+    isJsonObject(body) &&
+    isDeveloperReviewFeedbackResourceType(body.resourceType) &&
+    typeof body.resourceId === 'string' &&
+    typeof body.providerId === 'string' &&
+    typeof body.providerSlug === 'string' &&
+    typeof body.title === 'string' &&
+    typeof body.status === 'string' &&
+    typeof body.riskSummary === 'string' &&
+    typeof body.validationStatus === 'string' &&
+    typeof body.toolPreviewStatus === 'string' &&
+    typeof body.securityReviewStatus === 'string' &&
+    typeof body.lastActivityAt === 'string'
+  );
+}
+
+function isDeveloperReviewFeedbackChecklist(
+  body: unknown,
+): body is DeveloperReviewFeedbackChecklist {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    isDeveloperReviewFeedbackResourceType(body.resourceType) &&
+    typeof body.resourceId === 'string' &&
+    typeof body.providerId === 'string' &&
+    isDeveloperReviewFeedbackStandardChecklistStatus(body.securityReviewStatus) &&
+    isDeveloperReviewFeedbackValidationChecklistStatus(body.validationReviewStatus) &&
+    isDeveloperReviewFeedbackStandardChecklistStatus(body.toolPreviewReviewStatus) &&
+    isDeveloperReviewFeedbackStandardChecklistStatus(body.riskReviewStatus) &&
+    isDeveloperReviewFeedbackStandardChecklistStatus(body.productionGateStatus) &&
+    isNullableString(body.safeSummary) &&
+    isNullableString(body.updatedByUserId) &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string'
+  );
+}
+
+function isDeveloperReviewFeedbackEvidenceSummary(
+  body: unknown,
+): body is DeveloperReviewFeedbackEvidenceSummary {
+  return isJsonObject(body) && typeof body.status === 'string';
+}
+
+function isRawDeveloperReviewFeedbackEvent(
+  body: unknown,
+): body is RawDeveloperReviewFeedbackEvent {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    isDeveloperReviewFeedbackResourceType(body.resourceType) &&
+    typeof body.resourceId === 'string' &&
+    typeof body.providerId === 'string' &&
+    isNullableString(body.actorUserId) &&
+    typeof body.eventType === 'string' &&
+    isDeveloperReviewFeedbackDecision(body.decision) &&
+    typeof body.visibility === 'string' &&
+    isNullableString(body.safeMessage) &&
+    isNullableString(body.safeReasonCode) &&
+    isJsonObject(body.metadata) &&
+    typeof body.requestId === 'string' &&
+    typeof body.createdAt === 'string'
+  );
 }
 
 function isProviderSubmission(body: unknown): body is ProviderSubmission {
@@ -1200,6 +1464,30 @@ function isMcpToolPreviewSuggestedDefaultPermission(
   return body === 'deny' || body === 'allow_after_connection';
 }
 
+function isDeveloperReviewFeedbackResourceType(
+  body: unknown,
+): body is DeveloperReviewFeedbackResourceType {
+  return body === 'provider_submission' || body === 'mcp_server_submission';
+}
+
+function isDeveloperReviewFeedbackStandardChecklistStatus(
+  body: unknown,
+): body is DeveloperReviewFeedbackChecklist['securityReviewStatus'] {
+  return body === 'not_required' || body === 'required' || body === 'passed' || body === 'blocked';
+}
+
+function isDeveloperReviewFeedbackValidationChecklistStatus(
+  body: unknown,
+): body is DeveloperReviewFeedbackChecklist['validationReviewStatus'] {
+  return isDeveloperReviewFeedbackStandardChecklistStatus(body) || body === 'overridden';
+}
+
+function isDeveloperReviewFeedbackDecision(
+  body: unknown,
+): body is DeveloperReviewFeedbackEvent['decision'] {
+  return body === 'allow' || body === 'deny' || body === 'none';
+}
+
 function isMcpEndpointValidationCheckType(
   body: unknown,
 ): body is McpEndpointValidationCheckType {
@@ -1393,6 +1681,110 @@ function toSafeMcpToolPreviewSuggestion(
     createdAt: suggestion.createdAt,
     updatedAt: suggestion.updatedAt,
   };
+}
+
+function toSafeDeveloperReviewFeedbackDetail(
+  detail: RawDeveloperReviewFeedbackDetail,
+): DeveloperReviewFeedbackDetail {
+  return {
+    item: {
+      resourceType: detail.item.resourceType,
+      resourceId: detail.item.resourceId,
+      providerId: detail.item.providerId,
+      providerSlug: detail.item.providerSlug,
+      title: detail.item.title,
+      status: detail.item.status,
+      riskSummary: detail.item.riskSummary,
+      validationStatus: detail.item.validationStatus,
+      toolPreviewStatus: detail.item.toolPreviewStatus,
+      securityReviewStatus: detail.item.securityReviewStatus,
+      lastActivityAt: detail.item.lastActivityAt,
+    },
+    checklist:
+      detail.checklist === null
+        ? null
+        : {
+            id: detail.checklist.id,
+            resourceType: detail.checklist.resourceType,
+            resourceId: detail.checklist.resourceId,
+            providerId: detail.checklist.providerId,
+            securityReviewStatus: detail.checklist.securityReviewStatus,
+            validationReviewStatus: detail.checklist.validationReviewStatus,
+            toolPreviewReviewStatus: detail.checklist.toolPreviewReviewStatus,
+            riskReviewStatus: detail.checklist.riskReviewStatus,
+            productionGateStatus: detail.checklist.productionGateStatus,
+            safeSummary: detail.checklist.safeSummary,
+            updatedByUserId: detail.checklist.updatedByUserId,
+            createdAt: detail.checklist.createdAt,
+            updatedAt: detail.checklist.updatedAt,
+          },
+    validationSummary: { status: detail.validationSummary.status },
+    toolPreviewSummary: { status: detail.toolPreviewSummary.status },
+    events: detail.events
+      .filter((event) => event.visibility === 'developer_visible')
+      .map((event): DeveloperReviewFeedbackEvent => ({
+        id: event.id,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        providerId: event.providerId,
+        actorUserId: event.actorUserId,
+        eventType: event.eventType,
+        decision: event.decision,
+        visibility: 'developer_visible',
+        safeMessage: event.safeMessage,
+        safeReasonCode: event.safeReasonCode,
+        metadata: toSafeDeveloperReviewMetadata(event.metadata),
+        requestId: event.requestId,
+        createdAt: event.createdAt,
+      })),
+  };
+}
+
+function toSafeDeveloperReviewMetadata(value: JsonObject): SanitizedDeveloperReviewMetadataObject {
+  const safe: SanitizedDeveloperReviewMetadataObject = {};
+
+  for (const [key, nestedValue] of Object.entries(value)) {
+    const sanitized = toSafeDeveloperReviewMetadataValue(key, nestedValue);
+    if (sanitized !== undefined) {
+      safe[key] = sanitized;
+    }
+  }
+
+  return safe;
+}
+
+function toSafeDeveloperReviewMetadataValue(
+  key: string,
+  value: unknown,
+): SanitizedDeveloperReviewMetadataValue | undefined {
+  if (unsafeDeveloperReviewMetadataKeyPattern.test(key)) {
+    return undefined;
+  }
+
+  if (typeof value === 'string') {
+    return unsafeDeveloperReviewMetadataValuePattern.test(value) ? undefined : value;
+  }
+
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => toSafeDeveloperReviewMetadataValue(key, entry))
+      .filter((entry) => entry !== undefined);
+  }
+
+  if (isJsonObject(value)) {
+    const safe = toSafeDeveloperReviewMetadata(value);
+    return Object.keys(safe).length === 0 ? undefined : safe;
+  }
+
+  if (
+    value === null ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return value;
+  }
+
+  return undefined;
 }
 
 function isJsonObject(body: unknown): body is JsonObject {

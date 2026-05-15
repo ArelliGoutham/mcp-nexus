@@ -7,6 +7,7 @@ import {
   DeveloperApiError,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listDeveloperReviewFeedback,
   listMcpEndpointValidationRuns,
   listMcpToolPreviewRuns,
   listMcpServerSubmissions,
@@ -28,6 +29,7 @@ import {
   type ProviderSubmission,
   type ProviderSubmissionDraftInput,
   type DeveloperSessionResponse,
+  type DeveloperReviewFeedbackDetail,
 } from '../../lib/developer-api-client.js';
 import {
   getConnectorApiErrorMessage,
@@ -51,6 +53,7 @@ type LoadState =
 
 type ValidationRunsBySubmissionId = Record<string, readonly McpEndpointValidationRun[]>;
 type ToolPreviewRunsBySubmissionId = Record<string, readonly McpToolPreviewRun[]>;
+type ReviewFeedbackByResourceKey = Record<string, DeveloperReviewFeedbackDetail>;
 
 const onboardingChecklist = [
   'Provider profile',
@@ -261,6 +264,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
         readonly providerSubmissions: readonly ProviderSubmission[];
         readonly mcpServerSubmissions: readonly McpServerSubmission[];
         readonly validationRunsBySubmissionId: ValidationRunsBySubmissionId;
+        readonly reviewFeedbackByResource: ReviewFeedbackByResourceKey;
       }
     | { readonly status: 'error'; readonly message: string }
   >({ status: 'loading' });
@@ -272,9 +276,10 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
 
   async function loadSubmissions(): Promise<void> {
     try {
-      const [providerResult, mcpServerResult] = await Promise.all([
+      const [providerResult, mcpServerResult, reviewFeedbackResult] = await Promise.all([
         listProviderSubmissions(),
         listMcpServerSubmissions(),
+        listDeveloperReviewFeedback(),
       ]);
       const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
         mcpServerResult.submissions,
@@ -284,6 +289,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
         providerSubmissions: providerResult.submissions,
         mcpServerSubmissions: mcpServerResult.submissions,
         validationRunsBySubmissionId,
+        reviewFeedbackByResource: toReviewFeedbackByResource(reviewFeedbackResult.reviews),
       });
     } catch (error) {
       setSubmissionState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
@@ -293,8 +299,12 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
   useEffect(() => {
     let cancelled = false;
 
-    void Promise.all([listProviderSubmissions(), listMcpServerSubmissions()])
-      .then(async ([providerResult, mcpServerResult]) => {
+    void Promise.all([
+      listProviderSubmissions(),
+      listMcpServerSubmissions(),
+      listDeveloperReviewFeedback(),
+    ])
+      .then(async ([providerResult, mcpServerResult, reviewFeedbackResult]) => {
         const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
           mcpServerResult.submissions,
         );
@@ -304,6 +314,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
             providerSubmissions: providerResult.submissions,
             mcpServerSubmissions: mcpServerResult.submissions,
             validationRunsBySubmissionId,
+            reviewFeedbackByResource: toReviewFeedbackByResource(reviewFeedbackResult.reviews),
           });
         }
       })
@@ -444,6 +455,8 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
     submissionState.status === 'ready' ? submissionState.mcpServerSubmissions : [];
   const validationRunsBySubmissionId =
     submissionState.status === 'ready' ? submissionState.validationRunsBySubmissionId : {};
+  const reviewFeedbackByResource =
+    submissionState.status === 'ready' ? submissionState.reviewFeedbackByResource : {};
   const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
 
   return (
@@ -529,62 +542,67 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
       ) : null}
       {submissionState.status === 'ready' && submissions.length > 0 ? (
         <section className="pc-connector-grid" aria-label="Provider submissions">
-          {submissions.map((submission) => (
-            <article
-              aria-label={`${submission.providerDisplayName} provider submission`}
-              className="pc-connector-card"
-              key={submission.id}
-            >
-              <span className="pc-card-top pc-card-top-between">
-                <span className="pc-card-copy">
-                  <span className="eyebrow">{submission.providerSlug}</span>
-                  <h3>{submission.providerDisplayName}</h3>
-                  <span className="pc-card-description">
-                    {submission.description ?? 'No profile description yet.'}
+          {submissions.map((submission) => {
+            const reviewFeedback =
+              reviewFeedbackByResource[getReviewFeedbackKey('provider_submission', submission.id)];
+            return (
+              <article
+                aria-label={`${submission.providerDisplayName} provider submission`}
+                className="pc-connector-card"
+                key={submission.id}
+              >
+                <span className="pc-card-top pc-card-top-between">
+                  <span className="pc-card-copy">
+                    <span className="eyebrow">{submission.providerSlug}</span>
+                    <h3>{submission.providerDisplayName}</h3>
+                    <span className="pc-card-description">
+                      {submission.description ?? 'No profile description yet.'}
+                    </span>
+                  </span>
+                  <span className={getSubmissionBadgeClassName(submission.status)}>
+                    {formatSubmissionStatus(submission.status)}
                   </span>
                 </span>
-                <span className={getSubmissionBadgeClassName(submission.status)}>
-                  {formatSubmissionStatus(submission.status)}
+                <span className="pc-card-description">{submission.supportEmail}</span>
+                <span className="pc-card-top">
+                  {submission.categorySlug === null ? null : (
+                    <span className="pc-badge">{submission.categorySlug}</span>
+                  )}
+                  {submission.reviewComment === null && reviewFeedback === undefined ? null : (
+                    <span className="pc-badge pc-badge-warning">Pine feedback available</span>
+                  )}
                 </span>
-              </span>
-              <span className="pc-card-description">{submission.supportEmail}</span>
-              <span className="pc-card-top">
-                {submission.categorySlug === null ? null : (
-                  <span className="pc-badge">{submission.categorySlug}</span>
-                )}
-                {submission.reviewComment === null ? null : (
-                  <span className="pc-badge pc-badge-warning">Pine feedback available</span>
-                )}
-              </span>
-              <div className="connector-actions">
-                {isEditableSubmission(submission) ? (
-                  <button
-                    className="auth-secondary-action"
-                    onClick={() => {
-                      setFormState(editProviderSubmissionForm(submission));
-                      setMutationError(null);
-                      setMutationMessage(null);
-                    }}
-                    type="button"
-                  >
-                    Edit submission
-                  </button>
-                ) : null}
-                {isEditableSubmission(submission) ? (
-                  <button
-                    className="auth-primary-action"
-                    disabled={submittingId !== null}
-                    onClick={() => {
-                      void submitForReview(submission.id);
-                    }}
-                    type="button"
-                  >
-                    {submittingId === submission.id ? 'Submitting' : 'Submit for Pine review'}
-                  </button>
-                ) : null}
-              </div>
-            </article>
-          ))}
+                <DeveloperReviewFeedbackPanel reviewFeedback={reviewFeedback} />
+                <div className="connector-actions">
+                  {isEditableSubmission(submission) ? (
+                    <button
+                      className="auth-secondary-action"
+                      onClick={() => {
+                        setFormState(editProviderSubmissionForm(submission));
+                        setMutationError(null);
+                        setMutationMessage(null);
+                      }}
+                      type="button"
+                    >
+                      Edit submission
+                    </button>
+                  ) : null}
+                  {isEditableSubmission(submission) ? (
+                    <button
+                      className="auth-primary-action"
+                      disabled={submittingId !== null}
+                      onClick={() => {
+                        void submitForReview(submission.id);
+                      }}
+                      type="button"
+                    >
+                      {submittingId === submission.id ? 'Submitting' : 'Submit for Pine review'}
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
         </section>
       ) : null}
       {submissionState.status === 'ready' ? (
@@ -602,6 +620,11 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
               {mcpServerSubmissions.map((submission) => (
                 <McpServerSubmissionCard
                   key={submission.id}
+                  reviewFeedback={
+                    reviewFeedbackByResource[
+                      getReviewFeedbackKey('mcp_server_submission', submission.id)
+                    ]
+                  }
                   submission={submission}
                   submitting={submittingId !== null}
                   validationRuns={validationRunsBySubmissionId[submission.id] ?? []}
@@ -1327,7 +1350,41 @@ function ProviderSubmissionForm({
   );
 }
 
+function DeveloperReviewFeedbackPanel({
+  reviewFeedback,
+}: {
+  readonly reviewFeedback: DeveloperReviewFeedbackDetail | undefined;
+}) {
+  if (reviewFeedback === undefined) return null;
+
+  const developerVisibleEvents = reviewFeedback.events.filter(
+    (event) => event.visibility === 'developer_visible',
+  );
+
+  return (
+    <section className="pc-inline-detail" aria-label={`${reviewFeedback.item.title} Pine review feedback`}>
+      <strong>Latest Pine feedback</strong>
+      <span>Review status: {formatSubmissionStatus(reviewFeedback.item.status)}</span>
+      <span>Validation: {reviewFeedback.validationSummary.status}</span>
+      <span>Tool preview: {reviewFeedback.toolPreviewSummary.status}</span>
+      {reviewFeedback.checklist === null ? null : (
+        <>
+          <span>Security: {reviewFeedback.checklist.securityReviewStatus}</span>
+          <span>Production gate: {reviewFeedback.checklist.productionGateStatus}</span>
+          {reviewFeedback.checklist.safeSummary === null ? null : (
+            <span>{reviewFeedback.checklist.safeSummary}</span>
+          )}
+        </>
+      )}
+      {developerVisibleEvents.map((event) =>
+        event.safeMessage === null ? null : <span key={event.id}>{event.safeMessage}</span>,
+      )}
+    </section>
+  );
+}
+
 function McpServerSubmissionCard({
+  reviewFeedback,
   submission,
   submitting,
   validationRuns,
@@ -1335,6 +1392,7 @@ function McpServerSubmissionCard({
   onSubmit,
   onRunValidation,
 }: {
+  readonly reviewFeedback: DeveloperReviewFeedbackDetail | undefined;
   readonly submission: McpServerSubmission;
   readonly submitting: boolean;
   readonly validationRuns: readonly McpEndpointValidationRun[];
@@ -1399,6 +1457,7 @@ function McpServerSubmissionCard({
       {submission.reviewComment === null ? null : (
         <span className="pc-badge pc-badge-warning">Pine feedback available</span>
       )}
+      <DeveloperReviewFeedbackPanel reviewFeedback={reviewFeedback} />
       <div className="connector-actions">
         {isEditableMcpSubmission(submission) ? (
           <button className="auth-secondary-action" onClick={onEdit} type="button">
@@ -1853,6 +1912,24 @@ async function loadToolPreviewRunsBySubmissionId(
   return Object.fromEntries(entries);
 }
 
+function toReviewFeedbackByResource(
+  reviews: readonly DeveloperReviewFeedbackDetail[],
+): ReviewFeedbackByResourceKey {
+  return Object.fromEntries(
+    reviews.map((review) => [
+      getReviewFeedbackKey(review.item.resourceType, review.item.resourceId),
+      review,
+    ]),
+  );
+}
+
+function getReviewFeedbackKey(
+  resourceType: DeveloperReviewFeedbackDetail['item']['resourceType'],
+  resourceId: string,
+): string {
+  return `${resourceType}:${resourceId}`;
+}
+
 function getLatestValidationRun(
   runs: readonly McpEndpointValidationRun[],
   endpointSubmissionId: string,
@@ -1862,7 +1939,7 @@ function getLatestValidationRun(
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0];
 }
 
-function formatSubmissionStatus(status: ProviderSubmission['status']): string {
+function formatSubmissionStatus(status: string): string {
   return status.replaceAll('_', ' ');
 }
 

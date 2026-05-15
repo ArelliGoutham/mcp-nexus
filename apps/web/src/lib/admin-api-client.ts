@@ -38,6 +38,15 @@ const safeAdminApiErrorMessages = new Set([
   'Your Pine Connect admin account cannot import that MCP tool preview.',
   'Pine Connect could not import that MCP tool preview. Try again shortly.',
   'Pine Connect could not find that MCP tool preview run.',
+  'Pine Connect could not load submission reviews. Try again shortly.',
+  'Pine Connect could not find that submission review.',
+  'Pine Connect could not load that submission review. Try again shortly.',
+  'Pine Connect rejected that review comment because it may contain unsafe material.',
+  'Pine Connect could not add that review comment. Try again shortly.',
+  'Pine Connect could not apply that review checklist update.',
+  'Pine Connect could not update that review checklist. Try again shortly.',
+  'Pine Connect denied that submission review decision.',
+  'Pine Connect could not apply that review decision. Try again shortly.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -630,6 +639,133 @@ export interface AdminMcpServerSubmissionMutationResponse {
   readonly submission: AdminMcpServerSubmission;
 }
 
+/** Unified reviewable resource kinds for provider and MCP server submissions. */
+export type AdminSubmissionReviewResourceType =
+  | 'provider_submission'
+  | 'mcp_server_submission';
+
+/** Safe admin queue item for unified submission review workflows. */
+export interface AdminSubmissionReviewQueueItem {
+  readonly resourceType: AdminSubmissionReviewResourceType;
+  readonly resourceId: string;
+  readonly providerId: string;
+  readonly providerSlug: string;
+  readonly title: string;
+  readonly status: string;
+  readonly riskSummary: string;
+  readonly validationStatus: string;
+  readonly toolPreviewStatus: string;
+  readonly securityReviewStatus: string;
+  readonly lastActivityAt: string;
+}
+
+/** Current review checklist gate state shown to admins. */
+export interface AdminSubmissionReviewChecklist {
+  readonly id: string;
+  readonly resourceType: AdminSubmissionReviewResourceType;
+  readonly resourceId: string;
+  readonly providerId: string;
+  readonly securityReviewStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly validationReviewStatus:
+    | 'not_required'
+    | 'required'
+    | 'passed'
+    | 'blocked'
+    | 'overridden';
+  readonly toolPreviewReviewStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly riskReviewStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly productionGateStatus: 'not_required' | 'required' | 'passed' | 'blocked';
+  readonly safeSummary: string | null;
+  readonly updatedByUserId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe append-only review event rendered in admin review detail. */
+export interface AdminSubmissionReviewEvent {
+  readonly id: string;
+  readonly resourceType: AdminSubmissionReviewResourceType;
+  readonly resourceId: string;
+  readonly providerId: string;
+  readonly actorUserId: string | null;
+  readonly eventType: string;
+  readonly decision: 'allow' | 'deny' | 'none';
+  readonly visibility: 'internal' | 'developer_visible';
+  readonly safeMessage: string | null;
+  readonly safeReasonCode: string | null;
+  readonly metadata: JsonObject;
+  readonly requestId: string;
+  readonly createdAt: string;
+}
+
+export interface AdminSubmissionReviewEvidenceSummary {
+  readonly status: string;
+}
+
+/** Safe unified review detail returned by the admin review workflow API. */
+export interface AdminSubmissionReviewDetail {
+  readonly item: AdminSubmissionReviewQueueItem;
+  readonly checklist: AdminSubmissionReviewChecklist | null;
+  readonly validationSummary: AdminSubmissionReviewEvidenceSummary;
+  readonly toolPreviewSummary: AdminSubmissionReviewEvidenceSummary;
+  readonly events: readonly AdminSubmissionReviewEvent[];
+}
+
+/** API response wrapper for unified submission review queue. */
+export interface AdminSubmissionReviewQueueResponse {
+  readonly reviews: readonly AdminSubmissionReviewQueueItem[];
+}
+
+/** API response wrapper for unified submission review detail. */
+export interface AdminSubmissionReviewDetailResponse {
+  readonly review: AdminSubmissionReviewDetail;
+}
+
+/** Admin comment payload for unified submission review workflows. */
+export interface AdminSubmissionReviewCommentInput {
+  readonly visibility: 'internal' | 'developer_visible';
+  readonly message: string;
+}
+
+/** API response wrapper for review comment mutations. */
+export interface AdminSubmissionReviewCommentResponse {
+  readonly event: AdminSubmissionReviewEvent;
+}
+
+/** Admin checklist patch payload for unified submission review workflows. */
+export interface AdminSubmissionReviewChecklistPatchInput {
+  readonly securityReviewStatus?: AdminSubmissionReviewChecklist['securityReviewStatus'];
+  readonly validationReviewStatus?: AdminSubmissionReviewChecklist['validationReviewStatus'];
+  readonly toolPreviewReviewStatus?: AdminSubmissionReviewChecklist['toolPreviewReviewStatus'];
+  readonly riskReviewStatus?: AdminSubmissionReviewChecklist['riskReviewStatus'];
+  readonly productionGateStatus?: AdminSubmissionReviewChecklist['productionGateStatus'];
+  readonly safeSummary?: string | null;
+}
+
+/** API response wrapper for review checklist mutations. */
+export interface AdminSubmissionReviewChecklistResponse {
+  readonly checklist: AdminSubmissionReviewChecklist;
+}
+
+/** Admin decision payload for unified submission review workflows. */
+export interface AdminSubmissionReviewDecisionInput {
+  readonly decision: 'approve' | 'reject' | 'request_changes';
+  readonly message?: string | null;
+}
+
+/** Minimal safe submission fields returned after a unified review decision. */
+export interface AdminSubmissionReviewDecisionSubmission {
+  readonly id: string;
+  readonly status: string;
+  readonly reviewComment?: string | null;
+}
+
+/** API response wrapper for unified review decisions. */
+export interface AdminSubmissionReviewDecisionResponse {
+  readonly submission: AdminSubmissionReviewDecisionSubmission;
+  readonly event: AdminSubmissionReviewEvent;
+}
+
 /** Query filters accepted by the masked admin audit event read API. */
 export interface AdminAuditEventFilters {
   readonly eventType?: string;
@@ -932,6 +1068,71 @@ export async function reviewAdminMcpServerSubmission(
     isAdminMcpServerSubmissionMutationResponse,
   );
   return toSafeAdminMcpServerSubmissionMutationResponse(body);
+}
+
+/** Lists the unified provider and MCP submission review queue. */
+export async function listAdminSubmissionReviews(): Promise<AdminSubmissionReviewQueueResponse> {
+  const body = await fetchAdminJson(
+    '/admin/reviews',
+    {},
+    isAdminSubmissionReviewQueueResponse,
+  );
+  return toSafeAdminSubmissionReviewQueueResponse(body);
+}
+
+/** Reads safe unified review detail for one provider or MCP submission. */
+export async function getAdminSubmissionReview(
+  resourceType: AdminSubmissionReviewResourceType,
+  resourceId: string,
+): Promise<AdminSubmissionReviewDetailResponse> {
+  const body = await fetchAdminJson(
+    `/admin/reviews/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}`,
+    {},
+    isAdminSubmissionReviewDetailResponse,
+  );
+  return toSafeAdminSubmissionReviewDetailResponse(body);
+}
+
+/** Adds an internal or developer-visible comment to a unified submission review. */
+export async function addAdminSubmissionReviewComment(
+  resourceType: AdminSubmissionReviewResourceType,
+  resourceId: string,
+  input: AdminSubmissionReviewCommentInput,
+): Promise<AdminSubmissionReviewCommentResponse> {
+  const body = await fetchAdminJson(
+    `/admin/reviews/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}/comments`,
+    jsonMutationInit('POST', input),
+    isAdminSubmissionReviewCommentResponse,
+  );
+  return toSafeAdminSubmissionReviewCommentResponse(body);
+}
+
+/** Updates checklist gates for a unified submission review. */
+export async function updateAdminSubmissionReviewChecklist(
+  resourceType: AdminSubmissionReviewResourceType,
+  resourceId: string,
+  input: AdminSubmissionReviewChecklistPatchInput,
+): Promise<AdminSubmissionReviewChecklistResponse> {
+  const body = await fetchAdminJson(
+    `/admin/reviews/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}/checklist`,
+    jsonMutationInit('PATCH', input),
+    isAdminSubmissionReviewChecklistResponse,
+  );
+  return toSafeAdminSubmissionReviewChecklistResponse(body);
+}
+
+/** Applies a final approve, reject, or request-changes decision to a unified review. */
+export async function applyAdminSubmissionReviewDecision(
+  resourceType: AdminSubmissionReviewResourceType,
+  resourceId: string,
+  input: AdminSubmissionReviewDecisionInput,
+): Promise<AdminSubmissionReviewDecisionResponse> {
+  const body = await fetchAdminJson(
+    `/admin/reviews/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}/decision`,
+    jsonMutationInit('POST', input),
+    isAdminSubmissionReviewDecisionResponse,
+  );
+  return toSafeAdminSubmissionReviewDecisionResponse(body);
 }
 
 /** Lists safe runtime kill-switches and rate-limit policies for admin controls. */
@@ -1666,6 +1867,162 @@ function isAdminMcpEndpointValidationCheckStatus(
   );
 }
 
+function isAdminSubmissionReviewQueueResponse(
+  value: unknown,
+): value is AdminSubmissionReviewQueueResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.reviews) &&
+    value.reviews.every(isAdminSubmissionReviewQueueItem)
+  );
+}
+
+function isAdminSubmissionReviewDetailResponse(
+  value: unknown,
+): value is AdminSubmissionReviewDetailResponse {
+  return isJsonObject(value) && isAdminSubmissionReviewDetail(value.review);
+}
+
+function isAdminSubmissionReviewCommentResponse(
+  value: unknown,
+): value is AdminSubmissionReviewCommentResponse {
+  return isJsonObject(value) && isAdminSubmissionReviewEvent(value.event);
+}
+
+function isAdminSubmissionReviewChecklistResponse(
+  value: unknown,
+): value is AdminSubmissionReviewChecklistResponse {
+  return isJsonObject(value) && isAdminSubmissionReviewChecklist(value.checklist);
+}
+
+function isAdminSubmissionReviewDecisionResponse(
+  value: unknown,
+): value is AdminSubmissionReviewDecisionResponse {
+  return (
+    isJsonObject(value) &&
+    isAdminSubmissionReviewDecisionSubmission(value.submission) &&
+    isAdminSubmissionReviewEvent(value.event)
+  );
+}
+
+function isAdminSubmissionReviewDetail(value: unknown): value is AdminSubmissionReviewDetail {
+  return (
+    isJsonObject(value) &&
+    isAdminSubmissionReviewQueueItem(value.item) &&
+    (value.checklist === null || isAdminSubmissionReviewChecklist(value.checklist)) &&
+    isAdminSubmissionReviewEvidenceSummary(value.validationSummary) &&
+    isAdminSubmissionReviewEvidenceSummary(value.toolPreviewSummary) &&
+    Array.isArray(value.events) &&
+    value.events.every(isAdminSubmissionReviewEvent)
+  );
+}
+
+function isAdminSubmissionReviewQueueItem(
+  value: unknown,
+): value is AdminSubmissionReviewQueueItem {
+  return (
+    isJsonObject(value) &&
+    isAdminSubmissionReviewResourceType(value.resourceType) &&
+    typeof value.resourceId === 'string' &&
+    typeof value.providerId === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.status === 'string' &&
+    typeof value.riskSummary === 'string' &&
+    typeof value.validationStatus === 'string' &&
+    typeof value.toolPreviewStatus === 'string' &&
+    typeof value.securityReviewStatus === 'string' &&
+    typeof value.lastActivityAt === 'string'
+  );
+}
+
+function isAdminSubmissionReviewChecklist(
+  value: unknown,
+): value is AdminSubmissionReviewChecklist {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    isAdminSubmissionReviewResourceType(value.resourceType) &&
+    typeof value.resourceId === 'string' &&
+    typeof value.providerId === 'string' &&
+    isAdminSubmissionReviewStandardChecklistStatus(value.securityReviewStatus) &&
+    isAdminSubmissionReviewValidationChecklistStatus(value.validationReviewStatus) &&
+    isAdminSubmissionReviewStandardChecklistStatus(value.toolPreviewReviewStatus) &&
+    isAdminSubmissionReviewStandardChecklistStatus(value.riskReviewStatus) &&
+    isAdminSubmissionReviewStandardChecklistStatus(value.productionGateStatus) &&
+    isNullableString(value.safeSummary) &&
+    isNullableString(value.updatedByUserId) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function isAdminSubmissionReviewEvent(value: unknown): value is AdminSubmissionReviewEvent {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    isAdminSubmissionReviewResourceType(value.resourceType) &&
+    typeof value.resourceId === 'string' &&
+    typeof value.providerId === 'string' &&
+    isNullableString(value.actorUserId) &&
+    typeof value.eventType === 'string' &&
+    isAdminSubmissionReviewDecision(value.decision) &&
+    isAdminSubmissionReviewVisibility(value.visibility) &&
+    isNullableString(value.safeMessage) &&
+    isNullableString(value.safeReasonCode) &&
+    isJsonObject(value.metadata) &&
+    typeof value.requestId === 'string' &&
+    typeof value.createdAt === 'string'
+  );
+}
+
+function isAdminSubmissionReviewEvidenceSummary(
+  value: unknown,
+): value is AdminSubmissionReviewEvidenceSummary {
+  return isJsonObject(value) && typeof value.status === 'string';
+}
+
+function isAdminSubmissionReviewDecisionSubmission(
+  value: unknown,
+): value is AdminSubmissionReviewDecisionSubmission {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.status === 'string' &&
+    (value.reviewComment === undefined || isNullableString(value.reviewComment))
+  );
+}
+
+function isAdminSubmissionReviewResourceType(
+  value: unknown,
+): value is AdminSubmissionReviewResourceType {
+  return value === 'provider_submission' || value === 'mcp_server_submission';
+}
+
+function isAdminSubmissionReviewStandardChecklistStatus(
+  value: unknown,
+): value is AdminSubmissionReviewChecklist['securityReviewStatus'] {
+  return value === 'not_required' || value === 'required' || value === 'passed' || value === 'blocked';
+}
+
+function isAdminSubmissionReviewValidationChecklistStatus(
+  value: unknown,
+): value is AdminSubmissionReviewChecklist['validationReviewStatus'] {
+  return isAdminSubmissionReviewStandardChecklistStatus(value) || value === 'overridden';
+}
+
+function isAdminSubmissionReviewDecision(
+  value: unknown,
+): value is AdminSubmissionReviewEvent['decision'] {
+  return value === 'allow' || value === 'deny' || value === 'none';
+}
+
+function isAdminSubmissionReviewVisibility(
+  value: unknown,
+): value is AdminSubmissionReviewEvent['visibility'] {
+  return value === 'internal' || value === 'developer_visible';
+}
+
 function isAdminMcpServerSubmission(value: unknown): value is AdminMcpServerSubmission {
   return (
     isJsonObject(value) &&
@@ -2180,6 +2537,118 @@ function toSafeAdminMcpToolPreviewImportResponse(
   return {
     previewRun: toSafeAdminMcpToolPreviewRun(response.previewRun),
     tools: response.tools.map(toSafeAdminMcpToolSummary),
+  };
+}
+
+function toSafeAdminSubmissionReviewQueueResponse(
+  response: AdminSubmissionReviewQueueResponse,
+): AdminSubmissionReviewQueueResponse {
+  return {
+    reviews: response.reviews.map(toSafeAdminSubmissionReviewQueueItem),
+  };
+}
+
+function toSafeAdminSubmissionReviewDetailResponse(
+  response: AdminSubmissionReviewDetailResponse,
+): AdminSubmissionReviewDetailResponse {
+  return {
+    review: {
+      item: toSafeAdminSubmissionReviewQueueItem(response.review.item),
+      checklist:
+        response.review.checklist === null
+          ? null
+          : toSafeAdminSubmissionReviewChecklist(response.review.checklist),
+      validationSummary: { status: response.review.validationSummary.status },
+      toolPreviewSummary: { status: response.review.toolPreviewSummary.status },
+      events: response.review.events.map(toSafeAdminSubmissionReviewEvent),
+    },
+  };
+}
+
+function toSafeAdminSubmissionReviewCommentResponse(
+  response: AdminSubmissionReviewCommentResponse,
+): AdminSubmissionReviewCommentResponse {
+  return { event: toSafeAdminSubmissionReviewEvent(response.event) };
+}
+
+function toSafeAdminSubmissionReviewChecklistResponse(
+  response: AdminSubmissionReviewChecklistResponse,
+): AdminSubmissionReviewChecklistResponse {
+  return { checklist: toSafeAdminSubmissionReviewChecklist(response.checklist) };
+}
+
+function toSafeAdminSubmissionReviewDecisionResponse(
+  response: AdminSubmissionReviewDecisionResponse,
+): AdminSubmissionReviewDecisionResponse {
+  const submission: AdminSubmissionReviewDecisionSubmission = {
+    id: response.submission.id,
+    status: response.submission.status,
+    ...(response.submission.reviewComment === undefined
+      ? {}
+      : { reviewComment: response.submission.reviewComment }),
+  };
+
+  return {
+    submission,
+    event: toSafeAdminSubmissionReviewEvent(response.event),
+  };
+}
+
+function toSafeAdminSubmissionReviewQueueItem(
+  item: AdminSubmissionReviewQueueItem,
+): AdminSubmissionReviewQueueItem {
+  return {
+    resourceType: item.resourceType,
+    resourceId: item.resourceId,
+    providerId: item.providerId,
+    providerSlug: item.providerSlug,
+    title: item.title,
+    status: item.status,
+    riskSummary: item.riskSummary,
+    validationStatus: item.validationStatus,
+    toolPreviewStatus: item.toolPreviewStatus,
+    securityReviewStatus: item.securityReviewStatus,
+    lastActivityAt: item.lastActivityAt,
+  };
+}
+
+function toSafeAdminSubmissionReviewChecklist(
+  checklist: AdminSubmissionReviewChecklist,
+): AdminSubmissionReviewChecklist {
+  return {
+    id: checklist.id,
+    resourceType: checklist.resourceType,
+    resourceId: checklist.resourceId,
+    providerId: checklist.providerId,
+    securityReviewStatus: checklist.securityReviewStatus,
+    validationReviewStatus: checklist.validationReviewStatus,
+    toolPreviewReviewStatus: checklist.toolPreviewReviewStatus,
+    riskReviewStatus: checklist.riskReviewStatus,
+    productionGateStatus: checklist.productionGateStatus,
+    safeSummary: checklist.safeSummary,
+    updatedByUserId: checklist.updatedByUserId,
+    createdAt: checklist.createdAt,
+    updatedAt: checklist.updatedAt,
+  };
+}
+
+function toSafeAdminSubmissionReviewEvent(
+  event: AdminSubmissionReviewEvent,
+): AdminSubmissionReviewEvent {
+  return {
+    id: event.id,
+    resourceType: event.resourceType,
+    resourceId: event.resourceId,
+    providerId: event.providerId,
+    actorUserId: event.actorUserId,
+    eventType: event.eventType,
+    decision: event.decision,
+    visibility: event.visibility,
+    safeMessage: event.safeMessage,
+    safeReasonCode: event.safeReasonCode,
+    metadata: toSafeJsonObject(event.metadata),
+    requestId: event.requestId,
+    createdAt: event.createdAt,
   };
 }
 

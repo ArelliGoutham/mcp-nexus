@@ -32,6 +32,10 @@ import {
   type DeveloperMcpToolPreviewResult,
 } from './mcp-tool-preview-service.js';
 import {
+  DeveloperReviewFeedbackService,
+  type DeveloperReviewFeedbackResult,
+} from './review-feedback-service.js';
+import {
   developerSessionResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
@@ -49,6 +53,7 @@ type DeveloperRouteServices = Pick<ApiServiceBundle, 'authService' | 'auditWrite
   readonly mcpEndpointValidationRepository: ApiServiceBundle['mcpEndpointValidationRepository'];
   readonly mcpEndpointValidationQueue: ApiServiceBundle['mcpEndpointValidationQueue'];
   readonly mcpToolPreviewRepository: ApiServiceBundle['mcpToolPreviewRepository'];
+  readonly submissionReviewRepository: ApiServiceBundle['submissionReviewRepository'];
   readonly providerMcpClient: ApiServiceBundle['providerMcpClient'];
 };
 
@@ -114,6 +119,23 @@ const mcpToolPreviewItemParamsSchema = z
     previewItemId: z.string().uuid(),
   })
   .strict();
+
+const developerReviewFeedbackParamsSchema = z
+  .object({
+    resourceType: z.enum(['provider_submission', 'mcp_server_submission']),
+    resourceId: z.string().uuid(),
+  })
+  .strict();
+
+const developerReviewFeedbackParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['resourceType', 'resourceId'],
+  properties: {
+    resourceType: { type: 'string', enum: ['provider_submission', 'mcp_server_submission'] },
+    resourceId: { type: 'string', format: 'uuid' },
+  },
+} as const;
 
 const mcpServerSubmissionEndpointBodyJsonSchema = {
   type: 'object',
@@ -322,6 +344,11 @@ export function registerDeveloperRoute(
     providerClient: services.providerMcpClient,
     auditWriter: services.auditWriter,
   });
+  const reviewFeedbackService = new DeveloperReviewFeedbackService({
+    config,
+    reviewRepository: services.submissionReviewRepository,
+    auditWriter: services.auditWriter,
+  });
 
   app.get(
     '/developer/session',
@@ -396,6 +423,98 @@ export function registerDeveloperRoute(
         error: 'developer_session_unavailable',
         message: 'Pine Connect could not verify developer access. Try again shortly.',
       });
+    },
+  );
+
+  app.get(
+    '/developer/reviews',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'List developer-visible review feedback for owned submissions',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const startedAtMs = Date.now();
+      const result = await reviewFeedbackService.list({
+        requestId: request.id,
+        user,
+      });
+
+      logDeveloperReviewFeedbackResult(request, {
+        result,
+        actorUserId: user.id,
+        scope: 'list',
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendDeveloperReviewFeedbackResult(reply, result);
+    },
+  );
+
+  app.get(
+    '/developer/reviews/:resourceType/:resourceId',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: genericObjectResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'Read developer-visible review feedback for an owned submission',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: developerReviewFeedbackParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = developerReviewFeedbackParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidDeveloperReviewFeedbackInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await reviewFeedbackService.getDetail({
+        requestId: request.id,
+        user,
+        resourceType: params.data.resourceType,
+        resourceId: params.data.resourceId,
+      });
+
+      logDeveloperReviewFeedbackResult(request, {
+        result,
+        actorUserId: user.id,
+        scope: 'detail',
+        resourceType: params.data.resourceType,
+        resourceId: params.data.resourceId,
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendDeveloperReviewFeedbackResult(reply, result);
     },
   );
 
@@ -1144,6 +1263,91 @@ function sendMcpToolPreviewResult(
   });
 }
 
+function sendDeveloperReviewFeedbackResult(
+  reply: FastifyReply,
+  result: DeveloperReviewFeedbackResult,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ reviews: result.reviews });
+  }
+
+  if (result.status === 'found') {
+    return reply.send({ review: result.review });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'developer_review_feedback_denied',
+      message: 'Your Pine Connect account cannot access developer review feedback.',
+      reason: result.reason,
+    });
+  }
+
+  return reply.code(404).send({
+    error: 'developer_review_feedback_not_found',
+    message: 'Pine Connect could not find developer review feedback for that resource.',
+  });
+}
+
+function logDeveloperReviewFeedbackResult(
+  request: FastifyRequest,
+  input: {
+    readonly result: DeveloperReviewFeedbackResult;
+    readonly actorUserId: string;
+    readonly scope: 'list' | 'detail';
+    readonly resourceType?: string;
+    readonly resourceId?: string;
+    readonly durationMs: number;
+  },
+): void {
+  const base = {
+    requestId: request.id,
+    actorUserId: input.actorUserId,
+    scope: input.scope,
+    ...(input.resourceType !== undefined ? { resourceType: input.resourceType } : {}),
+    ...(input.resourceId !== undefined ? { resourceId: input.resourceId } : {}),
+    durationMs: input.durationMs,
+  };
+
+  if (input.result.status === 'listed') {
+    request.log.info(
+      {
+        ...base,
+        status: input.result.status,
+        reviewCount: input.result.reviews.length,
+      },
+      'Developer review feedback listed',
+    );
+    return;
+  }
+
+  if (input.result.status === 'found') {
+    request.log.info(
+      {
+        ...base,
+        status: input.result.status,
+        providerId: input.result.review.item.providerId,
+        providerSlug: input.result.review.item.providerSlug,
+        eventCount: input.result.review.events.length,
+      },
+      'Developer review feedback detail read',
+    );
+    return;
+  }
+
+  request.log.warn(
+    {
+      ...base,
+      status: input.result.status,
+      safeReasonCode:
+        input.result.status === 'denied'
+          ? input.result.reason
+          : 'review_feedback_not_found_or_not_owned',
+    },
+    'Developer review feedback access denied',
+  );
+}
+
 function invalidProviderSubmissionInput(): {
   readonly error: string;
   readonly message: string;
@@ -1191,5 +1395,15 @@ function invalidMcpToolPreviewSuggestionInput(): {
   return {
     error: 'invalid_mcp_tool_preview_suggestion_input',
     message: 'MCP tool preview suggestion input is invalid.',
+  };
+}
+
+function invalidDeveloperReviewFeedbackInput(): {
+  readonly error: string;
+  readonly message: string;
+} {
+  return {
+    error: 'invalid_developer_review_feedback_input',
+    message: 'Developer review feedback input is invalid.',
   };
 }

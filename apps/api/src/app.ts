@@ -109,6 +109,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'mcpServerSubmissionRepository',
   'mcpEndpointValidationRepository',
   'mcpToolPreviewRepository',
+  'submissionReviewRepository',
   'mcpEndpointValidationQueue',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
@@ -250,6 +251,14 @@ const REQUIRED_MCP_TOOL_PREVIEW_REPOSITORY_METHODS = [
   'findBackendTargetByEndpointSubmissionId',
   'findImportTargetForAdminRun',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpToolPreviewRepository'])[];
+const REQUIRED_SUBMISSION_REVIEW_REPOSITORY_METHODS = [
+  'listQueueSummaries',
+  'getAdminDetail',
+  'createEvent',
+  'upsertChecklist',
+  'listDeveloperFeedbackForUser',
+  'getDeveloperDetail',
+] as const satisfies readonly (keyof ApiServiceBundle['submissionReviewRepository'])[];
 const REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS = [
   'enqueue',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationQueue'])[];
@@ -530,6 +539,7 @@ export async function buildApiApp(
     mcpServerSubmissionRepository: serviceBundle.mcpServerSubmissionRepository,
     mcpEndpointValidationRepository: serviceBundle.mcpEndpointValidationRepository,
     mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
+    submissionReviewRepository: serviceBundle.submissionReviewRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -545,6 +555,7 @@ export async function buildApiApp(
     mcpEndpointValidationRepository: serviceBundle.mcpEndpointValidationRepository,
     mcpEndpointValidationQueue: serviceBundle.mcpEndpointValidationQueue,
     mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
+    submissionReviewRepository: serviceBundle.submissionReviewRepository,
     providerMcpClient: serviceBundle.providerMcpClient,
   });
   await registerConnectorDeepLinkRoute(app, config, {
@@ -737,6 +748,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'submissionReviewRepository' in result &&
+        !isSubmissionReviewRepository(
+          (result as { readonly submissionReviewRepository?: unknown })
+            .submissionReviewRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'mcpEndpointValidationQueue' in result &&
         !isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
@@ -872,6 +893,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).mcpToolPreviewRepository
           : createUnsupportedMcpToolPreviewRepository(),
+        submissionReviewRepository: isSubmissionReviewRepository(
+          (result as { readonly submissionReviewRepository?: unknown })
+            .submissionReviewRepository,
+        )
+          ? (
+              result as {
+                readonly submissionReviewRepository: ApiServiceBundle['submissionReviewRepository'];
+              }
+            ).submissionReviewRepository
+          : createUnsupportedSubmissionReviewRepository(),
         mcpEndpointValidationQueue: isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
             .mcpEndpointValidationQueue,
@@ -950,6 +981,7 @@ async function normalizeAuthServiceFactory(
       mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
       mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
       mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
+      submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
       mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
     };
   }
@@ -980,6 +1012,7 @@ async function normalizeAuthServiceFactory(
     mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
     mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
     mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
+    submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
     mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
   };
 }
@@ -1056,6 +1089,10 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     'mcpToolPreviewRepository' in value &&
     isMcpToolPreviewRepository(
       (value as { readonly mcpToolPreviewRepository?: unknown }).mcpToolPreviewRepository,
+    ) &&
+    'submissionReviewRepository' in value &&
+    isSubmissionReviewRepository(
+      (value as { readonly submissionReviewRepository?: unknown }).submissionReviewRepository,
     ) &&
     'mcpEndpointValidationQueue' in value &&
     isMcpEndpointValidationQueue(
@@ -1364,6 +1401,19 @@ function isMcpToolPreviewRepository(
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_MCP_TOOL_PREVIEW_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isSubmissionReviewRepository(
+  value: unknown,
+): value is ApiServiceBundle['submissionReviewRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_SUBMISSION_REVIEW_REPOSITORY_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1692,6 +1742,23 @@ function createUnsupportedMcpToolPreviewRepository(): ApiServiceBundle['mcpToolP
     markImported: fail,
     findBackendTargetByEndpointSubmissionId: fail,
     findImportTargetForAdminRun: fail,
+  };
+}
+
+function createUnsupportedSubmissionReviewRepository(): ApiServiceBundle['submissionReviewRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Submission review repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    listQueueSummaries: fail,
+    getAdminDetail: fail,
+    createEvent: fail,
+    upsertChecklist: fail,
+    listDeveloperFeedbackForUser: fail,
+    getDeveloperDetail: fail,
   };
 }
 

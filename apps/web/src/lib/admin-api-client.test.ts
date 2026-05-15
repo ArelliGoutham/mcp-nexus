@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  addAdminSubmissionReviewComment,
+  applyAdminSubmissionReviewDecision,
+  getAdminSubmissionReview,
   importAdminMcpToolPreviewRun,
   listAdminMcpEndpointValidationRuns,
   listAdminMcpServerSubmissions,
   listAdminMcpToolPreviewRuns,
   listAdminProviderSubmissions,
+  listAdminSubmissionReviews,
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
+  updateAdminSubmissionReviewChecklist,
 } from './admin-api-client.js';
 
 describe('admin-api-client provider submissions', () => {
@@ -720,6 +725,417 @@ describe('admin-api-client provider submissions', () => {
 
     await expect(listAdminMcpEndpointValidationRuns('mcp-submission-1')).rejects.toThrow(
       'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+    );
+  });
+});
+
+describe('admin-api-client unified submission reviews', () => {
+  const providerSubmissionId = '11111111-1111-4111-8111-111111111111';
+  const mcpSubmissionId = '22222222-2222-4222-8222-222222222222';
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
+    vi.restoreAllMocks();
+  });
+
+  it('lists unified provider and MCP submission review queue items safely', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              reviews: [
+                {
+                  resourceType: 'provider_submission',
+                  resourceId: providerSubmissionId,
+                  providerId: 'provider-1',
+                  providerSlug: 'swiggy',
+                  title: 'Swiggy',
+                  status: 'submitted',
+                  riskSummary: 'ready',
+                  validationStatus: 'not_required',
+                  toolPreviewStatus: 'not_required',
+                  securityReviewStatus: 'passed',
+                  lastActivityAt: '2026-05-15T08:00:00.000Z',
+                  endpointUrl: 'https://provider.example.test/mcp?token=raw',
+                },
+                {
+                  resourceType: 'mcp_server_submission',
+                  resourceId: mcpSubmissionId,
+                  providerId: 'provider-1',
+                  providerSlug: 'swiggy',
+                  title: 'Swiggy Food',
+                  status: 'submitted',
+                  riskSummary: 'production gate required',
+                  validationStatus: 'passed',
+                  toolPreviewStatus: 'required',
+                  securityReviewStatus: 'required',
+                  lastActivityAt: '2026-05-15T08:01:00.000Z',
+                  authConfigRef: 'raw-auth-ref',
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    const result = await listAdminSubmissionReviews();
+
+    expect(result).toMatchObject({
+      reviews: [
+        {
+          resourceType: 'provider_submission',
+          resourceId: providerSubmissionId,
+          title: 'Swiggy',
+          securityReviewStatus: 'passed',
+        },
+        {
+          resourceType: 'mcp_server_submission',
+          resourceId: mcpSubmissionId,
+          title: 'Swiggy Food',
+          validationStatus: 'passed',
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('https://provider.example.test');
+    expect(JSON.stringify(result)).not.toContain('raw-auth-ref');
+    expect(fetch).toHaveBeenCalledWith('http://localhost:4000/admin/reviews', {
+      credentials: 'include',
+    });
+  });
+
+  it('reads a unified submission review detail with sanitized events and evidence statuses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              review: {
+                item: {
+                  resourceType: 'mcp_server_submission',
+                  resourceId: mcpSubmissionId,
+                  providerId: 'provider-1',
+                  providerSlug: 'swiggy',
+                  title: 'Swiggy Food',
+                  status: 'submitted',
+                  riskSummary: 'production gate required',
+                  validationStatus: 'passed',
+                  toolPreviewStatus: 'required',
+                  securityReviewStatus: 'required',
+                  lastActivityAt: '2026-05-15T08:01:00.000Z',
+                  endpointUrl: 'https://provider.example.test/mcp?token=raw',
+                },
+                checklist: {
+                  id: 'checklist-1',
+                  resourceType: 'mcp_server_submission',
+                  resourceId: mcpSubmissionId,
+                  providerId: 'provider-1',
+                  securityReviewStatus: 'required',
+                  validationReviewStatus: 'passed',
+                  toolPreviewReviewStatus: 'required',
+                  riskReviewStatus: 'required',
+                  productionGateStatus: 'required',
+                  safeSummary: 'Security review required for high-risk tools.',
+                  updatedByUserId: 'admin-1',
+                  createdAt: '2026-05-15T08:00:00.000Z',
+                  updatedAt: '2026-05-15T08:01:00.000Z',
+                },
+                validationSummary: { status: 'passed' },
+                toolPreviewSummary: { status: 'completed' },
+                events: [
+                  {
+                    id: 'event-1',
+                    resourceType: 'mcp_server_submission',
+                    resourceId: mcpSubmissionId,
+                    providerId: 'provider-1',
+                    actorUserId: 'admin-1',
+                    eventType: 'admin.review_comment_added',
+                    decision: 'none',
+                    visibility: 'developer_visible',
+                    safeMessage: 'Please provide production evidence.',
+                    safeReasonCode: 'developer_feedback',
+                    metadata: {
+                      safeTicket: 'PC-123',
+                      endpointUrl: 'https://provider.example.test/mcp?token=raw',
+                      providerResponseBody: '{"token":"raw"}',
+                    },
+                    requestId: 'request-1',
+                    createdAt: '2026-05-15T08:02:00.000Z',
+                    authMetadata: { clientSecret: 'raw-secret' },
+                  },
+                ],
+              },
+            }),
+        }),
+      ),
+    );
+
+    const result = await getAdminSubmissionReview('mcp_server_submission', mcpSubmissionId);
+
+    expect(result).toMatchObject({
+      review: {
+        item: {
+          resourceType: 'mcp_server_submission',
+          title: 'Swiggy Food',
+          validationStatus: 'passed',
+        },
+        checklist: {
+          productionGateStatus: 'required',
+          safeSummary: 'Security review required for high-risk tools.',
+        },
+        validationSummary: { status: 'passed' },
+        toolPreviewSummary: { status: 'completed' },
+        events: [
+          {
+            eventType: 'admin.review_comment_added',
+            visibility: 'developer_visible',
+            safeMessage: 'Please provide production evidence.',
+            metadata: { safeTicket: 'PC-123' },
+          },
+        ],
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('https://provider.example.test');
+    expect(JSON.stringify(result)).not.toContain('providerResponseBody');
+    expect(JSON.stringify(result)).not.toContain('raw-secret');
+    expect(fetch).toHaveBeenCalledWith(
+      `http://localhost:4000/admin/reviews/mcp_server_submission/${mcpSubmissionId}`,
+      { credentials: 'include' },
+    );
+  });
+
+  it('adds an internal review comment and maps unsafe comment failures safely', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: () =>
+          Promise.resolve({
+            event: {
+              id: 'event-2',
+              resourceType: 'mcp_server_submission',
+              resourceId: mcpSubmissionId,
+              providerId: 'provider-1',
+              actorUserId: 'admin-1',
+              eventType: 'admin.review_comment_added',
+              decision: 'none',
+              visibility: 'internal',
+              safeMessage: 'Security review accepted.',
+              safeReasonCode: 'internal_note',
+              metadata: { endpointUrl: 'https://provider.example.test/mcp?token=raw' },
+              requestId: 'request-2',
+              createdAt: '2026-05-15T08:03:00.000Z',
+            },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: () =>
+          Promise.resolve({
+            error: 'unsafe_review_comment',
+            message: 'Pine Connect rejected that review comment because it may contain unsafe material.',
+            endpointUrl: 'https://provider.example.test/mcp?token=raw',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      addAdminSubmissionReviewComment('mcp_server_submission', mcpSubmissionId, {
+        visibility: 'internal',
+        message: 'Security review accepted.',
+      }),
+    ).resolves.toMatchObject({
+      event: {
+        visibility: 'internal',
+        safeMessage: 'Security review accepted.',
+        metadata: {},
+      },
+    });
+
+    await expect(
+      addAdminSubmissionReviewComment('mcp_server_submission', mcpSubmissionId, {
+        visibility: 'developer_visible',
+        message: 'raw-token',
+      }),
+    ).rejects.toThrow('Pine Connect rejected that review comment because it may contain unsafe material.');
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      `http://localhost:4000/admin/reviews/mcp_server_submission/${mcpSubmissionId}/comments`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ visibility: 'internal', message: 'Security review accepted.' }),
+        credentials: 'include',
+      },
+    );
+  });
+
+  it('updates review checklist gates and maps denied checklist updates safely', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            checklist: {
+              id: 'checklist-1',
+              resourceType: 'mcp_server_submission',
+              resourceId: mcpSubmissionId,
+              providerId: 'provider-1',
+              securityReviewStatus: 'passed',
+              validationReviewStatus: 'passed',
+              toolPreviewReviewStatus: 'passed',
+              riskReviewStatus: 'passed',
+              productionGateStatus: 'passed',
+              safeSummary: 'Ready for approval.',
+              updatedByUserId: 'admin-1',
+              createdAt: '2026-05-15T08:00:00.000Z',
+              updatedAt: '2026-05-15T08:04:00.000Z',
+              authConfigRef: 'raw-auth-ref',
+            },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: () =>
+          Promise.resolve({
+            error: 'insufficient_admin_role',
+            message: 'Pine Connect could not apply that review checklist update.',
+            reason: 'security_admin_required',
+            authConfigRef: 'raw-auth-ref',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      updateAdminSubmissionReviewChecklist('mcp_server_submission', mcpSubmissionId, {
+        securityReviewStatus: 'passed',
+        productionGateStatus: 'passed',
+        safeSummary: 'Ready for approval.',
+      }),
+    ).resolves.toMatchObject({
+      checklist: {
+        securityReviewStatus: 'passed',
+        productionGateStatus: 'passed',
+        safeSummary: 'Ready for approval.',
+      },
+    });
+
+    await expect(
+      updateAdminSubmissionReviewChecklist('mcp_server_submission', mcpSubmissionId, {
+        securityReviewStatus: 'passed',
+      }),
+    ).rejects.toThrow('Pine Connect could not apply that review checklist update.');
+
+    const firstFetchResult = fetchMock.mock.results[0];
+    if (firstFetchResult === undefined) {
+      throw new Error('Expected checklist update fetch to be called.');
+    }
+    expect(JSON.stringify(await firstFetchResult.value)).not.toContain('raw-auth-ref');
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      `http://localhost:4000/admin/reviews/mcp_server_submission/${mcpSubmissionId}/checklist`,
+      {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          securityReviewStatus: 'passed',
+          productionGateStatus: 'passed',
+          safeSummary: 'Ready for approval.',
+        }),
+        credentials: 'include',
+      },
+    );
+  });
+
+  it('applies a review decision and maps decision gate failures safely', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            submission: {
+              id: mcpSubmissionId,
+              status: 'approved',
+              reviewComment: 'Approved.',
+              endpointUrl: 'https://provider.example.test/mcp?token=raw',
+            },
+            event: {
+              id: 'event-3',
+              resourceType: 'mcp_server_submission',
+              resourceId: mcpSubmissionId,
+              providerId: 'provider-1',
+              actorUserId: 'admin-1',
+              eventType: 'admin.review_decision_applied',
+              decision: 'allow',
+              visibility: 'developer_visible',
+              safeMessage: 'Approved.',
+              safeReasonCode: 'approved',
+              metadata: { decision: 'approve', providerResponseBody: '{"token":"raw"}' },
+              requestId: 'request-3',
+              createdAt: '2026-05-15T08:05:00.000Z',
+            },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: () =>
+          Promise.resolve({
+            error: 'submission_review_decision_denied',
+            message: 'Pine Connect denied that submission review decision.',
+            reason: 'production_gate_required',
+            providerResponseBody: '{"token":"raw"}',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      applyAdminSubmissionReviewDecision('mcp_server_submission', mcpSubmissionId, {
+        decision: 'approve',
+        message: 'Approved.',
+      }),
+    ).resolves.toMatchObject({
+      submission: {
+        id: mcpSubmissionId,
+        status: 'approved',
+      },
+      event: {
+        decision: 'allow',
+        safeMessage: 'Approved.',
+        metadata: { decision: 'approve' },
+      },
+    });
+
+    await expect(
+      applyAdminSubmissionReviewDecision('mcp_server_submission', mcpSubmissionId, {
+        decision: 'approve',
+      }),
+    ).rejects.toThrow('Pine Connect denied that submission review decision.');
+
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('providerResponseBody');
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      `http://localhost:4000/admin/reviews/mcp_server_submission/${mcpSubmissionId}/decision`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'approve', message: 'Approved.' }),
+        credentials: 'include',
+      },
     );
   });
 });

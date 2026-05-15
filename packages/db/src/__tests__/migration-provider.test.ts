@@ -84,4 +84,15 @@ describe('createMigrationProvider', () => {
     expect(typeof previewMigration?.up).toBe('function');
     expect(typeof previewMigration?.down).toBe('function');
   });
+
+  it('exposes the submission review workflow migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const reviewMigration = migrations['0017_create_submission_review_workflow'];
+
+    expect(Object.keys(migrations)).toContain('0017_create_submission_review_workflow');
+    expect(reviewMigration).toBeDefined();
+    expect(typeof reviewMigration?.up).toBe('function');
+    expect(typeof reviewMigration?.down).toBe('function');
+  });
 });
