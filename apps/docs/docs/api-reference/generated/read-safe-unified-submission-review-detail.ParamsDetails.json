@@ -1,0 +1,1 @@
+{"parameters":[{"schema":{"type":"string","enum":["provider_submission","mcp_server_submission"]},"in":"path","name":"resourceType","required":true},{"schema":{"type":"string","format":"uuid"},"in":"path","name":"resourceId","required":true}]}

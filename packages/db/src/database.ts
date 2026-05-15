@@ -439,6 +439,24 @@ export type McpToolPreviewSuggestedDefaultPermission =
   | 'deny'
   | 'allow_after_connection';
 
+export type SubmissionReviewResourceType =
+  | 'provider_submission'
+  | 'mcp_server_submission';
+
+export type SubmissionReviewDecision = 'allow' | 'deny' | 'none';
+
+export type SubmissionReviewVisibility = 'internal' | 'developer_visible';
+
+export type SubmissionReviewStandardChecklistStatus =
+  | 'not_required'
+  | 'required'
+  | 'passed'
+  | 'blocked';
+
+export type SubmissionReviewValidationChecklistStatus =
+  | SubmissionReviewStandardChecklistStatus
+  | 'overridden';
+
 /**
  * Row shape for provider-visible safe MCP tool preview runs. Raw endpoint URLs,
  * auth refs, and provider response bodies are not copied here.
@@ -495,6 +513,45 @@ export interface McpToolPreviewSuggestionTable {
   readonly suggested_default_permission: McpToolPreviewSuggestedDefaultPermission | null;
   readonly developer_notes: string | null;
   readonly updated_by_user_id: string;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for append-only review activity attached to provider and MCP
+ * submissions. Metadata is safe operational context only.
+ */
+export interface SubmissionReviewEventTable {
+  readonly id: Generated<string>;
+  readonly resource_type: SubmissionReviewResourceType;
+  readonly resource_id: string;
+  readonly provider_id: string;
+  readonly actor_user_id: string | null;
+  readonly event_type: string;
+  readonly decision: SubmissionReviewDecision;
+  readonly visibility: SubmissionReviewVisibility;
+  readonly safe_message: string | null;
+  readonly safe_reason_code: string | null;
+  readonly metadata: JsonObjectColumn;
+  readonly request_id: string;
+  readonly created_at: TimestampColumn;
+}
+
+/**
+ * Row shape for current review checklist status per reviewable submission.
+ */
+export interface SubmissionReviewChecklistTable {
+  readonly id: Generated<string>;
+  readonly resource_type: SubmissionReviewResourceType;
+  readonly resource_id: string;
+  readonly provider_id: string;
+  readonly security_review_status: SubmissionReviewStandardChecklistStatus;
+  readonly validation_review_status: SubmissionReviewValidationChecklistStatus;
+  readonly tool_preview_review_status: SubmissionReviewStandardChecklistStatus;
+  readonly risk_review_status: SubmissionReviewStandardChecklistStatus;
+  readonly production_gate_status: SubmissionReviewStandardChecklistStatus;
+  readonly safe_summary: string | null;
+  readonly updated_by_user_id: string | null;
   readonly created_at: TimestampColumn;
   readonly updated_at: TimestampColumn;
 }
@@ -582,6 +639,8 @@ export interface PineDatabase {
   readonly mcp_tool_preview_runs: McpToolPreviewRunTable;
   readonly mcp_tool_preview_items: McpToolPreviewItemTable;
   readonly mcp_tool_preview_suggestions: McpToolPreviewSuggestionTable;
+  readonly submission_review_events: SubmissionReviewEventTable;
+  readonly submission_review_checklists: SubmissionReviewChecklistTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

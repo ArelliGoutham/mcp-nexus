@@ -199,6 +199,47 @@ describe('auditEventSchema', () => {
   });
 
   it.each([
+    ['admin.review_comment_added', 'allow', 'review_comment_added'],
+    ['admin.review_checklist_updated', 'allow', 'review_checklist_updated'],
+    ['admin.review_decision_denied', 'deny', 'review_decision_denied'],
+    ['developer.review_feedback_accessed', 'allow', 'review_feedback_accessed'],
+    ['developer.review_feedback_access_denied', 'deny', 'review_feedback_access_denied'],
+  ] as const)(
+    'accepts safe unified review workflow audit metadata for %s',
+    (eventType, decision, reason) => {
+      const parsed = auditEventSchema.parse({
+        eventType,
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'submission_review',
+        targetId: '018f3a1a-0000-7000-9000-000000000002',
+        requestId: 'req-123',
+        environment: 'local',
+        decision,
+        reason,
+        metadata: {
+          resourceType: 'mcp_server_submission',
+          resourceId: '018f3a1a-0000-7000-9000-000000000002',
+          providerId: '018f3a1a-0000-7000-9000-000000000003',
+          providerSlug: 'pinecommerce',
+          submissionStatus: 'submitted',
+          reviewStatus: 'changes_requested',
+          safeReasonCode: reason,
+          changedFields: ['validationReviewStatus'],
+          checklistStatuses: {
+            securityReviewStatus: 'required',
+            validationReviewStatus: 'blocked',
+          },
+        },
+      });
+
+      expect(parsed.eventType).toBe(eventType);
+      expect(JSON.stringify(parsed.metadata)).not.toMatch(
+        /reviewComment|safeMessage|endpointUrl|authConfigRef|authMetadata|accessToken|refreshToken|authorizationCode|cookie|secret|password/iu,
+      );
+    },
+  );
+
+  it.each([
     ['admin.mcp_tool_preview_imported', 'allow', 'mcp_tool_preview_imported'],
     [
       'admin.mcp_tool_preview_import_denied',

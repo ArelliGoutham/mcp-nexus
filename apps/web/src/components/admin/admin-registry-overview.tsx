@@ -2,11 +2,14 @@
 
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
 import {
+  addAdminSubmissionReviewComment,
   AdminApiError,
+  applyAdminSubmissionReviewDecision,
   createAdminMcpEndpoint,
   createAdminMcpServer,
   createAdminProvider,
   discoverAdminMcpTools,
+  getAdminSubmissionReview,
   getAdminApiErrorMessage,
   getAdminOperationsSummary,
   getAdminRegistrySummary,
@@ -21,8 +24,10 @@ import {
   listAdminMcpTools,
   listAdminProviderSubmissions,
   listAdminProviders,
+  listAdminSubmissionReviews,
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
+  updateAdminSubmissionReviewChecklist,
   updateAdminMcpEndpoint,
   updateAdminMcpEndpointStatus,
   updateAdminMcpServer,
@@ -43,6 +48,9 @@ import {
   type AdminProviderSummary,
   type AdminRegistrySummary,
   type AdminSessionResponse,
+  type AdminSubmissionReviewDetail,
+  type AdminSubmissionReviewQueueItem,
+  type AdminSubmissionReviewResourceType,
 } from '../../lib/admin-api-client.js';
 import { AdminAccessState } from './admin-access-state.js';
 import { AdminShell, type AdminSection } from './admin-shell.js';
@@ -77,6 +85,10 @@ interface LoadedAdminRegistry {
     readonly AdminMcpToolPreviewRun[]
   >;
   readonly toolPreviewEvidenceError: string | null;
+  readonly submissionReviews: readonly AdminSubmissionReviewQueueItem[];
+  readonly submissionReviewError: string | null;
+  readonly submissionReviewDetailsByResource: ReadonlyMap<string, AdminSubmissionReviewDetail>;
+  readonly submissionReviewDetailError: string | null;
 }
 
 interface ServerLoadErrors {
@@ -237,6 +249,25 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
+    const submissionReviewResult = await loadSafeAdminSection(
+      listAdminSubmissionReviews,
+      'Pine Connect could not load submission reviews. Try again shortly.',
+    );
+    const submissionReviewDetailResults = await Promise.all(
+      (submissionReviewResult.data?.reviews ?? []).map(async (review) => {
+        const key = getReviewResourceKey(review.resourceType, review.resourceId);
+        try {
+          const result = await getAdminSubmissionReview(review.resourceType, review.resourceId);
+          return { key, review: result.review, error: null } as const;
+        } catch {
+          return {
+            key,
+            review: null,
+            error: 'Pine Connect could not load that submission review. Try again shortly.',
+          } as const;
+        }
+      }),
+    );
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -281,6 +312,23 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       ),
       toolPreviewEvidenceError:
         toolPreviewRunResults.find((result) => result.error !== null)?.error ?? null,
+      submissionReviews: submissionReviewResult.data?.reviews ?? [],
+      submissionReviewError: submissionReviewResult.error,
+      submissionReviewDetailsByResource: new Map(
+        submissionReviewDetailResults
+          .filter(
+            (
+              result,
+            ): result is {
+              readonly key: string;
+              readonly review: AdminSubmissionReviewDetail;
+              readonly error: null;
+            } => result.review !== null,
+          )
+          .map((result) => [result.key, result.review] as const),
+      ),
+      submissionReviewDetailError:
+        submissionReviewDetailResults.find((result) => result.error !== null)?.error ?? null,
     };
   }, []);
 
@@ -620,6 +668,74 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     try {
       await importAdminMcpToolPreviewRun(previewRun.id);
       setMutationMessage('Tool preview imported into admin review.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function applySubmissionReviewDecision(
+    review: AdminSubmissionReviewQueueItem,
+    decision: 'approve' | 'reject' | 'request_changes',
+  ) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await applyAdminSubmissionReviewDecision(review.resourceType, review.resourceId, {
+        decision,
+        message: getSubmissionReviewDecisionMessage(decision),
+      });
+      setMutationMessage(getSubmissionReviewMutationMessage(decision));
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function addSubmissionReviewComment(
+    review: AdminSubmissionReviewQueueItem,
+    visibility: 'internal' | 'developer_visible',
+  ) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await addAdminSubmissionReviewComment(review.resourceType, review.resourceId, {
+        visibility,
+        message:
+          visibility === 'developer_visible'
+            ? 'Please provide production evidence.'
+            : 'Internal Pine review note.',
+      });
+      setMutationMessage('Submission review comment added.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function markSubmissionReviewSecurityPassed(review: AdminSubmissionReviewQueueItem) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await updateAdminSubmissionReviewChecklist(review.resourceType, review.resourceId, {
+        productionGateStatus: 'passed',
+        riskReviewStatus: 'passed',
+        securityReviewStatus: 'passed',
+        safeSummary: 'Security and production gates passed.',
+      });
+      setMutationMessage('Submission review checklist updated.');
       await refreshRegistryData();
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
@@ -1128,6 +1244,27 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           <RegistryStat label="Tools" value={registry.summary.toolCount} />
           <RegistryStat label="Disabled objects" value={registry.summary.disabledObjectCount} />
         </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <SubmissionReviewWorkflowSection
+          canMutateRegistry={canMutateRegistry}
+          canViewSecurity={registry.session.adminAccess.canViewSecurity}
+          detailError={registry.submissionReviewDetailError}
+          detailsByResource={registry.submissionReviewDetailsByResource}
+          error={registry.submissionReviewError}
+          isSubmitting={submittingMutation}
+          reviews={registry.submissionReviews}
+          onAddComment={(review, visibility) => {
+            void addSubmissionReviewComment(review, visibility);
+          }}
+          onDecision={(review, decision) => {
+            void applySubmissionReviewDecision(review, decision);
+          }}
+          onMarkSecurityPassed={(review) => {
+            void markSubmissionReviewSecurityPassed(review);
+          }}
+        />
       ) : null}
 
       {showRegistryOverview ? (
@@ -1698,6 +1835,35 @@ function getServerKey(providerSlug: string, mcpServerSlug: string): string {
   return `${providerSlug}/${mcpServerSlug}`;
 }
 
+function getReviewResourceKey(
+  resourceType: AdminSubmissionReviewResourceType,
+  resourceId: string,
+): string {
+  return `${resourceType}:${resourceId}`;
+}
+
+function getSubmissionReviewDecisionMessage(
+  decision: 'approve' | 'reject' | 'request_changes',
+): string {
+  if (decision === 'approve') return 'Approved by Pine admin.';
+  if (decision === 'reject') return 'Rejected by Pine admin.';
+
+  return 'Please address review feedback and resubmit.';
+}
+
+function getSubmissionReviewMutationMessage(
+  decision: 'approve' | 'reject' | 'request_changes',
+): string {
+  if (decision === 'approve') return 'Submission review approved.';
+  if (decision === 'reject') return 'Submission review rejected.';
+
+  return 'Submission review returned for changes.';
+}
+
+function formatReviewResourceType(resourceType: AdminSubmissionReviewResourceType): string {
+  return resourceType === 'provider_submission' ? 'Provider submission' : 'MCP server submission';
+}
+
 function formatSchemaSummary(schema: Record<string, unknown>, label: 'input' | 'output'): string {
   const propertyCount = isRecord(schema.properties) ? Object.keys(schema.properties).length : 0;
   if (propertyCount === 0) return `No ${label} schema fields`;
@@ -1732,6 +1898,209 @@ function RegistryStat({ label, value }: { readonly label: string; readonly value
       <span>{label}</span>
       <strong>{value}</strong>
     </div>
+  );
+}
+
+function SubmissionReviewWorkflowSection({
+  canMutateRegistry,
+  canViewSecurity,
+  detailError,
+  detailsByResource,
+  error,
+  isSubmitting,
+  reviews,
+  onAddComment,
+  onDecision,
+  onMarkSecurityPassed,
+}: {
+  readonly canMutateRegistry: boolean;
+  readonly canViewSecurity: boolean;
+  readonly detailError: string | null;
+  readonly detailsByResource: ReadonlyMap<string, AdminSubmissionReviewDetail>;
+  readonly error: string | null;
+  readonly isSubmitting: boolean;
+  readonly reviews: readonly AdminSubmissionReviewQueueItem[];
+  readonly onAddComment: (
+    review: AdminSubmissionReviewQueueItem,
+    visibility: 'internal' | 'developer_visible',
+  ) => void;
+  readonly onDecision: (
+    review: AdminSubmissionReviewQueueItem,
+    decision: 'approve' | 'reject' | 'request_changes',
+  ) => void;
+  readonly onMarkSecurityPassed: (review: AdminSubmissionReviewQueueItem) => void;
+}) {
+  return (
+    <section
+      className="connector-section"
+      id="submission-reviews"
+      role="region"
+      aria-label="Unified submission review queue"
+    >
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">Review workflow</p>
+          <h3>Submission review workflow</h3>
+          <p>
+            Review provider and MCP server submissions through one checklist-backed workflow.
+          </p>
+        </div>
+      </header>
+      {error === null ? null : <p className="auth-error">{error}</p>}
+      {detailError === null ? null : <p className="auth-error">{detailError}</p>}
+      {canMutateRegistry ? null : (
+        <p className="pc-card-description">
+          Read-only admins can review workflow status but cannot change decisions.
+        </p>
+      )}
+      {reviews.length === 0 ? (
+        <p className="pc-card-description">No submission reviews are waiting for review.</p>
+      ) : (
+        <div className="pc-connector-grid">
+          {reviews.map((review) => {
+            const detail = detailsByResource.get(
+              getReviewResourceKey(review.resourceType, review.resourceId),
+            );
+            const checklist = detail?.checklist ?? null;
+            const securityReviewRequired =
+              review.securityReviewStatus === 'required' ||
+              checklist?.securityReviewStatus === 'required' ||
+              checklist?.riskReviewStatus === 'required' ||
+              checklist?.productionGateStatus === 'required';
+            const approveDisabled = isSubmitting || (securityReviewRequired && !canViewSecurity);
+
+            return (
+              <article
+                className="pc-connector-card pc-admin-card"
+                key={getReviewResourceKey(review.resourceType, review.resourceId)}
+              >
+                <div className="pc-card-top pc-card-top-between">
+                  <div className="pc-card-copy">
+                    <h4 className="pc-entity-title">{review.title}</h4>
+                    <p className="pc-card-description">
+                      {review.providerSlug} / {formatReviewResourceType(review.resourceType)}
+                    </p>
+                  </div>
+                  <span className={getSubmissionWorkflowStatusClassName(review.status)}>
+                    {formatStatus(review.status)}
+                  </span>
+                </div>
+                <div className="pc-card-top" aria-label={`${review.title} review status`}>
+                  <span className="pc-badge">Risk: {review.riskSummary}</span>
+                  <span className="pc-badge">Validation: {review.validationStatus}</span>
+                  <span className="pc-badge">
+                    Tool preview: {detail?.toolPreviewSummary.status ?? review.toolPreviewStatus}
+                  </span>
+                  <span className="pc-badge">Security: {review.securityReviewStatus}</span>
+                  <span className="pc-badge">
+                    Last activity: {formatTimestamp(review.lastActivityAt)}
+                  </span>
+                </div>
+                {checklist?.safeSummary === undefined || checklist.safeSummary === null ? null : (
+                  <p className="pc-card-description">{checklist.safeSummary}</p>
+                )}
+                {checklist === null ? null : (
+                  <div className="pc-card-top" aria-label={`${review.title} checklist gates`}>
+                    <span className="pc-badge">
+                      Security gate: {checklist.securityReviewStatus}
+                    </span>
+                    <span className="pc-badge">
+                      Validation gate: {checklist.validationReviewStatus}
+                    </span>
+                    <span className="pc-badge">
+                      Tool preview gate: {checklist.toolPreviewReviewStatus}
+                    </span>
+                    <span className="pc-badge">Risk gate: {checklist.riskReviewStatus}</span>
+                    <span className="pc-badge">
+                      Production gate: {checklist.productionGateStatus}
+                    </span>
+                  </div>
+                )}
+                {detail === undefined || detail.events.length === 0 ? (
+                  <p className="pc-card-description">No review events recorded yet.</p>
+                ) : (
+                  <section className="pc-card-stack" aria-label={`${review.title} review events`}>
+                    <p className="eyebrow">Review events</p>
+                    {detail.events.map((event) => (
+                      <div className="pc-inline-detail" key={event.id}>
+                        <div className="pc-card-top pc-card-top-between">
+                          <div className="pc-card-copy">
+                            <strong>{event.eventType}</strong>
+                            <span>{formatTimestamp(event.createdAt)}</span>
+                          </div>
+                          <span className="pc-badge">{event.visibility}</span>
+                        </div>
+                        {event.safeMessage === null ? null : <span>{event.safeMessage}</span>}
+                        {event.safeReasonCode === null ? null : (
+                          <span>{event.safeReasonCode}</span>
+                        )}
+                        {formatReviewMetadata(event.metadata).map((entry) => (
+                          <span key={entry}>{entry}</span>
+                        ))}
+                      </div>
+                    ))}
+                  </section>
+                )}
+                {canMutateRegistry ? (
+                  <div className="connector-actions">
+                    <button
+                      className="auth-primary-action"
+                      disabled={approveDisabled}
+                      type="button"
+                      onClick={() => onDecision(review, 'approve')}
+                    >
+                      Approve {review.title} review
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      disabled={isSubmitting}
+                      type="button"
+                      onClick={() => onDecision(review, 'request_changes')}
+                    >
+                      Request changes for {review.title} review
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      disabled={isSubmitting}
+                      type="button"
+                      onClick={() => onDecision(review, 'reject')}
+                    >
+                      Reject {review.title} review
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      disabled={isSubmitting}
+                      type="button"
+                      onClick={() => onAddComment(review, 'internal')}
+                    >
+                      Add internal comment for {review.title}
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      disabled={isSubmitting}
+                      type="button"
+                      onClick={() => onAddComment(review, 'developer_visible')}
+                    >
+                      Add developer-visible comment for {review.title}
+                    </button>
+                    {securityReviewRequired && canViewSecurity ? (
+                      <button
+                        className="auth-secondary-action"
+                        disabled={isSubmitting}
+                        type="button"
+                        onClick={() => onMarkSecurityPassed(review)}
+                      >
+                        Mark security passed for {review.title}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -2394,6 +2763,16 @@ function getSubmissionStatusClassName(
   return 'pc-badge';
 }
 
+function getSubmissionWorkflowStatusClassName(status: string): string {
+  if (status === 'submitted' || status === 'changes_requested') {
+    return 'pc-badge pc-badge-warning';
+  }
+
+  if (status === 'approved') return 'pc-badge pc-badge-success';
+
+  return 'pc-badge';
+}
+
 function getValidationStatusClassName(status: AdminMcpEndpointValidationRun['status']): string {
   if (status === 'passed') return 'pc-badge pc-badge-success';
   if (status === 'failed' || status === 'blocked') return 'pc-badge pc-badge-warning';
@@ -2460,6 +2839,20 @@ function formatTimestamp(value: string): string {
 function formatAuditMetadata(metadata: Record<string, unknown>): string {
   const text = JSON.stringify(metadata);
   return text === undefined || text === '{}' ? 'No metadata' : text;
+}
+
+function formatReviewMetadata(metadata: Record<string, unknown>): readonly string[] {
+  return Object.entries(metadata).map(([key, value]) => `${key}: ${formatMetadataValue(value)}`);
+}
+
+function formatMetadataValue(value: unknown): string {
+  if (value === null) return 'null';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(formatMetadataValue).join(', ');
+
+  const text = JSON.stringify(value);
+  return text === undefined ? 'unknown' : text;
 }
 
 const registryStatusOptions = ['draft', 'active', 'disabled', 'archived'] as const;

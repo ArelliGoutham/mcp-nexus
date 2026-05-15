@@ -22,6 +22,7 @@ describe('MCP OAuth migrations', () => {
       '0014_create_mcp_server_submissions',
       '0015_create_mcp_endpoint_validation_runs',
       '0016_create_mcp_tool_preview_runs',
+      '0017_create_submission_review_workflow',
     ]);
     expect(typeof migrations['0005_create_mcp_oauth']?.up).toBe('function');
     expect(typeof migrations['0005_create_mcp_oauth']?.down).toBe('function');
@@ -66,6 +67,12 @@ describe('MCP OAuth migrations', () => {
     ).toBe('function');
     expect(
       typeof migrations['0015_create_mcp_endpoint_validation_runs']?.down,
+    ).toBe('function');
+    expect(
+      typeof migrations['0017_create_submission_review_workflow']?.up,
+    ).toBe('function');
+    expect(
+      typeof migrations['0017_create_submission_review_workflow']?.down,
     ).toBe('function');
   });
 });
