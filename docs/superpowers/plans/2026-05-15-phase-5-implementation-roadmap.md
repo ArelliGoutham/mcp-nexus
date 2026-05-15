@@ -1,0 +1,274 @@
+# Phase 5 Implementation Roadmap
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development only for Phase 5 slice implementation. Inline execution is not allowed unless the user explicitly overrides this phase requirement for a specific slice. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build Pine Connect marketplace and commercialization foundations while preserving the controlled registry, security, audit, and review boundaries from Phases 1-4.
+
+**Architecture:** Phase 5 layers marketplace listing, organization policy, provider analytics, verification, and commercial readiness features on top of the approved registry and provider onboarding model. Provider developers can prepare marketplace and analytics-facing data, but Pine Connect admin/security review remains the publishing and production approval boundary.
+
+**Tech Stack:** TypeScript, Fastify, Next.js, Keycloak roles/groups, PostgreSQL/Kysely, Redis/BullMQ for async analytics/reporting where needed, Zod DTO validation, OpenAPI, Docusaurus, Vitest, Playwright where UI smoke coverage is useful, structured audit/logging/metrics with masking.
+
+---
+
+## Scope Decision
+
+Phase 5 is marketplace and commercialization readiness. It does not turn Pine Connect into an open self-publishing app store, payment processor, SDK platform, or embedded UI host.
+
+In scope:
+
+- Approved marketplace listings.
+- User-facing marketplace discovery.
+- Provider verification badges.
+- Provider-facing aggregate analytics.
+- Organization marketplace policy and reusable policy templates.
+- Commercial profile metadata and safe usage reporting.
+- Marketplace release evidence.
+
+Out of scope:
+
+- Public provider self-approval.
+- SDK publication.
+- ChatGPT connector directory submission.
+- Provider-owned embedded UI apps.
+- Payment gateway routing, x402 payment execution, or revenue settlement.
+- Hosting external MCP runtime code.
+
+## Implementation Slices
+
+### Slice 45: Phase 5 Product And Roadmap Foundation
+
+Goal: Create the product and implementation planning baseline for Phase 5.
+
+Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-45-phase-5-product-roadmap-foundation.md`.
+
+Deliverables:
+
+- [x] Phase 5 product documentation.
+- [x] Phase 5 implementation roadmap.
+- [x] Slice 45 design spec.
+- [x] Phase tracker updates.
+
+Verification:
+
+- [x] Product doc and roadmap define marketplace scope and non-goals.
+- [x] Future ideas remain outside Phase 5 unless explicitly prioritized later.
+- [x] Documentation diff has no whitespace errors.
+
+Residual boundary:
+
+- Runtime implementation begins in Slice 46.
+
+### Slice 46: Marketplace Listing Data Model And Admin Review
+
+Goal: Add marketplace listing persistence and Pine admin/security review workflows.
+
+Deliverables:
+
+- [ ] Marketplace listing and listing draft persistence.
+- [ ] Listing review state machine: draft, submitted, changes_requested, approved, published, unpublished, rejected.
+- [ ] Provider developer draft/list/update/submit APIs scoped to owned providers.
+- [ ] Pine admin listing review APIs.
+- [ ] Pine security admin gate for security-sensitive trust claims.
+- [ ] Safe audit events for listing state changes.
+- [ ] Generated OpenAPI docs.
+- [ ] Admin review UI for marketplace listing drafts.
+
+Verification:
+
+- [ ] Developers can manage only owned listing drafts.
+- [ ] Developers cannot publish listings.
+- [ ] Listings cannot publish for unapproved provider/MCP records.
+- [ ] Publish/unpublish decisions are audited with safe metadata.
+- [ ] Listing reads never expose endpoint URLs, auth refs, tokens, secrets, raw review notes, or raw validation bodies.
+
+Residual boundary:
+
+- End-user discovery and listing detail are Slice 47.
+
+### Slice 47: User Marketplace Discovery And Listing Detail
+
+Goal: Let end users browse policy-allowed approved marketplace listings and connect through existing Pine Connect flows.
+
+Deliverables:
+
+- [ ] Marketplace search/list API filtered by environment, user, registry status, emergency status, and organization policy.
+- [ ] Marketplace listing detail API with safe trust/risk summaries.
+- [ ] Customer portal marketplace navigation.
+- [ ] Listing cards and detail views.
+- [ ] Connect/manage permission entry points wired to existing connector flows.
+- [ ] Safe empty, denied, disabled, and emergency-disabled states.
+- [ ] OpenAPI docs and UI tests.
+
+Verification:
+
+- [ ] End users see only published and policy-allowed listings.
+- [ ] Disabled or emergency-disabled providers/MCP servers/endpoints/tools are not discoverable as available.
+- [ ] Listing detail never exposes provider secrets, endpoint auth refs, endpoint URLs where unsafe, raw validation evidence, or raw review comments.
+- [ ] Existing connector connection and permission flows still work from listing detail.
+
+Residual boundary:
+
+- Provider analytics remain Slice 48.
+
+### Slice 48: Provider Analytics Aggregation And Dashboard
+
+Goal: Provide provider-owned safe aggregate usage and health analytics without exposing user-sensitive data.
+
+Deliverables:
+
+- [ ] Analytics event projection model from existing audit/runtime events.
+- [ ] Aggregation job or query layer with environment-driven retention and bucket size.
+- [ ] Provider analytics API scoped by provider membership.
+- [ ] Provider dashboard analytics cards and trend views.
+- [ ] Safe export or report summary for provider-owned aggregate data.
+- [ ] Audit events for sensitive analytics access or export.
+- [ ] Metrics/logging for aggregation freshness and failures.
+
+Verification:
+
+- [ ] Provider developers can read analytics only for owned providers.
+- [ ] Analytics do not expose raw user IDs by default.
+- [ ] Analytics do not expose prompts, raw tool arguments, provider responses, tokens, auth codes, cookies, or session identifiers.
+- [ ] Aggregation failures are observable and safe.
+
+Residual boundary:
+
+- Commercial reporting remains Slice 51.
+
+### Slice 49: Verification Badges And Trust Evidence
+
+Goal: Add evidence-backed provider/listing verification badges.
+
+Deliverables:
+
+- [ ] Verification badge type and requirement catalog.
+- [ ] Badge assignment persistence.
+- [ ] Admin/security admin badge grant/revoke APIs.
+- [ ] Listing badge rendering for users.
+- [ ] Provider-visible badge status and missing evidence guidance.
+- [ ] Safe badge evidence summaries.
+- [ ] Audit events for badge changes.
+
+Verification:
+
+- [ ] Sensitive badges require security admin capability.
+- [ ] Badges cannot be granted to unpublished or unapproved records where policy forbids it.
+- [ ] Badge evidence summaries do not expose secrets or raw provider payloads.
+- [ ] Lower-environment badges do not imply production trust.
+
+Residual boundary:
+
+- Organization policy templates remain Slice 50.
+
+### Slice 50: Organization Marketplace Controls And Policy Templates
+
+Goal: Add server-enforced organization controls for marketplace availability and tool exposure.
+
+Deliverables:
+
+- [ ] Organization marketplace policy persistence.
+- [ ] Policy templates for category, provider, MCP server, and risk-class controls.
+- [ ] Organization admin policy read/write APIs.
+- [ ] Marketplace search/detail policy integration.
+- [ ] Runtime exposure policy integration where marketplace policy affects tools.
+- [ ] Customer and admin UI surfaces for policy state.
+- [ ] Audit events for policy changes.
+
+Verification:
+
+- [ ] Policy is enforced server-side, not only through UI filters.
+- [ ] Organization admins can manage only authorized organization policy.
+- [ ] End users cannot bypass policy through direct listing or connector URLs.
+- [ ] Runtime tool exposure respects policy decisions.
+
+Residual boundary:
+
+- Commercial usage reports remain Slice 51.
+
+### Slice 51: Commercial Readiness And Usage Reporting
+
+Goal: Prepare Pine Connect for billing and commercial operations without executing payments.
+
+Deliverables:
+
+- [ ] Provider commercial profile persistence.
+- [ ] Plan and commercial status metadata.
+- [ ] Billing account reference placeholders without payment secrets.
+- [ ] Usage report generation from safe aggregates.
+- [ ] Commercial operator APIs gated by server-side RBAC.
+- [ ] Safe report export artifact.
+- [ ] Audit events for commercial profile changes and report exports.
+
+Verification:
+
+- [ ] Payment credentials are not stored.
+- [ ] Usage reports contain only safe aggregates.
+- [ ] Commercial reports are scoped by environment and period.
+- [ ] Commercial state changes and exports are audited.
+
+Residual boundary:
+
+- Payment gateway routing, x402, settlement, and revenue share remain future ideas.
+
+### Slice 52: Phase 5 Marketplace Release Gate
+
+Goal: Produce repeatable local and operator-owned evidence that marketplace and commercial readiness can be safely released.
+
+Deliverables:
+
+- [ ] Marketplace release smoke command.
+- [ ] Listing publish and discovery evidence.
+- [ ] Provider analytics safety evidence.
+- [ ] Verification badge evidence.
+- [ ] Organization policy enforcement evidence.
+- [ ] Commercial usage report evidence.
+- [ ] Masking, audit, and observability evidence.
+- [ ] Docusaurus validation guide.
+- [ ] Production rollout evidence template.
+
+Verification:
+
+- [ ] Default production rollout evidence fails closed without operator input.
+- [ ] Local evidence is sanitized.
+- [ ] Secret-like values are rejected from evidence artifacts.
+- [ ] Marketplace cannot expose unapproved providers or policy-blocked listings.
+
+Residual boundary:
+
+- Actual marketplace production rollout, public listing operations, and commercial launch approvals remain operator-owned.
+
+## Cross-Slice Requirements
+
+Every Phase 5 slice must follow:
+
+- `docs/engineering/agent-development-process.md`
+- `superpowers:subagent-driven-development` as the required execution workflow.
+- Fresh implementation workers for task execution where the task has a clear owner and write scope.
+- Independent review after each task before the next task starts.
+- TDD for feature and bugfix behavior.
+- Spec compliance review after each task.
+- Code-quality and architecture review after each task.
+- Audit eligibility review after each task.
+- Observability eligibility review after each task.
+- Security and masking review after each task.
+- Final verification before merge.
+
+Every Phase 5 implementation plan must explicitly identify:
+
+- Which actor can perform the action.
+- Which provider, organization, or listing owns the resource.
+- Which state transitions are allowed.
+- Which fields are provider-visible, user-visible, admin-only, write-only, or masked.
+- Which admin/security approval gates are required.
+- Which production behavior remains blocked until operator-owned evidence exists.
+
+## Dependency Notes
+
+Phase 5 depends on:
+
+- Phase 1 gateway, auth, vault, permissions, routing, and customer portal foundations.
+- Phase 2 admin registry management, status controls, audit views, and operations views.
+- Phase 3 production security controls including KMS, rate limits, kill switches, high-risk confirmation, immutable audit, and alerting.
+- Phase 4 provider developer onboarding, submissions, validation, review, documentation, and production readiness gates.
+
+Lower-environment Phase 5 development can proceed locally. Production marketplace rollout must remain gated by Phase 3 and Phase 4 production evidence plus Slice 52 release evidence.
