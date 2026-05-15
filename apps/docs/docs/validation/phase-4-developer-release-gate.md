@@ -41,6 +41,8 @@ Live provider validation, production allow-listing, managed secret storage, SIEM
 
 The local release gate proves Pine Connect's code and docs are ready for lower-environment controlled onboarding. External provider developers still cannot self-approve production exposure, promote production endpoints, enable runtime tools, or bypass Pine admin/security review.
 
+Use [Phase 4 Production Readiness](/validation/phase-4-production-readiness) to package that operator-owned production evidence without storing secrets or target-environment details in git.
+
 ## Sensitive Evidence Boundary
 
 Never paste provider access credentials, refresh credentials, auth codes, callback state, identity token values, authorization header values, cookies, sessions, API keys, client secrets, passwords, private keys, database URLs, Redis URLs, endpoint URLs with query strings, provider response bodies, raw prompts, or raw tool-call arguments into the release-gate artifact.

@@ -30,6 +30,7 @@
     "smoke:phase3:high-risk-confirmation": "node scripts/smoke/phase-3-high-risk-confirmation-report.mjs",
     "smoke:phase3:security-release": "node scripts/smoke/phase-3-security-release-report.mjs",
     "smoke:phase4:developer-release": "node scripts/smoke/phase-4-developer-release-report.mjs",
+    "smoke:phase4:production-readiness": "node scripts/smoke/phase-4-production-readiness-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",
