@@ -53,6 +53,13 @@ providers, review the onboarding checklist, and use safe account/logout
 controls. Customer connector management remains under `/connectors`, and Pine
 admin management remains under `/admin`.
 
+Provider onboarding docs start with the
+[Provider Onboarding overview](/developer-guide/provider-onboarding/overview).
+Use the
+[provider submission checklist](/developer-guide/provider-onboarding/submission-checklist)
+before submitting provider profile, MCP server, endpoint, validation, or tool
+metadata for Pine review.
+
 ## Provider profile submissions
 
 Slice 37 adds provider company profile submissions for active provider

@@ -13,6 +13,19 @@ const sidebars = {
         'developer-guide/local-setup',
         'developer-guide/openapi-docs',
         'developer-guide/provider-developer-membership',
+        {
+          type: 'category',
+          label: 'Provider Onboarding',
+          items: [
+            'developer-guide/provider-onboarding/overview',
+            'developer-guide/provider-onboarding/submission-lifecycle',
+            'developer-guide/provider-onboarding/mcp-endpoint-requirements',
+            'developer-guide/provider-onboarding/oauth-requirements',
+            'developer-guide/provider-onboarding/tool-metadata-risk',
+            'developer-guide/provider-onboarding/sandbox-validation',
+            'developer-guide/provider-onboarding/submission-checklist',
+          ],
+        },
       ],
     },
     {

@@ -100,10 +100,10 @@ sidebar_label: Overview
   - Pine admins/security admins retain production approval and final tool decisions.
   - Developers must never submit secrets in text fields, screenshots, docs, tickets, or review comments.
 - [ ] Link the overview page to:
-  - `/docs/developer-guide/provider-developer-membership`
-  - `/docs/developer-guide/provider-onboarding/submission-lifecycle`
-  - `/docs/developer-guide/provider-onboarding/sandbox-validation`
-  - `/docs/api-reference`
+  - `/developer-guide/provider-developer-membership`
+  - `/developer-guide/provider-onboarding/submission-lifecycle`
+  - `/developer-guide/provider-onboarding/sandbox-validation`
+  - `/api-reference`
 - [ ] Run:
 
 ```bash
@@ -218,9 +218,9 @@ sidebar_label: MCP endpoint requirements
 ```
 
 - [ ] Link to:
-  - `/docs/api-reference/mcp-endpoint`
+  - `/api-reference/mcp-endpoint`
   - generated endpoint submission pages where filenames exist.
-  - `/docs/developer-guide/provider-onboarding/sandbox-validation`
+  - `/developer-guide/provider-onboarding/sandbox-validation`
 - [ ] Run:
 
 ```bash
