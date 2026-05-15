@@ -240,21 +240,28 @@ Verification:
 
 Goal: Give external developers enough documentation to integrate without ad hoc Pine Connect guidance.
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md`.
+
 Deliverables:
 
-- Provider onboarding docs in Docusaurus.
-- MCP endpoint requirements.
-- OAuth requirements and callback URL guidance.
-- Tool metadata and risk classification guidance.
-- Validation runbook.
-- Sandbox/local test examples.
-- Provider submission checklist.
+- [x] Provider onboarding docs in Docusaurus.
+- [x] MCP endpoint requirements.
+- [x] OAuth requirements and callback URL guidance.
+- [x] Tool metadata and risk classification guidance.
+- [x] Validation runbook.
+- [x] Sandbox/local test examples.
+- [x] Provider submission checklist.
 
 Verification:
 
-- Docs build passes.
-- Onboarding docs link to relevant API reference pages.
-- Docs avoid real credentials, tokens, callback state, and provider secrets.
+- [x] Docs build passes.
+- [x] Onboarding docs link to relevant API reference pages.
+- [x] Docs avoid real credentials, tokens, callback state, and provider secrets.
+
+Residual boundary:
+
+- Unified review queue implementation remains Slice 41.
+- Repeatable Phase 4 release-gate evidence remains Slice 43.
 
 ### Slice 43: Phase 4 External Developer Release Gate
 

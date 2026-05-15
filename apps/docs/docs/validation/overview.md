@@ -45,6 +45,10 @@ hide_title: true
     <strong>Local no-auth MCP</strong>
     <span>Confirm local/dev-only MCP registration and tool calls without introducing production no-auth paths.</span>
   </a>
+  <a className="pc-doc-card" href="/developer-guide/provider-onboarding/sandbox-validation">
+    <strong>Provider sandbox validation</strong>
+    <span>Follow provider onboarding guidance for safe lower-environment MCP endpoint validation evidence.</span>
+  </a>
   <a className="pc-doc-card" href="/operations/overview">
     <strong>Audit and observability</strong>
     <span>Check audit eligibility, safe logging, masking, and operational evidence for validation runs.</span>
@@ -66,8 +70,14 @@ Use the [Phase 3 Security Release Gate](/validation/phase-3-security-release-gat
 ## Validation coverage
 
 - Local no-auth MCP: verifies the gateway can route to local fixtures in local/dev environments only.
+- Provider Onboarding sandbox validation: guides provider developers through
+  safe local and sandbox MCP endpoint validation evidence before Pine review.
 - Swiggy/live-gated evidence: captures real-provider validation only when credentials and live access are available.
 - OAuth client flow: checks dynamic client registration, protected resource metadata, authorization, token exchange, and MCP access.
 - Phase 2 admin validation: checks admin roles, registry mutation boundaries, masked audit and operations read models, generated admin API docs, and evidence packaging.
 - Phase 3 security validation: checks KMS-shaped vault evidence, token lifecycle hardening, production guardrails, runtime safety, immutable audit, alerting, high-risk confirmation, masking, docs, and OpenAPI evidence.
 - Audit/observability checks: confirms each validation path has an explicit audit and observability eligibility decision.
+
+Use the
+[Provider Onboarding sandbox validation guide](/developer-guide/provider-onboarding/sandbox-validation)
+for provider-facing lower-environment MCP endpoint validation guidance.
