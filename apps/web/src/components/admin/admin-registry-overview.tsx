@@ -11,11 +11,13 @@ import {
   getAdminOperationsSummary,
   getAdminRegistrySummary,
   getAdminSession,
+  importAdminMcpToolPreviewRun,
   listAdminAuditEvents,
   listAdminMcpEndpointValidationRuns,
   listAdminMcpEndpoints,
   listAdminMcpServers,
   listAdminMcpServerSubmissions,
+  listAdminMcpToolPreviewRuns,
   listAdminMcpTools,
   listAdminProviderSubmissions,
   listAdminProviders,
@@ -35,6 +37,7 @@ import {
   type AdminMcpServerSummary,
   type AdminMcpServerSubmission,
   type AdminMcpToolSummary,
+  type AdminMcpToolPreviewRun,
   type AdminOperationsSummary,
   type AdminProviderSubmission,
   type AdminProviderSummary,
@@ -69,6 +72,11 @@ interface LoadedAdminRegistry {
     readonly AdminMcpEndpointValidationRun[]
   >;
   readonly validationEvidenceError: string | null;
+  readonly toolPreviewRunsByMcpSubmissionId: ReadonlyMap<
+    string,
+    readonly AdminMcpToolPreviewRun[]
+  >;
+  readonly toolPreviewEvidenceError: string | null;
 }
 
 interface ServerLoadErrors {
@@ -215,6 +223,20 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
+    const toolPreviewRunResults = await Promise.all(
+      (mcpServerSubmissionResult.data?.submissions ?? []).map(async (submission) => {
+        try {
+          const result = await listAdminMcpToolPreviewRuns(submission.id);
+          return { submissionId: submission.id, previewRuns: result.previewRuns, error: null } as const;
+        } catch {
+          return {
+            submissionId: submission.id,
+            previewRuns: [],
+            error: 'Pine Connect could not load MCP tool preview evidence. Try again shortly.',
+          } as const;
+        }
+      }),
+    );
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -254,6 +276,11 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       ),
       validationEvidenceError:
         validationRunResults.find((result) => result.error !== null)?.error ?? null,
+      toolPreviewRunsByMcpSubmissionId: new Map(
+        toolPreviewRunResults.map((result) => [result.submissionId, result.previewRuns] as const),
+      ),
+      toolPreviewEvidenceError:
+        toolPreviewRunResults.find((result) => result.error !== null)?.error ?? null,
     };
   }, []);
 
@@ -577,6 +604,22 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
             ? 'MCP server submission rejected.'
             : 'MCP server submission returned for changes.',
       );
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function importMcpToolPreviewRun(previewRun: AdminMcpToolPreviewRun) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await importAdminMcpToolPreviewRun(previewRun.id);
+      setMutationMessage('Tool preview imported into admin review.');
       await refreshRegistryData();
     } catch (error: unknown) {
       setMutationError(getAdminApiErrorMessage(error));
@@ -1106,8 +1149,13 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           error={registry.mcpServerSubmissionError}
           isSubmitting={submittingMutation}
           submissions={registry.mcpServerSubmissions}
+          toolPreviewError={registry.toolPreviewEvidenceError}
+          toolPreviewRunsBySubmissionId={registry.toolPreviewRunsByMcpSubmissionId}
           validationError={registry.validationEvidenceError}
           validationRunsBySubmissionId={registry.validationRunsByMcpSubmissionId}
+          onImportToolPreview={(previewRun) => {
+            void importMcpToolPreviewRun(previewRun);
+          }}
           onReview={(submission, decision, validationOverrideReason) => {
             void reviewMcpServerSubmission(submission, decision, validationOverrideReason);
           }}
@@ -1804,8 +1852,11 @@ function McpServerSubmissionReviewQueue({
   error,
   isSubmitting,
   submissions,
+  toolPreviewError,
+  toolPreviewRunsBySubmissionId,
   validationError,
   validationRunsBySubmissionId,
+  onImportToolPreview,
   onReview,
 }: {
   readonly canMutateRegistry: boolean;
@@ -1813,11 +1864,17 @@ function McpServerSubmissionReviewQueue({
   readonly error: string | null;
   readonly isSubmitting: boolean;
   readonly submissions: readonly AdminMcpServerSubmission[];
+  readonly toolPreviewError: string | null;
+  readonly toolPreviewRunsBySubmissionId: ReadonlyMap<
+    string,
+    readonly AdminMcpToolPreviewRun[]
+  >;
   readonly validationError: string | null;
   readonly validationRunsBySubmissionId: ReadonlyMap<
     string,
     readonly AdminMcpEndpointValidationRun[]
   >;
+  readonly onImportToolPreview: (previewRun: AdminMcpToolPreviewRun) => void;
   readonly onReview: (
     submission: AdminMcpServerSubmission,
     decision: 'approve' | 'reject' | 'request_changes',
@@ -1845,6 +1902,7 @@ function McpServerSubmissionReviewQueue({
       </header>
       {error === null ? null : <p className="auth-error">{error}</p>}
       {validationError === null ? null : <p className="auth-error">{validationError}</p>}
+      {toolPreviewError === null ? null : <p className="auth-error">{toolPreviewError}</p>}
       {canMutateRegistry ? null : (
         <p className="pc-card-description">
           Read-only admins can review MCP server submissions but cannot apply decisions.
@@ -1856,6 +1914,7 @@ function McpServerSubmissionReviewQueue({
         <div className="pc-connector-grid">
           {reviewableSubmissions.map((submission) => {
             const validationRuns = validationRunsBySubmissionId.get(submission.id) ?? [];
+            const toolPreviewRuns = toolPreviewRunsBySubmissionId.get(submission.id) ?? [];
             const validationPassed = hasPassedValidationForEveryEndpoint(
               submission,
               validationRuns,
@@ -1956,6 +2015,13 @@ function McpServerSubmissionReviewQueue({
                   );
                 })}
               </section>
+              <McpToolPreviewEvidenceSection
+                canImport={canMutateRegistry}
+                isSubmitting={isSubmitting}
+                previewRuns={toolPreviewRuns}
+                submissionDisplayName={submission.mcpServerDisplayName}
+                onImport={onImportToolPreview}
+              />
               {validationPassed ? null : (
                 <p className="pc-card-description">Validation must pass before approval.</p>
               )}
@@ -2015,6 +2081,117 @@ function McpServerSubmissionReviewQueue({
             );
           })}
         </div>
+      )}
+    </section>
+  );
+}
+
+function McpToolPreviewEvidenceSection({
+  canImport,
+  isSubmitting,
+  previewRuns,
+  submissionDisplayName,
+  onImport,
+}: {
+  readonly canImport: boolean;
+  readonly isSubmitting: boolean;
+  readonly previewRuns: readonly AdminMcpToolPreviewRun[];
+  readonly submissionDisplayName: string;
+  readonly onImport: (previewRun: AdminMcpToolPreviewRun) => void;
+}) {
+  return (
+    <section
+      className="pc-card-stack"
+      role="region"
+      aria-label={`${submissionDisplayName} tool preview evidence`}
+    >
+      <p className="eyebrow">Tool preview evidence</p>
+      <p className="pc-card-description">
+        Preview suggestions are advisory; import creates admin review records without enabling
+        runtime tools.
+      </p>
+      {canImport ? null : (
+        <p className="pc-card-description">
+          Read-only admins can review preview evidence but cannot import it.
+        </p>
+      )}
+      {previewRuns.length === 0 ? (
+        <p className="pc-card-description">No MCP tool preview evidence has been recorded yet.</p>
+      ) : (
+        previewRuns.map((run) => (
+          <div className="pc-inline-detail" key={run.id}>
+            <div className="pc-card-top pc-card-top-between">
+              <div className="pc-card-copy">
+                <strong>
+                  {run.environment} preview, {run.toolCount} tool
+                  {run.toolCount === 1 ? '' : 's'}
+                </strong>
+                <span>{formatTimestamp(run.createdAt)}</span>
+              </div>
+              <span className={getPreviewStatusClassName(run)}>
+                {run.importedAt === null ? formatStatus(run.status) : 'Imported into tool review'}
+              </span>
+            </div>
+            {run.safeFailureMessage === null ? null : (
+              <p className="pc-card-description">{run.safeFailureMessage}</p>
+            )}
+            {run.items.length === 0 ? (
+              <p className="pc-card-description">No sanitized preview items were returned.</p>
+            ) : (
+              <div className="pc-card-top">
+                {run.items.map((item) => (
+                  <article className="pc-stat-card" key={item.id}>
+                    <h4 className="pc-entity-title">{item.displayName}</h4>
+                    <span>{item.nativeName}</span>
+                    <span>{item.wireName}</span>
+                    {item.description === null ? null : <span>{item.description}</span>}
+                    <span className={getMaskingStatusClassName(item.maskingStatus)}>
+                      {item.maskingStatus}
+                    </span>
+                    <span>{item.schemaFingerprint}</span>
+                    <span>{formatSchemaSummary(item.inputSchema, 'input')}</span>
+                    <span>{formatSchemaSummary(item.outputSchema, 'output')}</span>
+                    {item.safeWarnings.map((warning) => (
+                      <span key={warning}>{warning}</span>
+                    ))}
+                    {item.suggestion === null ? null : (
+                      <div className="pc-inline-detail">
+                        <strong>Advisory suggestion</strong>
+                        {item.suggestion.suggestedDisplayName === null ? null : (
+                          <span>{item.suggestion.suggestedDisplayName}</span>
+                        )}
+                        {item.suggestion.suggestedDescription === null ? null : (
+                          <span>{item.suggestion.suggestedDescription}</span>
+                        )}
+                        {item.suggestion.suggestedCategorySlug === null ? null : (
+                          <span>{item.suggestion.suggestedCategorySlug}</span>
+                        )}
+                        {item.suggestion.suggestedRiskLevel === null ? null : (
+                          <span>{formatStatus(item.suggestion.suggestedRiskLevel)} risk suggestion</span>
+                        )}
+                        {item.suggestion.suggestedDefaultPermission === null ? null : (
+                          <span>
+                            {formatStatus(item.suggestion.suggestedDefaultPermission)} default permission
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+            {canImport && run.status === 'completed' && run.importedAt === null ? (
+              <button
+                className="auth-primary-action"
+                disabled={isSubmitting}
+                type="button"
+                onClick={() => onImport(run)}
+              >
+                Import preview into tool review
+              </button>
+            ) : null}
+          </div>
+        ))
       )}
     </section>
   );
@@ -2222,6 +2399,18 @@ function getValidationStatusClassName(status: AdminMcpEndpointValidationRun['sta
   if (status === 'failed' || status === 'blocked') return 'pc-badge pc-badge-warning';
 
   return 'pc-badge';
+}
+
+function getPreviewStatusClassName(run: AdminMcpToolPreviewRun): string {
+  if (run.importedAt !== null || run.status === 'completed') return 'pc-badge pc-badge-success';
+  if (run.status === 'failed' || run.status === 'blocked') return 'pc-badge pc-badge-warning';
+
+  return 'pc-badge';
+}
+
+function getMaskingStatusClassName(status: AdminMcpToolPreviewRun['items'][number]['maskingStatus']): string {
+  if (status === 'clean') return 'pc-badge pc-badge-success';
+  return 'pc-badge pc-badge-warning';
 }
 
 function hasPassedValidationForEveryEndpoint(

@@ -21,6 +21,7 @@ describe('registry migrations', () => {
       '0013_create_provider_submissions',
       '0014_create_mcp_server_submissions',
       '0015_create_mcp_endpoint_validation_runs',
+      '0016_create_mcp_tool_preview_runs',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');

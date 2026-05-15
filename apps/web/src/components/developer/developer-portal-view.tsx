@@ -8,17 +8,23 @@ import {
   getDeveloperApiErrorMessage,
   getDeveloperSession,
   listMcpEndpointValidationRuns,
+  listMcpToolPreviewRuns,
   listMcpServerSubmissions,
   listProviderSubmissions,
   requestMcpEndpointValidationRun,
+  requestMcpToolPreviewRun,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateMcpToolPreviewSuggestion,
   updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
   type McpEndpointSubmission,
   type McpEndpointValidationRun,
   type McpServerSubmission,
   type McpServerSubmissionDraftInput,
+  type McpToolPreviewRun,
+  type McpToolPreviewSuggestedDefaultPermission,
+  type McpToolPreviewSuggestedRiskLevel,
   type ProviderSubmission,
   type ProviderSubmissionDraftInput,
   type DeveloperSessionResponse,
@@ -44,6 +50,7 @@ type LoadState =
     };
 
 type ValidationRunsBySubmissionId = Record<string, readonly McpEndpointValidationRun[]>;
+type ToolPreviewRunsBySubmissionId = Record<string, readonly McpToolPreviewRun[]>;
 
 const onboardingChecklist = [
   'Provider profile',
@@ -628,23 +635,27 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
         readonly status: 'ready';
         readonly submissions: readonly McpServerSubmission[];
         readonly validationRunsBySubmissionId: ValidationRunsBySubmissionId;
+        readonly toolPreviewRunsBySubmissionId: ToolPreviewRunsBySubmissionId;
       }
     | { readonly status: 'error'; readonly message: string }
   >({ status: 'loading' });
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [runningEndpointId, setRunningEndpointId] = useState<string | null>(null);
+  const [runningPreviewEndpointId, setRunningPreviewEndpointId] = useState<string | null>(null);
 
   async function loadValidation(): Promise<void> {
     try {
       const submissionResult = await listMcpServerSubmissions();
-      const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
-        submissionResult.submissions,
-      );
+      const [validationRunsBySubmissionId, toolPreviewRunsBySubmissionId] = await Promise.all([
+        loadValidationRunsBySubmissionId(submissionResult.submissions),
+        loadToolPreviewRunsBySubmissionId(submissionResult.submissions),
+      ]);
       setState({
         status: 'ready',
         submissions: submissionResult.submissions,
         validationRunsBySubmissionId,
+        toolPreviewRunsBySubmissionId,
       });
     } catch (error) {
       setState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
@@ -656,14 +667,16 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
 
     void listMcpServerSubmissions()
       .then(async (submissionResult) => {
-        const validationRunsBySubmissionId = await loadValidationRunsBySubmissionId(
-          submissionResult.submissions,
-        );
+        const [validationRunsBySubmissionId, toolPreviewRunsBySubmissionId] = await Promise.all([
+          loadValidationRunsBySubmissionId(submissionResult.submissions),
+          loadToolPreviewRunsBySubmissionId(submissionResult.submissions),
+        ]);
         if (!cancelled) {
           setState({
             status: 'ready',
             submissions: submissionResult.submissions,
             validationRunsBySubmissionId,
+            toolPreviewRunsBySubmissionId,
           });
         }
       })
@@ -691,6 +704,50 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
       setMutationError(getDeveloperApiErrorMessage(error));
     } finally {
       setRunningEndpointId(null);
+    }
+  }
+
+  async function runToolPreview(submission: McpServerSubmission, endpoint: McpEndpointSubmission) {
+    setRunningPreviewEndpointId(endpoint.id);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await requestMcpToolPreviewRun(submission.id, endpoint.id);
+      setMutationMessage(`Tool preview requested for ${submission.mcpServerDisplayName}.`);
+      await loadValidation();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setRunningPreviewEndpointId(null);
+    }
+  }
+
+  async function saveToolPreviewSuggestion(
+    event: FormEvent<HTMLFormElement>,
+    previewItemId: string,
+  ) {
+    event.preventDefault();
+    setMutationError(null);
+    setMutationMessage(null);
+
+    const formData = new FormData(event.currentTarget);
+
+    try {
+      await updateMcpToolPreviewSuggestion(previewItemId, {
+        suggestedDisplayName: toNullableFormString(formData.get('suggestedDisplayName')),
+        suggestedDescription: toNullableFormString(formData.get('suggestedDescription')),
+        suggestedCategorySlug: toNullableFormString(formData.get('suggestedCategorySlug')),
+        suggestedRiskLevel: toSuggestedRiskLevel(formData.get('suggestedRiskLevel')),
+        suggestedDefaultPermission: toSuggestedDefaultPermission(
+          formData.get('suggestedDefaultPermission'),
+        ),
+        developerNotes: toNullableFormString(formData.get('developerNotes')),
+      });
+      setMutationMessage('Tool preview suggestion saved.');
+      await loadValidation();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
     }
   }
 
@@ -778,6 +835,9 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
                 state.validationRunsBySubmissionId[submission.id] ?? [],
                 endpoint.id,
               );
+              const previewRuns = (
+                state.toolPreviewRunsBySubmissionId[submission.id] ?? []
+              ).filter((previewRun) => previewRun.endpointSubmissionId === endpoint.id);
               return (
                 <article
                   className="pc-connector-card"
@@ -818,6 +878,20 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
                         {runningEndpointId === endpoint.id ? 'Queueing validation' : 'Run validation'}
                       </button>
                     ) : null}
+                    {latestRun?.status === 'passed' ? (
+                      <button
+                        className="auth-secondary-action"
+                        disabled={runningPreviewEndpointId !== null}
+                        onClick={() => {
+                          void runToolPreview(submission, endpoint);
+                        }}
+                        type="button"
+                      >
+                        {runningPreviewEndpointId === endpoint.id
+                          ? 'Requesting preview'
+                          : 'Request tool preview'}
+                      </button>
+                    ) : null}
                   </div>
                   {latestRun === undefined ? null : (
                     <section className="pc-card-stack" aria-label={`${submission.mcpServerDisplayName} validation checks`}>
@@ -827,6 +901,120 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
                           <span>{check.status}</span>
                           {check.safeMessage === null ? null : <span>{check.safeMessage}</span>}
                         </span>
+                      ))}
+                    </section>
+                  )}
+                  {previewRuns.length === 0 ? null : (
+                    <section
+                      className="pc-card-stack"
+                      aria-label={`${submission.mcpServerDisplayName} tool preview`}
+                    >
+                      {previewRuns.map((previewRun) => (
+                        <section className="pc-card-stack" key={previewRun.id}>
+                          <span className="pc-inline-detail">
+                            <strong>Tool preview</strong>
+                            <span>{previewRun.status}</span>
+                            <span>{previewRun.toolCount} tool(s)</span>
+                          </span>
+                          {previewRun.safeFailureMessage === null ? null : (
+                            <p className="pc-card-description">
+                              {previewRun.safeFailureMessage}
+                            </p>
+                          )}
+                          {previewRun.items.map((item) => (
+                            <section
+                              className="pc-card-stack"
+                              key={item.id}
+                              aria-label={`${item.displayName} preview item`}
+                            >
+                              <span className="pc-card-top pc-card-top-between">
+                                <span className="pc-card-copy">
+                                  <span className="eyebrow">{item.nativeName}</span>
+                                  <strong>{item.displayName}</strong>
+                                  <span className="pc-card-description">{item.wireName}</span>
+                                </span>
+                                <span className="pc-badge">{item.maskingStatus}</span>
+                              </span>
+                              {item.description === null ? null : (
+                                <p className="pc-card-description">{item.description}</p>
+                              )}
+                              <span className="pc-card-top">
+                                <span className="pc-badge">{item.schemaFingerprint}</span>
+                                {item.safeWarnings.map((warning) => (
+                                  <span className="pc-badge" key={warning}>
+                                    {warning}
+                                  </span>
+                                ))}
+                              </span>
+                              <pre className="pc-code-block">{safeJson(item.inputSchema)}</pre>
+                              <form
+                                className="pc-card-stack"
+                                onSubmit={(event) => {
+                                  void saveToolPreviewSuggestion(event, item.id);
+                                }}
+                              >
+                                <label className="auth-form-field">
+                                  <span>Suggested display name</span>
+                                  <input
+                                    name="suggestedDisplayName"
+                                    defaultValue={item.suggestion?.suggestedDisplayName ?? ''}
+                                  />
+                                </label>
+                                <label className="auth-form-field">
+                                  <span>Suggested description</span>
+                                  <input
+                                    name="suggestedDescription"
+                                    defaultValue={item.suggestion?.suggestedDescription ?? ''}
+                                  />
+                                </label>
+                                <label className="auth-form-field">
+                                  <span>Suggested category</span>
+                                  <input
+                                    name="suggestedCategorySlug"
+                                    defaultValue={item.suggestion?.suggestedCategorySlug ?? ''}
+                                  />
+                                </label>
+                                <label className="auth-form-field">
+                                  <span>Suggested risk</span>
+                                  <select
+                                    name="suggestedRiskLevel"
+                                    defaultValue={item.suggestion?.suggestedRiskLevel ?? ''}
+                                  >
+                                    <option value="">No suggestion</option>
+                                    <option value="low">low</option>
+                                    <option value="medium">medium</option>
+                                    <option value="high">high</option>
+                                    <option value="restricted">restricted</option>
+                                    <option value="unknown">unknown</option>
+                                  </select>
+                                </label>
+                                <label className="auth-form-field">
+                                  <span>Suggested default permission</span>
+                                  <select
+                                    name="suggestedDefaultPermission"
+                                    defaultValue={item.suggestion?.suggestedDefaultPermission ?? ''}
+                                  >
+                                    <option value="">No suggestion</option>
+                                    <option value="deny">deny</option>
+                                    <option value="allow_after_connection">
+                                      allow_after_connection
+                                    </option>
+                                  </select>
+                                </label>
+                                <label className="auth-form-field">
+                                  <span>Developer notes</span>
+                                  <textarea
+                                    name="developerNotes"
+                                    defaultValue={item.suggestion?.developerNotes ?? ''}
+                                  />
+                                </label>
+                                <button className="auth-secondary-action" type="submit">
+                                  Save suggestion
+                                </button>
+                              </form>
+                            </section>
+                          ))}
+                        </section>
                       ))}
                     </section>
                   )}
@@ -1653,6 +1841,18 @@ async function loadValidationRunsBySubmissionId(
   return Object.fromEntries(entries);
 }
 
+async function loadToolPreviewRunsBySubmissionId(
+  submissions: readonly McpServerSubmission[],
+): Promise<ToolPreviewRunsBySubmissionId> {
+  const entries = await Promise.all(
+    submissions.map(async (submission) => {
+      const result = await listMcpToolPreviewRuns(submission.id);
+      return [submission.id, result.previewRuns] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
 function getLatestValidationRun(
   runs: readonly McpEndpointValidationRun[],
   endpointSubmissionId: string,
@@ -1676,6 +1876,42 @@ function getValidationBadgeClassName(status: McpEndpointValidationRun['status'] 
   if (status === 'passed') return 'pc-badge pc-badge-success';
   if (status === 'failed' || status === 'blocked') return 'pc-badge pc-badge-warning';
   return 'pc-badge';
+}
+
+function safeJson(value: unknown): string {
+  return JSON.stringify(value, null, 2);
+}
+
+function toNullableFormString(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed;
+}
+
+function toSuggestedRiskLevel(
+  value: FormDataEntryValue | null,
+): McpToolPreviewSuggestedRiskLevel | null {
+  if (
+    value === 'low' ||
+    value === 'medium' ||
+    value === 'high' ||
+    value === 'restricted' ||
+    value === 'unknown'
+  ) {
+    return value;
+  }
+
+  return null;
+}
+
+function toSuggestedDefaultPermission(
+  value: FormDataEntryValue | null,
+): McpToolPreviewSuggestedDefaultPermission | null {
+  if (value === 'deny' || value === 'allow_after_connection') {
+    return value;
+  }
+
+  return null;
 }
 
 function toEndpointEnvironment(value: string): McpServerSubmissionFormState['endpointEnvironment'] {

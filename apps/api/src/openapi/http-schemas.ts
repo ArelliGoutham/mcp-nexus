@@ -322,6 +322,254 @@ export const adminProviderMembershipMutationResponseJsonSchema = {
   },
 } as const;
 
+const mcpToolPreviewJsonObjectSchema = {
+  type: 'object',
+  additionalProperties: true,
+} as const;
+
+const mcpToolPreviewRunStatusJsonSchema = {
+  type: 'string',
+  enum: ['queued', 'running', 'completed', 'failed', 'blocked', 'imported'],
+} as const;
+
+const mcpToolPreviewMaskingStatusJsonSchema = {
+  type: 'string',
+  enum: ['clean', 'masked', 'rejected'],
+} as const;
+
+const mcpToolPreviewSuggestedRiskLevelJsonSchema = {
+  anyOf: [
+    { type: 'string', enum: ['low', 'medium', 'high', 'restricted', 'unknown'] },
+    { type: 'null' },
+  ],
+} as const;
+
+const mcpToolPreviewSuggestedDefaultPermissionJsonSchema = {
+  anyOf: [{ type: 'string', enum: ['deny', 'allow_after_connection'] }, { type: 'null' }],
+} as const;
+
+export const mcpToolPreviewSuggestionResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'previewItemId',
+    'suggestedDisplayName',
+    'suggestedDescription',
+    'suggestedCategorySlug',
+    'suggestedRiskLevel',
+    'suggestedDefaultPermission',
+    'developerNotes',
+    'updatedByUserId',
+    'createdAt',
+    'updatedAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    previewItemId: { type: 'string', format: 'uuid' },
+    suggestedDisplayName: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }],
+    },
+    suggestedDescription: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 4000 }, { type: 'null' }],
+    },
+    suggestedCategorySlug: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 80 }, { type: 'null' }],
+    },
+    suggestedRiskLevel: mcpToolPreviewSuggestedRiskLevelJsonSchema,
+    suggestedDefaultPermission: mcpToolPreviewSuggestedDefaultPermissionJsonSchema,
+    developerNotes: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 4000 }, { type: 'null' }],
+    },
+    updatedByUserId: { type: 'string', format: 'uuid' },
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const mcpToolPreviewItemResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'previewRunId',
+    'nativeName',
+    'wireName',
+    'displayName',
+    'description',
+    'inputSchema',
+    'outputSchema',
+    'schemaFingerprint',
+    'maskingStatus',
+    'safeWarnings',
+    'createdAt',
+    'updatedAt',
+    'suggestion',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    previewRunId: { type: 'string', format: 'uuid' },
+    nativeName: { type: 'string', minLength: 1, maxLength: 240 },
+    wireName: { type: 'string', minLength: 1, maxLength: 240 },
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 4000 }, { type: 'null' }],
+    },
+    inputSchema: mcpToolPreviewJsonObjectSchema,
+    outputSchema: mcpToolPreviewJsonObjectSchema,
+    schemaFingerprint: { type: 'string', minLength: 1, maxLength: 120 },
+    maskingStatus: mcpToolPreviewMaskingStatusJsonSchema,
+    safeWarnings: {
+      type: 'array',
+      items: { type: 'string', minLength: 1, maxLength: 240 },
+    },
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+    suggestion: {
+      anyOf: [mcpToolPreviewSuggestionResponseJsonSchema, { type: 'null' }],
+    },
+  },
+} as const;
+
+export const mcpToolPreviewRunResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'serverSubmissionId',
+    'endpointSubmissionId',
+    'validationRunId',
+    'providerId',
+    'requestedByUserId',
+    'requestId',
+    'status',
+    'environment',
+    'safeFailureCode',
+    'safeFailureMessage',
+    'toolCount',
+    'createdAt',
+    'updatedAt',
+    'completedAt',
+    'importedAt',
+    'importedByUserId',
+    'items',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    serverSubmissionId: { type: 'string', format: 'uuid' },
+    endpointSubmissionId: { type: 'string', format: 'uuid' },
+    validationRunId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    providerId: { type: 'string', format: 'uuid' },
+    requestedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    requestId: { type: 'string', minLength: 1, maxLength: 240 },
+    status: mcpToolPreviewRunStatusJsonSchema,
+    environment: pineEnvironmentJsonSchema,
+    safeFailureCode: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }],
+    },
+    safeFailureMessage: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 1000 }, { type: 'null' }],
+    },
+    toolCount: { type: 'integer', minimum: 0 },
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+    completedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    importedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    importedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    items: {
+      type: 'array',
+      items: mcpToolPreviewItemResponseJsonSchema,
+    },
+  },
+} as const;
+
+export const mcpToolPreviewRunsResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['previewRuns'],
+  properties: {
+    previewRuns: {
+      type: 'array',
+      items: mcpToolPreviewRunResponseJsonSchema,
+    },
+  },
+} as const;
+
+export const mcpToolPreviewRunMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['previewRun'],
+  properties: {
+    previewRun: mcpToolPreviewRunResponseJsonSchema,
+  },
+} as const;
+
+export const mcpToolPreviewSuggestionMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['suggestion'],
+  properties: {
+    suggestion: mcpToolPreviewSuggestionResponseJsonSchema,
+  },
+} as const;
+
+const adminMcpToolSummaryResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'providerSlug',
+    'mcpServerSlug',
+    'name',
+    'wireName',
+    'displayName',
+    'description',
+    'inputSchema',
+    'outputSchema',
+    'requiredScopes',
+    'riskLevel',
+    'defaultPermission',
+    'defaultVisibility',
+    'status',
+    'discoveredAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    name: { type: 'string', minLength: 1, maxLength: 240 },
+    wireName: { type: 'string', minLength: 1, maxLength: 240 },
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+    description: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 4000 }, { type: 'null' }],
+    },
+    inputSchema: mcpToolPreviewJsonObjectSchema,
+    outputSchema: mcpToolPreviewJsonObjectSchema,
+    requiredScopes: {
+      type: 'array',
+      items: { type: 'string', minLength: 1, maxLength: 160 },
+    },
+    riskLevel: runtimeSafetyRiskClassJsonSchema,
+    defaultPermission: { type: 'string', enum: ['allow_after_connection', 'ask_user', 'deny'] },
+    defaultVisibility: { type: 'string', enum: ['visible', 'hidden'] },
+    status: { type: 'string', enum: ['active', 'disabled', 'archived', 'draft'] },
+    discoveredAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+  },
+} as const;
+
+export const adminMcpToolPreviewImportResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['previewRun', 'tools'],
+  properties: {
+    previewRun: mcpToolPreviewRunResponseJsonSchema,
+    tools: {
+      type: 'array',
+      items: adminMcpToolSummaryResponseJsonSchema,
+    },
+  },
+} as const;
+
 export const healthResponseSchema = {
   type: 'object',
   additionalProperties: false,

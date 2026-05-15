@@ -36,6 +36,7 @@ import {
   KyselyConnectionRepository,
   KyselyDeveloperMembershipRepository,
   KyselyMcpEndpointValidationRepository,
+  KyselyMcpToolPreviewRepository,
   KyselyMcpOAuthRepository,
   KyselyMcpServerSubmissionRepository,
   KyselyPermissionRepository,
@@ -244,6 +245,21 @@ export type ApiMcpEndpointValidationRepository = Pick<
 >;
 
 /**
+ * MCP tool preview repository surface used by developer/admin preview APIs.
+ */
+export type ApiMcpToolPreviewRepository = Pick<
+  KyselyMcpToolPreviewRepository,
+  | 'createRun'
+  | 'completeRunWithItems'
+  | 'listForDeveloperSubmission'
+  | 'listForAdminSubmission'
+  | 'upsertSuggestionForDeveloper'
+  | 'markImported'
+  | 'findBackendTargetByEndpointSubmissionId'
+  | 'findImportTargetForAdminRun'
+>;
+
+/**
  * Audit event reader surface used by admin audit and operations views.
  */
 export interface ApiAuditEventReader {
@@ -302,6 +318,8 @@ export interface ApiServiceBundle {
   readonly mcpServerSubmissionRepository: ApiMcpServerSubmissionRepository;
   /** MCP endpoint validation repository used by developer validation jobs. */
   readonly mcpEndpointValidationRepository: ApiMcpEndpointValidationRepository;
+  /** MCP tool preview repository used by developer tools/list preview APIs. */
+  readonly mcpToolPreviewRepository: ApiMcpToolPreviewRepository;
   /** MCP endpoint validation queue used to run safe asynchronous validation jobs. */
   readonly mcpEndpointValidationQueue: McpEndpointValidationQueue;
   /** Releases resources created by the factory, such as database and Redis clients. */
@@ -327,6 +345,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'providerSubmissionRepository'
   | 'mcpServerSubmissionRepository'
   | 'mcpEndpointValidationRepository'
+  | 'mcpToolPreviewRepository'
   | 'mcpEndpointValidationQueue'
 > &
   Partial<
@@ -344,6 +363,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'providerSubmissionRepository'
       | 'mcpServerSubmissionRepository'
       | 'mcpEndpointValidationRepository'
+      | 'mcpToolPreviewRepository'
       | 'mcpEndpointValidationQueue'
     >
   > & {
@@ -388,6 +408,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const mcpServerSubmissionRepository = new KyselyMcpServerSubmissionRepository(db);
       const mcpEndpointValidationRepository =
         new KyselyMcpEndpointValidationRepository(db);
+      const mcpToolPreviewRepository = new KyselyMcpToolPreviewRepository(db);
       mcpEndpointValidationQueue = createMcpEndpointValidationQueue(config, redis);
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
       const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
@@ -479,6 +500,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         providerSubmissionRepository,
         mcpServerSubmissionRepository,
         mcpEndpointValidationRepository,
+        mcpToolPreviewRepository,
         mcpEndpointValidationQueue,
         runtimeRouterService: createRuntimeRouterService({
           config,

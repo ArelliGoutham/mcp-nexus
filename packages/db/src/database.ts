@@ -418,6 +418,87 @@ export interface McpEndpointValidationCheckTable {
   readonly updated_at: TimestampColumn;
 }
 
+export type McpToolPreviewRunStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'blocked'
+  | 'imported';
+
+export type McpToolPreviewMaskingStatus = 'clean' | 'masked' | 'rejected';
+
+export type McpToolPreviewSuggestedRiskLevel =
+  | 'low'
+  | 'medium'
+  | 'high'
+  | 'restricted'
+  | 'unknown';
+
+export type McpToolPreviewSuggestedDefaultPermission =
+  | 'deny'
+  | 'allow_after_connection';
+
+/**
+ * Row shape for provider-visible safe MCP tool preview runs. Raw endpoint URLs,
+ * auth refs, and provider response bodies are not copied here.
+ */
+export interface McpToolPreviewRunTable {
+  readonly id: Generated<string>;
+  readonly server_submission_id: string;
+  readonly endpoint_submission_id: string;
+  readonly validation_run_id: string | null;
+  readonly provider_id: string;
+  readonly requested_by_user_id: string | null;
+  readonly request_id: string;
+  readonly status: McpToolPreviewRunStatus;
+  readonly environment: EndpointEnvironment;
+  readonly safe_failure_code: string | null;
+  readonly safe_failure_message: string | null;
+  readonly tool_count: ColumnType<number, number | undefined, number>;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly completed_at: NullableTimestampColumn;
+  readonly imported_at: NullableTimestampColumn;
+  readonly imported_by_user_id: string | null;
+}
+
+/**
+ * Row shape for one sanitized tool preview item.
+ */
+export interface McpToolPreviewItemTable {
+  readonly id: Generated<string>;
+  readonly preview_run_id: string;
+  readonly native_name: string;
+  readonly wire_name: string;
+  readonly display_name: string;
+  readonly description: string | null;
+  readonly input_schema: JsonObjectColumn;
+  readonly output_schema: JsonObjectColumn;
+  readonly schema_fingerprint: string;
+  readonly masking_status: McpToolPreviewMaskingStatus;
+  readonly safe_warnings: StringArrayColumn;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for developer suggestions attached to sanitized preview items.
+ */
+export interface McpToolPreviewSuggestionTable {
+  readonly id: Generated<string>;
+  readonly preview_item_id: string;
+  readonly suggested_display_name: string | null;
+  readonly suggested_description: string | null;
+  readonly suggested_category_slug: string | null;
+  readonly suggested_risk_level: McpToolPreviewSuggestedRiskLevel | null;
+  readonly suggested_default_permission: McpToolPreviewSuggestedDefaultPermission | null;
+  readonly developer_notes: string | null;
+  readonly updated_by_user_id: string;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
 /**
  * Row shape for masked audit events written by auth and security-sensitive workflows.
  */
@@ -498,6 +579,9 @@ export interface PineDatabase {
   readonly mcp_endpoint_submissions: McpEndpointSubmissionTable;
   readonly mcp_endpoint_validation_runs: McpEndpointValidationRunTable;
   readonly mcp_endpoint_validation_checks: McpEndpointValidationCheckTable;
+  readonly mcp_tool_preview_runs: McpToolPreviewRunTable;
+  readonly mcp_tool_preview_items: McpToolPreviewItemTable;
+  readonly mcp_tool_preview_suggestions: McpToolPreviewSuggestionTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

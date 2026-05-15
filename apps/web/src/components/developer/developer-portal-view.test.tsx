@@ -7,11 +7,14 @@ import {
   createProviderSubmissionDraft,
   getDeveloperSession,
   listMcpEndpointValidationRuns,
+  listMcpToolPreviewRuns,
   listMcpServerSubmissions,
   listProviderSubmissions,
   requestMcpEndpointValidationRun,
+  requestMcpToolPreviewRun,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateMcpToolPreviewSuggestion,
   updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
 } from '../../lib/developer-api-client.js';
@@ -29,11 +32,14 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
     createProviderSubmissionDraft: vi.fn(),
     getDeveloperSession: vi.fn(),
     listMcpEndpointValidationRuns: vi.fn(),
+    listMcpToolPreviewRuns: vi.fn(),
     listMcpServerSubmissions: vi.fn(),
     listProviderSubmissions: vi.fn(),
     requestMcpEndpointValidationRun: vi.fn(),
+    requestMcpToolPreviewRun: vi.fn(),
     submitMcpServerSubmissionDraft: vi.fn(),
     submitProviderSubmissionDraft: vi.fn(),
+    updateMcpToolPreviewSuggestion: vi.fn(),
     updateMcpServerSubmissionDraft: vi.fn(),
     updateProviderSubmissionDraft: vi.fn(),
   };
@@ -256,6 +262,27 @@ describe('DeveloperPortalView', () => {
       },
       queueJobId: 'queue-job-2',
     });
+    vi.mocked(listMcpToolPreviewRuns).mockResolvedValue({
+      previewRuns: [],
+    });
+    vi.mocked(requestMcpToolPreviewRun).mockResolvedValue({
+      previewRun: createToolPreviewRun(),
+    });
+    vi.mocked(updateMcpToolPreviewSuggestion).mockResolvedValue({
+      suggestion: {
+        id: 'suggestion-1',
+        previewItemId: 'preview-item-1',
+        suggestedDisplayName: 'Search catalog',
+        suggestedDescription: 'Read-only catalog search.',
+        suggestedCategorySlug: 'commerce',
+        suggestedRiskLevel: 'low',
+        suggestedDefaultPermission: 'allow_after_connection',
+        developerNotes: 'No checkout side effects.',
+        updatedByUserId: 'developer-1',
+        createdAt: '2026-05-14T08:04:00.000Z',
+        updatedAt: '2026-05-14T08:04:01.000Z',
+      },
+    });
   });
 
   afterEach(() => {
@@ -327,6 +354,107 @@ describe('DeveloperPortalView', () => {
       ),
     );
     expect(await screen.findByText('Validation queued for Swiggy Food.')).toBeTruthy();
+  });
+
+  it('shows tool preview availability after passed validation and requests preview safely', async () => {
+    vi.mocked(listMcpEndpointValidationRuns).mockResolvedValue({
+      validationRuns: [createPassedValidationRun()],
+    });
+
+    render(<DeveloperPortalView activeSection="validation" />);
+
+    expect(await screen.findByRole('heading', { name: 'Validation' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Request tool preview' })).toBeTruthy();
+    expect(listMcpToolPreviewRuns).toHaveBeenCalledWith('mcp-submission-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Request tool preview' }));
+
+    await waitFor(() =>
+      expect(requestMcpToolPreviewRun).toHaveBeenCalledWith('mcp-submission-1', 'endpoint-1'),
+    );
+    expect(await screen.findByText('Tool preview requested for Swiggy Food.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
+    expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
+    expect(document.body.textContent).not.toContain('raw-token');
+  });
+
+  it('renders sanitized tool preview evidence and submits advisory suggestions', async () => {
+    vi.mocked(listMcpEndpointValidationRuns).mockResolvedValue({
+      validationRuns: [createPassedValidationRun()],
+    });
+    vi.mocked(listMcpToolPreviewRuns).mockResolvedValue({
+      previewRuns: [createToolPreviewRun()],
+    });
+
+    render(<DeveloperPortalView activeSection="validation" />);
+
+    const preview = await screen.findByRole('region', { name: 'Swiggy Food tool preview' });
+    expect(within(preview).getByText('Search products')).toBeTruthy();
+    expect(within(preview).getByText('swiggy_food__search_products')).toBeTruthy();
+    expect(within(preview).getByText('masked')).toBeTruthy();
+    expect(within(preview).getByText('description_masked')).toBeTruthy();
+    expect(
+      within(preview).getByText(
+        'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      ),
+    ).toBeTruthy();
+    expect(within(preview).getByText(/"query"/u)).toBeTruthy();
+
+    fireEvent.change(within(preview).getByLabelText('Suggested display name'), {
+      target: { value: 'Search catalog' },
+    });
+    fireEvent.change(within(preview).getByLabelText('Suggested description'), {
+      target: { value: 'Read-only catalog search.' },
+    });
+    fireEvent.change(within(preview).getByLabelText('Suggested category'), {
+      target: { value: 'commerce' },
+    });
+    fireEvent.change(within(preview).getByLabelText('Suggested risk'), {
+      target: { value: 'low' },
+    });
+    fireEvent.change(within(preview).getByLabelText('Suggested default permission'), {
+      target: { value: 'allow_after_connection' },
+    });
+    fireEvent.change(within(preview).getByLabelText('Developer notes'), {
+      target: { value: 'No checkout side effects.' },
+    });
+    fireEvent.click(within(preview).getByRole('button', { name: 'Save suggestion' }));
+
+    await waitFor(() =>
+      expect(updateMcpToolPreviewSuggestion).toHaveBeenCalledWith('preview-item-1', {
+        suggestedDisplayName: 'Search catalog',
+        suggestedDescription: 'Read-only catalog search.',
+        suggestedCategorySlug: 'commerce',
+        suggestedRiskLevel: 'low',
+        suggestedDefaultPermission: 'allow_after_connection',
+        developerNotes: 'No checkout side effects.',
+      }),
+    );
+    expect(await screen.findByText('Tool preview suggestion saved.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
+    expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
+    expect(document.body.textContent).not.toContain('oauth-secret');
+    expect(document.body.textContent).not.toContain('raw-token');
+  });
+
+  it('shows safe tool preview errors only', async () => {
+    vi.mocked(listMcpEndpointValidationRuns).mockResolvedValue({
+      validationRuns: [createPassedValidationRun()],
+    });
+    vi.mocked(listMcpToolPreviewRuns).mockRejectedValue(
+      new DeveloperApiError({
+        statusCode: 403,
+        reason: 'fresh_passed_validation_required',
+        userMessage: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+      }),
+    );
+
+    render(<DeveloperPortalView activeSection="validation" />);
+
+    expect(
+      await screen.findByText('Your Pine Connect account cannot preview that MCP endpoint submission.'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain('raw-token');
   });
 
   it('renders live provider submissions with safe status counts', async () => {
@@ -726,3 +854,71 @@ describe('DeveloperPortalView', () => {
     expect(screen.getByText('Pine Connect could not verify developer access. Try again shortly.')).toBeTruthy();
   });
 });
+
+function createPassedValidationRun() {
+  return {
+    id: 'validation-run-3',
+    serverSubmissionId: 'mcp-submission-1',
+    endpointSubmissionId: 'endpoint-1',
+    providerId: 'provider-1',
+    requestedByUserId: 'developer-1',
+    requestId: 'request-3',
+    queueJobId: 'queue-job-3',
+    status: 'passed' as const,
+    environment: 'uat' as const,
+    transport: 'streamable_http' as const,
+    authType: 'oauth2' as const,
+    endpointHost: 'mcp.swiggy.example',
+    endpointPath: '/food',
+    safeSummary: 'Endpoint validation passed.',
+    safeFailureCode: null,
+    safeFailureMessage: null,
+    attemptCount: 1,
+    durationMs: 123,
+    startedAt: '2026-05-14T08:01:00.000Z',
+    completedAt: '2026-05-14T08:01:02.000Z',
+    createdAt: '2026-05-14T08:00:00.000Z',
+    updatedAt: '2026-05-14T08:01:02.000Z',
+    checks: [],
+  };
+}
+
+function createToolPreviewRun() {
+  return {
+    id: 'preview-run-1',
+    serverSubmissionId: 'mcp-submission-1',
+    endpointSubmissionId: 'endpoint-1',
+    validationRunId: 'validation-run-3',
+    providerId: 'provider-1',
+    requestedByUserId: 'developer-1',
+    requestId: 'request-preview-1',
+    status: 'completed' as const,
+    environment: 'uat' as const,
+    safeFailureCode: null,
+    safeFailureMessage: null,
+    toolCount: 1,
+    createdAt: '2026-05-14T08:03:00.000Z',
+    updatedAt: '2026-05-14T08:03:01.000Z',
+    completedAt: '2026-05-14T08:03:01.000Z',
+    importedAt: null,
+    importedByUserId: null,
+    items: [
+      {
+        id: 'preview-item-1',
+        previewRunId: 'preview-run-1',
+        nativeName: 'search_products',
+        wireName: 'swiggy_food__search_products',
+        displayName: 'Search products',
+        description: 'Search available products. [masked]',
+        inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+        outputSchema: {},
+        schemaFingerprint: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        maskingStatus: 'masked' as const,
+        safeWarnings: ['description_masked'],
+        createdAt: '2026-05-14T08:03:01.000Z',
+        updatedAt: '2026-05-14T08:03:01.000Z',
+        suggestion: null,
+      },
+    ],
+  };
+}

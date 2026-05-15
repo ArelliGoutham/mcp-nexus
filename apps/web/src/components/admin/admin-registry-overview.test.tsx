@@ -537,6 +537,165 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('clientSecret');
   });
 
+  it('renders MCP tool preview evidence and imports preview runs only for mutable admins', async () => {
+    const importCalls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/audit-events?limit=25')) {
+          return Promise.resolve(adminAuditEventsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
+          return Promise.resolve(adminMcpServerSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
+          return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'passed' }));
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/tool-previews')) {
+          return Promise.resolve(adminMcpToolPreviewRunsResponse());
+        }
+        if (url.endsWith('/admin/tool-preview-runs/preview-run-1/import') && method === 'POST') {
+          importCalls.push(url);
+          return Promise.resolve(adminMcpToolPreviewImportResponse());
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', {
+      name: 'MCP server submission review queue',
+    });
+    const previewRegion = within(queue).getByRole('region', {
+      name: 'Swiggy Instamart MCP tool preview evidence',
+    });
+    expect(within(previewRegion).getByText('Tool preview evidence')).toBeTruthy();
+    expect(within(previewRegion).getByRole('heading', { name: 'Create order' })).toBeTruthy();
+    expect(within(previewRegion).getByText('create_order')).toBeTruthy();
+    expect(within(previewRegion).getByText('swiggy__create_order')).toBeTruthy();
+    expect(within(previewRegion).getByText('sha256:abc123')).toBeTruthy();
+    expect(within(previewRegion).getByText('clean')).toBeTruthy();
+    expect(within(previewRegion).getByText('examples removed')).toBeTruthy();
+    expect(within(previewRegion).getByText('Advisory suggestion')).toBeTruthy();
+    expect(within(previewRegion).getByText('Place order')).toBeTruthy();
+    expect(within(previewRegion).getByText('high risk suggestion')).toBeTruthy();
+    expect(within(previewRegion).getByText('ask user default permission')).toBeTruthy();
+    expect(within(previewRegion).getByText('Imported into tool review')).toBeTruthy();
+    expect(
+      within(previewRegion).getByText(
+        'Preview suggestions are advisory; import creates admin review records without enabling runtime tools.',
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(within(previewRegion).getByRole('button', { name: 'Import preview into tool review' }));
+
+    await waitFor(() =>
+      expect(importCalls).toContain('http://localhost:4000/admin/tool-preview-runs/preview-run-1/import'),
+    );
+    expect(screen.getByText('Tool preview imported into admin review.')).toBeTruthy();
+    expect(within(queue).getByRole('button', { name: 'Approve MCP server submission' })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/in?token=raw');
+    expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
+    expect(document.body.textContent).not.toContain('raw provider body');
+    expect(document.body.textContent).not.toContain('raw-client-secret');
+  });
+
+  it('hides MCP tool preview import controls for read-only admins', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const method = init?.method ?? 'GET';
+
+        if (url.endsWith('/admin/session')) {
+          return Promise.resolve(adminSessionResponse({ canViewSecurity: true }));
+        }
+        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+          return Promise.resolve(adminMcpServersResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+          return Promise.resolve(adminMcpEndpointsResponse());
+        }
+        if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+          return Promise.resolve(adminMcpToolsResponse());
+        }
+        if (url.endsWith('/admin/operations/summary')) {
+          return Promise.resolve(adminOperationsSummaryResponse());
+        }
+        if (url.endsWith('/admin/audit-events?limit=25')) {
+          return Promise.resolve(adminAuditEventsResponse());
+        }
+        if (url.endsWith('/admin/provider-submissions') && method === 'GET') {
+          return Promise.resolve(adminProviderSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions') && method === 'GET') {
+          return Promise.resolve(adminMcpServerSubmissionsResponse());
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
+          return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'passed' }));
+        }
+        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/tool-previews')) {
+          return Promise.resolve(adminMcpToolPreviewRunsResponse());
+        }
+
+        return Promise.resolve(Response.json({}, { status: 404 }));
+      }),
+    );
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', {
+      name: 'MCP server submission review queue',
+    });
+    const previewRegion = within(queue).getByRole('region', {
+      name: 'Swiggy Instamart MCP tool preview evidence',
+    });
+    expect(within(previewRegion).getByRole('heading', { name: 'Create order' })).toBeTruthy();
+    expect(within(previewRegion).queryByRole('button', { name: 'Import preview into tool review' })).toBeNull();
+    expect(
+      within(previewRegion).getByText(
+        'Read-only admins can review preview evidence but cannot import it.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('renders MCP endpoint validation evidence and blocks approval when validation failed', async () => {
     vi.stubGlobal(
       'fetch',
@@ -1216,6 +1375,142 @@ function adminMcpEndpointValidationRunsResponse({
           },
         ],
       }),
+  };
+}
+
+function adminMcpToolPreviewRunsResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        previewRuns: [
+          {
+            id: 'preview-run-1',
+            serverSubmissionId: 'mcp-submission-1',
+            endpointSubmissionId: 'endpoint-submission-1',
+            validationRunId: 'validation-run-1',
+            providerId: 'provider-1',
+            requestedByUserId: 'developer-1',
+            requestId: 'request-1',
+            status: 'completed',
+            environment: 'local',
+            safeFailureCode: null,
+            safeFailureMessage: null,
+            toolCount: 1,
+            createdAt: '2026-05-14T08:00:00.000Z',
+            updatedAt: '2026-05-14T08:01:00.000Z',
+            completedAt: '2026-05-14T08:01:00.000Z',
+            importedAt: null,
+            importedByUserId: null,
+            items: [mcpToolPreviewItemFixture()],
+          },
+          {
+            id: 'preview-run-2',
+            serverSubmissionId: 'mcp-submission-1',
+            endpointSubmissionId: 'endpoint-submission-1',
+            validationRunId: 'validation-run-1',
+            providerId: 'provider-1',
+            requestedByUserId: 'developer-1',
+            requestId: 'request-2',
+            status: 'completed',
+            environment: 'local',
+            safeFailureCode: null,
+            safeFailureMessage: null,
+            toolCount: 0,
+            createdAt: '2026-05-14T07:00:00.000Z',
+            updatedAt: '2026-05-14T07:02:00.000Z',
+            completedAt: '2026-05-14T07:02:00.000Z',
+            importedAt: '2026-05-14T07:03:00.000Z',
+            importedByUserId: 'admin-1',
+            items: [],
+          },
+        ],
+        endpointUrl: 'https://mcp.swiggy.example/in?token=raw',
+        authConfigRef: 'provider-auth-config:swiggy',
+        providerResponseBody: 'raw provider body',
+      }),
+  };
+}
+
+function adminMcpToolPreviewImportResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        previewRun: {
+          id: 'preview-run-1',
+          serverSubmissionId: 'mcp-submission-1',
+          endpointSubmissionId: 'endpoint-submission-1',
+          validationRunId: 'validation-run-1',
+          providerId: 'provider-1',
+          requestedByUserId: 'developer-1',
+          requestId: 'request-1',
+          status: 'completed',
+          environment: 'local',
+          safeFailureCode: null,
+          safeFailureMessage: null,
+          toolCount: 1,
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:02:00.000Z',
+          completedAt: '2026-05-14T08:01:00.000Z',
+          importedAt: '2026-05-14T08:02:00.000Z',
+          importedByUserId: 'admin-1',
+          items: [mcpToolPreviewItemFixture()],
+        },
+        tools: [
+          {
+            id: 'tool-1',
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            name: 'create_order',
+            wireName: 'swiggy__create_order',
+            displayName: 'Place order',
+            description: 'Place an ecommerce order.',
+            inputSchema: { type: 'object', properties: { cartId: { type: 'string' } } },
+            outputSchema: { type: 'object', properties: {} },
+            requiredScopes: [],
+            riskLevel: 'medium',
+            defaultPermission: 'ask_user',
+            defaultVisibility: 'hidden',
+            status: 'draft',
+            discoveredAt: '2026-05-14T08:02:00.000Z',
+          },
+        ],
+      }),
+  };
+}
+
+function mcpToolPreviewItemFixture() {
+  return {
+    id: 'preview-item-1',
+    previewRunId: 'preview-run-1',
+    nativeName: 'create_order',
+    wireName: 'swiggy__create_order',
+    displayName: 'Create order',
+    description: 'Create an order.',
+    inputSchema: { type: 'object', properties: { cartId: { type: 'string' } } },
+    outputSchema: { type: 'object', properties: {} },
+    schemaFingerprint: 'sha256:abc123',
+    maskingStatus: 'clean',
+    safeWarnings: ['examples removed'],
+    createdAt: '2026-05-14T08:00:00.000Z',
+    updatedAt: '2026-05-14T08:00:00.000Z',
+    suggestion: {
+      id: 'suggestion-1',
+      previewItemId: 'preview-item-1',
+      suggestedDisplayName: 'Place order',
+      suggestedDescription: 'Place an ecommerce order.',
+      suggestedCategorySlug: 'commerce',
+      suggestedRiskLevel: 'high',
+      suggestedDefaultPermission: 'ask_user',
+      developerNotes: null,
+      updatedByUserId: 'developer-1',
+      createdAt: '2026-05-14T08:00:00.000Z',
+      updatedAt: '2026-05-14T08:01:00.000Z',
+    },
+    endpointUrl: 'https://mcp.swiggy.example/in?token=raw',
+    authConfigRef: 'provider-auth-config:swiggy',
+    authMetadata: { clientSecret: 'raw-client-secret' },
   };
 }
 

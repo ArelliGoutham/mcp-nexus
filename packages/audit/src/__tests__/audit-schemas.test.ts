@@ -147,17 +147,29 @@ describe('auditEventSchema', () => {
     'developer.membership_created',
     'developer.membership_updated',
     'developer.membership_deactivated',
+    'developer.mcp_tool_preview_requested',
+    'developer.mcp_tool_preview_access_denied',
+    'developer.mcp_tool_preview_suggestion_updated',
   ] as const)('accepts safe developer audit metadata for %s', (eventType) => {
     const parsed = auditEventSchema.parse({
       eventType,
       actorUserId: '018f3a1a-0000-7000-9000-000000000001',
-      targetType: 'provider_developer_membership',
+      targetType: eventType.startsWith('developer.mcp_tool_preview')
+        ? eventType === 'developer.mcp_tool_preview_suggestion_updated'
+          ? 'mcp_tool_preview_item'
+          : 'mcp_tool_preview_run'
+        : 'provider_developer_membership',
       targetId: '018f3a1a-0000-7000-9000-000000000002',
       requestId: 'req-123',
       environment: 'local',
-      decision: eventType === 'developer.access_denied' ? 'deny' : 'allow',
+      decision:
+        eventType === 'developer.access_denied' ||
+        eventType === 'developer.mcp_tool_preview_access_denied'
+          ? 'deny'
+          : 'allow',
       reason:
-        eventType === 'developer.access_denied'
+        eventType === 'developer.access_denied' ||
+        eventType === 'developer.mcp_tool_preview_access_denied'
           ? 'provider_developer_role_required'
           : 'developer_membership_checked',
       metadata: {
@@ -165,14 +177,63 @@ describe('auditEventSchema', () => {
         membershipId: '018f3a1a-0000-7000-9000-000000000002',
         membershipRole: 'developer',
         membershipStatus: 'active',
-        decision: eventType === 'developer.access_denied' ? 'deny' : 'allow',
+        decision:
+          eventType === 'developer.access_denied' ||
+          eventType === 'developer.mcp_tool_preview_access_denied'
+            ? 'deny'
+            : 'allow',
         reason: 'active_provider_membership',
+        serverSubmissionId: '018f3a1a-0000-7000-9000-000000000004',
+        endpointSubmissionId: '018f3a1a-0000-7000-9000-000000000005',
+        previewRunId: '018f3a1a-0000-7000-9000-000000000006',
+        previewItemId: '018f3a1a-0000-7000-9000-000000000007',
+        changedFields: ['suggestedRiskLevel', 'developerNotes'],
+        toolCount: 2,
       },
     });
 
     expect(parsed.eventType).toBe(eventType);
     expect(JSON.stringify(parsed.metadata)).not.toMatch(
       /accessToken|refreshToken|authorizationCode|cookie|secret|password/iu,
+    );
+  });
+
+  it.each([
+    ['admin.mcp_tool_preview_imported', 'allow', 'mcp_tool_preview_imported'],
+    [
+      'admin.mcp_tool_preview_import_denied',
+      'deny',
+      'preview_contains_rejected_items',
+    ],
+  ] as const)('accepts safe admin preview import metadata for %s', (eventType, decision, reason) => {
+    const parsed = auditEventSchema.parse({
+      eventType,
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'mcp_tool_preview_run',
+      targetId: '018f3a1a-0000-7000-9000-000000000002',
+      requestId: 'req-123',
+      environment: 'local',
+      decision,
+      reason,
+      metadata: {
+        decision,
+        reason,
+        previewRunId: '018f3a1a-0000-7000-9000-000000000002',
+        serverSubmissionId: '018f3a1a-0000-7000-9000-000000000003',
+        endpointSubmissionId: '018f3a1a-0000-7000-9000-000000000004',
+        validationRunId: '018f3a1a-0000-7000-9000-000000000005',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        previewItemCount: 2,
+        importedToolCount: eventType.endsWith('_imported') ? 2 : 0,
+        rejectedItemCount: eventType.endsWith('_denied') ? 1 : 0,
+        highRiskSuggestionCount: 0,
+      },
+    });
+
+    expect(parsed.eventType).toBe(eventType);
+    expect(JSON.stringify(parsed.metadata)).not.toMatch(
+      /developerNotes|endpointUrl|authConfigRef|accessToken|refreshToken|authorizationCode|cookie|secret|password/iu,
     );
   });
 

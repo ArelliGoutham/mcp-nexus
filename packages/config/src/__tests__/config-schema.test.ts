@@ -113,6 +113,88 @@ describe('loadConfigFromEnv', () => {
     });
   });
 
+  it('loads deterministic local MCP tool preview defaults', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.toolPreview).toEqual({
+      maxToolsPerRun: 100,
+      maxDescriptionChars: 2000,
+      maxSchemaBytes: 32768,
+      maxDeveloperNotesChars: 2000,
+      allowLowerEnvironmentPreviewWithoutValidation: true,
+    });
+  });
+
+  it('defaults preview without validation to false outside local', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PINE_ENV: 'dev',
+      AUTH_MODE: 'keycloak',
+      SESSION_COOKIE_SECURE: 'true',
+      APP_BASE_URL: 'https://app.dev.pineconnect.example',
+      API_PUBLIC_URL: 'https://api.dev.pineconnect.example',
+      ...nonLocalHttpsUrls,
+      TOKEN_ENCRYPTION_MODE: 'local',
+    });
+
+    expect(config.toolPreview.allowLowerEnvironmentPreviewWithoutValidation).toBe(false);
+  });
+
+  it('loads configured MCP tool preview limits', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      MCP_TOOL_PREVIEW_MAX_TOOLS_PER_RUN: '42',
+      MCP_TOOL_PREVIEW_MAX_DESCRIPTION_CHARS: '512',
+      MCP_TOOL_PREVIEW_MAX_SCHEMA_BYTES: '4096',
+      MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS: '1024',
+      MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION: 'false',
+    });
+
+    expect(config.toolPreview).toEqual({
+      maxToolsPerRun: 42,
+      maxDescriptionChars: 512,
+      maxSchemaBytes: 4096,
+      maxDeveloperNotesChars: 1024,
+      allowLowerEnvironmentPreviewWithoutValidation: false,
+    });
+  });
+
+  it('validates MCP tool preview limit ranges', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_TOOL_PREVIEW_MAX_TOOLS_PER_RUN: '0',
+      }),
+    ).toThrow(/MCP_TOOL_PREVIEW_MAX_TOOLS_PER_RUN/u);
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_TOOL_PREVIEW_MAX_DESCRIPTION_CHARS: '79',
+      }),
+    ).toThrow(/MCP_TOOL_PREVIEW_MAX_DESCRIPTION_CHARS/u);
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_TOOL_PREVIEW_MAX_SCHEMA_BYTES: '255',
+      }),
+    ).toThrow(/MCP_TOOL_PREVIEW_MAX_SCHEMA_BYTES/u);
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS: '79',
+      }),
+    ).toThrow(/MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS/u);
+  });
+
+  it('rejects preview without validation outside lower environments', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION: 'true',
+      }),
+    ).toThrow(/MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION/u);
+  });
+
   it('requires production MCP endpoint validation to use BullMQ', () => {
     expect(() =>
       loadConfigFromEnv({

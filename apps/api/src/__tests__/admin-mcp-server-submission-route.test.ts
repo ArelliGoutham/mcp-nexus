@@ -18,6 +18,8 @@ const developerUserId = '33333333-3333-4333-8333-333333333333';
 const submissionId = '44444444-4444-4444-8444-444444444444';
 const endpointId = '66666666-6666-4666-8666-666666666666';
 const validationRunId = '77777777-7777-4777-8777-777777777777';
+const freshValidationCompletedAt = new Date(Date.now() - 60_000);
+const freshValidationStartedAt = new Date(freshValidationCompletedAt.getTime() - 30_000);
 
 const submittedSubmission = {
   id: submissionId,
@@ -97,10 +99,10 @@ const passedValidationRun = {
   safeFailureMessage: null,
   attemptCount: 1,
   durationMs: 42,
-  startedAt: new Date('2026-05-14T00:01:30.000Z'),
-  completedAt: new Date('2026-05-14T00:02:00.000Z'),
-  createdAt: new Date('2026-05-14T00:01:00.000Z'),
-  updatedAt: new Date('2026-05-14T00:02:00.000Z'),
+  startedAt: freshValidationStartedAt,
+  completedAt: freshValidationCompletedAt,
+  createdAt: freshValidationStartedAt,
+  updatedAt: freshValidationCompletedAt,
   checks: [
     {
       id: '88888888-8888-4888-8888-888888888888',

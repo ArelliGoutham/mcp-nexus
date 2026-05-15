@@ -45,6 +45,10 @@ import {
   adminMcpServerSubmissionReviewSchema,
   type AdminMcpServerSubmissionReviewResult,
 } from '../admin/admin-mcp-server-submission-review-service.js';
+import {
+  AdminMcpToolPreviewImportService,
+  type AdminMcpToolPreviewImportResult,
+} from '../admin/admin-mcp-tool-preview-import-service.js';
 import { AdminRegistryMutationService } from '../admin/admin-registry-mutation-service.js';
 import {
   AdminRuntimeSafetyAccessDeniedError,
@@ -68,8 +72,10 @@ import {
   adminRuntimeSafetyKillSwitchMutationResponseJsonSchema,
   adminRuntimeSafetyRateLimitPolicyMutationResponseJsonSchema,
   adminRuntimeSafetyRateLimitPolicyUpsertBodyJsonSchema,
+  adminMcpToolPreviewImportResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
+  mcpToolPreviewRunsResponseJsonSchema,
 } from '../openapi/http-schemas.js';
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -85,6 +91,7 @@ type AdminRouteServices = Pick<
   | 'providerSubmissionRepository'
   | 'mcpServerSubmissionRepository'
   | 'mcpEndpointValidationRepository'
+  | 'mcpToolPreviewRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -183,6 +190,21 @@ const mcpServerSubmissionParamsSchema = z
     submissionId: z.string().uuid(),
   })
   .strict();
+
+const mcpToolPreviewRunParamsSchema = z
+  .object({
+    previewRunId: z.string().uuid(),
+  })
+  .strict();
+
+const mcpToolPreviewRunParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['previewRunId'],
+  properties: {
+    previewRunId: { type: 'string', format: 'uuid' },
+  },
+} as const;
 
 const mcpServerSubmissionReviewBodyJsonSchema = {
   type: 'object',
@@ -876,6 +898,13 @@ export function registerAdminRoute(
     registryRepository: services.registryRepository,
     auditWriter: services.auditWriter,
   });
+  const mcpToolPreviewImportService = new AdminMcpToolPreviewImportService({
+    config,
+    previewRepository: services.mcpToolPreviewRepository,
+    registryRepository: services.registryRepository,
+    auditWriter: services.auditWriter,
+    now: () => new Date(),
+  });
 
   app.get(
     '/admin/session',
@@ -1026,7 +1055,7 @@ export function registerAdminRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
+          200: mcpToolPreviewRunsResponseJsonSchema,
           400: errorResponseSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
@@ -1173,6 +1202,119 @@ export function registerAdminRoute(
         return reply.code(503).send({
           error: 'mcp_endpoint_validation_evidence_unavailable',
           message: 'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.get(
+    '/admin/mcp-server-submissions/:submissionId/tool-previews',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: mcpToolPreviewRunsResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List safe MCP tool preview evidence for admin review',
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      const params = mcpServerSubmissionParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        return sendAdminMcpToolPreviewImportResult(
+          reply,
+          await mcpToolPreviewImportService.listForSubmission(params.data.submissionId),
+        );
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            reason: 'mcp_tool_preview_evidence_read_failed',
+          },
+          'Admin MCP tool preview evidence read failed.',
+        );
+        return reply.code(503).send({
+          error: 'mcp_tool_preview_evidence_unavailable',
+          message: 'Pine Connect could not load MCP tool preview evidence. Try again shortly.',
+        });
+      }
+    },
+  );
+
+  app.post(
+    '/admin/tool-preview-runs/:previewRunId/import',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminMcpToolPreviewImportResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Import safe MCP tool preview evidence into admin tool review',
+        security: [{ PineConnectSession: [] }],
+        params: mcpToolPreviewRunParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+      if (!currentAdmin.adminAccess.canMutateRegistry) {
+        return reply.code(403).send(denyRegistryMutation(request, currentAdmin));
+      }
+
+      const params = mcpToolPreviewRunParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidRegistryInputBody());
+      }
+
+      try {
+        return sendAdminMcpToolPreviewImportResult(
+          reply,
+          await mcpToolPreviewImportService.importPreviewRun({
+            requestId: request.id,
+            actor: currentAdmin.user,
+            adminAccess: currentAdmin.adminAccess,
+            previewRunId: params.data.previewRunId,
+          }),
+        );
+      } catch {
+        request.log.error(
+          {
+            requestId: request.id,
+            previewRunId: params.data.previewRunId,
+            reason: 'mcp_tool_preview_import_failed',
+          },
+          'Admin MCP tool preview import failed.',
+        );
+        return reply.code(503).send({
+          error: 'mcp_tool_preview_import_unavailable',
+          message: 'Pine Connect could not import that MCP tool preview. Try again shortly.',
         });
       }
     },
@@ -3274,6 +3416,42 @@ function sendMcpServerSubmissionReviewResult(
   return reply.code(404).send({
     error: 'mcp_server_submission_not_found',
     message: 'Pine Connect could not find a submitted MCP server submission to review.',
+  });
+}
+
+function sendAdminMcpToolPreviewImportResult(
+  reply: FastifyReply,
+  result: AdminMcpToolPreviewImportResult,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ previewRuns: result.previewRuns });
+  }
+
+  if (result.status === 'imported') {
+    return reply.send({
+      previewRun: result.previewRun,
+      tools: result.tools,
+    });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'mcp_tool_preview_import_denied',
+      message: 'Your Pine Connect admin account cannot import that MCP tool preview.',
+      reason: result.reason,
+    });
+  }
+
+  if (result.status === 'unavailable') {
+    return reply.code(503).send({
+      error: 'mcp_tool_preview_import_unavailable',
+      message: 'Pine Connect could not import that MCP tool preview. Try again shortly.',
+    });
+  }
+
+  return reply.code(404).send({
+    error: 'mcp_tool_preview_run_not_found',
+    message: 'Pine Connect could not find that MCP tool preview run.',
   });
 }
 

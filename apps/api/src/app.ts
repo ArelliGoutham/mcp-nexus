@@ -108,6 +108,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'developerMembershipRepository',
   'mcpServerSubmissionRepository',
   'mcpEndpointValidationRepository',
+  'mcpToolPreviewRepository',
   'mcpEndpointValidationQueue',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
@@ -239,6 +240,16 @@ const REQUIRED_MCP_ENDPOINT_VALIDATION_REPOSITORY_METHODS = [
   'findBackendTargetByRunId',
   'findLatestByEndpointSubmissionId',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationRepository'])[];
+const REQUIRED_MCP_TOOL_PREVIEW_REPOSITORY_METHODS = [
+  'createRun',
+  'completeRunWithItems',
+  'listForDeveloperSubmission',
+  'listForAdminSubmission',
+  'upsertSuggestionForDeveloper',
+  'markImported',
+  'findBackendTargetByEndpointSubmissionId',
+  'findImportTargetForAdminRun',
+] as const satisfies readonly (keyof ApiServiceBundle['mcpToolPreviewRepository'])[];
 const REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS = [
   'enqueue',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationQueue'])[];
@@ -518,6 +529,7 @@ export async function buildApiApp(
     providerSubmissionRepository: serviceBundle.providerSubmissionRepository,
     mcpServerSubmissionRepository: serviceBundle.mcpServerSubmissionRepository,
     mcpEndpointValidationRepository: serviceBundle.mcpEndpointValidationRepository,
+    mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -532,6 +544,8 @@ export async function buildApiApp(
     mcpServerSubmissionRepository: serviceBundle.mcpServerSubmissionRepository,
     mcpEndpointValidationRepository: serviceBundle.mcpEndpointValidationRepository,
     mcpEndpointValidationQueue: serviceBundle.mcpEndpointValidationQueue,
+    mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
+    providerMcpClient: serviceBundle.providerMcpClient,
   });
   await registerConnectorDeepLinkRoute(app, config, {
     authService: serviceBundle.authService,
@@ -713,6 +727,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'mcpToolPreviewRepository' in result &&
+        !isMcpToolPreviewRepository(
+          (result as { readonly mcpToolPreviewRepository?: unknown })
+            .mcpToolPreviewRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'mcpEndpointValidationQueue' in result &&
         !isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
@@ -838,6 +862,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).mcpEndpointValidationRepository
           : createUnsupportedMcpEndpointValidationRepository(),
+        mcpToolPreviewRepository: isMcpToolPreviewRepository(
+          (result as { readonly mcpToolPreviewRepository?: unknown })
+            .mcpToolPreviewRepository,
+        )
+          ? (
+              result as {
+                readonly mcpToolPreviewRepository: ApiServiceBundle['mcpToolPreviewRepository'];
+              }
+            ).mcpToolPreviewRepository
+          : createUnsupportedMcpToolPreviewRepository(),
         mcpEndpointValidationQueue: isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
             .mcpEndpointValidationQueue,
@@ -915,6 +949,7 @@ async function normalizeAuthServiceFactory(
       providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
       mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
       mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
+      mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
       mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
     };
   }
@@ -944,6 +979,7 @@ async function normalizeAuthServiceFactory(
     providerSubmissionRepository: createUnsupportedProviderSubmissionRepository(),
     mcpServerSubmissionRepository: createUnsupportedMcpServerSubmissionRepository(),
     mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
+    mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
     mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
   };
 }
@@ -1016,6 +1052,10 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     isMcpEndpointValidationRepository(
       (value as { readonly mcpEndpointValidationRepository?: unknown })
         .mcpEndpointValidationRepository,
+    ) &&
+    'mcpToolPreviewRepository' in value &&
+    isMcpToolPreviewRepository(
+      (value as { readonly mcpToolPreviewRepository?: unknown }).mcpToolPreviewRepository,
     ) &&
     'mcpEndpointValidationQueue' in value &&
     isMcpEndpointValidationQueue(
@@ -1311,6 +1351,19 @@ function isMcpEndpointValidationRepository(
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_MCP_ENDPOINT_VALIDATION_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isMcpToolPreviewRepository(
+  value: unknown,
+): value is ApiServiceBundle['mcpToolPreviewRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_MCP_TOOL_PREVIEW_REPOSITORY_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1620,6 +1673,25 @@ function createUnsupportedMcpEndpointValidationRepository(): ApiServiceBundle['m
     completeRun: fail,
     findBackendTargetByRunId: fail,
     findLatestByEndpointSubmissionId: fail,
+  };
+}
+
+function createUnsupportedMcpToolPreviewRepository(): ApiServiceBundle['mcpToolPreviewRepository'] {
+  const fail = () => {
+    throw new Error(
+      'MCP tool preview repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    createRun: fail,
+    completeRunWithItems: fail,
+    listForDeveloperSubmission: fail,
+    listForAdminSubmission: fail,
+    upsertSuggestionForDeveloper: fail,
+    markImported: fail,
+    findBackendTargetByEndpointSubmissionId: fail,
+    findImportTargetForAdminRun: fail,
   };
 }
 

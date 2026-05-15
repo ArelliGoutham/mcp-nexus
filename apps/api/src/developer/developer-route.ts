@@ -27,9 +27,17 @@ import {
   type DeveloperMcpEndpointValidationResult,
 } from './mcp-endpoint-validation-service.js';
 import {
+  DeveloperMcpToolPreviewService,
+  type DeveloperMcpToolPreviewSuggestionInput,
+  type DeveloperMcpToolPreviewResult,
+} from './mcp-tool-preview-service.js';
+import {
   developerSessionResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
+  mcpToolPreviewRunMutationResponseJsonSchema,
+  mcpToolPreviewRunsResponseJsonSchema,
+  mcpToolPreviewSuggestionMutationResponseJsonSchema,
 } from '../openapi/http-schemas.js';
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -40,6 +48,8 @@ type DeveloperRouteServices = Pick<ApiServiceBundle, 'authService' | 'auditWrite
   readonly mcpServerSubmissionRepository: ApiServiceBundle['mcpServerSubmissionRepository'];
   readonly mcpEndpointValidationRepository: ApiServiceBundle['mcpEndpointValidationRepository'];
   readonly mcpEndpointValidationQueue: ApiServiceBundle['mcpEndpointValidationQueue'];
+  readonly mcpToolPreviewRepository: ApiServiceBundle['mcpToolPreviewRepository'];
+  readonly providerMcpClient: ApiServiceBundle['providerMcpClient'];
 };
 
 const providerSubmissionParamsSchema = z
@@ -96,6 +106,12 @@ const mcpServerSubmissionEndpointParamsSchema = z
   .object({
     submissionId: z.string().uuid(),
     endpointSubmissionId: z.string().uuid(),
+  })
+  .strict();
+
+const mcpToolPreviewItemParamsSchema = z
+  .object({
+    previewItemId: z.string().uuid(),
   })
   .strict();
 
@@ -157,6 +173,113 @@ const mcpServerSubmissionEndpointParamsJsonSchema = {
   },
 } as const;
 
+const mcpToolPreviewItemParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['previewItemId'],
+  properties: {
+    previewItemId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+function createMcpToolPreviewSuggestionBodySchema(config: PineConfig) {
+  return z
+    .object({
+      suggestedDisplayName: z.string().trim().min(1).max(240).nullable().optional(),
+      suggestedDescription: z
+        .string()
+        .trim()
+        .min(1)
+        .max(config.toolPreview.maxDescriptionChars)
+        .nullable()
+        .optional(),
+      suggestedCategorySlug: z.string().trim().min(1).max(80).nullable().optional(),
+      suggestedRiskLevel: z
+        .enum(['low', 'medium', 'high', 'restricted', 'unknown'])
+        .nullable()
+        .optional(),
+      suggestedDefaultPermission: z
+        .enum(['deny', 'allow_after_connection'])
+        .nullable()
+        .optional(),
+      developerNotes: z
+        .string()
+        .trim()
+        .min(1)
+        .max(config.toolPreview.maxDeveloperNotesChars)
+        .nullable()
+        .optional(),
+    })
+    .strict();
+}
+
+function toDeveloperMcpToolPreviewSuggestionInput(
+  body: z.infer<ReturnType<typeof createMcpToolPreviewSuggestionBodySchema>>,
+): DeveloperMcpToolPreviewSuggestionInput {
+  return {
+    ...(body.suggestedDisplayName !== undefined
+      ? { suggestedDisplayName: body.suggestedDisplayName }
+      : {}),
+    ...(body.suggestedDescription !== undefined
+      ? { suggestedDescription: body.suggestedDescription }
+      : {}),
+    ...(body.suggestedCategorySlug !== undefined
+      ? { suggestedCategorySlug: body.suggestedCategorySlug }
+      : {}),
+    ...(body.suggestedRiskLevel !== undefined
+      ? { suggestedRiskLevel: body.suggestedRiskLevel }
+      : {}),
+    ...(body.suggestedDefaultPermission !== undefined
+      ? { suggestedDefaultPermission: body.suggestedDefaultPermission }
+      : {}),
+    ...(body.developerNotes !== undefined ? { developerNotes: body.developerNotes } : {}),
+  };
+}
+
+function createMcpToolPreviewSuggestionBodyJsonSchema(config: PineConfig) {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      suggestedDisplayName: {
+        anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }],
+      },
+      suggestedDescription: {
+        anyOf: [
+          {
+            type: 'string',
+            minLength: 1,
+            maxLength: config.toolPreview.maxDescriptionChars,
+          },
+          { type: 'null' },
+        ],
+      },
+      suggestedCategorySlug: {
+        anyOf: [{ type: 'string', minLength: 1, maxLength: 80 }, { type: 'null' }],
+      },
+      suggestedRiskLevel: {
+        anyOf: [
+          { type: 'string', enum: ['low', 'medium', 'high', 'restricted', 'unknown'] },
+          { type: 'null' },
+        ],
+      },
+      suggestedDefaultPermission: {
+        anyOf: [{ type: 'string', enum: ['deny', 'allow_after_connection'] }, { type: 'null' }],
+      },
+      developerNotes: {
+        anyOf: [
+          {
+            type: 'string',
+            minLength: 1,
+            maxLength: config.toolPreview.maxDeveloperNotesChars,
+          },
+          { type: 'null' },
+        ],
+      },
+    },
+  } as const;
+}
+
 /**
  * Registers developer onboarding session APIs.
  */
@@ -188,6 +311,15 @@ export function registerDeveloperRoute(
     submissionRepository: services.mcpServerSubmissionRepository,
     validationRepository: services.mcpEndpointValidationRepository,
     validationQueue: services.mcpEndpointValidationQueue,
+    auditWriter: services.auditWriter,
+  });
+  const mcpToolPreviewService = new DeveloperMcpToolPreviewService({
+    config,
+    membershipRepository: services.developerMembershipRepository,
+    submissionRepository: services.mcpServerSubmissionRepository,
+    validationRepository: services.mcpEndpointValidationRepository,
+    previewRepository: services.mcpToolPreviewRepository,
+    providerClient: services.providerMcpClient,
     auditWriter: services.auditWriter,
   });
 
@@ -347,7 +479,7 @@ export function registerDeveloperRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
+          200: mcpToolPreviewRunsResponseJsonSchema,
           400: errorResponseSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
@@ -467,7 +599,7 @@ export function registerDeveloperRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          201: genericObjectResponseSchema,
+          201: mcpToolPreviewRunMutationResponseJsonSchema,
           400: errorResponseSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
@@ -509,7 +641,7 @@ export function registerDeveloperRoute(
     {
       config: {
         swaggerTransform: openApiResponses({
-          200: genericObjectResponseSchema,
+          200: mcpToolPreviewSuggestionMutationResponseJsonSchema,
           400: errorResponseSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
@@ -628,6 +760,164 @@ export function registerDeveloperRoute(
           requestId: request.id,
           user,
           submissionId: params.data.submissionId,
+        }),
+      );
+    },
+  );
+
+  app.get(
+    '/developer/mcp-server-submissions/:submissionId/tool-previews',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: mcpToolPreviewRunsResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'List safe MCP tool preview runs for a developer submission',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: providerSubmissionParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = mcpServerSubmissionParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMcpToolPreviewInput());
+      }
+
+      return sendMcpToolPreviewResult(
+        reply,
+        await mcpToolPreviewService.listForSubmission({
+          requestId: request.id,
+          user,
+          submissionId: params.data.submissionId,
+        }),
+      );
+    },
+  );
+
+  app.post(
+    '/developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/tool-previews',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          201: mcpToolPreviewRunMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'Request a safe MCP tools/list preview for a developer submission',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: mcpServerSubmissionEndpointParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = mcpServerSubmissionEndpointParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMcpToolPreviewInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await mcpToolPreviewService.requestPreview({
+        requestId: request.id,
+        user,
+        submissionId: params.data.submissionId,
+        endpointSubmissionId: params.data.endpointSubmissionId,
+      });
+
+      if (result.status === 'completed') {
+        request.log.info(
+          {
+            requestId: request.id,
+            previewRunId: result.previewRun.id,
+            submissionId: params.data.submissionId,
+            endpointSubmissionId: params.data.endpointSubmissionId,
+            status: result.status,
+            toolCount: result.previewRun.toolCount,
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Developer MCP tool preview completed',
+        );
+      } else if (result.status === 'unavailable') {
+        request.log.warn(
+          {
+            requestId: request.id,
+            previewRunId: result.previewRunId,
+            submissionId: params.data.submissionId,
+            endpointSubmissionId: params.data.endpointSubmissionId,
+            status: result.status,
+            safeFailureCode: result.reason ?? 'unknown',
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Developer MCP tool preview unavailable',
+        );
+      }
+
+      return sendMcpToolPreviewResult(reply, result);
+    },
+  );
+
+  app.patch(
+    '/developer/tool-preview-items/:previewItemId/suggestion',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: mcpToolPreviewSuggestionMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        summary: 'Update advisory metadata for a developer-owned MCP tool preview item',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: mcpToolPreviewItemParamsJsonSchema,
+        body: createMcpToolPreviewSuggestionBodyJsonSchema(config),
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = mcpToolPreviewItemParamsSchema.safeParse(request.params);
+      const body = createMcpToolPreviewSuggestionBodySchema(config).safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidMcpToolPreviewSuggestionInput());
+      }
+
+      return sendMcpToolPreviewResult(
+        reply,
+        await mcpToolPreviewService.updateSuggestion({
+          requestId: request.id,
+          user,
+          previewItemId: params.data.previewItemId,
+          body: toDeveloperMcpToolPreviewSuggestionInput(body.data),
         }),
       );
     },
@@ -817,6 +1107,43 @@ function sendMcpEndpointValidationResult(
   });
 }
 
+function sendMcpToolPreviewResult(
+  reply: FastifyReply,
+  result: DeveloperMcpToolPreviewResult,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ previewRuns: result.previewRuns });
+  }
+
+  if (result.status === 'completed') {
+    return reply.code(201).send({ previewRun: result.previewRun });
+  }
+
+  if (result.status === 'suggestion_updated') {
+    return reply.send({ suggestion: result.suggestion });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'developer_mcp_tool_preview_denied',
+      message: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+      reason: result.reason,
+    });
+  }
+
+  if (result.status === 'not_found') {
+    return reply.code(404).send({
+      error: 'mcp_tool_preview_target_not_found',
+      message: 'Pine Connect could not find that MCP endpoint submission.',
+    });
+  }
+
+  return reply.code(503).send({
+    error: 'mcp_tool_preview_unavailable',
+    message: 'Pine Connect could not preview MCP tools. Try again shortly.',
+  });
+}
+
 function invalidProviderSubmissionInput(): {
   readonly error: string;
   readonly message: string;
@@ -844,5 +1171,25 @@ function invalidMcpEndpointValidationInput(): {
   return {
     error: 'invalid_mcp_endpoint_validation_input',
     message: 'MCP endpoint validation input is invalid.',
+  };
+}
+
+function invalidMcpToolPreviewInput(): {
+  readonly error: string;
+  readonly message: string;
+} {
+  return {
+    error: 'invalid_mcp_tool_preview_input',
+    message: 'MCP tool preview input is invalid.',
+  };
+}
+
+function invalidMcpToolPreviewSuggestionInput(): {
+  readonly error: string;
+  readonly message: string;
+} {
+  return {
+    error: 'invalid_mcp_tool_preview_suggestion_input',
+    message: 'MCP tool preview suggestion input is invalid.',
   };
 }

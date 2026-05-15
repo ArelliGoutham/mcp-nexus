@@ -34,6 +34,10 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not review that MCP server submission. Try again shortly.',
   'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
   'Your Pine Connect admin account cannot review that MCP server submission.',
+  'Pine Connect could not load MCP tool preview evidence. Try again shortly.',
+  'Your Pine Connect admin account cannot import that MCP tool preview.',
+  'Pine Connect could not import that MCP tool preview. Try again shortly.',
+  'Pine Connect could not find that MCP tool preview run.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -522,6 +526,98 @@ export interface AdminMcpEndpointValidationRunsResponse {
   readonly validationRuns: readonly AdminMcpEndpointValidationRun[];
 }
 
+/** Safe MCP tools/list preview run status rendered in admin review handoff. */
+export type AdminMcpToolPreviewRunStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'blocked'
+  | 'imported';
+
+/** Safe masking state for sanitized MCP tool preview metadata. */
+export type AdminMcpToolPreviewMaskingStatus = 'clean' | 'masked' | 'rejected';
+
+/** Advisory developer suggested risk levels shown to Pine admins only as review hints. */
+export type AdminMcpToolPreviewSuggestedRiskLevel =
+  | 'low'
+  | 'medium'
+  | 'high'
+  | 'restricted'
+  | 'unknown';
+
+/** Advisory developer suggested default permissions shown to Pine admins only as review hints. */
+export type AdminMcpToolPreviewSuggestedDefaultPermission =
+  | 'allow_after_connection'
+  | 'ask_user'
+  | 'deny';
+
+/** Safe advisory developer suggestion returned with admin MCP tool preview evidence. */
+export interface AdminMcpToolPreviewSuggestion {
+  readonly id: string;
+  readonly previewItemId: string;
+  readonly suggestedDisplayName: string | null;
+  readonly suggestedDescription: string | null;
+  readonly suggestedCategorySlug: string | null;
+  readonly suggestedRiskLevel: AdminMcpToolPreviewSuggestedRiskLevel | null;
+  readonly suggestedDefaultPermission: AdminMcpToolPreviewSuggestedDefaultPermission | null;
+  readonly developerNotes: null;
+  readonly updatedByUserId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Safe sanitized tool preview item returned for admin review. */
+export interface AdminMcpToolPreviewItem {
+  readonly id: string;
+  readonly previewRunId: string;
+  readonly nativeName: string;
+  readonly wireName: string;
+  readonly displayName: string;
+  readonly description: string | null;
+  readonly inputSchema: JsonObject;
+  readonly outputSchema: JsonObject;
+  readonly schemaFingerprint: string;
+  readonly maskingStatus: AdminMcpToolPreviewMaskingStatus;
+  readonly safeWarnings: readonly string[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly suggestion: AdminMcpToolPreviewSuggestion | null;
+}
+
+/** Safe MCP tools/list preview run returned for admin review/import. */
+export interface AdminMcpToolPreviewRun {
+  readonly id: string;
+  readonly serverSubmissionId: string;
+  readonly endpointSubmissionId: string;
+  readonly validationRunId: string | null;
+  readonly providerId: string;
+  readonly requestedByUserId: string | null;
+  readonly requestId: string;
+  readonly status: AdminMcpToolPreviewRunStatus;
+  readonly environment: string;
+  readonly safeFailureCode: string | null;
+  readonly safeFailureMessage: string | null;
+  readonly toolCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly completedAt: string | null;
+  readonly importedAt: string | null;
+  readonly importedByUserId: string | null;
+  readonly items: readonly AdminMcpToolPreviewItem[];
+}
+
+/** API response wrapper for safe MCP tool preview evidence. */
+export interface AdminMcpToolPreviewRunsResponse {
+  readonly previewRuns: readonly AdminMcpToolPreviewRun[];
+}
+
+/** API response wrapper for importing preview evidence into admin tool review. */
+export interface AdminMcpToolPreviewImportResponse {
+  readonly previewRun: AdminMcpToolPreviewRun;
+  readonly tools: readonly AdminMcpToolSummary[];
+}
+
 /** Admin review payload for MCP server submissions. */
 export interface AdminMcpServerSubmissionReviewInput {
   readonly decision: 'approve' | 'reject' | 'request_changes';
@@ -799,6 +895,30 @@ export async function listAdminMcpEndpointValidationRuns(
     isAdminMcpEndpointValidationRunsResponse,
   );
   return toSafeAdminMcpEndpointValidationRunsResponse(body);
+}
+
+/** Lists sanitized MCP tools/list preview evidence for Pine admin review. */
+export async function listAdminMcpToolPreviewRuns(
+  submissionId: string,
+): Promise<AdminMcpToolPreviewRunsResponse> {
+  const body = await fetchAdminJson(
+    `/admin/mcp-server-submissions/${encodeURIComponent(submissionId)}/tool-previews`,
+    {},
+    isAdminMcpToolPreviewRunsResponse,
+  );
+  return toSafeAdminMcpToolPreviewRunsResponse(body);
+}
+
+/** Imports a sanitized MCP tools/list preview run into admin tool review. */
+export async function importAdminMcpToolPreviewRun(
+  previewRunId: string,
+): Promise<AdminMcpToolPreviewImportResponse> {
+  const body = await fetchAdminJson(
+    `/admin/tool-preview-runs/${encodeURIComponent(previewRunId)}/import`,
+    { method: 'POST' },
+    isAdminMcpToolPreviewImportResponse,
+  );
+  return toSafeAdminMcpToolPreviewImportResponse(body);
 }
 
 /** Applies a Pine admin decision to a submitted MCP server draft. */
@@ -1330,6 +1450,132 @@ function isAdminMcpEndpointValidationRunsResponse(
     Array.isArray(value.validationRuns) &&
     value.validationRuns.every(isAdminMcpEndpointValidationRun)
   );
+}
+
+function isAdminMcpToolPreviewRunsResponse(
+  value: unknown,
+): value is AdminMcpToolPreviewRunsResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.previewRuns) &&
+    value.previewRuns.every(isAdminMcpToolPreviewRun)
+  );
+}
+
+function isAdminMcpToolPreviewImportResponse(
+  value: unknown,
+): value is AdminMcpToolPreviewImportResponse {
+  return (
+    isJsonObject(value) &&
+    isAdminMcpToolPreviewRun(value.previewRun) &&
+    Array.isArray(value.tools) &&
+    value.tools.every(isAdminMcpToolSummary)
+  );
+}
+
+function isAdminMcpToolPreviewRun(value: unknown): value is AdminMcpToolPreviewRun {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.serverSubmissionId === 'string' &&
+    typeof value.endpointSubmissionId === 'string' &&
+    isNullableString(value.validationRunId) &&
+    typeof value.providerId === 'string' &&
+    isNullableString(value.requestedByUserId) &&
+    typeof value.requestId === 'string' &&
+    isAdminMcpToolPreviewRunStatus(value.status) &&
+    typeof value.environment === 'string' &&
+    isNullableString(value.safeFailureCode) &&
+    isNullableString(value.safeFailureMessage) &&
+    typeof value.toolCount === 'number' &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string' &&
+    isNullableString(value.completedAt) &&
+    isNullableString(value.importedAt) &&
+    isNullableString(value.importedByUserId) &&
+    Array.isArray(value.items) &&
+    value.items.every(isAdminMcpToolPreviewItem)
+  );
+}
+
+function isAdminMcpToolPreviewRunStatus(
+  value: unknown,
+): value is AdminMcpToolPreviewRunStatus {
+  return (
+    value === 'queued' ||
+    value === 'running' ||
+    value === 'completed' ||
+    value === 'failed' ||
+    value === 'blocked' ||
+    value === 'imported'
+  );
+}
+
+function isAdminMcpToolPreviewItem(value: unknown): value is AdminMcpToolPreviewItem {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.previewRunId === 'string' &&
+    typeof value.nativeName === 'string' &&
+    typeof value.wireName === 'string' &&
+    typeof value.displayName === 'string' &&
+    isNullableString(value.description) &&
+    isJsonObject(value.inputSchema) &&
+    !hasUnsafeToolSchemaValue(value.inputSchema) &&
+    isJsonObject(value.outputSchema) &&
+    !hasUnsafeToolSchemaValue(value.outputSchema) &&
+    typeof value.schemaFingerprint === 'string' &&
+    isAdminMcpToolPreviewMaskingStatus(value.maskingStatus) &&
+    isStringArray(value.safeWarnings) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string' &&
+    (value.suggestion === null || isAdminMcpToolPreviewSuggestion(value.suggestion))
+  );
+}
+
+function isAdminMcpToolPreviewMaskingStatus(
+  value: unknown,
+): value is AdminMcpToolPreviewMaskingStatus {
+  return value === 'clean' || value === 'masked' || value === 'rejected';
+}
+
+function isAdminMcpToolPreviewSuggestion(
+  value: unknown,
+): value is AdminMcpToolPreviewSuggestion {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.previewItemId === 'string' &&
+    isNullableString(value.suggestedDisplayName) &&
+    isNullableString(value.suggestedDescription) &&
+    isNullableString(value.suggestedCategorySlug) &&
+    (value.suggestedRiskLevel === null ||
+      isAdminMcpToolPreviewSuggestedRiskLevel(value.suggestedRiskLevel)) &&
+    (value.suggestedDefaultPermission === null ||
+      isAdminMcpToolPreviewSuggestedDefaultPermission(value.suggestedDefaultPermission)) &&
+    value.developerNotes === null &&
+    typeof value.updatedByUserId === 'string' &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function isAdminMcpToolPreviewSuggestedRiskLevel(
+  value: unknown,
+): value is AdminMcpToolPreviewSuggestedRiskLevel {
+  return (
+    value === 'low' ||
+    value === 'medium' ||
+    value === 'high' ||
+    value === 'restricted' ||
+    value === 'unknown'
+  );
+}
+
+function isAdminMcpToolPreviewSuggestedDefaultPermission(
+  value: unknown,
+): value is AdminMcpToolPreviewSuggestedDefaultPermission {
+  return value === 'allow_after_connection' || value === 'ask_user' || value === 'deny';
 }
 
 function isAdminMcpEndpointValidationRun(
@@ -1917,6 +2163,98 @@ function toSafeAdminMcpEndpointValidationRunsResponse(
 ): AdminMcpEndpointValidationRunsResponse {
   return {
     validationRuns: response.validationRuns.map(toSafeAdminMcpEndpointValidationRun),
+  };
+}
+
+function toSafeAdminMcpToolPreviewRunsResponse(
+  response: AdminMcpToolPreviewRunsResponse,
+): AdminMcpToolPreviewRunsResponse {
+  return {
+    previewRuns: response.previewRuns.map(toSafeAdminMcpToolPreviewRun),
+  };
+}
+
+function toSafeAdminMcpToolPreviewImportResponse(
+  response: AdminMcpToolPreviewImportResponse,
+): AdminMcpToolPreviewImportResponse {
+  return {
+    previewRun: toSafeAdminMcpToolPreviewRun(response.previewRun),
+    tools: response.tools.map(toSafeAdminMcpToolSummary),
+  };
+}
+
+function toSafeAdminMcpToolPreviewRun(
+  run: AdminMcpToolPreviewRun,
+): AdminMcpToolPreviewRun {
+  return {
+    id: run.id,
+    serverSubmissionId: run.serverSubmissionId,
+    endpointSubmissionId: run.endpointSubmissionId,
+    validationRunId: run.validationRunId,
+    providerId: run.providerId,
+    requestedByUserId: run.requestedByUserId,
+    requestId: run.requestId,
+    status: run.status,
+    environment: run.environment,
+    safeFailureCode: run.safeFailureCode,
+    safeFailureMessage: run.safeFailureMessage,
+    toolCount: run.toolCount,
+    createdAt: run.createdAt,
+    updatedAt: run.updatedAt,
+    completedAt: run.completedAt,
+    importedAt: run.importedAt,
+    importedByUserId: run.importedByUserId,
+    items: run.items.map((item) => ({
+      id: item.id,
+      previewRunId: item.previewRunId,
+      nativeName: item.nativeName,
+      wireName: item.wireName,
+      displayName: item.displayName,
+      description: item.description,
+      inputSchema: toSafeJsonObject(item.inputSchema),
+      outputSchema: toSafeJsonObject(item.outputSchema),
+      schemaFingerprint: item.schemaFingerprint,
+      maskingStatus: item.maskingStatus,
+      safeWarnings: item.safeWarnings,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      suggestion:
+        item.suggestion === null
+          ? null
+          : {
+              id: item.suggestion.id,
+              previewItemId: item.suggestion.previewItemId,
+              suggestedDisplayName: item.suggestion.suggestedDisplayName,
+              suggestedDescription: item.suggestion.suggestedDescription,
+              suggestedCategorySlug: item.suggestion.suggestedCategorySlug,
+              suggestedRiskLevel: item.suggestion.suggestedRiskLevel,
+              suggestedDefaultPermission: item.suggestion.suggestedDefaultPermission,
+              developerNotes: null,
+              updatedByUserId: item.suggestion.updatedByUserId,
+              createdAt: item.suggestion.createdAt,
+              updatedAt: item.suggestion.updatedAt,
+            },
+    })),
+  };
+}
+
+function toSafeAdminMcpToolSummary(tool: AdminMcpToolSummary): AdminMcpToolSummary {
+  return {
+    id: tool.id,
+    providerSlug: tool.providerSlug,
+    mcpServerSlug: tool.mcpServerSlug,
+    name: tool.name,
+    wireName: tool.wireName,
+    displayName: tool.displayName,
+    description: tool.description,
+    inputSchema: toSafeJsonObject(tool.inputSchema),
+    outputSchema: toSafeJsonObject(tool.outputSchema),
+    requiredScopes: tool.requiredScopes,
+    riskLevel: tool.riskLevel,
+    defaultPermission: tool.defaultPermission,
+    defaultVisibility: tool.defaultVisibility,
+    status: tool.status,
+    discoveredAt: tool.discoveredAt,
   };
 }
 
