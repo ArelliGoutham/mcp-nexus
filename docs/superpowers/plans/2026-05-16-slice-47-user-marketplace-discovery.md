@@ -876,7 +876,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
 ### Steps
 
-- [ ] **Step 1: Write failing marketplace UI tests**
+- [x] **Step 1: Write failing marketplace UI tests**
 
   Add grid tests:
 
@@ -941,7 +941,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   });
   ```
 
-- [ ] **Step 2: Run focused UI tests and confirm red**
+- [x] **Step 2: Run focused UI tests and confirm red**
 
   Run:
 
@@ -951,7 +951,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: fail because components/routes do not exist.
 
-- [ ] **Step 3: Build marketplace grid view**
+- [x] **Step 3: Build marketplace grid view**
 
   Create `MarketplaceListingGridView` as a client component. It must:
 
@@ -966,7 +966,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - link to `/marketplace/${providerSlug}/${mcpServerSlug}`;
   - link to provided connector/connect/permissions hrefs.
 
-- [ ] **Step 4: Build marketplace detail view**
+- [x] **Step 4: Build marketplace detail view**
 
   Create `MarketplaceListingDetailView` as a client component. It must:
 
@@ -977,7 +977,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - link to connector/connect/permissions hrefs;
   - disable or de-emphasize connect action when unavailable.
 
-- [ ] **Step 5: Add app routes**
+- [x] **Step 5: Add app routes**
 
   Create:
 
@@ -1014,7 +1014,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   }
   ```
 
-- [ ] **Step 6: Run focused UI verification**
+- [x] **Step 6: Run focused UI verification**
 
   Run:
 
@@ -1025,7 +1025,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: pass.
 
-- [ ] **Step 7: Task review gate**
+- [x] **Step 7: Task review gate**
 
   Review subagent checks:
 
@@ -1037,12 +1037,28 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - Audit eligibility: not applicable because this task is client rendering only.
   - Observability eligibility: not applicable because this task adds no server/runtime behavior.
 
-- [ ] **Step 8: Commit Task 4**
+- [x] **Step 8: Commit Task 4**
 
   ```bash
   git add apps/web/src/components/marketplace-listing-grid-view.tsx apps/web/src/components/marketplace-listing-detail-view.tsx apps/web/src/app/marketplace/page.tsx apps/web/src/app/marketplace/[providerSlug]/[mcpServerSlug]/page.tsx apps/web/src/components/__tests__/marketplace-listing-grid-view.test.tsx apps/web/src/components/__tests__/marketplace-listing-detail-view.test.tsx
   git commit -m "feat: add customer marketplace views"
   ```
+
+### Task 4 Completion Notes
+
+- Worker implementation: marketplace grid and detail views, `/marketplace` route, `/marketplace/[providerSlug]/[mcpServerSlug]` route, and focused component tests were implemented by the web UI worker.
+- TDD evidence: focused UI tests failed while the marketplace grid/detail modules were absent, then passed after implementation.
+- Spec review: approved.
+- Code quality/security review: approved after follow-up request sequencing and stale-detail-state fixes.
+- Audit eligibility: not applicable because this task is client rendering only.
+- Audit compliance: not applicable.
+- Observability eligibility: not applicable because this task adds no server/runtime request handling.
+- Observability compliance: not applicable.
+- Verification:
+  - `pnpm --filter @pine-connect/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx` passed with 26 files and 226 tests.
+  - `pnpm --filter @pine-connect/web lint` passed.
+  - `pnpm --filter @pine-connect/web typecheck` passed.
+  - `git diff --check` passed.
 
 ## Task 5: Docs, OpenAPI Generation, And Phase Tracker Reconciliation
 
