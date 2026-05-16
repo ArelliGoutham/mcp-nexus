@@ -15,7 +15,9 @@ import {
   getAdminOperationsSummary,
   getAdminRegistrySummary,
   getAdminSession,
+  grantAdminMarketplaceListingBadge,
   importAdminMcpToolPreviewRun,
+  listAdminMarketplaceListingBadges,
   listAdminAuditEvents,
   listAdminMarketplaceListings,
   listAdminMcpEndpointValidationRuns,
@@ -28,6 +30,7 @@ import {
   listAdminProviders,
   listAdminSubmissionReviews,
   publishAdminMarketplaceListing,
+  revokeAdminMarketplaceListingBadge,
   reviewAdminMarketplaceListing,
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
@@ -44,6 +47,8 @@ import {
   type AdminMaskedAuditEvent,
   type AdminMarketplaceListing,
   type AdminMarketplaceListingDetailResponse,
+  type AdminMarketplaceVerificationBadge,
+  type AdminMarketplaceVerificationBadgeCatalogEntry,
   type AdminMcpEndpointSummary,
   type AdminMcpEndpointValidationRun,
   type AdminMcpServerSummary,
@@ -99,8 +104,19 @@ interface LoadedAdminRegistry {
   readonly marketplaceListings: readonly AdminMarketplaceListing[];
   readonly marketplaceListingError: string | null;
   readonly marketplaceListingDetailsById: ReadonlyMap<string, AdminMarketplaceListingDetailResponse>;
+  readonly marketplaceBadgesByListingId: ReadonlyMap<
+    string,
+    AdminMarketplaceVerificationBadgeList
+  >;
   readonly marketplaceListingDetailError: string | null;
 }
+
+interface AdminMarketplaceVerificationBadgeList {
+  readonly badges: readonly AdminMarketplaceVerificationBadge[];
+  readonly catalog: readonly AdminMarketplaceVerificationBadgeCatalogEntry[];
+}
+
+type AdminMarketplaceBadgeEnvironment = AdminMarketplaceVerificationBadge['environment'];
 
 interface ServerLoadErrors {
   readonly endpoints?: string;
@@ -297,6 +313,20 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
+    const marketplaceBadgeResults = await Promise.all(
+      (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
+        try {
+          const result = await listAdminMarketplaceListingBadges(listing.id);
+          return { listingId: listing.id, badges: result, error: null } as const;
+        } catch {
+          return {
+            listingId: listing.id,
+            badges: { badges: [], catalog: [] },
+            error: 'Pine Connect could not complete that marketplace listing action right now.',
+          } as const;
+        }
+      }),
+    );
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -372,6 +402,9 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
             } => result.detail !== null,
           )
           .map((result) => [result.listingId, result.detail] as const),
+      ),
+      marketplaceBadgesByListingId: new Map(
+        marketplaceBadgeResults.map((result) => [result.listingId, result.badges] as const),
       ),
       marketplaceListingDetailError:
         marketplaceListingDetailResults.find((result) => result.error !== null)?.error ?? null,
@@ -857,6 +890,80 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     }
   }
 
+  async function grantMarketplaceBadge(
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadgeCatalogEntry,
+  ) {
+    const eligibleEnvironments = getEligibleMarketplaceBadgeGrantEnvironments(listing, badge);
+    if (eligibleEnvironments.length === 0) {
+      setMutationError('Marketplace badge mutation cancelled.');
+      return;
+    }
+
+    const evidencePrompt = window.prompt(`Safe evidence summary for ${badge.label}`);
+    if (evidencePrompt === null) {
+      return;
+    }
+    const evidenceSummary = evidencePrompt.trim();
+    if (evidenceSummary.length === 0) {
+      setMutationError('Marketplace badge mutation cancelled.');
+      return;
+    }
+
+    const environment = selectMarketplaceBadgeGrantEnvironment(badge, eligibleEnvironments);
+    if (environment === null) {
+      setMutationError('Marketplace badge mutation cancelled.');
+      return;
+    }
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await grantAdminMarketplaceListingBadge(listing.id, {
+        badgeKey: badge.key,
+        environment,
+        evidenceSummary,
+      });
+      setMutationMessage('Marketplace badge granted.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function revokeMarketplaceBadge(
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadge,
+  ) {
+    const reasonPrompt = window.prompt(`Reason to revoke ${badge.label}`);
+    if (reasonPrompt === null) {
+      return;
+    }
+    const reason = reasonPrompt.trim();
+    if (reason.length === 0) {
+      setMutationError('Marketplace badge mutation cancelled.');
+      return;
+    }
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await revokeAdminMarketplaceListingBadge(listing.id, badge.id, { reason });
+      setMutationMessage('Marketplace badge revoked.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
   if (registry === null) {
     return (
       <AdminAccessState
@@ -869,6 +976,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
   const capability = registry.session.adminAccess.canMutateRegistry ? 'Registry editor' : 'Read-only';
   const canMutateRegistry = registry.session.adminAccess.canMutateRegistry;
+  const canMutateSecurityBadges = registry.session.user.roles.includes('pine_security_admin');
   const showRegistryOverview = activeSection === 'registry';
   const showProviderRegistry = activeSection === 'providers';
   const showMcpServerRegistry = activeSection === 'mcp-servers';
@@ -1416,9 +1524,11 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       {showMarketplaceListings ? (
         <MarketplaceListingReviewSection
           canMutateRegistry={canMutateRegistry}
+          canMutateSecurityBadges={canMutateSecurityBadges}
           canViewSecurity={registry.session.adminAccess.canViewSecurity}
           detailError={registry.marketplaceListingDetailError}
           detailsById={registry.marketplaceListingDetailsById}
+          badgesByListingId={registry.marketplaceBadgesByListingId}
           error={registry.marketplaceListingError}
           isSubmitting={submittingMutation}
           listings={registry.marketplaceListings}
@@ -1427,6 +1537,12 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           }}
           onReview={(listing, decision) => {
             void reviewMarketplaceListing(listing, decision);
+          }}
+          onGrantBadge={(listing, badge) => {
+            void grantMarketplaceBadge(listing, badge);
+          }}
+          onRevokeBadge={(listing, badge) => {
+            void revokeMarketplaceBadge(listing, badge);
           }}
           onUnpublish={(listing) => {
             void unpublishMarketplaceListing(listing);
@@ -2709,27 +2825,41 @@ function McpToolPreviewEvidenceSection({
 
 function MarketplaceListingReviewSection({
   canMutateRegistry,
+  canMutateSecurityBadges,
   canViewSecurity,
   detailError,
   detailsById,
+  badgesByListingId,
   error,
   isSubmitting,
   listings,
+  onGrantBadge,
   onPublish,
   onReview,
+  onRevokeBadge,
   onUnpublish,
 }: {
   readonly canMutateRegistry: boolean;
+  readonly canMutateSecurityBadges: boolean;
   readonly canViewSecurity: boolean;
   readonly detailError: string | null;
   readonly detailsById: ReadonlyMap<string, AdminMarketplaceListingDetailResponse>;
+  readonly badgesByListingId: ReadonlyMap<string, AdminMarketplaceVerificationBadgeList>;
   readonly error: string | null;
   readonly isSubmitting: boolean;
   readonly listings: readonly AdminMarketplaceListing[];
+  readonly onGrantBadge: (
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadgeCatalogEntry,
+  ) => void;
   readonly onPublish: (listing: AdminMarketplaceListing) => void;
   readonly onReview: (
     listing: AdminMarketplaceListing,
     decision: 'approve' | 'request_changes' | 'reject',
+  ) => void;
+  readonly onRevokeBadge: (
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadge,
   ) => void;
   readonly onUnpublish: (listing: AdminMarketplaceListing) => void;
 }) {
@@ -2775,13 +2905,17 @@ function MarketplaceListingReviewSection({
                   {group.listings.map((listing) => (
                     <MarketplaceListingReviewCard
                       canMutateRegistry={canMutateRegistry}
+                      canMutateSecurityBadges={canMutateSecurityBadges}
                       canViewSecurity={canViewSecurity}
+                      badges={badgesByListingId.get(listing.id) ?? { badges: [], catalog: [] }}
                       detail={detailsById.get(listing.id) ?? null}
                       isSubmitting={isSubmitting}
                       key={listing.id}
                       listing={listing}
+                      onGrantBadge={onGrantBadge}
                       onPublish={onPublish}
                       onReview={onReview}
+                      onRevokeBadge={onRevokeBadge}
                       onUnpublish={onUnpublish}
                     />
                   ))}
@@ -2796,24 +2930,38 @@ function MarketplaceListingReviewSection({
 }
 
 function MarketplaceListingReviewCard({
+  badges,
   canMutateRegistry,
+  canMutateSecurityBadges,
   canViewSecurity,
   detail,
   isSubmitting,
   listing,
+  onGrantBadge,
   onPublish,
   onReview,
+  onRevokeBadge,
   onUnpublish,
 }: {
+  readonly badges: AdminMarketplaceVerificationBadgeList;
   readonly canMutateRegistry: boolean;
+  readonly canMutateSecurityBadges: boolean;
   readonly canViewSecurity: boolean;
   readonly detail: AdminMarketplaceListingDetailResponse | null;
   readonly isSubmitting: boolean;
   readonly listing: AdminMarketplaceListing;
+  readonly onGrantBadge: (
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadgeCatalogEntry,
+  ) => void;
   readonly onPublish: (listing: AdminMarketplaceListing) => void;
   readonly onReview: (
     listing: AdminMarketplaceListing,
     decision: 'approve' | 'request_changes' | 'reject',
+  ) => void;
+  readonly onRevokeBadge: (
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadge,
   ) => void;
   readonly onUnpublish: (listing: AdminMarketplaceListing) => void;
 }) {
@@ -2915,6 +3063,15 @@ function MarketplaceListingReviewCard({
       {detailListing.changeRequestSummary === null ? null : (
         <p className="pc-card-description">{detailListing.changeRequestSummary}</p>
       )}
+      <AdminMarketplaceBadgeControls
+        badges={badges}
+        canMutateSecurityBadges={canMutateSecurityBadges}
+        canMutateStandardBadges={canMutateRegistry || canMutateSecurityBadges}
+        isSubmitting={isSubmitting}
+        listing={listing}
+        onGrantBadge={onGrantBadge}
+        onRevokeBadge={onRevokeBadge}
+      />
       {canMutateRegistry || canRenderPublishAction ? (
         <div className="connector-actions">
           {listing.status === 'submitted' ? (
@@ -2969,6 +3126,181 @@ function MarketplaceListingReviewCard({
       ) : null}
     </article>
   );
+}
+
+function AdminMarketplaceBadgeControls({
+  badges,
+  canMutateSecurityBadges,
+  canMutateStandardBadges,
+  isSubmitting,
+  listing,
+  onGrantBadge,
+  onRevokeBadge,
+}: {
+  readonly badges: AdminMarketplaceVerificationBadgeList;
+  readonly canMutateSecurityBadges: boolean;
+  readonly canMutateStandardBadges: boolean;
+  readonly isSubmitting: boolean;
+  readonly listing: AdminMarketplaceListing;
+  readonly onGrantBadge: (
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadgeCatalogEntry,
+  ) => void;
+  readonly onRevokeBadge: (
+    listing: AdminMarketplaceListing,
+    badge: AdminMarketplaceVerificationBadge,
+  ) => void;
+}) {
+  const activeBadges = badges.badges.filter((badge) => badge.status === 'active');
+  const grantableCatalog = badges.catalog.filter((badge) =>
+    isMarketplaceBadgeGrantableForListing(
+      listing,
+      badge,
+      activeBadges,
+      canMutateStandardBadges,
+      canMutateSecurityBadges,
+    ),
+  );
+  const revokableBadges = activeBadges.filter((badge) =>
+    canRevokeMarketplaceBadge(
+      badge,
+      badges.catalog,
+      canMutateStandardBadges,
+      canMutateSecurityBadges,
+    ),
+  );
+
+  if (badges.catalog.length === 0 && activeBadges.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="pc-card-stack" aria-label={`${listing.title} marketplace verification badges`}>
+      <div className="pc-card-top">
+        {activeBadges.length === 0 ? (
+          <span className="pc-badge">No active badges</span>
+        ) : (
+          activeBadges.map((badge) => (
+            <span className="pc-badge pc-badge-success" key={badge.id}>
+              {badge.label} ({badge.environment})
+            </span>
+          ))
+        )}
+        {badges.catalog.some((badge) => badge.sensitivity === 'security_sensitive') ? (
+          <span className="pc-badge pc-badge-warning">Security-sensitive</span>
+        ) : null}
+      </div>
+      {grantableCatalog.length > 0 || revokableBadges.length > 0 ? (
+        <div className="connector-actions">
+          {grantableCatalog.map((badge) => (
+            <button
+              className="auth-secondary-action"
+              disabled={isSubmitting}
+              key={badge.key}
+              type="button"
+              onClick={() => onGrantBadge(listing, badge)}
+            >
+              Grant {badge.label} to {listing.title}
+            </button>
+          ))}
+          {revokableBadges.map((badge) => (
+            <button
+              className="auth-secondary-action"
+              disabled={isSubmitting}
+              key={`${badge.id}:revoke`}
+              type="button"
+              onClick={() => onRevokeBadge(listing, badge)}
+            >
+              Revoke {badge.label} from {listing.title}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function selectMarketplaceBadgeGrantEnvironment(
+  badge: AdminMarketplaceVerificationBadgeCatalogEntry,
+  eligibleEnvironments: readonly AdminMarketplaceBadgeEnvironment[],
+): AdminMarketplaceBadgeEnvironment | null {
+  if (eligibleEnvironments.length === 1) {
+    return eligibleEnvironments[0] ?? null;
+  }
+
+  const allowed = eligibleEnvironments.join(', ');
+  const selected = window.prompt(`Environment for ${badge.label} (${allowed})`);
+  if (selected === null) {
+    return null;
+  }
+
+  const normalized = selected.trim().toLowerCase();
+  return eligibleEnvironments.includes(normalized as AdminMarketplaceBadgeEnvironment)
+    ? (normalized as AdminMarketplaceBadgeEnvironment)
+    : null;
+}
+
+function isMarketplaceBadgeGrantableForListing(
+  listing: AdminMarketplaceListing,
+  badge: AdminMarketplaceVerificationBadgeCatalogEntry,
+  activeBadges: readonly AdminMarketplaceVerificationBadge[],
+  canMutateStandardBadges: boolean,
+  canMutateSecurityBadges: boolean,
+): boolean {
+  if (badge.sensitivity === 'security_sensitive') {
+    if (!canMutateSecurityBadges) {
+      return false;
+    }
+  } else if (!canMutateStandardBadges) {
+    return false;
+  }
+
+  const eligibleEnvironments = getEligibleMarketplaceBadgeGrantEnvironments(listing, badge);
+  if (eligibleEnvironments.length === 0) {
+    return false;
+  }
+
+  const activeEnvironments = new Set(
+    activeBadges
+      .filter((activeBadge) => activeBadge.badgeKey === badge.key)
+      .map((activeBadge) => activeBadge.environment),
+  );
+
+  return eligibleEnvironments.some((environment) => !activeEnvironments.has(environment));
+}
+
+function canRevokeMarketplaceBadge(
+  badge: AdminMarketplaceVerificationBadge,
+  catalog: readonly AdminMarketplaceVerificationBadgeCatalogEntry[],
+  canMutateStandardBadges: boolean,
+  canMutateSecurityBadges: boolean,
+): boolean {
+  const catalogEntry = catalog.find((entry) => entry.key === badge.badgeKey);
+  if (catalogEntry === undefined) {
+    return false;
+  }
+
+  return catalogEntry.sensitivity === 'security_sensitive'
+    ? canMutateSecurityBadges
+    : canMutateStandardBadges;
+}
+
+function getEligibleMarketplaceBadgeGrantEnvironments(
+  listing: AdminMarketplaceListing,
+  badge: AdminMarketplaceVerificationBadgeCatalogEntry,
+): readonly AdminMarketplaceBadgeEnvironment[] {
+  const listingEnvironments = listing.targetEnvironments.filter(isAdminMarketplaceBadgeEnvironment);
+  return badge.allowedEnvironments.filter(
+    (environment) =>
+      listingEnvironments.includes(environment) &&
+      (badge.key !== 'production_ready' || environment === 'prod'),
+  );
+}
+
+function isAdminMarketplaceBadgeEnvironment(
+  value: string,
+): value is AdminMarketplaceBadgeEnvironment {
+  return value === 'local' || value === 'dev' || value === 'uat' || value === 'prod';
 }
 
 function OperationsSummarySection({

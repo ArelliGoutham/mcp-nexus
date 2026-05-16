@@ -29,6 +29,24 @@ const availableListing = {
     status: 'available',
     reason: 'active_endpoint_available',
   },
+  badges: [
+    {
+      key: 'identity_verified',
+      label: 'Identity verified',
+      environment: 'local',
+      environmentLabel: 'Local',
+      summary: 'Provider identity verified for local testing.',
+      grantedAt: '2026-05-16T00:00:00.000Z',
+    },
+    {
+      key: 'production_ready',
+      label: 'Production ready',
+      environment: 'prod',
+      environmentLabel: 'Production',
+      summary: 'Pine security approved production marketplace readiness.',
+      grantedAt: '2026-05-16T00:00:00.000Z',
+    },
+  ],
   visibleToolCount: 5,
   connectorHref: '/connectors/pinecommerce/swiggy-mock',
   connectHref: '/connectors/pinecommerce/swiggy-mock/connect',
@@ -146,6 +164,8 @@ describe('MarketplaceListingGridView', () => {
     expect(container.querySelectorAll('.pc-connector-card')).toHaveLength(2);
 
     const availableCard = screen.getByLabelText('Marketplace listing Swiggy Mock');
+    expect(within(availableCard).getByText('Identity verified (Local)')).toBeTruthy();
+    expect(within(availableCard).getByText('Production ready (Production)')).toBeTruthy();
     expect(within(availableCard).getByRole('link', { name: 'View listing' }).getAttribute('href')).toBe(
       '/marketplace/pinecommerce/swiggy-mock',
     );
@@ -165,6 +185,189 @@ describe('MarketplaceListingGridView', () => {
     expect(document.body.textContent).not.toContain('endpointUrl');
     expect(document.body.textContent).not.toContain('authConfigRef');
     expect(document.body.textContent).not.toContain('rawReviewNotes');
+  });
+
+  it('does not render lower-environment badges as production-ready trust', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listings: [
+                {
+                  ...availableListing,
+                  badges: [
+                    {
+                      key: 'identity_verified',
+                      label: 'Identity verified',
+                      environment: 'uat',
+                      environmentLabel: 'UAT',
+                      summary: 'Provider identity verified for UAT.',
+                      grantedAt: '2026-05-16T00:00:00.000Z',
+                    },
+                  ],
+                },
+              ],
+              pagination: {
+                limit: 50,
+                offset: 0,
+                totalVisible: 1,
+                hasMore: false,
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingGridView />);
+
+    const card = await screen.findByLabelText('Marketplace listing Swiggy Mock');
+    expect(within(card).getByText('Identity verified (UAT)')).toBeTruthy();
+    expect(within(card).queryByText(/Production ready/u)).toBeNull();
+  });
+
+  it('fails closed when a lower-environment production-ready badge is returned', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listings: [
+                {
+                  ...availableListing,
+                  badges: [
+                    {
+                      key: 'production_ready',
+                      label: 'Production ready',
+                      environment: 'uat',
+                      environmentLabel: 'UAT',
+                      summary: 'Pine security approved UAT marketplace readiness.',
+                      grantedAt: '2026-05-16T00:00:00.000Z',
+                    },
+                  ],
+                },
+              ],
+              pagination: {
+                limit: 50,
+                offset: 0,
+                totalVisible: 1,
+                hasMore: false,
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingGridView />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Production ready (UAT)');
+  });
+
+  it('fails closed when badge environment labels do not match code-owned labels', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listings: [
+                {
+                  ...availableListing,
+                  badges: [
+                    {
+                      key: 'identity_verified',
+                      label: 'Identity verified',
+                      environment: 'local',
+                      environmentLabel: 'Local token=raw',
+                      summary: 'Provider identity verified for local testing.',
+                      grantedAt: '2026-05-16T00:00:00.000Z',
+                    },
+                  ],
+                },
+              ],
+              pagination: {
+                limit: 50,
+                offset: 0,
+                totalVisible: 1,
+                hasMore: false,
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingGridView />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Local token=raw');
+  });
+
+  it('fails closed when an unknown marketplace badge key is returned', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listings: [
+                {
+                  ...availableListing,
+                  badges: [
+                    {
+                      key: 'self_attested_soc2',
+                      label: 'SOC 2 verified',
+                      environment: 'prod',
+                      environmentLabel: 'Production',
+                      summary: 'Provider supplied external attestation.',
+                      grantedAt: '2026-05-16T00:00:00.000Z',
+                    },
+                  ],
+                },
+              ],
+              pagination: {
+                limit: 50,
+                offset: 0,
+                totalVisible: 1,
+                hasMore: false,
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingGridView />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain('SOC 2 verified');
   });
 
   it('submits search and filter controls to the marketplace API', async () => {

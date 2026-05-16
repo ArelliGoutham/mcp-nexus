@@ -54,5 +54,8 @@ and sanitized failure codes when discussing an integration with Pine.
 - [Provider analytics](/developer-guide/provider-onboarding/provider-analytics)
   explains provider-owned aggregate usage, denial, latency, and validation
   health reporting.
+- [Verification badges](/developer-guide/provider-onboarding/verification-badges)
+  explains Pine-reviewed marketplace trust signals, safe evidence summaries,
+  role requirements, and lower-environment scope.
 - [API reference](/api-reference/overview) links to generated developer,
   validation, and review route documentation.

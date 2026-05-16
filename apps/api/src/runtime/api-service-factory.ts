@@ -293,6 +293,12 @@ export type ApiMarketplaceListingRepository = Pick<
   | 'getPublishEligibility'
   | 'listForUserMarketplace'
   | 'findForUserMarketplace'
+  | 'listBadgesForAdmin'
+  | 'listBadgesForDeveloper'
+  | 'listActiveBadgesForListings'
+  | 'getBadgeGrantEligibility'
+  | 'grantBadge'
+  | 'revokeBadge'
 >;
 
 /**

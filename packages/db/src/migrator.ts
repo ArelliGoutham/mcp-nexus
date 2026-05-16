@@ -20,6 +20,7 @@ import * as mcpToolPreviewRunsMigration from './migrations/0016_create_mcp_tool_
 import * as submissionReviewWorkflowMigration from './migrations/0017_create_submission_review_workflow.js';
 import * as marketplaceListingsMigration from './migrations/0018_create_marketplace_listings.js';
 import * as providerAnalyticsIndexesMigration from './migrations/0019_add_provider_analytics_indexes.js';
+import * as marketplaceVerificationBadgesMigration from './migrations/0020_create_marketplace_verification_badges.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -51,6 +52,8 @@ export function createMigrationProvider(): MigrationProvider {
         '0017_create_submission_review_workflow': submissionReviewWorkflowMigration,
         '0018_create_marketplace_listings': marketplaceListingsMigration,
         '0019_add_provider_analytics_indexes': providerAnalyticsIndexesMigration,
+        '0020_create_marketplace_verification_badges':
+          marketplaceVerificationBadgesMigration,
       });
     },
   };

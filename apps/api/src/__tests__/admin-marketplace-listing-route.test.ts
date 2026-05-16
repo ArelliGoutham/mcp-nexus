@@ -138,6 +138,22 @@ function createMarketplaceListingRepository(
     findForUserMarketplace: vi.fn<MarketplaceListingRepository['findForUserMarketplace']>(() =>
       Promise.resolve(null),
     ),
+    listBadgesForAdmin: vi.fn<MarketplaceListingRepository['listBadgesForAdmin']>(() =>
+      Promise.resolve([]),
+    ),
+    listBadgesForDeveloper: vi.fn<MarketplaceListingRepository['listBadgesForDeveloper']>(
+      () => Promise.resolve([]),
+    ),
+    listActiveBadgesForListings: vi.fn<
+      MarketplaceListingRepository['listActiveBadgesForListings']
+    >(() => Promise.resolve([])),
+    getBadgeGrantEligibility: vi.fn<
+      MarketplaceListingRepository['getBadgeGrantEligibility']
+    >(() => Promise.resolve([])),
+    grantBadge: vi.fn<MarketplaceListingRepository['grantBadge']>(),
+    revokeBadge: vi.fn<MarketplaceListingRepository['revokeBadge']>(() =>
+      Promise.resolve(null),
+    ),
     ...overrides,
   };
 }

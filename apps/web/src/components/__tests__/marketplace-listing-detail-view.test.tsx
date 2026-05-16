@@ -37,6 +37,16 @@ const listingDetail = {
     status: 'available',
     reason: 'active_endpoint_available',
   },
+  badges: [
+    {
+      key: 'identity_verified',
+      label: 'Identity verified',
+      environment: 'local',
+      environmentLabel: 'Local',
+      summary: 'Provider identity verified against Pine Connect local registry evidence.',
+      grantedAt: '2026-05-16T00:00:00.000Z',
+    },
+  ],
   toolSummary: {
     visibleToolCount: 5,
     highRiskToolCount: 1,
@@ -109,6 +119,10 @@ describe('MarketplaceListingDetailView', () => {
     expect(screen.getByText('delivery')).toBeTruthy();
     expect(screen.getByText('5 visible')).toBeTruthy();
     expect(screen.getByText('1 high risk')).toBeTruthy();
+    expect(screen.getByText('Identity verified (Local)')).toBeTruthy();
+    expect(
+      screen.getByText('Provider identity verified against Pine Connect local registry evidence.'),
+    ).toBeTruthy();
 
     const actions = screen.getByLabelText('Marketplace listing actions');
     expect(within(actions).getByRole('link', { name: 'Connector' }).getAttribute('href')).toBe(
@@ -138,6 +152,119 @@ describe('MarketplaceListingDetailView', () => {
     expect(document.body.textContent).not.toContain('authConfigRef');
     expect(document.body.textContent).not.toContain('raw-token');
     expect(document.body.textContent).not.toContain('rawValidationEvidence');
+  });
+
+  it('removes listing URLs that contain sensitive query material', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: {
+                ...listingDetail,
+                documentationUrl: 'https://docs.example.test/setup?token=raw',
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="swiggy-mock" />);
+
+    expect(await screen.findByRole('heading', { name: 'Swiggy Mock' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Documentation' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Support' })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('token=raw');
+    expect(document.body.textContent).not.toContain('docs.example.test/setup');
+  });
+
+  it('renders only safe badge summaries and ignores raw evidence fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: {
+                ...listingDetail,
+                badges: [
+                  {
+                    key: 'oauth_verified',
+                    label: 'OAuth verified',
+                    environment: 'dev',
+                    environmentLabel: 'Development',
+                    summary: 'OAuth configuration verified for development.',
+                    grantedAt: '2026-05-16T00:00:00.000Z',
+                    rawEvidence: 'https://internal.example.test/oauth?token=raw',
+                    reviewerNotes: 'internal note with secret',
+                    providerPayload: { accessToken: 'raw-token' },
+                  },
+                ],
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="swiggy-mock" />);
+
+    expect(await screen.findByText('OAuth verified (Development)')).toBeTruthy();
+    expect(screen.getByText('OAuth configuration verified for development.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('rawEvidence');
+    expect(document.body.textContent).not.toContain('internal.example.test');
+    expect(document.body.textContent).not.toContain('reviewerNotes');
+    expect(document.body.textContent).not.toContain('providerPayload');
+    expect(document.body.textContent).not.toContain('raw-token');
+  });
+
+  it('fails closed when a public badge summary contains unsafe material', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: {
+                ...listingDetail,
+                badges: [
+                  {
+                    key: 'identity_verified',
+                    label: 'Identity verified',
+                    environment: 'local',
+                    environmentLabel: 'Local',
+                    summary: 'Provider response at https://internal.example.test/oauth?token=raw',
+                    grantedAt: '2026-05-16T00:00:00.000Z',
+                  },
+                ],
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="swiggy-mock" />);
+
+    expect(
+      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain('internal.example.test');
+    expect(document.body.textContent).not.toContain('token=raw');
   });
 
   it('de-emphasizes unavailable connect action and renders safe API errors', async () => {

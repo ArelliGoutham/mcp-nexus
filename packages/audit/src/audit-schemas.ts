@@ -15,6 +15,14 @@ const marketplaceListingAuditEventTypes = [
 
 const marketplaceListingAuditEventTypeSet = new Set<string>(marketplaceListingAuditEventTypes);
 
+const marketplaceBadgeAuditEventTypes = [
+  'MARKETPLACE_BADGE_GRANTED',
+  'MARKETPLACE_BADGE_REVOKED',
+  'MARKETPLACE_BADGE_ACCESS_DENIED',
+] as const;
+
+const marketplaceBadgeAuditEventTypeSet = new Set<string>(marketplaceBadgeAuditEventTypes);
+
 export const providerAnalyticsAuditEventTypes = [
   'developer.provider_analytics_accessed',
   'developer.provider_analytics_exported',
@@ -62,6 +70,22 @@ const safeMarketplaceReasonCodeSchema = z
 const marketplaceEnvironmentSlugSchema = z.enum(['local', 'dev', 'uat', 'prod']);
 const providerAnalyticsBucketSchema = z.enum(['hour', 'day']);
 const providerAnalyticsReportKindSchema = z.literal('provider_analytics_summary');
+const marketplaceVerificationBadgeKeySchema = z.enum([
+  'identity_verified',
+  'oauth_verified',
+  'security_reviewed',
+  'production_ready',
+  'data_handling_reviewed',
+]);
+const marketplaceBadgeActionSchema = z.enum(['grant', 'revoke', 'access_denied']);
+const marketplaceBadgeStatusSchema = z.enum(['missing', 'active', 'revoked']);
+const marketplaceBadgeTokenLikeValuePattern =
+  /(?:bearer\s+[a-z0-9._~+/=-]{16,}|gh[pousr]_[a-z0-9_]{16,}|sk_(?:live|test)_[a-z0-9_]{16,}|eyj[a-z0-9_-]{16,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,})/iu;
+const marketplaceBadgeUrlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
+const marketplaceBadgeAuthRefLikeValuePattern =
+  /\b(?:provider-auth-config|mcp-auth-config):[a-z0-9]+(?:[_-][a-z0-9]+)*/iu;
+const marketplaceBadgeEmailLikeValuePattern =
+  /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/iu;
 const providerAnalyticsTokenLikeValuePattern =
   /(?:bearer\s+[a-z0-9._~+/=-]{16,}|gh[pousr]_[a-z0-9_]{16,}|sk_(?:live|test)_[a-z0-9_]{16,}|eyj[a-z0-9_-]{16,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,})/iu;
 const providerAnalyticsUrlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
@@ -88,6 +112,23 @@ const providerAnalyticsSafeReasonCodeSchema = safeMarketplaceReasonCodeSchema.re
     message: 'Expected a safe reason code.',
   },
 );
+const marketplaceBadgeSafeTextRefinement = (value: string): boolean =>
+  !marketplaceBadgeTokenLikeValuePattern.test(value) &&
+  !marketplaceBadgeUrlLikeValuePattern.test(value) &&
+  !marketplaceBadgeAuthRefLikeValuePattern.test(value) &&
+  !marketplaceBadgeEmailLikeValuePattern.test(value);
+const marketplaceBadgeSafeSlugSchema = safeMarketplaceSlugSchema.refine(
+  marketplaceBadgeSafeTextRefinement,
+  {
+    message: 'Expected a safe marketplace badge slug.',
+  },
+);
+const marketplaceBadgeSafeReasonCodeSchema = safeMarketplaceReasonCodeSchema.refine(
+  marketplaceBadgeSafeTextRefinement,
+  {
+    message: 'Expected a safe marketplace badge reason code.',
+  },
+);
 const marketplaceListingAuditMetadataSchema = z.strictObject({
   listingId: z.uuid().optional(),
   providerId: z.uuid().optional(),
@@ -102,6 +143,20 @@ const marketplaceListingAuditMetadataSchema = z.strictObject({
   targetEnvironmentSlugs: z.array(marketplaceEnvironmentSlugSchema).min(1).max(4).optional(),
   reasonCode: safeMarketplaceReasonCodeSchema.optional(),
   reasonCategory: safeMarketplaceReasonCodeSchema.optional(),
+});
+
+export const marketplaceBadgeAuditMetadataSchema = z.strictObject({
+  listingId: z.uuid(),
+  providerId: z.uuid(),
+  providerSlug: marketplaceBadgeSafeSlugSchema,
+  mcpServerId: z.uuid(),
+  mcpServerSlug: marketplaceBadgeSafeSlugSchema,
+  badgeKey: marketplaceVerificationBadgeKeySchema,
+  environment: marketplaceEnvironmentSlugSchema,
+  action: marketplaceBadgeActionSchema,
+  fromStatus: marketplaceBadgeStatusSchema.optional(),
+  toStatus: marketplaceBadgeStatusSchema.optional(),
+  reasonCode: marketplaceBadgeSafeReasonCodeSchema,
 });
 
 export const providerAnalyticsAuditMetadataSchema = z.strictObject({
@@ -227,6 +282,7 @@ export const auditEventTypes = [
   'vault.token_stored',
   'vault.tokens_revoked',
   'vault.tokens_rotated_after_refresh',
+  ...marketplaceBadgeAuditEventTypes,
   ...marketplaceListingAuditEventTypes,
 ] as const;
 
@@ -299,6 +355,129 @@ export const auditEventSchema = z
       }
     }
 
+    if (marketplaceBadgeAuditEventTypeSet.has(value.eventType)) {
+      const addMarketplaceBadgeAuditConsistencyIssue = (
+        path: (string | number)[],
+        message: string,
+      ): void => {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: `Marketplace badge audit event is inconsistent: ${message}`,
+        });
+      };
+
+      const marketplaceBadgeMetadataResult = marketplaceBadgeAuditMetadataSchema.safeParse(
+        value.metadata,
+      );
+
+      if (!marketplaceBadgeMetadataResult.success) {
+        for (const issue of marketplaceBadgeMetadataResult.error.issues) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['metadata', ...issue.path],
+            message: `Marketplace badge audit metadata is unsafe: ${issue.message}`,
+          });
+        }
+
+        return;
+      }
+
+      const metadata = marketplaceBadgeMetadataResult.data;
+
+      switch (value.eventType) {
+        case 'MARKETPLACE_BADGE_GRANTED':
+          if (value.decision !== 'allow') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['decision'],
+              'MARKETPLACE_BADGE_GRANTED must use decision allow.',
+            );
+          }
+
+          if (metadata.action !== 'grant') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'action'],
+              'MARKETPLACE_BADGE_GRANTED metadata action must be grant.',
+            );
+          }
+
+          if (metadata.fromStatus !== 'missing' && metadata.fromStatus !== 'revoked') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'fromStatus'],
+              'MARKETPLACE_BADGE_GRANTED must transition from missing or revoked.',
+            );
+          }
+
+          if (metadata.toStatus !== 'active') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'toStatus'],
+              'MARKETPLACE_BADGE_GRANTED must transition to active.',
+            );
+          }
+          break;
+
+        case 'MARKETPLACE_BADGE_REVOKED':
+          if (value.decision !== 'allow') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['decision'],
+              'MARKETPLACE_BADGE_REVOKED must use decision allow.',
+            );
+          }
+
+          if (metadata.action !== 'revoke') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'action'],
+              'MARKETPLACE_BADGE_REVOKED metadata action must be revoke.',
+            );
+          }
+
+          if (metadata.fromStatus !== 'active') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'fromStatus'],
+              'MARKETPLACE_BADGE_REVOKED must transition from active.',
+            );
+          }
+
+          if (metadata.toStatus !== 'revoked') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'toStatus'],
+              'MARKETPLACE_BADGE_REVOKED must transition to revoked.',
+            );
+          }
+          break;
+
+        case 'MARKETPLACE_BADGE_ACCESS_DENIED':
+          if (value.decision !== 'deny') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['decision'],
+              'MARKETPLACE_BADGE_ACCESS_DENIED must use decision deny.',
+            );
+          }
+
+          if (metadata.action !== 'access_denied') {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'action'],
+              'MARKETPLACE_BADGE_ACCESS_DENIED metadata action must be access_denied.',
+            );
+          }
+
+          if (metadata.fromStatus !== undefined) {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'fromStatus'],
+              'MARKETPLACE_BADGE_ACCESS_DENIED must not include a status transition.',
+            );
+          }
+
+          if (metadata.toStatus !== undefined) {
+            addMarketplaceBadgeAuditConsistencyIssue(
+              ['metadata', 'toStatus'],
+              'MARKETPLACE_BADGE_ACCESS_DENIED must not include a status transition.',
+            );
+          }
+          break;
+      }
+    }
+
     if (providerAnalyticsAuditEventTypeSet.has(value.eventType)) {
       const providerAnalyticsMetadataResult = providerAnalyticsAuditMetadataSchema.safeParse(
         value.metadata,
@@ -331,6 +510,13 @@ export type AuditEventType = z.infer<typeof auditEventTypeSchema>;
  */
 export type ProviderAnalyticsAuditMetadata = z.infer<
   typeof providerAnalyticsAuditMetadataSchema
+>;
+
+/**
+ * Strict safe metadata accepted for marketplace verification badge audit events.
+ */
+export type MarketplaceBadgeAuditMetadata = z.infer<
+  typeof marketplaceBadgeAuditMetadataSchema
 >;
 
 /**

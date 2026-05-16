@@ -55,7 +55,24 @@ const developerDeniedReasons = new Set([
   'provider_analytics_environment_mismatch',
 ]);
 
+const marketplaceVerificationBadgeLabels = {
+  identity_verified: 'Identity verified',
+  oauth_verified: 'OAuth verified',
+  security_reviewed: 'Security reviewed',
+  production_ready: 'Production ready',
+  data_handling_reviewed: 'Data handling reviewed',
+} as const;
+const marketplaceEnvironmentLabels = {
+  local: 'Local',
+  dev: 'Development',
+  uat: 'UAT',
+  prod: 'Production',
+} as const;
+const unsafeMarketplaceBadgeTextPattern =
+  /(?:https?:\/\/|www\.|^\/\/|bearer\s+[a-z0-9._~+/=-]{8,}|(?:access|refresh|id)?[_\s-]?token|auth(?:orization)?[_\s-]?code|\bcode\b|\bstate\b|\bcookie\b|\bsession\b|\bpassword\b|\bsecret\b|api[_\s-]?key|client[_\s-]?assertion|provider[_\s-]?(?:payload|response)|raw[_\s-]?(?:response|payload|body|evidence|material)|provider-auth-config)/iu;
+
 type JsonObject = Record<string, unknown>;
+type MarketplaceVerificationBadgeKey = keyof typeof marketplaceVerificationBadgeLabels;
 type SanitizedDeveloperReviewMetadataObject = {
   [key: string]: SanitizedDeveloperReviewMetadataValue;
 };
@@ -350,6 +367,36 @@ export interface DeveloperMarketplaceListingFilters {
   readonly providerSlug?: string;
   readonly mcpServerSlug?: string;
   readonly status?: DeveloperMarketplaceListingStatus;
+}
+
+/** Developer-visible marketplace verification badge status. */
+export interface DeveloperMarketplaceBadge {
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly description: string;
+  readonly environment: McpEndpointEnvironment;
+  readonly environmentLabel: string;
+  readonly status: 'active' | 'missing' | 'blocked';
+  readonly evidenceSummary: string | null;
+  readonly grantedAt: string | null;
+  readonly guidance: string;
+  readonly blockedReason: 'listing_status_not_eligible' | 'environment_not_eligible' | null;
+}
+
+/** Code-owned marketplace verification badge catalog entry. */
+export interface DeveloperMarketplaceBadgeCatalogEntry {
+  readonly key: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly description: string;
+  readonly sensitivity: 'standard' | 'security_sensitive';
+  readonly eligibleListingStatuses: readonly DeveloperMarketplaceListingStatus[];
+  readonly allowedEnvironments: readonly McpEndpointEnvironment[];
+}
+
+/** API response wrapper for developer-owned marketplace badge status. */
+export interface DeveloperMarketplaceBadgeListResponse {
+  readonly badges: readonly DeveloperMarketplaceBadge[];
+  readonly catalog: readonly DeveloperMarketplaceBadgeCatalogEntry[];
 }
 
 /** Endpoint validation run lifecycle states shown in the developer portal. */
@@ -927,6 +974,16 @@ export async function listDeveloperMarketplaceListings(
   return toDeveloperMarketplaceListingsResponse(body);
 }
 
+/** Lists Pine-reviewed badge status for a developer-owned marketplace listing. */
+export async function listDeveloperMarketplaceListingBadges(
+  listingId: string,
+): Promise<DeveloperMarketplaceBadgeListResponse> {
+  const body = await fetchJson(
+    `/developer/marketplace-listings/${encodeURIComponent(listingId)}/badges`,
+  );
+  return toDeveloperMarketplaceBadgeListResponse(body);
+}
+
 /** Creates a developer-owned marketplace listing draft. */
 export async function createDeveloperMarketplaceListingDraft(
   input: CreateDeveloperMarketplaceListingDraftInput,
@@ -1245,6 +1302,29 @@ function toDeveloperMarketplaceListingMutationResponse(
   };
 }
 
+function toDeveloperMarketplaceBadgeListResponse(
+  body: unknown,
+): DeveloperMarketplaceBadgeListResponse {
+  if (!isDeveloperMarketplaceBadgeListResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    badges: body.badges.map(toSafeDeveloperMarketplaceBadge),
+    catalog: body.catalog.map((entry) => ({
+      key: entry.key,
+      label: entry.label,
+      description: entry.description,
+      sensitivity: entry.sensitivity,
+      eligibleListingStatuses: [...entry.eligibleListingStatuses],
+      allowedEnvironments: [...entry.allowedEnvironments],
+    })),
+  };
+}
+
 function toMcpEndpointValidationRunsResponse(body: unknown): McpEndpointValidationRunsResponse {
   if (!isMcpEndpointValidationRunsResponse(body)) {
     throw new DeveloperApiError({
@@ -1482,6 +1562,18 @@ function isDeveloperMarketplaceListingMutationResponse(
   body: unknown,
 ): body is DeveloperMarketplaceListingMutationResponse {
   return isJsonObject(body) && isDeveloperMarketplaceListing(body.listing);
+}
+
+function isDeveloperMarketplaceBadgeListResponse(
+  body: unknown,
+): body is DeveloperMarketplaceBadgeListResponse {
+  return (
+    isJsonObject(body) &&
+    Array.isArray(body.badges) &&
+    body.badges.every(isDeveloperMarketplaceBadge) &&
+    Array.isArray(body.catalog) &&
+    body.catalog.every(isDeveloperMarketplaceBadgeCatalogEntry)
+  );
 }
 
 function isMcpEndpointValidationRunsResponse(
@@ -2016,6 +2108,41 @@ function isDeveloperMarketplaceListingStatus(
   );
 }
 
+function isDeveloperMarketplaceBadge(body: unknown): body is DeveloperMarketplaceBadge {
+  return (
+    isJsonObject(body) &&
+    isSafeMarketplaceBadgeKey(body.badgeKey) &&
+    body.label === marketplaceVerificationBadgeLabels[body.badgeKey] &&
+    isSafeMarketplaceBadgeText(body.description) &&
+    isMcpEndpointEnvironment(body.environment) &&
+    body.environmentLabel === marketplaceEnvironmentLabels[body.environment] &&
+    isValidBadgeEnvironment(body.badgeKey, body.environment) &&
+    (body.status === 'active' || body.status === 'missing' || body.status === 'blocked') &&
+    isNullableSafeMarketplaceBadgeText(body.evidenceSummary) &&
+    isNullableString(body.grantedAt) &&
+    isSafeMarketplaceBadgeText(body.guidance) &&
+    (body.blockedReason === null ||
+      body.blockedReason === 'listing_status_not_eligible' ||
+      body.blockedReason === 'environment_not_eligible')
+  );
+}
+
+function isDeveloperMarketplaceBadgeCatalogEntry(
+  body: unknown,
+): body is DeveloperMarketplaceBadgeCatalogEntry {
+  return (
+    isJsonObject(body) &&
+    isSafeMarketplaceBadgeKey(body.key) &&
+    body.label === marketplaceVerificationBadgeLabels[body.key] &&
+    isSafeMarketplaceBadgeText(body.description) &&
+    (body.sensitivity === 'standard' || body.sensitivity === 'security_sensitive') &&
+    Array.isArray(body.eligibleListingStatuses) &&
+    body.eligibleListingStatuses.every(isDeveloperMarketplaceListingStatus) &&
+    Array.isArray(body.allowedEnvironments) &&
+    body.allowedEnvironments.every(isMcpEndpointEnvironment)
+  );
+}
+
 function isMcpEndpointValidationRun(body: unknown): body is McpEndpointValidationRun {
   return (
     isJsonObject(body) &&
@@ -2439,6 +2566,23 @@ function toSafeDeveloperMarketplaceListing(
   };
 }
 
+function toSafeDeveloperMarketplaceBadge(
+  badge: DeveloperMarketplaceBadge,
+): DeveloperMarketplaceBadge {
+  return {
+    badgeKey: badge.badgeKey,
+    label: badge.label,
+    description: badge.description,
+    environment: badge.environment,
+    environmentLabel: marketplaceEnvironmentLabels[badge.environment],
+    status: badge.status,
+    evidenceSummary: badge.evidenceSummary,
+    grantedAt: badge.grantedAt,
+    guidance: badge.guidance,
+    blockedReason: badge.blockedReason,
+  };
+}
+
 function toSafeMarketplaceListingUrl(value: string | null): string | null {
   if (value === null) {
     return null;
@@ -2840,4 +2984,32 @@ function toSafeDeveloperReviewMetadataValue(
 
 function isJsonObject(body: unknown): body is JsonObject {
   return typeof body === 'object' && body !== null && !Array.isArray(body);
+}
+
+function isSafeMarketplaceBadgeKey(value: unknown): value is MarketplaceVerificationBadgeKey {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(marketplaceVerificationBadgeLabels, value)
+  );
+}
+
+function isValidBadgeEnvironment(
+  key: MarketplaceVerificationBadgeKey,
+  environment: McpEndpointEnvironment,
+): boolean {
+  return key !== 'production_ready' || environment === 'prod';
+}
+
+function isSafeMarketplaceBadgeText(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 240 &&
+    !unsafeMarketplaceBadgeTextPattern.test(trimmed)
+  );
+}
+
+function isNullableSafeMarketplaceBadgeText(value: unknown): value is string | null {
+  return value === null || isSafeMarketplaceBadgeText(value);
 }

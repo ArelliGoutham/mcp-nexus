@@ -329,3 +329,10 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   reference pages, provider dashboard analytics UI, suppression-aware docs, and
   access/export audit events. Residual boundary: commercial billing and revenue
   reporting remain Slice 51.
+- [x] Complete Slice 49 Verification Badges And Trust Evidence. Slice 49 added
+  the code-owned verification badge catalog, badge assignment persistence,
+  admin and security-admin grant/revoke APIs, safe audit events, generated
+  OpenAPI reference pages, provider-visible badge status and missing evidence
+  guidance, user-facing listing badge rendering, admin controls, and provider
+  onboarding docs for safe evidence summaries. Residual boundary: organization
+  marketplace policy templates remain Slice 50.

@@ -25,6 +25,7 @@ describe('registry migrations', () => {
       '0017_create_submission_review_workflow',
       '0018_create_marketplace_listings',
       '0019_add_provider_analytics_indexes',
+      '0020_create_marketplace_verification_badges',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
@@ -102,5 +103,11 @@ describe('registry migrations', () => {
     expect(typeof migrations['0019_add_provider_analytics_indexes']?.down).toBe(
       'function',
     );
+    expect(
+      typeof migrations['0020_create_marketplace_verification_badges']?.up,
+    ).toBe('function');
+    expect(
+      typeof migrations['0020_create_marketplace_verification_badges']?.down,
+    ).toBe('function');
   });
 });

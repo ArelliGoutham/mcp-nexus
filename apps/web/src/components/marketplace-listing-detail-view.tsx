@@ -153,6 +153,27 @@ export function MarketplaceListingDetailView(props: {
         </div>
       </section>
 
+      {(listing.badges ?? []).length === 0 ? null : (
+        <section className="pc-card-section" aria-label="Marketplace verification badges">
+          <header className="section-head">
+            <div>
+              <h3>Verification badges</h3>
+              <p>Pine Connect reviewed trust signals for the scoped environment.</p>
+            </div>
+          </header>
+          <div className="pc-card-stack">
+            {(listing.badges ?? []).map((badge) => (
+              <article className="pc-inline-detail" key={`${badge.key}:${badge.environment}`}>
+                <span className="pc-badge pc-badge-success">
+                  {formatBadgeLabel(badge.label, badge.environmentLabel)}
+                </span>
+                <span>{badge.summary}</span>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="pc-card-section" aria-label="Marketplace listing detail">
         <div className="section-head">
           <div>
@@ -267,6 +288,10 @@ function getAvailabilityLabel(status: MarketplaceListingDetail['availability']['
 
 function formatSlug(value: string): string {
   return value.replaceAll('_', ' ');
+}
+
+function formatBadgeLabel(label: string, environmentLabel: string): string {
+  return `${label} (${environmentLabel})`;
 }
 
 function formatPublishedAt(value: string): string {

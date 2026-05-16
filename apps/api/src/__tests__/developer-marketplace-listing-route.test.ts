@@ -1,7 +1,9 @@
 import type { PineRole } from '@pine-connect/auth';
 import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
 import {
+  MarketplaceListingNotFoundError,
   MarketplaceListingTransitionError,
+  type DeveloperMarketplaceVerificationBadge,
   type StoredMarketplaceListing,
   type StoredProviderDeveloperMembership,
 } from '@pine-connect/db';
@@ -73,6 +75,18 @@ const draftListing = {
   publishedAt: null,
   unpublishedAt: null,
 } as const satisfies StoredMarketplaceListing;
+
+const developerBadgeStatus = {
+  badgeKey: 'identity_verified',
+  label: 'Identity verified',
+  description: 'Pine verified the provider identity for the scoped environment.',
+  environment: 'dev',
+  status: 'active',
+  evidenceSummary: 'Provider identity verified for dev testing.',
+  grantedAt: new Date('2026-05-16T00:00:00.000Z'),
+  guidance: 'Pine Connect has granted this badge for the scoped environment.',
+  blockedReason: null,
+} as const satisfies DeveloperMarketplaceVerificationBadge;
 
 type MarketplaceListingRepository = ApiServiceBundle['marketplaceListingRepository'];
 
@@ -187,6 +201,16 @@ function createMarketplaceListingRepository(
     findForUserMarketplace: vi.fn<MarketplaceListingRepository['findForUserMarketplace']>(() =>
       Promise.resolve(null),
     ),
+    listBadgesForAdmin: fn,
+    listBadgesForDeveloper: vi.fn<MarketplaceListingRepository['listBadgesForDeveloper']>(
+      () => Promise.resolve([]),
+    ),
+    listActiveBadgesForListings: vi.fn<
+      MarketplaceListingRepository['listActiveBadgesForListings']
+    >(() => Promise.resolve([])),
+    getBadgeGrantEligibility: fn,
+    grantBadge: fn,
+    revokeBadge: fn,
     ...overrides,
   };
 }
@@ -356,6 +380,77 @@ describe('developer marketplace listing routes', () => {
       );
       expect(invalidStateSchema?.required).toEqual(['error', 'message', 'status']);
     }
+  });
+
+  it('returns developer-visible badge status for an owned listing without actor IDs', async () => {
+    const marketplaceListingRepository = createMarketplaceListingRepository({
+      listBadgesForDeveloper: vi.fn(() => Promise.resolve([developerBadgeStatus])),
+    });
+    const services = createServices({ marketplaceListingRepository });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/developer/marketplace-listings/${listingId}/badges`,
+      cookies: { pine_connect_session: signedSessionCookie },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(marketplaceListingRepository.listBadgesForDeveloper).toHaveBeenCalledWith({
+      listingId,
+      userId: developerUserId,
+    });
+    const body = response.json<{
+      readonly badges: readonly unknown[];
+      readonly catalog: readonly unknown[];
+    }>();
+    expect(body.badges).toEqual([
+      {
+        badgeKey: 'identity_verified',
+        label: 'Identity verified',
+        description: 'Pine verified the provider identity for the scoped environment.',
+        environment: 'dev',
+        environmentLabel: 'Development',
+        status: 'active',
+        evidenceSummary: 'Provider identity verified for dev testing.',
+        grantedAt: '2026-05-16T00:00:00.000Z',
+        guidance: 'Pine Connect has granted this badge for the scoped environment.',
+        blockedReason: null,
+      },
+    ]);
+    expect(body.catalog).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: 'identity_verified',
+          label: 'Identity verified',
+          allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
+        }),
+      ]),
+    );
+    expect(response.body).not.toMatch(
+      /grantedByUserId|revokedByUserId|reviewer|internal note|rawReview|authConfigRef|accessToken|refreshToken|secret/iu,
+    );
+    await app.close();
+  });
+
+  it('does not reveal badge status for unowned listings', async () => {
+    const marketplaceListingRepository = createMarketplaceListingRepository({
+      listBadgesForDeveloper: vi.fn(() =>
+        Promise.reject(new MarketplaceListingNotFoundError(listingId)),
+      ),
+    });
+    const services = createServices({ marketplaceListingRepository });
+    const app = await buildApiApp(config, { serviceFactory: () => services });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/developer/marketplace-listings/${listingId}/badges`,
+      cookies: { pine_connect_session: signedSessionCookie },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.body).not.toMatch(/identity_verified|oauth_verified|Production ready/iu);
+    await app.close();
   });
 
   it('requires authentication', async () => {

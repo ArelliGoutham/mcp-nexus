@@ -1,6 +1,17 @@
-import { endpointEnvironments, type EndpointEnvironment } from '@pine-connect/registry';
+import { isSensitiveMetadataStringValue } from '@pine-connect/audit';
+import {
+  canGrantMarketplaceBadgeForEnvironment,
+  canGrantMarketplaceBadgeForListingStatus,
+  endpointEnvironments,
+  getMarketplaceVerificationBadge,
+  marketplaceVerificationBadgeCatalog,
+  marketplaceVerificationBadgeKeys,
+  type EndpointEnvironment,
+  type MarketplaceVerificationBadgeKey,
+} from '@pine-connect/registry';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
+  MarketplaceVerificationBadgeStatus,
   MarketplaceListingStatus,
   MarketplaceListingTable,
   PineDatabase,
@@ -27,6 +38,26 @@ export type MarketplaceListingPublishEligibilityReason =
 export type MarketplaceListingInactiveDependencyReason =
   | 'provider_inactive'
   | 'mcp_server_inactive';
+
+/**
+ * Safe policy reason code explaining why an admin badge grant is denied.
+ */
+export type MarketplaceVerificationBadgeGrantEligibilityReason =
+  | 'listing_status_not_eligible'
+  | 'environment_not_eligible'
+  | 'listing_environment_not_targeted'
+  | 'provider_inactive'
+  | 'mcp_server_inactive';
+
+/**
+ * Maximum number of badge history rows returned for one admin listing read.
+ */
+export const MARKETPLACE_ADMIN_BADGE_HISTORY_LIMIT = 500;
+
+/**
+ * Maximum number of unique listing IDs accepted by active badge projection reads.
+ */
+export const MARKETPLACE_ACTIVE_BADGE_LISTING_ID_LIMIT = 100;
 
 /**
  * Safe marketplace listing record returned by developer and admin repository reads.
@@ -97,6 +128,18 @@ export interface UserMarketplaceAvailability {
 }
 
 /**
+ * Public-safe user marketplace badge projection.
+ */
+export interface UserMarketplaceVerificationBadge {
+  readonly listingId: string;
+  readonly key: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly environment: EndpointEnvironment;
+  readonly summary: string;
+  readonly grantedAt: Date;
+}
+
+/**
  * Safe user marketplace listing projection.
  *
  * This projection intentionally excludes endpoint URLs, auth refs, token material,
@@ -127,6 +170,7 @@ export interface UserMarketplaceListing {
   readonly connectable: boolean;
   readonly visibleToolCount: number;
   readonly highRiskToolCount: number;
+  readonly badges: readonly UserMarketplaceVerificationBadge[];
 }
 
 /**
@@ -160,6 +204,91 @@ export interface FindUserMarketplaceListingInput {
   readonly environment: EndpointEnvironment;
   readonly providerSlug: string;
   readonly mcpServerSlug: string;
+}
+
+/**
+ * Admin-facing persisted badge record with safe evidence and actor IDs.
+ */
+export interface StoredMarketplaceVerificationBadge {
+  readonly id: string;
+  readonly listingId: string;
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly environment: EndpointEnvironment;
+  readonly evidenceSummary: string;
+  readonly status: MarketplaceVerificationBadgeStatus;
+  readonly grantedByUserId: string;
+  readonly revokedByUserId: string | null;
+  readonly grantedAt: Date;
+  readonly revokedAt: Date | null;
+  readonly updatedAt: Date;
+}
+
+/**
+ * Developer-visible badge status for an owned listing.
+ */
+export type DeveloperMarketplaceVerificationBadgeStatus =
+  | 'active'
+  | 'missing'
+  | 'blocked';
+
+/**
+ * Safe reason describing why a developer cannot currently receive a badge.
+ */
+export type DeveloperMarketplaceVerificationBadgeBlockedReason =
+  | 'listing_status_not_eligible'
+  | 'environment_not_eligible';
+
+/**
+ * Developer-facing badge status with fixed safe guidance and no internal actor IDs.
+ */
+export interface DeveloperMarketplaceVerificationBadge {
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly description: string;
+  readonly environment: EndpointEnvironment;
+  readonly status: DeveloperMarketplaceVerificationBadgeStatus;
+  readonly evidenceSummary: string | null;
+  readonly grantedAt: Date | null;
+  readonly guidance: string;
+  readonly blockedReason: DeveloperMarketplaceVerificationBadgeBlockedReason | null;
+}
+
+/**
+ * Input accepted when listing developer-visible badge state.
+ */
+export interface ListMarketplaceVerificationBadgesForDeveloperInput {
+  readonly listingId: string;
+  readonly userId: string;
+}
+
+/**
+ * Input accepted when granting a safe marketplace verification badge.
+ */
+export interface GrantMarketplaceVerificationBadgeInput {
+  readonly listingId: string;
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly environment: EndpointEnvironment;
+  readonly evidenceSummary: string;
+  readonly grantedByUserId: string;
+}
+
+/**
+ * Input accepted when checking whether a marketplace verification badge can be granted.
+ */
+export interface CheckMarketplaceVerificationBadgeGrantEligibilityInput {
+  readonly listingId: string;
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly environment: EndpointEnvironment;
+}
+
+/**
+ * Input accepted when revoking an active marketplace verification badge.
+ */
+export interface RevokeMarketplaceVerificationBadgeInput {
+  readonly listingId: string;
+  readonly badgeId: string;
+  readonly revokedByUserId: string;
 }
 
 /**
@@ -362,6 +491,61 @@ export class MarketplaceListingNotFoundError extends Error {
   }
 }
 
+/**
+ * Typed duplicate active badge error for API services to map to 409 responses.
+ */
+export class MarketplaceVerificationBadgeConflictError extends Error {
+  readonly code = 'marketplace_verification_badge_conflict';
+
+  constructor() {
+    super('An active marketplace verification badge already exists for this scope.');
+    this.name = 'MarketplaceVerificationBadgeConflictError';
+  }
+}
+
+/**
+ * Typed unsafe badge evidence error for API services to map to 400 responses.
+ */
+export class MarketplaceVerificationBadgeEvidenceError extends Error {
+  readonly code = 'marketplace_verification_badge_evidence_unsafe';
+
+  constructor() {
+    super('Marketplace verification badge evidence summary is unsafe.');
+    this.name = 'MarketplaceVerificationBadgeEvidenceError';
+  }
+}
+
+/**
+ * Typed unknown badge key error for API services to map to safe validation responses.
+ */
+export class MarketplaceVerificationBadgeKeyError extends Error {
+  readonly code = 'marketplace_verification_badge_key_invalid';
+
+  constructor(readonly badgeKey: string) {
+    super(`Unknown marketplace verification badge key: ${badgeKey}`);
+    this.name = 'MarketplaceVerificationBadgeKeyError';
+  }
+}
+
+/**
+ * Typed safe badge grant policy error for API services to map to 409 responses.
+ */
+export class MarketplaceVerificationBadgeGrantEligibilityError extends Error {
+  readonly code = 'marketplace_verification_badge_not_grantable';
+
+  constructor(
+    readonly listingId: string,
+    readonly badgeKey: MarketplaceVerificationBadgeKey,
+    readonly environment: EndpointEnvironment,
+    readonly reasons: readonly MarketplaceVerificationBadgeGrantEligibilityReason[],
+  ) {
+    super(
+      `Marketplace verification badge cannot be granted for this listing: ${reasons.join(', ')}`,
+    );
+    this.name = 'MarketplaceVerificationBadgeGrantEligibilityError';
+  }
+}
+
 type MarketplaceListingRow = Selectable<MarketplaceListingTable>;
 
 interface MarketplaceListingProjectionRow {
@@ -429,6 +613,20 @@ interface UserMarketplaceListingProjectionRow {
   readonly unblockedActiveEndpointCount: number;
   readonly unblockedVisibleToolCount: number;
   readonly highRiskToolCount: number;
+}
+
+interface MarketplaceVerificationBadgeProjectionRow {
+  readonly id: string;
+  readonly listingId: string;
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly environment: EndpointEnvironment;
+  readonly evidenceSummary: string;
+  readonly status: MarketplaceVerificationBadgeStatus;
+  readonly grantedByUserId: string;
+  readonly revokedByUserId: string | null;
+  readonly grantedAt: Date;
+  readonly revokedAt: Date | null;
+  readonly updatedAt: Date;
 }
 
 interface UserMarketplaceListingFilters {
@@ -741,9 +939,15 @@ export class KyselyMarketplaceListingRepository {
       .offset(offset)
       .execute();
     const totalVisible = Number(totalRow.count);
+    const badgesByListingId = await this.listActiveBadgesByListingId(
+      rows.map((row) => row.listingId),
+      input.environment,
+    );
 
     return {
-      items: rows.map(mapUserMarketplaceListingRow),
+      items: rows.map((row) =>
+        mapUserMarketplaceListingRow(row, badgesByListingId.get(row.listingId) ?? []),
+      ),
       limit,
       offset,
       totalVisible,
@@ -767,7 +971,183 @@ export class KyselyMarketplaceListingRepository {
       )
       .executeTakeFirst();
 
-    return row ? mapUserMarketplaceListingRow(row) : null;
+    if (!row) {
+      return null;
+    }
+
+    const badgesByListingId = await this.listActiveBadgesByListingId(
+      [row.listingId],
+      input.environment,
+    );
+
+    return mapUserMarketplaceListingRow(
+      row,
+      badgesByListingId.get(row.listingId) ?? [],
+    );
+  }
+
+  /**
+   * Lists active and revoked badge history for Pine admin operations.
+   */
+  async listBadgesForAdmin(
+    listingId: string,
+  ): Promise<readonly StoredMarketplaceVerificationBadge[]> {
+    const rows = await this.badgeProjectionQuery()
+      .where('listing_id', '=', listingId)
+      .orderBy('updated_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(MARKETPLACE_ADMIN_BADGE_HISTORY_LIMIT)
+      .execute();
+
+    return rows.map(mapBadgeRow);
+  }
+
+  /**
+   * Lists developer-visible badge status for an owned listing without actor IDs.
+   */
+  async listBadgesForDeveloper(
+    input: ListMarketplaceVerificationBadgesForDeveloperInput,
+  ): Promise<readonly DeveloperMarketplaceVerificationBadge[]> {
+    const listing = await this.findForDeveloper({
+      listingId: input.listingId,
+      userId: input.userId,
+    });
+    if (!listing) {
+      throw new MarketplaceListingNotFoundError(input.listingId);
+    }
+
+    const rows = await this.badgeProjectionQuery()
+      .where('listing_id', '=', input.listingId)
+      .where('status', '=', 'active')
+      .execute();
+    const activeBadges = new Map(
+      rows.map((row) => [badgeScopeKey(row.badgeKey, row.environment), mapBadgeRow(row)]),
+    );
+
+    return listing.targetEnvironments.flatMap((environment) =>
+      marketplaceVerificationBadgeKeys.map((badgeKey) =>
+        developerBadgeStatusForScope({
+          badgeKey,
+          environment,
+          listingStatus: listing.status,
+          activeBadge: activeBadges.get(badgeScopeKey(badgeKey, environment)) ?? null,
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Lists active public-safe badge projections for marketplace listings.
+   */
+  async listActiveBadgesForListings(
+    listingIds: readonly string[],
+  ): Promise<readonly UserMarketplaceVerificationBadge[]> {
+    const uniqueListingIds = [...new Set(listingIds)];
+    if (uniqueListingIds.length === 0) {
+      return [];
+    }
+    if (uniqueListingIds.length > MARKETPLACE_ACTIVE_BADGE_LISTING_ID_LIMIT) {
+      throw new RangeError(
+        `Cannot list active badges for more than ${MARKETPLACE_ACTIVE_BADGE_LISTING_ID_LIMIT} marketplace listings.`,
+      );
+    }
+
+    const rows = await this.badgeProjectionQuery()
+      .where('listing_id', 'in', uniqueListingIds)
+      .where('status', '=', 'active')
+      .orderBy('listing_id', 'asc')
+      .orderBy('granted_at', 'asc')
+      .orderBy('id', 'asc')
+      .execute();
+
+    return rows.map(mapUserBadgeRow);
+  }
+
+  /**
+   * Grants a safe active badge record. Revoked records for the same scope are retained.
+   */
+  async grantBadge(
+    input: GrantMarketplaceVerificationBadgeInput,
+  ): Promise<StoredMarketplaceVerificationBadge> {
+    const badge = getMarketplaceVerificationBadge(input.badgeKey);
+    if (!badge) {
+      throw new MarketplaceVerificationBadgeKeyError(input.badgeKey);
+    }
+    if (!supportedTargetEnvironments.has(input.environment)) {
+      throw new Error(`Unsupported badge environment: ${input.environment}`);
+    }
+    const eligibilityReasons = await this.badgeGrantEligibilityReasons(input);
+    if (eligibilityReasons.length > 0) {
+      throw new MarketplaceVerificationBadgeGrantEligibilityError(
+        input.listingId,
+        input.badgeKey,
+        input.environment,
+        eligibilityReasons,
+      );
+    }
+    const evidenceSummary = normalizeSafeEvidenceSummary(input.evidenceSummary);
+
+    try {
+      const row = await this.db
+        .insertInto('marketplace_verification_badges')
+        .values({
+          listing_id: input.listingId,
+          badge_key: input.badgeKey,
+          environment: input.environment,
+          safe_evidence_summary: evidenceSummary,
+          status: 'active',
+          granted_by_user_id: input.grantedByUserId,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+
+      return this.requireBadge(row.id);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new MarketplaceVerificationBadgeConflictError();
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Lists safe grant-blocking reasons for a badge scope without mutating state.
+   */
+  async getBadgeGrantEligibility(
+    input: CheckMarketplaceVerificationBadgeGrantEligibilityInput,
+  ): Promise<readonly MarketplaceVerificationBadgeGrantEligibilityReason[]> {
+    const badge = getMarketplaceVerificationBadge(input.badgeKey);
+    if (!badge) {
+      throw new MarketplaceVerificationBadgeKeyError(input.badgeKey);
+    }
+    if (!supportedTargetEnvironments.has(input.environment)) {
+      throw new Error(`Unsupported badge environment: ${input.environment}`);
+    }
+
+    return this.badgeGrantEligibilityReasons(input);
+  }
+
+  /**
+   * Revokes an active badge while retaining the historical row.
+   */
+  async revokeBadge(
+    input: RevokeMarketplaceVerificationBadgeInput,
+  ): Promise<StoredMarketplaceVerificationBadge | null> {
+    const row = await this.db
+      .updateTable('marketplace_verification_badges')
+      .set({
+        status: 'revoked',
+        revoked_by_user_id: input.revokedByUserId,
+        revoked_at: sql<Date>`now()`,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('id', '=', input.badgeId)
+      .where('listing_id', '=', input.listingId)
+      .where('status', '=', 'active')
+      .returning('id')
+      .executeTakeFirst();
+
+    return row ? this.requireBadge(row.id) : null;
   }
 
   /**
@@ -1020,6 +1400,44 @@ export class KyselyMarketplaceListingRepository {
     return listing;
   }
 
+  private async requireBadge(
+    badgeId: string,
+  ): Promise<StoredMarketplaceVerificationBadge> {
+    const row = await this.badgeProjectionQuery()
+      .where('id', '=', badgeId)
+      .executeTakeFirst();
+    if (!row) {
+      throw new Error(`Marketplace verification badge not found: ${badgeId}`);
+    }
+    return mapBadgeRow(row);
+  }
+
+  private async listActiveBadgesByListingId(
+    listingIds: readonly string[],
+    environment: EndpointEnvironment,
+  ): Promise<Map<string, readonly UserMarketplaceVerificationBadge[]>> {
+    const badges = await this.listActiveBadgesForListings(listingIds);
+    return groupUserBadgesByListingId(
+      badges.filter((badge) => badge.environment === environment),
+    );
+  }
+
+  private badgeProjectionQuery() {
+    return this.db.selectFrom('marketplace_verification_badges').select([
+      'id as id',
+      'listing_id as listingId',
+      'badge_key as badgeKey',
+      'environment as environment',
+      'safe_evidence_summary as evidenceSummary',
+      'status as status',
+      'granted_by_user_id as grantedByUserId',
+      'revoked_by_user_id as revokedByUserId',
+      'granted_at as grantedAt',
+      'revoked_at as revokedAt',
+      'updated_at as updatedAt',
+    ]);
+  }
+
   private safeListingQuery() {
     return this.db
       .selectFrom('marketplace_listings')
@@ -1079,6 +1497,34 @@ export class KyselyMarketplaceListingRepository {
         'mcp_servers.status as mcpServerStatus',
       ])
       .where('marketplace_listings.id', '=', listingId);
+  }
+
+  private async badgeGrantEligibilityReasons(
+    input: CheckMarketplaceVerificationBadgeGrantEligibilityInput,
+  ): Promise<readonly MarketplaceVerificationBadgeGrantEligibilityReason[]> {
+    const listing = await this.publishDependencyQuery(input.listingId).executeTakeFirst();
+    if (!listing) {
+      throw new MarketplaceListingNotFoundError(input.listingId);
+    }
+
+    const reasons: MarketplaceVerificationBadgeGrantEligibilityReason[] = [];
+    if (!canGrantMarketplaceBadgeForListingStatus(input.badgeKey, listing.status)) {
+      reasons.push('listing_status_not_eligible');
+    }
+    if (!canGrantMarketplaceBadgeForEnvironment(input.badgeKey, input.environment)) {
+      reasons.push('environment_not_eligible');
+    }
+    if (!listing.targetEnvironments.includes(input.environment)) {
+      reasons.push('listing_environment_not_targeted');
+    }
+    if (listing.providerStatus !== 'active') {
+      reasons.push('provider_inactive');
+    }
+    if (listing.mcpServerStatus !== 'active') {
+      reasons.push('mcp_server_inactive');
+    }
+
+    return reasons;
   }
 
   private userMarketplaceListingQuery(environment: EndpointEnvironment) {
@@ -1230,6 +1676,7 @@ function mapListingRow(row: MarketplaceListingProjectionRow): StoredMarketplaceL
 
 function mapUserMarketplaceListingRow(
   row: UserMarketplaceListingProjectionRow,
+  badges: readonly UserMarketplaceVerificationBadge[],
 ): UserMarketplaceListing {
   if (row.publishedAt === null) {
     throw new Error(`Published marketplace listing is missing publishedAt: ${row.listingId}`);
@@ -1272,7 +1719,129 @@ function mapUserMarketplaceListingRow(
     connectable: availability.status === 'available',
     visibleToolCount,
     highRiskToolCount,
+    badges,
   };
+}
+
+function mapBadgeRow(
+  row: MarketplaceVerificationBadgeProjectionRow,
+): StoredMarketplaceVerificationBadge {
+  return {
+    id: row.id,
+    listingId: row.listingId,
+    badgeKey: row.badgeKey,
+    label: requireMarketplaceBadgeLabel(row.badgeKey),
+    environment: row.environment,
+    evidenceSummary: row.evidenceSummary,
+    status: row.status,
+    grantedByUserId: row.grantedByUserId,
+    revokedByUserId: row.revokedByUserId,
+    grantedAt: row.grantedAt,
+    revokedAt: row.revokedAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function mapUserBadgeRow(
+  row: MarketplaceVerificationBadgeProjectionRow,
+): UserMarketplaceVerificationBadge {
+  return {
+    listingId: row.listingId,
+    key: row.badgeKey,
+    label: requireMarketplaceBadgeLabel(row.badgeKey),
+    environment: row.environment,
+    summary: row.evidenceSummary,
+    grantedAt: row.grantedAt,
+  };
+}
+
+function developerBadgeStatusForScope(input: {
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly environment: EndpointEnvironment;
+  readonly listingStatus: MarketplaceListingStatus;
+  readonly activeBadge: StoredMarketplaceVerificationBadge | null;
+}): DeveloperMarketplaceVerificationBadge {
+  const badge = marketplaceVerificationBadgeCatalog[input.badgeKey];
+  if (input.activeBadge) {
+    return {
+      badgeKey: input.badgeKey,
+      label: badge.label,
+      description: badge.description,
+      environment: input.environment,
+      status: 'active',
+      evidenceSummary: input.activeBadge.evidenceSummary,
+      grantedAt: input.activeBadge.grantedAt,
+      guidance: 'Pine Connect has granted this badge for the scoped environment.',
+      blockedReason: null,
+    };
+  }
+
+  if (!canGrantMarketplaceBadgeForEnvironment(input.badgeKey, input.environment)) {
+    return {
+      badgeKey: input.badgeKey,
+      label: badge.label,
+      description: badge.description,
+      environment: input.environment,
+      status: 'blocked',
+      evidenceSummary: null,
+      grantedAt: null,
+      guidance: 'This badge is not available for the scoped environment.',
+      blockedReason: 'environment_not_eligible',
+    };
+  }
+
+  if (!canGrantMarketplaceBadgeForListingStatus(input.badgeKey, input.listingStatus)) {
+    return {
+      badgeKey: input.badgeKey,
+      label: badge.label,
+      description: badge.description,
+      environment: input.environment,
+      status: 'blocked',
+      evidenceSummary: null,
+      grantedAt: null,
+      guidance: 'This listing state is not eligible for this badge yet.',
+      blockedReason: 'listing_status_not_eligible',
+    };
+  }
+
+  return {
+    badgeKey: input.badgeKey,
+    label: badge.label,
+    description: badge.description,
+    environment: input.environment,
+    status: 'missing',
+    evidenceSummary: null,
+    grantedAt: null,
+    guidance: 'Pine Connect has not granted this badge for the scoped environment yet.',
+    blockedReason: null,
+  };
+}
+
+function groupUserBadgesByListingId(
+  badges: readonly UserMarketplaceVerificationBadge[],
+): Map<string, readonly UserMarketplaceVerificationBadge[]> {
+  const groups = new Map<string, UserMarketplaceVerificationBadge[]>();
+  for (const badge of badges) {
+    const existing = groups.get(badge.listingId) ?? [];
+    existing.push(badge);
+    groups.set(badge.listingId, existing);
+  }
+  return groups;
+}
+
+function requireMarketplaceBadgeLabel(badgeKey: MarketplaceVerificationBadgeKey): string {
+  const badge = getMarketplaceVerificationBadge(badgeKey);
+  if (!badge) {
+    throw new MarketplaceVerificationBadgeKeyError(badgeKey);
+  }
+  return badge.label;
+}
+
+function badgeScopeKey(
+  badgeKey: MarketplaceVerificationBadgeKey,
+  environment: EndpointEnvironment,
+): string {
+  return `${badgeKey}:${environment}`;
 }
 
 function determineUserMarketplaceAvailability(input: {
@@ -1476,6 +2045,54 @@ function validateSafeUrl(fieldName: string, value: string | null): void {
     parsed.password !== ''
   ) {
     throw new Error(`${fieldName} must be a safe http(s) URL.`);
+  }
+}
+
+function normalizeSafeEvidenceSummary(value: string): string {
+  const normalized = value.trim().replace(/\s+/gu, ' ');
+  if (
+    normalized.length === 0 ||
+    normalized.length > 500 ||
+    isSensitiveMetadataStringValue(normalized) ||
+    containsContactLikeValue(normalized) ||
+    containsUnsafeEvidencePhrase(normalized) ||
+    isJsonPayloadLike(normalized)
+  ) {
+    throw new MarketplaceVerificationBadgeEvidenceError();
+  }
+
+  return normalized;
+}
+
+function containsContactLikeValue(value: string): boolean {
+  return (
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu.test(value) ||
+    /\+?\d[\d\s().-]{7,}\d/u.test(value)
+  );
+}
+
+function containsUnsafeEvidencePhrase(value: string): boolean {
+  return /(?:raw\s+(?:provider\s+)?(?:token|payload|response|body|data|json)|(?:access|refresh|provider|session|id|api)\s*token|auth(?:orization)?\s*code|api[\s_-]*key|client[\s_-]*secret|shared[\s_-]+secret|standalone[\s_-]+secret|\bsecret\b|password|passwd|pwd|cookie|session\s*(?:id|token)?|raw\s+provider|provider\s+response|internal\s+incident|prompt\s+text)/iu.test(
+    value,
+  );
+}
+
+function isJsonPayloadLike(value: string): boolean {
+  const trimmed = value.trim();
+  if (
+    !(
+      (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+      (trimmed.startsWith('[') && trimmed.endsWith(']'))
+    )
+  ) {
+    return false;
+  }
+
+  try {
+    JSON.parse(trimmed);
+    return true;
+  } catch {
+    return false;
   }
 }
 

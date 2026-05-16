@@ -9,6 +9,7 @@ import {
   type ListMarketplaceListingsForAdminInput,
   type MarketplaceListingPublishEligibility,
   type StoredMarketplaceListing,
+  type StoredMarketplaceVerificationBadge,
 } from '@pine-connect/db';
 import { killSwitchScopeSchema, rateLimitScopeKindSchema, riskClassSchema } from '@pine-connect/security';
 import {
@@ -41,6 +42,14 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
+import {
+  AdminMarketplaceBadgeConflictError,
+  AdminMarketplaceBadgeForbiddenError,
+  AdminMarketplaceBadgeInvalidInputError,
+  AdminMarketplaceBadgeNotFoundError,
+  AdminMarketplaceBadgeNotGrantableError,
+  AdminMarketplaceBadgeService,
+} from '../admin/admin-marketplace-badge-service.js';
 import {
   AdminMarketplaceListingForbiddenError,
   AdminMarketplaceListingService,
@@ -91,6 +100,8 @@ import {
   toSafeMarketplaceListingUrl,
 } from '../marketplace/marketplace-listing-sanitizer.js';
 import {
+  adminMarketplaceBadgeListResponseJsonSchema,
+  adminMarketplaceBadgeMutationResponseJsonSchema,
   adminProviderMembershipListResponseJsonSchema,
   adminProviderMembershipMutationResponseJsonSchema,
   adminRuntimeSafetyControlsResponseJsonSchema,
@@ -101,6 +112,9 @@ import {
   adminMcpToolPreviewImportResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
+  marketplaceBadgeConflictResponseJsonSchema,
+  marketplaceBadgeForbiddenResponseJsonSchema,
+  marketplaceBadgeNotGrantableResponseJsonSchema,
   marketplaceListingForbiddenResponseJsonSchema,
   marketplaceListingInvalidTransitionResponseJsonSchema,
   marketplaceListingPublishConflictResponseJsonSchema,
@@ -329,6 +343,13 @@ const marketplaceListingParamsSchema = z
   })
   .strict();
 
+const marketplaceBadgeParamsSchema = z
+  .object({
+    listingId: z.string().uuid(),
+    badgeId: z.string().uuid(),
+  })
+  .strict();
+
 const marketplaceListingListQuerySchema = z
   .object({
     status: marketplaceListingStatusSchema.optional(),
@@ -364,12 +385,42 @@ const marketplaceListingSummaryBodySchema = z
   })
   .strict();
 
+const marketplaceBadgeGrantBodySchema = z
+  .object({
+    badgeKey: z.enum([
+      'identity_verified',
+      'oauth_verified',
+      'security_reviewed',
+      'production_ready',
+      'data_handling_reviewed',
+    ]),
+    environment: z.enum(endpointEnvironments),
+    evidenceSummary: z.string().trim().min(1).max(500),
+  })
+  .strict();
+
+const marketplaceBadgeRevokeBodySchema = z
+  .object({
+    reason: z.string().trim().min(1).max(500),
+  })
+  .strict();
+
 const marketplaceListingParamsJsonSchema = {
   type: 'object',
   additionalProperties: false,
   required: ['listingId'],
   properties: {
     listingId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const marketplaceBadgeParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listingId', 'badgeId'],
+  properties: {
+    listingId: { type: 'string', format: 'uuid' },
+    badgeId: { type: 'string', format: 'uuid' },
   },
 } as const;
 
@@ -411,6 +462,35 @@ const marketplaceListingSummaryBodyJsonSchema = {
   required: ['summary'],
   properties: {
     summary: { type: 'string', minLength: 1, maxLength: 2000 },
+  },
+} as const;
+
+const marketplaceBadgeGrantBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['badgeKey', 'environment', 'evidenceSummary'],
+  properties: {
+    badgeKey: {
+      type: 'string',
+      enum: [
+        'identity_verified',
+        'oauth_verified',
+        'security_reviewed',
+        'production_ready',
+        'data_handling_reviewed',
+      ],
+    },
+    environment: { type: 'string', enum: endpointEnvironments },
+    evidenceSummary: { type: 'string', minLength: 1, maxLength: 500 },
+  },
+} as const;
+
+const marketplaceBadgeRevokeBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['reason'],
+  properties: {
+    reason: { type: 'string', minLength: 1, maxLength: 500 },
   },
 } as const;
 
@@ -1256,6 +1336,11 @@ export function registerAdminRoute(
     auditWriter: services.auditWriter,
     environment: config.environment,
   });
+  const marketplaceBadgeService = new AdminMarketplaceBadgeService({
+    repository: services.marketplaceListingRepository,
+    auditWriter: services.auditWriter,
+    environment: config.environment,
+  });
 
   app.get(
     '/admin/session',
@@ -1441,6 +1526,246 @@ export function registerAdminRoute(
           durationMs: Date.now() - startedAtMs,
         });
         return reply.code(503).send(marketplaceListingUnavailableBody());
+      }
+    },
+  );
+
+  app.get(
+    '/admin/marketplace/listings/:listingId/badges',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminMarketplaceBadgeListResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceBadgeForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List marketplace verification badge history for Pine admin review',
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMarketplaceBadgeInputBody());
+      }
+
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceBadgeAdminResolutionFailure(
+          request,
+          reply,
+          marketplaceBadgeService,
+          currentAdmin,
+          params.data.listingId,
+        );
+      }
+
+      try {
+        const result = await marketplaceBadgeService.list({
+          actor: { user: currentAdmin.user, requestId: request.id },
+          listingId: params.data.listingId,
+        });
+        if (result === null) {
+          return reply.code(404).send(marketplaceBadgeListingNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            listingId: params.data.listingId,
+            badgeCount: result.badges.length,
+            safeStatus: 'marketplace_badges_listed',
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace badges listed.',
+        );
+
+        return reply.send({
+          badges: result.badges.map(toAdminMarketplaceBadgeResponse),
+          catalog: result.catalog.map(toAdminMarketplaceBadgeCatalogResponse),
+        });
+      } catch (error) {
+        logMarketplaceBadgeError(request, currentAdmin, {
+          listingId: params.data.listingId,
+          action: 'list',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return sendMarketplaceBadgeError(reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/marketplace/listings/:listingId/badges',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminMarketplaceBadgeMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceBadgeForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          409: {
+            anyOf: [
+              marketplaceBadgeNotGrantableResponseJsonSchema,
+              marketplaceBadgeConflictResponseJsonSchema,
+            ],
+          },
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Grant a Pine-reviewed marketplace verification badge',
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+        body: marketplaceBadgeGrantBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      const body = marketplaceBadgeGrantBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidMarketplaceBadgeInputBody());
+      }
+
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceBadgeAdminResolutionFailure(
+          request,
+          reply,
+          marketplaceBadgeService,
+          currentAdmin,
+          params.data.listingId,
+        );
+      }
+
+      try {
+        const badge = await marketplaceBadgeService.grant({
+          actor: { user: currentAdmin.user, requestId: request.id },
+          listingId: params.data.listingId,
+          badgeKey: body.data.badgeKey,
+          environment: body.data.environment,
+          evidenceSummary: body.data.evidenceSummary,
+        });
+        if (badge === null) {
+          return reply.code(404).send(marketplaceBadgeListingNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            listingId: params.data.listingId,
+            badgeKey: badge.badgeKey,
+            environment: badge.environment,
+            safeStatus: 'marketplace_badge_granted',
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace badge granted.',
+        );
+
+        return reply.send({ badge: toAdminMarketplaceBadgeResponse(badge) });
+      } catch (error) {
+        logMarketplaceBadgeError(request, currentAdmin, {
+          listingId: params.data.listingId,
+          badgeKey: body.data.badgeKey,
+          environment: body.data.environment,
+          action: 'grant',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return sendMarketplaceBadgeError(reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/marketplace/listings/:listingId/badges/:badgeId/revoke',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminMarketplaceBadgeMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceBadgeForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Revoke an active marketplace verification badge',
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceBadgeParamsJsonSchema,
+        body: marketplaceBadgeRevokeBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const params = marketplaceBadgeParamsSchema.safeParse(request.params);
+      const body = marketplaceBadgeRevokeBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidMarketplaceBadgeInputBody());
+      }
+
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceBadgeAdminResolutionFailure(
+          request,
+          reply,
+          marketplaceBadgeService,
+          currentAdmin,
+          params.data.listingId,
+        );
+      }
+
+      try {
+        const badge = await marketplaceBadgeService.revoke({
+          actor: { user: currentAdmin.user, requestId: request.id },
+          listingId: params.data.listingId,
+          badgeId: params.data.badgeId,
+          reason: body.data.reason,
+        });
+        if (badge === null) {
+          return reply.code(404).send(marketplaceBadgeListingNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            listingId: params.data.listingId,
+            badgeId: params.data.badgeId,
+            badgeKey: badge.badgeKey,
+            environment: badge.environment,
+            safeStatus: 'marketplace_badge_revoked',
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace badge revoked.',
+        );
+
+        return reply.send({ badge: toAdminMarketplaceBadgeResponse(badge) });
+      } catch (error) {
+        logMarketplaceBadgeError(request, currentAdmin, {
+          listingId: params.data.listingId,
+          badgeId: params.data.badgeId,
+          action: 'revoke',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return sendMarketplaceBadgeError(reply, error);
       }
     },
   );
@@ -3984,6 +4309,29 @@ async function sendMarketplaceAdminResolutionFailure(
   return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
 }
 
+async function sendMarketplaceBadgeAdminResolutionFailure(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  service: AdminMarketplaceBadgeService,
+  currentAdmin: Extract<AdminResolution, { readonly authenticated: false }>,
+  listingId: string,
+) {
+  if (currentAdmin.statusCode === 403) {
+    await service.writeAccessDenied({
+      actorUserId: currentAdmin.actorUserId,
+      requestId: request.id,
+      listingId,
+      reasonCode: currentAdmin.body.error,
+    });
+
+    return reply
+      .code(403)
+      .send(marketplaceBadgeForbiddenBody(currentAdmin.body.error));
+  }
+
+  return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+}
+
 function toAdminMarketplaceListingResponse(listing: StoredMarketplaceListing) {
   return {
     id: listing.id,
@@ -4027,6 +4375,41 @@ function toAdminMarketplaceListingResponse(listing: StoredMarketplaceListing) {
   };
 }
 
+function toAdminMarketplaceBadgeResponse(badge: StoredMarketplaceVerificationBadge) {
+  return {
+    id: badge.id,
+    listingId: badge.listingId,
+    badgeKey: badge.badgeKey,
+    label: badge.label,
+    environment: badge.environment,
+    evidenceSummary: badge.evidenceSummary,
+    status: badge.status,
+    grantedByUserId: badge.grantedByUserId,
+    revokedByUserId: badge.revokedByUserId,
+    grantedAt: badge.grantedAt.toISOString(),
+    revokedAt: badge.revokedAt?.toISOString() ?? null,
+    updatedAt: badge.updatedAt.toISOString(),
+  };
+}
+
+function toAdminMarketplaceBadgeCatalogResponse(input: {
+  readonly key: string;
+  readonly label: string;
+  readonly description: string;
+  readonly sensitivity: string;
+  readonly eligibleListingStatuses: readonly string[];
+  readonly allowedEnvironments: readonly string[];
+}) {
+  return {
+    key: input.key,
+    label: input.label,
+    description: input.description,
+    sensitivity: input.sensitivity,
+    eligibleListingStatuses: input.eligibleListingStatuses,
+    allowedEnvironments: input.allowedEnvironments,
+  };
+}
+
 function toSafeMarketplaceListingSummary(summary: string | null): string | null {
   if (summary === null) {
     return null;
@@ -4062,10 +4445,31 @@ function invalidMarketplaceListingInputBody() {
   };
 }
 
+function invalidMarketplaceBadgeInputBody() {
+  return {
+    error: 'marketplace_badge_invalid_input',
+    message: 'Pine Connect could not validate that marketplace badge request.',
+  };
+}
+
 function marketplaceListingNotFoundBody() {
   return {
     error: 'marketplace_listing_not_found',
     message: 'Pine Connect could not find that marketplace listing.',
+  };
+}
+
+function marketplaceBadgeListingNotFoundBody() {
+  return {
+    error: 'marketplace_listing_not_found',
+    message: 'Pine Connect could not find that marketplace listing.',
+  };
+}
+
+function marketplaceBadgeNotFoundBody() {
+  return {
+    error: 'marketplace_badge_not_found',
+    message: 'Pine Connect could not find that marketplace verification badge.',
   };
 }
 
@@ -4077,7 +4481,22 @@ function marketplaceListingForbiddenBody(reason: string) {
   };
 }
 
+function marketplaceBadgeForbiddenBody(reason: string) {
+  return {
+    error: 'marketplace_badge_forbidden',
+    message: 'Your Pine Connect account cannot perform that marketplace badge action.',
+    reason,
+  };
+}
+
 function marketplaceListingUnavailableBody() {
+  return {
+    error: 'marketplace_listing_unavailable',
+    message: 'Pine Connect could not complete that marketplace listing action right now.',
+  };
+}
+
+function marketplaceBadgeUnavailableBody() {
   return {
     error: 'marketplace_listing_unavailable',
     message: 'Pine Connect could not complete that marketplace listing action right now.',
@@ -4115,6 +4534,34 @@ function sendMarketplaceListingError(reply: FastifyReply, error: unknown) {
   return reply.code(503).send(marketplaceListingUnavailableBody());
 }
 
+function sendMarketplaceBadgeError(reply: FastifyReply, error: unknown) {
+  if (error instanceof AdminMarketplaceBadgeInvalidInputError) {
+    return reply.code(400).send(invalidMarketplaceBadgeInputBody());
+  }
+  if (error instanceof AdminMarketplaceBadgeForbiddenError) {
+    return reply.code(403).send(marketplaceBadgeForbiddenBody(error.reasonCode));
+  }
+  if (error instanceof AdminMarketplaceBadgeNotGrantableError) {
+    return reply.code(409).send({
+      error: 'marketplace_badge_not_grantable',
+      message: 'Marketplace verification badge cannot be granted for this listing.',
+      reasons: error.reasons,
+    });
+  }
+  if (error instanceof AdminMarketplaceBadgeConflictError) {
+    return reply.code(409).send({
+      error: 'marketplace_badge_conflict',
+      message: 'A marketplace verification badge is already active for that scope.',
+      reason: error.reasonCode,
+    });
+  }
+  if (error instanceof AdminMarketplaceBadgeNotFoundError) {
+    return reply.code(404).send(marketplaceBadgeNotFoundBody());
+  }
+
+  return reply.code(503).send(marketplaceBadgeUnavailableBody());
+}
+
 function logMarketplaceListingReadError(
   request: FastifyRequest,
   currentAdmin: AuthenticatedAdminResolution,
@@ -4141,6 +4588,35 @@ function logMarketplaceListingReadError(
   );
 }
 
+function logMarketplaceBadgeError(
+  request: FastifyRequest,
+  currentAdmin: AuthenticatedAdminResolution,
+  input: {
+    readonly listingId: string;
+    readonly badgeId?: string;
+    readonly badgeKey?: string;
+    readonly environment?: string;
+    readonly action: 'list' | 'grant' | 'revoke';
+    readonly error: unknown;
+    readonly durationMs: number;
+  },
+): void {
+  request.log.warn(
+    {
+      requestId: request.id,
+      actorUserId: currentAdmin.user.id,
+      listingId: input.listingId,
+      ...(input.badgeId !== undefined ? { badgeId: input.badgeId } : {}),
+      ...(input.badgeKey !== undefined ? { badgeKey: input.badgeKey } : {}),
+      ...(input.environment !== undefined ? { environment: input.environment } : {}),
+      action: input.action,
+      safeReasonCode: marketplaceBadgeErrorReason(input.error),
+      durationMs: input.durationMs,
+    },
+    'Admin marketplace badge request rejected.',
+  );
+}
+
 function logMarketplaceListingMutationError(
   request: FastifyRequest,
   currentAdmin: AuthenticatedAdminResolution,
@@ -4162,6 +4638,26 @@ function logMarketplaceListingMutationError(
     },
     'Admin marketplace listing mutation rejected.',
   );
+}
+
+function marketplaceBadgeErrorReason(error: unknown): string {
+  if (error instanceof AdminMarketplaceBadgeForbiddenError) {
+    return error.reasonCode;
+  }
+  if (error instanceof AdminMarketplaceBadgeInvalidInputError) {
+    return error.reasonCode;
+  }
+  if (error instanceof AdminMarketplaceBadgeNotGrantableError) {
+    return error.reasons[0] ?? error.code;
+  }
+  if (error instanceof AdminMarketplaceBadgeConflictError) {
+    return error.reasonCode;
+  }
+  if (error instanceof AdminMarketplaceBadgeNotFoundError) {
+    return error.code;
+  }
+
+  return 'marketplace_badge_request_failed';
 }
 
 function marketplaceListingErrorReason(error: unknown): string {
