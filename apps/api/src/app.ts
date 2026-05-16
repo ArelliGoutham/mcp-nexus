@@ -30,6 +30,7 @@ import { registerAuthRoute } from './routes/auth-route.js';
 import { registerConnectorDeepLinkRoute } from './routes/connector-deep-link-route.js';
 import { registerConnectorRoute } from './routes/connector-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
+import { registerMarketplaceRoute } from './routes/marketplace-route.js';
 import { registerMcpRoute } from './routes/mcp-route.js';
 import { registerMcpOAuthRoute } from './oauth/mcp-oauth-route.js';
 import {
@@ -271,6 +272,8 @@ const REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS = [
   'publishListing',
   'unpublishListing',
   'getPublishEligibility',
+  'listForUserMarketplace',
+  'findForUserMarketplace',
 ] as const satisfies readonly (keyof ApiServiceBundle['marketplaceListingRepository'])[];
 const REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS = [
   'enqueue',
@@ -558,6 +561,11 @@ export async function buildApiApp(
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
     registryRepository: serviceBundle.registryRepository,
+    auditWriter: serviceBundle.auditWriter,
+  });
+  await registerMarketplaceRoute(app, config, {
+    authService: serviceBundle.authService,
+    marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
     auditWriter: serviceBundle.auditWriter,
   });
   registerDeveloperRoute(app, config, {
@@ -1836,6 +1844,8 @@ function createUnsupportedMarketplaceListingRepository(): ApiServiceBundle['mark
     publishListing: fail,
     unpublishListing: fail,
     getPublishEligibility: fail,
+    listForUserMarketplace: fail,
+    findForUserMarketplace: fail,
   };
 }
 

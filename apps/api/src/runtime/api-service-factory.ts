@@ -290,6 +290,8 @@ export type ApiMarketplaceListingRepository = Pick<
   | 'publishListing'
   | 'unpublishListing'
   | 'getPublishEligibility'
+  | 'listForUserMarketplace'
+  | 'findForUserMarketplace'
 >;
 
 /**

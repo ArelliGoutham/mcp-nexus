@@ -528,6 +528,19 @@ function createMarketplaceListingRepository(): ApiServiceBundle['marketplaceList
         activeEndpointEnvironments: [],
       }),
     ),
+    listForUserMarketplace: vi.fn<ApiServiceBundle['marketplaceListingRepository']['listForUserMarketplace']>(
+      ({ limit, offset }) =>
+        Promise.resolve({
+          items: [],
+          limit,
+          offset,
+          totalVisible: 0,
+          hasMore: false,
+        }),
+    ),
+    findForUserMarketplace: vi.fn<ApiServiceBundle['marketplaceListingRepository']['findForUserMarketplace']>(
+      () => Promise.resolve(null),
+    ),
   };
 }
 
