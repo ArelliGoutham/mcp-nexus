@@ -7,6 +7,7 @@ const developerNavigationLinks = [
   { key: 'providers', label: 'Providers', href: '/developer/providers' },
   { key: 'submissions', label: 'Submissions', href: '/developer/submissions' },
   { key: 'validation', label: 'Validation', href: '/developer/validation' },
+  { key: 'analytics', label: 'Analytics', href: '/developer/analytics' },
   { key: 'marketplace', label: 'Marketplace', href: '/developer/marketplace' },
   { key: 'account', label: 'Account', href: '/developer/account' },
 ] as const;

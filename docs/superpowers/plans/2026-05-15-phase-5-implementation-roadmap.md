@@ -90,28 +90,30 @@ Residual boundary:
 
 ### Slice 47: User Marketplace Discovery And Listing Detail
 
+Status: Completed locally in `docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md` and merged to local main at `635045a`.
+
 Goal: Let end users browse policy-allowed approved marketplace listings and connect through existing Pine Connect flows.
 
 Deliverables:
 
-- [ ] Marketplace search/list API filtered by environment, user, registry status, emergency status, and organization policy.
-- [ ] Marketplace listing detail API with safe trust/risk summaries.
-- [ ] Customer portal marketplace navigation.
-- [ ] Listing cards and detail views.
-- [ ] Connect/manage permission entry points wired to existing connector flows.
-- [ ] Safe empty, denied, disabled, and emergency-disabled states.
-- [ ] OpenAPI docs and UI tests.
+- [x] Marketplace search/list API filtered by environment, user, registry status, emergency status, and organization policy.
+- [x] Marketplace listing detail API with safe trust/risk summaries.
+- [x] Customer portal marketplace navigation.
+- [x] Listing cards and detail views.
+- [x] Connect/manage permission entry points wired to existing connector flows.
+- [x] Safe empty, denied, disabled, and emergency-disabled states.
+- [x] OpenAPI docs and UI tests.
 
 Verification:
 
-- [ ] End users see only published and policy-allowed listings.
-- [ ] Disabled or emergency-disabled providers/MCP servers/endpoints/tools are not discoverable as available.
-- [ ] Listing detail never exposes provider secrets, endpoint auth refs, endpoint URLs where unsafe, raw validation evidence, or raw review comments.
-- [ ] Existing connector connection and permission flows still work from listing detail.
+- [x] End users see only published and policy-allowed listings.
+- [x] Disabled or emergency-disabled providers/MCP servers/endpoints/tools are not discoverable as available.
+- [x] Listing detail never exposes provider secrets, endpoint auth refs, endpoint URLs where unsafe, raw validation evidence, or raw review comments.
+- [x] Existing connector connection and permission flows still work from listing detail.
 
 Residual boundary:
 
-- Provider analytics remain Slice 48.
+- Provider analytics were deferred to Slice 48 and are now locally complete.
 
 ### Slice 48: Provider Analytics Aggregation And Dashboard
 
@@ -119,20 +121,20 @@ Goal: Provide provider-owned safe aggregate usage and health analytics without e
 
 Deliverables:
 
-- [ ] Analytics event projection model from existing audit/runtime events.
-- [ ] Aggregation job or query layer with environment-driven retention and bucket size.
-- [ ] Provider analytics API scoped by provider membership.
-- [ ] Provider dashboard analytics cards and trend views.
-- [ ] Safe export or report summary for provider-owned aggregate data.
-- [ ] Audit events for sensitive analytics access or export.
-- [ ] Metrics/logging for aggregation freshness and failures.
+- [x] Analytics event projection model from existing audit/runtime events.
+- [x] Aggregation job or query layer with environment-driven retention and bucket size.
+- [x] Provider analytics API scoped by provider membership.
+- [x] Provider dashboard analytics cards and trend views.
+- [x] Safe export or report summary for provider-owned aggregate data.
+- [x] Audit events for sensitive analytics access or export.
+- [x] Metrics/logging for aggregation freshness and failures.
 
 Verification:
 
-- [ ] Provider developers can read analytics only for owned providers.
-- [ ] Analytics do not expose raw user IDs by default.
-- [ ] Analytics do not expose prompts, raw tool arguments, provider responses, tokens, auth codes, cookies, or session identifiers.
-- [ ] Aggregation failures are observable and safe.
+- [x] Provider developers can read analytics only for owned providers.
+- [x] Analytics do not expose raw user IDs by default.
+- [x] Analytics do not expose prompts, raw tool arguments, provider responses, tokens, auth codes, cookies, or session identifiers.
+- [x] Aggregation failures are observable and safe.
 
 Residual boundary:
 

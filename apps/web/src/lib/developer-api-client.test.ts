@@ -4,6 +4,8 @@ import {
   createDeveloperMarketplaceListingDraft,
   createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
+  getProviderAnalyticsReport,
+  getProviderAnalyticsSummary,
   getDeveloperReviewFeedback,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
@@ -1213,6 +1215,226 @@ describe('developer-api-client', () => {
     });
   });
 
+  it('loads provider analytics summary and report through safe filtered endpoints', async () => {
+    const summary = createProviderAnalyticsSummaryResponse();
+    const report = {
+      ...summary,
+      report: {
+        kind: 'provider_analytics_summary',
+        format: 'json',
+        generatedBy: 'provider_developer',
+        containsUserLevelData: false,
+        containsRawPayloads: false,
+        containsSecrets: false,
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve(summary),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve(report),
+        }),
+    );
+
+    await expect(
+      getProviderAnalyticsSummary('018f3a1a-0000-7000-9000-000000000003', {
+        environment: 'prod',
+        from: '2026-05-01T00:00:00.000Z',
+        to: '2026-05-16T00:00:00.000Z',
+        bucket: 'day',
+      }),
+    ).resolves.toMatchObject({
+      provider: { id: 'provider_123456789abc', slug: 'pinecommerce' },
+      window: { bucket: 'day' },
+      totals: { toolCallCount: 42, allowedCount: 32 },
+      validationHealth: { latestStatus: 'passed' },
+    });
+    await expect(
+      getProviderAnalyticsReport('018f3a1a-0000-7000-9000-000000000003', {
+        bucket: 'hour',
+      }),
+    ).resolves.toMatchObject({
+      report: {
+        kind: 'provider_analytics_summary',
+        containsUserLevelData: false,
+        containsRawPayloads: false,
+        containsSecrets: false,
+      },
+    });
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/developer/providers/018f3a1a-0000-7000-9000-000000000003/analytics?environment=prod&from=2026-05-01T00%3A00%3A00.000Z&to=2026-05-16T00%3A00%3A00.000Z&bucket=day',
+      { credentials: 'include' },
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:4000/developer/providers/018f3a1a-0000-7000-9000-000000000003/analytics/report?bucket=hour',
+      { credentials: 'include' },
+    );
+  });
+
+  it('rejects unsafe or malformed provider analytics DTO fields', async () => {
+    const unsafeSummary = {
+      ...createProviderAnalyticsSummaryResponse(),
+      provider: {
+        ...createProviderAnalyticsSummaryResponse().provider,
+        id: '018f3a1a-0000-7000-9000-000000000003',
+      },
+      requestId: 'req-unsafe',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000099',
+      endpointUrl: 'https://mcp.provider.example/sse',
+      rawMetadata: { token: 'raw-token' },
+      rawPayload: '{"accessToken":"raw-token"}',
+      accessToken: 'Bearer abcdef1234567890abcdef1234567890',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve(unsafeSummary),
+        }),
+      ),
+    );
+
+    await expect(
+      getProviderAnalyticsSummary('018f3a1a-0000-7000-9000-000000000003'),
+    ).rejects.toThrow('Pine Connect could not load developer portal data. Please try again.');
+  });
+
+  it('rejects malformed provider analytics dates, bucket values, and report booleans', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            ...createProviderAnalyticsSummaryResponse(),
+            window: {
+              ...createProviderAnalyticsSummaryResponse().window,
+              from: '2026-05-01',
+            },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            ...createProviderAnalyticsSummaryResponse(),
+            window: {
+              ...createProviderAnalyticsSummaryResponse().window,
+              bucket: 'week',
+            },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            ...createProviderAnalyticsSummaryResponse(),
+            report: {
+              kind: 'provider_analytics_summary',
+              format: 'json',
+              generatedBy: 'provider_developer',
+              containsUserLevelData: true,
+              containsRawPayloads: false,
+              containsSecrets: false,
+            },
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getProviderAnalyticsSummary('provider-1')).rejects.toThrow(
+      'Pine Connect could not load developer portal data. Please try again.',
+    );
+    await expect(getProviderAnalyticsSummary('provider-1')).rejects.toThrow(
+      'Pine Connect could not load developer portal data. Please try again.',
+    );
+    await expect(getProviderAnalyticsReport('provider-1')).rejects.toThrow(
+      'Pine Connect could not load developer portal data. Please try again.',
+    );
+  });
+
+  it('maps provider analytics API failures to safe developer messages and reasons', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: () =>
+          Promise.resolve({
+            error: 'developer_provider_analytics_invalid_request',
+            message: 'Provider analytics can only be requested for the current API environment.',
+            rawPayload: '{"token":"raw"}',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: () =>
+          Promise.resolve({
+            error: 'developer_provider_analytics_export_disabled',
+            message: 'Provider analytics report export is disabled for this environment.',
+            reason: 'provider_analytics_export_disabled',
+            accessToken: 'raw-token',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: () =>
+          Promise.resolve({
+            error: 'developer_provider_analytics_denied',
+            message: 'Your Pine Connect account cannot access provider analytics for that provider.',
+            reason: 'provider_membership_required',
+            endpointUrl: 'https://mcp.provider.example/sse',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: () =>
+          Promise.resolve({
+            error: 'developer_provider_analytics_unavailable',
+            message: 'Pine Connect could not load provider analytics. Try again shortly.',
+            requestId: 'req-unsafe',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getProviderAnalyticsSummary('provider-1')).rejects.toMatchObject({
+      statusCode: 400,
+      userMessage: 'Provider analytics can only be requested for the current API environment.',
+    });
+    await expect(getProviderAnalyticsReport('provider-1')).rejects.toMatchObject({
+      statusCode: 403,
+      reason: 'provider_analytics_export_disabled',
+      userMessage: 'Provider analytics report export is disabled for this environment.',
+    });
+    await expect(getProviderAnalyticsSummary('provider-1')).rejects.toMatchObject({
+      statusCode: 403,
+      reason: 'provider_membership_required',
+      userMessage: 'Your Pine Connect account cannot access provider analytics for that provider.',
+    });
+    await expect(getProviderAnalyticsSummary('provider-1')).rejects.toMatchObject({
+      statusCode: 503,
+      userMessage: 'Pine Connect could not load provider analytics. Try again shortly.',
+    });
+  });
+
   it('lists safe developer review feedback without internal events or unsafe metadata', async () => {
     vi.stubGlobal(
       'fetch',
@@ -1473,5 +1695,78 @@ function createDeveloperReviewFeedbackResponse(
         createdAt: '2026-05-14T08:11:00.000Z',
       },
     ],
+  };
+}
+
+function createProviderAnalyticsSummaryResponse() {
+  return {
+    provider: {
+      id: 'provider_123456789abc',
+      slug: 'pinecommerce',
+      displayName: 'Pinecommerce',
+    },
+    environment: 'prod',
+    window: {
+      from: '2026-05-01T00:00:00.000Z',
+      to: '2026-05-16T00:00:00.000Z',
+      bucket: 'day',
+      retentionDays: 30,
+    },
+    generatedAt: '2026-05-16T00:00:00.000Z',
+    freshness: {
+      lastEventAt: '2026-05-15T18:00:00.000Z',
+      stalenessSeconds: 21600,
+    },
+    privacy: {
+      smallCountThreshold: 3,
+      suppressed: false,
+    },
+    totals: {
+      toolCallCount: 42,
+      allowedCount: 32,
+      deniedCount: 6,
+      errorCount: 4,
+      confirmationRequiredCount: 3,
+      reconnectRequiredCount: 3,
+      listingViewCount: 0,
+      connectStartCount: 0,
+      validationPassCount: 3,
+      validationFailCount: 3,
+      suppressed: false,
+    },
+    latencyBands: {
+      under250Ms: 12,
+      under1000Ms: 18,
+      under5000Ms: 8,
+      over5000Ms: 4,
+      unknown: 0,
+      suppressed: false,
+    },
+    denialReasons: [
+      { category: 'permission_denied', count: 3, suppressed: false },
+      { category: 'rate_limited', count: 3, suppressed: false },
+    ],
+    buckets: [
+      {
+        start: '2026-05-15T00:00:00.000Z',
+        end: '2026-05-16T00:00:00.000Z',
+        toolCallCount: 12,
+        allowedCount: 6,
+        deniedCount: 3,
+        errorCount: 3,
+        confirmationRequiredCount: 3,
+        reconnectRequiredCount: 0,
+        listingViewCount: 0,
+        connectStartCount: 0,
+        suppressed: false,
+      },
+    ],
+    validationHealth: {
+      latestStatus: 'passed',
+      passedCount: 3,
+      failedCount: 3,
+      suppressed: false,
+      lastRunAt: '2026-05-15T12:00:00.000Z',
+    },
   };
 }

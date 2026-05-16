@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createMcpServerSubmissionDraft,
   createDeveloperMarketplaceListingDraft,
@@ -8,6 +8,8 @@ import {
   DeveloperApiError,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  getProviderAnalyticsReport,
+  getProviderAnalyticsSummary,
   listDeveloperMarketplaceListings,
   listDeveloperReviewFeedback,
   listMcpEndpointValidationRuns,
@@ -37,6 +39,8 @@ import {
   type ProviderSubmissionDraftInput,
   type DeveloperSessionResponse,
   type DeveloperReviewFeedbackDetail,
+  type ProviderAnalyticsReport,
+  type ProviderAnalyticsSummary,
 } from '../../lib/developer-api-client.js';
 import {
   getConnectorApiErrorMessage,
@@ -61,6 +65,18 @@ type LoadState =
 type ValidationRunsBySubmissionId = Record<string, readonly McpEndpointValidationRun[]>;
 type ToolPreviewRunsBySubmissionId = Record<string, readonly McpToolPreviewRun[]>;
 type ReviewFeedbackByResourceKey = Record<string, DeveloperReviewFeedbackDetail>;
+
+type ProviderAnalyticsLoadState =
+  | { readonly status: 'empty' }
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly summary: ProviderAnalyticsSummary }
+  | { readonly status: 'error'; readonly message: string };
+
+type ProviderAnalyticsReportState =
+  | { readonly status: 'idle' }
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly report: ProviderAnalyticsReport }
+  | { readonly status: 'error'; readonly message: string };
 
 const onboardingChecklist = [
   'Provider profile',
@@ -163,6 +179,7 @@ function DeveloperPortalContent({
   if (activeSection === 'providers') return <DeveloperProvidersSection session={session} />;
   if (activeSection === 'submissions') return <DeveloperSubmissionsSection session={session} />;
   if (activeSection === 'validation') return <DeveloperValidationSection session={session} />;
+  if (activeSection === 'analytics') return <DeveloperAnalyticsSection session={session} />;
   if (activeSection === 'marketplace') return <DeveloperMarketplaceSection session={session} />;
   if (activeSection === 'account') return <DeveloperAccountSection session={session} />;
 
@@ -259,6 +276,320 @@ function DeveloperProvidersSection({ session }: { readonly session: DeveloperSes
             </span>
           </article>
         ))}
+      </section>
+    </>
+  );
+}
+
+function DeveloperAnalyticsSection({ session }: { readonly session: DeveloperSessionResponse }) {
+  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(
+    session.memberships[0]?.providerId ?? null,
+  );
+  const [analyticsState, setAnalyticsState] = useState<ProviderAnalyticsLoadState>(
+    selectedProviderId === null ? { status: 'empty' } : { status: 'loading' },
+  );
+  const [reportState, setReportState] = useState<ProviderAnalyticsReportState>({
+    status: 'idle',
+  });
+  const selectedProviderIdRef = useRef(selectedProviderId);
+
+  const selectedMembership = useMemo(
+    () => session.memberships.find((membership) => membership.providerId === selectedProviderId),
+    [selectedProviderId, session.memberships],
+  );
+
+  useEffect(() => {
+    selectedProviderIdRef.current = selectedProviderId;
+  }, [selectedProviderId]);
+
+  useEffect(() => {
+    if (selectedProviderId === null) {
+      setAnalyticsState({ status: 'empty' });
+      setReportState({ status: 'idle' });
+      return;
+    }
+
+    let cancelled = false;
+    setAnalyticsState({ status: 'loading' });
+    setReportState({ status: 'idle' });
+
+    void getProviderAnalyticsSummary(selectedProviderId)
+      .then((summary) => {
+        if (!cancelled) setAnalyticsState({ status: 'ready', summary });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setAnalyticsState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProviderId]);
+
+  async function loadReportSummary(): Promise<void> {
+    if (selectedProviderId === null) return;
+
+    const providerId = selectedProviderId;
+    setReportState({ status: 'loading' });
+
+    try {
+      const report = await getProviderAnalyticsReport(providerId);
+      if (selectedProviderIdRef.current !== providerId) return;
+      setReportState({ status: 'ready', report });
+    } catch (error) {
+      if (selectedProviderIdRef.current !== providerId) return;
+      setReportState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+    }
+  }
+
+  return (
+    <>
+      <header className="workspace-header">
+        <p className="eyebrow">Developer portal</p>
+        <h2>Provider analytics</h2>
+        <p>
+          Review aggregate provider activity, denial trends, validation health, and privacy-safe
+          report summaries for active provider memberships.
+        </p>
+      </header>
+
+      {session.memberships.length === 0 ? (
+        <section className="pc-card-section" aria-label="Provider analytics empty state">
+          <h3>No active provider memberships</h3>
+          <p className="pc-card-description">
+            Ask a Pine Connect admin to activate a provider membership before analytics can be
+            loaded.
+          </p>
+        </section>
+      ) : (
+        <section className="pc-card-section" aria-label="Provider analytics controls">
+          <div className="section-head">
+            <div>
+              <h3>Provider scope</h3>
+              <p>Analytics stay scoped to the provider selected below.</p>
+            </div>
+          </div>
+          <div className="connector-actions" aria-label="Provider analytics filters">
+            {session.memberships.map((membership) => (
+              <button
+                className={
+                  membership.providerId === selectedProviderId
+                    ? 'auth-primary-action'
+                    : 'auth-secondary-action'
+                }
+                key={membership.id}
+                onClick={() => setSelectedProviderId(membership.providerId)}
+                type="button"
+              >
+                {membership.providerDisplayName}
+              </button>
+            ))}
+          </div>
+          <p className="pc-card-description">
+            Selected provider: {selectedMembership?.providerDisplayName ?? 'None'}
+          </p>
+        </section>
+      )}
+
+      {analyticsState.status === 'loading' ? (
+        <p className="muted">Loading provider analytics</p>
+      ) : null}
+
+      {analyticsState.status === 'error' ? (
+        <section className="pc-card-section" role="alert" aria-label="Provider analytics error">
+          <h3>Analytics unavailable</h3>
+          <p>{analyticsState.message}</p>
+        </section>
+      ) : null}
+
+      {analyticsState.status === 'ready' ? (
+        <ProviderAnalyticsDashboard
+          onLoadReport={() => {
+            void loadReportSummary();
+          }}
+          reportState={reportState}
+          summary={analyticsState.summary}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function ProviderAnalyticsDashboard({
+  onLoadReport,
+  reportState,
+  summary,
+}: {
+  readonly onLoadReport: () => void;
+  readonly reportState: ProviderAnalyticsReportState;
+  readonly summary: ProviderAnalyticsSummary;
+}) {
+  const privacySuppressed = hasProviderAnalyticsSuppression(summary);
+  const latestBuckets = summary.buckets.slice(-6).reverse();
+
+  return (
+    <>
+      <section className="pc-card-section" aria-label="Provider analytics summary">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">{summary.provider.slug}</p>
+            <h3>{summary.provider.displayName}</h3>
+            <p>
+              {summary.environment} analytics from {formatAnalyticsDate(summary.window.from)} to{' '}
+              {formatAnalyticsDate(summary.window.to)} by {summary.window.bucket}.
+            </p>
+          </div>
+          <span className="pc-badge">{summary.window.retentionDays} day retention</span>
+        </div>
+
+        {privacySuppressed ? (
+          <p className="muted">
+            Some low-count analytics are suppressed for privacy. Suppressed rows never expose raw
+            users, prompts, endpoints, payloads, request IDs, or provider secrets.
+          </p>
+        ) : null}
+
+        <section className="pc-stat-grid" aria-label="Provider analytics totals">
+          <MetricCard label="Tool calls" value={formatCount(summary.totals.toolCallCount)} />
+          <MetricCard label="Allowed calls" value={formatCount(summary.totals.allowedCount)} />
+          <MetricCard label="Denied calls" value={formatCount(summary.totals.deniedCount)} />
+          <MetricCard label="Errors" value={formatCount(summary.totals.errorCount)} />
+          <MetricCard
+            label="Confirmations"
+            value={formatCount(summary.totals.confirmationRequiredCount)}
+          />
+          <MetricCard
+            label="Reconnects"
+            value={formatCount(summary.totals.reconnectRequiredCount)}
+          />
+          <MetricCard label="Listing views" value={formatCount(summary.totals.listingViewCount)} />
+          <MetricCard label="Connect starts" value={formatCount(summary.totals.connectStartCount)} />
+        </section>
+
+        <div className="connector-actions">
+          <button
+            className="auth-primary-action"
+            disabled={reportState.status === 'loading'}
+            onClick={onLoadReport}
+            type="button"
+          >
+            {reportState.status === 'loading' ? 'Loading report summary' : 'Load report summary'}
+          </button>
+        </div>
+        <ProviderAnalyticsReportStatus reportState={reportState} />
+      </section>
+
+      <section className="pc-connector-grid" aria-label="Provider analytics breakdowns">
+        <article className="pc-connector-card" aria-label="Denial categories">
+          <span className="pc-card-top pc-card-top-between">
+            <span className="pc-card-copy">
+              <span className="eyebrow">Denials</span>
+              <h3>Denial categories</h3>
+            </span>
+          </span>
+          {summary.denialReasons.length > 0 ? (
+            <section className="pc-card-stack">
+              {summary.denialReasons.map((reason) => (
+                <span className="pc-card-top pc-card-top-between" key={reason.category}>
+                  <span>{formatAnalyticsLabel(reason.category)}</span>
+                  <span className={reason.suppressed ? 'pc-badge' : 'pc-badge pc-badge-warning'}>
+                    {reason.suppressed ? 'suppressed' : formatCount(reason.count)}
+                  </span>
+                </span>
+              ))}
+            </section>
+          ) : (
+            <p className="pc-card-description">No provider denials in this window.</p>
+          )}
+        </article>
+
+        <article className="pc-connector-card" aria-label="Latency bands">
+          <span className="pc-card-top pc-card-top-between">
+            <span className="pc-card-copy">
+              <span className="eyebrow">Performance</span>
+              <h3>Latency bands</h3>
+            </span>
+          </span>
+          <section className="pc-card-stack">
+            <span className="pc-card-top pc-card-top-between">
+              <span>Under 250 ms</span>
+              <strong>{formatCount(summary.latencyBands.under250Ms)}</strong>
+            </span>
+            <span className="pc-card-top pc-card-top-between">
+              <span>Under 1 second</span>
+              <strong>{formatCount(summary.latencyBands.under1000Ms)}</strong>
+            </span>
+            <span className="pc-card-top pc-card-top-between">
+              <span>Under 5 seconds</span>
+              <strong>{formatCount(summary.latencyBands.under5000Ms)}</strong>
+            </span>
+            <span className="pc-card-top pc-card-top-between">
+              <span>Over 5 seconds</span>
+              <strong>{formatCount(summary.latencyBands.over5000Ms)}</strong>
+            </span>
+          </section>
+        </article>
+
+        <article className="pc-connector-card" aria-label="Validation health">
+          <span className="pc-card-top pc-card-top-between">
+            <span className="pc-card-copy">
+              <span className="eyebrow">Validation</span>
+              <h3>Validation health</h3>
+            </span>
+            <span className="pc-badge pc-badge-success">
+              {formatAnalyticsLabel(summary.validationHealth.latestStatus)}
+            </span>
+          </span>
+          <section className="pc-stat-grid" aria-label="Validation health totals">
+            <MetricCard
+              label="Passed"
+              value={formatCount(summary.validationHealth.passedCount)}
+            />
+            <MetricCard
+              label="Failed"
+              value={formatCount(summary.validationHealth.failedCount)}
+            />
+          </section>
+          <p className="pc-card-description">
+            Last run: {formatNullableAnalyticsDate(summary.validationHealth.lastRunAt)}
+          </p>
+        </article>
+      </section>
+
+      <section className="pc-card-section" aria-label="Provider analytics trends">
+        <div className="section-head">
+          <div>
+            <h3>Trend buckets</h3>
+            <p>Recent aggregate rows only. Raw users, payloads, prompts, and endpoints are omitted.</p>
+          </div>
+        </div>
+        {latestBuckets.length > 0 ? (
+          <section className="pc-card-stack">
+            {latestBuckets.map((bucket) => (
+              <article className="pc-connector-card" key={`${bucket.start}-${bucket.end}`}>
+                <span className="pc-card-top pc-card-top-between">
+                  <span className="pc-card-copy">
+                    <strong>{formatAnalyticsDate(bucket.start)}</strong>
+                    <span className="pc-card-description">
+                      {formatAnalyticsDate(bucket.start)} to {formatAnalyticsDate(bucket.end)}
+                    </span>
+                  </span>
+                  {bucket.suppressed ? <span className="pc-badge">suppressed</span> : null}
+                </span>
+                <section className="pc-stat-grid" aria-label={`${bucket.start} analytics bucket`}>
+                  <MetricCard label="Calls" value={formatCount(bucket.toolCallCount)} />
+                  <MetricCard label="Allowed" value={formatCount(bucket.allowedCount)} />
+                  <MetricCard label="Denied" value={formatCount(bucket.deniedCount)} />
+                  <MetricCard label="Errors" value={formatCount(bucket.errorCount)} />
+                </section>
+              </article>
+            ))}
+          </section>
+        ) : (
+          <p className="pc-card-description">No analytics buckets available yet.</p>
+        )}
       </section>
     </>
   );
@@ -2644,6 +2975,93 @@ function toSuggestedDefaultPermission(
 function toEndpointEnvironment(value: string): McpServerSubmissionFormState['endpointEnvironment'] {
   if (value === 'local' || value === 'dev' || value === 'prod') return value;
   return 'uat';
+}
+
+function ProviderAnalyticsReportStatus({
+  reportState,
+}: {
+  readonly reportState: ProviderAnalyticsReportState;
+}) {
+  if (reportState.status === 'idle') return null;
+
+  if (reportState.status === 'loading') {
+    return <p className="muted">Loading provider analytics report summary</p>;
+  }
+
+  if (reportState.status === 'error') {
+    return (
+      <p className="form-error" role="alert">
+        {reportState.message}
+      </p>
+    );
+  }
+
+  return (
+    <section className="pc-card-stack" aria-label="Provider analytics report summary">
+      <span className="pc-card-top pc-card-top-between">
+        <span>Report type</span>
+        <strong>{formatAnalyticsLabel(reportState.report.report.kind)}</strong>
+      </span>
+      <span className="pc-card-top pc-card-top-between">
+        <span>Format</span>
+        <strong>{reportState.report.report.format}</strong>
+      </span>
+      <span className="pc-card-top pc-card-top-between">
+        <span>Generated by</span>
+        <strong>{formatAnalyticsLabel(reportState.report.report.generatedBy)}</strong>
+      </span>
+      <span className="pc-card-top pc-card-top-between">
+        <span>Contains user-level data</span>
+        <strong>{reportState.report.report.containsUserLevelData ? 'yes' : 'no'}</strong>
+      </span>
+      <span className="pc-card-top pc-card-top-between">
+        <span>Contains raw payloads</span>
+        <strong>{reportState.report.report.containsRawPayloads ? 'yes' : 'no'}</strong>
+      </span>
+      <span className="pc-card-top pc-card-top-between">
+        <span>Contains secrets</span>
+        <strong>{reportState.report.report.containsSecrets ? 'yes' : 'no'}</strong>
+      </span>
+    </section>
+  );
+}
+
+function hasProviderAnalyticsSuppression(summary: ProviderAnalyticsSummary): boolean {
+  return (
+    summary.privacy.suppressed ||
+    summary.totals.suppressed === true ||
+    summary.latencyBands.suppressed === true ||
+    summary.validationHealth.suppressed ||
+    summary.denialReasons.some((reason) => reason.suppressed) ||
+    summary.buckets.some((bucket) => bucket.suppressed)
+  );
+}
+
+function formatCount(value: number): string {
+  return value.toLocaleString('en-US');
+}
+
+function formatAnalyticsLabel(value: string): string {
+  return value
+    .split('_')
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function formatAnalyticsDate(value: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
+  }).format(new Date(value));
+}
+
+function formatNullableAnalyticsDate(value: string | null): string {
+  return value === null ? 'Not run yet' : formatAnalyticsDate(value);
 }
 
 function MetricCard({ label, value }: { readonly label: string; readonly value: string }) {

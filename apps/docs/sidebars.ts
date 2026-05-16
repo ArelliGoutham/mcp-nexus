@@ -24,6 +24,7 @@ const sidebars = {
             'developer-guide/provider-onboarding/oauth-requirements',
             'developer-guide/provider-onboarding/tool-metadata-risk',
             'developer-guide/provider-onboarding/sandbox-validation',
+            'developer-guide/provider-onboarding/provider-analytics',
             'developer-guide/provider-onboarding/submission-checklist',
           ],
         },

@@ -30,6 +30,11 @@ const safeDeveloperApiErrorMessages = new Set([
   'Pine Connect could not find that marketplace listing.',
   'Marketplace listing cannot transition from its current status.',
   'Pine Connect could not verify marketplace listing access. Try again shortly.',
+  'Provider analytics input is invalid.',
+  'Provider analytics can only be requested for the current API environment.',
+  'Provider analytics report export is disabled for this environment.',
+  'Your Pine Connect account cannot access provider analytics for that provider.',
+  'Pine Connect could not load provider analytics. Try again shortly.',
 ]);
 
 const developerDeniedReasons = new Set([
@@ -46,6 +51,8 @@ const developerDeniedReasons = new Set([
   'marketplace_listing_provider_membership_required',
   'marketplace_listing_conflict',
   'invalid_state_transition',
+  'provider_analytics_export_disabled',
+  'provider_analytics_environment_mismatch',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -78,6 +85,11 @@ const endpointLikeMarketplaceUrlMaterialPattern =
   /(?:https?:)?\/\/[^\s"'<>#&]+|(?:^|[^\w.-])([a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+(?::\d+)?(?:\/[^\s"'<>#&]*)?)/giu;
 const relativeMcpEndpointLikeMarketplaceMaterialPattern =
   /(?:^|[?&#;])[^=&#;]*=\/?mcp(?:$|[/?#&;])/iu;
+const maskedProviderAnalyticsProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
+const providerAnalyticsUtcDateTimePattern =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u;
+const unsafeProviderAnalyticsStringPattern =
+  /(bearer\s+[a-z0-9._~+/=-]{16,}|gh[pousr]_[a-z0-9_]{16,}|sk_(?:live|test)_[a-z0-9_]{16,}|eyj[a-z0-9_-]{16,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}|[a-z0-9+/_=-]{32,}|https?:\/\/|provider-auth-config:|auth[_-]?config|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b(?:req|request)[._-]?[a-z0-9][a-z0-9._-]{2,}\b)/iu;
 
 /** Provider developer membership returned by the developer session API. */
 export interface DeveloperProviderMembership {
@@ -597,6 +609,142 @@ export interface DeveloperReviewFeedbackDetailResponse {
   readonly review: DeveloperReviewFeedbackDetail;
 }
 
+/** Runtime environment accepted by provider analytics APIs. */
+export type ProviderAnalyticsEnvironment = 'local' | 'dev' | 'uat' | 'prod';
+
+/** Time bucket accepted by provider analytics APIs. */
+export type ProviderAnalyticsBucket = 'hour' | 'day';
+
+/** Optional filters accepted by provider analytics APIs. */
+export interface ProviderAnalyticsFilters {
+  readonly environment?: ProviderAnalyticsEnvironment;
+  readonly from?: string;
+  readonly to?: string;
+  readonly bucket?: ProviderAnalyticsBucket;
+}
+
+/** Safe provider identity returned by provider analytics APIs. */
+export interface ProviderAnalyticsProvider {
+  readonly id: string;
+  readonly slug: string;
+  readonly displayName: string;
+}
+
+/** Bounded aggregate window returned by provider analytics APIs. */
+export interface ProviderAnalyticsWindow {
+  readonly from: string;
+  readonly to: string;
+  readonly bucket: ProviderAnalyticsBucket;
+  readonly retentionDays: number;
+}
+
+/** Freshness metadata returned by provider analytics APIs. */
+export interface ProviderAnalyticsFreshness {
+  readonly lastEventAt: string | null;
+  readonly stalenessSeconds: number;
+}
+
+/** Privacy metadata returned by provider analytics APIs. */
+export interface ProviderAnalyticsPrivacy {
+  readonly smallCountThreshold: number;
+  readonly suppressed: boolean;
+}
+
+/** Top-level aggregate counts returned by provider analytics APIs. */
+export interface ProviderAnalyticsTotals {
+  readonly toolCallCount: number;
+  readonly allowedCount: number;
+  readonly deniedCount: number;
+  readonly errorCount: number;
+  readonly confirmationRequiredCount: number;
+  readonly reconnectRequiredCount: number;
+  readonly listingViewCount: number;
+  readonly connectStartCount: number;
+  readonly validationPassCount: number;
+  readonly validationFailCount: number;
+  readonly suppressed?: boolean;
+}
+
+/** Latency band aggregate counts returned by provider analytics APIs. */
+export interface ProviderAnalyticsLatencyBands {
+  readonly under250Ms: number;
+  readonly under1000Ms: number;
+  readonly under5000Ms: number;
+  readonly over5000Ms: number;
+  readonly unknown: number;
+  readonly suppressed?: boolean;
+}
+
+/** Safe denial reason aggregate returned by provider analytics APIs. */
+export interface ProviderAnalyticsDenialReason {
+  readonly category:
+    | 'permission_denied'
+    | 'policy_denied'
+    | 'confirmation_required'
+    | 'reconnect_required'
+    | 'rate_limited'
+    | 'runtime_safety_blocked'
+    | 'provider_unavailable'
+    | 'not_found_or_disabled'
+    | 'unknown';
+  readonly count: number;
+  readonly suppressed: boolean;
+}
+
+/** Bucketed aggregate row returned by provider analytics APIs. */
+export interface ProviderAnalyticsBucketRow {
+  readonly start: string;
+  readonly end: string;
+  readonly toolCallCount: number;
+  readonly allowedCount: number;
+  readonly deniedCount: number;
+  readonly errorCount: number;
+  readonly confirmationRequiredCount: number;
+  readonly reconnectRequiredCount: number;
+  readonly listingViewCount: number;
+  readonly connectStartCount: number;
+  readonly suppressed: boolean;
+}
+
+/** Safe validation health aggregate returned by provider analytics APIs. */
+export interface ProviderAnalyticsValidationHealth {
+  readonly latestStatus: 'passed' | 'failed' | 'running' | 'pending' | 'not_run' | 'unknown';
+  readonly passedCount: number;
+  readonly failedCount: number;
+  readonly suppressed: boolean;
+  readonly lastRunAt: string | null;
+}
+
+/** Safe provider analytics summary response. */
+export interface ProviderAnalyticsSummary {
+  readonly provider: ProviderAnalyticsProvider;
+  readonly environment: ProviderAnalyticsEnvironment;
+  readonly window: ProviderAnalyticsWindow;
+  readonly generatedAt: string;
+  readonly freshness: ProviderAnalyticsFreshness;
+  readonly privacy: ProviderAnalyticsPrivacy;
+  readonly totals: ProviderAnalyticsTotals;
+  readonly latencyBands: ProviderAnalyticsLatencyBands;
+  readonly denialReasons: readonly ProviderAnalyticsDenialReason[];
+  readonly buckets: readonly ProviderAnalyticsBucketRow[];
+  readonly validationHealth: ProviderAnalyticsValidationHealth;
+}
+
+/** Safe report metadata returned by provider analytics report APIs. */
+export interface ProviderAnalyticsReportMetadata {
+  readonly kind: 'provider_analytics_summary';
+  readonly format: 'json';
+  readonly generatedBy: 'provider_developer';
+  readonly containsUserLevelData: false;
+  readonly containsRawPayloads: false;
+  readonly containsSecrets: false;
+}
+
+/** Safe provider analytics report response. */
+export interface ProviderAnalyticsReport extends ProviderAnalyticsSummary {
+  readonly report: ProviderAnalyticsReportMetadata;
+}
+
 interface RawDeveloperReviewFeedbackEvent extends Omit<
   DeveloperReviewFeedbackEvent,
   'metadata' | 'visibility'
@@ -887,6 +1035,34 @@ export async function getDeveloperReviewFeedback(
   return toDeveloperReviewFeedbackDetailResponse(body);
 }
 
+/** Reads safe aggregate analytics for one developer-owned provider. */
+export async function getProviderAnalyticsSummary(
+  providerId: string,
+  filters: ProviderAnalyticsFilters = {},
+): Promise<ProviderAnalyticsSummary> {
+  const body = await fetchJson(
+    buildProviderAnalyticsPath(
+      `/developer/providers/${encodeURIComponent(providerId)}/analytics`,
+      filters,
+    ),
+  );
+  return toProviderAnalyticsSummary(body);
+}
+
+/** Reads a safe provider analytics report for one developer-owned provider. */
+export async function getProviderAnalyticsReport(
+  providerId: string,
+  filters: ProviderAnalyticsFilters = {},
+): Promise<ProviderAnalyticsReport> {
+  const body = await fetchJson(
+    buildProviderAnalyticsPath(
+      `/developer/providers/${encodeURIComponent(providerId)}/analytics/report`,
+      filters,
+    ),
+  );
+  return toProviderAnalyticsReport(body);
+}
+
 function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
   return {
     method,
@@ -903,6 +1079,16 @@ function appendOptionalSearchParam(
   if (value !== undefined && value.trim().length > 0) {
     params.set(key, value);
   }
+}
+
+function buildProviderAnalyticsPath(path: string, filters: ProviderAnalyticsFilters): string {
+  const params = new URLSearchParams();
+  appendOptionalSearchParam(params, 'environment', filters.environment);
+  appendOptionalSearchParam(params, 'from', filters.from);
+  appendOptionalSearchParam(params, 'to', filters.to);
+  appendOptionalSearchParam(params, 'bucket', filters.bucket);
+  const query = params.toString();
+  return query.length === 0 ? path : `${path}?${query}`;
 }
 
 async function fetchJson(path: string, init: RequestInit = {}): Promise<unknown> {
@@ -1157,6 +1343,47 @@ function toDeveloperReviewFeedbackDetailResponse(
   };
 }
 
+function toProviderAnalyticsSummary(body: unknown): ProviderAnalyticsSummary {
+  if (!isProviderAnalyticsSummary(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return toSafeProviderAnalyticsSummary(body);
+}
+
+function toProviderAnalyticsReport(body: unknown): ProviderAnalyticsReport {
+  if (!isProviderAnalyticsReport(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    ...toSafeProviderAnalyticsSummary(body),
+    report: { ...body.report },
+  };
+}
+
+function toSafeProviderAnalyticsSummary(body: ProviderAnalyticsSummary): ProviderAnalyticsSummary {
+  return {
+    provider: { ...body.provider },
+    environment: body.environment,
+    window: { ...body.window },
+    generatedAt: body.generatedAt,
+    freshness: { ...body.freshness },
+    privacy: { ...body.privacy },
+    totals: { ...body.totals },
+    latencyBands: { ...body.latencyBands },
+    denialReasons: body.denialReasons.map((reason) => ({ ...reason })),
+    buckets: body.buckets.map((bucket) => ({ ...bucket })),
+    validationHealth: { ...body.validationHealth },
+  };
+}
+
 function toSafeDeveloperSessionUser(user: DeveloperSessionUser): DeveloperSessionUser {
   return {
     ...(user.id === undefined ? {} : { id: user.id }),
@@ -1311,6 +1538,82 @@ function isRawDeveloperReviewFeedbackDetailResponse(
   return isJsonObject(body) && isRawDeveloperReviewFeedbackDetail(body.review);
 }
 
+function isProviderAnalyticsSummary(body: unknown): body is ProviderAnalyticsSummary {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, [
+      'provider',
+      'environment',
+      'window',
+      'generatedAt',
+      'freshness',
+      'privacy',
+      'totals',
+      'latencyBands',
+      'denialReasons',
+      'buckets',
+      'validationHealth',
+    ]) &&
+    isProviderAnalyticsProvider(body.provider) &&
+    isProviderAnalyticsEnvironment(body.environment) &&
+    isProviderAnalyticsWindow(body.window) &&
+    isProviderAnalyticsDateTime(body.generatedAt) &&
+    isProviderAnalyticsFreshness(body.freshness) &&
+    isProviderAnalyticsPrivacy(body.privacy) &&
+    isProviderAnalyticsTotals(body.totals) &&
+    isProviderAnalyticsLatencyBands(body.latencyBands) &&
+    Array.isArray(body.denialReasons) &&
+    body.denialReasons.length <= 100 &&
+    body.denialReasons.every(isProviderAnalyticsDenialReason) &&
+    Array.isArray(body.buckets) &&
+    body.buckets.length <= 744 &&
+    body.buckets.every(isProviderAnalyticsBucketRow) &&
+    isProviderAnalyticsValidationHealth(body.validationHealth)
+  );
+}
+
+function isProviderAnalyticsReport(body: unknown): body is ProviderAnalyticsReport {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, [
+      'provider',
+      'environment',
+      'window',
+      'generatedAt',
+      'freshness',
+      'privacy',
+      'totals',
+      'latencyBands',
+      'denialReasons',
+      'buckets',
+      'validationHealth',
+      'report',
+    ]) &&
+    isProviderAnalyticsSummaryBody(body) &&
+    isProviderAnalyticsReportMetadata(body.report)
+  );
+}
+
+function isProviderAnalyticsSummaryBody(body: JsonObject): boolean {
+  return (
+    isProviderAnalyticsProvider(body.provider) &&
+    isProviderAnalyticsEnvironment(body.environment) &&
+    isProviderAnalyticsWindow(body.window) &&
+    isProviderAnalyticsDateTime(body.generatedAt) &&
+    isProviderAnalyticsFreshness(body.freshness) &&
+    isProviderAnalyticsPrivacy(body.privacy) &&
+    isProviderAnalyticsTotals(body.totals) &&
+    isProviderAnalyticsLatencyBands(body.latencyBands) &&
+    Array.isArray(body.denialReasons) &&
+    body.denialReasons.length <= 100 &&
+    body.denialReasons.every(isProviderAnalyticsDenialReason) &&
+    Array.isArray(body.buckets) &&
+    body.buckets.length <= 744 &&
+    body.buckets.every(isProviderAnalyticsBucketRow) &&
+    isProviderAnalyticsValidationHealth(body.validationHealth)
+  );
+}
+
 function isRawDeveloperReviewFeedbackDetail(
   body: unknown,
 ): body is RawDeveloperReviewFeedbackDetail {
@@ -1387,6 +1690,191 @@ function isRawDeveloperReviewFeedbackEvent(body: unknown): body is RawDeveloperR
     isJsonObject(body.metadata) &&
     typeof body.requestId === 'string' &&
     typeof body.createdAt === 'string'
+  );
+}
+
+function isProviderAnalyticsProvider(body: unknown): body is ProviderAnalyticsProvider {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, ['id', 'slug', 'displayName']) &&
+    typeof body.id === 'string' &&
+    maskedProviderAnalyticsProviderIdPattern.test(body.id) &&
+    typeof body.slug === 'string' &&
+    /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/u.test(body.slug) &&
+    body.slug.length <= 128 &&
+    !unsafeProviderAnalyticsStringPattern.test(body.slug) &&
+    typeof body.displayName === 'string' &&
+    body.displayName.length > 0 &&
+    body.displayName.length <= 240 &&
+    !unsafeProviderAnalyticsStringPattern.test(body.displayName)
+  );
+}
+
+function isProviderAnalyticsWindow(body: unknown): body is ProviderAnalyticsWindow {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, ['from', 'to', 'bucket', 'retentionDays']) &&
+    isProviderAnalyticsDateTime(body.from) &&
+    isProviderAnalyticsDateTime(body.to) &&
+    isProviderAnalyticsBucket(body.bucket) &&
+    isBoundedInteger(body.retentionDays, 1, 366)
+  );
+}
+
+function isProviderAnalyticsFreshness(body: unknown): body is ProviderAnalyticsFreshness {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, ['lastEventAt', 'stalenessSeconds']) &&
+    (body.lastEventAt === null || isProviderAnalyticsDateTime(body.lastEventAt)) &&
+    isNonNegativeInteger(body.stalenessSeconds)
+  );
+}
+
+function isProviderAnalyticsPrivacy(body: unknown): body is ProviderAnalyticsPrivacy {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, ['smallCountThreshold', 'suppressed']) &&
+    isBoundedInteger(body.smallCountThreshold, 0, 20) &&
+    typeof body.suppressed === 'boolean'
+  );
+}
+
+function isProviderAnalyticsTotals(body: unknown): body is ProviderAnalyticsTotals {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, [
+      'toolCallCount',
+      'allowedCount',
+      'deniedCount',
+      'errorCount',
+      'confirmationRequiredCount',
+      'reconnectRequiredCount',
+      'listingViewCount',
+      'connectStartCount',
+      'validationPassCount',
+      'validationFailCount',
+      'suppressed',
+    ]) &&
+    hasRequiredKeys(body, [
+      'toolCallCount',
+      'allowedCount',
+      'deniedCount',
+      'errorCount',
+      'confirmationRequiredCount',
+      'reconnectRequiredCount',
+      'listingViewCount',
+      'connectStartCount',
+      'validationPassCount',
+      'validationFailCount',
+    ]) &&
+    isNonNegativeInteger(body.toolCallCount) &&
+    isNonNegativeInteger(body.allowedCount) &&
+    isNonNegativeInteger(body.deniedCount) &&
+    isNonNegativeInteger(body.errorCount) &&
+    isNonNegativeInteger(body.confirmationRequiredCount) &&
+    isNonNegativeInteger(body.reconnectRequiredCount) &&
+    isNonNegativeInteger(body.listingViewCount) &&
+    isNonNegativeInteger(body.connectStartCount) &&
+    isNonNegativeInteger(body.validationPassCount) &&
+    isNonNegativeInteger(body.validationFailCount) &&
+    (body.suppressed === undefined || typeof body.suppressed === 'boolean')
+  );
+}
+
+function isProviderAnalyticsLatencyBands(body: unknown): body is ProviderAnalyticsLatencyBands {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, [
+      'under250Ms',
+      'under1000Ms',
+      'under5000Ms',
+      'over5000Ms',
+      'unknown',
+      'suppressed',
+    ]) &&
+    hasRequiredKeys(body, ['under250Ms', 'under1000Ms', 'under5000Ms', 'over5000Ms', 'unknown']) &&
+    isNonNegativeInteger(body.under250Ms) &&
+    isNonNegativeInteger(body.under1000Ms) &&
+    isNonNegativeInteger(body.under5000Ms) &&
+    isNonNegativeInteger(body.over5000Ms) &&
+    isNonNegativeInteger(body.unknown) &&
+    (body.suppressed === undefined || typeof body.suppressed === 'boolean')
+  );
+}
+
+function isProviderAnalyticsDenialReason(body: unknown): body is ProviderAnalyticsDenialReason {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, ['category', 'count', 'suppressed']) &&
+    isProviderAnalyticsDenialCategory(body.category) &&
+    isNonNegativeInteger(body.count) &&
+    typeof body.suppressed === 'boolean'
+  );
+}
+
+function isProviderAnalyticsBucketRow(body: unknown): body is ProviderAnalyticsBucketRow {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, [
+      'start',
+      'end',
+      'toolCallCount',
+      'allowedCount',
+      'deniedCount',
+      'errorCount',
+      'confirmationRequiredCount',
+      'reconnectRequiredCount',
+      'listingViewCount',
+      'connectStartCount',
+      'suppressed',
+    ]) &&
+    isProviderAnalyticsDateTime(body.start) &&
+    isProviderAnalyticsDateTime(body.end) &&
+    isNonNegativeInteger(body.toolCallCount) &&
+    isNonNegativeInteger(body.allowedCount) &&
+    isNonNegativeInteger(body.deniedCount) &&
+    isNonNegativeInteger(body.errorCount) &&
+    isNonNegativeInteger(body.confirmationRequiredCount) &&
+    isNonNegativeInteger(body.reconnectRequiredCount) &&
+    isNonNegativeInteger(body.listingViewCount) &&
+    isNonNegativeInteger(body.connectStartCount) &&
+    typeof body.suppressed === 'boolean'
+  );
+}
+
+function isProviderAnalyticsValidationHealth(
+  body: unknown,
+): body is ProviderAnalyticsValidationHealth {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, ['latestStatus', 'passedCount', 'failedCount', 'suppressed', 'lastRunAt']) &&
+    isProviderAnalyticsValidationStatus(body.latestStatus) &&
+    isNonNegativeInteger(body.passedCount) &&
+    isNonNegativeInteger(body.failedCount) &&
+    typeof body.suppressed === 'boolean' &&
+    (body.lastRunAt === null || isProviderAnalyticsDateTime(body.lastRunAt))
+  );
+}
+
+function isProviderAnalyticsReportMetadata(
+  body: unknown,
+): body is ProviderAnalyticsReportMetadata {
+  return (
+    isJsonObject(body) &&
+    hasOnlyKeys(body, [
+      'kind',
+      'format',
+      'generatedBy',
+      'containsUserLevelData',
+      'containsRawPayloads',
+      'containsSecrets',
+    ]) &&
+    body.kind === 'provider_analytics_summary' &&
+    body.format === 'json' &&
+    body.generatedBy === 'provider_developer' &&
+    body.containsUserLevelData === false &&
+    body.containsRawPayloads === false &&
+    body.containsSecrets === false
   );
 }
 
@@ -1659,6 +2147,59 @@ function isMcpEndpointEnvironment(body: unknown): body is McpEndpointEnvironment
   return body === 'local' || body === 'dev' || body === 'uat' || body === 'prod';
 }
 
+function isProviderAnalyticsEnvironment(body: unknown): body is ProviderAnalyticsEnvironment {
+  return body === 'local' || body === 'dev' || body === 'uat' || body === 'prod';
+}
+
+function isProviderAnalyticsBucket(body: unknown): body is ProviderAnalyticsBucket {
+  return body === 'hour' || body === 'day';
+}
+
+function isProviderAnalyticsDenialCategory(
+  body: unknown,
+): body is ProviderAnalyticsDenialReason['category'] {
+  return (
+    body === 'permission_denied' ||
+    body === 'policy_denied' ||
+    body === 'confirmation_required' ||
+    body === 'reconnect_required' ||
+    body === 'rate_limited' ||
+    body === 'runtime_safety_blocked' ||
+    body === 'provider_unavailable' ||
+    body === 'not_found_or_disabled' ||
+    body === 'unknown'
+  );
+}
+
+function isProviderAnalyticsValidationStatus(
+  body: unknown,
+): body is ProviderAnalyticsValidationHealth['latestStatus'] {
+  return (
+    body === 'passed' ||
+    body === 'failed' ||
+    body === 'running' ||
+    body === 'pending' ||
+    body === 'not_run' ||
+    body === 'unknown'
+  );
+}
+
+function isProviderAnalyticsDateTime(body: unknown): body is string {
+  if (typeof body !== 'string' || !providerAnalyticsUtcDateTimePattern.test(body)) {
+    return false;
+  }
+
+  const date = new Date(body);
+  if (Number.isNaN(date.getTime())) {
+    return false;
+  }
+
+  const normalized = body.includes('.')
+    ? date.toISOString()
+    : date.toISOString().replace('.000Z', 'Z');
+  return normalized === body;
+}
+
 function isMcpEndpointTransport(body: unknown): body is McpEndpointTransport {
   return body === 'streamable_http' || body === 'sse';
 }
@@ -1770,6 +2311,23 @@ function isStringArray(body: unknown): body is readonly string[] {
 
 function isNullableNumber(body: unknown): body is number | null {
   return body === null || typeof body === 'number';
+}
+
+function isNonNegativeInteger(body: unknown): body is number {
+  return typeof body === 'number' && Number.isInteger(body) && body >= 0;
+}
+
+function isBoundedInteger(body: unknown, minimum: number, maximum: number): body is number {
+  return isNonNegativeInteger(body) && body >= minimum && body <= maximum;
+}
+
+function hasOnlyKeys(body: JsonObject, allowedKeys: readonly string[]): boolean {
+  const allowed = new Set(allowedKeys);
+  return Object.keys(body).every((key) => allowed.has(key));
+}
+
+function hasRequiredKeys(body: JsonObject, requiredKeys: readonly string[]): boolean {
+  return requiredKeys.every((key) => Object.hasOwn(body, key));
 }
 
 function toSafeProviderSubmission(submission: ProviderSubmission): ProviderSubmission {

@@ -321,6 +321,62 @@ describe('OpenAPI generation', () => {
       expect(developerMembershipProperties).toHaveProperty('status');
       expect(developerMembershipProperties).not.toHaveProperty('providerSecret');
       expect(developerMembershipProperties).not.toHaveProperty('authConfigRef');
+      expect(
+        responseCodes(document, '/developer/providers/{providerId}/analytics', 'get'),
+      ).toEqual(['200', '400', '401', '403', '503']);
+      expect(
+        responseCodes(document, '/developer/providers/{providerId}/analytics/report', 'get'),
+      ).toEqual(['200', '400', '401', '403', '503']);
+      expect(document.paths['/developer/providers/{providerId}/analytics']?.get?.operationId).toBe(
+        'read-developer-provider-analytics',
+      );
+      expect(
+        document.paths['/developer/providers/{providerId}/analytics/report']?.get?.operationId,
+      ).toBe('export-developer-provider-analytics-report');
+      const providerAnalyticsSchema = responseSchema(
+        document,
+        '/developer/providers/{providerId}/analytics',
+        'get',
+      );
+      expect(providerAnalyticsSchema?.required).toEqual([
+        'provider',
+        'environment',
+        'window',
+        'generatedAt',
+        'freshness',
+        'privacy',
+        'totals',
+        'latencyBands',
+        'denialReasons',
+        'buckets',
+        'validationHealth',
+      ]);
+      const providerAnalyticsProviderProperties = nestedSchemaProperties(
+        providerAnalyticsSchema?.properties?.provider,
+      );
+      expect(providerAnalyticsProviderProperties?.id).toMatchObject({
+        pattern: '^provider_[a-f0-9]{12}$',
+      });
+      expect(providerAnalyticsProviderProperties).not.toHaveProperty('authConfigRef');
+      expect(providerAnalyticsProviderProperties).not.toHaveProperty('endpointUrl');
+      const providerAnalyticsReportSchema = responseSchema(
+        document,
+        '/developer/providers/{providerId}/analytics/report',
+        'get',
+      );
+      expect(providerAnalyticsReportSchema?.required).toContain('report');
+      const providerAnalyticsReportProperties = nestedSchemaProperties(
+        providerAnalyticsReportSchema?.properties?.report,
+      );
+      expect(providerAnalyticsReportProperties?.containsUserLevelData).toMatchObject({
+        enum: [false],
+      });
+      expect(providerAnalyticsReportProperties?.containsRawPayloads).toMatchObject({
+        enum: [false],
+      });
+      expect(providerAnalyticsReportProperties?.containsSecrets).toMatchObject({
+        enum: [false],
+      });
 
       expect(responseCodes(document, '/admin/provider-memberships', 'get')).toEqual([
         '200',

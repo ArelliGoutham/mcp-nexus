@@ -12,6 +12,7 @@ const runtimeSafetyPolicySourceSchema = z.enum(['database', 'none']);
 const runtimeSafetyCounterAdapterSchema = z.enum(['memory', 'redis']);
 const highRiskConfirmationStoreSchema = z.enum(['memory', 'redis']);
 const mcpEndpointValidationQueueAdapterSchema = z.enum(['memory', 'bullmq']);
+const providerAnalyticsDefaultBucketSchema = z.enum(['hour', 'day']);
 const highRiskConfirmationRiskLevelSchema = z.enum([
   'low',
   'medium',
@@ -64,6 +65,21 @@ const ttlSecondsSchema = z.coerce
   .max(60 * 60 * 24 * 30);
 const providerCallTimeoutMsSchema = z.coerce.number().int().min(100).max(30000);
 const providerCallMaxRetriesSchema = z.coerce.number().int().min(0).max(3);
+const providerAnalyticsRetentionDaysSchema = z.coerce
+  .number()
+  .int()
+  .min(1, { message: 'PROVIDER_ANALYTICS_RETENTION_DAYS must be at least 1' })
+  .max(366, { message: 'PROVIDER_ANALYTICS_RETENTION_DAYS must be at most 366' });
+const providerAnalyticsMaxBucketsSchema = z.coerce
+  .number()
+  .int()
+  .min(1, { message: 'PROVIDER_ANALYTICS_MAX_BUCKETS must be at least 1' })
+  .max(744, { message: 'PROVIDER_ANALYTICS_MAX_BUCKETS must be at most 744' });
+const providerAnalyticsSmallCountThresholdSchema = z.coerce
+  .number()
+  .int()
+  .min(0, { message: 'PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD must be at least 0' })
+  .max(20, { message: 'PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD must be at most 20' });
 const mcpEndpointValidationWorkerConcurrencySchema = z.coerce
   .number()
   .int()
@@ -187,6 +203,12 @@ const rawConfigSchema = z
       highRiskConfirmationRequiredRiskLevelsSchema.default('high,restricted'),
     PROVIDER_CALL_TIMEOUT_MS: providerCallTimeoutMsSchema.default(5000),
     PROVIDER_CALL_MAX_RETRIES: providerCallMaxRetriesSchema.default(1),
+    PROVIDER_ANALYTICS_RETENTION_DAYS: providerAnalyticsRetentionDaysSchema.default(30),
+    PROVIDER_ANALYTICS_DEFAULT_BUCKET: providerAnalyticsDefaultBucketSchema.default('day'),
+    PROVIDER_ANALYTICS_MAX_BUCKETS: providerAnalyticsMaxBucketsSchema.default(90),
+    PROVIDER_ANALYTICS_EXPORT_ENABLED: booleanStringSchema.default('true'),
+    PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD:
+      providerAnalyticsSmallCountThresholdSchema.default(3),
     MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER:
       mcpEndpointValidationQueueAdapterSchema.optional(),
     MCP_ENDPOINT_VALIDATION_QUEUE_NAME: z
@@ -543,6 +565,13 @@ export type McpEndpointValidationQueueAdapter = z.infer<
 >;
 
 /**
+ * Bucket size used for provider analytics time-series aggregates.
+ */
+export type ProviderAnalyticsDefaultBucket = z.infer<
+  typeof providerAnalyticsDefaultBucketSchema
+>;
+
+/**
  * Risk levels that can require runtime high-risk confirmation.
  */
 export type HighRiskConfirmationRiskLevel = z.infer<typeof highRiskConfirmationRiskLevelSchema>;
@@ -636,6 +665,13 @@ export interface PineConfig {
     readonly allowNoAuthMcp: boolean;
     readonly callTimeoutMs: number;
     readonly callMaxRetries: number;
+  };
+  readonly providerAnalytics: {
+    readonly retentionDays: number;
+    readonly defaultBucket: ProviderAnalyticsDefaultBucket;
+    readonly maxBuckets: number;
+    readonly exportEnabled: boolean;
+    readonly smallCountThreshold: number;
   };
   readonly endpointValidation: {
     readonly queueAdapter: McpEndpointValidationQueueAdapter;
@@ -755,6 +791,13 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       allowNoAuthMcp: parsed.ALLOW_NO_AUTH_MCP,
       callTimeoutMs: parsed.PROVIDER_CALL_TIMEOUT_MS,
       callMaxRetries: parsed.PROVIDER_CALL_MAX_RETRIES,
+    },
+    providerAnalytics: {
+      retentionDays: parsed.PROVIDER_ANALYTICS_RETENTION_DAYS,
+      defaultBucket: parsed.PROVIDER_ANALYTICS_DEFAULT_BUCKET,
+      maxBuckets: parsed.PROVIDER_ANALYTICS_MAX_BUCKETS,
+      exportEnabled: parsed.PROVIDER_ANALYTICS_EXPORT_ENABLED,
+      smallCountThreshold: parsed.PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD,
     },
     endpointValidation: {
       queueAdapter:

@@ -7,6 +7,7 @@ const developerRouteFiles = [
   'providers/page.tsx',
   'submissions/page.tsx',
   'validation/page.tsx',
+  'analytics/page.tsx',
   'account/page.tsx',
 ] as const;
 

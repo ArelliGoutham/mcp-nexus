@@ -189,17 +189,24 @@ const dbMocks = vi.hoisted(() => {
     revokeTokensForConnection: vi.fn(() => Promise.resolve(0)),
     planTokenReencryption: vi.fn(),
   };
+  const providerAnalyticsRepository = {
+    getProviderAnalyticsSummary: vi.fn(),
+  };
 
   return {
     db,
     runtimeSafetyRepository,
     vaultTokenRepository,
+    providerAnalyticsRepository,
     createDatabase: vi.fn(() => db),
     KyselyRuntimeSafetyRepository: vi.fn(function KyselyRuntimeSafetyRepositoryMock() {
       return runtimeSafetyRepository;
     }),
     KyselyVaultTokenRepository: vi.fn(function KyselyVaultTokenRepositoryMock() {
       return vaultTokenRepository;
+    }),
+    KyselyProviderAnalyticsRepository: vi.fn(function KyselyProviderAnalyticsRepositoryMock() {
+      return providerAnalyticsRepository;
     }),
   };
 });
@@ -218,6 +225,7 @@ vi.mock('@pine-connect/db', async () => {
     createDatabase: dbMocks.createDatabase,
     KyselyRuntimeSafetyRepository: dbMocks.KyselyRuntimeSafetyRepository,
     KyselyVaultTokenRepository: dbMocks.KyselyVaultTokenRepository,
+    KyselyProviderAnalyticsRepository: dbMocks.KyselyProviderAnalyticsRepository,
   };
 });
 
@@ -544,6 +552,12 @@ function createMarketplaceListingRepository(): ApiServiceBundle['marketplaceList
   };
 }
 
+function createProviderAnalyticsRepository(): ApiServiceBundle['providerAnalyticsRepository'] {
+  return {
+    getProviderAnalyticsSummary: vi.fn(),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -612,6 +626,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     mcpToolPreviewRepository: createMcpToolPreviewRepository(),
     submissionReviewRepository: createSubmissionReviewRepository(),
     marketplaceListingRepository: createMarketplaceListingRepository(),
+    providerAnalyticsRepository: createProviderAnalyticsRepository(),
     mcpEndpointValidationQueue: {
       enqueue: vi.fn(() =>
         Promise.resolve({
@@ -1111,6 +1126,25 @@ describe('createApiServiceFactory runtime router wiring', () => {
     }
   });
 
+  it('wires the provider analytics repository into the API service bundle', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(dbMocks.KyselyProviderAnalyticsRepository).toHaveBeenCalledWith(dbMocks.db);
+      if (bundle.providerAnalyticsRepository === undefined) {
+        throw new Error('Expected createApiServiceFactory to construct providerAnalyticsRepository.');
+      }
+      expect(bundle.providerAnalyticsRepository).toBe(dbMocks.providerAnalyticsRepository);
+      expect(typeof bundle.providerAnalyticsRepository.getProviderAnalyticsSummary).toBe(
+        'function',
+      );
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
   it('wires a BullMQ MCP endpoint validation queue with config-driven name in production', async () => {
     const factoryConfig = {
       ...createApiTestConfig({ environment: 'prod' }),
@@ -1561,6 +1595,14 @@ describe('buildApiApp service bundle wiring', () => {
         providerTokenRevokeService: {
           revokeForDisconnect: 'not-a-function',
         } as unknown as ApiServiceBundle['providerTokenRevokeService'],
+      }),
+    ],
+    [
+      'invalid provider analytics repository',
+      createCompleteServiceBundle({
+        providerAnalyticsRepository: {
+          getProviderAnalyticsSummary: 'not-a-function',
+        } as unknown as ApiServiceBundle['providerAnalyticsRepository'],
       }),
     ],
   ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {

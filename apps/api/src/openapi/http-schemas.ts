@@ -393,6 +393,251 @@ export const developerMarketplaceListingMutationResponseJsonSchema = {
   },
 } as const;
 
+const providerAnalyticsMaskedProviderIdJsonSchema = {
+  type: 'string',
+  pattern: '^provider_[a-f0-9]{12}$',
+} as const;
+
+const providerAnalyticsWindowJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['from', 'to', 'bucket', 'retentionDays'],
+  properties: {
+    from: optionalDateTimeJsonSchema,
+    to: optionalDateTimeJsonSchema,
+    bucket: { type: 'string', enum: ['hour', 'day'] },
+    retentionDays: { type: 'integer', minimum: 1, maximum: 366 },
+  },
+} as const;
+
+const providerAnalyticsFreshnessJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['lastEventAt', 'stalenessSeconds'],
+  properties: {
+    lastEventAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    stalenessSeconds: { type: 'integer', minimum: 0 },
+  },
+} as const;
+
+const providerAnalyticsPrivacyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['smallCountThreshold', 'suppressed'],
+  properties: {
+    smallCountThreshold: { type: 'integer', minimum: 0, maximum: 20 },
+    suppressed: { type: 'boolean' },
+  },
+} as const;
+
+const providerAnalyticsProviderJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'slug', 'displayName'],
+  properties: {
+    id: providerAnalyticsMaskedProviderIdJsonSchema,
+    slug: marketplaceSlugJsonSchema,
+    displayName: { type: 'string', minLength: 1, maxLength: 240 },
+  },
+} as const;
+
+const providerAnalyticsCountProperties = {
+  toolCallCount: { type: 'integer', minimum: 0 },
+  allowedCount: { type: 'integer', minimum: 0 },
+  deniedCount: { type: 'integer', minimum: 0 },
+  errorCount: { type: 'integer', minimum: 0 },
+  confirmationRequiredCount: { type: 'integer', minimum: 0 },
+  reconnectRequiredCount: { type: 'integer', minimum: 0 },
+  listingViewCount: { type: 'integer', minimum: 0 },
+  connectStartCount: { type: 'integer', minimum: 0 },
+} as const;
+
+const providerAnalyticsTotalsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'toolCallCount',
+    'allowedCount',
+    'deniedCount',
+    'errorCount',
+    'confirmationRequiredCount',
+    'reconnectRequiredCount',
+    'listingViewCount',
+    'connectStartCount',
+    'validationPassCount',
+    'validationFailCount',
+  ],
+  properties: {
+    ...providerAnalyticsCountProperties,
+    validationPassCount: { type: 'integer', minimum: 0 },
+    validationFailCount: { type: 'integer', minimum: 0 },
+    suppressed: { type: 'boolean' },
+  },
+} as const;
+
+const providerAnalyticsLatencyBandsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['under250Ms', 'under1000Ms', 'under5000Ms', 'over5000Ms', 'unknown'],
+  properties: {
+    under250Ms: { type: 'integer', minimum: 0 },
+    under1000Ms: { type: 'integer', minimum: 0 },
+    under5000Ms: { type: 'integer', minimum: 0 },
+    over5000Ms: { type: 'integer', minimum: 0 },
+    unknown: { type: 'integer', minimum: 0 },
+    suppressed: { type: 'boolean' },
+  },
+} as const;
+
+const providerAnalyticsDenialReasonJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['category', 'count', 'suppressed'],
+  properties: {
+    category: {
+      type: 'string',
+      enum: [
+        'confirmation_required',
+        'permission_denied',
+        'policy_denied',
+        'provider_unavailable',
+        'rate_limited',
+        'reconnect_required',
+        'runtime_safety_blocked',
+        'not_found_or_disabled',
+        'unknown',
+      ],
+    },
+    count: { type: 'integer', minimum: 0 },
+    suppressed: { type: 'boolean' },
+  },
+} as const;
+
+const providerAnalyticsBucketJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'start',
+    'end',
+    'toolCallCount',
+    'allowedCount',
+    'deniedCount',
+    'errorCount',
+    'confirmationRequiredCount',
+    'reconnectRequiredCount',
+    'listingViewCount',
+    'connectStartCount',
+    'suppressed',
+  ],
+  properties: {
+    start: optionalDateTimeJsonSchema,
+    end: optionalDateTimeJsonSchema,
+    ...providerAnalyticsCountProperties,
+    suppressed: { type: 'boolean' },
+  },
+} as const;
+
+const providerAnalyticsValidationHealthJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['latestStatus', 'passedCount', 'failedCount', 'suppressed', 'lastRunAt'],
+  properties: {
+    latestStatus: {
+      type: 'string',
+      enum: ['passed', 'failed', 'running', 'pending', 'not_run', 'unknown'],
+    },
+    passedCount: { type: 'integer', minimum: 0 },
+    failedCount: { type: 'integer', minimum: 0 },
+    suppressed: { type: 'boolean' },
+    lastRunAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+  },
+} as const;
+
+export const providerAnalyticsSummaryResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'provider',
+    'environment',
+    'window',
+    'generatedAt',
+    'freshness',
+    'privacy',
+    'totals',
+    'latencyBands',
+    'denialReasons',
+    'buckets',
+    'validationHealth',
+  ],
+  properties: {
+    provider: providerAnalyticsProviderJsonSchema,
+    environment: pineEnvironmentJsonSchema,
+    window: providerAnalyticsWindowJsonSchema,
+    generatedAt: optionalDateTimeJsonSchema,
+    freshness: providerAnalyticsFreshnessJsonSchema,
+    privacy: providerAnalyticsPrivacyJsonSchema,
+    totals: providerAnalyticsTotalsJsonSchema,
+    latencyBands: providerAnalyticsLatencyBandsJsonSchema,
+    denialReasons: {
+      type: 'array',
+      maxItems: 100,
+      items: providerAnalyticsDenialReasonJsonSchema,
+    },
+    buckets: {
+      type: 'array',
+      maxItems: 744,
+      items: providerAnalyticsBucketJsonSchema,
+    },
+    validationHealth: providerAnalyticsValidationHealthJsonSchema,
+  },
+} as const;
+
+export const providerAnalyticsReportResponseJsonSchema = {
+  ...providerAnalyticsSummaryResponseJsonSchema,
+  required: [...providerAnalyticsSummaryResponseJsonSchema.required, 'report'],
+  properties: {
+    ...providerAnalyticsSummaryResponseJsonSchema.properties,
+    report: {
+      type: 'object',
+      additionalProperties: false,
+      required: [
+        'kind',
+        'format',
+        'generatedBy',
+        'containsUserLevelData',
+        'containsRawPayloads',
+        'containsSecrets',
+      ],
+      properties: {
+        kind: { type: 'string', const: 'provider_analytics_summary' },
+        format: { type: 'string', const: 'json' },
+        generatedBy: { type: 'string', const: 'provider_developer' },
+        containsUserLevelData: { type: 'boolean', const: false },
+        containsRawPayloads: { type: 'boolean', const: false },
+        containsSecrets: { type: 'boolean', const: false },
+      },
+    },
+  },
+} as const;
+
+export const providerAnalyticsExportDisabledResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reason'],
+  properties: {
+    error: { type: 'string', const: 'developer_provider_analytics_export_disabled' },
+    message: {
+      type: 'string',
+      const: 'Provider analytics report export is disabled for this environment.',
+    },
+    reason: { type: 'string', const: 'provider_analytics_export_disabled' },
+  },
+} as const;
+
+export const providerAnalyticsReportForbiddenResponseJsonSchema = {
+  anyOf: [providerAnalyticsExportDisabledResponseJsonSchema, errorResponseSchema],
+} as const;
+
 const userMarketplaceAvailabilityJsonSchema = {
   type: 'object',
   additionalProperties: false,

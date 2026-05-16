@@ -50,6 +50,12 @@ export { KyselyAuditEventWriter } from './audit/kysely-audit-event-writer.js';
 export { KyselyAuthRepository } from './auth/kysely-auth-repository.js';
 export { KyselyConnectionRepository } from './connections/kysely-connection-repository.js';
 export {
+  KyselyProviderAnalyticsRepository,
+  type GetProviderAnalyticsSummaryInput,
+  type ProviderAnalyticsBucket,
+  type ProviderAnalyticsEnvironment,
+} from './developer/kysely-provider-analytics-repository.js';
+export {
   KyselyDeveloperMembershipRepository,
   type CreateProviderDeveloperMembershipInput,
   type StoredProviderDeveloperMembership,

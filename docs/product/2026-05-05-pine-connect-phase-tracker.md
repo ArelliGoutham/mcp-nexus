@@ -221,7 +221,8 @@ Implementation status note:
 - Slice 47 adds authenticated end-user marketplace discovery, safe listing detail,
   visibility and availability boundaries, connector handoff links, generated
   OpenAPI docs, and Docusaurus user marketplace guidance. Residual boundary:
-  provider analytics aggregation and dashboard reporting remain Slice 48.
+  provider analytics aggregation and dashboard reporting were deferred to Slice
+  48 and are now complete locally.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -318,5 +319,13 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   added safe end-user marketplace repository reads, authenticated API list/detail
   routes, OpenAPI schemas, customer portal navigation, marketplace list/detail
   UI, connector handoff links, generated API reference pages, and user
-  marketplace docs. Residual boundary: provider analytics aggregation,
-  provider-facing metrics dashboards, and commercial reporting remain Slice 48.
+  marketplace docs. Residual boundary at the time: provider analytics
+  aggregation and provider-facing metrics dashboards were deferred to Slice 48;
+  commercial reporting remains Slice 51.
+- [x] Complete Slice 48 Provider Analytics Aggregation And Dashboard. Slice 48
+  added environment-driven analytics retention and bucket configuration, strict
+  aggregate-only audit DTOs, provider analytics projection over masked audit
+  events, provider-scoped developer API/report endpoints, generated OpenAPI
+  reference pages, provider dashboard analytics UI, suppression-aware docs, and
+  access/export audit events. Residual boundary: commercial billing and revenue
+  reporting remain Slice 51.

@@ -7,11 +7,326 @@ import {
   maskAuditProviderId,
   maskAuditTargetId,
   maskedAuditEventSchema,
+  providerAnalyticsReportSchema,
+  providerAnalyticsSummarySchema,
 } from '../audit-read-schemas.js';
 
 const rawActorUserId = '018f3a1a-0000-7000-9000-000000000001';
+const rawProviderId = '018f3a1a-0000-7000-9000-000000000003';
+const maskedProviderId = 'provider_123456789abc';
+
+const providerAnalyticsSummary = {
+  provider: {
+    id: maskedProviderId,
+    slug: 'pinecommerce',
+    displayName: 'Pinecommerce',
+  },
+  environment: 'prod',
+  window: {
+    from: '2026-05-01T00:00:00.000Z',
+    to: '2026-05-16T00:00:00.000Z',
+    bucket: 'day',
+    retentionDays: 30,
+  },
+  generatedAt: '2026-05-16T00:00:00.000Z',
+  freshness: {
+    lastEventAt: '2026-05-15T18:00:00.000Z',
+    stalenessSeconds: 21600,
+  },
+  privacy: {
+    smallCountThreshold: 3,
+    suppressed: false,
+  },
+  totals: {
+    toolCallCount: 3,
+    allowedCount: 3,
+    deniedCount: 0,
+    errorCount: 0,
+    confirmationRequiredCount: 0,
+    reconnectRequiredCount: 0,
+    listingViewCount: 0,
+    connectStartCount: 0,
+    validationPassCount: 3,
+    validationFailCount: 0,
+  },
+  latencyBands: {
+    under250Ms: 3,
+    under1000Ms: 0,
+    under5000Ms: 0,
+    over5000Ms: 0,
+    unknown: 0,
+  },
+  denialReasons: [
+    { category: 'permission_denied', count: 3, suppressed: false },
+  ],
+  buckets: [
+    {
+      start: '2026-05-15T00:00:00.000Z',
+      end: '2026-05-16T00:00:00.000Z',
+      toolCallCount: 3,
+      allowedCount: 3,
+      deniedCount: 0,
+      errorCount: 0,
+      confirmationRequiredCount: 0,
+      reconnectRequiredCount: 0,
+      listingViewCount: 0,
+      connectStartCount: 0,
+      suppressed: false,
+    },
+  ],
+  validationHealth: {
+    latestStatus: 'passed',
+    passedCount: 3,
+    failedCount: 0,
+    suppressed: false,
+    lastRunAt: '2026-05-15T12:00:00.000Z',
+  },
+} as const;
 
 describe('audit read schemas', () => {
+  it('validates provider analytics summaries with masked provider IDs and safe aggregate fields', () => {
+    const parsed = providerAnalyticsSummarySchema.parse(providerAnalyticsSummary);
+
+    expect(parsed.provider.id).toBe(maskedProviderId);
+    expect(parsed).not.toHaveProperty('userId');
+    expect(parsed).not.toHaveProperty('requestId');
+    expect(JSON.stringify(parsed)).not.toMatch(
+      /018f3a1a-|endpointUrl|https?:\/\/|accessToken|requestId|rawMetadata|rawPrompt|toolArgs|providerResponse/iu,
+    );
+  });
+
+  it('masks raw UUID response provider IDs in provider analytics DTOs', () => {
+    const parsed = providerAnalyticsSummarySchema.parse({
+      ...providerAnalyticsSummary,
+      provider: {
+        ...providerAnalyticsSummary.provider,
+        id: rawProviderId,
+      },
+    });
+
+    expect(parsed.provider.id).toBe(maskAuditProviderId(rawProviderId));
+    expect(parsed.provider.id).toMatch(/^provider_[a-f0-9]{12}$/u);
+    expect(JSON.stringify(parsed)).not.toContain(rawProviderId);
+  });
+
+  it('rejects raw UUIDs and request-like identifiers in provider analytics provider labels', () => {
+    const unsafeProviderFields = [
+      ['slug', rawProviderId],
+      ['slug', 'req-123'],
+      ['displayName', rawProviderId],
+      ['displayName', 'Request req-123'],
+      ['displayName', 'provider-auth-config:pinecommerce-prod'],
+    ] as const;
+
+    for (const [key, value] of unsafeProviderFields) {
+      const result = providerAnalyticsSummarySchema.safeParse({
+        ...providerAnalyticsSummary,
+        provider: {
+          ...providerAnalyticsSummary.provider,
+          [key]: value,
+        },
+      });
+
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('bounds provider analytics denial reason aggregates', () => {
+    const result = providerAnalyticsSummarySchema.safeParse({
+      ...providerAnalyticsSummary,
+      denialReasons: Array.from({ length: 101 }, (_, index) => ({
+        category: `reason_${index}`,
+        count: 0,
+        suppressed: false,
+      })),
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    'policy_blocked',
+    'ghp_1234567890abcdef1234567890abcdef1234',
+    'req-unsafe',
+    'provider-auth-config:pinecommerce-prod',
+  ])('rejects unsafe provider analytics denial category %s', (category) => {
+    const result = providerAnalyticsSummarySchema.safeParse({
+      ...providerAnalyticsSummary,
+      denialReasons: [{ category, count: 1, suppressed: false }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects raw user IDs, endpoint URLs, tokens, request IDs, raw metadata, prompt text, tool args, and provider responses in provider analytics DTOs', () => {
+    const unsafeFields = {
+      userId: '018f3a1a-0000-7000-9000-000000000099',
+      endpointUrl: 'https://provider.example/mcp',
+      accessToken: 'Bearer abcdef1234567890abcdef1234567890',
+      requestId: 'req-unsafe',
+      rawMetadata: { actorUserId: '018f3a1a-0000-7000-9000-000000000099' },
+      promptText: 'private prompt',
+      toolArgs: { q: 'private request' },
+      providerResponse: { body: 'raw provider response' },
+    };
+
+    for (const [key, value] of Object.entries(unsafeFields)) {
+      const result = providerAnalyticsSummarySchema.safeParse({
+        ...providerAnalyticsSummary,
+        [key]: value,
+      });
+
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('validates provider analytics reports with safe export metadata', () => {
+    const parsed = providerAnalyticsReportSchema.parse({
+      ...providerAnalyticsSummary,
+      report: {
+        kind: 'provider_analytics_summary',
+        format: 'json',
+        generatedBy: 'provider_developer',
+        containsUserLevelData: false,
+        containsRawPayloads: false,
+        containsSecrets: false,
+      },
+    });
+
+    expect(parsed.report).toEqual({
+      kind: 'provider_analytics_summary',
+      format: 'json',
+      generatedBy: 'provider_developer',
+      containsUserLevelData: false,
+      containsRawPayloads: false,
+      containsSecrets: false,
+    });
+  });
+
+  it('suppresses small positive counts across provider analytics summary rows', () => {
+    const parsed = providerAnalyticsSummarySchema.parse({
+      ...providerAnalyticsSummary,
+      privacy: {
+        smallCountThreshold: 3,
+        suppressed: false,
+      },
+      totals: {
+        ...providerAnalyticsSummary.totals,
+        toolCallCount: 2,
+        allowedCount: 0,
+        deniedCount: 3,
+      },
+      latencyBands: {
+        ...providerAnalyticsSummary.latencyBands,
+        under250Ms: 2,
+        under1000Ms: 3,
+        unknown: 0,
+      },
+      denialReasons: [
+        { category: 'permission_denied', count: 2, suppressed: false },
+        { category: 'rate_limited', count: 3, suppressed: false },
+        { category: 'policy_denied', count: 0, suppressed: true },
+      ],
+      buckets: [
+        {
+          ...providerAnalyticsSummary.buckets[0],
+          toolCallCount: 2,
+          allowedCount: 0,
+          deniedCount: 3,
+          errorCount: 1,
+          suppressed: false,
+        },
+      ],
+      validationHealth: {
+        ...providerAnalyticsSummary.validationHealth,
+        passedCount: 2,
+        failedCount: 0,
+        suppressed: false,
+      },
+    });
+
+    expect(parsed.privacy.suppressed).toBe(true);
+    expect(parsed.totals).toMatchObject({
+      toolCallCount: 0,
+      allowedCount: 0,
+      deniedCount: 3,
+      suppressed: true,
+    });
+    expect(parsed.latencyBands).toMatchObject({
+      under250Ms: 0,
+      under1000Ms: 3,
+      unknown: 0,
+      suppressed: true,
+    });
+    expect(parsed.denialReasons).toEqual([
+      { category: 'permission_denied', count: 0, suppressed: true },
+      { category: 'rate_limited', count: 3, suppressed: false },
+      { category: 'policy_denied', count: 0, suppressed: true },
+    ]);
+    expect(parsed.buckets[0]).toMatchObject({
+      toolCallCount: 0,
+      allowedCount: 0,
+      deniedCount: 3,
+      errorCount: 0,
+      suppressed: true,
+    });
+    expect(parsed.validationHealth).toMatchObject({
+      passedCount: 0,
+      failedCount: 0,
+      suppressed: true,
+    });
+  });
+
+  it('preserves upstream provider analytics suppression flags when counts are zero', () => {
+    const parsed = providerAnalyticsSummarySchema.parse({
+      ...providerAnalyticsSummary,
+      privacy: {
+        smallCountThreshold: 3,
+        suppressed: false,
+      },
+      totals: {
+        ...providerAnalyticsSummary.totals,
+        toolCallCount: 0,
+        allowedCount: 0,
+        validationPassCount: 0,
+        suppressed: true,
+      },
+      latencyBands: {
+        ...providerAnalyticsSummary.latencyBands,
+        under250Ms: 0,
+        suppressed: true,
+      },
+      denialReasons: [
+        { category: 'policy_denied', count: 0, suppressed: true },
+      ],
+      buckets: [
+        {
+          ...providerAnalyticsSummary.buckets[0],
+          toolCallCount: 0,
+          allowedCount: 0,
+          suppressed: true,
+        },
+      ],
+      validationHealth: {
+        ...providerAnalyticsSummary.validationHealth,
+        passedCount: 0,
+        failedCount: 0,
+        suppressed: true,
+      },
+    });
+
+    expect(parsed.privacy.suppressed).toBe(true);
+    expect(parsed.totals.suppressed).toBe(true);
+    expect(parsed.latencyBands.suppressed).toBe(true);
+    expect(parsed.denialReasons[0]).toEqual({
+      category: 'policy_denied',
+      count: 0,
+      suppressed: true,
+    });
+    expect(parsed.buckets[0]?.suppressed).toBe(true);
+    expect(parsed.validationHealth.suppressed).toBe(true);
+  });
+
   it('masks nested unsafe metadata keys and token-like string values', () => {
     const masked = maskAuditMetadata({
       providerSlug: 'github',

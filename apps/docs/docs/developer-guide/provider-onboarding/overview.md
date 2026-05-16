@@ -51,5 +51,8 @@ and sanitized failure codes when discussing an integration with Pine.
   explains draft, review, approval, and change-request boundaries.
 - [Sandbox validation](/developer-guide/provider-onboarding/sandbox-validation)
   explains safe local and lower-environment validation evidence.
+- [Provider analytics](/developer-guide/provider-onboarding/provider-analytics)
+  explains provider-owned aggregate usage, denial, latency, and validation
+  health reporting.
 - [API reference](/api-reference/overview) links to generated developer,
   validation, and review route documentation.
