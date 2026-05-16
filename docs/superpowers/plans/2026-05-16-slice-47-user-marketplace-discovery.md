@@ -755,7 +755,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
 ### Steps
 
-- [ ] **Step 1: Write failing navigation and client tests**
+- [x] **Step 1: Write failing navigation and client tests**
 
   Add or update tests to assert:
 
@@ -774,7 +774,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Add API client validator tests in `apps/web/src/lib/marketplace-api-client.test.ts` if the project already has lib tests. If lib tests are not present, cover validation through the marketplace component tests in Task 4.
 
-- [ ] **Step 2: Run focused web test and confirm red**
+- [x] **Step 2: Run focused web test and confirm red**
 
   Run:
 
@@ -784,7 +784,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: fail because the shell does not support `marketplace`.
 
-- [ ] **Step 3: Add marketplace client**
+- [x] **Step 3: Add marketplace client**
 
   Create `apps/web/src/lib/marketplace-api-client.ts` with:
 
@@ -809,7 +809,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   ]);
   ```
 
-- [ ] **Step 4: Add customer marketplace navigation**
+- [x] **Step 4: Add customer marketplace navigation**
 
   Update `apps/web/src/components/user-portal-shell.tsx`:
 
@@ -818,7 +818,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - add sidebar link with `data-label="Marketplace"`;
   - keep existing Developer Portal and Admin Dashboard links.
 
-- [ ] **Step 5: Run focused web verification**
+- [x] **Step 5: Run focused web verification**
 
   Run:
 
@@ -829,7 +829,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: pass.
 
-- [ ] **Step 6: Task review gate**
+- [x] **Step 6: Task review gate**
 
   Review subagent checks:
 
@@ -838,12 +838,28 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - Audit eligibility: not applicable because this task is client navigation and read client code only.
   - Observability eligibility: not applicable because this task adds no server/runtime behavior.
 
-- [ ] **Step 7: Commit Task 3**
+- [x] **Step 7: Commit Task 3**
 
   ```bash
   git add apps/web/src/lib/marketplace-api-client.ts apps/web/src/components/user-portal-shell.tsx apps/web/src/components/__tests__/user-portal-shell.test.tsx
   git commit -m "feat: add customer marketplace navigation client"
   ```
+
+### Task 3 Completion Notes
+
+- Worker implementation: customer marketplace API client, client validator tests, customer shell Marketplace navigation, and a minimal `/marketplace` route placeholder were implemented through worker commits `e996c0e` and `2d00d53`.
+- TDD evidence: missing Marketplace navigation and missing marketplace client module failed before implementation, then passed after the client/navigation work.
+- Spec review: approved after final rereview.
+- Code quality/security review: approved after follow-up hardening for marketplace route availability, derived connector/connect/permissions hrefs, safe URL allowlists, safe asset reference allowlists, and tests for unsafe values.
+- Audit eligibility: not applicable because this task is client navigation and read client code only.
+- Audit compliance: not applicable.
+- Observability eligibility: not applicable because this task adds no server/runtime behavior.
+- Observability compliance: not applicable.
+- Verification:
+  - `pnpm --filter @pine-connect/web test -- user-portal-shell.test.tsx marketplace-api-client.test.ts` passed with 24 files and 216 tests.
+  - `pnpm --filter @pine-connect/web lint` passed.
+  - `pnpm --filter @pine-connect/web typecheck` passed.
+  - `git diff --check` passed.
 
 ## Task 4: Customer Marketplace List And Detail UI
 
