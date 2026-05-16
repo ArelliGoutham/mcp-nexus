@@ -259,6 +259,19 @@ const REQUIRED_SUBMISSION_REVIEW_REPOSITORY_METHODS = [
   'listDeveloperFeedbackForUser',
   'getDeveloperDetail',
 ] as const satisfies readonly (keyof ApiServiceBundle['submissionReviewRepository'])[];
+const REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS = [
+  'createDraft',
+  'listForDeveloper',
+  'findForDeveloper',
+  'updateDeveloperDraft',
+  'submitDeveloperDraft',
+  'listForAdmin',
+  'findForAdmin',
+  'reviewListing',
+  'publishListing',
+  'unpublishListing',
+  'getPublishEligibility',
+] as const satisfies readonly (keyof ApiServiceBundle['marketplaceListingRepository'])[];
 const REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS = [
   'enqueue',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationQueue'])[];
@@ -540,6 +553,7 @@ export async function buildApiApp(
     mcpEndpointValidationRepository: serviceBundle.mcpEndpointValidationRepository,
     mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
     submissionReviewRepository: serviceBundle.submissionReviewRepository,
+    marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -557,6 +571,7 @@ export async function buildApiApp(
     mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
     submissionReviewRepository: serviceBundle.submissionReviewRepository,
     providerMcpClient: serviceBundle.providerMcpClient,
+    marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
   });
   await registerConnectorDeepLinkRoute(app, config, {
     authService: serviceBundle.authService,
@@ -758,6 +773,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'marketplaceListingRepository' in result &&
+        !isMarketplaceListingRepository(
+          (result as { readonly marketplaceListingRepository?: unknown })
+            .marketplaceListingRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'mcpEndpointValidationQueue' in result &&
         !isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
@@ -903,6 +928,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).submissionReviewRepository
           : createUnsupportedSubmissionReviewRepository(),
+        marketplaceListingRepository: isMarketplaceListingRepository(
+          (result as { readonly marketplaceListingRepository?: unknown })
+            .marketplaceListingRepository,
+        )
+          ? (
+              result as {
+                readonly marketplaceListingRepository: ApiServiceBundle['marketplaceListingRepository'];
+              }
+            ).marketplaceListingRepository
+          : createUnsupportedMarketplaceListingRepository(),
         mcpEndpointValidationQueue: isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
             .mcpEndpointValidationQueue,
@@ -982,6 +1017,7 @@ async function normalizeAuthServiceFactory(
       mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
       mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
       submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
+      marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
       mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
     };
   }
@@ -1013,6 +1049,7 @@ async function normalizeAuthServiceFactory(
     mcpEndpointValidationRepository: createUnsupportedMcpEndpointValidationRepository(),
     mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
     submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
+    marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
     mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
   };
 }
@@ -1093,6 +1130,11 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     'submissionReviewRepository' in value &&
     isSubmissionReviewRepository(
       (value as { readonly submissionReviewRepository?: unknown }).submissionReviewRepository,
+    ) &&
+    'marketplaceListingRepository' in value &&
+    isMarketplaceListingRepository(
+      (value as { readonly marketplaceListingRepository?: unknown })
+        .marketplaceListingRepository,
     ) &&
     'mcpEndpointValidationQueue' in value &&
     isMcpEndpointValidationQueue(
@@ -1414,6 +1456,19 @@ function isSubmissionReviewRepository(
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_SUBMISSION_REVIEW_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isMarketplaceListingRepository(
+  value: unknown,
+): value is ApiServiceBundle['marketplaceListingRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1759,6 +1814,28 @@ function createUnsupportedSubmissionReviewRepository(): ApiServiceBundle['submis
     upsertChecklist: fail,
     listDeveloperFeedbackForUser: fail,
     getDeveloperDetail: fail,
+  };
+}
+
+function createUnsupportedMarketplaceListingRepository(): ApiServiceBundle['marketplaceListingRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Marketplace listing repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    createDraft: fail,
+    listForDeveloper: fail,
+    findForDeveloper: fail,
+    updateDeveloperDraft: fail,
+    submitDeveloperDraft: fail,
+    listForAdmin: fail,
+    findForAdmin: fail,
+    reviewListing: fail,
+    publishListing: fail,
+    unpublishListing: fail,
+    getPublishEligibility: fail,
   };
 }
 

@@ -19,6 +19,7 @@ const sidebars = {
           items: [
             'developer-guide/provider-onboarding/overview',
             'developer-guide/provider-onboarding/submission-lifecycle',
+            'developer-guide/provider-onboarding/marketplace-listing-workflow',
             'developer-guide/provider-onboarding/mcp-endpoint-requirements',
             'developer-guide/provider-onboarding/oauth-requirements',
             'developer-guide/provider-onboarding/tool-metadata-risk',
@@ -43,7 +44,11 @@ const sidebars = {
     {
       type: 'category',
       label: 'Operations',
-      items: ['operations/overview', 'operations/admin-dashboard'],
+      items: [
+        'operations/overview',
+        'operations/admin-dashboard',
+        'operations/marketplace-listing-review',
+      ],
     },
     {
       type: 'category',

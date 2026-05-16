@@ -457,6 +457,58 @@ export type SubmissionReviewValidationChecklistStatus =
   | SubmissionReviewStandardChecklistStatus
   | 'overridden';
 
+export type MarketplaceListingStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'approved'
+  | 'published'
+  | 'unpublished'
+  | 'rejected';
+
+/**
+ * Row shape for internal marketplace listing drafts and Pine review state.
+ * Listing rows store only safe marketplace content and safe reviewer summaries.
+ */
+export interface MarketplaceListingTable {
+  readonly id: Generated<string>;
+  readonly provider_id: string;
+  readonly mcp_server_id: string;
+  readonly status: MarketplaceListingStatus;
+  readonly title: string;
+  readonly slug: string;
+  readonly short_description: string;
+  readonly long_description: string;
+  readonly category_slugs: StringArrayColumn;
+  readonly tags: StringArrayColumn;
+  readonly target_environments: ColumnType<
+    readonly EndpointEnvironment[],
+    readonly EndpointEnvironment[] | undefined,
+    readonly EndpointEnvironment[]
+  >;
+  readonly documentation_url: string | null;
+  readonly support_url: string | null;
+  readonly terms_url: string | null;
+  readonly privacy_url: string | null;
+  readonly logo_asset_ref: string | null;
+  readonly screenshot_asset_refs: StringArrayColumn;
+  readonly security_review_required: ColumnType<boolean, boolean | undefined, boolean>;
+  readonly created_by_user_id: string;
+  readonly updated_by_user_id: string | null;
+  readonly submitted_by_user_id: string | null;
+  readonly reviewed_by_user_id: string | null;
+  readonly published_by_user_id: string | null;
+  readonly unpublished_by_user_id: string | null;
+  readonly review_summary: string | null;
+  readonly change_request_summary: string | null;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+  readonly submitted_at: NullableTimestampColumn;
+  readonly reviewed_at: NullableTimestampColumn;
+  readonly published_at: NullableTimestampColumn;
+  readonly unpublished_at: NullableTimestampColumn;
+}
+
 /**
  * Row shape for provider-visible safe MCP tool preview runs. Raw endpoint URLs,
  * auth refs, and provider response bodies are not copied here.
@@ -641,6 +693,7 @@ export interface PineDatabase {
   readonly mcp_tool_preview_suggestions: McpToolPreviewSuggestionTable;
   readonly submission_review_events: SubmissionReviewEventTable;
   readonly submission_review_checklists: SubmissionReviewChecklistTable;
+  readonly marketplace_listings: MarketplaceListingTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

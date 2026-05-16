@@ -32,10 +32,23 @@ import {
   type DeveloperMcpToolPreviewResult,
 } from './mcp-tool-preview-service.js';
 import {
+  DeveloperMarketplaceListingService,
+  developerMarketplaceListingCreateSchema,
+  developerMarketplaceListingListQuerySchema,
+  developerMarketplaceListingUpdateSchema,
+  marketplaceListingStatuses,
+  type DeveloperMarketplaceListingResult,
+} from './marketplace-listing-service.js';
+import {
   DeveloperReviewFeedbackService,
   type DeveloperReviewFeedbackResult,
 } from './review-feedback-service.js';
 import {
+  developerMarketplaceListingMutationResponseJsonSchema,
+  developerMarketplaceListingConflictResponseJsonSchema,
+  developerMarketplaceListingForbiddenResponseJsonSchema,
+  developerMarketplaceListingUnavailableResponseJsonSchema,
+  developerMarketplaceListingsResponseJsonSchema,
   developerSessionResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
@@ -55,6 +68,7 @@ type DeveloperRouteServices = Pick<ApiServiceBundle, 'authService' | 'auditWrite
   readonly mcpToolPreviewRepository: ApiServiceBundle['mcpToolPreviewRepository'];
   readonly submissionReviewRepository: ApiServiceBundle['submissionReviewRepository'];
   readonly providerMcpClient: ApiServiceBundle['providerMcpClient'];
+  readonly marketplaceListingRepository: ApiServiceBundle['marketplaceListingRepository'];
 };
 
 const providerSubmissionParamsSchema = z
@@ -127,6 +141,38 @@ const developerReviewFeedbackParamsSchema = z
   })
   .strict();
 
+const marketplaceListingParamsSchema = z
+  .object({
+    listingId: z.string().uuid(),
+  })
+  .strict();
+
+const marketplaceListingParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listingId'],
+  properties: {
+    listingId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const marketplaceListingSafeSlugJsonSchema = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 128,
+  pattern: '^[a-z0-9]+([_-][a-z0-9]+)*$',
+} as const;
+
+const marketplaceListingQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    providerSlug: marketplaceListingSafeSlugJsonSchema,
+    mcpServerSlug: marketplaceListingSafeSlugJsonSchema,
+    status: { type: 'string', enum: marketplaceListingStatuses },
+  },
+} as const;
+
 const developerReviewFeedbackParamsJsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -155,6 +201,71 @@ const mcpServerSubmissionEndpointBodyJsonSchema = {
     },
     status: { type: 'string', enum: ['draft', 'active', 'disabled', 'archived'] },
   },
+} as const;
+
+const marketplaceListingBaseBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['title', 'slug', 'shortDescription', 'longDescription', 'categorySlugs'],
+  properties: {
+    title: { type: 'string', minLength: 1, maxLength: 240 },
+    slug: marketplaceListingSafeSlugJsonSchema,
+    shortDescription: { type: 'string', minLength: 1, maxLength: 500 },
+    longDescription: { type: 'string', minLength: 1, maxLength: 4000 },
+    categorySlugs: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 12,
+      items: marketplaceListingSafeSlugJsonSchema,
+    },
+    tags: {
+      type: 'array',
+      maxItems: 24,
+      items: marketplaceListingSafeSlugJsonSchema,
+    },
+    targetEnvironments: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 4,
+      items: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+    },
+    documentationUrl: {
+      anyOf: [{ type: 'string', format: 'uri', maxLength: 2048 }, { type: 'null' }],
+    },
+    supportUrl: {
+      anyOf: [{ type: 'string', format: 'uri', maxLength: 2048 }, { type: 'null' }],
+    },
+    termsUrl: {
+      anyOf: [{ type: 'string', format: 'uri', maxLength: 2048 }, { type: 'null' }],
+    },
+    privacyUrl: {
+      anyOf: [{ type: 'string', format: 'uri', maxLength: 2048 }, { type: 'null' }],
+    },
+    logoAssetRef: {
+      anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }],
+    },
+    screenshotAssetRefs: {
+      type: 'array',
+      maxItems: 12,
+      items: { type: 'string', minLength: 1, maxLength: 240 },
+    },
+    securityReviewRequired: { type: 'boolean' },
+  },
+} as const;
+
+const marketplaceListingCreateBodyJsonSchema = {
+  ...marketplaceListingBaseBodyJsonSchema,
+  required: ['providerId', 'mcpServerId', ...marketplaceListingBaseBodyJsonSchema.required],
+  properties: {
+    providerId: { type: 'string', format: 'uuid' },
+    mcpServerId: { type: 'string', format: 'uuid' },
+    ...marketplaceListingBaseBodyJsonSchema.properties,
+  },
+} as const;
+
+const marketplaceListingUpdateBodyJsonSchema = {
+  ...marketplaceListingBaseBodyJsonSchema,
+  required: [],
 } as const;
 
 const mcpServerSubmissionBaseBodyJsonSchema = {
@@ -220,10 +331,7 @@ function createMcpToolPreviewSuggestionBodySchema(config: PineConfig) {
         .enum(['low', 'medium', 'high', 'restricted', 'unknown'])
         .nullable()
         .optional(),
-      suggestedDefaultPermission: z
-        .enum(['deny', 'allow_after_connection'])
-        .nullable()
-        .optional(),
+      suggestedDefaultPermission: z.enum(['deny', 'allow_after_connection']).nullable().optional(),
       developerNotes: z
         .string()
         .trim()
@@ -347,6 +455,12 @@ export function registerDeveloperRoute(
   const reviewFeedbackService = new DeveloperReviewFeedbackService({
     config,
     reviewRepository: services.submissionReviewRepository,
+    auditWriter: services.auditWriter,
+  });
+  const marketplaceListingService = new DeveloperMarketplaceListingService({
+    config,
+    membershipRepository: services.developerMembershipRepository,
+    marketplaceListingRepository: services.marketplaceListingRepository,
     auditWriter: services.auditWriter,
   });
 
@@ -515,6 +629,204 @@ export function registerDeveloperRoute(
       });
 
       return sendDeveloperReviewFeedbackResult(reply, result);
+    },
+  );
+
+  app.get(
+    '/developer/marketplace-listings',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: developerMarketplaceListingsResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: developerMarketplaceListingForbiddenResponseJsonSchema,
+          503: developerMarketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        summary: 'List developer-owned marketplace listings',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        querystring: marketplaceListingQueryJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const query = developerMarketplaceListingListQuerySchema.safeParse(request.query);
+      if (!query.success) {
+        return reply.code(400).send(invalidMarketplaceListingInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await marketplaceListingService.list({
+        requestId: request.id,
+        user,
+        query: query.data,
+      });
+      logDeveloperMarketplaceListingResult(request, {
+        result,
+        actorUserId: user.id,
+        operation: 'list',
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendMarketplaceListingResult(reply, result);
+    },
+  );
+
+  app.post(
+    '/developer/marketplace-listings',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          201: developerMarketplaceListingMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: developerMarketplaceListingForbiddenResponseJsonSchema,
+          409: developerMarketplaceListingConflictResponseJsonSchema,
+          503: developerMarketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        summary: 'Create a developer-owned marketplace listing draft',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        body: marketplaceListingCreateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const body = developerMarketplaceListingCreateSchema.safeParse(request.body);
+      if (!body.success) {
+        return reply.code(400).send(invalidMarketplaceListingInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await marketplaceListingService.createDraft({
+        requestId: request.id,
+        user,
+        body: body.data,
+      });
+      logDeveloperMarketplaceListingResult(request, {
+        result,
+        actorUserId: user.id,
+        operation: 'create',
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendMarketplaceListingResult(reply, result, 201);
+    },
+  );
+
+  app.patch(
+    '/developer/marketplace-listings/:listingId',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: developerMarketplaceListingMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: developerMarketplaceListingForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          409: developerMarketplaceListingConflictResponseJsonSchema,
+          503: developerMarketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        summary: 'Update a developer-owned marketplace listing draft',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+        body: marketplaceListingUpdateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      const body = developerMarketplaceListingUpdateSchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidMarketplaceListingInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await marketplaceListingService.updateDraft({
+        requestId: request.id,
+        user,
+        listingId: params.data.listingId,
+        body: body.data,
+      });
+      logDeveloperMarketplaceListingResult(request, {
+        result,
+        actorUserId: user.id,
+        operation: 'update',
+        listingId: params.data.listingId,
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendMarketplaceListingResult(reply, result);
+    },
+  );
+
+  app.post(
+    '/developer/marketplace-listings/:listingId/submit',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: developerMarketplaceListingMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: developerMarketplaceListingForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          409: developerMarketplaceListingConflictResponseJsonSchema,
+          503: developerMarketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        summary: 'Submit a developer-owned marketplace listing for Pine review',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMarketplaceListingInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await marketplaceListingService.submitDraft({
+        requestId: request.id,
+        user,
+        listingId: params.data.listingId,
+      });
+      logDeveloperMarketplaceListingResult(request, {
+        result,
+        actorUserId: user.id,
+        operation: 'submit',
+        listingId: params.data.listingId,
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendMarketplaceListingResult(reply, result);
     },
   );
 
@@ -1122,6 +1434,118 @@ async function resolveDeveloperUser(
   }
 }
 
+function sendMarketplaceListingResult(
+  reply: FastifyReply,
+  result: DeveloperMarketplaceListingResult,
+  successStatusCode = 200,
+): FastifyReply {
+  if (result.status === 'listed') {
+    return reply.send({ listings: result.listings });
+  }
+
+  if (result.status === 'allowed') {
+    return reply.code(successStatusCode).send({ listing: result.listing });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'developer_marketplace_listing_denied',
+      message: 'Your Pine Connect account cannot manage that marketplace listing.',
+      reason: result.reason,
+    });
+  }
+
+  if (result.status === 'conflict') {
+    return reply.code(409).send({
+      error:
+        result.reason === 'invalid_state_transition'
+          ? 'marketplace_listing_invalid_state'
+          : 'marketplace_listing_conflict',
+      message:
+        result.reason === 'invalid_state_transition'
+          ? 'That marketplace listing cannot be changed from its current state.'
+          : 'A marketplace listing already exists for that provider MCP server.',
+      ...(result.listingStatus !== undefined ? { status: result.listingStatus } : {}),
+    });
+  }
+
+  if (result.status === 'not_found') {
+    return reply.code(404).send({
+      error: 'marketplace_listing_not_found',
+      message: 'Pine Connect could not find that marketplace listing.',
+    });
+  }
+
+  return reply.code(503).send({
+    error: 'marketplace_listing_unavailable',
+    message: 'Pine Connect could not verify marketplace listing access. Try again shortly.',
+  });
+}
+
+function logDeveloperMarketplaceListingResult(
+  request: FastifyRequest,
+  input: {
+    readonly result: DeveloperMarketplaceListingResult;
+    readonly actorUserId: string;
+    readonly operation: 'list' | 'create' | 'update' | 'submit';
+    readonly listingId?: string;
+    readonly durationMs: number;
+  },
+): void {
+  const base = {
+    requestId: request.id,
+    actorUserId: input.actorUserId,
+    operation: input.operation,
+    ...(input.listingId !== undefined ? { listingId: input.listingId } : {}),
+    durationMs: input.durationMs,
+  };
+
+  if (input.result.status === 'listed') {
+    request.log.info(
+      {
+        ...base,
+        status: input.result.status,
+        listingCount: input.result.listings.length,
+      },
+      'Developer marketplace listings listed',
+    );
+    return;
+  }
+
+  if (input.result.status === 'allowed') {
+    request.log.info(
+      {
+        ...base,
+        status: input.result.status,
+        listingId: input.result.listing.id,
+        providerId: input.result.listing.providerId,
+        providerSlug: input.result.listing.providerSlug,
+        mcpServerId: input.result.listing.mcpServerId,
+        mcpServerSlug: input.result.listing.mcpServerSlug,
+        listingStatus: input.result.listing.status,
+        targetEnvironments: input.result.listing.targetEnvironments,
+      },
+      'Developer marketplace listing mutation allowed',
+    );
+    return;
+  }
+
+  request.log.warn(
+    {
+      ...base,
+      status: input.result.status,
+      safeReasonCode:
+        input.result.status === 'denied' || input.result.status === 'conflict'
+          ? input.result.reason
+          : 'marketplace_listing_not_found_or_unavailable',
+      ...(input.result.status === 'conflict' && input.result.listingStatus !== undefined
+        ? { listingStatus: input.result.listingStatus }
+        : {}),
+    },
+    'Developer marketplace listing operation denied',
+  );
+}
+
 function sendProviderSubmissionResult(
   reply: FastifyReply,
   result: DeveloperProviderSubmissionResult,
@@ -1405,5 +1829,15 @@ function invalidDeveloperReviewFeedbackInput(): {
   return {
     error: 'invalid_developer_review_feedback_input',
     message: 'Developer review feedback input is invalid.',
+  };
+}
+
+function invalidMarketplaceListingInput(): {
+  readonly error: string;
+  readonly message: string;
+} {
+  return {
+    error: 'invalid_marketplace_listing_input',
+    message: 'Marketplace listing input is invalid.',
   };
 }

@@ -4,7 +4,7 @@ title: Admin Dashboard
 
 The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
 
-Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches. Slice 32 adds immutable audit receipt and alerting evidence for security-critical operations. Slice 41 adds a unified provider and MCP submission review queue with safe comments, checklist gates, admin/security decisions, and developer-visible feedback.
+Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches. Slice 32 adds immutable audit receipt and alerting evidence for security-critical operations. Slice 41 adds a unified provider and MCP submission review queue with safe comments, checklist gates, admin/security decisions, and developer-visible feedback. Slice 46 adds [marketplace listing review](./marketplace-listing-review.md) with safe listing details, review decisions, publish eligibility, and publish/unpublish gates.
 
 ## Roles
 
@@ -36,6 +36,8 @@ Server-side capability flags are authoritative for runtime safety actions. Dashb
 - `GET /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/endpoints`
 - `GET /admin/providers/:providerSlug/mcp-servers/:mcpServerSlug/tools`
 - `GET /admin/runtime-safety`
+- `GET /admin/marketplace-listings`
+- `GET /admin/marketplace-listings/:listingId`
 - `GET /admin/reviews`
 - `GET /admin/reviews/:resourceType/:resourceId`
 

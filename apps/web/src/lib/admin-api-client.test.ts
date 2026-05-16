@@ -2,15 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addAdminSubmissionReviewComment,
   applyAdminSubmissionReviewDecision,
+  getAdminMarketplaceListingDetail,
   getAdminSubmissionReview,
   importAdminMcpToolPreviewRun,
+  listAdminMarketplaceListings,
   listAdminMcpEndpointValidationRuns,
   listAdminMcpServerSubmissions,
   listAdminMcpToolPreviewRuns,
   listAdminProviderSubmissions,
   listAdminSubmissionReviews,
+  publishAdminMarketplaceListing,
+  reviewAdminMarketplaceListing,
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
+  unpublishAdminMarketplaceListing,
   updateAdminSubmissionReviewChecklist,
 } from './admin-api-client.js';
 
@@ -18,6 +23,224 @@ describe('admin-api-client provider submissions', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
     vi.restoreAllMocks();
+  });
+
+  it('reviews, publishes, and unpublishes marketplace listings through safe admin endpoints', async () => {
+    const listing = {
+      id: 'listing-1',
+      providerId: 'provider-1',
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      mcpServerId: 'mcp-server-1',
+      mcpServerSlug: 'swiggy-food',
+      mcpServerDisplayName: 'Swiggy Food',
+      status: 'submitted',
+      title: 'Swiggy Food Ordering',
+      slug: 'swiggy-food-ordering',
+      shortDescription: 'Order food from Swiggy.',
+      longDescription: 'Safe marketplace description.',
+      categorySlugs: ['food'],
+      tags: ['orders'],
+      targetEnvironments: ['prod'],
+      documentationUrl: 'https://docs.swiggy.example/mcp',
+      supportUrl: 'https://support.swiggy.example/mcp',
+      termsUrl: 'https://docs.swiggy.example/guides?endpoint=%2E%2E%2Fmcp%2Ftools',
+      privacyUrl: 'https://api.provider.example/mcp-server/sse',
+      logoAssetRef: 'asset:javascript:alert(1)',
+      screenshotAssetRefs: [
+        'asset:screenshots/order-flow',
+        'asset://screenshots/order-flow',
+        'asset:screenshots/order?ref=https%3A%2F%2Fmcpserver.provider.example%2Fsse',
+        '//assets.swiggy.example/screenshot.png',
+        'javascript:alert(1)',
+        'asset:javascript:alert(1)',
+        'data:image/png;base64,raw',
+        'asset:data:image/png;base64,raw',
+        'file:///tmp/screenshot.png',
+        'asset:file:///tmp/screenshot.png',
+        'blob:https://assets.swiggy.example/screenshot.png',
+        'mailto:security@swiggy.example',
+        'asset:mailto:security@example.test',
+        'asset:screenshots/provider-secret',
+        'asset:screenshots/order?provider%255Fsecret=raw',
+        'asset:screenshots/order?provider_secret=raw%ZZ',
+        'asset:screenshots/order?endpoint=%2E%2E%2Fmcp%2Ftools',
+      ],
+      securityReviewRequired: true,
+      createdByUserId: 'developer-1',
+      updatedByUserId: null,
+      submittedByUserId: 'developer-1',
+      reviewedByUserId: null,
+      publishedByUserId: null,
+      unpublishedByUserId: null,
+      reviewSummary: 'Approved for marketplace.',
+      changeRequestSummary: null,
+      createdAt: '2026-05-16T08:00:00.000Z',
+      updatedAt: '2026-05-16T08:00:00.000Z',
+      submittedAt: '2026-05-16T08:01:00.000Z',
+      reviewedAt: null,
+      publishedAt: null,
+      unpublishedAt: null,
+      endpointUrl: 'https://mcp.swiggy.example/in?token=raw-token',
+      rawReviewNotes: 'internal note with secret',
+      authConfigRef: 'provider-auth-config:swiggy',
+    };
+    const safeListing = {
+      ...listing,
+      id: 'listing-2',
+      documentationUrl: 'https://docs.swiggy.example/guides/checkout',
+      supportUrl: 'https://docs.swiggy.example/guides/mcp-oauth-flow',
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: 'asset://logos/swiggy-public',
+      screenshotAssetRefs: ['asset:screenshots/order-flow', 'asset://screenshots/order-flow'],
+    };
+    const eligibility = {
+      listingId: 'listing-1',
+      eligible: false,
+      reasons: ['security_admin_required'],
+      requiresSecurityAdmin: true,
+      activeEndpointEnvironments: ['prod'],
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listings: [listing, safeListing] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listing, publishEligibility: eligibility }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listing: { ...listing, status: 'approved' } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listing: { ...listing, status: 'published' } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listing: { ...listing, status: 'unpublished' } }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const listResult = await listAdminMarketplaceListings({ status: 'submitted' });
+    const detailResult = await getAdminMarketplaceListingDetail('listing-1');
+    await expect(
+      reviewAdminMarketplaceListing('listing-1', {
+        decision: 'approve',
+        summary: 'Approved for marketplace.',
+      }),
+    ).resolves.toMatchObject({ listing: { status: 'approved' } });
+    await expect(publishAdminMarketplaceListing('listing-1')).resolves.toMatchObject({
+      listing: { status: 'published' },
+    });
+    await expect(
+      unpublishAdminMarketplaceListing('listing-1', { summary: 'Temporarily paused.' }),
+    ).resolves.toMatchObject({ listing: { status: 'unpublished' } });
+
+    expect(listResult.listings[0]).toMatchObject({
+      title: 'Swiggy Food Ordering',
+      status: 'submitted',
+      securityReviewRequired: true,
+    });
+    expect(detailResult.publishEligibility).toMatchObject({
+      requiresSecurityAdmin: true,
+      reasons: ['security_admin_required'],
+    });
+    expect(JSON.stringify(listResult)).not.toContain('endpointUrl');
+    expect(JSON.stringify(detailResult)).not.toContain('rawReviewNotes');
+    expect(JSON.stringify(detailResult)).not.toContain('raw-token');
+    expect(JSON.stringify(detailResult)).not.toContain('raw-session');
+    expect(JSON.stringify(detailResult)).not.toContain('client_assertion');
+    expect(JSON.stringify(detailResult)).not.toContain('accessToken');
+    expect(JSON.stringify(detailResult)).not.toContain('access%5Gtoken');
+    expect(JSON.stringify(detailResult)).not.toContain('access%255Ftoken');
+    expect(JSON.stringify(detailResult)).not.toContain('https://docs.swiggy.example/mcp');
+    expect(JSON.stringify(detailResult)).not.toContain('https://support.swiggy.example/mcp');
+    expect(JSON.stringify(detailResult)).not.toContain('https://api.swiggy.example/mcp%2Ftools');
+    expect(JSON.stringify(detailResult)).not.toContain('endpoint=mcp%2Ftools');
+    expect(JSON.stringify(detailResult)).not.toContain('mcp.swiggy.example%2Fin');
+    expect(JSON.stringify(detailResult)).not.toContain('mcp-api.provider.example');
+    expect(JSON.stringify(detailResult)).not.toContain('api-mcp.provider.example');
+    expect(JSON.stringify(detailResult)).not.toContain('access-token.docs.swiggy.example');
+    expect(JSON.stringify(detailResult)).not.toContain('authConfigRef');
+    expect(JSON.stringify(detailResult)).not.toContain('auth%255Fconfig%255Fref');
+    expect(JSON.stringify(detailResult)).not.toContain('mcp-auth-config:checkout');
+    expect(JSON.stringify(detailResult)).not.toContain('provider%255Fsecret');
+    expect(JSON.stringify(detailResult)).not.toContain('internal.example');
+    expect(JSON.stringify(detailResult)).not.toContain('raw-key');
+    expect(JSON.stringify(detailResult)).not.toContain('provider-secret');
+    expect(JSON.stringify(detailResult)).not.toContain('provider-auth-config');
+    expect(JSON.stringify(detailResult)).not.toContain('//assets.swiggy.example');
+    expect(JSON.stringify(detailResult)).not.toContain('javascript:alert');
+    expect(JSON.stringify(detailResult)).not.toContain('data:image');
+    expect(JSON.stringify(detailResult)).not.toContain('file:///tmp');
+    expect(JSON.stringify(detailResult)).not.toContain('blob:https://assets.swiggy.example');
+    expect(JSON.stringify(detailResult)).not.toContain('mailto:security');
+    expect(JSON.stringify(detailResult)).not.toContain('asset:javascript');
+    expect(JSON.stringify(detailResult)).not.toContain('asset:data');
+    expect(JSON.stringify(detailResult)).not.toContain('asset:file');
+    expect(JSON.stringify(detailResult)).not.toContain('asset:mailto');
+    expect(listResult.listings[0]).toMatchObject({
+      documentationUrl: null,
+      supportUrl: null,
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: null,
+      screenshotAssetRefs: ['asset:screenshots/order-flow', 'asset://screenshots/order-flow'],
+    });
+    expect(listResult.listings[1]).toMatchObject({
+      documentationUrl: 'https://docs.swiggy.example/guides/checkout',
+      supportUrl: 'https://docs.swiggy.example/guides/mcp-oauth-flow',
+      logoAssetRef: 'asset://logos/swiggy-public',
+      screenshotAssetRefs: ['asset:screenshots/order-flow', 'asset://screenshots/order-flow'],
+    });
+    expect(detailResult.listing).toMatchObject({
+      documentationUrl: null,
+      supportUrl: null,
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: null,
+      screenshotAssetRefs: ['asset:screenshots/order-flow', 'asset://screenshots/order-flow'],
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/admin/marketplace-listings?status=submitted',
+      { credentials: 'include' },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      'http://localhost:4000/admin/marketplace-listings/listing-1/review',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'approve', summary: 'Approved for marketplace.' }),
+        credentials: 'include',
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      'http://localhost:4000/admin/marketplace-listings/listing-1/publish',
+      { method: 'POST', credentials: 'include' },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      5,
+      'http://localhost:4000/admin/marketplace-listings/listing-1/unpublish',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ summary: 'Temporarily paused.' }),
+        credentials: 'include',
+      },
+    );
   });
 
   it('lists safe provider submissions for admin review', async () => {
@@ -716,7 +939,8 @@ describe('admin-api-client provider submissions', () => {
           json: () =>
             Promise.resolve({
               error: 'mcp_endpoint_validation_evidence_unavailable',
-              message: 'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+              message:
+                'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
               endpointUrl: 'https://provider.example.test/mcp?token=raw-token',
             }),
         }),
@@ -941,7 +1165,8 @@ describe('admin-api-client unified submission reviews', () => {
         json: () =>
           Promise.resolve({
             error: 'unsafe_review_comment',
-            message: 'Pine Connect rejected that review comment because it may contain unsafe material.',
+            message:
+              'Pine Connect rejected that review comment because it may contain unsafe material.',
             endpointUrl: 'https://provider.example.test/mcp?token=raw',
           }),
       });
@@ -965,7 +1190,9 @@ describe('admin-api-client unified submission reviews', () => {
         visibility: 'developer_visible',
         message: 'raw-token',
       }),
-    ).rejects.toThrow('Pine Connect rejected that review comment because it may contain unsafe material.');
+    ).rejects.toThrow(
+      'Pine Connect rejected that review comment because it may contain unsafe material.',
+    );
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,

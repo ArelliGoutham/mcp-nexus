@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DeveloperApiError,
+  createDeveloperMarketplaceListingDraft,
   createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
   getDeveloperReviewFeedback,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listDeveloperMarketplaceListings,
   listMcpEndpointValidationRuns,
   listMcpToolPreviewRuns,
   listMcpServerSubmissions,
@@ -13,8 +15,10 @@ import {
   listProviderSubmissions,
   requestMcpEndpointValidationRun,
   requestMcpToolPreviewRun,
+  submitDeveloperMarketplaceListingDraft,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateDeveloperMarketplaceListingDraft,
   updateMcpToolPreviewSuggestion,
   updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
@@ -190,6 +194,237 @@ describe('developer-api-client', () => {
 
     expect(getDeveloperApiErrorMessage(error)).toBe(
       'Your Pine Connect account cannot access developer onboarding.',
+    );
+  });
+
+  it('manages marketplace listing drafts through safe developer endpoints', async () => {
+    const listing = {
+      id: 'listing-1',
+      providerId: 'provider-1',
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      mcpServerId: 'mcp-server-1',
+      mcpServerSlug: 'swiggy-food',
+      mcpServerDisplayName: 'Swiggy Food',
+      status: 'draft',
+      title: 'Swiggy Food Ordering',
+      slug: 'swiggy-food-ordering',
+      shortDescription: 'Order food from Swiggy.',
+      longDescription: 'A safe marketplace description for food ordering tools.',
+      categorySlugs: ['food'],
+      tags: ['orders'],
+      targetEnvironments: ['local'],
+      documentationUrl: 'https://docs.swiggy.example/mcp',
+      supportUrl: 'https://support.swiggy.example/mcp',
+      termsUrl: 'https://docs.swiggy.example/guides?endpoint=%2E%2E%2Fmcp%2Ftools',
+      privacyUrl: 'https://api.provider.example/mcp-server/sse',
+      logoAssetRef: 'asset:javascript:alert(1)',
+      screenshotAssetRefs: [
+        'asset:screenshots/order-flow',
+        'asset://screenshots/order-flow',
+        'asset:screenshots/order?ref=https%3A%2F%2Fmcpserver.provider.example%2Fsse',
+        '//assets.swiggy.example/screenshot.png',
+        'javascript:alert(1)',
+        'asset:javascript:alert(1)',
+        'data:image/png;base64,raw',
+        'asset:data:image/png;base64,raw',
+        'file:///tmp/screenshot.png',
+        'asset:file:///tmp/screenshot.png',
+        'blob:https://assets.swiggy.example/screenshot.png',
+        'mailto:security@swiggy.example',
+        'asset:mailto:security@example.test',
+        'asset:screenshots/order-authConfigRef',
+        'asset:screenshots/order?provider%255Fsecret=raw',
+        'asset:screenshots/order?provider_secret=raw%ZZ',
+        'asset:screenshots/order?endpoint=%2E%2E%2Fmcp%2Ftools',
+      ],
+      securityReviewRequired: false,
+      createdByUserId: 'developer-1',
+      updatedByUserId: null,
+      submittedByUserId: null,
+      reviewedByUserId: null,
+      publishedByUserId: null,
+      unpublishedByUserId: null,
+      reviewSummary: null,
+      changeRequestSummary: null,
+      createdAt: '2026-05-16T08:00:00.000Z',
+      updatedAt: '2026-05-16T08:00:00.000Z',
+      submittedAt: null,
+      reviewedAt: null,
+      publishedAt: null,
+      unpublishedAt: null,
+      endpointUrl: 'https://mcp.swiggy.example/in?token=raw-token',
+      authConfigRef: 'provider-auth-config:swiggy',
+      rawValidationBody: '{"token":"raw"}',
+    };
+    const safeListing = {
+      ...listing,
+      id: 'listing-2',
+      documentationUrl: 'https://docs.swiggy.example/guides/checkout',
+      supportUrl: 'https://docs.swiggy.example/guides/mcp-oauth-flow',
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: 'asset://logos/swiggy-public',
+      screenshotAssetRefs: ['asset:screenshots/order-flow', 'asset://screenshots/order-flow'],
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listings: [listing, safeListing] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: () => Promise.resolve({ listing }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listing: { ...listing, title: 'Updated listing' } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ listing: { ...listing, status: 'submitted' } }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const listResult = await listDeveloperMarketplaceListings({ status: 'draft' });
+    const createInput = {
+      providerId: 'provider-1',
+      mcpServerId: 'mcp-server-1',
+      title: 'Swiggy Food Ordering',
+      slug: 'swiggy-food-ordering',
+      shortDescription: 'Order food from Swiggy.',
+      longDescription: 'A safe marketplace description for food ordering tools.',
+      categorySlugs: ['food'],
+      tags: ['orders'],
+      targetEnvironments: ['local'],
+      documentationUrl: 'https://docs.swiggy.example/guides/checkout',
+      supportUrl: null,
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: null,
+      screenshotAssetRefs: [],
+      securityReviewRequired: false,
+    } as const;
+    const createResult = await createDeveloperMarketplaceListingDraft(createInput);
+    const updateResult = await updateDeveloperMarketplaceListingDraft('listing-1', {
+      title: 'Updated listing',
+    });
+    const submitResult = await submitDeveloperMarketplaceListingDraft('listing-1');
+
+    expect(listResult.listings[0]).toMatchObject({
+      id: 'listing-1',
+      providerSlug: 'swiggy',
+      mcpServerSlug: 'swiggy-food',
+      title: 'Swiggy Food Ordering',
+    });
+    expect(createResult.listing).toMatchObject({ id: 'listing-1', status: 'draft' });
+    expect(updateResult.listing).toMatchObject({ title: 'Updated listing' });
+    expect(submitResult.listing).toMatchObject({ status: 'submitted' });
+    expect(JSON.stringify(listResult)).not.toContain('endpointUrl');
+    expect(JSON.stringify(listResult)).not.toContain('raw-token');
+    expect(JSON.stringify(listResult)).not.toContain('raw-secret');
+    expect(JSON.stringify(listResult)).not.toContain('client_assertion');
+    expect(JSON.stringify(listResult)).not.toContain('accessToken');
+    expect(JSON.stringify(listResult)).not.toContain('access%5Gtoken');
+    expect(JSON.stringify(listResult)).not.toContain('access%255Ftoken');
+    expect(JSON.stringify(listResult)).not.toContain('https://docs.swiggy.example/mcp');
+    expect(JSON.stringify(listResult)).not.toContain('https://support.swiggy.example/mcp');
+    expect(JSON.stringify(listResult)).not.toContain('https://api.swiggy.example/mcp%2Ftools');
+    expect(JSON.stringify(listResult)).not.toContain('endpoint=mcp%2Ftools');
+    expect(JSON.stringify(listResult)).not.toContain('mcp.swiggy.example%2Fin');
+    expect(JSON.stringify(listResult)).not.toContain('api.provider.example/mcp-server');
+    expect(JSON.stringify(listResult)).not.toContain('mcpserver.provider.example');
+    expect(JSON.stringify(listResult)).not.toContain('mcp-api.provider.example');
+    expect(JSON.stringify(listResult)).not.toContain('api-mcp.provider.example');
+    expect(JSON.stringify(listResult)).not.toContain('access-token.docs.swiggy.example');
+    expect(JSON.stringify(listResult)).not.toContain('authConfigRef');
+    expect(JSON.stringify(listResult)).not.toContain('auth%255Fconfig%255Fref');
+    expect(JSON.stringify(listResult)).not.toContain('mcp-auth-config:checkout');
+    expect(JSON.stringify(listResult)).not.toContain('provider%255Fsecret');
+    expect(JSON.stringify(listResult)).not.toContain('internal.example');
+    expect(JSON.stringify(listResult)).not.toContain('provider-auth-config');
+    expect(JSON.stringify(listResult)).not.toContain('authConfigRef');
+    expect(JSON.stringify(listResult)).not.toContain('rawValidationBody');
+    expect(JSON.stringify(listResult)).not.toContain('//assets.swiggy.example');
+    expect(JSON.stringify(listResult)).not.toContain('javascript:alert');
+    expect(JSON.stringify(listResult)).not.toContain('data:image');
+    expect(JSON.stringify(listResult)).not.toContain('file:///tmp');
+    expect(JSON.stringify(listResult)).not.toContain('blob:https://assets.swiggy.example');
+    expect(JSON.stringify(listResult)).not.toContain('mailto:security');
+    expect(JSON.stringify(listResult)).not.toContain('asset:javascript');
+    expect(JSON.stringify(listResult)).not.toContain('asset:data');
+    expect(JSON.stringify(listResult)).not.toContain('asset:file');
+    expect(JSON.stringify(listResult)).not.toContain('asset:mailto');
+    expect(listResult.listings[0]).toMatchObject({
+      documentationUrl: null,
+      supportUrl: null,
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: null,
+      screenshotAssetRefs: ['asset:screenshots/order-flow', 'asset://screenshots/order-flow'],
+    });
+    expect(listResult.listings[1]).toMatchObject({
+      documentationUrl: 'https://docs.swiggy.example/guides/checkout',
+      supportUrl: 'https://docs.swiggy.example/guides/mcp-oauth-flow',
+      logoAssetRef: 'asset://logos/swiggy-public',
+      screenshotAssetRefs: ['asset:screenshots/order-flow', 'asset://screenshots/order-flow'],
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/developer/marketplace-listings?status=draft',
+      { credentials: 'include' },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:4000/developer/marketplace-listings',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(createInput),
+        credentials: 'include',
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      'http://localhost:4000/developer/marketplace-listings/listing-1',
+      {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: 'Updated listing' }),
+        credentials: 'include',
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      'http://localhost:4000/developer/marketplace-listings/listing-1/submit',
+      { method: 'POST', credentials: 'include' },
+    );
+  });
+
+  it('maps marketplace listing API failures to safe developer messages', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          status: 409,
+          json: () =>
+            Promise.resolve({
+              error: 'marketplace_listing_conflict',
+              message: 'Marketplace listing cannot transition from its current status.',
+              endpointUrl: 'https://provider.example.test/mcp?token=raw-token',
+            }),
+        }),
+      ),
+    );
+
+    await expect(submitDeveloperMarketplaceListingDraft('listing-1')).rejects.toThrow(
+      'Marketplace listing cannot transition from its current status.',
     );
   });
 
@@ -873,15 +1108,15 @@ describe('developer-api-client', () => {
       ),
     );
 
-    await expect(
-      requestMcpToolPreviewRun('mcp-submission-1', 'endpoint-1'),
-    ).resolves.toMatchObject({
-      previewRun: {
-        id: 'preview-run-1',
-        status: 'completed',
-        endpointSubmissionId: 'endpoint-1',
+    await expect(requestMcpToolPreviewRun('mcp-submission-1', 'endpoint-1')).resolves.toMatchObject(
+      {
+        previewRun: {
+          id: 'preview-run-1',
+          status: 'completed',
+          endpointSubmissionId: 'endpoint-1',
+        },
       },
-    });
+    );
     expect(fetch).toHaveBeenCalledWith(
       'http://localhost:4000/developer/mcp-server-submissions/mcp-submission-1/endpoints/endpoint-1/tool-previews',
       { method: 'POST', credentials: 'include' },
@@ -1128,7 +1363,8 @@ function createToolPreviewRunResponse() {
         description: 'Search available products. [masked]',
         inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
         outputSchema: {},
-        schemaFingerprint: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        schemaFingerprint:
+          'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
         maskingStatus: 'masked',
         safeWarnings: ['description_masked'],
         createdAt: '2026-05-14T08:03:01.000Z',

@@ -11,6 +11,19 @@ const baseAuditEvent = {
   reason: 'rate_limit_exceeded',
 } as const;
 
+const marketplaceListingAuditMetadata = {
+  listingId: '018f3a1a-0000-7000-9000-000000000010',
+  providerId: '018f3a1a-0000-7000-9000-000000000011',
+  providerSlug: 'pinecommerce',
+  mcpServerId: '018f3a1a-0000-7000-9000-000000000012',
+  mcpServerSlug: 'swiggy-mock',
+  fromStatus: 'submitted',
+  toStatus: 'approved',
+  decision: 'approve',
+  environmentSlugs: ['local', 'prod'],
+  reasonCode: 'admin_review_passed',
+} as const;
+
 describe('auditEventSchema', () => {
   it('accepts masked auth audit metadata', () => {
     const parsed = auditEventSchema.parse({
@@ -276,6 +289,99 @@ describe('auditEventSchema', () => {
     expect(JSON.stringify(parsed.metadata)).not.toMatch(
       /developerNotes|endpointUrl|authConfigRef|accessToken|refreshToken|authorizationCode|cookie|secret|password/iu,
     );
+  });
+
+  it.each([
+    'MARKETPLACE_LISTING_CREATED',
+    'MARKETPLACE_LISTING_UPDATED',
+    'MARKETPLACE_LISTING_SUBMITTED',
+    'MARKETPLACE_LISTING_REVIEWED',
+    'MARKETPLACE_LISTING_PUBLISHED',
+    'MARKETPLACE_LISTING_UNPUBLISHED',
+    'MARKETPLACE_LISTING_ACCESS_DENIED',
+    'MARKETPLACE_LISTING_PUBLISH_DENIED',
+  ] as const)('accepts safe marketplace listing audit metadata for %s', (eventType) => {
+    const parsed = auditEventSchema.parse({
+      eventType,
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'marketplace_listing',
+      targetId: marketplaceListingAuditMetadata.listingId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: eventType.endsWith('_DENIED') ? 'deny' : 'allow',
+      reason: marketplaceListingAuditMetadata.reasonCode,
+      metadata: marketplaceListingAuditMetadata,
+    });
+
+    expect(parsed.eventType).toBe(eventType);
+    expect(parsed.metadata).toEqual(marketplaceListingAuditMetadata);
+  });
+
+  it.each([
+    ['listingText', 'Raw listing copy that belongs in the marketplace record only.'],
+    ['title', 'Provider-entered marketplace title'],
+    ['shortDescription', 'Provider-entered short description'],
+    ['longDescription', 'Provider-entered long description'],
+    ['reviewBody', 'Raw admin review note'],
+    ['validationPayload', { check: 'raw provider validation output' }],
+    ['endpointUrl', 'https://provider.example/mcp'],
+    ['authConfigRef', 'provider-auth-config:swiggy'],
+    ['accessToken', 'raw-provider-token'],
+  ] as const)('rejects unsafe marketplace listing audit metadata field %s', (key, value) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'MARKETPLACE_LISTING_REVIEWED',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'marketplace_listing',
+      targetId: marketplaceListingAuditMetadata.listingId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: marketplaceListingAuditMetadata.reasonCode,
+      metadata: {
+        ...marketplaceListingAuditMetadata,
+        [key]: value,
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const unsafeValueText = typeof value === 'string' ? value : JSON.stringify(value);
+      expect(result.error.issues[0]?.message).toMatch(/marketplace listing audit metadata|sensitive/i);
+      expect(JSON.stringify(result.error.issues)).not.toContain(unsafeValueText);
+    }
+  });
+
+  it('rejects invalid marketplace listing audit statuses, decisions, environment slugs, and reason codes', () => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'MARKETPLACE_LISTING_PUBLISH_DENIED',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'marketplace_listing',
+      targetId: marketplaceListingAuditMetadata.listingId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'publish_denied',
+      metadata: {
+        ...marketplaceListingAuditMetadata,
+        fromStatus: 'published',
+        toStatus: 'live',
+        decision: 'publish anyway',
+        environmentSlugs: ['prod', 'https://provider.example/mcp'],
+        reasonCode: 'manual override requested',
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toEqual(
+        expect.arrayContaining([
+          'metadata.toStatus',
+          'metadata.decision',
+          'metadata.environmentSlugs.1',
+          'metadata.reasonCode',
+        ]),
+      );
+    }
   });
 
   it('rejects sensitive developer audit metadata', () => {

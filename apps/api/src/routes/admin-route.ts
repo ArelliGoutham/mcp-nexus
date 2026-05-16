@@ -1,8 +1,19 @@
-import { auditEventReadFilterSchema } from '@pine-connect/audit';
+import {
+  auditEventReadFilterSchema,
+  isSensitiveMetadataStringValue,
+} from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
+import {
+  MarketplaceListingPublishEligibilityError,
+  MarketplaceListingTransitionError,
+  type ListMarketplaceListingsForAdminInput,
+  type MarketplaceListingPublishEligibility,
+  type StoredMarketplaceListing,
+} from '@pine-connect/db';
 import { killSwitchScopeSchema, rateLimitScopeKindSchema, riskClassSchema } from '@pine-connect/security';
 import {
   discoveredMcpToolInputSchema,
+  endpointEnvironments,
   mcpEndpointInputSchema,
   mcpEndpointUpdateInputSchema,
   mcpServerInputSchema,
@@ -31,11 +42,20 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
 import {
+  AdminMarketplaceListingForbiddenError,
+  AdminMarketplaceListingService,
+  AdminMarketplaceListingUnsafeSummaryError,
+  writeMarketplaceListingAccessDeniedAuditEvent,
+} from '../admin/admin-marketplace-listing-service.js';
+import {
   AdminProviderMembershipService,
   adminProviderMembershipCreateSchema,
   adminProviderMembershipUpdateSchema,
 } from '../admin/admin-provider-membership-service.js';
-import { AdminReviewWorkflowService } from '../admin/admin-review-workflow-service.js';
+import {
+  AdminReviewWorkflowService,
+  buildSafeReviewComment,
+} from '../admin/admin-review-workflow-service.js';
 import {
   AdminProviderSubmissionReviewService,
   adminProviderSubmissionReviewSchema,
@@ -66,6 +86,11 @@ import {
   type CurrentUserDetails,
 } from '../auth/current-user.js';
 import {
+  hasUnsafeMarketplaceAssetRef,
+  toSafeMarketplaceListingAssetRef,
+  toSafeMarketplaceListingUrl,
+} from '../marketplace/marketplace-listing-sanitizer.js';
+import {
   adminProviderMembershipListResponseJsonSchema,
   adminProviderMembershipMutationResponseJsonSchema,
   adminRuntimeSafetyControlsResponseJsonSchema,
@@ -76,6 +101,10 @@ import {
   adminMcpToolPreviewImportResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
+  marketplaceListingForbiddenResponseJsonSchema,
+  marketplaceListingInvalidTransitionResponseJsonSchema,
+  marketplaceListingPublishConflictResponseJsonSchema,
+  marketplaceListingUnavailableResponseJsonSchema,
   mcpToolPreviewRunsResponseJsonSchema,
   submissionReviewChecklistJsonSchema,
   submissionReviewChecklistPatchBodyJsonSchema,
@@ -101,6 +130,7 @@ type AdminRouteServices = Pick<
   | 'mcpEndpointValidationRepository'
   | 'mcpToolPreviewRepository'
   | 'submissionReviewRepository'
+  | 'marketplaceListingRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -113,6 +143,7 @@ type AdminResolution =
     }
   | {
       readonly authenticated: false;
+      readonly actorUserId: string | null;
       readonly statusCode: 401 | 403 | 503;
       readonly body: {
         readonly error: string;
@@ -273,6 +304,113 @@ const mcpServerSubmissionReviewBodyJsonSchema = {
     validationOverrideReason: {
       anyOf: [{ type: 'string', minLength: 1, maxLength: 2000 }, { type: 'null' }],
     },
+  },
+} as const;
+
+const marketplaceListingStatusSchema = z.enum([
+  'draft',
+  'submitted',
+  'changes_requested',
+  'approved',
+  'published',
+  'unpublished',
+  'rejected',
+]);
+
+const marketplaceListingReviewDecisionSchema = z.enum([
+  'approve',
+  'request_changes',
+  'reject',
+]);
+
+const marketplaceListingParamsSchema = z
+  .object({
+    listingId: z.string().uuid(),
+  })
+  .strict();
+
+const marketplaceListingListQuerySchema = z
+  .object({
+    status: marketplaceListingStatusSchema.optional(),
+    providerSlug: slugSchema.optional(),
+    mcpServerSlug: slugSchema.optional(),
+    environment: z.enum(endpointEnvironments).optional(),
+  })
+  .strict();
+
+type MarketplaceListingListQuery = z.infer<typeof marketplaceListingListQuerySchema>;
+
+function toMarketplaceListingListFilters(
+  query: MarketplaceListingListQuery,
+): ListMarketplaceListingsForAdminInput {
+  return {
+    ...(query.status !== undefined ? { status: query.status } : {}),
+    ...(query.providerSlug !== undefined ? { providerSlug: query.providerSlug } : {}),
+    ...(query.mcpServerSlug !== undefined ? { mcpServerSlug: query.mcpServerSlug } : {}),
+    ...(query.environment !== undefined ? { environment: query.environment } : {}),
+  };
+}
+
+const marketplaceListingReviewBodySchema = z
+  .object({
+    decision: marketplaceListingReviewDecisionSchema,
+    summary: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
+const marketplaceListingSummaryBodySchema = z
+  .object({
+    summary: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
+const marketplaceListingParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listingId'],
+  properties: {
+    listingId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const marketplaceListingListQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    status: {
+      type: 'string',
+      enum: [
+        'draft',
+        'submitted',
+        'changes_requested',
+        'approved',
+        'published',
+        'unpublished',
+        'rejected',
+      ],
+    },
+    providerSlug: { type: 'string', minLength: 2, maxLength: 80 },
+    mcpServerSlug: { type: 'string', minLength: 2, maxLength: 80 },
+    environment: { type: 'string', enum: endpointEnvironments },
+  },
+} as const;
+
+const marketplaceListingReviewBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['decision', 'summary'],
+  properties: {
+    decision: { type: 'string', enum: ['approve', 'request_changes', 'reject'] },
+    summary: { type: 'string', minLength: 1, maxLength: 2000 },
+  },
+} as const;
+
+const marketplaceListingSummaryBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['summary'],
+  properties: {
+    summary: { type: 'string', minLength: 1, maxLength: 2000 },
   },
 } as const;
 
@@ -676,6 +814,150 @@ const operationsSummaryResponseJsonSchema = {
   },
 } as const;
 
+const dateTimeJsonSchema = {
+  type: 'string',
+  format: 'date-time',
+} as const;
+
+const marketplaceListingJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'providerId',
+    'providerSlug',
+    'providerDisplayName',
+    'mcpServerId',
+    'mcpServerSlug',
+    'mcpServerDisplayName',
+    'status',
+    'title',
+    'slug',
+    'shortDescription',
+    'longDescription',
+    'categorySlugs',
+    'tags',
+    'targetEnvironments',
+    'documentationUrl',
+    'supportUrl',
+    'termsUrl',
+    'privacyUrl',
+    'logoAssetRef',
+    'screenshotAssetRefs',
+    'securityReviewRequired',
+    'createdByUserId',
+    'updatedByUserId',
+    'submittedByUserId',
+    'reviewedByUserId',
+    'publishedByUserId',
+    'unpublishedByUserId',
+    'reviewSummary',
+    'changeRequestSummary',
+    'createdAt',
+    'updatedAt',
+    'submittedAt',
+    'reviewedAt',
+    'publishedAt',
+    'unpublishedAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    providerId: { type: 'string', format: 'uuid' },
+    providerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    providerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+    mcpServerId: { type: 'string', format: 'uuid' },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    mcpServerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+    status: marketplaceListingListQueryJsonSchema.properties.status,
+    title: { type: 'string', minLength: 1, maxLength: 240 },
+    slug: { type: 'string', minLength: 1, maxLength: 128 },
+    shortDescription: { type: 'string', minLength: 1, maxLength: 500 },
+    longDescription: { type: 'string', minLength: 1 },
+    categorySlugs: { type: 'array', items: { type: 'string' } },
+    tags: { type: 'array', items: { type: 'string' } },
+    targetEnvironments: { type: 'array', items: { type: 'string', enum: endpointEnvironments } },
+    documentationUrl: { anyOf: [{ type: 'string', format: 'uri' }, { type: 'null' }] },
+    supportUrl: { anyOf: [{ type: 'string', format: 'uri' }, { type: 'null' }] },
+    termsUrl: { anyOf: [{ type: 'string', format: 'uri' }, { type: 'null' }] },
+    privacyUrl: { anyOf: [{ type: 'string', format: 'uri' }, { type: 'null' }] },
+    logoAssetRef: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+    screenshotAssetRefs: { type: 'array', items: { type: 'string' } },
+    securityReviewRequired: { type: 'boolean' },
+    createdByUserId: { type: 'string', format: 'uuid' },
+    updatedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    submittedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    reviewedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    publishedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    unpublishedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    reviewSummary: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+    changeRequestSummary: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+    createdAt: dateTimeJsonSchema,
+    updatedAt: dateTimeJsonSchema,
+    submittedAt: { anyOf: [dateTimeJsonSchema, { type: 'null' }] },
+    reviewedAt: { anyOf: [dateTimeJsonSchema, { type: 'null' }] },
+    publishedAt: { anyOf: [dateTimeJsonSchema, { type: 'null' }] },
+    unpublishedAt: { anyOf: [dateTimeJsonSchema, { type: 'null' }] },
+  },
+} as const;
+
+const marketplaceListingPublishEligibilityJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listingId', 'eligible', 'reasons', 'requiresSecurityAdmin', 'activeEndpointEnvironments'],
+  properties: {
+    listingId: { type: 'string', format: 'uuid' },
+    eligible: { type: 'boolean' },
+    reasons: {
+      type: 'array',
+      items: {
+        type: 'string',
+        enum: [
+          'listing_not_approved',
+          'provider_inactive',
+          'mcp_server_inactive',
+          'no_active_endpoint_for_target_environment',
+          'security_admin_required',
+        ],
+      },
+    },
+    requiresSecurityAdmin: { type: 'boolean' },
+    activeEndpointEnvironments: {
+      type: 'array',
+      items: { type: 'string', enum: endpointEnvironments },
+    },
+  },
+} as const;
+
+const marketplaceListingListResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listings'],
+  properties: {
+    listings: { type: 'array', items: marketplaceListingJsonSchema },
+  },
+} as const;
+
+const marketplaceListingDetailResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listing', 'publishEligibility'],
+  properties: {
+    listing: marketplaceListingJsonSchema,
+    publishEligibility: {
+      anyOf: [marketplaceListingPublishEligibilityJsonSchema, { type: 'null' }],
+    },
+  },
+} as const;
+
+const marketplaceListingMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listing'],
+  properties: {
+    listing: marketplaceListingJsonSchema,
+  },
+} as const;
+
 const providerStatusMutationResponseJsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -969,6 +1251,11 @@ export function registerAdminRoute(
     auditWriter: services.auditWriter,
     now: () => new Date(),
   });
+  const marketplaceListingService = new AdminMarketplaceListingService({
+    repository: services.marketplaceListingRepository,
+    auditWriter: services.auditWriter,
+    environment: config.environment,
+  });
 
   app.get(
     '/admin/session',
@@ -998,6 +1285,396 @@ export function registerAdminRoute(
         user: currentAdmin.user,
         adminAccess: currentAdmin.adminAccess,
       });
+    },
+  );
+
+  app.get(
+    '/admin/marketplace-listings',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: marketplaceListingListResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceListingForbiddenResponseJsonSchema,
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List marketplace listings for Pine admin review',
+        security: [{ PineConnectSession: [] }],
+        querystring: marketplaceListingListQueryJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceAdminResolutionFailure(
+          request,
+          reply,
+          config,
+          services,
+          currentAdmin,
+        );
+      }
+
+      const query = marketplaceListingListQuerySchema.safeParse(request.query);
+      if (!query.success) {
+        return reply.code(400).send(invalidMarketplaceListingInputBody());
+      }
+
+      const filters = toMarketplaceListingListFilters(query.data);
+      try {
+        const listings = await marketplaceListingService.list(filters);
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            safeStatus: 'marketplace_listing_listed',
+            listingCount: listings.length,
+            status: filters.status,
+            providerSlug: filters.providerSlug,
+            mcpServerSlug: filters.mcpServerSlug,
+            environment: filters.environment,
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace listings listed.',
+        );
+
+        return reply.send({ listings: listings.map(toAdminMarketplaceListingResponse) });
+      } catch (error) {
+        logMarketplaceListingReadError(request, currentAdmin, {
+          action: 'list',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return reply.code(503).send(marketplaceListingUnavailableBody());
+      }
+    },
+  );
+
+  app.get(
+    '/admin/marketplace-listings/:listingId',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: marketplaceListingDetailResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceListingForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Read safe marketplace listing detail and publish eligibility',
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceAdminResolutionFailure(
+          request,
+          reply,
+          config,
+          services,
+          currentAdmin,
+        );
+      }
+
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMarketplaceListingInputBody());
+      }
+
+      try {
+        const detail = await marketplaceListingService.getDetail({
+          actor: { user: currentAdmin.user, requestId: request.id },
+          listingId: params.data.listingId,
+        });
+        if (detail === null) {
+          request.log.info(
+            {
+              requestId: request.id,
+              actorUserId: currentAdmin.user.id,
+              listingId: params.data.listingId,
+              safeStatus: 'marketplace_listing_not_found',
+              durationMs: Date.now() - startedAtMs,
+            },
+            'Admin marketplace listing detail not found.',
+          );
+          return reply.code(404).send(marketplaceListingNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            listingId: detail.listing.id,
+            providerSlug: detail.listing.providerSlug,
+            mcpServerSlug: detail.listing.mcpServerSlug,
+            safeStatus: 'marketplace_listing_detail_read',
+            publishEligible: detail.publishEligibility?.eligible ?? null,
+            publishEligibilityReasons: detail.publishEligibility?.reasons ?? [],
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace listing detail read.',
+        );
+
+        return reply.send({
+          listing: toAdminMarketplaceListingResponse(detail.listing),
+          publishEligibility: detail.publishEligibility
+            ? toAdminMarketplaceListingPublishEligibilityResponse(detail.publishEligibility)
+            : null,
+        });
+      } catch (error) {
+        logMarketplaceListingReadError(request, currentAdmin, {
+          listingId: params.data.listingId,
+          action: 'detail',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return reply.code(503).send(marketplaceListingUnavailableBody());
+      }
+    },
+  );
+
+  app.post(
+    '/admin/marketplace-listings/:listingId/review',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: marketplaceListingMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceListingForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          409: marketplaceListingInvalidTransitionResponseJsonSchema,
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Apply a Pine admin marketplace listing review decision',
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+        body: marketplaceListingReviewBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceAdminResolutionFailure(
+          request,
+          reply,
+          config,
+          services,
+          currentAdmin,
+        );
+      }
+
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      const body = marketplaceListingReviewBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidMarketplaceListingInputBody());
+      }
+
+      try {
+        const listing = await marketplaceListingService.review({
+          actor: { user: currentAdmin.user, requestId: request.id },
+          listingId: params.data.listingId,
+          decision: body.data.decision,
+          summary: body.data.summary,
+        });
+        if (listing === null) {
+          return reply.code(404).send(marketplaceListingNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            listingId: listing.id,
+            providerSlug: listing.providerSlug,
+            mcpServerSlug: listing.mcpServerSlug,
+            safeStatus: 'marketplace_listing_reviewed',
+            decision: body.data.decision,
+            toStatus: listing.status,
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace listing reviewed.',
+        );
+
+        return reply.send({ listing: toAdminMarketplaceListingResponse(listing) });
+      } catch (error) {
+        logMarketplaceListingMutationError(request, currentAdmin, {
+          listingId: params.data.listingId,
+          action: 'review',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return sendMarketplaceListingError(reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/marketplace-listings/:listingId/publish',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: marketplaceListingMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceListingForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          409: marketplaceListingPublishConflictResponseJsonSchema,
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Publish an eligible approved marketplace listing',
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceAdminResolutionFailure(
+          request,
+          reply,
+          config,
+          services,
+          currentAdmin,
+        );
+      }
+
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMarketplaceListingInputBody());
+      }
+
+      try {
+        const listing = await marketplaceListingService.publish({
+          actor: { user: currentAdmin.user, requestId: request.id },
+          listingId: params.data.listingId,
+        });
+        if (listing === null) {
+          return reply.code(404).send(marketplaceListingNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            listingId: listing.id,
+            providerSlug: listing.providerSlug,
+            mcpServerSlug: listing.mcpServerSlug,
+            safeStatus: 'marketplace_listing_published',
+            targetEnvironments: listing.targetEnvironments,
+            securityReviewRequired: listing.securityReviewRequired,
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace listing published.',
+        );
+
+        return reply.send({ listing: toAdminMarketplaceListingResponse(listing) });
+      } catch (error) {
+        logMarketplaceListingMutationError(request, currentAdmin, {
+          listingId: params.data.listingId,
+          action: 'publish',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return sendMarketplaceListingError(reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/marketplace-listings/:listingId/unpublish',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: marketplaceListingMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: marketplaceListingForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          409: marketplaceListingInvalidTransitionResponseJsonSchema,
+          503: marketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Unpublish a published marketplace listing',
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+        body: marketplaceListingSummaryBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const startedAtMs = Date.now();
+      const currentAdmin = await requireAdmin(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return sendMarketplaceAdminResolutionFailure(
+          request,
+          reply,
+          config,
+          services,
+          currentAdmin,
+        );
+      }
+
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      const body = marketplaceListingSummaryBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidMarketplaceListingInputBody());
+      }
+
+      try {
+        const listing = await marketplaceListingService.unpublish({
+          actor: { user: currentAdmin.user, requestId: request.id },
+          listingId: params.data.listingId,
+          summary: body.data.summary,
+        });
+        if (listing === null) {
+          return reply.code(404).send(marketplaceListingNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            actorUserId: currentAdmin.user.id,
+            listingId: listing.id,
+            providerSlug: listing.providerSlug,
+            mcpServerSlug: listing.mcpServerSlug,
+            safeStatus: 'marketplace_listing_unpublished',
+            durationMs: Date.now() - startedAtMs,
+          },
+          'Admin marketplace listing unpublished.',
+        );
+
+        return reply.send({ listing: toAdminMarketplaceListingResponse(listing) });
+      } catch (error) {
+        logMarketplaceListingMutationError(request, currentAdmin, {
+          listingId: params.data.listingId,
+          action: 'unpublish',
+          error,
+          durationMs: Date.now() - startedAtMs,
+        });
+        return sendMarketplaceListingError(reply, error);
+      }
     },
   );
 
@@ -3283,6 +3960,226 @@ export function registerAdminRoute(
   return Promise.resolve();
 }
 
+async function sendMarketplaceAdminResolutionFailure(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  config: PineConfig,
+  services: Pick<AdminRouteServices, 'auditWriter'>,
+  currentAdmin: Extract<AdminResolution, { readonly authenticated: false }>,
+) {
+  if (currentAdmin.statusCode === 403) {
+    await writeMarketplaceListingAccessDeniedAuditEvent({
+      writer: services.auditWriter,
+      actorUserId: currentAdmin.actorUserId,
+      requestId: request.id,
+      environment: config.environment,
+      reasonCode: currentAdmin.body.error,
+    });
+
+    return reply
+      .code(403)
+      .send(marketplaceListingForbiddenBody(currentAdmin.body.error));
+  }
+
+  return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+}
+
+function toAdminMarketplaceListingResponse(listing: StoredMarketplaceListing) {
+  return {
+    id: listing.id,
+    providerId: listing.providerId,
+    providerSlug: listing.providerSlug,
+    providerDisplayName: listing.providerDisplayName,
+    mcpServerId: listing.mcpServerId,
+    mcpServerSlug: listing.mcpServerSlug,
+    mcpServerDisplayName: listing.mcpServerDisplayName,
+    status: listing.status,
+    title: listing.title,
+    slug: listing.slug,
+    shortDescription: listing.shortDescription,
+    longDescription: listing.longDescription,
+    categorySlugs: listing.categorySlugs,
+    tags: listing.tags,
+    targetEnvironments: listing.targetEnvironments,
+    documentationUrl: toSafeMarketplaceListingUrl(listing.documentationUrl),
+    supportUrl: toSafeMarketplaceListingUrl(listing.supportUrl),
+    termsUrl: toSafeMarketplaceListingUrl(listing.termsUrl),
+    privacyUrl: toSafeMarketplaceListingUrl(listing.privacyUrl),
+    logoAssetRef: toSafeMarketplaceListingAssetRef(listing.logoAssetRef),
+    screenshotAssetRefs: listing.screenshotAssetRefs.filter(
+      (assetRef) => !hasUnsafeMarketplaceAssetRef(assetRef),
+    ),
+    securityReviewRequired: listing.securityReviewRequired,
+    createdByUserId: listing.createdByUserId,
+    updatedByUserId: listing.updatedByUserId,
+    submittedByUserId: listing.submittedByUserId,
+    reviewedByUserId: listing.reviewedByUserId,
+    publishedByUserId: listing.publishedByUserId,
+    unpublishedByUserId: listing.unpublishedByUserId,
+    reviewSummary: toSafeMarketplaceListingSummary(listing.reviewSummary),
+    changeRequestSummary: toSafeMarketplaceListingSummary(listing.changeRequestSummary),
+    createdAt: listing.createdAt.toISOString(),
+    updatedAt: listing.updatedAt.toISOString(),
+    submittedAt: listing.submittedAt?.toISOString() ?? null,
+    reviewedAt: listing.reviewedAt?.toISOString() ?? null,
+    publishedAt: listing.publishedAt?.toISOString() ?? null,
+    unpublishedAt: listing.unpublishedAt?.toISOString() ?? null,
+  };
+}
+
+function toSafeMarketplaceListingSummary(summary: string | null): string | null {
+  if (summary === null) {
+    return null;
+  }
+  if (isSensitiveMetadataStringValue(summary)) {
+    return null;
+  }
+
+  const result = buildSafeReviewComment({
+    visibility: 'developer_visible',
+    message: summary,
+  });
+
+  return result.status === 'allowed' ? result.comment.safeMessage : null;
+}
+
+function toAdminMarketplaceListingPublishEligibilityResponse(
+  eligibility: MarketplaceListingPublishEligibility,
+) {
+  return {
+    listingId: eligibility.listingId,
+    eligible: eligibility.eligible,
+    reasons: eligibility.reasons,
+    requiresSecurityAdmin: eligibility.requiresSecurityAdmin,
+    activeEndpointEnvironments: eligibility.activeEndpointEnvironments,
+  };
+}
+
+function invalidMarketplaceListingInputBody() {
+  return {
+    error: 'invalid_marketplace_listing_input',
+    message: 'Pine Connect could not validate that marketplace listing request.',
+  };
+}
+
+function marketplaceListingNotFoundBody() {
+  return {
+    error: 'marketplace_listing_not_found',
+    message: 'Pine Connect could not find that marketplace listing.',
+  };
+}
+
+function marketplaceListingForbiddenBody(reason: string) {
+  return {
+    error: 'marketplace_listing_forbidden',
+    message: 'Your Pine Connect account cannot perform that marketplace listing action.',
+    reason,
+  };
+}
+
+function marketplaceListingUnavailableBody() {
+  return {
+    error: 'marketplace_listing_unavailable',
+    message: 'Pine Connect could not complete that marketplace listing action right now.',
+  };
+}
+
+function sendMarketplaceListingError(reply: FastifyReply, error: unknown) {
+  if (error instanceof AdminMarketplaceListingUnsafeSummaryError) {
+    return reply.code(400).send(invalidMarketplaceListingInputBody());
+  }
+
+  if (error instanceof AdminMarketplaceListingForbiddenError) {
+    return reply.code(403).send(marketplaceListingForbiddenBody(error.reasonCode));
+  }
+
+  if (error instanceof MarketplaceListingTransitionError) {
+    return reply.code(409).send({
+      error: 'marketplace_listing_invalid_transition',
+      message: 'Marketplace listing cannot transition from its current status.',
+      code: error.code,
+      action: error.action,
+      fromStatus: error.fromStatus,
+    });
+  }
+
+  if (error instanceof MarketplaceListingPublishEligibilityError) {
+    return reply.code(409).send({
+      error: 'marketplace_listing_publish_not_eligible',
+      message: 'Marketplace listing is not eligible to publish.',
+      code: error.code,
+      reasons: error.reasons,
+    });
+  }
+
+  return reply.code(503).send(marketplaceListingUnavailableBody());
+}
+
+function logMarketplaceListingReadError(
+  request: FastifyRequest,
+  currentAdmin: AuthenticatedAdminResolution,
+  input: {
+    readonly listingId?: string;
+    readonly action: 'list' | 'detail';
+    readonly error: unknown;
+    readonly durationMs: number;
+  },
+): void {
+  request.log.warn(
+    {
+      requestId: request.id,
+      actorUserId: currentAdmin.user.id,
+      ...(input.listingId !== undefined ? { listingId: input.listingId } : {}),
+      action: input.action,
+      safeReasonCode:
+        input.action === 'list'
+          ? 'marketplace_listing_list_failed'
+          : 'marketplace_listing_detail_failed',
+      durationMs: input.durationMs,
+    },
+    'Admin marketplace listing read failed.',
+  );
+}
+
+function logMarketplaceListingMutationError(
+  request: FastifyRequest,
+  currentAdmin: AuthenticatedAdminResolution,
+  input: {
+    readonly listingId: string;
+    readonly action: 'review' | 'publish' | 'unpublish';
+    readonly error: unknown;
+    readonly durationMs: number;
+  },
+): void {
+  request.log.warn(
+    {
+      requestId: request.id,
+      actorUserId: currentAdmin.user.id,
+      listingId: input.listingId,
+      action: input.action,
+      safeReasonCode: marketplaceListingErrorReason(input.error),
+      durationMs: input.durationMs,
+    },
+    'Admin marketplace listing mutation rejected.',
+  );
+}
+
+function marketplaceListingErrorReason(error: unknown): string {
+  if (error instanceof AdminMarketplaceListingForbiddenError) {
+    return error.reasonCode;
+  }
+  if (error instanceof MarketplaceListingPublishEligibilityError) {
+    return error.reasons[0] ?? error.code;
+  }
+  if (error instanceof MarketplaceListingTransitionError) {
+    return error.code;
+  }
+  if (error instanceof AdminMarketplaceListingUnsafeSummaryError) {
+    return error.reasonCode;
+  }
+  return 'marketplace_listing_mutation_failed';
+}
+
 function toAdminRegistrySummary(summary: AdminRegistrySummary): AdminRegistrySummary {
   return {
     environment: summary.environment,
@@ -3992,6 +4889,7 @@ async function requireAdmin(
     if (!currentUser.authenticated) {
       return {
         authenticated: false,
+        actorUserId: null,
         statusCode: 401,
         body: {
           error: 'authentication_required',
@@ -4012,6 +4910,7 @@ async function requireAdmin(
       );
       return {
         authenticated: false,
+        actorUserId: currentUser.user.id,
         statusCode: 403,
         body: {
           error: 'insufficient_admin_role',
@@ -4030,6 +4929,7 @@ async function requireAdmin(
       request.log.error({ reason: 'admin_session_resolution_failed' }, 'Admin session failed.');
       return {
         authenticated: false,
+        actorUserId: null,
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',

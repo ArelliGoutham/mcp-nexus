@@ -2,6 +2,74 @@ import { z } from 'zod';
 
 import { addSensitiveMetadataIssues } from './sensitive-metadata.js';
 
+const marketplaceListingAuditEventTypes = [
+  'MARKETPLACE_LISTING_CREATED',
+  'MARKETPLACE_LISTING_UPDATED',
+  'MARKETPLACE_LISTING_SUBMITTED',
+  'MARKETPLACE_LISTING_REVIEWED',
+  'MARKETPLACE_LISTING_PUBLISHED',
+  'MARKETPLACE_LISTING_UNPUBLISHED',
+  'MARKETPLACE_LISTING_ACCESS_DENIED',
+  'MARKETPLACE_LISTING_PUBLISH_DENIED',
+] as const;
+
+const marketplaceListingAuditEventTypeSet = new Set<string>(marketplaceListingAuditEventTypes);
+
+const marketplaceListingStatusSchema = z.enum([
+  'draft',
+  'submitted',
+  'changes_requested',
+  'approved',
+  'published',
+  'unpublished',
+  'rejected',
+]);
+
+const marketplaceListingAuditDecisionSchema = z.enum([
+  'create',
+  'update',
+  'submit',
+  'approve',
+  'request_changes',
+  'reject',
+  'publish',
+  'unpublish',
+  'allow',
+  'deny',
+  'access_denied',
+  'publish_denied',
+]);
+
+const safeMarketplaceSlugSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/u);
+
+const safeMarketplaceReasonCodeSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/u);
+
+const marketplaceEnvironmentSlugSchema = z.enum(['local', 'dev', 'uat', 'prod']);
+
+const marketplaceListingAuditMetadataSchema = z.strictObject({
+  listingId: z.uuid().optional(),
+  providerId: z.uuid().optional(),
+  providerSlug: safeMarketplaceSlugSchema.optional(),
+  mcpServerId: z.uuid().optional(),
+  mcpServerSlug: safeMarketplaceSlugSchema.optional(),
+  status: marketplaceListingStatusSchema.optional(),
+  fromStatus: marketplaceListingStatusSchema.optional(),
+  toStatus: marketplaceListingStatusSchema.optional(),
+  decision: marketplaceListingAuditDecisionSchema.optional(),
+  environmentSlugs: z.array(marketplaceEnvironmentSlugSchema).min(1).max(4).optional(),
+  targetEnvironmentSlugs: z.array(marketplaceEnvironmentSlugSchema).min(1).max(4).optional(),
+  reasonCode: safeMarketplaceReasonCodeSchema.optional(),
+  reasonCategory: safeMarketplaceReasonCodeSchema.optional(),
+});
+
 /**
  * JSON-compatible value accepted in audit event metadata.
  */
@@ -114,6 +182,7 @@ export const auditEventTypes = [
   'vault.token_stored',
   'vault.tokens_revoked',
   'vault.tokens_rotated_after_refresh',
+  ...marketplaceListingAuditEventTypes,
 ] as const;
 
 /**
@@ -168,6 +237,22 @@ export const auditEventSchema = z
       rootPath: 'metadata',
       label: 'Audit metadata',
     });
+
+    if (marketplaceListingAuditEventTypeSet.has(value.eventType)) {
+      const marketplaceMetadataResult = marketplaceListingAuditMetadataSchema.safeParse(
+        value.metadata,
+      );
+
+      if (!marketplaceMetadataResult.success) {
+        for (const issue of marketplaceMetadataResult.error.issues) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['metadata', ...issue.path],
+            message: `Marketplace listing audit metadata is unsafe: ${issue.message}`,
+          });
+        }
+      }
+    }
   });
 
 /**

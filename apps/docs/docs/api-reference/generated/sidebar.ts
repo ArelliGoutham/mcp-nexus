@@ -210,6 +210,36 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-marketplace-listings-for-pine-admin-review",
+          label: "List marketplace listings for Pine admin review",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-safe-marketplace-listing-detail-and-publish-eligibility",
+          label: "Read safe marketplace listing detail and publish eligibility",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/apply-a-pine-admin-marketplace-listing-review-decision",
+          label: "Apply a Pine admin marketplace listing review decision",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/publish-an-eligible-approved-marketplace-listing",
+          label: "Publish an eligible approved marketplace listing",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/unpublish-a-published-marketplace-listing",
+          label: "Unpublish a published marketplace listing",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/read-admin-registry-aggregate-counts",
           label: "Read admin registry aggregate counts",
           className: "api-method get",
@@ -465,6 +495,30 @@ const sidebar: SidebarsConfig = {
           id: "api-reference/generated/read-developer-visible-review-feedback-for-an-owned-submission",
           label: "Read developer-visible review feedback for an owned submission",
           className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-developer-owned-marketplace-listings",
+          label: "List developer-owned marketplace listings",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/create-a-developer-owned-marketplace-listing-draft",
+          label: "Create a developer-owned marketplace listing draft",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-a-developer-owned-marketplace-listing-draft",
+          label: "Update a developer-owned marketplace listing draft",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/submit-a-developer-owned-marketplace-listing-for-pine-review",
+          label: "Submit a developer-owned marketplace listing for Pine review",
+          className: "api-method post",
         },
         {
           type: "doc",
