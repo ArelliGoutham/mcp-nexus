@@ -1074,7 +1074,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
 ### Steps
 
-- [ ] **Step 1: Write docs content**
+- [x] **Step 1: Write docs content**
 
   Create `apps/docs/docs/marketplace/user-marketplace.md` with sections:
 
@@ -1093,11 +1093,11 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   validation evidence, raw provider payloads, or endpoint URLs.
   ```
 
-- [ ] **Step 2: Add docs sidebar entry**
+- [x] **Step 2: Add docs sidebar entry**
 
   Update `apps/docs/sidebars.ts` to add the marketplace doc under the Phase 5 or marketplace section used by current docs. Keep existing sections intact.
 
-- [ ] **Step 3: Generate OpenAPI docs**
+- [x] **Step 3: Generate OpenAPI docs**
 
   Run the existing OpenAPI/docs generation script:
 
@@ -1107,13 +1107,13 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: `apps/docs/static/openapi/pine-connect-api.json` is refreshed and generated files for `GET /marketplace/listings` and `GET /marketplace/listings/:providerSlug/:mcpServerSlug` appear under `apps/docs/docs/api-reference/generated/`.
 
-- [ ] **Step 4: Update phase tracker and plan status**
+- [x] **Step 4: Update phase tracker and plan status**
 
   Update `docs/product/2026-05-05-pine-connect-phase-tracker.md` with Slice 47 status and residual boundary that provider analytics remain Slice 48.
 
   Update this plan’s "Current Status" section if one is added during execution.
 
-- [ ] **Step 5: Run docs verification**
+- [x] **Step 5: Run docs verification**
 
   Run:
 
@@ -1125,7 +1125,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: docs build passes. Existing non-blocking Docusaurus warnings may appear only if they already existed before the slice.
 
-- [ ] **Step 6: Task review gate**
+- [x] **Step 6: Task review gate**
 
   Review subagent checks:
 
@@ -1141,6 +1141,41 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   git add apps/docs/sidebars.ts apps/docs/docs/marketplace/user-marketplace.md apps/docs/docs/api-reference/generated docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md
   git commit -m "docs: document user marketplace discovery"
   ```
+
+### Task 5 Completion Notes
+
+- Worker implementation: user marketplace Docusaurus page, Marketplace sidebar
+  entry, generated OpenAPI marketplace pages, phase tracker Slice 47 status,
+  and Task 5 plan reconciliation were completed by the docs worker.
+- TDD evidence: not applicable because this task changes docs, generated API
+  reference artifacts, and tracker notes rather than feature or bugfix behavior.
+  Nearest practical verification was OpenAPI generation, API OpenAPI tests,
+  Docusaurus build, and diff whitespace checks.
+- Spec review: passed; docs cover user marketplace discovery, visibility rules,
+  availability states, safe marketplace fields, connector handoff, and empty
+  state troubleshooting with the required masking statement. The final docs
+  explicitly include the server-side marketplace visibility policy gate and
+  emergency-disable/runtime-safety effects on availability.
+- Generated docs: `pnpm docs:openapi` generated pages for
+  `GET /marketplace/listings` and
+  `GET /marketplace/listings/:providerSlug/:mcpServerSlug`.
+- Code quality/security review: passed; docs do not include tokens, endpoint
+  URLs, raw review notes, raw validation evidence, raw provider payloads, or
+  provider/Pine Connect secrets.
+- Audit eligibility: not applicable because this task changes docs only.
+- Audit compliance: not applicable.
+- Observability eligibility: not applicable because this task changes docs only.
+- Observability compliance: not applicable.
+- Verification:
+  - `pnpm docs:openapi` passed and generated user marketplace API reference
+    files.
+  - `pnpm --filter @pine-connect/api test -- openapi-generation.test.ts`
+    passed with 46 files and 694 tests.
+  - `pnpm --filter @pine-connect/docs build` passed; Docusaurus reported
+    non-blocking generated/theme warnings for `SchemaTabs` default export and
+    CSS minification font size.
+  - `git diff --check` passed.
+- Commit status: pending Task 5 review and final staging.
 
 ## Task 6: Full Slice Verification And Completion Review
 
