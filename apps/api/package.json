@@ -13,7 +13,7 @@
     "test:watch": "vitest",
     "openapi:generate": "tsx src/openapi/generate-openapi.ts",
     "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && pnpm --filter @pine-connect/router build && tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src vitest.config.ts"
+    "lint": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/vault build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/deep-links build && pnpm --filter @pine-connect/mcp-gateway build && pnpm --filter @pine-connect/router build && eslint src vitest.config.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
