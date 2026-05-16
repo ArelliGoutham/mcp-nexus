@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { KyselyAuthRepository } from '../auth/kysely-auth-repository.js';
 import { createDatabase, type PineDatabase } from '../database.js';
@@ -370,6 +370,124 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository', () => {
     expect(published.status).toBe('published');
     expect(JSON.stringify(published)).not.toMatch(unsafeMarketplacePattern);
   });
+
+  it('lists only published marketplace listings visible in the requested environment', async () => {
+    await seedUserMarketplaceListings(db);
+
+    const visible = await repository.listForUserMarketplace({
+      environment: 'local',
+      limit: 50,
+      offset: 0,
+    });
+
+    expect(visible.items.map((listing) => listing.mcpServerSlug)).toContain(
+      'swiggy-mock',
+    );
+    expect(visible.items.map((listing) => listing.mcpServerSlug)).not.toContain(
+      'draft-server',
+    );
+    expect(
+      visible.items.every((listing) => listing.targetEnvironments.includes('local')),
+    ).toBe(true);
+  });
+
+  it('hides unpublished, inactive provider, inactive MCP server, and wrong-environment listings', async () => {
+    await seedUserMarketplaceListings(db);
+
+    const visible = await repository.listForUserMarketplace({
+      environment: 'local',
+      limit: 50,
+      offset: 0,
+    });
+
+    expect(
+      visible.items.find((listing) => listing.mcpServerSlug === 'draft-server'),
+    ).toBeUndefined();
+    expect(
+      visible.items.find((listing) => listing.providerSlug === 'inactive-provider'),
+    ).toBeUndefined();
+    expect(
+      visible.items.find((listing) => listing.mcpServerSlug === 'inactive-server'),
+    ).toBeUndefined();
+    expect(
+      visible.items.find((listing) => listing.mcpServerSlug === 'prod-only-server'),
+    ).toBeUndefined();
+  });
+
+  it('marks published listings without active endpoint or visible tools as temporarily unavailable', async () => {
+    await seedUserMarketplaceListings(db);
+
+    const visible = await repository.listForUserMarketplace({
+      environment: 'local',
+      limit: 50,
+      offset: 0,
+    });
+
+    const noEndpoint = visible.items.find(
+      (item) => item.mcpServerSlug === 'published-no-endpoint',
+    );
+    expect(noEndpoint?.availability).toEqual({
+      status: 'temporarily_unavailable',
+      reason: 'no_active_endpoint_for_environment',
+    });
+    expect(noEndpoint?.connectable).toBe(false);
+
+    const noTools = visible.items.find(
+      (item) => item.mcpServerSlug === 'published-no-tools',
+    );
+    expect(noTools?.availability).toEqual({
+      status: 'temporarily_unavailable',
+      reason: 'no_visible_tools_for_environment',
+    });
+    expect(noTools?.connectable).toBe(false);
+  });
+
+  it('finds one visible marketplace listing by provider and MCP server slug', async () => {
+    await seedUserMarketplaceListings(db);
+
+    const listing = await repository.findForUserMarketplace({
+      environment: 'local',
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+    });
+
+    expect(listing).toMatchObject({
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+      availability: {
+        status: 'available',
+        reason: 'active_endpoint_available',
+      },
+      connectable: true,
+      visibleToolCount: 2,
+      highRiskToolCount: 1,
+    });
+    expect(JSON.stringify(listing)).not.toMatch(unsafeMarketplacePattern);
+  });
+
+  it('supports provider, category, tag, search filters and bounded pagination', async () => {
+    await seedUserMarketplaceListings(db);
+
+    const result = await repository.listForUserMarketplace({
+      environment: 'local',
+      providerSlug: 'pinecommerce',
+      categorySlug: 'quick_commerce',
+      tag: 'groceries',
+      query: 'swiggy',
+      limit: 999,
+      offset: -10,
+    });
+
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+    });
+    expect(result.limit).toBe(100);
+    expect(result.offset).toBe(0);
+    expect(result.totalVisible).toBeGreaterThanOrEqual(1);
+    expect(result.hasMore).toBe(false);
+  });
 });
 
 const unsafeMarketplacePattern =
@@ -506,6 +624,297 @@ async function seedAdditionalMcpServer(
     status: 'active',
   });
   return server;
+}
+
+async function seedUserMarketplaceListings(db: Kysely<PineDatabase>): Promise<void> {
+  const authRepository = new KyselyAuthRepository(db);
+  const registryRepository = new KyselyRegistryRepository(db);
+  const adminUser = await authRepository.upsertUser({
+    authProvider: 'keycloak',
+    authSubject: 'keycloak|marketplace-admin',
+    email: 'marketplace-admin@example.test',
+    displayName: 'Marketplace Admin',
+    roles: ['pine_admin'],
+    status: 'active',
+  });
+
+  await registryRepository.upsertCategory({
+    slug: 'quick_commerce',
+    displayName: 'Quick Commerce',
+    description: null,
+    status: 'active',
+  });
+  await registryRepository.upsertCategory({
+    slug: 'productivity',
+    displayName: 'Productivity',
+    description: null,
+    status: 'active',
+  });
+
+  await seedProviderWithListings(db, registryRepository, adminUser.id, {
+    providerSlug: 'pinecommerce',
+    providerDisplayName: 'Pinecommerce',
+    providerStatus: 'active',
+    servers: [
+      {
+        slug: 'swiggy-mock',
+        displayName: 'Swiggy Mock',
+        status: 'active',
+        listingStatus: 'published',
+        categorySlugs: ['quick_commerce'],
+        tags: ['groceries', 'orders'],
+        targetEnvironments: ['local'],
+        endpoints: ['local'],
+        tools: [
+          { name: 'cart', riskLevel: 'low', visibility: 'visible', status: 'active' },
+          {
+            name: 'checkout',
+            riskLevel: 'high',
+            visibility: 'visible',
+            status: 'active',
+          },
+          {
+            name: 'internal-debug',
+            riskLevel: 'restricted',
+            visibility: 'hidden',
+            status: 'active',
+          },
+        ],
+      },
+      {
+        slug: 'draft-server',
+        displayName: 'Draft Server',
+        status: 'active',
+        listingStatus: 'draft',
+        categorySlugs: ['quick_commerce'],
+        tags: ['groceries'],
+        targetEnvironments: ['local'],
+        endpoints: ['local'],
+        tools: [
+          { name: 'draft-tool', riskLevel: 'low', visibility: 'visible', status: 'active' },
+        ],
+      },
+      {
+        slug: 'published-no-endpoint',
+        displayName: 'Published No Endpoint',
+        status: 'active',
+        listingStatus: 'published',
+        categorySlugs: ['quick_commerce'],
+        tags: ['offline'],
+        targetEnvironments: ['local'],
+        endpoints: [],
+        tools: [
+          {
+            name: 'endpointless-tool',
+            riskLevel: 'low',
+            visibility: 'visible',
+            status: 'active',
+          },
+        ],
+      },
+      {
+        slug: 'published-no-tools',
+        displayName: 'Published No Tools',
+        status: 'active',
+        listingStatus: 'published',
+        categorySlugs: ['productivity'],
+        tags: ['automation'],
+        targetEnvironments: ['local'],
+        endpoints: ['local'],
+        tools: [
+          {
+            name: 'hidden-tool',
+            riskLevel: 'low',
+            visibility: 'hidden',
+            status: 'active',
+          },
+          {
+            name: 'disabled-tool',
+            riskLevel: 'low',
+            visibility: 'visible',
+            status: 'disabled',
+          },
+        ],
+      },
+      {
+        slug: 'inactive-server',
+        displayName: 'Inactive Server',
+        status: 'disabled',
+        listingStatus: 'published',
+        categorySlugs: ['quick_commerce'],
+        tags: ['groceries'],
+        targetEnvironments: ['local'],
+        endpoints: ['local'],
+        tools: [
+          {
+            name: 'inactive-server-tool',
+            riskLevel: 'low',
+            visibility: 'visible',
+            status: 'active',
+          },
+        ],
+      },
+      {
+        slug: 'prod-only-server',
+        displayName: 'Production Only Server',
+        status: 'active',
+        listingStatus: 'published',
+        categorySlugs: ['quick_commerce'],
+        tags: ['groceries'],
+        targetEnvironments: ['prod'],
+        endpoints: ['prod'],
+        tools: [
+          { name: 'prod-tool', riskLevel: 'low', visibility: 'visible', status: 'active' },
+        ],
+      },
+    ],
+  });
+
+  await seedProviderWithListings(db, registryRepository, adminUser.id, {
+    providerSlug: 'inactive-provider',
+    providerDisplayName: 'Inactive Provider',
+    providerStatus: 'disabled',
+    servers: [
+      {
+        slug: 'inactive-provider-server',
+        displayName: 'Inactive Provider Server',
+        status: 'active',
+        listingStatus: 'published',
+        categorySlugs: ['quick_commerce'],
+        tags: ['groceries'],
+        targetEnvironments: ['local'],
+        endpoints: ['local'],
+        tools: [
+          {
+            name: 'inactive-provider-tool',
+            riskLevel: 'low',
+            visibility: 'visible',
+            status: 'active',
+          },
+        ],
+      },
+    ],
+  });
+}
+
+async function seedProviderWithListings(
+  db: Kysely<PineDatabase>,
+  registryRepository: KyselyRegistryRepository,
+  userId: string,
+  input: {
+    readonly providerSlug: string;
+    readonly providerDisplayName: string;
+    readonly providerStatus: 'active' | 'disabled';
+    readonly servers: readonly {
+      readonly slug: string;
+      readonly displayName: string;
+      readonly status: 'active' | 'disabled';
+      readonly listingStatus: 'draft' | 'published';
+      readonly categorySlugs: readonly string[];
+      readonly tags: readonly string[];
+      readonly targetEnvironments: readonly ('local' | 'dev' | 'prod')[];
+      readonly endpoints: readonly ('local' | 'dev' | 'prod')[];
+      readonly tools: readonly {
+        readonly name: string;
+        readonly riskLevel: 'low' | 'medium' | 'high' | 'restricted';
+        readonly visibility: 'visible' | 'hidden';
+        readonly status: 'active' | 'disabled';
+      }[];
+    }[];
+  },
+): Promise<void> {
+  const provider = await registryRepository.upsertProvider({
+    slug: input.providerSlug,
+    displayName: input.providerDisplayName,
+    description: null,
+    status: input.providerStatus,
+  });
+
+  for (const serverInput of input.servers) {
+    const server = await registryRepository.upsertMcpServer({
+      providerSlug: provider.slug,
+      slug: serverInput.slug,
+      displayName: serverInput.displayName,
+      description: `${serverInput.displayName} safe marketplace fixture.`,
+      categorySlug: serverInput.categorySlugs[0],
+      authBoundary: 'provider',
+      status: serverInput.status,
+    });
+
+    for (const environment of serverInput.endpoints) {
+      await registryRepository.upsertMcpEndpoint({
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        environment,
+        endpointUrl: `https://${environment}.${provider.slug}.example/${server.slug}`,
+        transport: 'streamable_http',
+        authType: 'oauth2',
+        authConfigRef: `provider-auth-config:${provider.slug}`,
+        status: 'active',
+      });
+    }
+
+    for (const tool of serverInput.tools) {
+      await registryRepository.upsertMcpTool({
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        name: tool.name,
+        wireName: `${toWireSegment(provider.slug)}_${toWireSegment(server.slug)}__${toWireSegment(tool.name)}`,
+        displayName: tool.name,
+        description: null,
+        inputSchema: {},
+        outputSchema: {},
+        requiredScopes: [],
+        riskLevel: tool.riskLevel,
+        defaultPermission: 'ask_user',
+        defaultVisibility: tool.visibility,
+        status: tool.status,
+      });
+    }
+
+    await db
+      .insertInto('marketplace_listings')
+      .values({
+        provider_id: provider.id,
+        mcp_server_id: server.id,
+        status: serverInput.listingStatus,
+        title: serverInput.displayName,
+        slug: `${provider.slug}-${server.slug}`,
+        short_description: `${serverInput.displayName} safe Swiggy marketplace summary.`,
+        long_description: `${serverInput.displayName} safe marketplace detail copy.`,
+        category_slugs: jsonbArray(serverInput.categorySlugs),
+        tags: jsonbArray(serverInput.tags),
+        target_environments: jsonbArray(serverInput.targetEnvironments),
+        documentation_url: 'https://docs.example.test',
+        support_url: 'https://support.example.test',
+        terms_url: 'https://terms.example.test',
+        privacy_url: 'https://privacy.example.test',
+        logo_asset_ref: `marketplace-assets/${provider.slug}/${server.slug}/logo.svg`,
+        screenshot_asset_refs: jsonbArray([
+          `marketplace-assets/${provider.slug}/${server.slug}/screenshot.png`,
+        ]),
+        security_review_required: false,
+        created_by_user_id: userId,
+        updated_by_user_id: userId,
+        published_by_user_id:
+          serverInput.listingStatus === 'published' ? userId : null,
+        published_at:
+          serverInput.listingStatus === 'published' ? new Date('2026-05-16') : null,
+      })
+      .executeTakeFirstOrThrow();
+  }
+}
+
+function jsonbArray<T extends string>(values: readonly T[]) {
+  return dbJsonbArray(values);
+}
+
+function dbJsonbArray<T extends string>(values: readonly T[]) {
+  return sql<readonly T[]>`${JSON.stringify(values)}::jsonb`;
+}
+
+function toWireSegment(value: string): string {
+  return value.replaceAll('-', '_');
 }
 
 async function clearMarketplaceTables(db: Kysely<PineDatabase>): Promise<void> {

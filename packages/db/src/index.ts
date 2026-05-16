@@ -64,8 +64,10 @@ export {
   MarketplaceListingTransitionError,
   type CreateMarketplaceListingDraftInput,
   type FindMarketplaceListingForDeveloperInput,
+  type FindUserMarketplaceListingInput,
   type ListMarketplaceListingsForAdminInput,
   type ListMarketplaceListingsForDeveloperInput,
+  type ListUserMarketplaceListingsInput,
   type MarketplaceListingPublishEligibility,
   type MarketplaceListingPublishEligibilityReason,
   type MarketplaceListingInactiveDependencyReason,
@@ -77,6 +79,11 @@ export {
   type SubmitMarketplaceListingDraftInput,
   type UnpublishMarketplaceListingInput,
   type UpdateMarketplaceListingDraftInput,
+  type UserMarketplaceAvailability,
+  type UserMarketplaceAvailabilityReason,
+  type UserMarketplaceAvailabilityStatus,
+  type UserMarketplaceListing,
+  type UserMarketplaceListingPage,
 } from './developer/kysely-marketplace-listing-repository.js';
 export {
   KyselyProviderSubmissionRepository,
