@@ -7,6 +7,19 @@ describe('UserPortalShell', () => {
     cleanup();
   });
 
+  it('renders marketplace navigation links in customer portal shell', () => {
+    render(
+      <UserPortalShell activeSection="marketplace">
+        <p>Body</p>
+      </UserPortalShell>,
+    );
+
+    expect(screen.getAllByRole('link', { name: /Marketplace/u })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Marketplace' }).getAttribute('href')).toBe(
+      '/marketplace',
+    );
+  });
+
   it('exposes the developer portal and admin dashboard below the customer account navigation', () => {
     render(
       <UserPortalShell
