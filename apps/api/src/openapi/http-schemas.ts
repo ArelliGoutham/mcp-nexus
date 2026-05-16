@@ -55,6 +55,325 @@ const optionalDateTimeJsonSchema = {
   format: 'date-time',
 } as const;
 
+const marketplaceListingStatusJsonSchema = {
+  type: 'string',
+  enum: [
+    'draft',
+    'submitted',
+    'changes_requested',
+    'approved',
+    'published',
+    'unpublished',
+    'rejected',
+  ],
+} as const;
+
+export const marketplaceListingTransitionActionJsonSchema = {
+  type: 'string',
+  enum: [
+    'developer_update',
+    'submit',
+    'review_approve',
+    'review_request_changes',
+    'review_reject',
+    'publish',
+    'unpublish',
+  ],
+} as const;
+
+export const marketplaceListingPublishEligibilityReasonJsonSchema = {
+  type: 'string',
+  enum: [
+    'listing_not_approved',
+    'provider_inactive',
+    'mcp_server_inactive',
+    'no_active_endpoint_for_target_environment',
+    'security_admin_required',
+  ],
+} as const;
+
+export const marketplaceListingInvalidTransitionResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'code', 'action', 'fromStatus'],
+  properties: {
+    error: { type: 'string', const: 'marketplace_listing_invalid_transition' },
+    message: {
+      type: 'string',
+      const: 'Marketplace listing cannot transition from its current status.',
+    },
+    code: { type: 'string', const: 'invalid_state_transition' },
+    action: marketplaceListingTransitionActionJsonSchema,
+    fromStatus: marketplaceListingStatusJsonSchema,
+  },
+} as const;
+
+export const marketplaceListingPublishEligibilityFailureResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'code', 'reasons'],
+  properties: {
+    error: { type: 'string', const: 'marketplace_listing_publish_not_eligible' },
+    message: {
+      type: 'string',
+      const: 'Marketplace listing is not eligible to publish.',
+    },
+    code: { type: 'string', const: 'publish_not_eligible' },
+    reasons: {
+      type: 'array',
+      items: marketplaceListingPublishEligibilityReasonJsonSchema,
+    },
+  },
+} as const;
+
+export const marketplaceListingPublishConflictResponseJsonSchema = {
+  anyOf: [
+    marketplaceListingInvalidTransitionResponseJsonSchema,
+    marketplaceListingPublishEligibilityFailureResponseJsonSchema,
+  ],
+} as const;
+
+export const marketplaceListingForbiddenResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reason'],
+  properties: {
+    error: { type: 'string', const: 'marketplace_listing_forbidden' },
+    message: { type: 'string' },
+    reason: { type: 'string' },
+  },
+} as const;
+
+export const developerMarketplaceListingForbiddenResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reason'],
+  properties: {
+    error: { type: 'string', const: 'developer_marketplace_listing_denied' },
+    message: {
+      type: 'string',
+      const: 'Your Pine Connect account cannot manage that marketplace listing.',
+    },
+    reason: { type: 'string' },
+  },
+} as const;
+
+export const developerMarketplaceListingConflictResponseJsonSchema = {
+  anyOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['error', 'message'],
+      properties: {
+        error: { type: 'string', const: 'marketplace_listing_conflict' },
+        message: {
+          type: 'string',
+          const: 'A marketplace listing already exists for that provider MCP server.',
+        },
+      },
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['error', 'message', 'status'],
+      properties: {
+        error: { type: 'string', const: 'marketplace_listing_invalid_state' },
+        message: {
+          type: 'string',
+          const: 'That marketplace listing cannot be changed from its current state.',
+        },
+        status: marketplaceListingStatusJsonSchema,
+      },
+    },
+  ],
+} as const;
+
+export const developerMarketplaceListingUnavailableResponseJsonSchema = {
+  anyOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['error', 'message'],
+      properties: {
+        error: { type: 'string', const: 'session_lookup_failed' },
+        message: {
+          type: 'string',
+          const: 'Pine Connect could not verify your session. Try again shortly.',
+        },
+      },
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['error', 'message'],
+      properties: {
+        error: { type: 'string', const: 'marketplace_listing_unavailable' },
+        message: {
+          type: 'string',
+          const: 'Pine Connect could not verify marketplace listing access. Try again shortly.',
+        },
+      },
+    },
+  ],
+} as const;
+
+export const marketplaceListingUnavailableResponseJsonSchema = {
+  anyOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['error', 'message'],
+      properties: {
+        error: { type: 'string', const: 'authentication_unavailable' },
+        message: {
+          type: 'string',
+          const: 'Pine Connect could not verify your admin session. Try again shortly.',
+        },
+      },
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['error', 'message'],
+      properties: {
+        error: { type: 'string', const: 'marketplace_listing_unavailable' },
+        message: {
+          type: 'string',
+          const: 'Pine Connect could not complete that marketplace listing action right now.',
+        },
+      },
+    },
+  ],
+} as const;
+
+const nullableUriJsonSchema = {
+  anyOf: [{ type: 'string', format: 'uri', maxLength: 2048 }, { type: 'null' }],
+} as const;
+
+const nullableAssetRefJsonSchema = {
+  anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }],
+} as const;
+
+export const developerMarketplaceListingJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'providerId',
+    'providerSlug',
+    'providerDisplayName',
+    'mcpServerId',
+    'mcpServerSlug',
+    'mcpServerDisplayName',
+    'status',
+    'title',
+    'slug',
+    'shortDescription',
+    'longDescription',
+    'categorySlugs',
+    'tags',
+    'targetEnvironments',
+    'documentationUrl',
+    'supportUrl',
+    'termsUrl',
+    'privacyUrl',
+    'logoAssetRef',
+    'screenshotAssetRefs',
+    'securityReviewRequired',
+    'createdByUserId',
+    'updatedByUserId',
+    'submittedByUserId',
+    'reviewedByUserId',
+    'publishedByUserId',
+    'unpublishedByUserId',
+    'reviewSummary',
+    'changeRequestSummary',
+    'createdAt',
+    'updatedAt',
+    'submittedAt',
+    'reviewedAt',
+    'publishedAt',
+    'unpublishedAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    providerId: { type: 'string', format: 'uuid' },
+    providerSlug: { type: 'string', minLength: 1, maxLength: 128 },
+    providerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+    mcpServerId: { type: 'string', format: 'uuid' },
+    mcpServerSlug: { type: 'string', minLength: 1, maxLength: 128 },
+    mcpServerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+    status: marketplaceListingStatusJsonSchema,
+    title: { type: 'string', minLength: 1, maxLength: 240 },
+    slug: { type: 'string', minLength: 1, maxLength: 128 },
+    shortDescription: { type: 'string', minLength: 1, maxLength: 500 },
+    longDescription: { type: 'string', minLength: 1, maxLength: 4000 },
+    categorySlugs: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 12,
+      items: { type: 'string', minLength: 1, maxLength: 128 },
+    },
+    tags: {
+      type: 'array',
+      maxItems: 24,
+      items: { type: 'string', minLength: 1, maxLength: 128 },
+    },
+    targetEnvironments: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 4,
+      items: pineEnvironmentJsonSchema,
+    },
+    documentationUrl: nullableUriJsonSchema,
+    supportUrl: nullableUriJsonSchema,
+    termsUrl: nullableUriJsonSchema,
+    privacyUrl: nullableUriJsonSchema,
+    logoAssetRef: nullableAssetRefJsonSchema,
+    screenshotAssetRefs: {
+      type: 'array',
+      maxItems: 12,
+      items: { type: 'string', minLength: 1, maxLength: 240 },
+    },
+    securityReviewRequired: { type: 'boolean' },
+    createdByUserId: { type: 'string', format: 'uuid' },
+    updatedByUserId: nullableSafeStringJsonSchema,
+    submittedByUserId: nullableSafeStringJsonSchema,
+    reviewedByUserId: nullableSafeStringJsonSchema,
+    publishedByUserId: nullableSafeStringJsonSchema,
+    unpublishedByUserId: nullableSafeStringJsonSchema,
+    reviewSummary: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+    changeRequestSummary: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+    submittedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    reviewedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    publishedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    unpublishedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+  },
+} as const;
+
+export const developerMarketplaceListingsResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listings'],
+  properties: {
+    listings: {
+      type: 'array',
+      items: developerMarketplaceListingJsonSchema,
+    },
+  },
+} as const;
+
+export const developerMarketplaceListingMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listing'],
+  properties: {
+    listing: developerMarketplaceListingJsonSchema,
+  },
+} as const;
+
 const submissionReviewResourceTypeJsonSchema = {
   type: 'string',
   enum: ['provider_submission', 'mcp_server_submission'],
@@ -983,8 +1302,7 @@ export const highRiskConfirmationApproveResponseJsonSchema = {
     confirmationToken: {
       type: 'string',
       minLength: 1,
-      description:
-        'One-time confirmation token returned only after authenticated user approval.',
+      description: 'One-time confirmation token returned only after authenticated user approval.',
     },
   },
 } as const;

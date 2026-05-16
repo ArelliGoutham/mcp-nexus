@@ -11,11 +11,13 @@ import {
   discoverAdminMcpTools,
   getAdminSubmissionReview,
   getAdminApiErrorMessage,
+  getAdminMarketplaceListingDetail,
   getAdminOperationsSummary,
   getAdminRegistrySummary,
   getAdminSession,
   importAdminMcpToolPreviewRun,
   listAdminAuditEvents,
+  listAdminMarketplaceListings,
   listAdminMcpEndpointValidationRuns,
   listAdminMcpEndpoints,
   listAdminMcpServers,
@@ -25,8 +27,11 @@ import {
   listAdminProviderSubmissions,
   listAdminProviders,
   listAdminSubmissionReviews,
+  publishAdminMarketplaceListing,
+  reviewAdminMarketplaceListing,
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
+  unpublishAdminMarketplaceListing,
   updateAdminSubmissionReviewChecklist,
   updateAdminMcpEndpoint,
   updateAdminMcpEndpointStatus,
@@ -37,6 +42,8 @@ import {
   updateAdminProvider,
   updateAdminProviderStatus,
   type AdminMaskedAuditEvent,
+  type AdminMarketplaceListing,
+  type AdminMarketplaceListingDetailResponse,
   type AdminMcpEndpointSummary,
   type AdminMcpEndpointValidationRun,
   type AdminMcpServerSummary,
@@ -89,6 +96,10 @@ interface LoadedAdminRegistry {
   readonly submissionReviewError: string | null;
   readonly submissionReviewDetailsByResource: ReadonlyMap<string, AdminSubmissionReviewDetail>;
   readonly submissionReviewDetailError: string | null;
+  readonly marketplaceListings: readonly AdminMarketplaceListing[];
+  readonly marketplaceListingError: string | null;
+  readonly marketplaceListingDetailsById: ReadonlyMap<string, AdminMarketplaceListingDetailResponse>;
+  readonly marketplaceListingDetailError: string | null;
 }
 
 interface ServerLoadErrors {
@@ -268,6 +279,24 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
+    const marketplaceListingResult = await loadSafeAdminSection(
+      listAdminMarketplaceListings,
+      'Pine Connect could not complete that marketplace listing action right now.',
+    );
+    const marketplaceListingDetailResults = await Promise.all(
+      (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
+        try {
+          const result = await getAdminMarketplaceListingDetail(listing.id);
+          return { listingId: listing.id, detail: result, error: null } as const;
+        } catch {
+          return {
+            listingId: listing.id,
+            detail: null,
+            error: 'Pine Connect could not complete that marketplace listing action right now.',
+          } as const;
+        }
+      }),
+    );
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -329,6 +358,23 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       ),
       submissionReviewDetailError:
         submissionReviewDetailResults.find((result) => result.error !== null)?.error ?? null,
+      marketplaceListings: marketplaceListingResult.data?.listings ?? [],
+      marketplaceListingError: marketplaceListingResult.error,
+      marketplaceListingDetailsById: new Map(
+        marketplaceListingDetailResults
+          .filter(
+            (
+              result,
+            ): result is {
+              readonly listingId: string;
+              readonly detail: AdminMarketplaceListingDetailResponse;
+              readonly error: null;
+            } => result.detail !== null,
+          )
+          .map((result) => [result.listingId, result.detail] as const),
+      ),
+      marketplaceListingDetailError:
+        marketplaceListingDetailResults.find((result) => result.error !== null)?.error ?? null,
     };
   }, []);
 
@@ -744,6 +790,73 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     }
   }
 
+  async function reviewMarketplaceListing(
+    listing: AdminMarketplaceListing,
+    decision: 'approve' | 'request_changes' | 'reject',
+  ) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await reviewAdminMarketplaceListing(listing.id, {
+        decision,
+        summary:
+          decision === 'approve'
+            ? 'Approved for marketplace publication.'
+            : decision === 'reject'
+              ? 'Rejected for marketplace publication.'
+              : 'Please update the marketplace listing and resubmit.',
+      });
+      setMutationMessage(
+        decision === 'approve'
+          ? 'Marketplace listing approved.'
+          : decision === 'reject'
+            ? 'Marketplace listing rejected.'
+            : 'Marketplace listing returned for changes.',
+      );
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function publishMarketplaceListing(listing: AdminMarketplaceListing) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await publishAdminMarketplaceListing(listing.id);
+      setMutationMessage('Marketplace listing published.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function unpublishMarketplaceListing(listing: AdminMarketplaceListing) {
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await unpublishAdminMarketplaceListing(listing.id, {
+        summary: 'Unpublished by Pine admin.',
+      });
+      setMutationMessage('Marketplace listing unpublished.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
   if (registry === null) {
     return (
       <AdminAccessState
@@ -760,6 +873,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   const showProviderRegistry = activeSection === 'providers';
   const showMcpServerRegistry = activeSection === 'mcp-servers';
   const showToolPolicyRegistry = activeSection === 'tool-policy';
+  const showMarketplaceListings = activeSection === 'marketplace';
   const showRegistryManagement =
     showRegistryOverview || showProviderRegistry || showMcpServerRegistry || showToolPolicyRegistry;
   const showEndpointRegistry = showRegistryOverview || showMcpServerRegistry;
@@ -772,7 +886,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       currentUser={registry.session.user}
       role={registry.session.adminAccess.role}
     >
-      {showRegistryOverview || showRegistryManagement ? (
+      {showRegistryOverview || showRegistryManagement || showMarketplaceListings ? (
         <AdminSectionHero
           body={sectionHero.body}
           eyebrow={sectionHero.eyebrow}
@@ -1299,6 +1413,27 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         />
       ) : null}
 
+      {showMarketplaceListings ? (
+        <MarketplaceListingReviewSection
+          canMutateRegistry={canMutateRegistry}
+          canViewSecurity={registry.session.adminAccess.canViewSecurity}
+          detailError={registry.marketplaceListingDetailError}
+          detailsById={registry.marketplaceListingDetailsById}
+          error={registry.marketplaceListingError}
+          isSubmitting={submittingMutation}
+          listings={registry.marketplaceListings}
+          onPublish={(listing) => {
+            void publishMarketplaceListing(listing);
+          }}
+          onReview={(listing, decision) => {
+            void reviewMarketplaceListing(listing, decision);
+          }}
+          onUnpublish={(listing) => {
+            void unpublishMarketplaceListing(listing);
+          }}
+        />
+      ) : null}
+
       {showRegistryOverview || activeSection === 'operations' ? (
         <OperationsSummarySection
           error={registry.operationsError}
@@ -1700,6 +1835,12 @@ function getAdminSectionHero(activeSection: AdminSection): {
         body: 'Review discovered tools, risk levels, default permission policy, visibility, and lifecycle status.',
         eyebrow: 'Registry management',
         heading: 'Tool policy',
+      };
+    case 'marketplace':
+      return {
+        body: 'Review submitted marketplace listing copy, publish eligible listings, and unpublish live listings when needed.',
+        eyebrow: 'Marketplace review',
+        heading: 'Marketplace listings',
       };
     case 'operations':
       return {
@@ -2566,6 +2707,270 @@ function McpToolPreviewEvidenceSection({
   );
 }
 
+function MarketplaceListingReviewSection({
+  canMutateRegistry,
+  canViewSecurity,
+  detailError,
+  detailsById,
+  error,
+  isSubmitting,
+  listings,
+  onPublish,
+  onReview,
+  onUnpublish,
+}: {
+  readonly canMutateRegistry: boolean;
+  readonly canViewSecurity: boolean;
+  readonly detailError: string | null;
+  readonly detailsById: ReadonlyMap<string, AdminMarketplaceListingDetailResponse>;
+  readonly error: string | null;
+  readonly isSubmitting: boolean;
+  readonly listings: readonly AdminMarketplaceListing[];
+  readonly onPublish: (listing: AdminMarketplaceListing) => void;
+  readonly onReview: (
+    listing: AdminMarketplaceListing,
+    decision: 'approve' | 'request_changes' | 'reject',
+  ) => void;
+  readonly onUnpublish: (listing: AdminMarketplaceListing) => void;
+}) {
+  const listingGroups = getMarketplaceListingReviewGroups(listings);
+
+  return (
+    <section
+      className="connector-section"
+      id="marketplace-listings"
+      role="region"
+      aria-label="Marketplace listing review queue"
+    >
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">Marketplace review</p>
+          <h3>Marketplace listing review queue</h3>
+          <p>Review submitted listing copy and publish only eligible approved listings.</p>
+        </div>
+      </header>
+      {error === null ? null : <p className="auth-error">{error}</p>}
+      {detailError === null ? null : <p className="auth-error">{detailError}</p>}
+      {canMutateRegistry ? null : (
+        <p className="pc-card-description">
+          Admins without registry mutation access can only publish eligible security-gated listings
+          when they have security visibility.
+        </p>
+      )}
+      {listings.length === 0 ? (
+        <p className="pc-card-description">No marketplace listings are waiting for review.</p>
+      ) : (
+        <div className="pc-card-stack">
+          {listingGroups.map((group) => (
+            <section
+              aria-label={`${group.label} marketplace listings`}
+              className="pc-card-stack"
+              key={group.label}
+            >
+              <h4>{group.label} ({group.listings.length})</h4>
+              {group.listings.length === 0 ? (
+                <p className="pc-card-description">No listings in this status group.</p>
+              ) : (
+                <div className="pc-connector-grid">
+                  {group.listings.map((listing) => (
+                    <MarketplaceListingReviewCard
+                      canMutateRegistry={canMutateRegistry}
+                      canViewSecurity={canViewSecurity}
+                      detail={detailsById.get(listing.id) ?? null}
+                      isSubmitting={isSubmitting}
+                      key={listing.id}
+                      listing={listing}
+                      onPublish={onPublish}
+                      onReview={onReview}
+                      onUnpublish={onUnpublish}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function MarketplaceListingReviewCard({
+  canMutateRegistry,
+  canViewSecurity,
+  detail,
+  isSubmitting,
+  listing,
+  onPublish,
+  onReview,
+  onUnpublish,
+}: {
+  readonly canMutateRegistry: boolean;
+  readonly canViewSecurity: boolean;
+  readonly detail: AdminMarketplaceListingDetailResponse | null;
+  readonly isSubmitting: boolean;
+  readonly listing: AdminMarketplaceListing;
+  readonly onPublish: (listing: AdminMarketplaceListing) => void;
+  readonly onReview: (
+    listing: AdminMarketplaceListing,
+    decision: 'approve' | 'request_changes' | 'reject',
+  ) => void;
+  readonly onUnpublish: (listing: AdminMarketplaceListing) => void;
+}) {
+  const detailListing = detail?.listing ?? listing;
+  const eligibility = detail?.publishEligibility ?? null;
+  const canRenderPublish = listing.status === 'approved' || listing.status === 'unpublished';
+  const securityRequired =
+    detailListing.securityReviewRequired || eligibility?.requiresSecurityAdmin === true;
+  const canPublishMarketplaceListing =
+    canMutateRegistry || (canViewSecurity && securityRequired);
+  const canRenderPublishAction = canRenderPublish && canPublishMarketplaceListing;
+  const publishDisabled = isSubmitting || eligibility?.eligible !== true;
+  const safeLinks = [
+    detailListing.documentationUrl,
+    detailListing.supportUrl,
+    detailListing.termsUrl,
+    detailListing.privacyUrl,
+  ].filter((value): value is string => value !== null);
+  const assetRefs = [
+    detailListing.logoAssetRef,
+    ...detailListing.screenshotAssetRefs,
+  ].filter((value): value is string => value !== null);
+
+  return (
+    <article className="pc-connector-card pc-admin-card">
+      <div className="pc-card-top pc-card-top-between">
+        <div className="pc-card-copy">
+          <h4 className="pc-entity-title">{detailListing.title}</h4>
+          <p className="pc-card-description">
+            {detailListing.providerSlug} / {detailListing.mcpServerSlug}
+          </p>
+        </div>
+        <span className={getMarketplaceListingStatusClassName(listing.status)}>
+          {formatStatus(listing.status)}
+        </span>
+      </div>
+      <p className="pc-card-description">{detailListing.shortDescription}</p>
+      <p className="pc-card-description">{detailListing.longDescription}</p>
+      <div className="pc-card-top" aria-label={`${detailListing.title} marketplace metadata`}>
+        {detailListing.categorySlugs.map((category) => (
+          <span className="pc-badge" key={category}>
+            {category}
+          </span>
+        ))}
+        {detailListing.targetEnvironments.map((environment) => (
+          <span className="pc-badge" key={environment}>
+            {environment}
+          </span>
+        ))}
+        {securityRequired ? (
+          <span className="pc-badge pc-badge-warning">Security admin required</span>
+        ) : null}
+        {eligibility === null ? null : (
+          <span
+            className={
+              eligibility.eligible ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning'
+            }
+          >
+            {eligibility.eligible ? 'Publish eligible' : 'Publish blocked'}
+          </span>
+        )}
+      </div>
+      {safeLinks.length === 0 ? null : (
+        <div
+          className="pc-card-top pc-admin-safe-value-list"
+          aria-label={`${detailListing.title} safe listing URLs`}
+        >
+          {safeLinks.map((url) => (
+            <a className="pc-admin-safe-value" href={url} key={url} rel="noreferrer" target="_blank">
+              {url}
+            </a>
+          ))}
+        </div>
+      )}
+      {assetRefs.length === 0 ? null : (
+        <div
+          className="pc-card-top pc-admin-safe-value-list"
+          aria-label={`${detailListing.title} safe listing assets`}
+        >
+          {assetRefs.map((assetRef) => (
+            <span className="pc-admin-safe-value" key={assetRef}>
+              {assetRef}
+            </span>
+          ))}
+        </div>
+      )}
+      {eligibility === null || eligibility.reasons.length === 0 ? null : (
+        <div className="pc-card-top" aria-label={`${detailListing.title} eligibility reasons`}>
+          {eligibility.reasons.map((reason) => (
+            <span className="pc-badge pc-badge-warning" key={reason}>
+              {formatStatus(reason)}
+            </span>
+          ))}
+        </div>
+      )}
+      {detailListing.reviewSummary === null ? null : (
+        <p className="pc-card-description">{detailListing.reviewSummary}</p>
+      )}
+      {detailListing.changeRequestSummary === null ? null : (
+        <p className="pc-card-description">{detailListing.changeRequestSummary}</p>
+      )}
+      {canMutateRegistry || canRenderPublishAction ? (
+        <div className="connector-actions">
+          {listing.status === 'submitted' ? (
+            <>
+              <button
+                className="auth-primary-action"
+                disabled={isSubmitting}
+                type="button"
+                onClick={() => onReview(listing, 'approve')}
+              >
+                Approve {detailListing.title}
+              </button>
+              <button
+                className="auth-secondary-action"
+                disabled={isSubmitting}
+                type="button"
+                onClick={() => onReview(listing, 'request_changes')}
+              >
+                Request changes for {detailListing.title}
+              </button>
+              <button
+                className="auth-secondary-action"
+                disabled={isSubmitting}
+                type="button"
+                onClick={() => onReview(listing, 'reject')}
+              >
+                Reject {detailListing.title}
+              </button>
+            </>
+          ) : null}
+          {canRenderPublishAction ? (
+            <button
+              className="auth-primary-action"
+              disabled={publishDisabled}
+              type="button"
+              onClick={() => onPublish(listing)}
+            >
+              Publish {detailListing.title}
+            </button>
+          ) : null}
+          {listing.status === 'published' ? (
+            <button
+              className="auth-secondary-action"
+              disabled={isSubmitting}
+              type="button"
+              onClick={() => onUnpublish(listing)}
+            >
+              Unpublish {detailListing.title}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
 function OperationsSummarySection({
   error,
   summary,
@@ -2773,6 +3178,32 @@ function getSubmissionWorkflowStatusClassName(status: string): string {
   return 'pc-badge';
 }
 
+function getMarketplaceListingReviewGroups(listings: readonly AdminMarketplaceListing[]): readonly {
+  readonly label: string;
+  readonly listings: readonly AdminMarketplaceListing[];
+}[] {
+  return marketplaceListingStatusOrder
+    .map((status) => ({
+      label: formatMarketplaceListingStatusLabel(status),
+      listings: listings.filter((listing) => listing.status === status),
+    }))
+    .filter((group) => group.listings.length > 0);
+}
+
+function formatMarketplaceListingStatusLabel(status: AdminMarketplaceListing['status']): string {
+  const formattedStatus = formatStatus(status);
+  return `${formattedStatus[0]?.toUpperCase() ?? ''}${formattedStatus.slice(1)}`;
+}
+
+function getMarketplaceListingStatusClassName(status: AdminMarketplaceListing['status']): string {
+  if (status === 'approved' || status === 'published') return 'pc-badge pc-badge-success';
+  if (status === 'submitted' || status === 'changes_requested' || status === 'unpublished') {
+    return 'pc-badge pc-badge-warning';
+  }
+
+  return 'pc-badge';
+}
+
 function getValidationStatusClassName(status: AdminMcpEndpointValidationRun['status']): string {
   if (status === 'passed') return 'pc-badge pc-badge-success';
   if (status === 'failed' || status === 'blocked') return 'pc-badge pc-badge-warning';
@@ -2856,6 +3287,15 @@ function formatMetadataValue(value: unknown): string {
 }
 
 const registryStatusOptions = ['draft', 'active', 'disabled', 'archived'] as const;
+const marketplaceListingStatusOrder: readonly AdminMarketplaceListing['status'][] = [
+  'submitted',
+  'approved',
+  'unpublished',
+  'published',
+  'draft',
+  'changes_requested',
+  'rejected',
+];
 
 function getInitials(displayName: string): string {
   return displayName

@@ -281,9 +281,9 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview />);
 
     expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Provider operations summary' }).textContent).toContain(
-      'Pine Commerce',
-    );
+    expect(
+      screen.getByRole('region', { name: 'Provider operations summary' }).textContent,
+    ).toContain('Pine Commerce');
     expect(screen.getByText('degraded')).toBeTruthy();
     expect(screen.getAllByText('runtime.tool_call_denied').length).toBeGreaterThan(0);
     expect(screen.getAllByText('policy_denied').length).toBeGreaterThan(0);
@@ -331,6 +331,364 @@ describe('AdminRegistryOverview', () => {
     expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+  });
+
+  it('renders marketplace listing review actions and keeps sensitive details hidden', async () => {
+    const documentationUrl =
+      'https://docs.swiggy.example/food/marketplace/listing/review/safe/path/that/is-intentionally-long-enough-to-wrap-without-growing-the-card';
+    const logoAssetRef =
+      'asset://logos/swiggy-food/marketplace/listing/review/safe/asset/reference/that-is-intentionally-long-enough-to-wrap';
+    const unsafeDocumentationUrl = 'https://mcp.swiggy.example/in';
+    const unsafeSupportUrl =
+      'https://docs.swiggy.example/food?authConfigRef=mcp-auth-config:checkout';
+    const unsafeTermsUrl =
+      'https://docs.swiggy.example/food?auth%255Fconfig%255Fref=mcp-auth-config:checkout';
+    const unsafeLogoAssetRef = 'asset://logos/swiggy-food?api_key=ui-raw-key';
+    const unsafeScreenshotAssetRef = 'asset://screenshots/provider-secret';
+    const marketplaceListings = [
+      adminMarketplaceListingFixture({
+        documentationUrl,
+        logoAssetRef,
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-approved',
+        status: 'approved',
+        title: 'Approved Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-unpublished',
+        status: 'unpublished',
+        title: 'Unpublished Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-draft',
+        status: 'draft',
+        title: 'Draft Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-changes',
+        status: 'changes_requested',
+        title: 'Changes Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-rejected',
+        status: 'rejected',
+        title: 'Rejected Food Ordering',
+        documentationUrl: unsafeDocumentationUrl,
+        supportUrl: unsafeSupportUrl,
+        termsUrl: unsafeTermsUrl,
+        logoAssetRef: unsafeLogoAssetRef,
+        screenshotAssetRefs: ['asset://screenshots/safe-rejected', unsafeScreenshotAssetRef],
+      }),
+    ];
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({ canViewSecurity: false, canMutateRegistry: true }),
+        );
+      }
+      if (url.endsWith('/admin/registry/summary'))
+        return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+        return Promise.resolve(adminMcpServersResponse());
+      }
+      if (url.includes('/endpoints')) return Promise.resolve(adminMcpEndpointsResponse());
+      if (url.includes('/tools')) return Promise.resolve(adminMcpToolsResponse());
+      if (url.endsWith('/admin/operations/summary'))
+        return Promise.resolve(adminOperationsSummaryResponse());
+      if (url.endsWith('/admin/provider-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/mcp-server-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/reviews'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reviews: [] }) });
+      if (url.endsWith('/admin/marketplace-listings')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ listings: marketplaceListings }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-1') && init?.method === undefined) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: adminMarketplaceListingFixture({
+                documentationUrl,
+                logoAssetRef,
+              }),
+              publishEligibility: {
+                listingId: 'listing-1',
+                eligible: true,
+                reasons: [],
+                requiresSecurityAdmin: true,
+                activeEndpointEnvironments: ['prod'],
+              },
+            }),
+        });
+      }
+      if (url.includes('/admin/marketplace-listings/listing-') && init?.method === undefined) {
+        const listingId = url.split('/').at(-1) ?? '';
+        const listing =
+          marketplaceListings.find((marketplaceListing) => marketplaceListing.id === listingId) ??
+          adminMarketplaceListingFixture({ id: listingId });
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing,
+              publishEligibility: null,
+            }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-1/review')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: { ...adminMarketplaceListingFixture(), status: 'approved' },
+            }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-1/publish')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: { ...adminMarketplaceListingFixture(), status: 'published' },
+            }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-1/unpublish')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: { ...adminMarketplaceListingFixture(), status: 'unpublished' },
+            }),
+        });
+      }
+
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="marketplace" />);
+
+    expect(await screen.findByRole('heading', { name: 'Marketplace listings' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Submitted (1)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Approved (1)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Unpublished (1)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Draft (1)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Changes requested (1)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Rejected (1)' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Approved \/ unpublished/u })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Remaining statuses/u })).toBeNull();
+    const submittedGroup = screen.getByRole('region', { name: 'Submitted marketplace listings' });
+    expect(
+      within(submittedGroup).getByRole('heading', { name: 'Swiggy Food Ordering' }),
+    ).toBeTruthy();
+    expect(within(submittedGroup).getByText('swiggy / swiggy-food')).toBeTruthy();
+    expect(within(submittedGroup).getByText('Safe marketplace listing copy.')).toBeTruthy();
+    const documentationLink = within(submittedGroup).getByRole('link', { name: documentationUrl });
+    expect(documentationLink.getAttribute('href')).toBe(documentationUrl);
+    expect(documentationLink.className).toContain('pc-admin-safe-value');
+    expect(
+      within(submittedGroup).getByRole('link', { name: 'https://support.swiggy.example/food' }),
+    ).toBeTruthy();
+    expect(
+      within(submittedGroup).getByRole('link', { name: 'https://swiggy.example/terms' }),
+    ).toBeTruthy();
+    expect(
+      within(submittedGroup).getByRole('link', { name: 'https://swiggy.example/privacy' }),
+    ).toBeTruthy();
+    expect(within(submittedGroup).getByText(logoAssetRef).className).toContain(
+      'pc-admin-safe-value',
+    );
+    expect(within(submittedGroup).getByText('asset://screenshots/order-flow')).toBeTruthy();
+    expect(within(submittedGroup).getByText('asset://screenshots/status')).toBeTruthy();
+    expect(within(submittedGroup).getByText('Security admin required')).toBeTruthy();
+    expect(
+      within(submittedGroup).getByRole('button', { name: 'Approve Swiggy Food Ordering' }),
+    ).toBeTruthy();
+    expect(
+      within(submittedGroup).getByRole('button', {
+        name: 'Request changes for Swiggy Food Ordering',
+      }),
+    ).toBeTruthy();
+    expect(
+      within(submittedGroup).getByRole('button', { name: 'Reject Swiggy Food Ordering' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publish Swiggy Food Ordering' })).toBeNull();
+    expect(screen.queryByText('internal note with secret')).toBeNull();
+    expect(document.body.textContent).not.toContain('endpointUrl');
+    expect(document.body.textContent).not.toContain('authConfigRef');
+    expect(document.body.textContent).not.toContain('raw-token');
+    expect(document.body.textContent).not.toContain(unsafeDocumentationUrl);
+    expect(document.body.textContent).not.toContain(unsafeSupportUrl);
+    expect(document.body.textContent).not.toContain(unsafeTermsUrl);
+    expect(document.body.textContent).not.toContain('authConfigRef');
+    expect(document.body.textContent).not.toContain('auth%255Fconfig%255Fref');
+    expect(document.body.textContent).not.toContain('mcp-auth-config:checkout');
+    expect(document.body.textContent).not.toContain(unsafeLogoAssetRef);
+    expect(document.body.textContent).not.toContain(unsafeScreenshotAssetRef);
+    expect(document.body.textContent).not.toContain('ui-raw-token');
+    expect(document.body.textContent).not.toContain('ui-raw-session');
+    expect(document.body.textContent).not.toContain('ui-raw-key');
+    expect(document.body.textContent).not.toContain('internal note with secret');
+    expect(document.body.textContent).not.toContain('raw validation body with secret');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve Swiggy Food Ordering' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/admin/marketplace-listings/listing-1/review',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            decision: 'approve',
+            summary: 'Approved for marketplace publication.',
+          }),
+          credentials: 'include',
+        },
+      );
+    });
+  });
+
+  it('lets security admins publish eligible security-required listings without review or unpublish controls', async () => {
+    const marketplaceListings = [
+      adminMarketplaceListingFixture({
+        id: 'listing-submitted',
+        status: 'submitted',
+        title: 'Submitted Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-approved',
+        status: 'approved',
+        title: 'Approved Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-published',
+        status: 'published',
+        title: 'Published Food Ordering',
+      }),
+    ];
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({ canViewSecurity: true, canMutateRegistry: false }),
+        );
+      }
+      if (url.endsWith('/admin/registry/summary'))
+        return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+        return Promise.resolve(adminMcpServersResponse());
+      }
+      if (url.includes('/endpoints')) return Promise.resolve(adminMcpEndpointsResponse());
+      if (url.includes('/tools')) return Promise.resolve(adminMcpToolsResponse());
+      if (url.endsWith('/admin/operations/summary'))
+        return Promise.resolve(adminOperationsSummaryResponse());
+      if (url.endsWith('/admin/audit-events?limit=25'))
+        return Promise.resolve(adminAuditEventsResponse());
+      if (url.endsWith('/admin/provider-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/mcp-server-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/reviews'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reviews: [] }) });
+      if (url.endsWith('/admin/marketplace-listings')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ listings: marketplaceListings }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-approved') && method === 'GET') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: marketplaceListings[1],
+              publishEligibility: {
+                listingId: 'listing-approved',
+                eligible: true,
+                reasons: [],
+                requiresSecurityAdmin: true,
+                activeEndpointEnvironments: ['prod'],
+              },
+            }),
+        });
+      }
+      if (url.includes('/admin/marketplace-listings/listing-') && method === 'GET') {
+        const listingId = url.split('/').at(-1) ?? '';
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing:
+                marketplaceListings.find(
+                  (marketplaceListing) => marketplaceListing.id === listingId,
+                ) ?? adminMarketplaceListingFixture({ id: listingId }),
+              publishEligibility: null,
+            }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-approved/publish')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: { ...marketplaceListings[1], status: 'published' },
+            }),
+        });
+      }
+
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="marketplace" />);
+
+    const submittedGroup = await screen.findByRole('region', {
+      name: 'Submitted marketplace listings',
+    });
+    expect(
+      within(submittedGroup).queryByRole('button', { name: 'Approve Submitted Food Ordering' }),
+    ).toBeNull();
+    expect(
+      within(submittedGroup).queryByRole('button', {
+        name: 'Request changes for Submitted Food Ordering',
+      }),
+    ).toBeNull();
+    expect(
+      within(submittedGroup).queryByRole('button', { name: 'Reject Submitted Food Ordering' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Unpublish Published Food Ordering' }),
+    ).toBeNull();
+
+    const publishButton = screen.getByRole('button', { name: 'Publish Approved Food Ordering' });
+    expect(publishButton).not.toHaveAttribute('disabled');
+
+    fireEvent.click(publishButton);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/admin/marketplace-listings/listing-approved/publish',
+        {
+          method: 'POST',
+          credentials: 'include',
+        },
+      );
+    });
   });
 
   it('renders only MCP server management content on the MCP servers admin page', async () => {
@@ -388,17 +746,16 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
-          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+          return Promise.resolve(
+            adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }),
+          );
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -457,17 +814,16 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
-          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+          return Promise.resolve(
+            adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }),
+          );
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -493,7 +849,10 @@ describe('AdminRegistryOverview', () => {
         if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
           return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'passed' }));
         }
-        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/review') && method === 'POST') {
+        if (
+          url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/review') &&
+          method === 'POST'
+        ) {
           const body = typeof init?.body === 'string' ? init.body : '{}';
           reviewCalls.push(JSON.parse(body));
           return Promise.resolve(
@@ -543,17 +902,16 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
-          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+          return Promise.resolve(
+            adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }),
+          );
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -585,10 +943,14 @@ describe('AdminRegistryOverview', () => {
         if (url.endsWith('/admin/reviews')) {
           return Promise.resolve(adminSubmissionReviewsResponse());
         }
-        if (url.endsWith('/admin/reviews/provider_submission/11111111-1111-4111-8111-111111111111')) {
+        if (
+          url.endsWith('/admin/reviews/provider_submission/11111111-1111-4111-8111-111111111111')
+        ) {
           return Promise.resolve(adminSubmissionReviewDetailResponse('provider_submission'));
         }
-        if (url.endsWith('/admin/reviews/mcp_server_submission/22222222-2222-4222-8222-222222222222')) {
+        if (
+          url.endsWith('/admin/reviews/mcp_server_submission/22222222-2222-4222-8222-222222222222')
+        ) {
           return Promise.resolve(adminSubmissionReviewDetailResponse('mcp_server_submission'));
         }
         if (
@@ -616,10 +978,14 @@ describe('AdminRegistryOverview', () => {
     expect(within(queue).getByText('Tool preview: completed')).toBeTruthy();
     expect(within(queue).getByText('Security review required for high-risk tools.')).toBeTruthy();
     expect(within(queue).getAllByText('developer_visible').length).toBeGreaterThan(0);
-    expect(within(queue).getAllByText('Please provide production evidence.').length).toBeGreaterThan(0);
+    expect(
+      within(queue).getAllByText('Please provide production evidence.').length,
+    ).toBeGreaterThan(0);
     expect(within(queue).getAllByText('safeTicket: PC-123').length).toBeGreaterThan(0);
 
-    fireEvent.click(within(queue).getByRole('button', { name: 'Approve Swiggy Instamart MCP review' }));
+    fireEvent.click(
+      within(queue).getByRole('button', { name: 'Approve Swiggy Instamart MCP review' }),
+    );
 
     await waitFor(() =>
       expect(decisionCalls).toContainEqual({
@@ -638,17 +1004,14 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
           return Promise.resolve(adminSessionResponse({ canViewSecurity: true }));
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -674,10 +1037,14 @@ describe('AdminRegistryOverview', () => {
         if (url.endsWith('/admin/reviews')) {
           return Promise.resolve(adminSubmissionReviewsResponse());
         }
-        if (url.endsWith('/admin/reviews/provider_submission/11111111-1111-4111-8111-111111111111')) {
+        if (
+          url.endsWith('/admin/reviews/provider_submission/11111111-1111-4111-8111-111111111111')
+        ) {
           return Promise.resolve(adminSubmissionReviewDetailResponse('provider_submission'));
         }
-        if (url.endsWith('/admin/reviews/mcp_server_submission/22222222-2222-4222-8222-222222222222')) {
+        if (
+          url.endsWith('/admin/reviews/mcp_server_submission/22222222-2222-4222-8222-222222222222')
+        ) {
           return Promise.resolve(adminSubmissionReviewDetailResponse('mcp_server_submission'));
         }
 
@@ -689,7 +1056,9 @@ describe('AdminRegistryOverview', () => {
 
     const queue = await screen.findByRole('region', { name: 'Unified submission review queue' });
     expect(
-      within(queue).getByText('Read-only admins can review workflow status but cannot change decisions.'),
+      within(queue).getByText(
+        'Read-only admins can review workflow status but cannot change decisions.',
+      ),
     ).toBeTruthy();
     expect(within(queue).queryByRole('button', { name: /Approve .* review/u })).toBeNull();
     expect(within(queue).queryByRole('button', { name: /Add internal comment/u })).toBeNull();
@@ -702,17 +1071,16 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
-          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+          return Promise.resolve(
+            adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }),
+          );
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -776,13 +1144,19 @@ describe('AdminRegistryOverview', () => {
       ),
     ).toBeTruthy();
 
-    fireEvent.click(within(previewRegion).getByRole('button', { name: 'Import preview into tool review' }));
+    fireEvent.click(
+      within(previewRegion).getByRole('button', { name: 'Import preview into tool review' }),
+    );
 
     await waitFor(() =>
-      expect(importCalls).toContain('http://localhost:4000/admin/tool-preview-runs/preview-run-1/import'),
+      expect(importCalls).toContain(
+        'http://localhost:4000/admin/tool-preview-runs/preview-run-1/import',
+      ),
     );
     expect(screen.getByText('Tool preview imported into admin review.')).toBeTruthy();
-    expect(within(queue).getByRole('button', { name: 'Approve MCP server submission' })).toBeTruthy();
+    expect(
+      within(queue).getByRole('button', { name: 'Approve MCP server submission' }),
+    ).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/in?token=raw');
     expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
     expect(document.body.textContent).not.toContain('raw provider body');
@@ -794,17 +1168,14 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
           return Promise.resolve(adminSessionResponse({ canViewSecurity: true }));
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -847,7 +1218,9 @@ describe('AdminRegistryOverview', () => {
       name: 'Swiggy Instamart MCP tool preview evidence',
     });
     expect(within(previewRegion).getByRole('heading', { name: 'Create order' })).toBeTruthy();
-    expect(within(previewRegion).queryByRole('button', { name: 'Import preview into tool review' })).toBeNull();
+    expect(
+      within(previewRegion).queryByRole('button', { name: 'Import preview into tool review' }),
+    ).toBeNull();
     expect(
       within(previewRegion).getByText(
         'Read-only admins can review preview evidence but cannot import it.',
@@ -860,17 +1233,16 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
-          return Promise.resolve(adminSessionResponse({ canViewSecurity: false, canMutateRegistry: true }));
+          return Promise.resolve(
+            adminSessionResponse({ canViewSecurity: false, canMutateRegistry: true }),
+          );
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -910,7 +1282,9 @@ describe('AdminRegistryOverview', () => {
     ).toBeGreaterThanOrEqual(1);
     expect(within(queue).getByText('oauth_metadata')).toBeTruthy();
     expect(within(queue).getByText('Validation must pass before approval.')).toBeTruthy();
-    expect(within(queue).getByRole('button', { name: 'Approve MCP server submission' })).toBeDisabled();
+    expect(
+      within(queue).getByRole('button', { name: 'Approve MCP server submission' }),
+    ).toBeDisabled();
     expect(within(queue).queryByLabelText('Validation override reason')).toBeNull();
     expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/in?token=raw');
     expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
@@ -923,17 +1297,16 @@ describe('AdminRegistryOverview', () => {
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         const method = init?.method ?? 'GET';
 
         if (url.endsWith('/admin/session')) {
-          return Promise.resolve(adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }));
+          return Promise.resolve(
+            adminSessionResponse({ canViewSecurity: true, canMutateRegistry: true }),
+          );
         }
-        if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+        if (url.endsWith('/admin/registry/summary'))
+          return Promise.resolve(adminRegistrySummaryResponse());
         if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
         if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
           return Promise.resolve(adminMcpServersResponse());
@@ -959,7 +1332,10 @@ describe('AdminRegistryOverview', () => {
         if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/validation-runs')) {
           return Promise.resolve(adminMcpEndpointValidationRunsResponse({ status: 'failed' }));
         }
-        if (url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/review') && method === 'POST') {
+        if (
+          url.endsWith('/admin/mcp-server-submissions/mcp-submission-1/review') &&
+          method === 'POST'
+        ) {
           const body = typeof init?.body === 'string' ? init.body : '{}';
           reviewCalls.push(JSON.parse(body));
           return Promise.resolve(
@@ -1019,7 +1395,11 @@ describe('AdminRegistryOverview', () => {
     const queue = await screen.findByRole('region', { name: 'Provider submission review queue' });
     expect(within(queue).getByRole('heading', { name: 'Swiggy' })).toBeTruthy();
     expect(within(queue).queryByRole('button', { name: 'Approve submission' })).toBeNull();
-    expect(within(queue).getByText('Read-only admins can review provider submissions but cannot apply decisions.')).toBeTruthy();
+    expect(
+      within(queue).getByText(
+        'Read-only admins can review provider submissions but cannot apply decisions.',
+      ),
+    ).toBeTruthy();
   });
 
   it('hides MCP server submission review controls for read-only admins', async () => {
@@ -1123,7 +1503,9 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview />);
 
     expect(
-      await screen.findByText('Pine Connect could not load masked audit events. Try again shortly.'),
+      await screen.findByText(
+        'Pine Connect could not load masked audit events. Try again shortly.',
+      ),
     ).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(document.body.textContent).not.toContain('raw-token');
@@ -1171,7 +1553,9 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview />);
 
     expect(
-      await screen.findByText('Pine Connect could not load masked audit events. Try again shortly.'),
+      await screen.findByText(
+        'Pine Connect could not load masked audit events. Try again shortly.',
+      ),
     ).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(document.body.textContent).not.toContain('mcp.example.test');
@@ -1485,9 +1869,7 @@ function adminSubmissionReviewDetailResponse(
       ? '11111111-1111-4111-8111-111111111111'
       : '22222222-2222-4222-8222-222222222222';
   const title =
-    resourceType === 'provider_submission'
-      ? 'Swiggy provider profile'
-      : 'Swiggy Instamart MCP';
+    resourceType === 'provider_submission' ? 'Swiggy provider profile' : 'Swiggy Instamart MCP';
 
   return Response.json({
     review: {
@@ -1512,7 +1894,8 @@ function adminSubmissionReviewDetailResponse(
         providerId: 'provider-1',
         securityReviewStatus: resourceType === 'provider_submission' ? 'passed' : 'required',
         validationReviewStatus: resourceType === 'provider_submission' ? 'not_required' : 'passed',
-        toolPreviewReviewStatus: resourceType === 'provider_submission' ? 'not_required' : 'required',
+        toolPreviewReviewStatus:
+          resourceType === 'provider_submission' ? 'not_required' : 'required',
         riskReviewStatus: resourceType === 'provider_submission' ? 'not_required' : 'required',
         productionGateStatus: resourceType === 'provider_submission' ? 'passed' : 'required',
         safeSummary:
@@ -1643,9 +2026,13 @@ function adminMcpEndpointValidationRunsResponse({
             authType: 'oauth2',
             endpointHost: 'mcp.swiggy.example',
             endpointPath: '/in',
-            safeSummary: status === 'passed' ? 'Endpoint validation passed.' : 'OAuth metadata could not be reached.',
+            safeSummary:
+              status === 'passed'
+                ? 'Endpoint validation passed.'
+                : 'OAuth metadata could not be reached.',
             safeFailureCode: status === 'passed' ? null : 'oauth_metadata_unreachable',
-            safeFailureMessage: status === 'passed' ? null : 'Provider OAuth metadata is unreachable.',
+            safeFailureMessage:
+              status === 'passed' ? null : 'Provider OAuth metadata is unreachable.',
             attemptCount: 1,
             durationMs: 120,
             startedAt: '2026-05-14T08:01:00.000Z',
@@ -1659,11 +2046,17 @@ function adminMcpEndpointValidationRunsResponse({
                 checkType: 'oauth_metadata',
                 status: status === 'passed' ? 'passed' : 'failed',
                 safeCode: status === 'passed' ? null : 'oauth_metadata_unreachable',
-                safeMessage: status === 'passed' ? 'OAuth metadata is reachable.' : 'Provider OAuth metadata is unreachable.',
+                safeMessage:
+                  status === 'passed'
+                    ? 'OAuth metadata is reachable.'
+                    : 'Provider OAuth metadata is unreachable.',
                 httpStatus: status === 'passed' ? 200 : 503,
                 retryable: status !== 'passed',
                 durationMs: 119,
-                safeMetadata: { metadataReachable: status === 'passed', providerResponse: 'raw provider body' },
+                safeMetadata: {
+                  metadataReachable: status === 'passed',
+                  providerResponse: 'raw provider body',
+                },
                 createdAt: '2026-05-14T08:00:00.000Z',
                 updatedAt: '2026-05-14T08:01:02.000Z',
                 endpointUrl: 'https://mcp.swiggy.example/in?token=raw',
@@ -1810,6 +2203,52 @@ function mcpToolPreviewItemFixture() {
     endpointUrl: 'https://mcp.swiggy.example/in?token=raw',
     authConfigRef: 'provider-auth-config:swiggy',
     authMetadata: { clientSecret: 'raw-client-secret' },
+  };
+}
+
+function adminMarketplaceListingFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'listing-1',
+    providerId: 'provider-1',
+    providerSlug: 'swiggy',
+    providerDisplayName: 'Swiggy',
+    mcpServerId: 'mcp-server-1',
+    mcpServerSlug: 'swiggy-food',
+    mcpServerDisplayName: 'Swiggy Food',
+    status: 'submitted',
+    title: 'Swiggy Food Ordering',
+    slug: 'swiggy-food-ordering',
+    shortDescription: 'Order food from Swiggy.',
+    longDescription: 'Safe marketplace listing copy.',
+    categorySlugs: ['food'],
+    tags: ['orders'],
+    targetEnvironments: ['prod'],
+    documentationUrl: 'https://docs.swiggy.example/food',
+    supportUrl: 'https://support.swiggy.example/food',
+    termsUrl: 'https://swiggy.example/terms',
+    privacyUrl: 'https://swiggy.example/privacy',
+    logoAssetRef: 'asset://logos/swiggy-food',
+    screenshotAssetRefs: ['asset://screenshots/order-flow', 'asset://screenshots/status'],
+    securityReviewRequired: true,
+    createdByUserId: 'developer-1',
+    updatedByUserId: null,
+    submittedByUserId: 'developer-1',
+    reviewedByUserId: null,
+    publishedByUserId: null,
+    unpublishedByUserId: null,
+    reviewSummary: 'Looks ready for publication.',
+    changeRequestSummary: null,
+    createdAt: '2026-05-16T08:00:00.000Z',
+    updatedAt: '2026-05-16T08:00:00.000Z',
+    submittedAt: '2026-05-16T08:01:00.000Z',
+    reviewedAt: null,
+    publishedAt: null,
+    unpublishedAt: null,
+    endpointUrl: 'https://mcp.swiggy.example/in?token=raw-token',
+    authConfigRef: 'provider-auth-config:swiggy',
+    rawReviewNotes: 'internal note with secret',
+    rawValidationBody: 'raw validation body with secret',
+    ...overrides,
   };
 }
 

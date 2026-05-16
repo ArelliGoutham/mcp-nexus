@@ -1,12 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  createDeveloperMarketplaceListingDraft,
   DeveloperApiError,
   type DeveloperSessionResponse,
   type DeveloperReviewFeedbackDetail,
   createMcpServerSubmissionDraft,
   createProviderSubmissionDraft,
   getDeveloperSession,
+  listDeveloperMarketplaceListings,
   listDeveloperReviewFeedback,
   listMcpEndpointValidationRuns,
   listMcpToolPreviewRuns,
@@ -14,6 +16,7 @@ import {
   listProviderSubmissions,
   requestMcpEndpointValidationRun,
   requestMcpToolPreviewRun,
+  submitDeveloperMarketplaceListingDraft,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
   updateMcpToolPreviewSuggestion,
@@ -30,9 +33,11 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
+    createDeveloperMarketplaceListingDraft: vi.fn(),
     createMcpServerSubmissionDraft: vi.fn(),
     createProviderSubmissionDraft: vi.fn(),
     getDeveloperSession: vi.fn(),
+    listDeveloperMarketplaceListings: vi.fn(),
     listDeveloperReviewFeedback: vi.fn(),
     listMcpEndpointValidationRuns: vi.fn(),
     listMcpToolPreviewRuns: vi.fn(),
@@ -40,8 +45,10 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
     listProviderSubmissions: vi.fn(),
     requestMcpEndpointValidationRun: vi.fn(),
     requestMcpToolPreviewRun: vi.fn(),
+    submitDeveloperMarketplaceListingDraft: vi.fn(),
     submitMcpServerSubmissionDraft: vi.fn(),
     submitProviderSubmissionDraft: vi.fn(),
+    updateDeveloperMarketplaceListingDraft: vi.fn(),
     updateMcpToolPreviewSuggestion: vi.fn(),
     updateMcpServerSubmissionDraft: vi.fn(),
     updateProviderSubmissionDraft: vi.fn(),
@@ -191,7 +198,103 @@ describe('DeveloperPortalView', () => {
           submittedAt: null,
           reviewedAt: null,
         },
+        {
+          id: 'mcp-submission-2',
+          providerId: 'provider-1',
+          mcpServerId: 'mcp-server-1',
+          createdByUserId: 'developer-1',
+          updatedByUserId: 'developer-1',
+          submittedByUserId: 'developer-1',
+          reviewedByUserId: 'admin-1',
+          status: 'approved',
+          providerSlug: 'swiggy',
+          mcpServerSlug: 'swiggy-marketplace-food',
+          mcpServerDisplayName: 'Swiggy Marketplace Food',
+          description: 'Food ordering MCP.',
+          categorySlug: 'food',
+          authBoundary: 'provider',
+          reviewComment: null,
+          endpoints: [],
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:00:00.000Z',
+          submittedAt: '2026-05-14T08:02:00.000Z',
+          reviewedAt: '2026-05-14T08:03:00.000Z',
+        },
+        {
+          id: 'mcp-submission-3',
+          providerId: 'provider-2',
+          mcpServerId: 'mcp-server-2',
+          createdByUserId: 'developer-1',
+          updatedByUserId: 'developer-1',
+          submittedByUserId: 'developer-1',
+          reviewedByUserId: 'admin-1',
+          status: 'approved',
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'pinecommerce-catalog',
+          mcpServerDisplayName: 'Pinecommerce Catalog',
+          description: 'Catalog MCP.',
+          categorySlug: 'catalog',
+          authBoundary: 'provider',
+          reviewComment: null,
+          endpoints: [],
+          createdAt: '2026-05-14T08:00:00.000Z',
+          updatedAt: '2026-05-14T08:00:00.000Z',
+          submittedAt: '2026-05-14T08:02:00.000Z',
+          reviewedAt: '2026-05-14T08:03:00.000Z',
+        },
       ],
+    });
+    const marketplaceListing = {
+      id: 'listing-1',
+      providerId: 'provider-1',
+      providerSlug: 'swiggy',
+      providerDisplayName: 'Swiggy',
+      mcpServerId: 'mcp-server-1',
+      mcpServerSlug: 'swiggy-food',
+      mcpServerDisplayName: 'Swiggy Food',
+      status: 'draft' as const,
+      title: 'Swiggy Food Ordering',
+      slug: 'swiggy-food-ordering',
+      shortDescription: 'Order food from Swiggy.',
+      longDescription: 'Safe marketplace listing copy.',
+      categorySlugs: ['food'],
+      tags: ['orders'],
+      targetEnvironments: ['local'],
+      documentationUrl: null,
+      supportUrl: null,
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: null,
+      screenshotAssetRefs: [],
+      securityReviewRequired: false,
+      createdByUserId: 'developer-1',
+      updatedByUserId: null,
+      submittedByUserId: null,
+      reviewedByUserId: null,
+      publishedByUserId: null,
+      unpublishedByUserId: null,
+      reviewSummary: null,
+      changeRequestSummary: null,
+      createdAt: '2026-05-16T08:00:00.000Z',
+      updatedAt: '2026-05-16T08:00:00.000Z',
+      submittedAt: null,
+      reviewedAt: null,
+      publishedAt: null,
+      unpublishedAt: null,
+    };
+    vi.mocked(listDeveloperMarketplaceListings).mockResolvedValue({
+      listings: [
+        marketplaceListing,
+      ],
+    });
+    vi.mocked(submitDeveloperMarketplaceListingDraft).mockResolvedValue({
+      listing: {
+        ...marketplaceListing,
+        status: 'submitted',
+      },
+    });
+    vi.mocked(createDeveloperMarketplaceListingDraft).mockResolvedValue({
+      listing: marketplaceListing,
     });
     vi.mocked(listMcpEndpointValidationRuns).mockResolvedValue({
       validationRuns: [
@@ -967,6 +1070,94 @@ describe('DeveloperPortalView', () => {
 
     expect(await screen.findByRole('heading', { name: 'Developer portal unavailable' })).toBeTruthy();
     expect(screen.getByText('Pine Connect could not verify developer access. Try again shortly.')).toBeTruthy();
+  });
+
+  it('renders marketplace listing drafts, submits editable listings, and hides publish controls', async () => {
+    render(<DeveloperPortalView activeSection="marketplace" />);
+
+    expect(await screen.findByRole('heading', { name: 'Marketplace listings' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Swiggy Food Ordering' })).toBeTruthy();
+    expect(screen.getByText('swiggy / swiggy-food')).toBeTruthy();
+    expect(screen.getByText('Order food from Swiggy.')).toBeTruthy();
+    expect(screen.getByText('Draft')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /publish/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /unpublish/i })).toBeNull();
+    expect(document.body.textContent).not.toContain('endpointUrl');
+    expect(document.body.textContent).not.toContain('authConfigRef');
+    expect(document.body.textContent).not.toContain('token=');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Swiggy Food Ordering for review' }));
+
+    await waitFor(() => {
+      expect(submitDeveloperMarketplaceListingDraft).toHaveBeenCalledWith('listing-1');
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Marketplace listing submitted for Pine review.',
+    );
+  });
+
+  it('keeps marketplace MCP server choices scoped to the selected provider', async () => {
+    render(<DeveloperPortalView activeSection="marketplace" />);
+
+    expect(await screen.findByRole('heading', { name: 'Marketplace listings' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'New marketplace listing' }));
+
+    const providerSelect = screen.getByLabelText('Provider');
+    const serverSelect = screen.getByLabelText('MCP server');
+
+    expect(providerSelect).toHaveValue('provider-1');
+    expect(serverSelect).toHaveValue('mcp-server-1');
+    expect(
+      within(serverSelect).getByRole('option', { name: 'swiggy / Swiggy Marketplace Food' }),
+    ).toBeTruthy();
+    expect(
+      within(serverSelect).queryByRole('option', { name: 'pinecommerce / Pinecommerce Catalog' }),
+    ).toBeNull();
+
+    fireEvent.change(providerSelect, { target: { value: 'provider-2' } });
+
+    expect(providerSelect).toHaveValue('provider-2');
+    expect(serverSelect).toHaveValue('mcp-server-2');
+    expect(
+      within(serverSelect).queryByRole('option', { name: 'swiggy / Swiggy Marketplace Food' }),
+    ).toBeNull();
+    expect(
+      within(serverSelect).getByRole('option', { name: 'pinecommerce / Pinecommerce Catalog' }),
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Pinecommerce Catalog Listing' },
+    });
+    fireEvent.change(screen.getByLabelText('Slug'), {
+      target: { value: 'pinecommerce-catalog-listing' },
+    });
+    fireEvent.change(screen.getByLabelText('Short description'), {
+      target: { value: 'Browse Pinecommerce catalog data.' },
+    });
+    fireEvent.change(screen.getByLabelText('Long description'), {
+      target: { value: 'Safe Pinecommerce catalog marketplace copy.' },
+    });
+    fireEvent.change(screen.getByLabelText('Categories'), { target: { value: 'catalog' } });
+    fireEvent.change(screen.getByLabelText('Target environments'), {
+      target: { value: 'local' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save listing draft' }));
+
+    await waitFor(() => {
+      expect(createDeveloperMarketplaceListingDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          providerId: 'provider-2',
+          mcpServerId: 'mcp-server-2',
+        }),
+      );
+    });
+    expect(createDeveloperMarketplaceListingDraft).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerId: 'provider-2',
+        mcpServerId: 'mcp-server-1',
+      }),
+    );
   });
 });
 

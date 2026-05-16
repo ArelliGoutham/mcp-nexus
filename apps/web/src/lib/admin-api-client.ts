@@ -47,6 +47,12 @@ const safeAdminApiErrorMessages = new Set([
   'Pine Connect could not update that review checklist. Try again shortly.',
   'Pine Connect denied that submission review decision.',
   'Pine Connect could not apply that review decision. Try again shortly.',
+  'Pine Connect could not validate that marketplace listing request.',
+  'Pine Connect could not find that marketplace listing.',
+  'Your Pine Connect account cannot perform that marketplace listing action.',
+  'Marketplace listing cannot transition from its current status.',
+  'Marketplace listing is not eligible to publish.',
+  'Pine Connect could not complete that marketplace listing action right now.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -76,6 +82,20 @@ const tokenLikeValuePattern =
 const urlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
 const rawUuidValuePattern =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/iu;
+const sensitiveMarketplaceUrlMaterialPattern =
+  /(?:^|[^a-z0-9])(?:access[_\s-]?token|refresh[_\s-]?token|id[_\s-]?token|token|secret|auth[_\s-]?config[_\s-]?ref|provider[_\s-]?auth[_\s-]?config|mcp[_\s-]?auth[_\s-]?config|auth[_\s-]?code|authorization[_\s-]?code|api[_\s-]?key|bearer|cookie|session|password|refresh|state|client[_\s-]?assertion|client[_\s-]?secret)(?:$|[^a-z0-9])/iu;
+const sensitiveMarketplaceAssetMaterialPattern =
+  /(?:^|[^a-z0-9])(?:access[_\s-]?token|refresh[_\s-]?token|id[_\s-]?token|token|secret|provider[_\s-]?secret|auth[_\s-]?config[_\s-]?ref|provider[_\s-]?auth[_\s-]?config|mcp[_\s-]?auth[_\s-]?config|auth[_\s-]?code|authorization[_\s-]?code|api[_\s-]?key|bearer|cookie|session|password|refresh|state|client[_\s-]?assertion|client[_\s-]?secret)(?:$|[^a-z0-9])/iu;
+const compactSensitiveMarketplaceUrlMaterialPattern =
+  /accesstoken|refreshtoken|idtoken|authconfigref|providerauthconfig|mcpauthconfig|authcode|authorizationcode|apikey|clientassertion|clientsecret/iu;
+const compactSensitiveMarketplaceAssetMaterialPattern =
+  /accesstoken|refreshtoken|idtoken|providersecret|authconfigref|providerauthconfig|mcpauthconfig|authcode|authorizationcode|apikey|clientassertion|clientsecret/iu;
+const safeMarketplaceAssetRefPattern = /^asset:(?:\/\/)?[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
+const urlLikeMarketplaceAssetPattern = /(?:\bhttps?:\/\/|^\/\/)/iu;
+const endpointLikeMarketplaceUrlMaterialPattern =
+  /(?:https?:)?\/\/[^\s"'<>#&]+|(?:^|[^\w.-])([a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+(?::\d+)?(?:\/[^\s"'<>#&]*)?)/giu;
+const relativeMcpEndpointLikeMarketplaceMaterialPattern =
+  /(?:^|[?&#;])[^=&#;]*=\/?mcp(?:$|[/?#&;])/iu;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
@@ -640,9 +660,7 @@ export interface AdminMcpServerSubmissionMutationResponse {
 }
 
 /** Unified reviewable resource kinds for provider and MCP server submissions. */
-export type AdminSubmissionReviewResourceType =
-  | 'provider_submission'
-  | 'mcp_server_submission';
+export type AdminSubmissionReviewResourceType = 'provider_submission' | 'mcp_server_submission';
 
 /** Safe admin queue item for unified submission review workflows. */
 export interface AdminSubmissionReviewQueueItem {
@@ -764,6 +782,100 @@ export interface AdminSubmissionReviewDecisionSubmission {
 export interface AdminSubmissionReviewDecisionResponse {
   readonly submission: AdminSubmissionReviewDecisionSubmission;
   readonly event: AdminSubmissionReviewEvent;
+}
+
+/** Marketplace listing lifecycle states shown in the admin portal. */
+export type AdminMarketplaceListingStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'approved'
+  | 'published'
+  | 'unpublished'
+  | 'rejected';
+
+/** Safe marketplace listing DTO returned by admin APIs. */
+export interface AdminMarketplaceListing {
+  readonly id: string;
+  readonly providerId: string;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly mcpServerId: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly status: AdminMarketplaceListingStatus;
+  readonly title: string;
+  readonly slug: string;
+  readonly shortDescription: string;
+  readonly longDescription: string;
+  readonly categorySlugs: readonly string[];
+  readonly tags: readonly string[];
+  readonly targetEnvironments: readonly string[];
+  readonly documentationUrl: string | null;
+  readonly supportUrl: string | null;
+  readonly termsUrl: string | null;
+  readonly privacyUrl: string | null;
+  readonly logoAssetRef: string | null;
+  readonly screenshotAssetRefs: readonly string[];
+  readonly securityReviewRequired: boolean;
+  readonly createdByUserId: string;
+  readonly updatedByUserId: string | null;
+  readonly submittedByUserId: string | null;
+  readonly reviewedByUserId: string | null;
+  readonly publishedByUserId: string | null;
+  readonly unpublishedByUserId: string | null;
+  readonly reviewSummary: string | null;
+  readonly changeRequestSummary: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly submittedAt: string | null;
+  readonly reviewedAt: string | null;
+  readonly publishedAt: string | null;
+  readonly unpublishedAt: string | null;
+}
+
+/** Safe publish eligibility evidence returned with admin listing detail. */
+export interface AdminMarketplaceListingPublishEligibility {
+  readonly listingId: string;
+  readonly eligible: boolean;
+  readonly reasons: readonly string[];
+  readonly requiresSecurityAdmin: boolean;
+  readonly activeEndpointEnvironments: readonly string[];
+}
+
+/** Optional filters accepted by admin marketplace listing list API. */
+export interface AdminMarketplaceListingFilters {
+  readonly providerSlug?: string;
+  readonly mcpServerSlug?: string;
+  readonly environment?: string;
+  readonly status?: AdminMarketplaceListingStatus;
+}
+
+/** API response wrapper for admin marketplace listing queues. */
+export interface AdminMarketplaceListingsResponse {
+  readonly listings: readonly AdminMarketplaceListing[];
+}
+
+/** API response wrapper for admin marketplace listing detail. */
+export interface AdminMarketplaceListingDetailResponse {
+  readonly listing: AdminMarketplaceListing;
+  readonly publishEligibility: AdminMarketplaceListingPublishEligibility | null;
+}
+
+/** API response wrapper for admin marketplace listing mutations. */
+export interface AdminMarketplaceListingMutationResponse {
+  readonly listing: AdminMarketplaceListing;
+}
+
+/** Admin review payload for marketplace listing review decisions. */
+export interface AdminMarketplaceListingReviewInput {
+  readonly decision: 'approve' | 'request_changes' | 'reject';
+  readonly summary: string;
+}
+
+/** Admin payload for marketplace listing unpublish. */
+export interface AdminMarketplaceListingSummaryInput {
+  readonly summary: string;
 }
 
 /** Query filters accepted by the masked admin audit event read API. */
@@ -992,11 +1104,7 @@ export async function listAdminAuditEvents(
 
 /** Lists safe provider profile submissions for Pine admin review. */
 export async function listAdminProviderSubmissions(): Promise<AdminProviderSubmissionsResponse> {
-  return fetchAdminJson(
-    '/admin/provider-submissions',
-    {},
-    isAdminProviderSubmissionsResponse,
-  );
+  return fetchAdminJson('/admin/provider-submissions', {}, isAdminProviderSubmissionsResponse);
 }
 
 /** Applies a Pine admin decision to a submitted provider profile draft. */
@@ -1072,11 +1180,7 @@ export async function reviewAdminMcpServerSubmission(
 
 /** Lists the unified provider and MCP submission review queue. */
 export async function listAdminSubmissionReviews(): Promise<AdminSubmissionReviewQueueResponse> {
-  const body = await fetchAdminJson(
-    '/admin/reviews',
-    {},
-    isAdminSubmissionReviewQueueResponse,
-  );
+  const body = await fetchAdminJson('/admin/reviews', {}, isAdminSubmissionReviewQueueResponse);
   return toSafeAdminSubmissionReviewQueueResponse(body);
 }
 
@@ -1133,6 +1237,74 @@ export async function applyAdminSubmissionReviewDecision(
     isAdminSubmissionReviewDecisionResponse,
   );
   return toSafeAdminSubmissionReviewDecisionResponse(body);
+}
+
+/** Lists safe marketplace listings for Pine admin review and operations. */
+export async function listAdminMarketplaceListings(
+  filters: AdminMarketplaceListingFilters = {},
+): Promise<AdminMarketplaceListingsResponse> {
+  const params = new URLSearchParams();
+  appendOptionalSearchParam(params, 'providerSlug', filters.providerSlug);
+  appendOptionalSearchParam(params, 'mcpServerSlug', filters.mcpServerSlug);
+  appendOptionalSearchParam(params, 'environment', filters.environment);
+  appendOptionalSearchParam(params, 'status', filters.status);
+  const query = params.toString();
+  const body = await fetchAdminJson(
+    `/admin/marketplace-listings${query.length === 0 ? '' : `?${query}`}`,
+    {},
+    isAdminMarketplaceListingsResponse,
+  );
+  return toSafeAdminMarketplaceListingsResponse(body);
+}
+
+/** Reads safe marketplace listing detail and publish eligibility. */
+export async function getAdminMarketplaceListingDetail(
+  listingId: string,
+): Promise<AdminMarketplaceListingDetailResponse> {
+  const body = await fetchAdminJson(
+    `/admin/marketplace-listings/${encodeURIComponent(listingId)}`,
+    {},
+    isAdminMarketplaceListingDetailResponse,
+  );
+  return toSafeAdminMarketplaceListingDetailResponse(body);
+}
+
+/** Applies an admin review decision to a submitted marketplace listing. */
+export async function reviewAdminMarketplaceListing(
+  listingId: string,
+  input: AdminMarketplaceListingReviewInput,
+): Promise<AdminMarketplaceListingMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/marketplace-listings/${encodeURIComponent(listingId)}/review`,
+    jsonMutationInit('POST', input),
+    isAdminMarketplaceListingMutationResponse,
+  );
+  return toSafeAdminMarketplaceListingMutationResponse(body);
+}
+
+/** Publishes an eligible marketplace listing. */
+export async function publishAdminMarketplaceListing(
+  listingId: string,
+): Promise<AdminMarketplaceListingMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/marketplace-listings/${encodeURIComponent(listingId)}/publish`,
+    { method: 'POST' },
+    isAdminMarketplaceListingMutationResponse,
+  );
+  return toSafeAdminMarketplaceListingMutationResponse(body);
+}
+
+/** Unpublishes a published marketplace listing. */
+export async function unpublishAdminMarketplaceListing(
+  listingId: string,
+  input: AdminMarketplaceListingSummaryInput,
+): Promise<AdminMarketplaceListingMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/marketplace-listings/${encodeURIComponent(listingId)}/unpublish`,
+    jsonMutationInit('POST', input),
+    isAdminMarketplaceListingMutationResponse,
+  );
+  return toSafeAdminMarketplaceListingMutationResponse(body);
 }
 
 /** Lists safe runtime kill-switches and rate-limit policies for admin controls. */
@@ -1537,9 +1709,7 @@ function isAdminOperationsLastSignal(
   );
 }
 
-function isAdminMaskedAuditEventsResponse(
-  value: unknown,
-): value is AdminMaskedAuditEventsResponse {
+function isAdminMaskedAuditEventsResponse(value: unknown): value is AdminMaskedAuditEventsResponse {
   return (
     isJsonObject(value) &&
     Array.isArray(value.events) &&
@@ -1615,9 +1785,7 @@ function isAdminProviderSubmission(value: unknown): value is AdminProviderSubmis
   );
 }
 
-function isAdminProviderSubmissionStatus(
-  value: unknown,
-): value is AdminProviderSubmissionStatus {
+function isAdminProviderSubmissionStatus(value: unknown): value is AdminProviderSubmissionStatus {
   return (
     value === 'draft' ||
     value === 'submitted' ||
@@ -1699,9 +1867,7 @@ function isAdminMcpToolPreviewRun(value: unknown): value is AdminMcpToolPreviewR
   );
 }
 
-function isAdminMcpToolPreviewRunStatus(
-  value: unknown,
-): value is AdminMcpToolPreviewRunStatus {
+function isAdminMcpToolPreviewRunStatus(value: unknown): value is AdminMcpToolPreviewRunStatus {
   return (
     value === 'queued' ||
     value === 'running' ||
@@ -1740,9 +1906,7 @@ function isAdminMcpToolPreviewMaskingStatus(
   return value === 'clean' || value === 'masked' || value === 'rejected';
 }
 
-function isAdminMcpToolPreviewSuggestion(
-  value: unknown,
-): value is AdminMcpToolPreviewSuggestion {
+function isAdminMcpToolPreviewSuggestion(value: unknown): value is AdminMcpToolPreviewSuggestion {
   return (
     isJsonObject(value) &&
     typeof value.id === 'string' &&
@@ -1779,9 +1943,7 @@ function isAdminMcpToolPreviewSuggestedDefaultPermission(
   return value === 'allow_after_connection' || value === 'ask_user' || value === 'deny';
 }
 
-function isAdminMcpEndpointValidationRun(
-  value: unknown,
-): value is AdminMcpEndpointValidationRun {
+function isAdminMcpEndpointValidationRun(value: unknown): value is AdminMcpEndpointValidationRun {
   return (
     isJsonObject(value) &&
     typeof value.id === 'string' &&
@@ -1905,6 +2067,33 @@ function isAdminSubmissionReviewDecisionResponse(
   );
 }
 
+function isAdminMarketplaceListingsResponse(
+  value: unknown,
+): value is AdminMarketplaceListingsResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.listings) &&
+    value.listings.every(isAdminMarketplaceListing)
+  );
+}
+
+function isAdminMarketplaceListingDetailResponse(
+  value: unknown,
+): value is AdminMarketplaceListingDetailResponse {
+  return (
+    isJsonObject(value) &&
+    isAdminMarketplaceListing(value.listing) &&
+    (value.publishEligibility === null ||
+      isAdminMarketplaceListingPublishEligibility(value.publishEligibility))
+  );
+}
+
+function isAdminMarketplaceListingMutationResponse(
+  value: unknown,
+): value is AdminMarketplaceListingMutationResponse {
+  return isJsonObject(value) && isAdminMarketplaceListing(value.listing);
+}
+
 function isAdminSubmissionReviewDetail(value: unknown): value is AdminSubmissionReviewDetail {
   return (
     isJsonObject(value) &&
@@ -1917,9 +2106,7 @@ function isAdminSubmissionReviewDetail(value: unknown): value is AdminSubmission
   );
 }
 
-function isAdminSubmissionReviewQueueItem(
-  value: unknown,
-): value is AdminSubmissionReviewQueueItem {
+function isAdminSubmissionReviewQueueItem(value: unknown): value is AdminSubmissionReviewQueueItem {
   return (
     isJsonObject(value) &&
     isAdminSubmissionReviewResourceType(value.resourceType) &&
@@ -1936,9 +2123,7 @@ function isAdminSubmissionReviewQueueItem(
   );
 }
 
-function isAdminSubmissionReviewChecklist(
-  value: unknown,
-): value is AdminSubmissionReviewChecklist {
+function isAdminSubmissionReviewChecklist(value: unknown): value is AdminSubmissionReviewChecklist {
   return (
     isJsonObject(value) &&
     typeof value.id === 'string' &&
@@ -2002,7 +2187,9 @@ function isAdminSubmissionReviewResourceType(
 function isAdminSubmissionReviewStandardChecklistStatus(
   value: unknown,
 ): value is AdminSubmissionReviewChecklist['securityReviewStatus'] {
-  return value === 'not_required' || value === 'required' || value === 'passed' || value === 'blocked';
+  return (
+    value === 'not_required' || value === 'required' || value === 'passed' || value === 'blocked'
+  );
 }
 
 function isAdminSubmissionReviewValidationChecklistStatus(
@@ -2072,9 +2259,7 @@ function isNullableNumber(value: unknown): value is number | null {
   return value === null || typeof value === 'number';
 }
 
-function isAdminMcpServerSubmissionStatus(
-  value: unknown,
-): value is AdminMcpServerSubmissionStatus {
+function isAdminMcpServerSubmissionStatus(value: unknown): value is AdminMcpServerSubmissionStatus {
   return (
     value === 'draft' ||
     value === 'submitted' ||
@@ -2443,6 +2628,73 @@ function isAdminMcpToolSummary(value: unknown): value is AdminMcpToolSummary {
   );
 }
 
+function isAdminMarketplaceListing(value: unknown): value is AdminMarketplaceListing {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerId === 'string' &&
+    typeof value.providerSlug === 'string' &&
+    typeof value.providerDisplayName === 'string' &&
+    typeof value.mcpServerId === 'string' &&
+    typeof value.mcpServerSlug === 'string' &&
+    typeof value.mcpServerDisplayName === 'string' &&
+    isAdminMarketplaceListingStatus(value.status) &&
+    typeof value.title === 'string' &&
+    typeof value.slug === 'string' &&
+    typeof value.shortDescription === 'string' &&
+    typeof value.longDescription === 'string' &&
+    isStringArray(value.categorySlugs) &&
+    isStringArray(value.tags) &&
+    isStringArray(value.targetEnvironments) &&
+    isNullableString(value.documentationUrl) &&
+    isNullableString(value.supportUrl) &&
+    isNullableString(value.termsUrl) &&
+    isNullableString(value.privacyUrl) &&
+    isNullableString(value.logoAssetRef) &&
+    isStringArray(value.screenshotAssetRefs) &&
+    typeof value.securityReviewRequired === 'boolean' &&
+    typeof value.createdByUserId === 'string' &&
+    isNullableString(value.updatedByUserId) &&
+    isNullableString(value.submittedByUserId) &&
+    isNullableString(value.reviewedByUserId) &&
+    isNullableString(value.publishedByUserId) &&
+    isNullableString(value.unpublishedByUserId) &&
+    isNullableString(value.reviewSummary) &&
+    isNullableString(value.changeRequestSummary) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string' &&
+    isNullableString(value.submittedAt) &&
+    isNullableString(value.reviewedAt) &&
+    isNullableString(value.publishedAt) &&
+    isNullableString(value.unpublishedAt)
+  );
+}
+
+function isAdminMarketplaceListingPublishEligibility(
+  value: unknown,
+): value is AdminMarketplaceListingPublishEligibility {
+  return (
+    isJsonObject(value) &&
+    typeof value.listingId === 'string' &&
+    typeof value.eligible === 'boolean' &&
+    isStringArray(value.reasons) &&
+    typeof value.requiresSecurityAdmin === 'boolean' &&
+    isStringArray(value.activeEndpointEnvironments)
+  );
+}
+
+function isAdminMarketplaceListingStatus(value: unknown): value is AdminMarketplaceListingStatus {
+  return (
+    value === 'draft' ||
+    value === 'submitted' ||
+    value === 'changes_requested' ||
+    value === 'approved' ||
+    value === 'published' ||
+    value === 'unpublished' ||
+    value === 'rejected'
+  );
+}
+
 function isSafeAdminMutationResponse(value: unknown): boolean {
   return !hasUnsafeAdminResponseKey(value);
 }
@@ -2468,7 +2720,11 @@ function hasUnsafeAdminReadValue(value: unknown): boolean {
   }
 
   if (typeof value === 'string') {
-    return tokenLikeValuePattern.test(value) || urlLikeValuePattern.test(value) || rawUuidValuePattern.test(value);
+    return (
+      tokenLikeValuePattern.test(value) ||
+      urlLikeValuePattern.test(value) ||
+      rawUuidValuePattern.test(value)
+    );
   }
 
   if (!isJsonObject(value)) {
@@ -2594,6 +2850,279 @@ function toSafeAdminSubmissionReviewDecisionResponse(
   };
 }
 
+function toSafeAdminMarketplaceListingsResponse(
+  response: AdminMarketplaceListingsResponse,
+): AdminMarketplaceListingsResponse {
+  return { listings: response.listings.map(toSafeAdminMarketplaceListing) };
+}
+
+function toSafeAdminMarketplaceListingDetailResponse(
+  response: AdminMarketplaceListingDetailResponse,
+): AdminMarketplaceListingDetailResponse {
+  return {
+    listing: toSafeAdminMarketplaceListing(response.listing),
+    publishEligibility:
+      response.publishEligibility === null
+        ? null
+        : {
+            listingId: response.publishEligibility.listingId,
+            eligible: response.publishEligibility.eligible,
+            reasons: [...response.publishEligibility.reasons],
+            requiresSecurityAdmin: response.publishEligibility.requiresSecurityAdmin,
+            activeEndpointEnvironments: [...response.publishEligibility.activeEndpointEnvironments],
+          },
+  };
+}
+
+function toSafeAdminMarketplaceListingMutationResponse(
+  response: AdminMarketplaceListingMutationResponse,
+): AdminMarketplaceListingMutationResponse {
+  return { listing: toSafeAdminMarketplaceListing(response.listing) };
+}
+
+function toSafeAdminMarketplaceListing(listing: AdminMarketplaceListing): AdminMarketplaceListing {
+  return {
+    id: listing.id,
+    providerId: listing.providerId,
+    providerSlug: listing.providerSlug,
+    providerDisplayName: listing.providerDisplayName,
+    mcpServerId: listing.mcpServerId,
+    mcpServerSlug: listing.mcpServerSlug,
+    mcpServerDisplayName: listing.mcpServerDisplayName,
+    status: listing.status,
+    title: listing.title,
+    slug: listing.slug,
+    shortDescription: listing.shortDescription,
+    longDescription: listing.longDescription,
+    categorySlugs: [...listing.categorySlugs],
+    tags: [...listing.tags],
+    targetEnvironments: [...listing.targetEnvironments],
+    documentationUrl: toSafeMarketplaceListingUrl(listing.documentationUrl),
+    supportUrl: toSafeMarketplaceListingUrl(listing.supportUrl),
+    termsUrl: toSafeMarketplaceListingUrl(listing.termsUrl),
+    privacyUrl: toSafeMarketplaceListingUrl(listing.privacyUrl),
+    logoAssetRef: toSafeMarketplaceListingAssetRef(listing.logoAssetRef),
+    screenshotAssetRefs: listing.screenshotAssetRefs.filter(
+      (assetRef) => !hasUnsafeMarketplaceAssetRef(assetRef),
+    ),
+    securityReviewRequired: listing.securityReviewRequired,
+    createdByUserId: listing.createdByUserId,
+    updatedByUserId: listing.updatedByUserId,
+    submittedByUserId: listing.submittedByUserId,
+    reviewedByUserId: listing.reviewedByUserId,
+    publishedByUserId: listing.publishedByUserId,
+    unpublishedByUserId: listing.unpublishedByUserId,
+    reviewSummary: listing.reviewSummary,
+    changeRequestSummary: listing.changeRequestSummary,
+    createdAt: listing.createdAt,
+    updatedAt: listing.updatedAt,
+    submittedAt: listing.submittedAt,
+    reviewedAt: listing.reviewedAt,
+    publishedAt: listing.publishedAt,
+    unpublishedAt: listing.unpublishedAt,
+  };
+}
+
+function toSafeMarketplaceListingUrl(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(value);
+    if (
+      (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+      parsed.username !== '' ||
+      parsed.password !== '' ||
+      hasUnsafeMarketplaceUrlMaterial(parsed)
+    ) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return value;
+}
+
+function toSafeMarketplaceListingAssetRef(value: string | null): string | null {
+  if (value === null || hasUnsafeMarketplaceAssetRef(value)) {
+    return null;
+  }
+
+  return value;
+}
+
+function hasUnsafeMarketplaceUrlMaterial(parsed: URL): boolean {
+  return (
+    isMcpEndpointLikeMarketplaceUrl(parsed) ||
+    recursivelyDecodedMarketplaceValues(parsed.hostname).some((decoded) =>
+      hasSensitiveMarketplaceMaterial(
+        decoded,
+        sensitiveMarketplaceUrlMaterialPattern,
+        compactSensitiveMarketplaceUrlMaterialPattern,
+      ),
+    ) ||
+    [parsed.pathname, parsed.search, parsed.hash].some((component) =>
+      recursivelyDecodedMarketplaceValues(component).some((decoded) =>
+        hasSensitiveMarketplaceMaterial(
+          decoded,
+          sensitiveMarketplaceUrlMaterialPattern,
+          compactSensitiveMarketplaceUrlMaterialPattern,
+        ) ||
+        hasMcpEndpointLikeMarketplaceUrlInDecodedComponent(decoded),
+      ),
+    )
+  );
+}
+
+function hasSensitiveMarketplaceMaterial(
+  value: string,
+  sensitivePattern: RegExp,
+  compactSensitivePattern: RegExp,
+): boolean {
+  return (
+    sensitivePattern.test(value) ||
+    compactSensitivePattern.test(toCompactMarketplaceSensitiveScanValue(value))
+  );
+}
+
+function toCompactMarketplaceSensitiveScanValue(value: string): string {
+  return value.replace(/%[0-9a-z]{0,2}/giu, '').replace(/[^a-z0-9]+/giu, '');
+}
+
+function hasMcpEndpointLikeMarketplaceUrlInDecodedComponent(value: string): boolean {
+  if (
+    relativeMcpEndpointLikeMarketplaceMaterialPattern.test(value) ||
+    hasDotRelativeMcpEndpointLikeMarketplaceParameterValue(value)
+  ) {
+    return true;
+  }
+
+  return Array.from(value.matchAll(endpointLikeMarketplaceUrlMaterialPattern)).some((match) => {
+    const candidate = match[1] ?? match[0];
+    try {
+      return isMcpEndpointLikeMarketplaceUrl(parseMarketplaceUrlReference(candidate));
+    } catch {
+      return false;
+    }
+  });
+}
+
+function hasDotRelativeMcpEndpointLikeMarketplaceParameterValue(value: string): boolean {
+  return value
+    .split(/[?&#;]/u)
+    .some((part) => {
+      const equalsIndex = part.indexOf('=');
+      if (equalsIndex < 0) {
+        return false;
+      }
+
+      const parameterValue = part.slice(equalsIndex + 1);
+      if (!parameterValue.startsWith('./') && !parameterValue.startsWith('../')) {
+        return false;
+      }
+
+      return normalizeMarketplaceRelativePathSegments(parameterValue).includes('mcp');
+    });
+}
+
+function normalizeMarketplaceRelativePathSegments(value: string): readonly string[] {
+  const segments: string[] = [];
+
+  for (const segment of value.toLowerCase().split('/')) {
+    if (segment === '' || segment === '.') {
+      continue;
+    }
+    if (segment === '..') {
+      segments.pop();
+      continue;
+    }
+    segments.push(segment);
+  }
+
+  return segments;
+}
+
+function parseMarketplaceUrlReference(value: string): URL {
+  if (value.startsWith('http://') || value.startsWith('https://')) {
+    return new URL(value);
+  }
+
+  if (value.startsWith('//')) {
+    return new URL(`https:${value}`);
+  }
+
+  return new URL(`https://${value}`);
+}
+
+function isMcpEndpointLikeMarketplaceUrl(parsed: URL): boolean {
+  const hostLabels = parsed.hostname.toLowerCase().split('.');
+  if (hostLabels.some((label) => label.includes('mcp'))) {
+    return true;
+  }
+
+  if (
+    parsed.pathname.split('/').some((segment) =>
+      recursivelyDecodedMarketplaceValues(segment).some((decoded) =>
+        decoded.toLowerCase().split('/').some((part) => part === 'mcp'),
+      ),
+    )
+  ) {
+    return true;
+  }
+
+  if (hostLabels.some((label) => label === 'docs' || label === 'support')) {
+    return false;
+  }
+
+  return parsed.pathname.split('/').some((segment) =>
+    recursivelyDecodedMarketplaceValues(segment).some((decoded) =>
+      decoded.toLowerCase().split('/').some((part) => part.includes('mcp')),
+    ),
+  );
+}
+
+function hasUnsafeMarketplaceAssetRef(value: string): boolean {
+  return recursivelyDecodedMarketplaceValues(value).some(
+    (decoded) =>
+      !safeMarketplaceAssetRefPattern.test(decoded) ||
+      urlLikeMarketplaceAssetPattern.test(decoded) ||
+      hasMcpEndpointLikeMarketplaceUrlInDecodedComponent(decoded) ||
+      hasSensitiveMarketplaceMaterial(
+        decoded,
+        sensitiveMarketplaceAssetMaterialPattern,
+        compactSensitiveMarketplaceAssetMaterialPattern,
+      ),
+  );
+}
+
+function recursivelyDecodedMarketplaceValues(value: string): readonly string[] {
+  const values = [value];
+  let current = value;
+
+  for (let pass = 0; pass < 5; pass += 1) {
+    const decoded = decodeMarketplaceComponentOnce(current);
+    if (decoded === current) {
+      break;
+    }
+    values.push(decoded);
+    current = decoded;
+  }
+
+  return values;
+}
+
+function decodeMarketplaceComponentOnce(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value.replace(/%([0-9a-f]{2})/giu, (_match, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+  }
+}
+
 function toSafeAdminSubmissionReviewQueueItem(
   item: AdminSubmissionReviewQueueItem,
 ): AdminSubmissionReviewQueueItem {
@@ -2652,9 +3181,7 @@ function toSafeAdminSubmissionReviewEvent(
   };
 }
 
-function toSafeAdminMcpToolPreviewRun(
-  run: AdminMcpToolPreviewRun,
-): AdminMcpToolPreviewRun {
+function toSafeAdminMcpToolPreviewRun(run: AdminMcpToolPreviewRun): AdminMcpToolPreviewRun {
   return {
     id: run.id,
     serverSubmissionId: run.serverSubmissionId,

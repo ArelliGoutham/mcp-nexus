@@ -1036,6 +1036,29 @@ a {
   margin: 0;
 }
 
+.pc-admin-safe-value-list {
+  align-items: stretch;
+}
+
+.pc-admin-safe-value {
+  display: block;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  color: var(--pc-muted-strong);
+  background: var(--pc-surface-soft);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  white-space: normal;
+  word-break: break-word;
+}
+
 @media (max-width: 760px) {
   body {
     padding: 0;

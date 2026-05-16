@@ -23,6 +23,7 @@ describe('registry migrations', () => {
       '0015_create_mcp_endpoint_validation_runs',
       '0016_create_mcp_tool_preview_runs',
       '0017_create_submission_review_workflow',
+      '0018_create_marketplace_listings',
     ]);
     expect(typeof migrations['0002_create_registry']?.up).toBe('function');
     expect(typeof migrations['0002_create_registry']?.down).toBe('function');
@@ -88,5 +89,11 @@ describe('registry migrations', () => {
     expect(
       typeof migrations['0017_create_submission_review_workflow']?.down,
     ).toBe('function');
+    expect(typeof migrations['0018_create_marketplace_listings']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0018_create_marketplace_listings']?.down).toBe(
+      'function',
+    );
   });
 });

@@ -3,10 +3,12 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   createMcpServerSubmissionDraft,
+  createDeveloperMarketplaceListingDraft,
   createProviderSubmissionDraft,
   DeveloperApiError,
   getDeveloperApiErrorMessage,
   getDeveloperSession,
+  listDeveloperMarketplaceListings,
   listDeveloperReviewFeedback,
   listMcpEndpointValidationRuns,
   listMcpToolPreviewRuns,
@@ -14,11 +16,16 @@ import {
   listProviderSubmissions,
   requestMcpEndpointValidationRun,
   requestMcpToolPreviewRun,
+  submitDeveloperMarketplaceListingDraft,
   submitMcpServerSubmissionDraft,
   submitProviderSubmissionDraft,
+  updateDeveloperMarketplaceListingDraft,
   updateMcpToolPreviewSuggestion,
   updateMcpServerSubmissionDraft,
   updateProviderSubmissionDraft,
+  type CreateDeveloperMarketplaceListingDraftInput,
+  type DeveloperMarketplaceListing,
+  type DeveloperMarketplaceListingDraftInput,
   type McpEndpointSubmission,
   type McpEndpointValidationRun,
   type McpServerSubmission,
@@ -156,6 +163,7 @@ function DeveloperPortalContent({
   if (activeSection === 'providers') return <DeveloperProvidersSection session={session} />;
   if (activeSection === 'submissions') return <DeveloperSubmissionsSection session={session} />;
   if (activeSection === 'validation') return <DeveloperValidationSection session={session} />;
+  if (activeSection === 'marketplace') return <DeveloperMarketplaceSection session={session} />;
   if (activeSection === 'account') return <DeveloperAccountSection session={session} />;
 
   return <DeveloperOverviewSection session={session} />;
@@ -646,6 +654,260 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
           )}
         </section>
       ) : null}
+    </>
+  );
+}
+
+function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperSessionResponse }) {
+  const [state, setState] = useState<
+    | { readonly status: 'loading' }
+    | {
+        readonly status: 'ready';
+        readonly listings: readonly DeveloperMarketplaceListing[];
+        readonly mcpServerSubmissions: readonly McpServerSubmission[];
+      }
+    | { readonly status: 'error'; readonly message: string }
+  >({ status: 'loading' });
+  const [formState, setFormState] = useState<MarketplaceListingFormState | null>(null);
+  const [mutationMessage, setMutationMessage] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+
+  async function loadMarketplaceListings() {
+    try {
+      const [listingResult, mcpServerResult] = await Promise.all([
+        listDeveloperMarketplaceListings(),
+        listMcpServerSubmissions(),
+      ]);
+      setState({
+        status: 'ready',
+        listings: listingResult.listings,
+        mcpServerSubmissions: mcpServerResult.submissions,
+      });
+    } catch (error) {
+      setState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void Promise.all([listDeveloperMarketplaceListings(), listMcpServerSubmissions()])
+      .then(([listingResult, mcpServerResult]) => {
+        if (!cancelled) {
+          setState({
+            status: 'ready',
+            listings: listingResult.listings,
+            mcpServerSubmissions: mcpServerResult.submissions,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function submitMarketplaceForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (formState === null) return;
+
+    const input = toMarketplaceListingInput(formState);
+    if (input.status === 'invalid') {
+      setMutationError(input.message);
+      return;
+    }
+
+    setSubmittingId(formState.mode === 'edit' ? formState.listingId : 'new-marketplace-listing');
+    setMutationMessage(null);
+    setMutationError(null);
+
+    try {
+      if (
+        formState.mode === 'create' &&
+        !isValidMarketplaceServerSelection(formState, state.status === 'ready' ? state.mcpServerSubmissions : [])
+      ) {
+        setMutationError('Provider and MCP server must match.');
+        return;
+      }
+
+      if (formState.mode === 'create') {
+        await createDeveloperMarketplaceListingDraft({
+          providerId: formState.providerId,
+          mcpServerId: formState.mcpServerId,
+          ...input.input,
+        });
+        setMutationMessage('Marketplace listing draft saved.');
+      } else {
+        await updateDeveloperMarketplaceListingDraft(formState.listingId, input.input);
+        setMutationMessage('Marketplace listing draft updated.');
+      }
+      setFormState(null);
+      await loadMarketplaceListings();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  async function submitMarketplaceListing(listing: DeveloperMarketplaceListing) {
+    setSubmittingId(listing.id);
+    setMutationMessage(null);
+    setMutationError(null);
+
+    try {
+      await submitDeveloperMarketplaceListingDraft(listing.id);
+      setMutationMessage('Marketplace listing submitted for Pine review.');
+      await loadMarketplaceListings();
+    } catch (error) {
+      setMutationError(getDeveloperApiErrorMessage(error));
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  const listings = state.status === 'ready' ? state.listings : [];
+  const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
+  const mcpServerSubmissions = state.status === 'ready' ? state.mcpServerSubmissions : [];
+
+  return (
+    <>
+      <header className="workspace-header">
+        <p className="eyebrow">Developer portal</p>
+        <h2>Marketplace listings</h2>
+        <p>
+          Prepare safe marketplace copy for provider-owned MCP servers and submit drafts for Pine
+          review.
+        </p>
+      </header>
+      <div className="connector-actions">
+        <button
+          className="auth-primary-action"
+          type="button"
+          onClick={() => {
+            const membership = activeMemberships[0];
+            setFormState(
+              emptyMarketplaceListingForm(
+                membership,
+                getMarketplaceServerOptions(mcpServerSubmissions, membership?.providerId ?? '')[0],
+              ),
+            );
+            setMutationError(null);
+            setMutationMessage(null);
+          }}
+        >
+          New marketplace listing
+        </button>
+      </div>
+      {mutationError === null ? null : (
+        <p className="auth-error" role="alert">
+          {mutationError}
+        </p>
+      )}
+      {mutationMessage === null ? null : (
+        <p className="auth-secondary-action" role="status">
+          {mutationMessage}
+        </p>
+      )}
+      {formState === null ? null : (
+        <MarketplaceListingForm
+          formState={formState}
+          memberships={activeMemberships}
+          mcpServerSubmissions={mcpServerSubmissions}
+          submitting={submittingId !== null}
+          onCancel={() => setFormState(null)}
+          onChange={setFormState}
+          onSubmit={(event) => {
+            void submitMarketplaceForm(event);
+          }}
+        />
+      )}
+      {state.status === 'loading' ? <p className="muted">Loading marketplace listings</p> : null}
+      {state.status === 'error' ? (
+        <p className="auth-error" role="alert">
+          {state.message}
+        </p>
+      ) : null}
+      {state.status === 'ready' && listings.length === 0 ? (
+        <p className="muted">No marketplace listings have been created yet.</p>
+      ) : null}
+      {listings.length === 0 ? null : (
+        <section className="pc-connector-grid" aria-label="Marketplace listing drafts">
+          {listings.map((listing) => (
+            <article className="pc-connector-card" key={listing.id}>
+              <span className="pc-card-top pc-card-top-between">
+                <span className="pc-card-copy">
+                  <span className="eyebrow">{listing.slug}</span>
+                  <h3>{listing.title}</h3>
+                  <span className="pc-card-description">
+                    {listing.providerSlug} / {listing.mcpServerSlug}
+                  </span>
+                </span>
+                <span className={getMarketplaceListingBadgeClassName(listing.status)}>
+                  {formatDisplayStatus(listing.status)}
+                </span>
+              </span>
+              <p className="pc-card-description">{listing.shortDescription}</p>
+              <div className="pc-card-top" aria-label={`${listing.title} listing metadata`}>
+                {listing.categorySlugs.map((category) => (
+                  <span className="pc-badge" key={category}>
+                    {category}
+                  </span>
+                ))}
+                {listing.targetEnvironments.map((environment) => (
+                  <span className="pc-badge" key={environment}>
+                    {environment}
+                  </span>
+                ))}
+                {listing.securityReviewRequired ? (
+                  <span className="pc-badge pc-badge-warning">Security review required</span>
+                ) : null}
+              </div>
+              {listing.changeRequestSummary === null ? null : (
+                <p className="pc-card-description">{listing.changeRequestSummary}</p>
+              )}
+              {listing.reviewSummary === null ? null : (
+                <p className="pc-card-description">{listing.reviewSummary}</p>
+              )}
+              <div className="connector-actions">
+                {isEditableMarketplaceListing(listing) ? (
+                  <button
+                    className="auth-secondary-action"
+                    type="button"
+                    onClick={() => {
+                      setFormState(editMarketplaceListingForm(listing));
+                      setMutationError(null);
+                      setMutationMessage(null);
+                    }}
+                  >
+                    Edit listing
+                  </button>
+                ) : null}
+                {isSubmittableMarketplaceListing(listing) ? (
+                  <button
+                    className="auth-primary-action"
+                    disabled={submittingId !== null}
+                    type="button"
+                    onClick={() => {
+                      void submitMarketplaceListing(listing);
+                    }}
+                  >
+                    {submittingId === listing.id
+                      ? 'Submitting'
+                      : `Submit ${listing.title} for review`}
+                  </button>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
     </>
   );
 }
@@ -1214,6 +1476,225 @@ interface ProviderSubmissionFormState {
   readonly businessMetadataJson: string;
 }
 
+interface MarketplaceListingFormState {
+  readonly mode: 'create' | 'edit';
+  readonly listingId: string;
+  readonly providerId: string;
+  readonly mcpServerId: string;
+  readonly title: string;
+  readonly slug: string;
+  readonly shortDescription: string;
+  readonly longDescription: string;
+  readonly categorySlugs: string;
+  readonly tags: string;
+  readonly targetEnvironments: string;
+  readonly documentationUrl: string;
+  readonly supportUrl: string;
+  readonly termsUrl: string;
+  readonly privacyUrl: string;
+  readonly logoAssetRef: string;
+  readonly screenshotAssetRefs: string;
+  readonly securityReviewRequired: boolean;
+}
+
+function MarketplaceListingForm({
+  formState,
+  memberships,
+  mcpServerSubmissions,
+  submitting,
+  onCancel,
+  onChange,
+  onSubmit,
+}: {
+  readonly formState: MarketplaceListingFormState;
+  readonly memberships: readonly DeveloperSessionResponse['memberships'][number][];
+  readonly mcpServerSubmissions: readonly McpServerSubmission[];
+  readonly submitting: boolean;
+  readonly onCancel: () => void;
+  readonly onChange: (state: MarketplaceListingFormState) => void;
+  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const serverOptions = getMarketplaceServerOptions(mcpServerSubmissions, formState.providerId);
+
+  return (
+    <form className="pc-admin-form" onSubmit={onSubmit}>
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">Marketplace listing</p>
+          <h3>{formState.mode === 'create' ? 'Create listing draft' : 'Edit listing draft'}</h3>
+        </div>
+      </div>
+      <div className="pc-admin-form-grid">
+        <label>
+          Provider
+          <select
+            disabled={formState.mode === 'edit'}
+            value={formState.providerId}
+            onChange={(event) => {
+              const providerId = event.currentTarget.value;
+              onChange({
+                ...formState,
+                providerId,
+                mcpServerId: getMarketplaceServerOptions(mcpServerSubmissions, providerId)[0]?.mcpServerId ?? '',
+              });
+            }}
+          >
+            {memberships.map((membership) => (
+              <option key={membership.id} value={membership.providerId}>
+                {membership.providerDisplayName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          MCP server
+          <select
+            disabled={formState.mode === 'edit'}
+            value={formState.mcpServerId}
+            onChange={(event) => onChange({ ...formState, mcpServerId: event.currentTarget.value })}
+          >
+            {serverOptions.length === 0 ? (
+              <option value="">No MCP server submissions available for this provider</option>
+            ) : null}
+            {serverOptions.map((submission) => (
+              <option key={submission.id} value={submission.mcpServerId}>
+                {submission.providerSlug} / {submission.mcpServerDisplayName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Title
+          <input
+            required
+            value={formState.title}
+            onChange={(event) => onChange({ ...formState, title: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Slug
+          <input
+            required
+            value={formState.slug}
+            onChange={(event) => onChange({ ...formState, slug: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Short description
+          <textarea
+            required
+            value={formState.shortDescription}
+            onChange={(event) =>
+              onChange({ ...formState, shortDescription: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Long description
+          <textarea
+            required
+            value={formState.longDescription}
+            onChange={(event) =>
+              onChange({ ...formState, longDescription: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Categories
+          <input
+            required
+            value={formState.categorySlugs}
+            onChange={(event) =>
+              onChange({ ...formState, categorySlugs: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Tags
+          <input
+            value={formState.tags}
+            onChange={(event) => onChange({ ...formState, tags: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Target environments
+          <input
+            required
+            value={formState.targetEnvironments}
+            onChange={(event) =>
+              onChange({ ...formState, targetEnvironments: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Documentation URL
+          <input
+            value={formState.documentationUrl}
+            onChange={(event) =>
+              onChange({ ...formState, documentationUrl: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          Support URL
+          <input
+            value={formState.supportUrl}
+            onChange={(event) => onChange({ ...formState, supportUrl: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Terms URL
+          <input
+            value={formState.termsUrl}
+            onChange={(event) => onChange({ ...formState, termsUrl: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Privacy URL
+          <input
+            value={formState.privacyUrl}
+            onChange={(event) => onChange({ ...formState, privacyUrl: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Logo asset ref
+          <input
+            value={formState.logoAssetRef}
+            onChange={(event) => onChange({ ...formState, logoAssetRef: event.currentTarget.value })}
+          />
+        </label>
+        <label>
+          Screenshot asset refs
+          <input
+            value={formState.screenshotAssetRefs}
+            onChange={(event) =>
+              onChange({ ...formState, screenshotAssetRefs: event.currentTarget.value })
+            }
+          />
+        </label>
+        <label>
+          <input
+            checked={formState.securityReviewRequired}
+            type="checkbox"
+            onChange={(event) =>
+              onChange({ ...formState, securityReviewRequired: event.currentTarget.checked })
+            }
+          />
+          Security review required
+        </label>
+      </div>
+      <div className="connector-actions">
+        <button className="auth-primary-action" disabled={submitting} type="submit">
+          {formState.mode === 'create' ? 'Save listing draft' : 'Update listing draft'}
+        </button>
+        <button className="auth-secondary-action" type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function ProviderSubmissionForm({
   formState,
   memberships,
@@ -1694,6 +2175,78 @@ function emptyProviderSubmissionForm(providerId: string): ProviderSubmissionForm
   };
 }
 
+function getMarketplaceServerOptions(
+  submissions: readonly McpServerSubmission[],
+  providerId: string,
+): readonly (McpServerSubmission & { readonly mcpServerId: string })[] {
+  return submissions.filter(
+    (submission): submission is McpServerSubmission & { readonly mcpServerId: string } =>
+      submission.providerId === providerId && submission.mcpServerId !== null,
+  );
+}
+
+function isValidMarketplaceServerSelection(
+  formState: MarketplaceListingFormState,
+  submissions: readonly McpServerSubmission[],
+): boolean {
+  return getMarketplaceServerOptions(submissions, formState.providerId).some(
+    (submission) => submission.mcpServerId === formState.mcpServerId,
+  );
+}
+
+function emptyMarketplaceListingForm(
+  membership: DeveloperSessionResponse['memberships'][number] | undefined,
+  mcpServerSubmission:
+    | (McpServerSubmission & { readonly mcpServerId: string })
+    | undefined,
+): MarketplaceListingFormState {
+  return {
+    mode: 'create',
+    listingId: '',
+    providerId: membership?.providerId ?? '',
+    mcpServerId: mcpServerSubmission?.mcpServerId ?? '',
+    title: mcpServerSubmission?.mcpServerDisplayName ?? '',
+    slug: mcpServerSubmission?.mcpServerSlug ?? '',
+    shortDescription: mcpServerSubmission?.description ?? '',
+    longDescription: mcpServerSubmission?.description ?? '',
+    categorySlugs: mcpServerSubmission?.categorySlug ?? '',
+    tags: '',
+    targetEnvironments: 'local',
+    documentationUrl: '',
+    supportUrl: '',
+    termsUrl: '',
+    privacyUrl: '',
+    logoAssetRef: '',
+    screenshotAssetRefs: '',
+    securityReviewRequired: false,
+  };
+}
+
+function editMarketplaceListingForm(
+  listing: DeveloperMarketplaceListing,
+): MarketplaceListingFormState {
+  return {
+    mode: 'edit',
+    listingId: listing.id,
+    providerId: listing.providerId,
+    mcpServerId: listing.mcpServerId,
+    title: listing.title,
+    slug: listing.slug,
+    shortDescription: listing.shortDescription,
+    longDescription: listing.longDescription,
+    categorySlugs: listing.categorySlugs.join(', '),
+    tags: listing.tags.join(', '),
+    targetEnvironments: listing.targetEnvironments.join(', '),
+    documentationUrl: listing.documentationUrl ?? '',
+    supportUrl: listing.supportUrl ?? '',
+    termsUrl: listing.termsUrl ?? '',
+    privacyUrl: listing.privacyUrl ?? '',
+    logoAssetRef: listing.logoAssetRef ?? '',
+    screenshotAssetRefs: listing.screenshotAssetRefs.join(', '),
+    securityReviewRequired: listing.securityReviewRequired,
+  };
+}
+
 function emptyMcpServerSubmissionForm(
   membership: DeveloperSessionResponse['memberships'][number] | undefined,
 ): McpServerSubmissionFormState {
@@ -1783,6 +2336,64 @@ function toProviderSubmissionInput(
   };
 }
 
+function toMarketplaceListingInput(
+  formState: MarketplaceListingFormState,
+):
+  | {
+      readonly status: 'valid';
+      readonly input:
+        | CreateDeveloperMarketplaceListingDraftInput
+        | DeveloperMarketplaceListingDraftInput;
+    }
+  | { readonly status: 'invalid'; readonly message: string } {
+  const categorySlugs = commaSeparatedValues(formState.categorySlugs);
+  const targetEnvironments = commaSeparatedValues(formState.targetEnvironments);
+  if (
+    formState.title.trim().length === 0 ||
+    formState.slug.trim().length === 0 ||
+    formState.shortDescription.trim().length === 0 ||
+    formState.longDescription.trim().length === 0 ||
+    categorySlugs.length === 0 ||
+    targetEnvironments.length === 0
+  ) {
+    return { status: 'invalid', message: 'Marketplace listing title, copy, category, and environment are required.' };
+  }
+
+  const draftInput: DeveloperMarketplaceListingDraftInput = {
+    title: formState.title.trim(),
+    slug: formState.slug.trim(),
+    shortDescription: formState.shortDescription.trim(),
+    longDescription: formState.longDescription.trim(),
+    categorySlugs,
+    tags: commaSeparatedValues(formState.tags),
+    targetEnvironments,
+    documentationUrl: nullableTrimmedText(formState.documentationUrl),
+    supportUrl: nullableTrimmedText(formState.supportUrl),
+    termsUrl: nullableTrimmedText(formState.termsUrl),
+    privacyUrl: nullableTrimmedText(formState.privacyUrl),
+    logoAssetRef: nullableTrimmedText(formState.logoAssetRef),
+    screenshotAssetRefs: commaSeparatedValues(formState.screenshotAssetRefs),
+    securityReviewRequired: formState.securityReviewRequired,
+  };
+
+  if (formState.mode === 'edit') {
+    return { status: 'valid', input: draftInput };
+  }
+
+  if (formState.providerId.trim().length === 0 || formState.mcpServerId.trim().length === 0) {
+    return { status: 'invalid', message: 'Provider and MCP server are required.' };
+  }
+
+  return {
+    status: 'valid',
+    input: {
+      providerId: formState.providerId,
+      mcpServerId: formState.mcpServerId,
+      ...draftInput,
+    },
+  };
+}
+
 function toMcpServerSubmissionInput(
   formState: McpServerSubmissionFormState,
 ):
@@ -1867,8 +2478,32 @@ function nullableTrimmedText(value: string): string | null {
   return trimmed.length === 0 ? null : trimmed;
 }
 
+function commaSeparatedValues(value: string): readonly string[] {
+  return value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
 function isEditableSubmission(submission: ProviderSubmission): boolean {
   return submission.status === 'draft' || submission.status === 'changes_requested';
+}
+
+function isEditableMarketplaceListing(listing: DeveloperMarketplaceListing): boolean {
+  return (
+    listing.status === 'draft' ||
+    listing.status === 'changes_requested' ||
+    listing.status === 'rejected' ||
+    listing.status === 'unpublished'
+  );
+}
+
+function isSubmittableMarketplaceListing(listing: DeveloperMarketplaceListing): boolean {
+  return (
+    listing.status === 'draft' ||
+    listing.status === 'changes_requested' ||
+    listing.status === 'rejected'
+  );
 }
 
 function isEditableMcpSubmission(submission: McpServerSubmission): boolean {
@@ -1943,9 +2578,24 @@ function formatSubmissionStatus(status: string): string {
   return status.replaceAll('_', ' ');
 }
 
+function formatDisplayStatus(status: string): string {
+  const formatted = status.replaceAll('_', ' ');
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
 function getSubmissionBadgeClassName(status: ProviderSubmission['status']): string {
   if (status === 'approved') return 'pc-badge pc-badge-success';
   if (status === 'rejected' || status === 'changes_requested') return 'pc-badge pc-badge-warning';
+  return 'pc-badge';
+}
+
+function getMarketplaceListingBadgeClassName(
+  status: DeveloperMarketplaceListing['status'],
+): string {
+  if (status === 'approved' || status === 'published') return 'pc-badge pc-badge-success';
+  if (status === 'rejected' || status === 'changes_requested' || status === 'unpublished') {
+    return 'pc-badge pc-badge-warning';
+  }
   return 'pc-badge';
 }
 

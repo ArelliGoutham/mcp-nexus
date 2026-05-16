@@ -14,9 +14,12 @@ interface OpenApiTestParameter {
 
 interface OpenApiTestSchema {
   readonly required?: readonly string[];
+  readonly anyOf?: readonly OpenApiTestSchema[];
   readonly properties?: Record<string, unknown>;
   readonly items?: unknown;
   readonly pattern?: string;
+  readonly const?: unknown;
+  readonly enum?: readonly unknown[];
 }
 
 interface OpenApiTestResponse {
@@ -153,9 +156,7 @@ describe('OpenAPI generation', () => {
         document.paths['/connectors/{providerSlug}/{mcpServerSlug}/permissions/{toolId}']?.put
           ?.tags,
       ).toEqual(['Connectors']);
-      expect(document.paths['/confirmations/{sessionId}']?.get?.tags).toEqual([
-        'Confirmations',
-      ]);
+      expect(document.paths['/confirmations/{sessionId}']?.get?.tags).toEqual(['Confirmations']);
       expect(document.paths['/confirmations/{sessionId}/approve']?.post?.tags).toEqual([
         'Confirmations',
       ]);
@@ -334,14 +335,9 @@ describe('OpenAPI generation', () => {
         '403',
         '503',
       ]);
-      expect(responseCodes(document, '/admin/provider-memberships/{membershipId}', 'patch')).toEqual([
-        '200',
-        '400',
-        '401',
-        '403',
-        '404',
-        '503',
-      ]);
+      expect(
+        responseCodes(document, '/admin/provider-memberships/{membershipId}', 'patch'),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
       const adminMembershipListSchema = responseSchema(
         document,
         '/admin/provider-memberships',
@@ -390,11 +386,7 @@ describe('OpenAPI generation', () => {
         '503',
       ]);
       expect(
-        responseCodes(
-          document,
-          '/admin/runtime-safety/kill-switches/{id}/deactivate',
-          'post',
-        ),
+        responseCodes(document, '/admin/runtime-safety/kill-switches/{id}/deactivate', 'post'),
       ).toEqual(['200', '401', '403', '404', '503']);
       expect(responseCodes(document, '/admin/runtime-safety/rate-limit-policies', 'post')).toEqual([
         '200',
@@ -402,6 +394,42 @@ describe('OpenAPI generation', () => {
         '401',
         '403',
         '503',
+      ]);
+      expect(
+        responsePropertyConstValues(
+          document,
+          '/developer/marketplace-listings',
+          'get',
+          '503',
+          'error',
+        ),
+      ).toEqual(['marketplace_listing_unavailable', 'session_lookup_failed']);
+      expect(
+        responsePropertyConstValues(
+          document,
+          '/developer/marketplace-listings',
+          'get',
+          '503',
+          'message',
+        ),
+      ).toEqual([
+        'Pine Connect could not verify marketplace listing access. Try again shortly.',
+        'Pine Connect could not verify your session. Try again shortly.',
+      ]);
+      expect(
+        responsePropertyConstValues(document, '/admin/marketplace-listings', 'get', '503', 'error'),
+      ).toEqual(['authentication_unavailable', 'marketplace_listing_unavailable']);
+      expect(
+        responsePropertyConstValues(
+          document,
+          '/admin/marketplace-listings',
+          'get',
+          '503',
+          'message',
+        ),
+      ).toEqual([
+        'Pine Connect could not complete that marketplace listing action right now.',
+        'Pine Connect could not verify your admin session. Try again shortly.',
       ]);
       const runtimeSafetyProperties = responseSchema(
         document,
@@ -433,8 +461,7 @@ describe('OpenAPI generation', () => {
       const runtimeSafetyJson = JSON.stringify({
         read: document.paths['/admin/runtime-safety'],
         createKillSwitch: document.paths['/admin/runtime-safety/kill-switches'],
-        deactivateKillSwitch:
-          document.paths['/admin/runtime-safety/kill-switches/{id}/deactivate'],
+        deactivateKillSwitch: document.paths['/admin/runtime-safety/kill-switches/{id}/deactivate'],
         upsertPolicy: document.paths['/admin/runtime-safety/rate-limit-policies'],
       });
       expect(runtimeSafetyJson).not.toMatch(
@@ -475,12 +502,18 @@ describe('OpenAPI generation', () => {
         )?.required,
       ).toEqual(['previewRun']);
       expect(
-        responseSchema(document, '/developer/tool-preview-items/{previewItemId}/suggestion', 'patch')
-          ?.required,
+        responseSchema(
+          document,
+          '/developer/tool-preview-items/{previewItemId}/suggestion',
+          'patch',
+        )?.required,
       ).toEqual(['suggestion']);
       expect(
-        responseSchema(document, '/admin/mcp-server-submissions/{submissionId}/tool-previews', 'get')
-          ?.required,
+        responseSchema(
+          document,
+          '/admin/mcp-server-submissions/{submissionId}/tool-previews',
+          'get',
+        )?.required,
       ).toEqual(['previewRuns']);
       expect(
         responseSchema(document, '/admin/tool-preview-runs/{previewRunId}/import', 'post')
@@ -493,7 +526,8 @@ describe('OpenAPI generation', () => {
           document.paths[
             '/developer/mcp-server-submissions/{submissionId}/endpoints/{endpointSubmissionId}/tool-previews'
           ],
-        developerSuggestion: document.paths['/developer/tool-preview-items/{previewItemId}/suggestion'],
+        developerSuggestion:
+          document.paths['/developer/tool-preview-items/{previewItemId}/suggestion'],
         adminList: document.paths['/admin/mcp-server-submissions/{submissionId}/tool-previews'],
         adminImport: document.paths['/admin/tool-preview-runs/{previewRunId}/import'],
       });
@@ -720,6 +754,44 @@ function responseSchema(
 ): OpenApiTestSchema | undefined {
   return document.paths[path]?.[method]?.responses?.[statusCode]?.content?.['application/json']
     ?.schema;
+}
+
+function responsePropertyConstValues(
+  document: OpenApiTestDocument,
+  path: string,
+  method: string,
+  statusCode: string,
+  propertyName: string,
+): readonly string[] {
+  return [
+    ...propertyConstValues(responseSchema(document, path, method, statusCode), propertyName),
+  ].sort();
+}
+
+function propertyConstValues(
+  schema: OpenApiTestSchema | undefined,
+  propertyName: string,
+): readonly string[] {
+  if (schema?.anyOf !== undefined) {
+    return schema.anyOf.flatMap((candidate) => propertyConstValues(candidate, propertyName));
+  }
+
+  const propertySchema = nestedSchemaProperties(schema)?.[propertyName];
+  if (
+    typeof propertySchema !== 'object' ||
+    propertySchema === null ||
+    Array.isArray(propertySchema)
+  ) {
+    return [];
+  }
+
+  const constValue = (propertySchema as OpenApiTestSchema).const;
+  if (typeof constValue === 'string') {
+    return [constValue];
+  }
+
+  const enumValues = (propertySchema as OpenApiTestSchema).enum;
+  return enumValues?.filter((value): value is string => typeof value === 'string') ?? [];
 }
 
 function nestedSchemaProperties(value: unknown): Record<string, unknown> | undefined {

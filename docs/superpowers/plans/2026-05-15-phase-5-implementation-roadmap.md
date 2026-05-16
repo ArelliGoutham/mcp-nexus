@@ -60,26 +60,29 @@ Residual boundary:
 
 ### Slice 46: Marketplace Listing Data Model And Admin Review
 
+Status: Implemented and verified locally in `codex/slice-46-marketplace-listing-review`.
+
 Goal: Add marketplace listing persistence and Pine admin/security review workflows.
 
 Deliverables:
 
-- [ ] Marketplace listing and listing draft persistence.
-- [ ] Listing review state machine: draft, submitted, changes_requested, approved, published, unpublished, rejected.
-- [ ] Provider developer draft/list/update/submit APIs scoped to owned providers.
-- [ ] Pine admin listing review APIs.
-- [ ] Pine security admin gate for security-sensitive trust claims.
-- [ ] Safe audit events for listing state changes.
-- [ ] Generated OpenAPI docs.
-- [ ] Admin review UI for marketplace listing drafts.
+- [x] Marketplace listing and listing draft persistence.
+- [x] Listing review state machine: draft, submitted, changes_requested, approved, published, unpublished, rejected.
+- [x] Provider developer draft/list/update/submit APIs scoped to owned providers.
+- [x] Pine admin listing review APIs.
+- [x] Pine security admin gate for security-sensitive trust claims.
+- [x] Safe audit events for listing state changes.
+- [x] Generated OpenAPI docs.
+- [x] Admin review UI for marketplace listing drafts.
 
 Verification:
 
-- [ ] Developers can manage only owned listing drafts.
-- [ ] Developers cannot publish listings.
-- [ ] Listings cannot publish for unapproved provider/MCP records.
-- [ ] Publish/unpublish decisions are audited with safe metadata.
-- [ ] Listing reads never expose endpoint URLs, auth refs, tokens, secrets, raw review notes, or raw validation bodies.
+- [x] Developers can manage only owned listing drafts.
+- [x] Developers cannot publish listings.
+- [x] Listings cannot publish for unapproved provider/MCP records.
+- [x] Publish/unpublish decisions are audited with safe metadata.
+- [x] Listing reads never expose endpoint URLs, auth refs, tokens, secrets, raw review notes, or raw validation bodies.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, focused package tests, and `pnpm --filter @pine-connect/docs build` passed locally.
 
 Residual boundary:
 

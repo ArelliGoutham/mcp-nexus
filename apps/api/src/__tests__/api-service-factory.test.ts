@@ -505,6 +505,32 @@ function createSubmissionReviewRepository(): ApiServiceBundle['submissionReviewR
   };
 }
 
+function createMarketplaceListingRepository(): ApiServiceBundle['marketplaceListingRepository'] {
+  const listing = {} as PineConnectDb.StoredMarketplaceListing;
+
+  return {
+    createDraft: vi.fn(() => Promise.resolve(listing)),
+    listForDeveloper: vi.fn(() => Promise.resolve([])),
+    findForDeveloper: vi.fn(() => Promise.resolve(null)),
+    updateDeveloperDraft: vi.fn(() => Promise.resolve(listing)),
+    submitDeveloperDraft: vi.fn(() => Promise.resolve(listing)),
+    listForAdmin: vi.fn(() => Promise.resolve([])),
+    findForAdmin: vi.fn(() => Promise.resolve(null)),
+    reviewListing: vi.fn(() => Promise.resolve(listing)),
+    publishListing: vi.fn(() => Promise.resolve(listing)),
+    unpublishListing: vi.fn(() => Promise.resolve(listing)),
+    getPublishEligibility: vi.fn(() =>
+      Promise.resolve({
+        listingId: '00000000-0000-4000-8000-000000000000',
+        eligible: false,
+        reasons: [],
+        requiresSecurityAdmin: false,
+        activeEndpointEnvironments: [],
+      }),
+    ),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -572,6 +598,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     mcpEndpointValidationRepository: createMcpEndpointValidationRepository(),
     mcpToolPreviewRepository: createMcpToolPreviewRepository(),
     submissionReviewRepository: createSubmissionReviewRepository(),
+    marketplaceListingRepository: createMarketplaceListingRepository(),
     mcpEndpointValidationQueue: {
       enqueue: vi.fn(() =>
         Promise.resolve({

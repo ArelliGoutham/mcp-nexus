@@ -25,6 +25,11 @@ const safeDeveloperApiErrorMessages = new Set([
   'MCP tool preview suggestion input is invalid.',
   'Your Pine Connect account cannot access developer review feedback.',
   'Pine Connect could not find developer review feedback for that resource.',
+  'Marketplace listing input is invalid.',
+  'Your Pine Connect account cannot manage that marketplace listing.',
+  'Pine Connect could not find that marketplace listing.',
+  'Marketplace listing cannot transition from its current status.',
+  'Pine Connect could not verify marketplace listing access. Try again shortly.',
 ]);
 
 const developerDeniedReasons = new Set([
@@ -37,6 +42,10 @@ const developerDeniedReasons = new Set([
   'fresh_passed_validation_required',
   'preview_item_not_owned_or_editable',
   'review_feedback_not_found_or_not_owned',
+  'marketplace_listing_not_owned',
+  'marketplace_listing_provider_membership_required',
+  'marketplace_listing_conflict',
+  'invalid_state_transition',
 ]);
 
 type JsonObject = Record<string, unknown>;
@@ -55,6 +64,20 @@ const unsafeDeveloperReviewMetadataKeyPattern =
   /token|secret|password|cookie|authorization|auth[\s_-]?code|\bcode\b|api[\s_-]?key|jwt|bearer|client[\s_-]?assertion|credentials?|state|endpointurl|providerresponse|raw.*(?:schema|body)|auth.*metadata/iu;
 const unsafeDeveloperReviewMetadataValuePattern =
   /(bearer\s+[a-z0-9._~+/-]+|token=|secret=|api[_-]?key|https?:\/\/)/iu;
+const sensitiveMarketplaceUrlMaterialPattern =
+  /(?:^|[^a-z0-9])(?:access[_\s-]?token|refresh[_\s-]?token|id[_\s-]?token|token|secret|auth[_\s-]?config[_\s-]?ref|provider[_\s-]?auth[_\s-]?config|mcp[_\s-]?auth[_\s-]?config|auth[_\s-]?code|authorization[_\s-]?code|api[_\s-]?key|bearer|cookie|session|password|refresh|state|client[_\s-]?assertion|client[_\s-]?secret)(?:$|[^a-z0-9])/iu;
+const sensitiveMarketplaceAssetMaterialPattern =
+  /(?:^|[^a-z0-9])(?:access[_\s-]?token|refresh[_\s-]?token|id[_\s-]?token|token|secret|provider[_\s-]?secret|auth[_\s-]?config[_\s-]?ref|provider[_\s-]?auth[_\s-]?config|mcp[_\s-]?auth[_\s-]?config|auth[_\s-]?code|authorization[_\s-]?code|api[_\s-]?key|bearer|cookie|session|password|refresh|state|client[_\s-]?assertion|client[_\s-]?secret)(?:$|[^a-z0-9])/iu;
+const compactSensitiveMarketplaceUrlMaterialPattern =
+  /accesstoken|refreshtoken|idtoken|authconfigref|providerauthconfig|mcpauthconfig|authcode|authorizationcode|apikey|clientassertion|clientsecret/iu;
+const compactSensitiveMarketplaceAssetMaterialPattern =
+  /accesstoken|refreshtoken|idtoken|providersecret|authconfigref|providerauthconfig|mcpauthconfig|authcode|authorizationcode|apikey|clientassertion|clientsecret/iu;
+const safeMarketplaceAssetRefPattern = /^asset:(?:\/\/)?[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
+const urlLikeMarketplaceAssetPattern = /(?:\bhttps?:\/\/|^\/\/)/iu;
+const endpointLikeMarketplaceUrlMaterialPattern =
+  /(?:https?:)?\/\/[^\s"'<>#&]+|(?:^|[^\w.-])([a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+(?::\d+)?(?:\/[^\s"'<>#&]*)?)/giu;
+const relativeMcpEndpointLikeMarketplaceMaterialPattern =
+  /(?:^|[?&#;])[^=&#;]*=\/?mcp(?:$|[/?#&;])/iu;
 
 /** Provider developer membership returned by the developer session API. */
 export interface DeveloperProviderMembership {
@@ -226,6 +249,97 @@ export interface McpServerSubmissionMutationResponse {
   readonly submission: McpServerSubmission;
 }
 
+/** Marketplace listing lifecycle states shown in the developer portal. */
+export type DeveloperMarketplaceListingStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'approved'
+  | 'published'
+  | 'unpublished'
+  | 'rejected';
+
+/** Safe marketplace listing DTO returned by developer APIs. */
+export interface DeveloperMarketplaceListing {
+  readonly id: string;
+  readonly providerId: string;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly mcpServerId: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly status: DeveloperMarketplaceListingStatus;
+  readonly title: string;
+  readonly slug: string;
+  readonly shortDescription: string;
+  readonly longDescription: string;
+  readonly categorySlugs: readonly string[];
+  readonly tags: readonly string[];
+  readonly targetEnvironments: readonly string[];
+  readonly documentationUrl: string | null;
+  readonly supportUrl: string | null;
+  readonly termsUrl: string | null;
+  readonly privacyUrl: string | null;
+  readonly logoAssetRef: string | null;
+  readonly screenshotAssetRefs: readonly string[];
+  readonly securityReviewRequired: boolean;
+  readonly createdByUserId: string;
+  readonly updatedByUserId: string | null;
+  readonly submittedByUserId: string | null;
+  readonly reviewedByUserId: string | null;
+  readonly publishedByUserId: string | null;
+  readonly unpublishedByUserId: string | null;
+  readonly reviewSummary: string | null;
+  readonly changeRequestSummary: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly submittedAt: string | null;
+  readonly reviewedAt: string | null;
+  readonly publishedAt: string | null;
+  readonly unpublishedAt: string | null;
+}
+
+/** API response wrapper for developer-owned marketplace listings. */
+export interface DeveloperMarketplaceListingsResponse {
+  readonly listings: readonly DeveloperMarketplaceListing[];
+}
+
+/** API response wrapper for developer marketplace listing mutations. */
+export interface DeveloperMarketplaceListingMutationResponse {
+  readonly listing: DeveloperMarketplaceListing;
+}
+
+/** Developer marketplace listing create/update payload. */
+export interface DeveloperMarketplaceListingDraftInput {
+  readonly title: string;
+  readonly slug: string;
+  readonly shortDescription: string;
+  readonly longDescription: string;
+  readonly categorySlugs: readonly string[];
+  readonly tags: readonly string[];
+  readonly targetEnvironments: readonly string[];
+  readonly documentationUrl: string | null;
+  readonly supportUrl: string | null;
+  readonly termsUrl: string | null;
+  readonly privacyUrl: string | null;
+  readonly logoAssetRef: string | null;
+  readonly screenshotAssetRefs: readonly string[];
+  readonly securityReviewRequired: boolean;
+}
+
+/** Developer marketplace listing create payload. */
+export interface CreateDeveloperMarketplaceListingDraftInput extends DeveloperMarketplaceListingDraftInput {
+  readonly providerId: string;
+  readonly mcpServerId: string;
+}
+
+/** Optional filters accepted by the developer marketplace listing list API. */
+export interface DeveloperMarketplaceListingFilters {
+  readonly providerSlug?: string;
+  readonly mcpServerSlug?: string;
+  readonly status?: DeveloperMarketplaceListingStatus;
+}
+
 /** Endpoint validation run lifecycle states shown in the developer portal. */
 export type McpEndpointValidationRunStatus =
   | 'queued'
@@ -317,12 +431,7 @@ export type McpToolPreviewRunStatus =
 export type McpToolPreviewMaskingStatus = 'clean' | 'masked' | 'rejected';
 
 /** Advisory developer risk suggestion values. */
-export type McpToolPreviewSuggestedRiskLevel =
-  | 'low'
-  | 'medium'
-  | 'high'
-  | 'restricted'
-  | 'unknown';
+export type McpToolPreviewSuggestedRiskLevel = 'low' | 'medium' | 'high' | 'restricted' | 'unknown';
 
 /** Advisory developer default permission suggestion values. */
 export type McpToolPreviewSuggestedDefaultPermission = 'deny' | 'allow_after_connection';
@@ -408,9 +517,7 @@ export interface McpToolPreviewSuggestionInput {
 }
 
 /** Submission review resource types visible to provider developers. */
-export type DeveloperReviewFeedbackResourceType =
-  | 'provider_submission'
-  | 'mcp_server_submission';
+export type DeveloperReviewFeedbackResourceType = 'provider_submission' | 'mcp_server_submission';
 
 /** Safe developer-visible submission review queue item. */
 export interface DeveloperReviewFeedbackQueueItem {
@@ -490,14 +597,15 @@ export interface DeveloperReviewFeedbackDetailResponse {
   readonly review: DeveloperReviewFeedbackDetail;
 }
 
-interface RawDeveloperReviewFeedbackEvent
-  extends Omit<DeveloperReviewFeedbackEvent, 'metadata' | 'visibility'> {
+interface RawDeveloperReviewFeedbackEvent extends Omit<
+  DeveloperReviewFeedbackEvent,
+  'metadata' | 'visibility'
+> {
   readonly visibility: string;
   readonly metadata: JsonObject;
 }
 
-interface RawDeveloperReviewFeedbackDetail
-  extends Omit<DeveloperReviewFeedbackDetail, 'events'> {
+interface RawDeveloperReviewFeedbackDetail extends Omit<DeveloperReviewFeedbackDetail, 'events'> {
   readonly events: readonly RawDeveloperReviewFeedbackEvent[];
 }
 
@@ -589,10 +697,7 @@ export async function listProviderSubmissions(): Promise<ProviderSubmissionsResp
 export async function createProviderSubmissionDraft(
   input: CreateProviderSubmissionDraftInput,
 ): Promise<ProviderSubmissionMutationResponse> {
-  const body = await fetchJson(
-    '/developer/provider-submissions',
-    jsonMutationInit('POST', input),
-  );
+  const body = await fetchJson('/developer/provider-submissions', jsonMutationInit('POST', input));
   return toProviderSubmissionMutationResponse(body);
 }
 
@@ -657,6 +762,52 @@ export async function submitMcpServerSubmissionDraft(
     { method: 'POST' },
   );
   return toMcpServerSubmissionMutationResponse(body);
+}
+
+/** Lists marketplace listing drafts and review history owned by this developer. */
+export async function listDeveloperMarketplaceListings(
+  filters: DeveloperMarketplaceListingFilters = {},
+): Promise<DeveloperMarketplaceListingsResponse> {
+  const params = new URLSearchParams();
+  appendOptionalSearchParam(params, 'providerSlug', filters.providerSlug);
+  appendOptionalSearchParam(params, 'mcpServerSlug', filters.mcpServerSlug);
+  appendOptionalSearchParam(params, 'status', filters.status);
+  const query = params.toString();
+  const body = await fetchJson(
+    `/developer/marketplace-listings${query.length === 0 ? '' : `?${query}`}`,
+  );
+  return toDeveloperMarketplaceListingsResponse(body);
+}
+
+/** Creates a developer-owned marketplace listing draft. */
+export async function createDeveloperMarketplaceListingDraft(
+  input: CreateDeveloperMarketplaceListingDraftInput,
+): Promise<DeveloperMarketplaceListingMutationResponse> {
+  const body = await fetchJson('/developer/marketplace-listings', jsonMutationInit('POST', input));
+  return toDeveloperMarketplaceListingMutationResponse(body);
+}
+
+/** Updates a developer-owned editable marketplace listing draft. */
+export async function updateDeveloperMarketplaceListingDraft(
+  listingId: string,
+  input: Partial<DeveloperMarketplaceListingDraftInput>,
+): Promise<DeveloperMarketplaceListingMutationResponse> {
+  const body = await fetchJson(
+    `/developer/marketplace-listings/${encodeURIComponent(listingId)}`,
+    jsonMutationInit('PATCH', input),
+  );
+  return toDeveloperMarketplaceListingMutationResponse(body);
+}
+
+/** Submits a developer-owned marketplace listing draft for Pine review. */
+export async function submitDeveloperMarketplaceListingDraft(
+  listingId: string,
+): Promise<DeveloperMarketplaceListingMutationResponse> {
+  const body = await fetchJson(
+    `/developer/marketplace-listings/${encodeURIComponent(listingId)}/submit`,
+    { method: 'POST' },
+  );
+  return toDeveloperMarketplaceListingMutationResponse(body);
 }
 
 /** Lists safe validation history for a developer-owned MCP server submission. */
@@ -742,6 +893,16 @@ function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(input),
   };
+}
+
+function appendOptionalSearchParam(
+  params: URLSearchParams,
+  key: string,
+  value: string | undefined,
+) {
+  if (value !== undefined && value.trim().length > 0) {
+    params.set(key, value);
+  }
 }
 
 async function fetchJson(path: string, init: RequestInit = {}): Promise<unknown> {
@@ -855,9 +1016,7 @@ function toMcpServerSubmissionsResponse(body: unknown): McpServerSubmissionsResp
   };
 }
 
-function toMcpServerSubmissionMutationResponse(
-  body: unknown,
-): McpServerSubmissionMutationResponse {
+function toMcpServerSubmissionMutationResponse(body: unknown): McpServerSubmissionMutationResponse {
   if (!isMcpServerSubmissionMutationResponse(body)) {
     throw new DeveloperApiError({
       statusCode: 200,
@@ -870,9 +1029,37 @@ function toMcpServerSubmissionMutationResponse(
   };
 }
 
-function toMcpEndpointValidationRunsResponse(
+function toDeveloperMarketplaceListingsResponse(
   body: unknown,
-): McpEndpointValidationRunsResponse {
+): DeveloperMarketplaceListingsResponse {
+  if (!isDeveloperMarketplaceListingsResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    listings: body.listings.map(toSafeDeveloperMarketplaceListing),
+  };
+}
+
+function toDeveloperMarketplaceListingMutationResponse(
+  body: unknown,
+): DeveloperMarketplaceListingMutationResponse {
+  if (!isDeveloperMarketplaceListingMutationResponse(body)) {
+    throw new DeveloperApiError({
+      statusCode: 200,
+      userMessage: genericDeveloperApiErrorMessage,
+    });
+  }
+
+  return {
+    listing: toSafeDeveloperMarketplaceListing(body.listing),
+  };
+}
+
+function toMcpEndpointValidationRunsResponse(body: unknown): McpEndpointValidationRunsResponse {
   if (!isMcpEndpointValidationRunsResponse(body)) {
     throw new DeveloperApiError({
       statusCode: 200,
@@ -942,9 +1129,7 @@ function toMcpToolPreviewSuggestionMutationResponse(
   };
 }
 
-function toDeveloperReviewFeedbackListResponse(
-  body: unknown,
-): DeveloperReviewFeedbackListResponse {
+function toDeveloperReviewFeedbackListResponse(body: unknown): DeveloperReviewFeedbackListResponse {
   if (!isRawDeveloperReviewFeedbackListResponse(body)) {
     throw new DeveloperApiError({
       statusCode: 200,
@@ -1056,6 +1241,22 @@ function isMcpServerSubmissionMutationResponse(
   return isJsonObject(body) && isMcpServerSubmission(body.submission);
 }
 
+function isDeveloperMarketplaceListingsResponse(
+  body: unknown,
+): body is DeveloperMarketplaceListingsResponse {
+  return (
+    isJsonObject(body) &&
+    Array.isArray(body.listings) &&
+    body.listings.every(isDeveloperMarketplaceListing)
+  );
+}
+
+function isDeveloperMarketplaceListingMutationResponse(
+  body: unknown,
+): body is DeveloperMarketplaceListingMutationResponse {
+  return isJsonObject(body) && isDeveloperMarketplaceListing(body.listing);
+}
+
 function isMcpEndpointValidationRunsResponse(
   body: unknown,
 ): body is McpEndpointValidationRunsResponse {
@@ -1084,9 +1285,7 @@ function isMcpToolPreviewRunsResponse(body: unknown): body is McpToolPreviewRuns
   );
 }
 
-function isMcpToolPreviewMutationResponse(
-  body: unknown,
-): body is McpToolPreviewMutationResponse {
+function isMcpToolPreviewMutationResponse(body: unknown): body is McpToolPreviewMutationResponse {
   return isJsonObject(body) && isMcpToolPreviewRun(body.previewRun);
 }
 
@@ -1172,9 +1371,7 @@ function isDeveloperReviewFeedbackEvidenceSummary(
   return isJsonObject(body) && typeof body.status === 'string';
 }
 
-function isRawDeveloperReviewFeedbackEvent(
-  body: unknown,
-): body is RawDeveloperReviewFeedbackEvent {
+function isRawDeveloperReviewFeedbackEvent(body: unknown): body is RawDeveloperReviewFeedbackEvent {
   return (
     isJsonObject(body) &&
     typeof body.id === 'string' &&
@@ -1272,6 +1469,62 @@ function isMcpEndpointSubmission(body: unknown): body is McpEndpointSubmission {
     isMcpEndpointSubmissionStatus(body.status) &&
     typeof body.createdAt === 'string' &&
     typeof body.updatedAt === 'string'
+  );
+}
+
+function isDeveloperMarketplaceListing(body: unknown): body is DeveloperMarketplaceListing {
+  return (
+    isJsonObject(body) &&
+    typeof body.id === 'string' &&
+    typeof body.providerId === 'string' &&
+    typeof body.providerSlug === 'string' &&
+    typeof body.providerDisplayName === 'string' &&
+    typeof body.mcpServerId === 'string' &&
+    typeof body.mcpServerSlug === 'string' &&
+    typeof body.mcpServerDisplayName === 'string' &&
+    isDeveloperMarketplaceListingStatus(body.status) &&
+    typeof body.title === 'string' &&
+    typeof body.slug === 'string' &&
+    typeof body.shortDescription === 'string' &&
+    typeof body.longDescription === 'string' &&
+    isStringArray(body.categorySlugs) &&
+    isStringArray(body.tags) &&
+    isStringArray(body.targetEnvironments) &&
+    isNullableString(body.documentationUrl) &&
+    isNullableString(body.supportUrl) &&
+    isNullableString(body.termsUrl) &&
+    isNullableString(body.privacyUrl) &&
+    isNullableString(body.logoAssetRef) &&
+    isStringArray(body.screenshotAssetRefs) &&
+    typeof body.securityReviewRequired === 'boolean' &&
+    typeof body.createdByUserId === 'string' &&
+    isNullableString(body.updatedByUserId) &&
+    isNullableString(body.submittedByUserId) &&
+    isNullableString(body.reviewedByUserId) &&
+    isNullableString(body.publishedByUserId) &&
+    isNullableString(body.unpublishedByUserId) &&
+    isNullableString(body.reviewSummary) &&
+    isNullableString(body.changeRequestSummary) &&
+    typeof body.createdAt === 'string' &&
+    typeof body.updatedAt === 'string' &&
+    isNullableString(body.submittedAt) &&
+    isNullableString(body.reviewedAt) &&
+    isNullableString(body.publishedAt) &&
+    isNullableString(body.unpublishedAt)
+  );
+}
+
+function isDeveloperMarketplaceListingStatus(
+  body: unknown,
+): body is DeveloperMarketplaceListingStatus {
+  return (
+    body === 'draft' ||
+    body === 'submitted' ||
+    body === 'changes_requested' ||
+    body === 'approved' ||
+    body === 'published' ||
+    body === 'unpublished' ||
+    body === 'rejected'
   );
 }
 
@@ -1418,9 +1671,7 @@ function isMcpSubmissionAuthBoundary(body: unknown): body is McpSubmissionAuthBo
   return body === 'provider' || body === 'mcp_server';
 }
 
-function isMcpEndpointValidationRunStatus(
-  body: unknown,
-): body is McpEndpointValidationRunStatus {
+function isMcpEndpointValidationRunStatus(body: unknown): body is McpEndpointValidationRunStatus {
   return (
     body === 'queued' ||
     body === 'running' ||
@@ -1488,9 +1739,7 @@ function isDeveloperReviewFeedbackDecision(
   return body === 'allow' || body === 'deny' || body === 'none';
 }
 
-function isMcpEndpointValidationCheckType(
-  body: unknown,
-): body is McpEndpointValidationCheckType {
+function isMcpEndpointValidationCheckType(body: unknown): body is McpEndpointValidationCheckType {
   return (
     body === 'reachability' ||
     body === 'mcp_initialize' ||
@@ -1513,6 +1762,10 @@ function isMcpEndpointValidationCheckStatus(
 
 function isNullableString(body: unknown): body is string | null {
   return body === null || typeof body === 'string';
+}
+
+function isStringArray(body: unknown): body is readonly string[] {
+  return Array.isArray(body) && body.every((item) => typeof item === 'string');
 }
 
 function isNullableNumber(body: unknown): body is number | null {
@@ -1583,9 +1836,252 @@ function toSafeMcpServerSubmission(submission: McpServerSubmission): McpServerSu
   };
 }
 
-function toSafeMcpEndpointValidationRun(
-  run: McpEndpointValidationRun,
-): McpEndpointValidationRun {
+function toSafeDeveloperMarketplaceListing(
+  listing: DeveloperMarketplaceListing,
+): DeveloperMarketplaceListing {
+  return {
+    id: listing.id,
+    providerId: listing.providerId,
+    providerSlug: listing.providerSlug,
+    providerDisplayName: listing.providerDisplayName,
+    mcpServerId: listing.mcpServerId,
+    mcpServerSlug: listing.mcpServerSlug,
+    mcpServerDisplayName: listing.mcpServerDisplayName,
+    status: listing.status,
+    title: listing.title,
+    slug: listing.slug,
+    shortDescription: listing.shortDescription,
+    longDescription: listing.longDescription,
+    categorySlugs: [...listing.categorySlugs],
+    tags: [...listing.tags],
+    targetEnvironments: [...listing.targetEnvironments],
+    documentationUrl: toSafeMarketplaceListingUrl(listing.documentationUrl),
+    supportUrl: toSafeMarketplaceListingUrl(listing.supportUrl),
+    termsUrl: toSafeMarketplaceListingUrl(listing.termsUrl),
+    privacyUrl: toSafeMarketplaceListingUrl(listing.privacyUrl),
+    logoAssetRef: toSafeMarketplaceListingAssetRef(listing.logoAssetRef),
+    screenshotAssetRefs: listing.screenshotAssetRefs.filter(
+      (assetRef) => !hasUnsafeMarketplaceAssetRef(assetRef),
+    ),
+    securityReviewRequired: listing.securityReviewRequired,
+    createdByUserId: listing.createdByUserId,
+    updatedByUserId: listing.updatedByUserId,
+    submittedByUserId: listing.submittedByUserId,
+    reviewedByUserId: listing.reviewedByUserId,
+    publishedByUserId: listing.publishedByUserId,
+    unpublishedByUserId: listing.unpublishedByUserId,
+    reviewSummary: listing.reviewSummary,
+    changeRequestSummary: listing.changeRequestSummary,
+    createdAt: listing.createdAt,
+    updatedAt: listing.updatedAt,
+    submittedAt: listing.submittedAt,
+    reviewedAt: listing.reviewedAt,
+    publishedAt: listing.publishedAt,
+    unpublishedAt: listing.unpublishedAt,
+  };
+}
+
+function toSafeMarketplaceListingUrl(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(value);
+    if (
+      (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+      parsed.username !== '' ||
+      parsed.password !== '' ||
+      hasUnsafeMarketplaceUrlMaterial(parsed)
+    ) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return value;
+}
+
+function toSafeMarketplaceListingAssetRef(value: string | null): string | null {
+  if (value === null || hasUnsafeMarketplaceAssetRef(value)) {
+    return null;
+  }
+
+  return value;
+}
+
+function hasUnsafeMarketplaceUrlMaterial(parsed: URL): boolean {
+  return (
+    isMcpEndpointLikeMarketplaceUrl(parsed) ||
+    recursivelyDecodedMarketplaceValues(parsed.hostname).some((decoded) =>
+      hasSensitiveMarketplaceMaterial(
+        decoded,
+        sensitiveMarketplaceUrlMaterialPattern,
+        compactSensitiveMarketplaceUrlMaterialPattern,
+      ),
+    ) ||
+    [parsed.pathname, parsed.search, parsed.hash].some((component) =>
+      recursivelyDecodedMarketplaceValues(component).some((decoded) =>
+        hasSensitiveMarketplaceMaterial(
+          decoded,
+          sensitiveMarketplaceUrlMaterialPattern,
+          compactSensitiveMarketplaceUrlMaterialPattern,
+        ) ||
+        hasMcpEndpointLikeMarketplaceUrlInDecodedComponent(decoded),
+      ),
+    )
+  );
+}
+
+function hasSensitiveMarketplaceMaterial(
+  value: string,
+  sensitivePattern: RegExp,
+  compactSensitivePattern: RegExp,
+): boolean {
+  return (
+    sensitivePattern.test(value) ||
+    compactSensitivePattern.test(toCompactMarketplaceSensitiveScanValue(value))
+  );
+}
+
+function toCompactMarketplaceSensitiveScanValue(value: string): string {
+  return value.replace(/%[0-9a-z]{0,2}/giu, '').replace(/[^a-z0-9]+/giu, '');
+}
+
+function hasMcpEndpointLikeMarketplaceUrlInDecodedComponent(value: string): boolean {
+  if (
+    relativeMcpEndpointLikeMarketplaceMaterialPattern.test(value) ||
+    hasDotRelativeMcpEndpointLikeMarketplaceParameterValue(value)
+  ) {
+    return true;
+  }
+
+  return Array.from(value.matchAll(endpointLikeMarketplaceUrlMaterialPattern)).some((match) => {
+    const candidate = match[1] ?? match[0];
+    try {
+      return isMcpEndpointLikeMarketplaceUrl(parseMarketplaceUrlReference(candidate));
+    } catch {
+      return false;
+    }
+  });
+}
+
+function hasDotRelativeMcpEndpointLikeMarketplaceParameterValue(value: string): boolean {
+  return value
+    .split(/[?&#;]/u)
+    .some((part) => {
+      const equalsIndex = part.indexOf('=');
+      if (equalsIndex < 0) {
+        return false;
+      }
+
+      const parameterValue = part.slice(equalsIndex + 1);
+      if (!parameterValue.startsWith('./') && !parameterValue.startsWith('../')) {
+        return false;
+      }
+
+      return normalizeMarketplaceRelativePathSegments(parameterValue).includes('mcp');
+    });
+}
+
+function normalizeMarketplaceRelativePathSegments(value: string): readonly string[] {
+  const segments: string[] = [];
+
+  for (const segment of value.toLowerCase().split('/')) {
+    if (segment === '' || segment === '.') {
+      continue;
+    }
+    if (segment === '..') {
+      segments.pop();
+      continue;
+    }
+    segments.push(segment);
+  }
+
+  return segments;
+}
+
+function parseMarketplaceUrlReference(value: string): URL {
+  if (value.startsWith('http://') || value.startsWith('https://')) {
+    return new URL(value);
+  }
+
+  if (value.startsWith('//')) {
+    return new URL(`https:${value}`);
+  }
+
+  return new URL(`https://${value}`);
+}
+
+function isMcpEndpointLikeMarketplaceUrl(parsed: URL): boolean {
+  const hostLabels = parsed.hostname.toLowerCase().split('.');
+  if (hostLabels.some((label) => label.includes('mcp'))) {
+    return true;
+  }
+
+  if (
+    parsed.pathname.split('/').some((segment) =>
+      recursivelyDecodedMarketplaceValues(segment).some((decoded) =>
+        decoded.toLowerCase().split('/').some((part) => part === 'mcp'),
+      ),
+    )
+  ) {
+    return true;
+  }
+
+  if (hostLabels.some((label) => label === 'docs' || label === 'support')) {
+    return false;
+  }
+
+  return parsed.pathname.split('/').some((segment) =>
+    recursivelyDecodedMarketplaceValues(segment).some((decoded) =>
+      decoded.toLowerCase().split('/').some((part) => part.includes('mcp')),
+    ),
+  );
+}
+
+function hasUnsafeMarketplaceAssetRef(value: string): boolean {
+  return recursivelyDecodedMarketplaceValues(value).some(
+    (decoded) =>
+      !safeMarketplaceAssetRefPattern.test(decoded) ||
+      urlLikeMarketplaceAssetPattern.test(decoded) ||
+      hasMcpEndpointLikeMarketplaceUrlInDecodedComponent(decoded) ||
+      hasSensitiveMarketplaceMaterial(
+        decoded,
+        sensitiveMarketplaceAssetMaterialPattern,
+        compactSensitiveMarketplaceAssetMaterialPattern,
+      ),
+  );
+}
+
+function recursivelyDecodedMarketplaceValues(value: string): readonly string[] {
+  const values = [value];
+  let current = value;
+
+  for (let pass = 0; pass < 5; pass += 1) {
+    const decoded = decodeMarketplaceComponentOnce(current);
+    if (decoded === current) {
+      break;
+    }
+    values.push(decoded);
+    current = decoded;
+  }
+
+  return values;
+}
+
+function decodeMarketplaceComponentOnce(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value.replace(/%([0-9a-f]{2})/giu, (_match, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+  }
+}
+
+function toSafeMcpEndpointValidationRun(run: McpEndpointValidationRun): McpEndpointValidationRun {
   return {
     id: run.id,
     serverSubmissionId: run.serverSubmissionId,
@@ -1659,8 +2155,7 @@ function toSafeMcpToolPreviewRun(run: McpToolPreviewRun): McpToolPreviewRun {
       safeWarnings: [...item.safeWarnings],
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
-      suggestion:
-        item.suggestion === null ? null : toSafeMcpToolPreviewSuggestion(item.suggestion),
+      suggestion: item.suggestion === null ? null : toSafeMcpToolPreviewSuggestion(item.suggestion),
     })),
   };
 }
@@ -1722,21 +2217,23 @@ function toSafeDeveloperReviewFeedbackDetail(
     toolPreviewSummary: { status: detail.toolPreviewSummary.status },
     events: detail.events
       .filter((event) => event.visibility === 'developer_visible')
-      .map((event): DeveloperReviewFeedbackEvent => ({
-        id: event.id,
-        resourceType: event.resourceType,
-        resourceId: event.resourceId,
-        providerId: event.providerId,
-        actorUserId: event.actorUserId,
-        eventType: event.eventType,
-        decision: event.decision,
-        visibility: 'developer_visible',
-        safeMessage: event.safeMessage,
-        safeReasonCode: event.safeReasonCode,
-        metadata: toSafeDeveloperReviewMetadata(event.metadata),
-        requestId: event.requestId,
-        createdAt: event.createdAt,
-      })),
+      .map(
+        (event): DeveloperReviewFeedbackEvent => ({
+          id: event.id,
+          resourceType: event.resourceType,
+          resourceId: event.resourceId,
+          providerId: event.providerId,
+          actorUserId: event.actorUserId,
+          eventType: event.eventType,
+          decision: event.decision,
+          visibility: 'developer_visible',
+          safeMessage: event.safeMessage,
+          safeReasonCode: event.safeReasonCode,
+          metadata: toSafeDeveloperReviewMetadata(event.metadata),
+          requestId: event.requestId,
+          createdAt: event.createdAt,
+        }),
+      ),
   };
 }
 
@@ -1776,11 +2273,7 @@ function toSafeDeveloperReviewMetadataValue(
     return Object.keys(safe).length === 0 ? undefined : safe;
   }
 
-  if (
-    value === null ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  ) {
+  if (value === null || typeof value === 'number' || typeof value === 'boolean') {
     return value;
   }
 
