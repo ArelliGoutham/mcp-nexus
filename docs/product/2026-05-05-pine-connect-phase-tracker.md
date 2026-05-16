@@ -218,6 +218,10 @@ Implementation status note:
 - Phase 5 starts with marketplace and commercialization planning. The Phase 5 product document is `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`; the implementation roadmap is `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`.
 - Slice 45 creates the Phase 5 product and roadmap foundation. Phase 5 implementation begins with marketplace listing data model and admin review in Slice 46.
 - Slice 46 now has a design spec and subagent-only implementation plan for marketplace listing persistence, developer draft submission, Pine admin review/publish gates, safe audit events, OpenAPI docs, and admin/developer UI.
+- Slice 47 adds authenticated end-user marketplace discovery, safe listing detail,
+  visibility and availability boundaries, connector handoff links, generated
+  OpenAPI docs, and Docusaurus user marketplace guidance. Residual boundary:
+  provider analytics aggregation and dashboard reporting remain Slice 48.
 
 ### Slice 14: Provider OAuth Connections
 
@@ -310,3 +314,9 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 45 Phase 5 Product And Roadmap Foundation. Slice 45 defines marketplace and commercialization scope, keeps future ideas outside the committed phase unless explicitly prioritized later, maps Slices 46-52, and records the planning baseline for implementation.
 - [x] Create Slice 46 Marketplace Listing Data Model And Admin Review design and implementation plan.
 - [x] Complete Slice 46 Marketplace Listing Data Model And Admin Review. Slice 46 added marketplace listing persistence, developer-owned draft/update/submit APIs, Pine admin review/publish/unpublish APIs, security-admin publish gates, safe marketplace audit events, generated OpenAPI docs, developer/admin docs, and developer/admin marketplace UI surfaces. Residual boundary: end-user marketplace discovery and listing detail remain Slice 47.
+- [x] Complete Slice 47 User Marketplace Discovery And Listing Detail. Slice 47
+  added safe end-user marketplace repository reads, authenticated API list/detail
+  routes, OpenAPI schemas, customer portal navigation, marketplace list/detail
+  UI, connector handoff links, generated API reference pages, and user
+  marketplace docs. Residual boundary: provider analytics aggregation,
+  provider-facing metrics dashboards, and commercial reporting remain Slice 48.

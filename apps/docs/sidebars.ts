@@ -43,6 +43,11 @@ const sidebars = {
     },
     {
       type: 'category',
+      label: 'Marketplace',
+      items: ['marketplace/user-marketplace'],
+    },
+    {
+      type: 'category',
       label: 'Operations',
       items: [
         'operations/overview',

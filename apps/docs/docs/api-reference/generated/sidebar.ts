@@ -476,6 +476,24 @@ const sidebar: SidebarsConfig = {
     },
     {
       type: "category",
+      label: "Marketplace",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/generated/list-marketplace-listings-visible-to-the-authenticated-end-user",
+          label: "List marketplace listings visible to the authenticated end user",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-marketplace-listing-details-visible-to-the-authenticated-end-user",
+          label: "Read marketplace listing details visible to the authenticated end user",
+          className: "api-method get",
+        },
+      ],
+    },
+    {
+      type: "category",
       label: "Developer",
       items: [
         {
