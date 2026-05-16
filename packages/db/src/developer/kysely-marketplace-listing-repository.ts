@@ -71,6 +71,98 @@ export interface StoredMarketplaceListing {
 }
 
 /**
+ * Safe user-facing marketplace availability status.
+ */
+export type UserMarketplaceAvailabilityStatus =
+  | 'available'
+  | 'temporarily_unavailable'
+  | 'blocked_by_policy';
+
+/**
+ * Safe user-facing reason code for marketplace availability decisions.
+ */
+export type UserMarketplaceAvailabilityReason =
+  | 'active_endpoint_available'
+  | 'no_active_endpoint_for_environment'
+  | 'no_visible_tools_for_environment'
+  | 'runtime_safety_blocked'
+  | 'organization_policy_blocked';
+
+/**
+ * Safe availability decision returned with user marketplace listings.
+ */
+export interface UserMarketplaceAvailability {
+  readonly status: UserMarketplaceAvailabilityStatus;
+  readonly reason: UserMarketplaceAvailabilityReason;
+}
+
+/**
+ * Safe user marketplace listing projection.
+ *
+ * This projection intentionally excludes endpoint URLs, auth refs, token material,
+ * raw review notes, and raw validation payloads.
+ */
+export interface UserMarketplaceListing {
+  readonly listingId: string;
+  readonly listingSlug: string;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly title: string;
+  readonly shortDescription: string;
+  readonly longDescription: string;
+  readonly categorySlugs: readonly string[];
+  readonly tags: readonly string[];
+  readonly targetEnvironments: readonly EndpointEnvironment[];
+  readonly documentationUrl: string | null;
+  readonly supportUrl: string | null;
+  readonly termsUrl: string | null;
+  readonly privacyUrl: string | null;
+  readonly logoAssetRef: string | null;
+  readonly screenshotAssetRefs: readonly string[];
+  readonly securityReviewRequired: boolean;
+  readonly publishedAt: Date;
+  readonly availability: UserMarketplaceAvailability;
+  readonly connectable: boolean;
+  readonly visibleToolCount: number;
+  readonly highRiskToolCount: number;
+}
+
+/**
+ * Input accepted when listing user-visible marketplace listings.
+ */
+export interface ListUserMarketplaceListingsInput {
+  readonly environment: EndpointEnvironment;
+  readonly query?: string;
+  readonly categorySlug?: string;
+  readonly tag?: string;
+  readonly providerSlug?: string;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+/**
+ * Bounded page of safe user-visible marketplace listings.
+ */
+export interface UserMarketplaceListingPage {
+  readonly items: readonly UserMarketplaceListing[];
+  readonly limit: number;
+  readonly offset: number;
+  readonly totalVisible: number;
+  readonly hasMore: boolean;
+}
+
+/**
+ * Input accepted when finding one user-visible marketplace listing.
+ */
+export interface FindUserMarketplaceListingInput {
+  readonly environment: EndpointEnvironment;
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+}
+
+/**
  * Input accepted when creating a developer-owned marketplace listing draft.
  */
 export interface CreateMarketplaceListingDraftInput {
@@ -309,6 +401,41 @@ interface MarketplaceListingProjectionRow {
   readonly reviewedAt: Date | null;
   readonly publishedAt: Date | null;
   readonly unpublishedAt: Date | null;
+}
+
+interface UserMarketplaceListingProjectionRow {
+  readonly listingId: string;
+  readonly listingSlug: string;
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly title: string;
+  readonly shortDescription: string;
+  readonly longDescription: string;
+  readonly categorySlugs: readonly string[];
+  readonly tags: readonly string[];
+  readonly targetEnvironments: readonly EndpointEnvironment[];
+  readonly documentationUrl: string | null;
+  readonly supportUrl: string | null;
+  readonly termsUrl: string | null;
+  readonly privacyUrl: string | null;
+  readonly logoAssetRef: string | null;
+  readonly screenshotAssetRefs: readonly string[];
+  readonly securityReviewRequired: boolean;
+  readonly publishedAt: Date | null;
+  readonly activeEndpointCount: number;
+  readonly visibleToolCount: number;
+  readonly highRiskToolCount: number;
+}
+
+interface UserMarketplaceListingFilters {
+  readonly environment: EndpointEnvironment;
+  readonly query?: string;
+  readonly categorySlug?: string;
+  readonly tag?: string;
+  readonly providerSlug?: string;
+  readonly mcpServerSlug?: string;
 }
 
 const editableStatuses = new Set<MarketplaceListingStatus>([
@@ -578,6 +705,67 @@ export class KyselyMarketplaceListingRepository {
       .executeTakeFirst();
 
     return row ? mapListingRow(row) : null;
+  }
+
+  /**
+   * Lists published marketplace listings visible to end users in one environment.
+   */
+  async listForUserMarketplace(
+    input: ListUserMarketplaceListingsInput,
+  ): Promise<UserMarketplaceListingPage> {
+    const limit = clampLimit(input.limit);
+    const offset = clampOffset(input.offset);
+    const filters: UserMarketplaceListingFilters = {
+      environment: input.environment,
+      ...(input.query !== undefined ? { query: input.query } : {}),
+      ...(input.categorySlug !== undefined ? { categorySlug: input.categorySlug } : {}),
+      ...(input.tag !== undefined ? { tag: input.tag } : {}),
+      ...(input.providerSlug !== undefined ? { providerSlug: input.providerSlug } : {}),
+    };
+
+    const totalRow = await this.db
+      .selectFrom('marketplace_listings')
+      .innerJoin('providers', 'providers.id', 'marketplace_listings.provider_id')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'marketplace_listings.mcp_server_id')
+      .select((eb) => eb.fn.countAll<string>().as('count'))
+      .where(userMarketplaceListingWhere(filters))
+      .executeTakeFirstOrThrow();
+
+    const rows = await this.userMarketplaceListingQuery(input.environment)
+      .where(userMarketplaceListingWhere(filters))
+      .orderBy('marketplace_listings.published_at', 'desc')
+      .orderBy('marketplace_listings.id', 'asc')
+      .limit(limit)
+      .offset(offset)
+      .execute();
+    const totalVisible = Number(totalRow.count);
+
+    return {
+      items: rows.map(mapUserMarketplaceListingRow),
+      limit,
+      offset,
+      totalVisible,
+      hasMore: offset + rows.length < totalVisible,
+    };
+  }
+
+  /**
+   * Finds one published marketplace listing visible to end users by registry slugs.
+   */
+  async findForUserMarketplace(
+    input: FindUserMarketplaceListingInput,
+  ): Promise<UserMarketplaceListing | null> {
+    const row = await this.userMarketplaceListingQuery(input.environment)
+      .where(
+        userMarketplaceListingWhere({
+          environment: input.environment,
+          providerSlug: input.providerSlug,
+          mcpServerSlug: input.mcpServerSlug,
+        }),
+      )
+      .executeTakeFirst();
+
+    return row ? mapUserMarketplaceListingRow(row) : null;
   }
 
   /**
@@ -890,6 +1078,59 @@ export class KyselyMarketplaceListingRepository {
       ])
       .where('marketplace_listings.id', '=', listingId);
   }
+
+  private userMarketplaceListingQuery(environment: EndpointEnvironment) {
+    return this.db
+      .selectFrom('marketplace_listings')
+      .innerJoin('providers', 'providers.id', 'marketplace_listings.provider_id')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'marketplace_listings.mcp_server_id')
+      .select([
+        'marketplace_listings.id as listingId',
+        'marketplace_listings.slug as listingSlug',
+        'providers.slug as providerSlug',
+        'providers.display_name as providerDisplayName',
+        'mcp_servers.slug as mcpServerSlug',
+        'mcp_servers.display_name as mcpServerDisplayName',
+        'marketplace_listings.title as title',
+        'marketplace_listings.short_description as shortDescription',
+        'marketplace_listings.long_description as longDescription',
+        'marketplace_listings.category_slugs as categorySlugs',
+        'marketplace_listings.tags as tags',
+        'marketplace_listings.target_environments as targetEnvironments',
+        'marketplace_listings.documentation_url as documentationUrl',
+        'marketplace_listings.support_url as supportUrl',
+        'marketplace_listings.terms_url as termsUrl',
+        'marketplace_listings.privacy_url as privacyUrl',
+        'marketplace_listings.logo_asset_ref as logoAssetRef',
+        'marketplace_listings.screenshot_asset_refs as screenshotAssetRefs',
+        'marketplace_listings.security_review_required as securityReviewRequired',
+        'marketplace_listings.published_at as publishedAt',
+      ])
+      .select([
+        sql<number>`(
+          select count(*)::integer
+          from mcp_endpoints
+          where mcp_endpoints.mcp_server_id = marketplace_listings.mcp_server_id
+            and mcp_endpoints.environment = ${environment}
+            and mcp_endpoints.status = 'active'
+        )`.as('activeEndpointCount'),
+        sql<number>`(
+          select count(*)::integer
+          from mcp_tools
+          where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
+            and mcp_tools.status = 'active'
+            and mcp_tools.default_visibility = 'visible'
+        )`.as('visibleToolCount'),
+        sql<number>`(
+          select count(*)::integer
+          from mcp_tools
+          where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
+            and mcp_tools.status = 'active'
+            and mcp_tools.default_visibility = 'visible'
+            and mcp_tools.risk_level = 'high'
+        )`.as('highRiskToolCount'),
+      ]);
+  }
 }
 
 function mapListingRow(row: MarketplaceListingProjectionRow): StoredMarketplaceListing {
@@ -931,6 +1172,134 @@ function mapListingRow(row: MarketplaceListingProjectionRow): StoredMarketplaceL
     publishedAt: row.publishedAt,
     unpublishedAt: row.unpublishedAt,
   };
+}
+
+function mapUserMarketplaceListingRow(
+  row: UserMarketplaceListingProjectionRow,
+): UserMarketplaceListing {
+  if (row.publishedAt === null) {
+    throw new Error(`Published marketplace listing is missing publishedAt: ${row.listingId}`);
+  }
+
+  const activeEndpointCount = toCount(row.activeEndpointCount);
+  const visibleToolCount = toCount(row.visibleToolCount);
+  const highRiskToolCount = toCount(row.highRiskToolCount);
+  const availability = determineUserMarketplaceAvailability({
+    activeEndpointCount,
+    visibleToolCount,
+  });
+
+  return {
+    listingId: row.listingId,
+    listingSlug: row.listingSlug,
+    providerSlug: row.providerSlug,
+    providerDisplayName: row.providerDisplayName,
+    mcpServerSlug: row.mcpServerSlug,
+    mcpServerDisplayName: row.mcpServerDisplayName,
+    title: row.title,
+    shortDescription: row.shortDescription,
+    longDescription: row.longDescription,
+    categorySlugs: row.categorySlugs,
+    tags: row.tags,
+    targetEnvironments: row.targetEnvironments,
+    documentationUrl: row.documentationUrl,
+    supportUrl: row.supportUrl,
+    termsUrl: row.termsUrl,
+    privacyUrl: row.privacyUrl,
+    logoAssetRef: row.logoAssetRef,
+    screenshotAssetRefs: row.screenshotAssetRefs,
+    securityReviewRequired: row.securityReviewRequired,
+    publishedAt: row.publishedAt,
+    availability,
+    connectable: availability.status === 'available',
+    visibleToolCount,
+    highRiskToolCount,
+  };
+}
+
+function determineUserMarketplaceAvailability(input: {
+  readonly activeEndpointCount: number;
+  readonly visibleToolCount: number;
+}): UserMarketplaceAvailability {
+  if (input.activeEndpointCount === 0) {
+    return {
+      status: 'temporarily_unavailable',
+      reason: 'no_active_endpoint_for_environment',
+    };
+  }
+  if (input.visibleToolCount === 0) {
+    return {
+      status: 'temporarily_unavailable',
+      reason: 'no_visible_tools_for_environment',
+    };
+  }
+  return {
+    status: 'available',
+    reason: 'active_endpoint_available',
+  };
+}
+
+function userMarketplaceListingWhere(filters: UserMarketplaceListingFilters) {
+  const conditions = [
+    sql<boolean>`marketplace_listings.status = 'published'`,
+    sql<boolean>`providers.status = 'active'`,
+    sql<boolean>`mcp_servers.status = 'active'`,
+    sql<boolean>`marketplace_listings.target_environments @> ${JSON.stringify([
+      filters.environment,
+    ])}::jsonb`,
+  ];
+
+  if (filters.providerSlug !== undefined) {
+    conditions.push(sql<boolean>`providers.slug = ${filters.providerSlug}`);
+  }
+  if (filters.mcpServerSlug !== undefined) {
+    conditions.push(sql<boolean>`mcp_servers.slug = ${filters.mcpServerSlug}`);
+  }
+  if (filters.categorySlug !== undefined) {
+    conditions.push(
+      sql<boolean>`marketplace_listings.category_slugs @> ${JSON.stringify([
+        filters.categorySlug,
+      ])}::jsonb`,
+    );
+  }
+  if (filters.tag !== undefined) {
+    conditions.push(
+      sql<boolean>`marketplace_listings.tags @> ${JSON.stringify([filters.tag])}::jsonb`,
+    );
+  }
+
+  const query = filters.query?.trim().toLowerCase();
+  if (query) {
+    const likeQuery = `%${query}%`;
+    conditions.push(sql<boolean>`(
+      lower(marketplace_listings.title) like ${likeQuery}
+      or lower(marketplace_listings.short_description) like ${likeQuery}
+      or lower(providers.display_name) like ${likeQuery}
+      or lower(mcp_servers.display_name) like ${likeQuery}
+      or lower(marketplace_listings.category_slugs::text) like ${likeQuery}
+      or lower(marketplace_listings.tags::text) like ${likeQuery}
+    )`);
+  }
+
+  return sql<boolean>`(${sql.join(conditions, sql` and `)})`;
+}
+
+function clampLimit(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 1;
+  }
+  return Math.min(100, Math.max(1, Math.floor(value)));
+}
+
+function clampOffset(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.max(0, Math.floor(value));
+}
+
+function toCount(value: number | string | bigint): number {
+  return Number(value);
 }
 
 function mergeDraftContent(

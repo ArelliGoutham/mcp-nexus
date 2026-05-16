@@ -101,11 +101,11 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
 ### Steps
 
-- [ ] **Step 1: Read repository patterns**
+- [x] **Step 1: Read repository patterns**
 
   Review the existing `listForDeveloper`, `listForAdmin`, `safeListingQuery`, `mapListingRow`, and repository tests. Confirm how JSONB arrays and safe projections are handled.
 
-- [ ] **Step 2: Write failing repository tests**
+- [x] **Step 2: Write failing repository tests**
 
   Add tests in `packages/db/src/__tests__/marketplace-listing-repository.test.ts` for these exact cases:
 
@@ -186,7 +186,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Use the existing seed helpers in the test file. If the existing fixture helpers do not cover an unavailable published listing, add focused fixture rows in the test setup using safe values only.
 
-- [ ] **Step 3: Run focused repository tests and confirm red**
+- [x] **Step 3: Run focused repository tests and confirm red**
 
   Run:
 
@@ -196,7 +196,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: fail because `listForUserMarketplace` and `findForUserMarketplace` do not exist.
 
-- [ ] **Step 4: Add user marketplace repository types**
+- [x] **Step 4: Add user marketplace repository types**
 
   In `packages/db/src/developer/kysely-marketplace-listing-repository.ts`, add exported types near the existing marketplace listing interfaces:
 
@@ -270,7 +270,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   }
   ```
 
-- [ ] **Step 5: Add repository methods**
+- [x] **Step 5: Add repository methods**
 
   Add methods to `KyselyMarketplaceListingRepository`:
 
@@ -331,7 +331,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Use JSONB array containment for `category_slugs`, `tags`, and `target_environments`, following the existing admin environment filter pattern.
 
-- [ ] **Step 6: Add safe row mapper**
+- [x] **Step 6: Add safe row mapper**
 
   Add a mapper that converts aggregate counts into availability:
 
@@ -377,7 +377,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Keep line lengths and formatting aligned with existing lint rules.
 
-- [ ] **Step 7: Export new repository types and methods**
+- [x] **Step 7: Export new repository types and methods**
 
   Update `packages/db/src/index.ts` exports for:
 
@@ -389,7 +389,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - `UserMarketplaceListing`
   - `UserMarketplaceListingPage`
 
-- [ ] **Step 8: Run focused DB verification**
+- [x] **Step 8: Run focused DB verification**
 
   Run:
 
@@ -400,7 +400,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: pass.
 
-- [ ] **Step 9: Task review gate**
+- [x] **Step 9: Task review gate**
 
   Review subagent checks:
 
@@ -411,12 +411,28 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - Audit eligibility: not applicable because this task only adds persistence reads and no request/user decision.
   - Observability eligibility: not applicable because this task has no route/runtime behavior.
 
-- [ ] **Step 10: Commit Task 1**
+- [x] **Step 10: Commit Task 1**
 
   ```bash
   git add packages/db/src/developer/kysely-marketplace-listing-repository.ts packages/db/src/index.ts packages/db/src/__tests__/marketplace-listing-repository.test.ts
   git commit -m "feat: add user marketplace listing repository reads"
   ```
+
+### Task 1 Completion Notes
+
+- Worker status: DONE.
+- TDD evidence: worker confirmed the new repository tests failed before `listForUserMarketplace` and `findForUserMarketplace` existed, then passed after implementation.
+- Spec review: approved; safe projection, published/active/environment visibility, availability mapping, filters, and pagination were confirmed.
+- Code quality review: approved; repository responsibilities remained bounded and exported types include TSDoc.
+- Audit eligibility: not applicable because this task only adds persistence reads and no request/user decision.
+- Audit compliance: not applicable.
+- Observability eligibility: applicable because the change adds database read behavior.
+- Observability compliance: passed; reads are bounded, count queries are explicit, and the repository does not log unsafe raw search values or secrets.
+- Verification:
+  - `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts`
+  - `pnpm --filter @pine-connect/db lint`
+  - `pnpm --filter @pine-connect/db typecheck`
+  - `git diff --check`
 
 ## Task 2: User Marketplace API Service, Policy, Route, And OpenAPI
 
