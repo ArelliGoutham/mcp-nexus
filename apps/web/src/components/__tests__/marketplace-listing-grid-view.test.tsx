@@ -215,6 +215,68 @@ describe('MarketplaceListingGridView', () => {
     });
   });
 
+  it('requests next and previous marketplace pages with bounded offsets', async () => {
+    const fetchMock = vi.fn((input: string | URL | Request) => {
+      const url = getFetchUrl(input);
+
+      if (url.endsWith('/auth/session')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        });
+      }
+
+      if (url.includes('offset=50')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listings: [{ ...availableListing, title: 'Second Page Result' }],
+              pagination: {
+                limit: 50,
+                offset: 50,
+                totalVisible: 75,
+                hasMore: false,
+              },
+            }),
+        });
+      }
+
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            listings: [availableListing],
+            pagination: {
+              limit: 50,
+              offset: 0,
+              totalVisible: 75,
+              hasMore: true,
+            },
+          }),
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<MarketplaceListingGridView />);
+
+    expect(await screen.findByLabelText('Marketplace listing Swiggy Mock')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByLabelText('Marketplace listing Second Page Result')).toBeTruthy();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'http://localhost:4000/marketplace/listings?limit=50&offset=50',
+      { credentials: 'include' },
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    expect(await screen.findByLabelText('Marketplace listing Swiggy Mock')).toBeTruthy();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'http://localhost:4000/marketplace/listings?limit=50&offset=0',
+      { credentials: 'include' },
+    );
+  });
+
   it('keeps the latest filter results when earlier filter requests resolve later', async () => {
     const olderFilterResponse = createDeferred<unknown>();
     const fetchMock = vi.fn((input: string | URL | Request) => {

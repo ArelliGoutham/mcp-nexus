@@ -1,6 +1,7 @@
 import type { PineRole } from '@pine-connect/auth';
 import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
 import type { UserMarketplaceListing } from '@pine-connect/db';
+import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -296,6 +297,64 @@ describe('user marketplace routes', () => {
     await app.close();
   });
 
+  it('filters unsafe marketplace URL and asset fields before returning user DTOs', async () => {
+    const unsafeListing = {
+      ...publishedListing,
+      documentationUrl: 'https://docs.example.test/start?api_key=raw-secret',
+      supportUrl: 'https://support.example.test',
+      termsUrl: 'https://user:pass@terms.example.test',
+      privacyUrl: 'javascript:alert(1)',
+      logoAssetRef: 'asset://provider-secret/logo.svg',
+      screenshotAssetRefs: [
+        'asset://safe/screenshot.png',
+        'asset://provider-secret/screenshot.png',
+      ],
+    } satisfies UserMarketplaceListing;
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: [unsafeListing],
+          limit: 50,
+          offset: 0,
+          totalVisible: 1,
+          hasMore: false,
+        }),
+      ),
+      findForUserMarketplace: vi.fn(() => Promise.resolve(unsafeListing)),
+    });
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices({ marketplaceListingRepository: repository }),
+    });
+
+    const listResponse = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings',
+      headers: authHeader(),
+    });
+    const detailResponse = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings/pinecommerce/swiggy-mock',
+      headers: authHeader(),
+    });
+
+    expect(listResponse.statusCode).toBe(200);
+    expect(detailResponse.statusCode).toBe(200);
+    expect(listResponse.json<{ listings: Array<{ logoAssetRef: string | null }> }>()
+      .listings[0]?.logoAssetRef).toBeNull();
+    expect(detailResponse.json<{ listing: Record<string, unknown> }>().listing).toMatchObject({
+      documentationUrl: null,
+      supportUrl: 'https://support.example.test',
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: null,
+      screenshotAssetRefs: ['asset://safe/screenshot.png'],
+    });
+    expect(`${listResponse.body}${detailResponse.body}`).not.toMatch(
+      /raw-secret|provider-secret|javascript:alert|user:pass/iu,
+    );
+    await app.close();
+  });
+
   it('rejects unauthenticated requests with 401', async () => {
     const app = await buildApiApp(config, { serviceFactory: () => createServices() });
 
@@ -379,6 +438,43 @@ describe('user marketplace routes', () => {
     expect(response.body).not.toMatch(/stack|audit|ZodError|endpointUrl|accessToken|secret/iu);
     expect(repository.findForUserMarketplace).not.toHaveBeenCalled();
     expect(auditWriter.write).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('rejects marketplace list environment filters outside the configured environment', async () => {
+    const repository = createMarketplaceListingRepository();
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices({ marketplaceListingRepository: repository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings?environment=prod',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(repository.listForUserMarketplace).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('redacts raw marketplace search text from request logs', async () => {
+    const logs = createLogCaptureStream();
+    const app = await buildApiApp(createApiTestConfig({ logging: { enabled: true, level: 'info' } }), {
+      loggerStream: logs.stream,
+      serviceFactory: () => createServices(),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings?query=private-user-search&providerSlug=pinecommerce',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(logs.output()).toContain('/marketplace/listings');
+    expect(logs.output()).toContain('providerSlug=pinecommerce');
+    expect(logs.output()).not.toContain('private-user-search');
     await app.close();
   });
 
@@ -475,3 +571,18 @@ describe('user marketplace routes', () => {
     await app.close();
   });
 });
+
+function createLogCaptureStream() {
+  const chunks: string[] = [];
+  const stream = new Writable({
+    write(chunk: Buffer | string, _encoding, callback) {
+      chunks.push(chunk.toString());
+      callback();
+    },
+  });
+
+  return {
+    stream,
+    output: () => chunks.join(''),
+  };
+}

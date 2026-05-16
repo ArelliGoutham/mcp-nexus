@@ -426,6 +426,8 @@ interface UserMarketplaceListingProjectionRow {
   readonly publishedAt: Date | null;
   readonly activeEndpointCount: number;
   readonly visibleToolCount: number;
+  readonly unblockedActiveEndpointCount: number;
+  readonly unblockedVisibleToolCount: number;
   readonly highRiskToolCount: number;
 }
 
@@ -1116,11 +1118,63 @@ export class KyselyMarketplaceListingRepository {
         )`.as('activeEndpointCount'),
         sql<number>`(
           select count(*)::integer
+          from mcp_endpoints
+          where mcp_endpoints.mcp_server_id = marketplace_listings.mcp_server_id
+            and mcp_endpoints.environment = ${environment}
+            and mcp_endpoints.status = 'active'
+            and not exists (
+              select 1
+              from runtime_kill_switches
+              where runtime_kill_switches.environment = ${environment}
+                and runtime_kill_switches.active = true
+                and runtime_kill_switches.provider_slug = providers.slug
+                and (
+                  runtime_kill_switches.scope = 'provider'
+                  or (
+                    runtime_kill_switches.scope = 'mcp_server'
+                    and runtime_kill_switches.mcp_server_slug = mcp_servers.slug
+                  )
+                  or (
+                    runtime_kill_switches.scope = 'endpoint'
+                    and runtime_kill_switches.mcp_server_slug = mcp_servers.slug
+                    and runtime_kill_switches.endpoint_id = mcp_endpoints.id::text
+                  )
+                )
+            )
+        )`.as('unblockedActiveEndpointCount'),
+        sql<number>`(
+          select count(*)::integer
           from mcp_tools
           where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
             and mcp_tools.status = 'active'
             and mcp_tools.default_visibility = 'visible'
         )`.as('visibleToolCount'),
+        sql<number>`(
+          select count(*)::integer
+          from mcp_tools
+          where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
+            and mcp_tools.status = 'active'
+            and mcp_tools.default_visibility = 'visible'
+            and not exists (
+              select 1
+              from runtime_kill_switches
+              where runtime_kill_switches.environment = ${environment}
+                and runtime_kill_switches.active = true
+                and runtime_kill_switches.provider_slug = providers.slug
+                and (
+                  runtime_kill_switches.scope = 'provider'
+                  or (
+                    runtime_kill_switches.scope = 'mcp_server'
+                    and runtime_kill_switches.mcp_server_slug = mcp_servers.slug
+                  )
+                  or (
+                    runtime_kill_switches.scope = 'tool'
+                    and runtime_kill_switches.mcp_server_slug = mcp_servers.slug
+                    and runtime_kill_switches.tool_wire_name = mcp_tools.wire_name
+                  )
+                )
+            )
+        )`.as('unblockedVisibleToolCount'),
         sql<number>`(
           select count(*)::integer
           from mcp_tools
@@ -1183,10 +1237,14 @@ function mapUserMarketplaceListingRow(
 
   const activeEndpointCount = toCount(row.activeEndpointCount);
   const visibleToolCount = toCount(row.visibleToolCount);
+  const unblockedActiveEndpointCount = toCount(row.unblockedActiveEndpointCount);
+  const unblockedVisibleToolCount = toCount(row.unblockedVisibleToolCount);
   const highRiskToolCount = toCount(row.highRiskToolCount);
   const availability = determineUserMarketplaceAvailability({
     activeEndpointCount,
     visibleToolCount,
+    unblockedActiveEndpointCount,
+    unblockedVisibleToolCount,
   });
 
   return {
@@ -1220,6 +1278,8 @@ function mapUserMarketplaceListingRow(
 function determineUserMarketplaceAvailability(input: {
   readonly activeEndpointCount: number;
   readonly visibleToolCount: number;
+  readonly unblockedActiveEndpointCount: number;
+  readonly unblockedVisibleToolCount: number;
 }): UserMarketplaceAvailability {
   if (input.activeEndpointCount === 0) {
     return {
@@ -1231,6 +1291,12 @@ function determineUserMarketplaceAvailability(input: {
     return {
       status: 'temporarily_unavailable',
       reason: 'no_visible_tools_for_environment',
+    };
+  }
+  if (input.unblockedActiveEndpointCount === 0 || input.unblockedVisibleToolCount === 0) {
+    return {
+      status: 'temporarily_unavailable',
+      reason: 'runtime_safety_blocked',
     };
   }
   return {

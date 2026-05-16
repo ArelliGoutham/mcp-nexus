@@ -6,6 +6,8 @@ const compactSensitiveMarketplaceUrlMaterialPattern =
   /accesstoken|refreshtoken|idtoken|authconfigref|providerauthconfig|mcpauthconfig|authcode|authorizationcode|apikey|clientassertion|clientsecret/iu;
 const compactSensitiveMarketplaceAssetMaterialPattern =
   /accesstoken|refreshtoken|idtoken|providersecret|authconfigref|providerauthconfig|mcpauthconfig|authcode|authorizationcode|apikey|clientassertion|clientsecret/iu;
+const safeMarketplaceAssetPathPattern =
+  /^\/?marketplace-assets\/[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
 const safeMarketplaceAssetRefPattern = /^asset:(?:\/\/)?[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
 const urlLikeMarketplaceAssetPattern = /(?:\bhttps?:\/\/|^\/\/)/iu;
 const endpointLikeMarketplaceUrlMaterialPattern =
@@ -54,17 +56,23 @@ export function toSafeMarketplaceListingAssetRef(value: string | null): string |
  * Detects sensitive material in asset references after bounded recursive percent-decoding.
  */
 export function hasUnsafeMarketplaceAssetRef(value: string): boolean {
-  return recursivelyDecodedMarketplaceValues(value).some(
-    (decoded) =>
-      !safeMarketplaceAssetRefPattern.test(decoded) ||
+  return recursivelyDecodedMarketplaceValues(value).some((decoded) => {
+    if (decoded.includes('\\') || decoded.includes('..')) {
+      return true;
+    }
+
+    return (
+      (!safeMarketplaceAssetPathPattern.test(decoded) &&
+        !safeMarketplaceAssetRefPattern.test(decoded)) ||
       urlLikeMarketplaceAssetPattern.test(decoded) ||
       hasMcpEndpointLikeMarketplaceUrlInDecodedComponent(decoded) ||
       hasSensitiveMarketplaceMaterial(
         decoded,
         sensitiveMarketplaceAssetMaterialPattern,
         compactSensitiveMarketplaceAssetMaterialPattern,
-      ),
-  );
+      )
+    );
+  });
 }
 
 function hasUnsafeMarketplaceUrlMaterial(parsed: URL): boolean {

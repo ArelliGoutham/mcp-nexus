@@ -442,6 +442,40 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository', () => {
     expect(noTools?.connectable).toBe(false);
   });
 
+  it('marks published listings blocked by runtime kill switches as temporarily unavailable', async () => {
+    await seedUserMarketplaceListings(db);
+    await db
+      .insertInto('runtime_kill_switches')
+      .values({
+        id: 'ks_marketplace_pinecommerce_swiggy_mock',
+        scope: 'mcp_server',
+        environment: 'local',
+        provider_slug: 'pinecommerce',
+        mcp_server_slug: 'swiggy-mock',
+        active: true,
+        reason: 'Temporarily paused during marketplace safety review.',
+        created_by_user_id: 'marketplace-admin',
+      })
+      .executeTakeFirstOrThrow();
+
+    const listing = await repository.findForUserMarketplace({
+      environment: 'local',
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+    });
+
+    expect(listing).toMatchObject({
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+      availability: {
+        status: 'temporarily_unavailable',
+        reason: 'runtime_safety_blocked',
+      },
+      connectable: false,
+      visibleToolCount: 2,
+    });
+  });
+
   it('finds one visible marketplace listing by provider and MCP server slug', async () => {
     await seedUserMarketplaceListings(db);
 
@@ -918,6 +952,8 @@ function toWireSegment(value: string): string {
 }
 
 async function clearMarketplaceTables(db: Kysely<PineDatabase>): Promise<void> {
+  await db.deleteFrom('runtime_rate_limit_policies').execute();
+  await db.deleteFrom('runtime_kill_switches').execute();
   await db.deleteFrom('marketplace_listings').execute();
   await db.deleteFrom('provider_developer_memberships').execute();
   await db.deleteFrom('mcp_endpoints').execute();

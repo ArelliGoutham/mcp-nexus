@@ -187,6 +187,43 @@ describe('marketplace-api-client', () => {
     expect(JSON.stringify(result)).not.toContain('/admin/security');
   });
 
+  it('accepts registry-compatible underscore slugs when deriving connector hrefs', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            listings: [
+              {
+                ...listingSummary,
+                listingSlug: 'local_test-echo_server',
+                providerSlug: 'local_test',
+                mcpServerSlug: 'echo_server',
+              },
+            ],
+            pagination: {
+              limit: 10,
+              offset: 0,
+              totalVisible: 1,
+              hasMore: false,
+            },
+          }),
+      }),
+    );
+
+    const result = await getMarketplaceListings();
+
+    expect(result.listings[0]).toMatchObject({
+      providerSlug: 'local_test',
+      mcpServerSlug: 'echo_server',
+      connectorHref: '/connectors/local_test/echo_server',
+      connectHref: '/connectors/local_test/echo_server/connect',
+      permissionsHref: '/connectors/local_test/echo_server/permissions',
+    });
+  });
+
   it('rejects unsafe marketplace slugs before deriving connector hrefs', async () => {
     vi.stubGlobal(
       'fetch',

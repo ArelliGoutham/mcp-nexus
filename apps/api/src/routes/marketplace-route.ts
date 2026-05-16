@@ -265,7 +265,7 @@ function readEnvironment(value: unknown, defaultEnvironment: EndpointEnvironment
     return null;
   }
 
-  return isEndpointEnvironment(value)
+  return isEndpointEnvironment(value) && value === defaultEnvironment
     ? value
     : null;
 }
