@@ -12,6 +12,8 @@ import {
 } from '../lib/marketplace-api-client.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
+const MARKETPLACE_PAGE_SIZE = 50;
+
 export function MarketplaceListingGridView() {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [listings, setListings] = useState<MarketplaceListingListResponse | null>(null);
@@ -33,7 +35,10 @@ export function MarketplaceListingGridView() {
         setSession(nextSession);
         if (nextSession.authenticated) {
           const requestId = nextListingRequestId(listingRequestSequence);
-          void getMarketplaceListings({}).then((nextListings) => {
+          void getMarketplaceListings({
+            limit: MARKETPLACE_PAGE_SIZE,
+            offset: 0,
+          }).then((nextListings) => {
             if (!cancelled && isLatestListingRequest(listingRequestSequence, requestId)) {
               setListings(nextListings);
             }
@@ -58,7 +63,24 @@ export function MarketplaceListingGridView() {
     const requestId = nextListingRequestId(listingRequestSequence);
     setErrorMessage(null);
     try {
-      const nextListings = await getMarketplaceListings(toListingFilters(filters));
+      const nextListings = await getMarketplaceListings(toListingFilters(filters, 0));
+      if (isLatestListingRequest(listingRequestSequence, requestId)) {
+        setListings(nextListings);
+      }
+    } catch (error) {
+      if (isLatestListingRequest(listingRequestSequence, requestId)) {
+        setErrorMessage(getMarketplaceApiErrorMessage(error));
+      }
+    }
+  }
+
+  async function handlePageChange(offset: number): Promise<void> {
+    const requestId = nextListingRequestId(listingRequestSequence);
+    setErrorMessage(null);
+    try {
+      const nextListings = await getMarketplaceListings(
+        toListingFilters(filters, Math.max(0, offset)),
+      );
       if (isLatestListingRequest(listingRequestSequence, requestId)) {
         setListings(nextListings);
       }
@@ -197,6 +219,32 @@ export function MarketplaceListingGridView() {
             <h3>Marketplace listings</h3>
             <p>Published services available to your Pine Connect workspace.</p>
           </div>
+          {(listings.pagination.offset > 0 || listings.pagination.hasMore) && (
+            <div className="connector-actions" aria-label="Marketplace pagination">
+              {listings.pagination.offset > 0 && (
+                <button
+                  className="auth-secondary-action"
+                  type="button"
+                  onClick={() =>
+                    void handlePageChange(listings.pagination.offset - listings.pagination.limit)
+                  }
+                >
+                  Previous page
+                </button>
+              )}
+              {listings.pagination.hasMore && (
+                <button
+                  className="auth-secondary-action"
+                  type="button"
+                  onClick={() =>
+                    void handlePageChange(listings.pagination.offset + listings.pagination.limit)
+                  }
+                >
+                  Next page
+                </button>
+              )}
+            </div>
+          )}
         </header>
         {listings.listings.length === 0 ? (
           <p className="muted">No marketplace listings are visible right now.</p>
@@ -297,7 +345,7 @@ function toListingFilters(filters: {
   readonly providerSlug: string;
   readonly categorySlug: string;
   readonly tag: string;
-}): MarketplaceListingFilters {
+}, offset: number): MarketplaceListingFilters {
   const query = filters.query.trim();
   const categorySlug = filters.categorySlug.trim();
   const tag = filters.tag.trim();
@@ -308,8 +356,8 @@ function toListingFilters(filters: {
     ...(categorySlug.length > 0 ? { categorySlug } : {}),
     ...(tag.length > 0 ? { tag } : {}),
     ...(providerSlug.length > 0 ? { providerSlug } : {}),
-    limit: 50,
-    offset: 0,
+    limit: MARKETPLACE_PAGE_SIZE,
+    offset,
   };
 }
 

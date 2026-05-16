@@ -8,6 +8,11 @@ import type {
 } from '@pine-connect/db';
 import type { EndpointEnvironment } from '@pine-connect/registry';
 import type { CurrentUserDetails } from '../auth/current-user.js';
+import {
+  hasUnsafeMarketplaceAssetRef,
+  toSafeMarketplaceListingAssetRef,
+  toSafeMarketplaceListingUrl,
+} from './marketplace-listing-sanitizer.js';
 import { writeUserMarketplaceDenyAuditEvent } from './user-marketplace-audit.js';
 
 export interface UserMarketplaceListingRepository {
@@ -268,7 +273,7 @@ function toListItemDto(listing: UserMarketplaceListing): UserMarketplaceListItem
     categorySlugs: listing.categorySlugs,
     tags: listing.tags,
     targetEnvironments: listing.targetEnvironments,
-    logoAssetRef: listing.logoAssetRef,
+    logoAssetRef: toSafeMarketplaceListingAssetRef(listing.logoAssetRef),
     availability: listing.availability,
     visibleToolCount: listing.visibleToolCount,
     ...hrefs,
@@ -281,11 +286,13 @@ function toDetailDto(listing: UserMarketplaceListing): UserMarketplaceDetailDto 
   return {
     ...listItem,
     longDescription: listing.longDescription,
-    documentationUrl: listing.documentationUrl,
-    supportUrl: listing.supportUrl,
-    termsUrl: listing.termsUrl,
-    privacyUrl: listing.privacyUrl,
-    screenshotAssetRefs: listing.screenshotAssetRefs,
+    documentationUrl: toSafeMarketplaceListingUrl(listing.documentationUrl),
+    supportUrl: toSafeMarketplaceListingUrl(listing.supportUrl),
+    termsUrl: toSafeMarketplaceListingUrl(listing.termsUrl),
+    privacyUrl: toSafeMarketplaceListingUrl(listing.privacyUrl),
+    screenshotAssetRefs: listing.screenshotAssetRefs.filter(
+      (assetRef) => !hasUnsafeMarketplaceAssetRef(assetRef),
+    ),
     securityReviewRequired: listing.securityReviewRequired,
     publishedAt: listing.publishedAt.toISOString(),
     toolSummary: {

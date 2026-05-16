@@ -347,7 +347,7 @@ function sanitizeRequestUrlForLogs(rawUrl: string): string {
 function sanitizeUrlLikeValueForLogs(rawValue: string, depth: number): string {
   try {
     const parsed = new URL(rawValue, 'http://pine-connect.local');
-    sanitizeUrlSearchParamsForLogs(parsed.searchParams, depth);
+    sanitizeUrlSearchParamsForLogs(parsed.searchParams, depth, parsed.pathname);
     parsed.hash = '';
 
     return `${parsed.pathname}${parsed.search}`.replaceAll(
@@ -359,18 +359,31 @@ function sanitizeUrlLikeValueForLogs(rawValue: string, depth: number): string {
   }
 }
 
-function sanitizeUrlSearchParamsForLogs(searchParams: URLSearchParams, depth: number): void {
+function sanitizeUrlSearchParamsForLogs(
+  searchParams: URLSearchParams,
+  depth: number,
+  pathname: string,
+): void {
   for (const key of Array.from(searchParams.keys())) {
     const values = searchParams.getAll(key);
     searchParams.delete(key);
 
     for (const value of values) {
-      searchParams.append(key, sanitizeUrlQueryValueForLogs(key, value, depth));
+      searchParams.append(key, sanitizeUrlQueryValueForLogs(key, value, depth, pathname));
     }
   }
 }
 
-function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number): string {
+function sanitizeUrlQueryValueForLogs(
+  key: string,
+  value: string,
+  depth: number,
+  pathname: string,
+): string {
+  if (isRawMarketplaceSearchQueryKey(pathname, key)) {
+    return REDACTED_URL_VALUE;
+  }
+
   if (isAuthScopeQueryKey(key)) {
     return isSafeAuthScopeValue(value) ? value : REDACTED_URL_VALUE;
   }
@@ -398,6 +411,13 @@ function sanitizeUrlQueryValueForLogs(key: string, value: string, depth: number)
   }
 
   return sanitizeUrlLikeValueForLogs(mostDecodedUrlLikeValue, depth + 1);
+}
+
+function isRawMarketplaceSearchQueryKey(pathname: string, key: string): boolean {
+  return (
+    pathname === '/marketplace/listings' &&
+    key.toLowerCase().replace(/[^a-z0-9]/gu, '') === 'query'
+  );
 }
 
 function isSensitiveUrlQueryKey(key: string): boolean {

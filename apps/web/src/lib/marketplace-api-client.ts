@@ -11,7 +11,7 @@ const safeMarketplaceApiErrorMessages = new Set([
   'Pine Connect could not load marketplace data. Please try again.',
 ]);
 
-const safeMarketplaceSlugPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u;
+const safeMarketplaceSlugPattern = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/u;
 const safeMarketplaceAssetPathPattern =
   /^\/?marketplace-assets\/[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
 const safeMarketplaceAssetRefPattern = /^asset:(?:\/\/)?[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;

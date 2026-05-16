@@ -1135,7 +1135,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - Audit eligibility: not applicable because this task changes docs only.
   - Observability eligibility: not applicable because this task changes docs only.
 
-- [ ] **Step 7: Commit Task 5**
+- [x] **Step 7: Commit Task 5**
 
   ```bash
   git add apps/docs/sidebars.ts apps/docs/docs/marketplace/user-marketplace.md apps/docs/docs/api-reference/generated docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md
@@ -1175,7 +1175,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
     non-blocking generated/theme warnings for `SchemaTabs` default export and
     CSS minification font size.
   - `git diff --check` passed.
-- Commit status: pending Task 5 review and final staging.
+- Commit status: completed in `5bb88e7 docs: document user marketplace discovery`.
 
 ## Task 6: Full Slice Verification And Completion Review
 
@@ -1187,7 +1187,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
 ### Steps
 
-- [ ] **Step 1: Run focused package checks**
+- [x] **Step 1: Run focused package checks**
 
   Run:
 
@@ -1199,7 +1199,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: pass.
 
-- [ ] **Step 2: Run full baseline checks**
+- [x] **Step 2: Run full baseline checks**
 
   Run:
 
@@ -1213,7 +1213,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: pass.
 
-- [ ] **Step 3: Run spec compliance review**
+- [x] **Step 3: Run spec compliance review**
 
   Compare implementation against:
 
@@ -1230,7 +1230,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - Connect/manage links use existing connector routes.
   - Pagination is bounded.
 
-- [ ] **Step 4: Run audit/observability/security review**
+- [x] **Step 4: Run audit/observability/security review**
 
   Record in this plan:
 
@@ -1242,12 +1242,70 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Security/masking compliance: passed after verifying no endpoint URLs, auth refs, tokens, raw review notes, raw validation evidence, or raw tool schemas leave the user marketplace API/UI.
   ```
 
-- [ ] **Step 5: Commit final plan status**
+- [x] **Step 5: Commit final plan status**
 
   ```bash
   git add docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md
   git commit -m "docs: record slice 47 verification"
   ```
+
+### Task 6 Completion Notes
+
+- Worker implementation: final review-fix pass closed the remaining Slice 47
+  review findings for marketplace runtime safety availability, API DTO
+  sanitization, configured-environment isolation, safe marketplace request
+  logging, web slug validation, and marketplace list pagination.
+- TDD evidence:
+  - Red DB test verified marketplace listings ignored active runtime kill
+    switches before the fix.
+  - Red API tests verified unsafe URL/asset fields leaked, cross-environment
+    list filters were accepted, and raw marketplace search text appeared in
+    request logs before the fixes.
+  - Red web tests verified registry-compatible underscore slugs were rejected
+    and pagination controls were missing before the fixes.
+  - Green focused tests passed after implementation.
+- Spec review: passed with no code blockers. The reviewer confirmed the
+  implementation covers kill-switch availability, API DTO sanitization,
+  environment filtering, logging redaction, web slug handling, and pagination.
+  Plan/status reconciliation was the only remaining note and is recorded here.
+- Code quality/security review: passed with no blockers. The reviewer confirmed
+  runtime kill switches are reflected through generic availability metadata,
+  DTO sanitization is applied before API responses, marketplace search logs
+  redact raw query text while retaining useful route/provider context,
+  environment isolation happens before repository access, and client hrefs are
+  rebuilt only after safe slug validation.
+- Audit eligibility: applicable for denied marketplace access.
+- Audit compliance: passed after verifying safe
+  `MARKETPLACE_LISTING_ACCESS_DENIED` events remain bounded to safe reason
+  codes and configured environment/provider/server context.
+- Observability eligibility: applicable for marketplace list/detail request
+  paths.
+- Observability compliance: passed after verifying request logging keeps route
+  and safe filter context while redacting raw marketplace search text.
+- Security/masking compliance: passed after verifying endpoint URLs, auth refs,
+  tokens, raw review notes, raw validation evidence, raw tool schemas, unsafe
+  marketplace URLs, and unsafe asset refs are not exposed through the user
+  marketplace API/UI.
+- Verification:
+  - `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts`
+    passed with 24 files and 134 tests.
+  - `pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts`
+    passed with 46 files and 697 tests.
+  - `pnpm --filter @pine-connect/web test -- marketplace-api-client.test.ts marketplace-listing-grid-view.test.tsx`
+    passed with 26 files and 228 tests.
+  - `pnpm --filter @pine-connect/db lint`, `pnpm --filter @pine-connect/api lint`,
+    and `pnpm --filter @pine-connect/web lint` passed.
+  - `pnpm --filter @pine-connect/api typecheck` passed.
+  - `pnpm lint` passed.
+  - `pnpm typecheck` passed.
+  - `pnpm test` passed; the normal DB package run skips DB-backed tests without
+    `RUN_DB_TESTS=true`, so the DB-backed marketplace repository test was run
+    separately with the required environment flag above.
+  - `pnpm --filter @pine-connect/docs build` passed; existing non-blocking
+    Docusaurus warnings appeared for generated/theme `SchemaTabs` default export
+    and CSS minification font size.
+  - `git diff --check` passed.
+- Commit status: completed in this final verification commit.
 
 ## Final Merge Checklist
 
