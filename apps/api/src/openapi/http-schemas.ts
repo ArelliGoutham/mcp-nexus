@@ -20,6 +20,25 @@ const pineEnvironmentJsonSchema = {
   enum: ['local', 'dev', 'uat', 'prod'],
 } as const;
 
+const positiveBoundedLimitQueryJsonSchema = {
+  type: 'string',
+  pattern: '^(?:[1-9]|[1-9]\\d|100)$',
+  description: 'Positive integer page size from 1 to 100.',
+} as const;
+
+const boundedOffsetQueryJsonSchema = {
+  type: 'string',
+  pattern: '^(?:0|[1-9]\\d{0,3}|10000)$',
+  description: 'Zero-based pagination offset from 0 to 10000.',
+} as const;
+
+const marketplaceSlugJsonSchema = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 80,
+  pattern: '^[a-z0-9]+(?:[._-][a-z0-9]+)*$',
+} as const;
+
 const runtimeSafetyRiskClassJsonSchema = {
   type: 'string',
   enum: ['low', 'medium', 'high', 'restricted', 'unknown'],
@@ -371,6 +390,194 @@ export const developerMarketplaceListingMutationResponseJsonSchema = {
   required: ['listing'],
   properties: {
     listing: developerMarketplaceListingJsonSchema,
+  },
+} as const;
+
+const userMarketplaceAvailabilityJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['status', 'reason'],
+  properties: {
+    status: {
+      type: 'string',
+      enum: ['available', 'temporarily_unavailable', 'blocked_by_policy'],
+    },
+    reason: {
+      type: 'string',
+      enum: [
+        'active_endpoint_available',
+        'no_active_endpoint_for_environment',
+        'no_visible_tools_for_environment',
+        'runtime_safety_blocked',
+        'organization_policy_blocked',
+      ],
+    },
+  },
+} as const;
+
+const userMarketplaceCommonListingProperties = {
+  listingId: { type: 'string', format: 'uuid' },
+  listingSlug: { type: 'string', minLength: 1, maxLength: 128 },
+  providerSlug: { type: 'string', minLength: 1, maxLength: 128 },
+  providerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+  mcpServerSlug: { type: 'string', minLength: 1, maxLength: 128 },
+  mcpServerDisplayName: { type: 'string', minLength: 1, maxLength: 240 },
+  title: { type: 'string', minLength: 1, maxLength: 240 },
+  shortDescription: { type: 'string', minLength: 1, maxLength: 500 },
+  categorySlugs: {
+    type: 'array',
+    items: { type: 'string', minLength: 1, maxLength: 128 },
+  },
+  tags: {
+    type: 'array',
+    items: { type: 'string', minLength: 1, maxLength: 128 },
+  },
+  targetEnvironments: {
+    type: 'array',
+    items: pineEnvironmentJsonSchema,
+  },
+  logoAssetRef: nullableAssetRefJsonSchema,
+  availability: userMarketplaceAvailabilityJsonSchema,
+  visibleToolCount: { type: 'integer', minimum: 0 },
+  connectorHref: { type: 'string', minLength: 1, maxLength: 260 },
+  connectHref: { type: 'string', minLength: 1, maxLength: 260 },
+  permissionsHref: { type: 'string', minLength: 1, maxLength: 260 },
+} as const;
+
+export const userMarketplaceListItemJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'listingId',
+    'listingSlug',
+    'providerSlug',
+    'providerDisplayName',
+    'mcpServerSlug',
+    'mcpServerDisplayName',
+    'title',
+    'shortDescription',
+    'categorySlugs',
+    'tags',
+    'targetEnvironments',
+    'logoAssetRef',
+    'availability',
+    'visibleToolCount',
+    'connectorHref',
+    'connectHref',
+    'permissionsHref',
+  ],
+  properties: userMarketplaceCommonListingProperties,
+} as const;
+
+export const userMarketplaceDetailJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'listingId',
+    'listingSlug',
+    'providerSlug',
+    'providerDisplayName',
+    'mcpServerSlug',
+    'mcpServerDisplayName',
+    'title',
+    'shortDescription',
+    'categorySlugs',
+    'tags',
+    'targetEnvironments',
+    'logoAssetRef',
+    'availability',
+    'connectorHref',
+    'connectHref',
+    'permissionsHref',
+    'longDescription',
+    'documentationUrl',
+    'supportUrl',
+    'termsUrl',
+    'privacyUrl',
+    'screenshotAssetRefs',
+    'securityReviewRequired',
+    'publishedAt',
+    'toolSummary',
+  ],
+  properties: {
+    ...userMarketplaceCommonListingProperties,
+    longDescription: { type: 'string', minLength: 1, maxLength: 4000 },
+    documentationUrl: nullableUriJsonSchema,
+    supportUrl: nullableUriJsonSchema,
+    termsUrl: nullableUriJsonSchema,
+    privacyUrl: nullableUriJsonSchema,
+    screenshotAssetRefs: {
+      type: 'array',
+      maxItems: 12,
+      items: { type: 'string', minLength: 1, maxLength: 240 },
+    },
+    securityReviewRequired: { type: 'boolean' },
+    publishedAt: optionalDateTimeJsonSchema,
+    toolSummary: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['visibleToolCount', 'highRiskToolCount'],
+      properties: {
+        visibleToolCount: { type: 'integer', minimum: 0 },
+        highRiskToolCount: { type: 'integer', minimum: 0 },
+      },
+    },
+  },
+} as const;
+
+export const userMarketplaceListResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listings', 'pagination'],
+  properties: {
+    listings: {
+      type: 'array',
+      items: userMarketplaceListItemJsonSchema,
+    },
+    pagination: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['limit', 'offset', 'totalVisible', 'hasMore'],
+      properties: {
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+        offset: { type: 'integer', minimum: 0, maximum: 10000 },
+        totalVisible: { type: 'integer', minimum: 0 },
+        hasMore: { type: 'boolean' },
+      },
+    },
+  },
+} as const;
+
+export const userMarketplaceDetailResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['listing'],
+  properties: {
+    listing: userMarketplaceDetailJsonSchema,
+  },
+} as const;
+
+export const userMarketplaceListQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    environment: pineEnvironmentJsonSchema,
+    query: { type: 'string', minLength: 1, maxLength: 120 },
+    categorySlug: { ...marketplaceSlugJsonSchema, maxLength: 128 },
+    tag: { ...marketplaceSlugJsonSchema, maxLength: 128 },
+    providerSlug: { ...marketplaceSlugJsonSchema, maxLength: 128 },
+    limit: positiveBoundedLimitQueryJsonSchema,
+    offset: boundedOffsetQueryJsonSchema,
+  },
+} as const;
+
+export const userMarketplaceDetailParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['providerSlug', 'mcpServerSlug'],
+  properties: {
+    providerSlug: marketplaceSlugJsonSchema,
+    mcpServerSlug: marketplaceSlugJsonSchema,
   },
 } as const;
 

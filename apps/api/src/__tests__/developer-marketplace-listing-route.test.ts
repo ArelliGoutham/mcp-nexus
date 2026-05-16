@@ -174,6 +174,19 @@ function createMarketplaceListingRepository(
     publishListing: fn,
     unpublishListing: fn,
     getPublishEligibility: fn,
+    listForUserMarketplace: vi.fn<MarketplaceListingRepository['listForUserMarketplace']>(
+      ({ limit, offset }) =>
+        Promise.resolve({
+          items: [],
+          limit,
+          offset,
+          totalVisible: 0,
+          hasMore: false,
+        }),
+    ),
+    findForUserMarketplace: vi.fn<MarketplaceListingRepository['findForUserMarketplace']>(() =>
+      Promise.resolve(null),
+    ),
     ...overrides,
   };
 }

@@ -450,7 +450,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
 ### Steps
 
-- [ ] **Step 1: Write failing API route tests**
+- [x] **Step 1: Write failing API route tests**
 
   Add `apps/api/src/__tests__/user-marketplace-route.test.ts` with these cases:
 
@@ -532,7 +532,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Follow existing API tests for `buildApp`, cookie/session helpers, and mock service bundles. Test mocks must return repository DTOs shaped like the Task 1 repository types.
 
-- [ ] **Step 2: Run focused API test and confirm red**
+- [x] **Step 2: Run focused API test and confirm red**
 
   Run:
 
@@ -542,7 +542,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: fail because the marketplace route and service do not exist.
 
-- [ ] **Step 3: Add API service types and visibility policy**
+- [x] **Step 3: Add API service types and visibility policy**
 
   Create `apps/api/src/marketplace/user-marketplace-service.ts` with:
 
@@ -588,7 +588,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - return result unions for `allowed`, `denied`, and `not_found`;
   - do not log raw search query.
 
-- [ ] **Step 4: Add safe audit helper**
+- [x] **Step 4: Add safe audit helper**
 
   Create `apps/api/src/marketplace/user-marketplace-audit.ts` with:
 
@@ -633,7 +633,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Use this helper only for denied access. Ordinary successful list reads are not audited per the design.
 
-- [ ] **Step 5: Add OpenAPI schemas**
+- [x] **Step 5: Add OpenAPI schemas**
 
   In `apps/api/src/openapi/http-schemas.ts`, add JSON schemas for:
 
@@ -645,7 +645,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Include `pagination` with `limit`, `offset`, `totalVisible`, and `hasMore`. Keep `additionalProperties: false`.
 
-- [ ] **Step 6: Add marketplace route**
+- [x] **Step 6: Add marketplace route**
 
   Create `apps/api/src/routes/marketplace-route.ts` with `registerMarketplaceRoute`. Follow `registerConnectorRoute` for auth resolution, but call `UserMarketplaceService`.
 
@@ -684,7 +684,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   } as const;
   ```
 
-- [ ] **Step 7: Wire services into factory and app**
+- [x] **Step 7: Wire services into factory and app**
 
   Update `apps/api/src/runtime/api-service-factory.ts`:
 
@@ -697,7 +697,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - register it after `registerConnectorRoute`;
   - pass `authService`, `auditWriter`, and `marketplaceListingRepository`.
 
-- [ ] **Step 8: Run focused API verification**
+- [x] **Step 8: Run focused API verification**
 
   Run:
 
@@ -708,7 +708,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   Expected: pass.
 
-- [ ] **Step 9: Task review gate**
+- [x] **Step 9: Task review gate**
 
   Review subagent checks:
 
@@ -720,12 +720,28 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   - Observability eligibility: applicable for marketplace request paths.
   - Observability compliance: route/service uses request ID and safe reason codes; raw query text is not logged.
 
-- [ ] **Step 10: Commit Task 2**
+- [x] **Step 10: Commit Task 2**
 
   ```bash
   git add apps/api/src/marketplace/user-marketplace-service.ts apps/api/src/marketplace/user-marketplace-audit.ts apps/api/src/routes/marketplace-route.ts apps/api/src/app.ts apps/api/src/runtime/api-service-factory.ts apps/api/src/openapi/http-schemas.ts apps/api/src/__tests__/user-marketplace-route.test.ts
   git commit -m "feat: add user marketplace discovery api"
   ```
+
+### Task 2 Completion Notes
+
+- Worker implementation: initial API worker added the user marketplace service, audit helper, routes, OpenAPI schemas, app wiring, factory wiring, and route tests; focused follow-up workers resolved review findings around service-owned visibility policy, safe denied audits, strict route validation, bounded pagination, and OpenAPI/runtime consistency.
+- TDD evidence: focused route test started red before route/service wiring, then passed after implementation.
+- Spec review: approved after final rereview. Earlier findings were resolved for `/marketplace/listings` routes, service-owned `MarketplaceVisibilityPolicy`, `{ listings, pagination }` response shape, denied audit behavior, safe detail targets, and runtime/OpenAPI query/path validation.
+- Code quality/security review: approved after final rereview. Earlier findings were resolved for invalid detail slugs, positive bounded `limit`, bounded `offset`, and regenerated OpenAPI.
+- Audit eligibility: applicable for denied marketplace access.
+- Audit compliance: denied marketplace list/detail access writes `MARKETPLACE_LISTING_ACCESS_DENIED` with request ID, actor user ID when available, environment, decision, reason code, and safe marketplace catalog/listing target metadata.
+- Observability eligibility: applicable for marketplace request paths.
+- Observability compliance: route/service paths preserve request IDs and safe reason codes, avoid raw query logging, and avoid exposing endpoint URLs, auth refs, tokens, validation evidence, review notes, or raw tool schemas.
+- Verification:
+  - `pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts openapi-generation.test.ts api-service-factory.test.ts` passed with 46 files and 694 tests.
+  - `pnpm --filter @pine-connect/api lint` passed.
+  - `pnpm --filter @pine-connect/api typecheck` passed.
+  - `git diff --check` passed.
 
 ## Task 3: Customer Marketplace API Client And Portal Navigation
 
