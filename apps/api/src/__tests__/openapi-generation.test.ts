@@ -476,6 +476,65 @@ describe('OpenAPI generation', () => {
         responsePropertyConstValues(document, '/admin/marketplace-listings', 'get', '503', 'error'),
       ).toEqual(['authentication_unavailable', 'marketplace_listing_unavailable']);
       expect(
+        responseCodes(document, '/admin/marketplace/listings/{listingId}/badges', 'get'),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
+      expect(
+        responseCodes(document, '/developer/marketplace-listings/{listingId}/badges', 'get'),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
+      expect(
+        responseCodes(document, '/admin/marketplace/listings/{listingId}/badges', 'post'),
+      ).toEqual(['200', '400', '401', '403', '404', '409', '503']);
+      expect(
+        responseCodes(
+          document,
+          '/admin/marketplace/listings/{listingId}/badges/{badgeId}/revoke',
+          'post',
+        ),
+      ).toEqual(['200', '400', '401', '403', '404', '503']);
+      const adminBadgeListSchema = responseSchema(
+        document,
+        '/admin/marketplace/listings/{listingId}/badges',
+        'get',
+      );
+      expect(adminBadgeListSchema?.required).toEqual(['badges', 'catalog']);
+      const adminBadgeProperties = nestedSchemaProperties(
+        (adminBadgeListSchema?.properties?.badges as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(adminBadgeProperties).toHaveProperty('badgeKey');
+      expect(adminBadgeProperties).toHaveProperty('environment');
+      expect(adminBadgeProperties).toHaveProperty('evidenceSummary');
+      expect(adminBadgeProperties).not.toHaveProperty('endpointUrl');
+      expect(adminBadgeProperties).not.toHaveProperty('authConfigRef');
+      expect(adminBadgeProperties).not.toHaveProperty('token');
+      expect(adminBadgeProperties).not.toHaveProperty('providerPayload');
+      const developerBadgeListSchema = responseSchema(
+        document,
+        '/developer/marketplace-listings/{listingId}/badges',
+        'get',
+      );
+      expect(developerBadgeListSchema?.required).toEqual(['badges', 'catalog']);
+      const developerBadgeProperties = nestedSchemaProperties(
+        (developerBadgeListSchema?.properties?.badges as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(developerBadgeProperties).toHaveProperty('badgeKey');
+      expect(developerBadgeProperties).toHaveProperty('environment');
+      expect(developerBadgeProperties).toHaveProperty('environmentLabel');
+      expect(developerBadgeProperties).toHaveProperty('guidance');
+      expect(developerBadgeProperties).not.toHaveProperty('grantedByUserId');
+      expect(developerBadgeProperties).not.toHaveProperty('revokedByUserId');
+      const userMarketplaceListProperties = nestedSchemaProperties(
+        (responseSchema(document, '/marketplace/listings', 'get')?.properties
+          ?.listings as OpenApiTestSchema | undefined)?.items,
+      );
+      const userMarketplaceBadgeProperties = nestedSchemaProperties(
+        (userMarketplaceListProperties?.badges as OpenApiTestSchema | undefined)?.items,
+      );
+      expect(userMarketplaceBadgeProperties).toHaveProperty('key');
+      expect(userMarketplaceBadgeProperties).toHaveProperty('environment');
+      expect(userMarketplaceBadgeProperties).toHaveProperty('environmentLabel');
+      expect(userMarketplaceBadgeProperties).not.toHaveProperty('status');
+      expect(userMarketplaceBadgeProperties).not.toHaveProperty('revokedByUserId');
+      expect(
         responsePropertyConstValues(
           document,
           '/admin/marketplace-listings',

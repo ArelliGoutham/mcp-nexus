@@ -36,10 +36,20 @@ const publishedListing = {
     status: 'available',
     reason: 'active_endpoint_available',
   },
+  badges: [],
   connectable: true,
   visibleToolCount: 5,
   highRiskToolCount: 1,
 } as const satisfies UserMarketplaceListing;
+
+const activeBadge = {
+  listingId: publishedListing.listingId,
+  key: 'identity_verified',
+  label: 'Identity verified',
+  environment: 'local',
+  summary: 'Provider identity verified for local testing.',
+  grantedAt: new Date('2026-05-16T01:00:00.000Z'),
+} as const;
 
 type MarketplaceListingRepository = ApiServiceBundle['marketplaceListingRepository'] & {
   readonly listForUserMarketplace: ReturnType<typeof vi.fn>;
@@ -84,6 +94,12 @@ function createMarketplaceListingRepository(
       }),
     ),
     findForUserMarketplace: vi.fn(() => Promise.resolve(publishedListing)),
+    listBadgesForAdmin: fn,
+    listBadgesForDeveloper: fn,
+    listActiveBadgesForListings: vi.fn(() => Promise.resolve([])),
+    getBadgeGrantEligibility: fn,
+    grantBadge: fn,
+    revokeBadge: fn,
     ...overrides,
   };
 }
@@ -227,6 +243,7 @@ describe('user marketplace routes', () => {
             status: 'available',
             reason: 'active_endpoint_available',
           },
+          badges: [],
           visibleToolCount: 5,
           connectorHref: '/connectors/pinecommerce/swiggy-mock',
           connectHref: '/connectors/pinecommerce/swiggy-mock/connect',
@@ -282,6 +299,7 @@ describe('user marketplace routes', () => {
           status: 'available',
           reason: 'active_endpoint_available',
         },
+        badges: [],
         toolSummary: {
           visibleToolCount: 5,
           highRiskToolCount: 1,
@@ -294,6 +312,95 @@ describe('user marketplace routes', () => {
     expect(response.body).not.toMatch(
       /endpointUrl|authConfigRef|provider-auth-config|accessToken|refreshToken|reviewSummary|changeRequestSummary|validationPayload|secret|password|cookie/iu,
     );
+    await app.close();
+  });
+
+  it('returns active marketplace badges with environment labels in list and detail responses', async () => {
+    const listingWithBadges = {
+      ...publishedListing,
+      badges: [activeBadge],
+    } satisfies UserMarketplaceListing;
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: [listingWithBadges],
+          limit: 50,
+          offset: 0,
+          totalVisible: 1,
+          hasMore: false,
+        }),
+      ),
+      findForUserMarketplace: vi.fn(() => Promise.resolve(listingWithBadges)),
+    });
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices({ marketplaceListingRepository: repository }),
+    });
+
+    const listResponse = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings',
+      headers: authHeader(),
+    });
+    const detailResponse = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings/pinecommerce/swiggy-mock',
+      headers: authHeader(),
+    });
+
+    expect(listResponse.statusCode).toBe(200);
+    expect(detailResponse.statusCode).toBe(200);
+    expect(listResponse.json()).toMatchObject({
+      listings: [
+        {
+          badges: [
+            {
+              key: 'identity_verified',
+              label: 'Identity verified',
+              environment: 'local',
+              environmentLabel: 'Local',
+              summary: 'Provider identity verified for local testing.',
+              grantedAt: '2026-05-16T01:00:00.000Z',
+            },
+          ],
+        },
+      ],
+    });
+    expect(detailResponse.json()).toMatchObject({
+      listing: {
+        badges: [
+          {
+            key: 'identity_verified',
+            label: 'Identity verified',
+            environment: 'local',
+            environmentLabel: 'Local',
+            summary: 'Provider identity verified for local testing.',
+            grantedAt: '2026-05-16T01:00:00.000Z',
+          },
+        ],
+      },
+    });
+    expect(`${listResponse.body}${detailResponse.body}`).not.toMatch(
+      /revokedByUserId|grantedByUserId|internal note|rawReview|authConfigRef|accessToken|refreshToken|secret/iu,
+    );
+    await app.close();
+  });
+
+  it('does not leak badge status when a listing is unpublished or otherwise not visible', async () => {
+    const repository = createMarketplaceListingRepository({
+      findForUserMarketplace: vi.fn(() => Promise.resolve(null)),
+    });
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices({ marketplaceListingRepository: repository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings/pinecommerce/unpublished',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.body).not.toMatch(/identity_verified|oauth_verified|Production ready/iu);
     await app.close();
   });
 

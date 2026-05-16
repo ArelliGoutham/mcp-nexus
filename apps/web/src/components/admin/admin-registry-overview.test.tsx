@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { listAdminMarketplaceListingBadges } from '../../lib/admin-api-client.js';
 import { AdminRegistryOverview } from './admin-registry-overview.js';
 
 describe('AdminRegistryOverview', () => {
@@ -411,6 +412,69 @@ describe('AdminRegistryOverview', () => {
           json: () => Promise.resolve({ listings: marketplaceListings }),
         });
       }
+      if (url.endsWith('/admin/marketplace/listings/listing-1/badges') && init?.method === undefined) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badges: [
+                {
+                  id: 'badge-1',
+                  listingId: 'listing-1',
+                  badgeKey: 'security_reviewed',
+                  label: 'Security reviewed',
+                  environment: 'prod',
+                  evidenceSummary: 'Pine security reviewed production listing evidence.',
+                  status: 'active',
+                  grantedByUserId: 'admin-1',
+                  revokedByUserId: null,
+                  grantedAt: '2026-05-16T00:00:00.000Z',
+                  revokedAt: null,
+                  updatedAt: '2026-05-16T00:00:00.000Z',
+                  rawEvidence: 'https://internal.example.test/mcp?token=raw',
+                  reviewerNotes: 'internal note with secret',
+                },
+              ],
+              catalog: [
+                {
+                  key: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  sensitivity: 'standard',
+                  eligibleListingStatuses: ['approved', 'published'],
+                  allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
+                },
+                {
+                  key: 'security_reviewed',
+                  label: 'Security reviewed',
+                  description: 'Pine security reviewed the listing for the scoped environment.',
+                  sensitivity: 'security_sensitive',
+                  eligibleListingStatuses: ['published'],
+                  allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
+                },
+              ],
+            }),
+        });
+      }
+      if (url.includes('/admin/marketplace/listings/') && url.endsWith('/badges') && init?.method === undefined) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badges: [],
+              catalog: [
+                {
+                  key: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  sensitivity: 'standard',
+                  eligibleListingStatuses: ['approved', 'published'],
+                  allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
+                },
+              ],
+            }),
+        });
+      }
       if (url.endsWith('/admin/marketplace-listings/listing-1') && init?.method === undefined) {
         return Promise.resolve({
           ok: true,
@@ -511,6 +575,14 @@ describe('AdminRegistryOverview', () => {
     expect(within(submittedGroup).getByText('asset://screenshots/order-flow')).toBeTruthy();
     expect(within(submittedGroup).getByText('asset://screenshots/status')).toBeTruthy();
     expect(within(submittedGroup).getByText('Security admin required')).toBeTruthy();
+    expect(within(submittedGroup).getByText('Security reviewed (prod)')).toBeTruthy();
+    expect(within(submittedGroup).getByText('Security-sensitive')).toBeTruthy();
+    expect(within(submittedGroup).getByRole('button', { name: 'Grant Identity verified to Swiggy Food Ordering' })).toBeTruthy();
+    expect(
+      within(submittedGroup).queryByRole('button', {
+        name: 'Revoke Security reviewed from Swiggy Food Ordering',
+      }),
+    ).toBeNull();
     expect(
       within(submittedGroup).getByRole('button', { name: 'Approve Swiggy Food Ordering' }),
     ).toBeTruthy();
@@ -540,6 +612,9 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('ui-raw-key');
     expect(document.body.textContent).not.toContain('internal note with secret');
     expect(document.body.textContent).not.toContain('raw validation body with secret');
+    expect(document.body.textContent).not.toContain('rawEvidence');
+    expect(document.body.textContent).not.toContain('reviewerNotes');
+    expect(document.body.textContent).not.toContain('internal.example.test');
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve Swiggy Food Ordering' }));
 
@@ -555,6 +630,299 @@ describe('AdminRegistryOverview', () => {
           }),
           credentials: 'include',
         },
+      );
+    });
+  });
+
+  it('admin badge client rejects unsafe evidence summaries', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badges: [
+                {
+                  id: 'badge-unsafe',
+                  listingId: 'listing-1',
+                  badgeKey: 'identity_verified',
+                  label: 'Identity verified',
+                  environment: 'local',
+                  evidenceSummary:
+                    'Raw provider response at https://internal.example.test/mcp?token=raw',
+                  status: 'active',
+                  grantedByUserId: 'admin-1',
+                  revokedByUserId: null,
+                  grantedAt: '2026-05-16T00:00:00.000Z',
+                  revokedAt: null,
+                  updatedAt: '2026-05-16T00:00:00.000Z',
+                },
+              ],
+              catalog: [
+                {
+                  key: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  sensitivity: 'standard',
+                  eligibleListingStatuses: ['approved', 'published'],
+                  allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    await expect(listAdminMarketplaceListingBadges('listing-1')).rejects.toMatchObject({
+      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+    });
+  });
+
+  it('aborts admin badge mutations when prompts are canceled or blank', async () => {
+    const marketplaceListing = adminMarketplaceListingFixture({
+      status: 'published',
+      targetEnvironments: ['dev', 'uat'],
+      title: 'Scoped Food Ordering',
+    });
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({ canViewSecurity: false, canMutateRegistry: true }),
+        );
+      }
+      if (url.endsWith('/admin/registry/summary'))
+        return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+        return Promise.resolve(adminMcpServersResponse());
+      }
+      if (url.includes('/endpoints')) return Promise.resolve(adminMcpEndpointsResponse());
+      if (url.includes('/tools')) return Promise.resolve(adminMcpToolsResponse());
+      if (url.endsWith('/admin/operations/summary'))
+        return Promise.resolve(adminOperationsSummaryResponse());
+      if (url.endsWith('/admin/provider-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/mcp-server-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/reviews'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reviews: [] }) });
+      if (url.endsWith('/admin/marketplace-listings')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ listings: [marketplaceListing] }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-1') && method === 'GET') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: marketplaceListing,
+              publishEligibility: {
+                listingId: 'listing-1',
+                eligible: true,
+                reasons: [],
+                requiresSecurityAdmin: false,
+                activeEndpointEnvironments: ['dev', 'uat'],
+              },
+            }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace/listings/listing-1/badges') && method === 'GET') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badges: [
+                {
+                  id: 'badge-1',
+                  listingId: 'listing-1',
+                  badgeKey: 'identity_verified',
+                  label: 'Identity verified',
+                  environment: 'dev',
+                  evidenceSummary: 'Provider identity verified for development.',
+                  status: 'active',
+                  grantedByUserId: 'admin-1',
+                  revokedByUserId: null,
+                  grantedAt: '2026-05-16T00:00:00.000Z',
+                  revokedAt: null,
+                  updatedAt: '2026-05-16T00:00:00.000Z',
+                },
+              ],
+              catalog: [
+                {
+                  key: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  sensitivity: 'standard',
+                  eligibleListingStatuses: ['approved', 'published'],
+                  allowedEnvironments: ['dev', 'uat'],
+                },
+              ],
+            }),
+        });
+      }
+
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const promptSpy = vi.spyOn(window, 'prompt');
+
+    render(<AdminRegistryOverview activeSection="marketplace" />);
+
+    const group = await screen.findByRole('region', { name: 'Published marketplace listings' });
+    promptSpy.mockReturnValueOnce(null);
+    fireEvent.click(
+      within(group).getByRole('button', { name: 'Grant Identity verified to Scoped Food Ordering' }),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).not.toHaveBeenCalledWith(
+        'http://localhost:4000/admin/marketplace/listings/listing-1/badges',
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+
+    promptSpy.mockReturnValueOnce('');
+    fireEvent.click(
+      within(group).getByRole('button', { name: 'Revoke Identity verified from Scoped Food Ordering' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Marketplace badge mutation cancelled.',
+    );
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://localhost:4000/admin/marketplace/listings/listing-1/badges/badge-1/revoke',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('prompts for and validates badge grant environment from eligible listing scopes', async () => {
+    const marketplaceListing = adminMarketplaceListingFixture({
+      status: 'published',
+      targetEnvironments: ['dev', 'uat'],
+      title: 'Scoped Food Ordering',
+    });
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({ canViewSecurity: false, canMutateRegistry: true }),
+        );
+      }
+      if (url.endsWith('/admin/registry/summary'))
+        return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+        return Promise.resolve(adminMcpServersResponse());
+      }
+      if (url.includes('/endpoints')) return Promise.resolve(adminMcpEndpointsResponse());
+      if (url.includes('/tools')) return Promise.resolve(adminMcpToolsResponse());
+      if (url.endsWith('/admin/operations/summary'))
+        return Promise.resolve(adminOperationsSummaryResponse());
+      if (url.endsWith('/admin/provider-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/mcp-server-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/reviews'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reviews: [] }) });
+      if (url.endsWith('/admin/marketplace-listings')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ listings: [marketplaceListing] }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace-listings/listing-1') && method === 'GET') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: marketplaceListing,
+              publishEligibility: {
+                listingId: 'listing-1',
+                eligible: true,
+                reasons: [],
+                requiresSecurityAdmin: false,
+                activeEndpointEnvironments: ['dev', 'uat'],
+              },
+            }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace/listings/listing-1/badges') && method === 'GET') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badges: [],
+              catalog: [
+                {
+                  key: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  sensitivity: 'standard',
+                  eligibleListingStatuses: ['approved', 'published'],
+                  allowedEnvironments: ['dev', 'uat'],
+                },
+              ],
+            }),
+        });
+      }
+      if (url.endsWith('/admin/marketplace/listings/listing-1/badges') && method === 'POST') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badge: {
+                id: 'badge-uat',
+                listingId: 'listing-1',
+                badgeKey: 'identity_verified',
+                label: 'Identity verified',
+                environment: 'uat',
+                evidenceSummary: 'Provider identity verified for UAT.',
+                status: 'active',
+                grantedByUserId: 'admin-1',
+                revokedByUserId: null,
+                grantedAt: '2026-05-16T00:00:00.000Z',
+                revokedAt: null,
+                updatedAt: '2026-05-16T00:00:00.000Z',
+              },
+            }),
+        });
+      }
+
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(window, 'prompt')
+      .mockReturnValueOnce('Provider identity verified for UAT.')
+      .mockReturnValueOnce('uat');
+
+    render(<AdminRegistryOverview activeSection="marketplace" />);
+
+    const group = await screen.findByRole('region', { name: 'Published marketplace listings' });
+    fireEvent.click(
+      within(group).getByRole('button', { name: 'Grant Identity verified to Scoped Food Ordering' }),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/admin/marketplace/listings/listing-1/badges',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            badgeKey: 'identity_verified',
+            environment: 'uat',
+            evidenceSummary: 'Provider identity verified for UAT.',
+          }),
+        }),
       );
     });
   });
@@ -1600,10 +1968,25 @@ describe('AdminRegistryOverview', () => {
 function adminSessionResponse({
   canViewSecurity,
   canMutateRegistry = false,
+  roles,
 }: {
   readonly canViewSecurity: boolean;
   readonly canMutateRegistry?: boolean;
+  readonly roles?: readonly string[];
 }) {
+  const resolvedRoles =
+    roles ??
+    (canMutateRegistry
+      ? ['pine_admin']
+      : canViewSecurity
+        ? ['pine_security_admin']
+        : ['pine_readonly_admin']);
+  const role = resolvedRoles.includes('pine_admin')
+    ? 'pine_admin'
+    : resolvedRoles.includes('pine_security_admin')
+      ? 'pine_security_admin'
+      : 'pine_readonly_admin';
+
   return {
     ok: true,
     json: () =>
@@ -1613,18 +1996,14 @@ function adminSessionResponse({
           id: 'admin-1',
           email: 'admin@example.com',
           displayName: 'Admin User',
-          roles: [canViewSecurity ? 'pine_security_admin' : 'pine_readonly_admin'],
+          roles: resolvedRoles,
         },
         adminAccess: {
           isAdmin: true,
           canReadRegistry: true,
           canMutateRegistry,
           canViewSecurity,
-          role: canMutateRegistry
-            ? 'pine_admin'
-            : canViewSecurity
-              ? 'pine_security_admin'
-              : 'pine_readonly_admin',
+          role,
         },
       }),
   };

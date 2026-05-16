@@ -275,6 +275,12 @@ const REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS = [
   'getPublishEligibility',
   'listForUserMarketplace',
   'findForUserMarketplace',
+  'listBadgesForAdmin',
+  'listBadgesForDeveloper',
+  'listActiveBadgesForListings',
+  'getBadgeGrantEligibility',
+  'grantBadge',
+  'revokeBadge',
 ] as const satisfies readonly (keyof ApiServiceBundle['marketplaceListingRepository'])[];
 const REQUIRED_PROVIDER_ANALYTICS_REPOSITORY_METHODS = [
   'getProviderAnalyticsSummary',
@@ -1911,6 +1917,12 @@ function createUnsupportedMarketplaceListingRepository(): ApiServiceBundle['mark
     getPublishEligibility: fail,
     listForUserMarketplace: fail,
     findForUserMarketplace: fail,
+    listBadgesForAdmin: fail,
+    listBadgesForDeveloper: fail,
+    listActiveBadgesForListings: fail,
+    getBadgeGrantEligibility: fail,
+    grantBadge: fail,
+    revokeBadge: fail,
   };
 }
 

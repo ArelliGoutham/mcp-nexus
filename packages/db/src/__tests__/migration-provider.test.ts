@@ -106,4 +106,17 @@ describe('createMigrationProvider', () => {
     expect(typeof analyticsMigration?.up).toBe('function');
     expect(typeof analyticsMigration?.down).toBe('function');
   });
+
+  it('exposes the marketplace verification badges migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const badgeMigration = migrations['0020_create_marketplace_verification_badges'];
+
+    expect(Object.keys(migrations)).toContain(
+      '0020_create_marketplace_verification_badges',
+    );
+    expect(badgeMigration).toBeDefined();
+    expect(typeof badgeMigration?.up).toBe('function');
+    expect(typeof badgeMigration?.down).toBe('function');
+  });
 });

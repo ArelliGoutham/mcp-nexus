@@ -549,7 +549,23 @@ function createMarketplaceListingRepository(): ApiServiceBundle['marketplaceList
     findForUserMarketplace: vi.fn<ApiServiceBundle['marketplaceListingRepository']['findForUserMarketplace']>(
       () => Promise.resolve(null),
     ),
+    listBadgesForAdmin: vi.fn(() => Promise.resolve([])),
+    listBadgesForDeveloper: vi.fn(() => Promise.resolve([])),
+    listActiveBadgesForListings: vi.fn(() => Promise.resolve([])),
+    getBadgeGrantEligibility: vi.fn(() => Promise.resolve([])),
+    grantBadge: vi.fn(),
+    revokeBadge: vi.fn(() => Promise.resolve(null)),
   };
+}
+
+function expectMarketplaceBadgeRepositoryMethods(repository: unknown): void {
+  const candidate = repository as Record<string, unknown>;
+  expect(typeof candidate.listBadgesForAdmin).toBe('function');
+  expect(typeof candidate.grantBadge).toBe('function');
+  expect(typeof candidate.revokeBadge).toBe('function');
+  expect(typeof candidate.listActiveBadgesForListings).toBe('function');
+  expect(typeof candidate.listBadgesForDeveloper).toBe('function');
+  expect(typeof candidate.getBadgeGrantEligibility).toBe('function');
 }
 
 function createProviderAnalyticsRepository(): ApiServiceBundle['providerAnalyticsRepository'] {
@@ -1145,6 +1161,18 @@ describe('createApiServiceFactory runtime router wiring', () => {
     }
   });
 
+  it('wires marketplace verification badge repository methods into the API service bundle', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expectMarketplaceBadgeRepositoryMethods(bundle.marketplaceListingRepository);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
   it('wires a BullMQ MCP endpoint validation queue with config-driven name in production', async () => {
     const factoryConfig = {
       ...createApiTestConfig({ environment: 'prod' }),
@@ -1604,6 +1632,17 @@ describe('buildApiApp service bundle wiring', () => {
           getProviderAnalyticsSummary: 'not-a-function',
         } as unknown as ApiServiceBundle['providerAnalyticsRepository'],
       }),
+    ],
+    [
+      'marketplace listing repository missing badge methods',
+      (() => {
+        const { grantBadge: _grantBadge, ...repository } = createMarketplaceListingRepository();
+
+        return createCompleteServiceBundle({
+          marketplaceListingRepository:
+            repository as unknown as ApiServiceBundle['marketplaceListingRepository'],
+        });
+      })(),
     ],
   ])('rejects invalid shared service factory output: %s', async (_name, serviceBundle) => {
     await expect(

@@ -5,6 +5,7 @@ import type {
   ListUserMarketplaceListingsInput,
   UserMarketplaceListing,
   UserMarketplaceListingPage,
+  UserMarketplaceVerificationBadge,
 } from '@pine-connect/db';
 import type { EndpointEnvironment } from '@pine-connect/registry';
 import type { CurrentUserDetails } from '../auth/current-user.js';
@@ -70,10 +71,23 @@ export interface UserMarketplaceListItemDto {
   readonly targetEnvironments: readonly EndpointEnvironment[];
   readonly logoAssetRef: string | null;
   readonly availability: UserMarketplaceListing['availability'];
+  readonly badges: readonly UserMarketplaceBadgeDto[];
   readonly visibleToolCount: number;
   readonly connectorHref: string;
   readonly connectHref: string;
   readonly permissionsHref: string;
+}
+
+/**
+ * Public-safe marketplace verification badge DTO.
+ */
+export interface UserMarketplaceBadgeDto {
+  readonly key: UserMarketplaceVerificationBadge['key'];
+  readonly label: string;
+  readonly environment: EndpointEnvironment;
+  readonly environmentLabel: string;
+  readonly summary: string;
+  readonly grantedAt: string;
 }
 
 /**
@@ -275,9 +289,36 @@ function toListItemDto(listing: UserMarketplaceListing): UserMarketplaceListItem
     targetEnvironments: listing.targetEnvironments,
     logoAssetRef: toSafeMarketplaceListingAssetRef(listing.logoAssetRef),
     availability: listing.availability,
+    badges: listing.badges.map(toUserMarketplaceBadgeDto),
     visibleToolCount: listing.visibleToolCount,
     ...hrefs,
   };
+}
+
+function toUserMarketplaceBadgeDto(
+  badge: UserMarketplaceVerificationBadge,
+): UserMarketplaceBadgeDto {
+  return {
+    key: badge.key,
+    label: badge.label,
+    environment: badge.environment,
+    environmentLabel: toMarketplaceEnvironmentLabel(badge.environment),
+    summary: badge.summary,
+    grantedAt: badge.grantedAt.toISOString(),
+  };
+}
+
+function toMarketplaceEnvironmentLabel(environment: EndpointEnvironment): string {
+  switch (environment) {
+    case 'local':
+      return 'Local';
+    case 'dev':
+      return 'Development';
+    case 'uat':
+      return 'UAT';
+    case 'prod':
+      return 'Production';
+  }
 }
 
 function toDetailDto(listing: UserMarketplaceListing): UserMarketplaceDetailDto {

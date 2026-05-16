@@ -222,6 +222,24 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-marketplace-verification-badge-history-for-pine-admin-review",
+          label: "List marketplace verification badge history for Pine admin review",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/grant-a-pine-reviewed-marketplace-verification-badge",
+          label: "Grant a Pine-reviewed marketplace verification badge",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/revoke-an-active-marketplace-verification-badge",
+          label: "Revoke an active marketplace verification badge",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/apply-a-pine-admin-marketplace-listing-review-decision",
           label: "Apply a Pine admin marketplace listing review decision",
           className: "api-method post",
@@ -537,6 +555,12 @@ const sidebar: SidebarsConfig = {
           id: "api-reference/generated/create-a-developer-owned-marketplace-listing-draft",
           label: "Create a developer-owned marketplace listing draft",
           className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/list-developer-visible-badge-status-for-an-owned-marketplace-listing",
+          label: "List developer-visible badge status for an owned marketplace listing",
+          className: "api-method get",
         },
         {
           type: "doc",

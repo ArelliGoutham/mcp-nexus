@@ -10,6 +10,7 @@ import {
   getDeveloperSession,
   getProviderAnalyticsReport,
   getProviderAnalyticsSummary,
+  listDeveloperMarketplaceListingBadges,
   listDeveloperMarketplaceListings,
   listDeveloperReviewFeedback,
   listMcpEndpointValidationRuns,
@@ -26,6 +27,7 @@ import {
   updateProviderSubmissionDraft,
   type ProviderAnalyticsSummary,
 } from '../../lib/developer-api-client.js';
+import type * as DeveloperApiClientModule from '../../lib/developer-api-client.js';
 import {
   logoutKeycloakSession,
   logoutSession,
@@ -43,6 +45,7 @@ vi.mock('../../lib/developer-api-client.js', async (importOriginal) => {
     getProviderAnalyticsReport: vi.fn(),
     getProviderAnalyticsSummary: vi.fn(),
     listDeveloperMarketplaceListings: vi.fn(),
+    listDeveloperMarketplaceListingBadges: vi.fn(),
     listDeveloperReviewFeedback: vi.fn(),
     listMcpEndpointValidationRuns: vi.fn(),
     listMcpToolPreviewRuns: vi.fn(),
@@ -293,6 +296,35 @@ describe('DeveloperPortalView', () => {
       listings: [
         marketplaceListing,
       ],
+    });
+    vi.mocked(listDeveloperMarketplaceListingBadges).mockResolvedValue({
+      badges: [
+        {
+          badgeKey: 'identity_verified',
+          label: 'Identity verified',
+          description: 'Pine verified the provider identity for the scoped environment.',
+          environment: 'local',
+          environmentLabel: 'Local',
+          status: 'active',
+          evidenceSummary: 'Provider identity verified for local testing.',
+          grantedAt: '2026-05-16T00:00:00.000Z',
+          guidance: 'No action needed. Pine Connect granted this badge after review.',
+          blockedReason: null,
+        },
+        {
+          badgeKey: 'oauth_verified',
+          label: 'OAuth verified',
+          description: 'Pine verified the provider OAuth setup for the scoped environment.',
+          environment: 'local',
+          environmentLabel: 'Local',
+          status: 'missing',
+          evidenceSummary: null,
+          grantedAt: null,
+          guidance: 'Submit OAuth validation evidence for Pine Connect review.',
+          blockedReason: null,
+        },
+      ],
+      catalog: [],
     });
     vi.mocked(submitDeveloperMarketplaceListingDraft).mockResolvedValue({
       listing: {
@@ -1257,6 +1289,10 @@ describe('DeveloperPortalView', () => {
     expect(screen.getByText('swiggy / swiggy-food')).toBeTruthy();
     expect(screen.getByText('Order food from Swiggy.')).toBeTruthy();
     expect(screen.getByText('Draft')).toBeTruthy();
+    expect(screen.getByText('1 active badge')).toBeTruthy();
+    expect(screen.getByText('Identity verified (Local)')).toBeTruthy();
+    expect(screen.getByText('OAuth verified missing (Local)')).toBeTruthy();
+    expect(screen.getByText('Submit OAuth validation evidence for Pine Connect review.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /publish/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /unpublish/i })).toBeNull();
     expect(document.body.textContent).not.toContain('endpointUrl');
@@ -1271,6 +1307,99 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Marketplace listing submitted for Pine review.',
     );
+  });
+
+  it('developer badge client rejects unsafe guidance and evidence summaries', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
+    const actual = await vi.importActual<typeof DeveloperApiClientModule>(
+      '../../lib/developer-api-client.js',
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badges: [
+                {
+                  badgeKey: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  environment: 'local',
+                  environmentLabel: 'Local',
+                  status: 'active',
+                  evidenceSummary:
+                    'Provider response at https://internal.example.test/oauth?token=raw',
+                  grantedAt: '2026-05-16T00:00:00.000Z',
+                  guidance: 'No action needed. Pine Connect granted this badge after review.',
+                  blockedReason: null,
+                },
+              ],
+              catalog: [
+                {
+                  key: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  sensitivity: 'standard',
+                  eligibleListingStatuses: ['approved', 'published'],
+                  allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    await expect(actual.listDeveloperMarketplaceListingBadges('listing-1')).rejects.toMatchObject({
+      userMessage: 'Pine Connect could not load developer portal data. Please try again.',
+    });
+  });
+
+  it('developer badge client rejects server-supplied environment labels', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
+    const actual = await vi.importActual<typeof DeveloperApiClientModule>(
+      '../../lib/developer-api-client.js',
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              badges: [
+                {
+                  badgeKey: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  environment: 'local',
+                  environmentLabel: 'Local token=raw',
+                  status: 'active',
+                  evidenceSummary: 'Provider identity verified for local testing.',
+                  grantedAt: '2026-05-16T00:00:00.000Z',
+                  guidance: 'No action needed. Pine Connect granted this badge after review.',
+                  blockedReason: null,
+                },
+              ],
+              catalog: [
+                {
+                  key: 'identity_verified',
+                  label: 'Identity verified',
+                  description: 'Pine verified the provider identity for the scoped environment.',
+                  sensitivity: 'standard',
+                  eligibleListingStatuses: ['approved', 'published'],
+                  allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    await expect(actual.listDeveloperMarketplaceListingBadges('listing-1')).rejects.toMatchObject({
+      userMessage: 'Pine Connect could not load developer portal data. Please try again.',
+    });
   });
 
   it('keeps marketplace MCP server choices scoped to the selected provider', async () => {

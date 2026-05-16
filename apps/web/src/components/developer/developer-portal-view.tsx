@@ -10,6 +10,7 @@ import {
   getDeveloperSession,
   getProviderAnalyticsReport,
   getProviderAnalyticsSummary,
+  listDeveloperMarketplaceListingBadges,
   listDeveloperMarketplaceListings,
   listDeveloperReviewFeedback,
   listMcpEndpointValidationRuns,
@@ -27,6 +28,7 @@ import {
   updateProviderSubmissionDraft,
   type CreateDeveloperMarketplaceListingDraftInput,
   type DeveloperMarketplaceListing,
+  type DeveloperMarketplaceBadge,
   type DeveloperMarketplaceListingDraftInput,
   type McpEndpointSubmission,
   type McpEndpointValidationRun,
@@ -65,6 +67,7 @@ type LoadState =
 type ValidationRunsBySubmissionId = Record<string, readonly McpEndpointValidationRun[]>;
 type ToolPreviewRunsBySubmissionId = Record<string, readonly McpToolPreviewRun[]>;
 type ReviewFeedbackByResourceKey = Record<string, DeveloperReviewFeedbackDetail>;
+type MarketplaceBadgesByListingId = Record<string, readonly DeveloperMarketplaceBadge[]>;
 
 type ProviderAnalyticsLoadState =
   | { readonly status: 'empty' }
@@ -996,6 +999,7 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
         readonly status: 'ready';
         readonly listings: readonly DeveloperMarketplaceListing[];
         readonly mcpServerSubmissions: readonly McpServerSubmission[];
+        readonly badgesByListingId: MarketplaceBadgesByListingId;
       }
     | { readonly status: 'error'; readonly message: string }
   >({ status: 'loading' });
@@ -1010,10 +1014,14 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
         listDeveloperMarketplaceListings(),
         listMcpServerSubmissions(),
       ]);
+      const badgesByListingId = await loadDeveloperMarketplaceBadgesByListingId(
+        listingResult.listings,
+      );
       setState({
         status: 'ready',
         listings: listingResult.listings,
         mcpServerSubmissions: mcpServerResult.submissions,
+        badgesByListingId,
       });
     } catch (error) {
       setState({ status: 'error', message: getDeveloperApiErrorMessage(error) });
@@ -1024,12 +1032,16 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
     let cancelled = false;
 
     void Promise.all([listDeveloperMarketplaceListings(), listMcpServerSubmissions()])
-      .then(([listingResult, mcpServerResult]) => {
+      .then(async ([listingResult, mcpServerResult]) => {
+        const badgesByListingId = await loadDeveloperMarketplaceBadgesByListingId(
+          listingResult.listings,
+        );
         if (!cancelled) {
           setState({
             status: 'ready',
             listings: listingResult.listings,
             mcpServerSubmissions: mcpServerResult.submissions,
+            badgesByListingId,
           });
         }
       })
@@ -1104,6 +1116,7 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
   }
 
   const listings = state.status === 'ready' ? state.listings : [];
+  const badgesByListingId = state.status === 'ready' ? state.badgesByListingId : {};
   const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
   const mcpServerSubmissions = state.status === 'ready' ? state.mcpServerSubmissions : [];
 
@@ -1200,6 +1213,10 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
                   <span className="pc-badge pc-badge-warning">Security review required</span>
                 ) : null}
               </div>
+              <DeveloperMarketplaceBadgeStatus
+                badges={badgesByListingId[listing.id] ?? []}
+                listingTitle={listing.title}
+              />
               {listing.changeRequestSummary === null ? null : (
                 <p className="pc-card-description">{listing.changeRequestSummary}</p>
               )}
@@ -1241,6 +1258,69 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
       )}
     </>
   );
+}
+
+async function loadDeveloperMarketplaceBadgesByListingId(
+  listings: readonly DeveloperMarketplaceListing[],
+): Promise<MarketplaceBadgesByListingId> {
+  const entries = await Promise.all(
+    listings.map(async (listing) => {
+      try {
+        const response = await listDeveloperMarketplaceListingBadges(listing.id);
+        return [listing.id, response.badges] as const;
+      } catch {
+        return [listing.id, []] as const;
+      }
+    }),
+  );
+
+  return Object.fromEntries(entries);
+}
+
+function DeveloperMarketplaceBadgeStatus({
+  badges,
+  listingTitle,
+}: {
+  readonly badges: readonly DeveloperMarketplaceBadge[];
+  readonly listingTitle: string;
+}) {
+  if (badges.length === 0) {
+    return null;
+  }
+
+  const activeCount = badges.filter((badge) => badge.status === 'active').length;
+
+  return (
+    <div className="pc-card-stack" aria-label={`${listingTitle} verification badge status`}>
+      <div className="pc-card-top">
+        <span className="pc-badge pc-badge-accent">
+          {activeCount} active {activeCount === 1 ? 'badge' : 'badges'}
+        </span>
+        {badges.map((badge) => (
+          <span
+            className={
+              badge.status === 'active' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning'
+            }
+            key={`${badge.badgeKey}:${badge.environment}`}
+          >
+            {formatDeveloperBadgeLabel(badge)}
+          </span>
+        ))}
+      </div>
+      {badges
+        .filter((badge) => badge.status !== 'active')
+        .map((badge) => (
+          <p className="pc-card-description" key={`${badge.badgeKey}:${badge.environment}:guidance`}>
+            {badge.guidance}
+          </p>
+        ))}
+    </div>
+  );
+}
+
+function formatDeveloperBadgeLabel(badge: DeveloperMarketplaceBadge): string {
+  const status = badge.status === 'active' ? '' : ` ${badge.status}`;
+  return `${badge.label}${status} (${badge.environmentLabel})`;
 }
 
 function DeveloperValidationSection({ session }: { readonly session: DeveloperSessionResponse }) {

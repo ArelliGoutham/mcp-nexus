@@ -288,6 +288,15 @@ function MarketplaceListingCard({ listing }: { readonly listing: MarketplaceList
         </span>
       </span>
       <span className="pc-card-description">{listing.shortDescription}</span>
+      {(listing.badges ?? []).length === 0 ? null : (
+        <span className="pc-card-top" aria-label={`${listing.title} verification badges`}>
+          {(listing.badges ?? []).map((badge) => (
+            <span className="pc-badge pc-badge-success" key={`${badge.key}:${badge.environment}`}>
+              {formatBadgeLabel(badge.label, badge.environmentLabel)}
+            </span>
+          ))}
+        </span>
+      )}
       <span className="pc-card-top" aria-label="Listing metadata">
         <span className="pc-badge pc-badge-accent">{listing.visibleToolCount} tool(s)</span>
         {listing.categorySlugs.map((categorySlug) => (
@@ -375,6 +384,10 @@ function getAvailabilityLabel(status: MarketplaceListingSummary['availability'][
 
 function formatSlug(value: string): string {
   return value.replaceAll('_', ' ');
+}
+
+function formatBadgeLabel(label: string, environmentLabel: string): string {
+  return `${label} (${environmentLabel})`;
 }
 
 function getInitials(displayName: string): string {

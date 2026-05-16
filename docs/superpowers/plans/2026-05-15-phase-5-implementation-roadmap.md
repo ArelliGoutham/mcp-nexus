@@ -146,20 +146,20 @@ Goal: Add evidence-backed provider/listing verification badges.
 
 Deliverables:
 
-- [ ] Verification badge type and requirement catalog.
-- [ ] Badge assignment persistence.
-- [ ] Admin/security admin badge grant/revoke APIs.
-- [ ] Listing badge rendering for users.
-- [ ] Provider-visible badge status and missing evidence guidance.
-- [ ] Safe badge evidence summaries.
-- [ ] Audit events for badge changes.
+- [x] Verification badge type and requirement catalog.
+- [x] Badge assignment persistence.
+- [x] Admin/security admin badge grant/revoke APIs.
+- [x] Listing badge rendering for users.
+- [x] Provider-visible badge status and missing evidence guidance.
+- [x] Safe badge evidence summaries.
+- [x] Audit events for badge changes.
 
 Verification:
 
-- [ ] Sensitive badges require security admin capability.
-- [ ] Badges cannot be granted to unpublished or unapproved records where policy forbids it.
-- [ ] Badge evidence summaries do not expose secrets or raw provider payloads.
-- [ ] Lower-environment badges do not imply production trust.
+- [x] Sensitive badges require security admin capability.
+- [x] Badges cannot be granted to unpublished or unapproved records where policy forbids it.
+- [x] Badge evidence summaries do not expose secrets or raw provider payloads.
+- [x] Lower-environment badges do not imply production trust.
 
 Residual boundary:
 

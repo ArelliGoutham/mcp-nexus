@@ -16,12 +16,32 @@ const safeMarketplaceAssetPathPattern =
   /^\/?marketplace-assets\/[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
 const safeMarketplaceAssetRefPattern = /^asset:(?:\/\/)?[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
 const urlLikeMarketplaceAssetPattern = /(?:\bhttps?:\/\/|^\/\/)/iu;
+const marketplaceVerificationBadgeLabels = {
+  identity_verified: 'Identity verified',
+  oauth_verified: 'OAuth verified',
+  security_reviewed: 'Security reviewed',
+  production_ready: 'Production ready',
+  data_handling_reviewed: 'Data handling reviewed',
+} as const;
+const marketplaceEnvironmentLabels = {
+  local: 'Local',
+  dev: 'Development',
+  uat: 'UAT',
+  prod: 'Production',
+} as const;
+const unsafeMarketplaceBadgeTextPattern =
+  /(?:https?:\/\/|www\.|^\/\/|bearer\s+[a-z0-9._~+/=-]{8,}|(?:access|refresh|id)?[_\s-]?token|auth(?:orization)?[_\s-]?code|\bcode\b|\bstate\b|\bcookie\b|\bsession\b|\bpassword\b|\bsecret\b|api[_\s-]?key|client[_\s-]?assertion|provider[_\s-]?(?:payload|response)|raw[_\s-]?(?:response|payload|body|evidence|material)|provider-auth-config)/iu;
+const unsafeMarketplaceListingUrlMaterialPattern =
+  /(?:^|[^a-z0-9])(?:access[_\s-]?token|refresh[_\s-]?token|id[_\s-]?token|token|secret|auth[_\s-]?config[_\s-]?ref|provider[_\s-]?auth[_\s-]?config|mcp[_\s-]?auth[_\s-]?config|auth[_\s-]?code|authorization[_\s-]?code|api[_\s-]?key|bearer|cookie|session|password|refresh|state|client[_\s-]?assertion|client[_\s-]?secret)(?:$|[^a-z0-9])/iu;
+const compactUnsafeMarketplaceListingUrlMaterialPattern =
+  /accesstoken|refreshtoken|idtoken|authconfigref|providerauthconfig|mcpauthconfig|authcode|authorizationcode|apikey|clientassertion|clientsecret/iu;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
 
 /** Pine environment filter supported by user marketplace discovery. */
 export type MarketplaceEnvironment = 'local' | 'dev' | 'uat' | 'prod';
+export type MarketplaceVerificationBadgeKey = keyof typeof marketplaceVerificationBadgeLabels;
 
 /** Customer-visible marketplace listing availability state. */
 export type MarketplaceAvailabilityStatus =
@@ -41,6 +61,16 @@ export type MarketplaceAvailabilityReason =
 export interface MarketplaceListingAvailability {
   readonly status: MarketplaceAvailabilityStatus;
   readonly reason: MarketplaceAvailabilityReason;
+}
+
+/** Public-safe marketplace verification badge shown to marketplace users. */
+export interface MarketplaceVerificationBadge {
+  readonly key: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly environment: MarketplaceEnvironment;
+  readonly environmentLabel: string;
+  readonly summary: string;
+  readonly grantedAt: string;
 }
 
 /** Optional filters accepted by the customer marketplace listing API. */
@@ -69,6 +99,7 @@ export interface MarketplaceListingBase {
   readonly targetEnvironments: readonly MarketplaceEnvironment[];
   readonly logoAssetRef: string | null;
   readonly availability: MarketplaceListingAvailability;
+  readonly badges?: readonly MarketplaceVerificationBadge[];
   readonly connectorHref: string;
   readonly connectHref: string;
   readonly permissionsHref: string;
@@ -307,9 +338,25 @@ function sanitizeMarketplaceListingBase(listing: MarketplaceListingBase): Market
       status: listing.availability.status,
       reason: listing.availability.reason,
     },
+    ...(listing.badges === undefined
+      ? {}
+      : { badges: listing.badges.map(toSafeMarketplaceVerificationBadge) }),
     connectorHref: buildConnectorHref(listing.providerSlug, listing.mcpServerSlug),
     connectHref: `${buildConnectorHref(listing.providerSlug, listing.mcpServerSlug)}/connect`,
     permissionsHref: `${buildConnectorHref(listing.providerSlug, listing.mcpServerSlug)}/permissions`,
+  };
+}
+
+function toSafeMarketplaceVerificationBadge(
+  badge: MarketplaceVerificationBadge,
+): MarketplaceVerificationBadge {
+  return {
+    key: badge.key,
+    label: badge.label,
+    environment: badge.environment,
+    environmentLabel: marketplaceEnvironmentLabels[badge.environment],
+    summary: badge.summary,
+    grantedAt: badge.grantedAt,
   };
 }
 
@@ -328,6 +375,9 @@ function toSafeMarketplaceListingUrl(value: string | null): string | null {
       return null;
     }
     if (parsed.username !== '' || parsed.password !== '') {
+      return null;
+    }
+    if (hasUnsafeMarketplaceListingUrl(parsed)) {
       return null;
     }
   } catch {
@@ -426,9 +476,24 @@ function isMarketplaceListingBase(value: unknown): value is MarketplaceListingBa
     isMarketplaceEnvironmentArray(value.targetEnvironments) &&
     isNullableString(value.logoAssetRef) &&
     isMarketplaceListingAvailability(value.availability) &&
+    (value.badges === undefined ||
+      (Array.isArray(value.badges) && value.badges.every(isMarketplaceVerificationBadge))) &&
     typeof value.connectorHref === 'string' &&
     typeof value.connectHref === 'string' &&
     typeof value.permissionsHref === 'string'
+  );
+}
+
+function isMarketplaceVerificationBadge(value: unknown): value is MarketplaceVerificationBadge {
+  return (
+    isJsonObject(value) &&
+    isSafeMarketplaceBadgeKey(value.key) &&
+    value.label === marketplaceVerificationBadgeLabels[value.key] &&
+    isMarketplaceEnvironment(value.environment) &&
+    value.environmentLabel === marketplaceEnvironmentLabels[value.environment] &&
+    isValidBadgeEnvironment(value.key, value.environment) &&
+    isSafeMarketplaceBadgeText(value.summary) &&
+    typeof value.grantedAt === 'string'
   );
 }
 
@@ -504,6 +569,34 @@ function isMarketplaceEnvironment(value: unknown): value is MarketplaceEnvironme
 
 function isSafeMarketplaceSlug(value: unknown): value is string {
   return typeof value === 'string' && safeMarketplaceSlugPattern.test(value);
+}
+
+function isSafeMarketplaceBadgeKey(value: unknown): value is MarketplaceVerificationBadgeKey {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(marketplaceVerificationBadgeLabels, value)
+  );
+}
+
+function isValidBadgeEnvironment(
+  key: MarketplaceVerificationBadgeKey,
+  environment: MarketplaceEnvironment,
+): boolean {
+  return key !== 'production_ready' || environment === 'prod';
+}
+
+function hasUnsafeMarketplaceListingUrl(parsed: URL): boolean {
+  return recursivelyDecodedMarketplaceValues(`${parsed.pathname}${parsed.search}${parsed.hash}`).some(
+    (decoded) =>
+      unsafeMarketplaceListingUrlMaterialPattern.test(decoded) ||
+      compactUnsafeMarketplaceListingUrlMaterialPattern.test(decoded.replace(/[^a-z0-9]/giu, '')),
+  );
+}
+
+function isSafeMarketplaceBadgeText(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 240 && !unsafeMarketplaceBadgeTextPattern.test(trimmed);
 }
 
 function isJsonObject(value: unknown): value is JsonObject {

@@ -96,9 +96,19 @@ const endpointLikeMarketplaceUrlMaterialPattern =
   /(?:https?:)?\/\/[^\s"'<>#&]+|(?:^|[^\w.-])([a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+(?::\d+)?(?:\/[^\s"'<>#&]*)?)/giu;
 const relativeMcpEndpointLikeMarketplaceMaterialPattern =
   /(?:^|[?&#;])[^=&#;]*=\/?mcp(?:$|[/?#&;])/iu;
+const marketplaceVerificationBadgeLabels = {
+  identity_verified: 'Identity verified',
+  oauth_verified: 'OAuth verified',
+  security_reviewed: 'Security reviewed',
+  production_ready: 'Production ready',
+  data_handling_reviewed: 'Data handling reviewed',
+} as const;
+const unsafeMarketplaceBadgeTextPattern =
+  /(?:https?:\/\/|www\.|^\/\/|bearer\s+[a-z0-9._~+/=-]{8,}|(?:access|refresh|id)?[_\s-]?token|auth(?:orization)?[_\s-]?code|\bcode\b|\bstate\b|\bcookie\b|\bsession\b|\bpassword\b|\bsecret\b|api[_\s-]?key|client[_\s-]?assertion|provider[_\s-]?(?:payload|response)|raw[_\s-]?(?:response|payload|body|evidence|material)|provider-auth-config)/iu;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
+type MarketplaceVerificationBadgeKey = keyof typeof marketplaceVerificationBadgeLabels;
 
 /** Admin portal capabilities resolved by the API from the current user's roles. */
 export interface AdminAccess {
@@ -862,6 +872,55 @@ export interface AdminMarketplaceListingDetailResponse {
   readonly publishEligibility: AdminMarketplaceListingPublishEligibility | null;
 }
 
+/** Admin-visible marketplace verification badge history row. */
+export interface AdminMarketplaceVerificationBadge {
+  readonly id: string;
+  readonly listingId: string;
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly environment: 'local' | 'dev' | 'uat' | 'prod';
+  readonly evidenceSummary: string;
+  readonly status: 'active' | 'revoked';
+  readonly grantedByUserId: string;
+  readonly revokedByUserId: string | null;
+  readonly grantedAt: string;
+  readonly revokedAt: string | null;
+  readonly updatedAt: string;
+}
+
+/** Admin-visible code-owned marketplace verification badge catalog entry. */
+export interface AdminMarketplaceVerificationBadgeCatalogEntry {
+  readonly key: MarketplaceVerificationBadgeKey;
+  readonly label: string;
+  readonly description: string;
+  readonly sensitivity: 'standard' | 'security_sensitive';
+  readonly eligibleListingStatuses: readonly AdminMarketplaceListingStatus[];
+  readonly allowedEnvironments: readonly ('local' | 'dev' | 'uat' | 'prod')[];
+}
+
+/** API response wrapper for admin marketplace verification badge reads. */
+export interface AdminMarketplaceVerificationBadgeListResponse {
+  readonly badges: readonly AdminMarketplaceVerificationBadge[];
+  readonly catalog: readonly AdminMarketplaceVerificationBadgeCatalogEntry[];
+}
+
+/** API response wrapper for admin marketplace verification badge mutations. */
+export interface AdminMarketplaceVerificationBadgeMutationResponse {
+  readonly badge: AdminMarketplaceVerificationBadge;
+}
+
+/** Admin payload for marketplace verification badge grants. */
+export interface AdminMarketplaceVerificationBadgeGrantInput {
+  readonly badgeKey: MarketplaceVerificationBadgeKey;
+  readonly environment: 'local' | 'dev' | 'uat' | 'prod';
+  readonly evidenceSummary: string;
+}
+
+/** Admin payload for marketplace verification badge revocation. */
+export interface AdminMarketplaceVerificationBadgeRevokeInput {
+  readonly reason: string;
+}
+
 /** API response wrapper for admin marketplace listing mutations. */
 export interface AdminMarketplaceListingMutationResponse {
   readonly listing: AdminMarketplaceListing;
@@ -1267,6 +1326,47 @@ export async function getAdminMarketplaceListingDetail(
     isAdminMarketplaceListingDetailResponse,
   );
   return toSafeAdminMarketplaceListingDetailResponse(body);
+}
+
+/** Lists marketplace verification badge history and catalog entries for one listing. */
+export async function listAdminMarketplaceListingBadges(
+  listingId: string,
+): Promise<AdminMarketplaceVerificationBadgeListResponse> {
+  const body = await fetchAdminJson(
+    `/admin/marketplace/listings/${encodeURIComponent(listingId)}/badges`,
+    {},
+    isAdminMarketplaceVerificationBadgeListResponse,
+  );
+  return toSafeAdminMarketplaceVerificationBadgeListResponse(body);
+}
+
+/** Grants a Pine-reviewed marketplace verification badge. */
+export async function grantAdminMarketplaceListingBadge(
+  listingId: string,
+  input: AdminMarketplaceVerificationBadgeGrantInput,
+): Promise<AdminMarketplaceVerificationBadgeMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/marketplace/listings/${encodeURIComponent(listingId)}/badges`,
+    jsonMutationInit('POST', input),
+    isAdminMarketplaceVerificationBadgeMutationResponse,
+  );
+  return toSafeAdminMarketplaceVerificationBadgeMutationResponse(body);
+}
+
+/** Revokes an active Pine-reviewed marketplace verification badge. */
+export async function revokeAdminMarketplaceListingBadge(
+  listingId: string,
+  badgeId: string,
+  input: AdminMarketplaceVerificationBadgeRevokeInput,
+): Promise<AdminMarketplaceVerificationBadgeMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/marketplace/listings/${encodeURIComponent(listingId)}/badges/${encodeURIComponent(
+      badgeId,
+    )}/revoke`,
+    jsonMutationInit('POST', input),
+    isAdminMarketplaceVerificationBadgeMutationResponse,
+  );
+  return toSafeAdminMarketplaceVerificationBadgeMutationResponse(body);
 }
 
 /** Applies an admin review decision to a submitted marketplace listing. */
@@ -2094,6 +2194,61 @@ function isAdminMarketplaceListingMutationResponse(
   return isJsonObject(value) && isAdminMarketplaceListing(value.listing);
 }
 
+function isAdminMarketplaceVerificationBadgeListResponse(
+  value: unknown,
+): value is AdminMarketplaceVerificationBadgeListResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.badges) &&
+    value.badges.every(isAdminMarketplaceVerificationBadge) &&
+    Array.isArray(value.catalog) &&
+    value.catalog.every(isAdminMarketplaceVerificationBadgeCatalogEntry)
+  );
+}
+
+function isAdminMarketplaceVerificationBadgeMutationResponse(
+  value: unknown,
+): value is AdminMarketplaceVerificationBadgeMutationResponse {
+  return isJsonObject(value) && isAdminMarketplaceVerificationBadge(value.badge);
+}
+
+function isAdminMarketplaceVerificationBadge(
+  value: unknown,
+): value is AdminMarketplaceVerificationBadge {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.listingId === 'string' &&
+    isSafeMarketplaceBadgeKey(value.badgeKey) &&
+    value.label === marketplaceVerificationBadgeLabels[value.badgeKey] &&
+    isMarketplaceBadgeEnvironment(value.environment) &&
+    isValidBadgeEnvironment(value.badgeKey, value.environment) &&
+    isSafeMarketplaceBadgeText(value.evidenceSummary) &&
+    (value.status === 'active' || value.status === 'revoked') &&
+    typeof value.grantedByUserId === 'string' &&
+    isNullableString(value.revokedByUserId) &&
+    typeof value.grantedAt === 'string' &&
+    isNullableString(value.revokedAt) &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function isAdminMarketplaceVerificationBadgeCatalogEntry(
+  value: unknown,
+): value is AdminMarketplaceVerificationBadgeCatalogEntry {
+  return (
+    isJsonObject(value) &&
+    isSafeMarketplaceBadgeKey(value.key) &&
+    value.label === marketplaceVerificationBadgeLabels[value.key] &&
+    isSafeMarketplaceBadgeText(value.description) &&
+    (value.sensitivity === 'standard' || value.sensitivity === 'security_sensitive') &&
+    Array.isArray(value.eligibleListingStatuses) &&
+    value.eligibleListingStatuses.every(isAdminMarketplaceListingStatus) &&
+    Array.isArray(value.allowedEnvironments) &&
+    value.allowedEnvironments.every(isMarketplaceBadgeEnvironment)
+  );
+}
+
 function isAdminSubmissionReviewDetail(value: unknown): value is AdminSubmissionReviewDetail {
   return (
     isJsonObject(value) &&
@@ -2880,6 +3035,47 @@ function toSafeAdminMarketplaceListingMutationResponse(
   return { listing: toSafeAdminMarketplaceListing(response.listing) };
 }
 
+function toSafeAdminMarketplaceVerificationBadgeListResponse(
+  response: AdminMarketplaceVerificationBadgeListResponse,
+): AdminMarketplaceVerificationBadgeListResponse {
+  return {
+    badges: response.badges.map(toSafeAdminMarketplaceVerificationBadge),
+    catalog: response.catalog.map((entry) => ({
+      key: entry.key,
+      label: entry.label,
+      description: entry.description,
+      sensitivity: entry.sensitivity,
+      eligibleListingStatuses: [...entry.eligibleListingStatuses],
+      allowedEnvironments: [...entry.allowedEnvironments],
+    })),
+  };
+}
+
+function toSafeAdminMarketplaceVerificationBadgeMutationResponse(
+  response: AdminMarketplaceVerificationBadgeMutationResponse,
+): AdminMarketplaceVerificationBadgeMutationResponse {
+  return { badge: toSafeAdminMarketplaceVerificationBadge(response.badge) };
+}
+
+function toSafeAdminMarketplaceVerificationBadge(
+  badge: AdminMarketplaceVerificationBadge,
+): AdminMarketplaceVerificationBadge {
+  return {
+    id: badge.id,
+    listingId: badge.listingId,
+    badgeKey: badge.badgeKey,
+    label: badge.label,
+    environment: badge.environment,
+    evidenceSummary: badge.evidenceSummary,
+    status: badge.status,
+    grantedByUserId: badge.grantedByUserId,
+    revokedByUserId: badge.revokedByUserId,
+    grantedAt: badge.grantedAt,
+    revokedAt: badge.revokedAt,
+    updatedAt: badge.updatedAt,
+  };
+}
+
 function toSafeAdminMarketplaceListing(listing: AdminMarketplaceListing): AdminMarketplaceListing {
   return {
     id: listing.id,
@@ -3369,6 +3565,36 @@ function isOptionalBoolean(value: unknown): value is boolean | undefined {
 
 function isStringArray(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isMarketplaceBadgeEnvironment(
+  value: unknown,
+): value is AdminMarketplaceVerificationBadge['environment'] {
+  return value === 'local' || value === 'dev' || value === 'uat' || value === 'prod';
+}
+
+function isSafeMarketplaceBadgeKey(value: unknown): value is MarketplaceVerificationBadgeKey {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(marketplaceVerificationBadgeLabels, value)
+  );
+}
+
+function isValidBadgeEnvironment(
+  key: MarketplaceVerificationBadgeKey,
+  environment: AdminMarketplaceVerificationBadge['environment'],
+): boolean {
+  return key !== 'production_ready' || environment === 'prod';
+}
+
+function isSafeMarketplaceBadgeText(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 240 &&
+    !unsafeMarketplaceBadgeTextPattern.test(trimmed)
+  );
 }
 
 function isMaskedActorId(value: unknown): value is string {

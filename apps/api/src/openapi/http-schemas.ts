@@ -163,6 +163,57 @@ export const marketplaceListingForbiddenResponseJsonSchema = {
   },
 } as const;
 
+export const marketplaceBadgeForbiddenResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reason'],
+  properties: {
+    error: { type: 'string', const: 'marketplace_badge_forbidden' },
+    message: { type: 'string' },
+    reason: { type: 'string' },
+  },
+} as const;
+
+export const marketplaceBadgeNotGrantableResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reasons'],
+  properties: {
+    error: { type: 'string', const: 'marketplace_badge_not_grantable' },
+    message: {
+      type: 'string',
+      const: 'Marketplace verification badge cannot be granted for this listing.',
+    },
+    reasons: {
+      type: 'array',
+      items: {
+        type: 'string',
+        enum: [
+          'listing_status_not_eligible',
+          'environment_not_eligible',
+          'listing_environment_not_targeted',
+          'provider_inactive',
+          'mcp_server_inactive',
+        ],
+      },
+    },
+  },
+} as const;
+
+export const marketplaceBadgeConflictResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reason'],
+  properties: {
+    error: { type: 'string', const: 'marketplace_badge_conflict' },
+    message: {
+      type: 'string',
+      const: 'A marketplace verification badge is already active for that scope.',
+    },
+    reason: { type: 'string' },
+  },
+} as const;
+
 export const developerMarketplaceListingForbiddenResponseJsonSchema = {
   type: 'object',
   additionalProperties: false,
@@ -263,6 +314,169 @@ export const marketplaceListingUnavailableResponseJsonSchema = {
       },
     },
   ],
+} as const;
+
+const marketplaceBadgeKeyJsonSchema = {
+  type: 'string',
+  enum: [
+    'identity_verified',
+    'oauth_verified',
+    'security_reviewed',
+    'production_ready',
+    'data_handling_reviewed',
+  ],
+} as const;
+
+const marketplaceBadgeStatusJsonSchema = {
+  type: 'string',
+  enum: ['active', 'revoked'],
+} as const;
+
+const marketplaceBadgeSensitivityJsonSchema = {
+  type: 'string',
+  enum: ['standard', 'security_sensitive'],
+} as const;
+
+const marketplaceBadgeEnvironmentLabelJsonSchema = {
+  type: 'string',
+  enum: ['Local', 'Development', 'UAT', 'Production'],
+} as const;
+
+export const adminMarketplaceBadgeJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'listingId',
+    'badgeKey',
+    'label',
+    'environment',
+    'evidenceSummary',
+    'status',
+    'grantedByUserId',
+    'revokedByUserId',
+    'grantedAt',
+    'revokedAt',
+    'updatedAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    listingId: { type: 'string', format: 'uuid' },
+    badgeKey: marketplaceBadgeKeyJsonSchema,
+    label: { type: 'string', minLength: 1, maxLength: 120 },
+    environment: pineEnvironmentJsonSchema,
+    evidenceSummary: { type: 'string', minLength: 1, maxLength: 500 },
+    status: marketplaceBadgeStatusJsonSchema,
+    grantedByUserId: { type: 'string', format: 'uuid' },
+    revokedByUserId: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+    grantedAt: optionalDateTimeJsonSchema,
+    revokedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    updatedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const adminMarketplaceBadgeCatalogEntryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'key',
+    'label',
+    'description',
+    'sensitivity',
+    'eligibleListingStatuses',
+    'allowedEnvironments',
+  ],
+  properties: {
+    key: marketplaceBadgeKeyJsonSchema,
+    label: { type: 'string', minLength: 1, maxLength: 120 },
+    description: { type: 'string', minLength: 1, maxLength: 500 },
+    sensitivity: marketplaceBadgeSensitivityJsonSchema,
+    eligibleListingStatuses: {
+      type: 'array',
+      items: marketplaceListingStatusJsonSchema,
+    },
+    allowedEnvironments: {
+      type: 'array',
+      items: pineEnvironmentJsonSchema,
+    },
+  },
+} as const;
+
+export const adminMarketplaceBadgeListResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['badges', 'catalog'],
+  properties: {
+    badges: { type: 'array', items: adminMarketplaceBadgeJsonSchema },
+    catalog: { type: 'array', items: adminMarketplaceBadgeCatalogEntryJsonSchema },
+  },
+} as const;
+
+export const adminMarketplaceBadgeMutationResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['badge'],
+  properties: {
+    badge: adminMarketplaceBadgeJsonSchema,
+  },
+} as const;
+
+const developerMarketplaceBadgeStatusJsonSchema = {
+  type: 'string',
+  enum: ['active', 'missing', 'blocked'],
+} as const;
+
+const developerMarketplaceBadgeBlockedReasonJsonSchema = {
+  anyOf: [
+    {
+      type: 'string',
+      enum: ['listing_status_not_eligible', 'environment_not_eligible'],
+    },
+    { type: 'null' },
+  ],
+} as const;
+
+export const developerMarketplaceBadgeJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'badgeKey',
+    'label',
+    'description',
+    'environment',
+    'environmentLabel',
+    'status',
+    'evidenceSummary',
+    'grantedAt',
+    'guidance',
+    'blockedReason',
+  ],
+  properties: {
+    badgeKey: marketplaceBadgeKeyJsonSchema,
+    label: { type: 'string', minLength: 1, maxLength: 120 },
+    description: { type: 'string', minLength: 1, maxLength: 500 },
+    environment: pineEnvironmentJsonSchema,
+    environmentLabel: marketplaceBadgeEnvironmentLabelJsonSchema,
+    status: developerMarketplaceBadgeStatusJsonSchema,
+    evidenceSummary: { anyOf: [{ type: 'string', minLength: 1, maxLength: 500 }, { type: 'null' }] },
+    grantedAt: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    guidance: { type: 'string', minLength: 1, maxLength: 500 },
+    blockedReason: developerMarketplaceBadgeBlockedReasonJsonSchema,
+  },
+} as const;
+
+export const developerMarketplaceBadgeCatalogEntryJsonSchema = {
+  ...adminMarketplaceBadgeCatalogEntryJsonSchema,
+} as const;
+
+export const developerMarketplaceBadgeListResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['badges', 'catalog'],
+  properties: {
+    badges: { type: 'array', items: developerMarketplaceBadgeJsonSchema },
+    catalog: { type: 'array', items: developerMarketplaceBadgeCatalogEntryJsonSchema },
+  },
 } as const;
 
 const nullableUriJsonSchema = {
@@ -660,6 +874,20 @@ const userMarketplaceAvailabilityJsonSchema = {
   },
 } as const;
 
+const userMarketplaceBadgeJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['key', 'label', 'environment', 'environmentLabel', 'summary', 'grantedAt'],
+  properties: {
+    key: marketplaceBadgeKeyJsonSchema,
+    label: { type: 'string', minLength: 1, maxLength: 120 },
+    environment: pineEnvironmentJsonSchema,
+    environmentLabel: marketplaceBadgeEnvironmentLabelJsonSchema,
+    summary: { type: 'string', minLength: 1, maxLength: 500 },
+    grantedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
 const userMarketplaceCommonListingProperties = {
   listingId: { type: 'string', format: 'uuid' },
   listingSlug: { type: 'string', minLength: 1, maxLength: 128 },
@@ -683,6 +911,10 @@ const userMarketplaceCommonListingProperties = {
   },
   logoAssetRef: nullableAssetRefJsonSchema,
   availability: userMarketplaceAvailabilityJsonSchema,
+  badges: {
+    type: 'array',
+    items: userMarketplaceBadgeJsonSchema,
+  },
   visibleToolCount: { type: 'integer', minimum: 0 },
   connectorHref: { type: 'string', minLength: 1, maxLength: 260 },
   connectHref: { type: 'string', minLength: 1, maxLength: 260 },
@@ -706,6 +938,7 @@ export const userMarketplaceListItemJsonSchema = {
     'targetEnvironments',
     'logoAssetRef',
     'availability',
+    'badges',
     'visibleToolCount',
     'connectorHref',
     'connectHref',
@@ -731,6 +964,7 @@ export const userMarketplaceDetailJsonSchema = {
     'targetEnvironments',
     'logoAssetRef',
     'availability',
+    'badges',
     'connectorHref',
     'connectHref',
     'permissionsHref',

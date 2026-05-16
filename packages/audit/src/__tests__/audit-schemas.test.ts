@@ -27,6 +27,20 @@ const marketplaceListingAuditMetadata = {
   reasonCode: 'admin_review_passed',
 } as const;
 
+const marketplaceBadgeAuditMetadata = {
+  listingId: '018f3a1a-0000-7000-9000-000000000010',
+  providerId: '018f3a1a-0000-7000-9000-000000000011',
+  providerSlug: 'pinecommerce',
+  mcpServerId: '018f3a1a-0000-7000-9000-000000000012',
+  mcpServerSlug: 'swiggy-mock',
+  badgeKey: 'identity_verified',
+  environment: 'prod',
+  action: 'grant',
+  fromStatus: 'missing',
+  toStatus: 'active',
+  reasonCode: 'admin_review_passed',
+} as const;
+
 const providerAnalyticsTargetId = '018f3a1a-0000-7000-9000-000000000003';
 
 const providerAnalyticsAuditMetadata = {
@@ -533,6 +547,258 @@ describe('auditEventSchema', () => {
       );
     }
   });
+
+  it.each([
+    [
+      'MARKETPLACE_BADGE_GRANTED',
+      'allow',
+      'badge_granted',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'grant',
+        fromStatus: 'missing',
+        toStatus: 'active',
+      },
+    ],
+    [
+      'MARKETPLACE_BADGE_REVOKED',
+      'allow',
+      'badge_revoked',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'revoke',
+        fromStatus: 'active',
+        toStatus: 'revoked',
+      },
+    ],
+    [
+      'MARKETPLACE_BADGE_ACCESS_DENIED',
+      'deny',
+      'security_admin_required',
+      {
+        listingId: marketplaceBadgeAuditMetadata.listingId,
+        providerId: marketplaceBadgeAuditMetadata.providerId,
+        providerSlug: marketplaceBadgeAuditMetadata.providerSlug,
+        mcpServerId: marketplaceBadgeAuditMetadata.mcpServerId,
+        mcpServerSlug: marketplaceBadgeAuditMetadata.mcpServerSlug,
+        badgeKey: marketplaceBadgeAuditMetadata.badgeKey,
+        environment: marketplaceBadgeAuditMetadata.environment,
+        action: 'access_denied',
+        reasonCode: 'security_admin_required',
+      },
+    ],
+  ] as const)(
+    'accepts strict safe marketplace badge audit metadata for %s',
+    (eventType, decision, reason, metadata) => {
+      const parsed = auditEventSchema.parse({
+        eventType,
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'marketplace_verification_badge',
+        targetId: marketplaceBadgeAuditMetadata.listingId,
+        requestId: 'req-123',
+        environment: 'prod',
+        decision,
+        reason,
+        metadata,
+      });
+
+      expect(parsed.eventType).toBe(eventType);
+      expect(parsed.metadata).toEqual(metadata);
+      expect(JSON.stringify(parsed.metadata)).not.toMatch(
+        /evidenceSummary|endpointUrl|authConfigRef|accessToken|rawPayload|actorEmail|providerResponse/iu,
+      );
+    },
+  );
+
+  it.each([
+    ['evidenceSummary', 'Provider identity verified against private review evidence.'],
+    ['endpointUrl', 'https://provider.example/mcp'],
+    ['authConfigRef', 'provider-auth-config:swiggy'],
+    ['accessToken', 'Bearer abcdef1234567890abcdef1234567890'],
+    ['rawPayload', { response: 'raw provider validation output' }],
+    ['providerResponse', { body: 'raw provider response' }],
+    ['actorEmail', 'admin@example.com'],
+    ['unexpectedSafeField', 'safe-but-not-allowlisted'],
+  ] as const)('rejects unsafe marketplace badge audit metadata field %s', (key, value) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'MARKETPLACE_BADGE_GRANTED',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'marketplace_verification_badge',
+      targetId: marketplaceBadgeAuditMetadata.listingId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: marketplaceBadgeAuditMetadata.reasonCode,
+      metadata: {
+        ...marketplaceBadgeAuditMetadata,
+        [key]: value,
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const unsafeValueText = typeof value === 'string' ? value : JSON.stringify(value);
+      expect(JSON.stringify(result.error.issues)).not.toContain(unsafeValueText);
+    }
+  });
+
+  it.each([
+    [
+      'token-looking provider slug',
+      { providerSlug: 'ghp_1234567890abcdef1234567890abcdef1234' },
+    ],
+    [
+      'token-looking MCP server slug',
+      { mcpServerSlug: 'FAKE_STRIPE_TEST_KEY_1234567890abcdef1234567890abcdef' },
+    ],
+    ['endpoint-like provider slug', { providerSlug: 'https://provider.example/mcp' }],
+    ['auth-ref-like MCP server slug', { mcpServerSlug: 'provider-auth-config:swiggy' }],
+    ['email-like reason code', { reasonCode: 'admin@example.com' }],
+    ['unknown badge key', { badgeKey: 'soc2_attested' }],
+    ['unknown environment', { environment: 'stage' }],
+    ['unknown action', { action: 'override' }],
+  ] as const)('rejects unsafe marketplace badge audit metadata values: %s', (_name, overrides) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'MARKETPLACE_BADGE_GRANTED',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'marketplace_verification_badge',
+      targetId: marketplaceBadgeAuditMetadata.listingId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: marketplaceBadgeAuditMetadata.reasonCode,
+      metadata: {
+        ...marketplaceBadgeAuditMetadata,
+        ...overrides,
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    [
+      'grant event with deny decision',
+      'MARKETPLACE_BADGE_GRANTED',
+      'deny',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'grant',
+      },
+    ],
+    [
+      'grant event with revoke transition',
+      'MARKETPLACE_BADGE_GRANTED',
+      'allow',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'grant',
+        fromStatus: 'active',
+        toStatus: 'revoked',
+      },
+    ],
+    [
+      'grant event with revoke-shaped metadata',
+      'MARKETPLACE_BADGE_GRANTED',
+      'allow',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'revoke',
+        fromStatus: 'active',
+        toStatus: 'revoked',
+      },
+    ],
+    [
+      'revoke event with deny decision',
+      'MARKETPLACE_BADGE_REVOKED',
+      'deny',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'revoke',
+        fromStatus: 'active',
+        toStatus: 'revoked',
+      },
+    ],
+    [
+      'revoke event with wrong transition',
+      'MARKETPLACE_BADGE_REVOKED',
+      'allow',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'revoke',
+        fromStatus: 'missing',
+        toStatus: 'active',
+      },
+    ],
+    [
+      'revoke event with grant-shaped metadata',
+      'MARKETPLACE_BADGE_REVOKED',
+      'allow',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'grant',
+        fromStatus: 'missing',
+        toStatus: 'active',
+      },
+    ],
+    [
+      'access denied event with allow decision',
+      'MARKETPLACE_BADGE_ACCESS_DENIED',
+      'allow',
+      {
+        listingId: marketplaceBadgeAuditMetadata.listingId,
+        providerId: marketplaceBadgeAuditMetadata.providerId,
+        providerSlug: marketplaceBadgeAuditMetadata.providerSlug,
+        mcpServerId: marketplaceBadgeAuditMetadata.mcpServerId,
+        mcpServerSlug: marketplaceBadgeAuditMetadata.mcpServerSlug,
+        badgeKey: marketplaceBadgeAuditMetadata.badgeKey,
+        environment: marketplaceBadgeAuditMetadata.environment,
+        action: 'access_denied',
+        reasonCode: 'security_admin_required',
+      },
+    ],
+    [
+      'access denied event with status transition',
+      'MARKETPLACE_BADGE_ACCESS_DENIED',
+      'deny',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'access_denied',
+        fromStatus: 'missing',
+        toStatus: 'active',
+        reasonCode: 'security_admin_required',
+      },
+    ],
+    [
+      'access denied event with grant transition',
+      'MARKETPLACE_BADGE_ACCESS_DENIED',
+      'deny',
+      {
+        ...marketplaceBadgeAuditMetadata,
+        action: 'grant',
+        fromStatus: 'missing',
+        toStatus: 'active',
+        reasonCode: 'security_admin_required',
+      },
+    ],
+  ] as const)(
+    'rejects marketplace badge audit metadata mismatch: %s',
+    (_name, eventType, decision, metadata) => {
+      const result = auditEventSchema.safeParse({
+        eventType,
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'marketplace_verification_badge',
+        targetId: marketplaceBadgeAuditMetadata.listingId,
+        requestId: 'req-123',
+        environment: 'prod',
+        decision,
+        reason: 'badge_audit_mismatch',
+        metadata,
+      });
+
+      expect(result.success).toBe(false);
+    },
+  );
 
   it('rejects sensitive developer audit metadata', () => {
     expect(() =>

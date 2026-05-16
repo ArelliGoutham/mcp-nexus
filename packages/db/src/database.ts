@@ -23,6 +23,7 @@ import type {
   EndpointEnvironment,
   EndpointTransport,
   JsonObject,
+  MarketplaceVerificationBadgeKey,
   ProviderStatus,
   ToolDefaultPermission,
   ToolDefaultVisibility,
@@ -510,6 +511,30 @@ export interface MarketplaceListingTable {
 }
 
 /**
+ * Lifecycle state for a marketplace verification badge history row.
+ */
+export type MarketplaceVerificationBadgeStatus = 'active' | 'revoked';
+
+/**
+ * Row shape for Pine-granted marketplace verification badges. Badge evidence is
+ * a safe admin-reviewed summary only; raw endpoint URLs, auth refs, provider
+ * payloads, reviewer notes, and token material are never stored here.
+ */
+export interface MarketplaceVerificationBadgeTable {
+  readonly id: Generated<string>;
+  readonly listing_id: string;
+  readonly badge_key: MarketplaceVerificationBadgeKey;
+  readonly environment: EndpointEnvironment;
+  readonly safe_evidence_summary: string;
+  readonly status: MarketplaceVerificationBadgeStatus;
+  readonly granted_by_user_id: string;
+  readonly revoked_by_user_id: string | null;
+  readonly granted_at: TimestampColumn;
+  readonly revoked_at: NullableTimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
  * Row shape for provider-visible safe MCP tool preview runs. Raw endpoint URLs,
  * auth refs, and provider response bodies are not copied here.
  */
@@ -694,6 +719,7 @@ export interface PineDatabase {
   readonly submission_review_events: SubmissionReviewEventTable;
   readonly submission_review_checklists: SubmissionReviewChecklistTable;
   readonly marketplace_listings: MarketplaceListingTable;
+  readonly marketplace_verification_badges: MarketplaceVerificationBadgeTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

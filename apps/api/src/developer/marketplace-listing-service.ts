@@ -3,15 +3,24 @@ import { isSensitiveMetadataStringValue, type AuditEventWriter } from '@pine-con
 import type { PineConfig } from '@pine-connect/config';
 import {
   MarketplaceListingConflictError,
+  MarketplaceListingNotFoundError,
   MarketplaceListingTransitionError,
   type CreateMarketplaceListingDraftInput,
+  type DeveloperMarketplaceVerificationBadge,
   type ListMarketplaceListingsForDeveloperInput,
+  type ListMarketplaceVerificationBadgesForDeveloperInput,
   type MarketplaceListingStatus,
   type StoredMarketplaceListing,
   type SubmitMarketplaceListingDraftInput,
   type UpdateMarketplaceListingDraftInput,
 } from '@pine-connect/db';
-import { endpointEnvironments } from '@pine-connect/registry';
+import {
+  endpointEnvironments,
+  marketplaceVerificationBadgeCatalog,
+  marketplaceVerificationBadgeKeys,
+  type EndpointEnvironment,
+  type MarketplaceVerificationBadgeDefinition,
+} from '@pine-connect/registry';
 import { z } from 'zod';
 import { buildSafeReviewComment } from '../admin/admin-review-workflow-service.js';
 import type { CurrentUserDetails } from '../auth/current-user.js';
@@ -45,6 +54,13 @@ export interface DeveloperMarketplaceListingRepository {
     readonly listingId: string;
     readonly userId: string;
   }): Promise<StoredMarketplaceListing | null>;
+
+  /**
+   * Lists safe badge status for one developer-owned listing.
+   */
+  listBadgesForDeveloper(
+    input: ListMarketplaceVerificationBadgesForDeveloperInput,
+  ): Promise<readonly DeveloperMarketplaceVerificationBadge[]>;
 
   /**
    * Updates a developer-editable listing draft.
@@ -210,6 +226,42 @@ export interface MarketplaceListingDto {
 }
 
 /**
+ * Safe developer-facing marketplace verification badge status DTO.
+ */
+export interface DeveloperMarketplaceBadgeDto {
+  readonly badgeKey: string;
+  readonly label: string;
+  readonly description: string;
+  readonly environment: EndpointEnvironment;
+  readonly environmentLabel: string;
+  readonly status: DeveloperMarketplaceVerificationBadge['status'];
+  readonly evidenceSummary: string | null;
+  readonly grantedAt: string | null;
+  readonly guidance: string;
+  readonly blockedReason: DeveloperMarketplaceVerificationBadge['blockedReason'];
+}
+
+/**
+ * Safe code-owned marketplace verification badge catalog DTO.
+ */
+export interface DeveloperMarketplaceBadgeCatalogEntryDto {
+  readonly key: string;
+  readonly label: string;
+  readonly description: string;
+  readonly sensitivity: string;
+  readonly eligibleListingStatuses: readonly string[];
+  readonly allowedEnvironments: readonly EndpointEnvironment[];
+}
+
+/**
+ * Developer marketplace badge status response DTO.
+ */
+export interface DeveloperMarketplaceBadgeListDto {
+  readonly badges: readonly DeveloperMarketplaceBadgeDto[];
+  readonly catalog: readonly DeveloperMarketplaceBadgeCatalogEntryDto[];
+}
+
+/**
  * Developer marketplace listing service result.
  */
 export type DeveloperMarketplaceListingResult =
@@ -221,6 +273,15 @@ export type DeveloperMarketplaceListingResult =
       readonly reason: 'marketplace_listing_conflict' | 'invalid_state_transition';
       readonly listingStatus?: MarketplaceListingStatus;
     }
+  | { readonly status: 'not_found' }
+  | { readonly status: 'unavailable' };
+
+/**
+ * Developer marketplace badge status service result.
+ */
+export type DeveloperMarketplaceBadgeResult =
+  | { readonly status: 'allowed'; readonly response: DeveloperMarketplaceBadgeListDto }
+  | { readonly status: 'denied'; readonly reason: string }
   | { readonly status: 'not_found' }
   | { readonly status: 'unavailable' };
 
@@ -281,6 +342,46 @@ export class DeveloperMarketplaceListingService {
         ).map(toMarketplaceListingDto),
       };
     } catch {
+      return { status: 'unavailable' };
+    }
+  }
+
+  /**
+   * Lists marketplace verification badge status for a developer-owned listing.
+   */
+  async listBadges(input: {
+    readonly requestId: string;
+    readonly user: CurrentUserDetails;
+    readonly listingId: string;
+  }): Promise<DeveloperMarketplaceBadgeResult> {
+    const access = await this.resolveAccess(input);
+    if (access.status !== 'allowed') {
+      return access;
+    }
+
+    try {
+      const badges = await this.options.marketplaceListingRepository.listBadgesForDeveloper({
+        listingId: input.listingId,
+        userId: input.user.id,
+      });
+
+      return {
+        status: 'allowed',
+        response: {
+          badges: badges.map(toDeveloperMarketplaceBadgeDto),
+          catalog: marketplaceBadgeCatalogEntries(),
+        },
+      };
+    } catch (error) {
+      if (error instanceof MarketplaceListingNotFoundError) {
+        await this.writeDeniedAudit({
+          input,
+          reasonCode: 'listing_not_found_or_not_owned',
+          listingId: input.listingId,
+        });
+        return { status: 'not_found' };
+      }
+
       return { status: 'unavailable' };
     }
   }
@@ -777,6 +878,55 @@ export function toMarketplaceListingDto(
     publishedAt: listing.publishedAt?.toISOString() ?? null,
     unpublishedAt: listing.unpublishedAt?.toISOString() ?? null,
   };
+}
+
+function toDeveloperMarketplaceBadgeDto(
+  badge: DeveloperMarketplaceVerificationBadge,
+): DeveloperMarketplaceBadgeDto {
+  return {
+    badgeKey: badge.badgeKey,
+    label: badge.label,
+    description: badge.description,
+    environment: badge.environment,
+    environmentLabel: toMarketplaceEnvironmentLabel(badge.environment),
+    status: badge.status,
+    evidenceSummary: badge.evidenceSummary,
+    grantedAt: badge.grantedAt?.toISOString() ?? null,
+    guidance: badge.guidance,
+    blockedReason: badge.blockedReason,
+  };
+}
+
+function marketplaceBadgeCatalogEntries(): readonly DeveloperMarketplaceBadgeCatalogEntryDto[] {
+  return marketplaceVerificationBadgeKeys.map((key) =>
+    toDeveloperMarketplaceBadgeCatalogEntry(marketplaceVerificationBadgeCatalog[key]),
+  );
+}
+
+function toDeveloperMarketplaceBadgeCatalogEntry(
+  badge: MarketplaceVerificationBadgeDefinition,
+): DeveloperMarketplaceBadgeCatalogEntryDto {
+  return {
+    key: badge.key,
+    label: badge.label,
+    description: badge.description,
+    sensitivity: badge.sensitivity,
+    eligibleListingStatuses: [...badge.eligibleListingStatuses],
+    allowedEnvironments: [...badge.allowedEnvironments],
+  };
+}
+
+function toMarketplaceEnvironmentLabel(environment: EndpointEnvironment): string {
+  switch (environment) {
+    case 'local':
+      return 'Local';
+    case 'dev':
+      return 'Development';
+    case 'uat':
+      return 'UAT';
+    case 'prod':
+      return 'Production';
+  }
 }
 
 function toSafeMarketplaceListingSummary(summary: string | null): string | null {

@@ -37,6 +37,7 @@ import {
   developerMarketplaceListingListQuerySchema,
   developerMarketplaceListingUpdateSchema,
   marketplaceListingStatuses,
+  type DeveloperMarketplaceBadgeResult,
   type DeveloperMarketplaceListingResult,
 } from './marketplace-listing-service.js';
 import {
@@ -54,6 +55,7 @@ import {
   developerMarketplaceListingConflictResponseJsonSchema,
   developerMarketplaceListingForbiddenResponseJsonSchema,
   developerMarketplaceListingUnavailableResponseJsonSchema,
+  developerMarketplaceBadgeListResponseJsonSchema,
   developerMarketplaceListingsResponseJsonSchema,
   developerSessionResponseJsonSchema,
   errorResponseSchema,
@@ -812,6 +814,54 @@ export function registerDeveloperRoute(
       });
 
       return sendMarketplaceListingResult(reply, result);
+    },
+  );
+
+  app.get(
+    '/developer/marketplace-listings/:listingId/badges',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: developerMarketplaceBadgeListResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: developerMarketplaceListingForbiddenResponseJsonSchema,
+          404: errorResponseSchema,
+          503: developerMarketplaceListingUnavailableResponseJsonSchema,
+        }),
+      },
+      schema: {
+        summary: 'List developer-visible badge status for an owned marketplace listing',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: marketplaceListingParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = marketplaceListingParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidMarketplaceListingInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await marketplaceListingService.listBadges({
+        requestId: request.id,
+        user,
+        listingId: params.data.listingId,
+      });
+      logDeveloperMarketplaceBadgeResult(request, {
+        result,
+        actorUserId: user.id,
+        listingId: params.data.listingId,
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendDeveloperMarketplaceBadgeResult(reply, result);
     },
   );
 
@@ -1616,6 +1666,77 @@ function sendMarketplaceListingResult(
     error: 'marketplace_listing_unavailable',
     message: 'Pine Connect could not verify marketplace listing access. Try again shortly.',
   });
+}
+
+function sendDeveloperMarketplaceBadgeResult(
+  reply: FastifyReply,
+  result: DeveloperMarketplaceBadgeResult,
+): FastifyReply {
+  if (result.status === 'allowed') {
+    return reply.send(result.response);
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'developer_marketplace_listing_denied',
+      message: 'Your Pine Connect account cannot manage that marketplace listing.',
+      reason: result.reason,
+    });
+  }
+
+  if (result.status === 'not_found') {
+    return reply.code(404).send({
+      error: 'marketplace_listing_not_found',
+      message: 'Pine Connect could not find that marketplace listing.',
+    });
+  }
+
+  return reply.code(503).send({
+    error: 'marketplace_listing_unavailable',
+    message: 'Pine Connect could not verify marketplace listing access. Try again shortly.',
+  });
+}
+
+function logDeveloperMarketplaceBadgeResult(
+  request: FastifyRequest,
+  input: {
+    readonly result: DeveloperMarketplaceBadgeResult;
+    readonly actorUserId: string;
+    readonly listingId: string;
+    readonly durationMs: number;
+  },
+): void {
+  const base = {
+    requestId: request.id,
+    actorUserId: input.actorUserId,
+    operation: 'list_badges',
+    listingId: input.listingId,
+    durationMs: input.durationMs,
+  };
+
+  if (input.result.status === 'allowed') {
+    request.log.info(
+      {
+        ...base,
+        status: input.result.status,
+        badgeCount: input.result.response.badges.length,
+      },
+      'Developer marketplace listing badges listed',
+    );
+    return;
+  }
+
+  request.log.warn(
+    {
+      ...base,
+      status: input.result.status,
+      safeReasonCode:
+        input.result.status === 'denied'
+          ? input.result.reason
+          : 'marketplace_listing_not_found_or_unavailable',
+    },
+    'Developer marketplace listing badge read denied',
+  );
 }
 
 function logDeveloperMarketplaceListingResult(
