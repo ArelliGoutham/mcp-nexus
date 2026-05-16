@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UserPortalShell } from '../user-portal-shell.js';
@@ -18,6 +20,7 @@ describe('UserPortalShell', () => {
     expect(screen.getByRole('link', { name: 'Marketplace' }).getAttribute('href')).toBe(
       '/marketplace',
     );
+    expect(existsSync(join(process.cwd(), 'src/app/marketplace/page.tsx'))).toBe(true);
   });
 
   it('exposes the developer portal and admin dashboard below the customer account navigation', () => {

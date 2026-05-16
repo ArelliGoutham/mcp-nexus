@@ -11,6 +11,12 @@ const safeMarketplaceApiErrorMessages = new Set([
   'Pine Connect could not load marketplace data. Please try again.',
 ]);
 
+const safeMarketplaceSlugPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u;
+const safeMarketplaceAssetPathPattern =
+  /^\/?marketplace-assets\/[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
+const safeMarketplaceAssetRefPattern = /^asset:(?:\/\/)?[a-z0-9](?:[a-z0-9._/-]*[a-z0-9])?$/iu;
+const urlLikeMarketplaceAssetPattern = /(?:\bhttps?:\/\/|^\/\/)/iu;
+
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
 
@@ -257,11 +263,13 @@ function sanitizeMarketplaceListingDetailResponse(
     listing: {
       ...sanitizeMarketplaceListingBase(listing),
       longDescription: listing.longDescription,
-      documentationUrl: listing.documentationUrl,
-      supportUrl: listing.supportUrl,
-      termsUrl: listing.termsUrl,
-      privacyUrl: listing.privacyUrl,
-      screenshotAssetRefs: [...listing.screenshotAssetRefs],
+      documentationUrl: toSafeMarketplaceListingUrl(listing.documentationUrl),
+      supportUrl: toSafeMarketplaceListingUrl(listing.supportUrl),
+      termsUrl: toSafeMarketplaceListingUrl(listing.termsUrl),
+      privacyUrl: toSafeMarketplaceListingUrl(listing.privacyUrl),
+      screenshotAssetRefs: listing.screenshotAssetRefs.filter(
+        (assetRef) => !hasUnsafeMarketplaceAssetRef(assetRef),
+      ),
       securityReviewRequired: listing.securityReviewRequired,
       publishedAt: listing.publishedAt,
       toolSummary: {
@@ -294,15 +302,87 @@ function sanitizeMarketplaceListingBase(listing: MarketplaceListingBase): Market
     categorySlugs: [...listing.categorySlugs],
     tags: [...listing.tags],
     targetEnvironments: [...listing.targetEnvironments],
-    logoAssetRef: listing.logoAssetRef,
+    logoAssetRef: toSafeMarketplaceListingAssetRef(listing.logoAssetRef),
     availability: {
       status: listing.availability.status,
       reason: listing.availability.reason,
     },
-    connectorHref: listing.connectorHref,
-    connectHref: listing.connectHref,
-    permissionsHref: listing.permissionsHref,
+    connectorHref: buildConnectorHref(listing.providerSlug, listing.mcpServerSlug),
+    connectHref: `${buildConnectorHref(listing.providerSlug, listing.mcpServerSlug)}/connect`,
+    permissionsHref: `${buildConnectorHref(listing.providerSlug, listing.mcpServerSlug)}/permissions`,
   };
+}
+
+function buildConnectorHref(providerSlug: string, mcpServerSlug: string): string {
+  return `/connectors/${providerSlug}/${mcpServerSlug}`;
+}
+
+function toSafeMarketplaceListingUrl(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (parsed.username !== '' || parsed.password !== '') {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return value;
+}
+
+function toSafeMarketplaceListingAssetRef(value: string | null): string | null {
+  if (value === null || hasUnsafeMarketplaceAssetRef(value)) {
+    return null;
+  }
+
+  return value;
+}
+
+function hasUnsafeMarketplaceAssetRef(value: string): boolean {
+  return recursivelyDecodedMarketplaceValues(value).some((decoded) => {
+    if (decoded.includes('\\') || decoded.includes('..') || decoded.includes('//')) {
+      return true;
+    }
+
+    return (
+      (!safeMarketplaceAssetPathPattern.test(decoded) &&
+        !safeMarketplaceAssetRefPattern.test(decoded)) ||
+      urlLikeMarketplaceAssetPattern.test(decoded)
+    );
+  });
+}
+
+function recursivelyDecodedMarketplaceValues(value: string): readonly string[] {
+  const values = [value];
+  let current = value;
+
+  for (let pass = 0; pass < 5; pass += 1) {
+    const decoded = decodeMarketplaceComponentOnce(current);
+    if (decoded === current) {
+      break;
+    }
+    values.push(decoded);
+    current = decoded;
+  }
+
+  return values;
+}
+
+function decodeMarketplaceComponentOnce(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value.replace(/%([0-9a-f]{2})/giu, (_match, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+  }
 }
 
 function isMarketplaceListingListResponse(
@@ -335,9 +415,9 @@ function isMarketplaceListingBase(value: unknown): value is MarketplaceListingBa
     isJsonObject(value) &&
     typeof value.listingId === 'string' &&
     typeof value.listingSlug === 'string' &&
-    typeof value.providerSlug === 'string' &&
+    isSafeMarketplaceSlug(value.providerSlug) &&
     typeof value.providerDisplayName === 'string' &&
-    typeof value.mcpServerSlug === 'string' &&
+    isSafeMarketplaceSlug(value.mcpServerSlug) &&
     typeof value.mcpServerDisplayName === 'string' &&
     typeof value.title === 'string' &&
     typeof value.shortDescription === 'string' &&
@@ -420,6 +500,10 @@ function isMarketplaceEnvironmentArray(value: unknown): value is readonly Market
 
 function isMarketplaceEnvironment(value: unknown): value is MarketplaceEnvironment {
   return value === 'local' || value === 'dev' || value === 'uat' || value === 'prod';
+}
+
+function isSafeMarketplaceSlug(value: unknown): value is string {
+  return typeof value === 'string' && safeMarketplaceSlugPattern.test(value);
 }
 
 function isJsonObject(value: unknown): value is JsonObject {

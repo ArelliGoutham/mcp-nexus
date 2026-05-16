@@ -148,4 +148,120 @@ describe('marketplace-api-client', () => {
       'Pine Connect API is unavailable. Try again shortly.',
     );
   });
+
+  it('derives connector hrefs from safe slugs and drops unsafe response hrefs', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            listings: [
+              {
+                ...listingSummary,
+                connectorHref: 'javascript:alert(1)',
+                connectHref: 'https://evil.example/connect',
+                permissionsHref: '/admin/security',
+              },
+            ],
+            pagination: {
+              limit: 10,
+              offset: 0,
+              totalVisible: 1,
+              hasMore: false,
+            },
+          }),
+      }),
+    );
+
+    const result = await getMarketplaceListings();
+
+    expect(result.listings[0]).toMatchObject({
+      connectorHref: '/connectors/pinecommerce/swiggy-mock',
+      connectHref: '/connectors/pinecommerce/swiggy-mock/connect',
+      permissionsHref: '/connectors/pinecommerce/swiggy-mock/permissions',
+    });
+    expect(JSON.stringify(result)).not.toContain('javascript:alert');
+    expect(JSON.stringify(result)).not.toContain('evil.example');
+    expect(JSON.stringify(result)).not.toContain('/admin/security');
+  });
+
+  it('rejects unsafe marketplace slugs before deriving connector hrefs', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            listings: [
+              {
+                ...listingSummary,
+                providerSlug: '../admin',
+              },
+            ],
+            pagination: {
+              limit: 10,
+              offset: 0,
+              totalVisible: 1,
+              hasMore: false,
+            },
+          }),
+      }),
+    );
+
+    await expect(getMarketplaceListings()).rejects.toThrow(
+      'Pine Connect could not load marketplace data. Please try again.',
+    );
+  });
+
+  it('filters unsafe marketplace detail URLs and media refs', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            listing: {
+              ...listingSummary,
+              logoAssetRef: 'javascript:alert(1)',
+              longDescription: 'Safe marketplace detail copy.',
+              documentationUrl: 'javascript:alert(1)',
+              supportUrl: 'https://support.example.test',
+              termsUrl: 'data:text/html,unsafe',
+              privacyUrl: 'https://user:pass@example.test/privacy',
+              screenshotAssetRefs: [
+                'marketplace-assets/pinecommerce/swiggy-mock/screen.png',
+                'javascript:alert(1)',
+                'https://evil.example/screen.png',
+                'marketplace-assets/pinecommerce/../secret.png',
+              ],
+              securityReviewRequired: false,
+              publishedAt: '2026-05-16T00:00:00.000Z',
+              toolSummary: {
+                visibleToolCount: 5,
+                highRiskToolCount: 1,
+              },
+            },
+          }),
+      }),
+    );
+
+    const detail = await getMarketplaceListingDetail('pinecommerce', 'swiggy-mock');
+
+    expect(detail.listing).toMatchObject({
+      documentationUrl: null,
+      supportUrl: 'https://support.example.test',
+      termsUrl: null,
+      privacyUrl: null,
+      logoAssetRef: null,
+      screenshotAssetRefs: ['marketplace-assets/pinecommerce/swiggy-mock/screen.png'],
+    });
+    expect(JSON.stringify(detail)).not.toContain('javascript:alert');
+    expect(JSON.stringify(detail)).not.toContain('evil.example');
+    expect(JSON.stringify(detail)).not.toContain('../secret');
+    expect(JSON.stringify(detail)).not.toContain('user:pass');
+  });
 });
