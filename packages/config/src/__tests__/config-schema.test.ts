@@ -88,6 +88,95 @@ describe('loadConfigFromEnv', () => {
     expect(config.provider.callMaxRetries).toBe(1);
   });
 
+  it('loads provider analytics defaults', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.providerAnalytics).toEqual({
+      retentionDays: 30,
+      defaultBucket: 'day',
+      maxBuckets: 90,
+      exportEnabled: true,
+      smallCountThreshold: 3,
+    });
+  });
+
+  it('loads configured provider analytics settings', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      PROVIDER_ANALYTICS_RETENTION_DAYS: '14',
+      PROVIDER_ANALYTICS_DEFAULT_BUCKET: 'hour',
+      PROVIDER_ANALYTICS_MAX_BUCKETS: '168',
+      PROVIDER_ANALYTICS_EXPORT_ENABLED: 'false',
+      PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD: '0',
+    });
+
+    expect(config.providerAnalytics).toEqual({
+      retentionDays: 14,
+      defaultBucket: 'hour',
+      maxBuckets: 168,
+      exportEnabled: false,
+      smallCountThreshold: 0,
+    });
+  });
+
+  it('rejects provider analytics settings outside supported values', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_RETENTION_DAYS: '0',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_RETENTION_DAYS/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_RETENTION_DAYS: '367',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_RETENTION_DAYS/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_DEFAULT_BUCKET: 'week',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_DEFAULT_BUCKET/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_MAX_BUCKETS: '0',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_MAX_BUCKETS/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_MAX_BUCKETS: '745',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_MAX_BUCKETS/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_EXPORT_ENABLED: 'yes',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_EXPORT_ENABLED/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD: '-1',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD: '21',
+      }),
+    ).toThrow(/PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD/u);
+  });
+
   it('loads local high-risk confirmation defaults', () => {
     const config = loadConfigFromEnv(validEnv);
 

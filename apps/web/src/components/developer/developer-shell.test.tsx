@@ -35,6 +35,12 @@ describe('DeveloperShell', () => {
     expect(within(topNav).getByRole('link', { name: 'Validation' }).getAttribute('href')).toBe(
       '/developer/validation',
     );
+    expect(within(topNav).getByRole('link', { name: 'Analytics' }).getAttribute('href')).toBe(
+      '/developer/analytics',
+    );
+    expect(within(topNav).getByRole('link', { name: 'Marketplace' }).getAttribute('href')).toBe(
+      '/developer/marketplace',
+    );
     expect(within(topNav).getByRole('link', { name: 'Account' }).getAttribute('href')).toBe(
       '/developer/account',
     );

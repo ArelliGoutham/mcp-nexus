@@ -510,6 +510,18 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/read-developer-provider-analytics",
+          label: "Read aggregate analytics for an owned provider",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/export-developer-provider-analytics-report",
+          label: "Export aggregate analytics report for an owned provider",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/read-developer-visible-review-feedback-for-an-owned-submission",
           label: "Read developer-visible review feedback for an owned submission",
           className: "api-method get",

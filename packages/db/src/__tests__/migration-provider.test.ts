@@ -95,4 +95,15 @@ describe('createMigrationProvider', () => {
     expect(typeof reviewMigration?.up).toBe('function');
     expect(typeof reviewMigration?.down).toBe('function');
   });
+
+  it('exposes the provider analytics indexes migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const analyticsMigration = migrations['0019_add_provider_analytics_indexes'];
+
+    expect(Object.keys(migrations)).toContain('0019_add_provider_analytics_indexes');
+    expect(analyticsMigration).toBeDefined();
+    expect(typeof analyticsMigration?.up).toBe('function');
+    expect(typeof analyticsMigration?.down).toBe('function');
+  });
 });

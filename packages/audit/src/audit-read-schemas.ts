@@ -10,13 +10,44 @@ const tokenLikeValuePattern =
   /(?:bearer\s+[a-z0-9._~+/=-]{16,}|gh[pousr]_[a-z0-9_]{16,}|sk_(?:live|test)_[a-z0-9_]{16,}|eyj[a-z0-9_-]{16,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}|[a-z0-9+/_=-]{32,})/iu;
 const urlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
 const rawUuidValuePattern =
-  /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/iu;
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/iu;
+const requestLikeValuePattern = /\b(?:req|request)[._-]?[a-z0-9][a-z0-9._-]{2,}\b/iu;
 const authConfigRefValuePattern = /provider-auth-config:|auth[_-]?config/iu;
 const maskedActorIdPattern = /^user_[a-f0-9]{12}$/u;
 const maskedEventIdPattern = /^event_[a-f0-9]{12}$/u;
 const maskedTargetIdPattern = /^target_[a-f0-9]{12}$/u;
 const maskedProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
 const utcIsoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u;
+const providerAnalyticsCountFields = [
+  'toolCallCount',
+  'allowedCount',
+  'deniedCount',
+  'errorCount',
+  'confirmationRequiredCount',
+  'reconnectRequiredCount',
+  'listingViewCount',
+  'connectStartCount',
+  'validationPassCount',
+  'validationFailCount',
+] as const;
+const providerAnalyticsLatencyBandFields = [
+  'under250Ms',
+  'under1000Ms',
+  'under5000Ms',
+  'over5000Ms',
+  'unknown',
+] as const;
+const providerAnalyticsBucketCountFields = [
+  'toolCallCount',
+  'allowedCount',
+  'deniedCount',
+  'errorCount',
+  'confirmationRequiredCount',
+  'reconnectRequiredCount',
+  'listingViewCount',
+  'connectStartCount',
+] as const;
+const providerAnalyticsValidationHealthCountFields = ['passedCount', 'failedCount'] as const;
 
 const clampLimit = (value: unknown): unknown => {
   if (value === undefined) {
@@ -54,6 +85,89 @@ const isoDateStringSchema = z
     z.date(),
   ])
   .transform((value) => new Date(value).toISOString());
+
+const safeProviderAnalyticsSlugSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/u)
+  .refine(
+    (value) =>
+      !tokenLikeValuePattern.test(value) &&
+      !urlLikeValuePattern.test(value) &&
+      !rawUuidValuePattern.test(value) &&
+      !requestLikeValuePattern.test(value),
+    {
+      message: 'Expected a safe provider slug.',
+    },
+  );
+
+const safeProviderAnalyticsTextSchema = z
+  .string()
+  .min(1)
+  .max(160)
+  .refine(
+    (value) =>
+      !tokenLikeValuePattern.test(value) &&
+      !urlLikeValuePattern.test(value) &&
+      !rawUuidValuePattern.test(value) &&
+      !requestLikeValuePattern.test(value) &&
+      !authConfigRefValuePattern.test(value),
+    {
+      message: 'Expected safe display text.',
+    },
+  );
+
+const safeProviderAnalyticsCategorySchema = z.enum([
+  'permission_denied',
+  'policy_denied',
+  'confirmation_required',
+  'reconnect_required',
+  'rate_limited',
+  'runtime_safety_blocked',
+  'provider_unavailable',
+  'not_found_or_disabled',
+  'unknown',
+]);
+
+const providerAnalyticsCountSchema = z.number().int().nonnegative();
+
+const suppressCount = (
+  count: number,
+  smallCountThreshold: number,
+): { readonly count: number; readonly suppressed: boolean } => {
+  if (smallCountThreshold > 0 && count > 0 && count < smallCountThreshold) {
+    return { count: 0, suppressed: true };
+  }
+
+  return { count, suppressed: false };
+};
+
+const suppressCountObject = <
+  T extends Record<string, unknown>,
+  K extends readonly (keyof T & string)[],
+>(
+  value: T,
+  fields: K,
+  smallCountThreshold: number,
+): T & { readonly suppressed: boolean } => {
+  let suppressed = value.suppressed === true;
+  const suppressedValue: Record<string, unknown> = { ...value };
+
+  for (const field of fields) {
+    const currentValue = value[field];
+    if (typeof currentValue !== 'number') {
+      continue;
+    }
+
+    const result = suppressCount(currentValue, smallCountThreshold);
+    suppressedValue[field] = result.count;
+    suppressed ||= result.suppressed;
+  }
+
+  suppressedValue.suppressed = suppressed;
+  return suppressedValue as T & { readonly suppressed: boolean };
+};
 
 const maskStableIdentifier = (prefix: string, value: string): string =>
   `${prefix}_${createHash('sha256').update(value).digest('hex').slice(0, 12)}`;
@@ -245,6 +359,168 @@ export const operationsSummarySchema = z.object({
   providers: z.array(operationsProviderHealthSchema),
 });
 
+export const providerAnalyticsWindowSchema = z.strictObject({
+  from: isoDateStringSchema,
+  to: isoDateStringSchema,
+  bucket: z.enum(['hour', 'day']),
+  retentionDays: z.number().int().min(1).max(366),
+});
+
+export const providerAnalyticsFreshnessSchema = z.strictObject({
+  lastEventAt: isoDateStringSchema.nullable(),
+  stalenessSeconds: z.number().int().nonnegative(),
+});
+
+export const providerAnalyticsPrivacySchema = z.strictObject({
+  smallCountThreshold: z.number().int().min(0).max(20),
+  suppressed: z.boolean(),
+});
+
+export const providerAnalyticsProviderSchema = z.strictObject({
+  id: z
+    .union([z.uuid(), z.string().regex(maskedProviderIdPattern)])
+    .transform((value) => maskAuditProviderId(value)),
+  slug: safeProviderAnalyticsSlugSchema,
+  displayName: safeProviderAnalyticsTextSchema,
+});
+
+export const providerAnalyticsTotalsSchema = z.strictObject({
+  toolCallCount: providerAnalyticsCountSchema,
+  allowedCount: providerAnalyticsCountSchema,
+  deniedCount: providerAnalyticsCountSchema,
+  errorCount: providerAnalyticsCountSchema,
+  confirmationRequiredCount: providerAnalyticsCountSchema,
+  reconnectRequiredCount: providerAnalyticsCountSchema,
+  listingViewCount: providerAnalyticsCountSchema,
+  connectStartCount: providerAnalyticsCountSchema,
+  validationPassCount: providerAnalyticsCountSchema,
+  validationFailCount: providerAnalyticsCountSchema,
+  suppressed: z.boolean().optional(),
+});
+
+export const providerAnalyticsLatencyBandsSchema = z.strictObject({
+  under250Ms: providerAnalyticsCountSchema,
+  under1000Ms: providerAnalyticsCountSchema,
+  under5000Ms: providerAnalyticsCountSchema,
+  over5000Ms: providerAnalyticsCountSchema,
+  unknown: providerAnalyticsCountSchema,
+  suppressed: z.boolean().optional(),
+});
+
+export const providerAnalyticsDenialReasonSchema = z.strictObject({
+  category: safeProviderAnalyticsCategorySchema,
+  count: providerAnalyticsCountSchema,
+  suppressed: z.boolean(),
+});
+
+export const providerAnalyticsBucketSchema = z.strictObject({
+  start: isoDateStringSchema,
+  end: isoDateStringSchema,
+  toolCallCount: providerAnalyticsCountSchema,
+  allowedCount: providerAnalyticsCountSchema,
+  deniedCount: providerAnalyticsCountSchema,
+  errorCount: providerAnalyticsCountSchema,
+  confirmationRequiredCount: providerAnalyticsCountSchema,
+  reconnectRequiredCount: providerAnalyticsCountSchema,
+  listingViewCount: providerAnalyticsCountSchema,
+  connectStartCount: providerAnalyticsCountSchema,
+  suppressed: z.boolean(),
+});
+
+export const providerAnalyticsValidationHealthSchema = z.strictObject({
+  latestStatus: z.enum(['passed', 'failed', 'running', 'pending', 'not_run', 'unknown']),
+  passedCount: providerAnalyticsCountSchema,
+  failedCount: providerAnalyticsCountSchema,
+  suppressed: z.boolean(),
+  lastRunAt: isoDateStringSchema.nullable(),
+});
+
+const providerAnalyticsSummaryBaseSchema = z.strictObject({
+  provider: providerAnalyticsProviderSchema,
+  environment: environmentSchema,
+  window: providerAnalyticsWindowSchema,
+  generatedAt: isoDateStringSchema,
+  freshness: providerAnalyticsFreshnessSchema,
+  privacy: providerAnalyticsPrivacySchema,
+  totals: providerAnalyticsTotalsSchema,
+  latencyBands: providerAnalyticsLatencyBandsSchema,
+  denialReasons: z.array(providerAnalyticsDenialReasonSchema).max(100),
+  buckets: z.array(providerAnalyticsBucketSchema).max(744),
+  validationHealth: providerAnalyticsValidationHealthSchema,
+});
+
+export const providerAnalyticsReportMetadataSchema = z.strictObject({
+  kind: z.literal('provider_analytics_summary'),
+  format: z.literal('json'),
+  generatedBy: z.literal('provider_developer'),
+  containsUserLevelData: z.literal(false),
+  containsRawPayloads: z.literal(false),
+  containsSecrets: z.literal(false),
+});
+
+const applyProviderAnalyticsSuppression = <
+  T extends z.infer<typeof providerAnalyticsSummaryBaseSchema>,
+>(
+  value: T,
+): T => {
+  const smallCountThreshold = value.privacy.smallCountThreshold;
+  const totals = suppressCountObject(value.totals, providerAnalyticsCountFields, smallCountThreshold);
+  const latencyBands = suppressCountObject(
+    value.latencyBands,
+    providerAnalyticsLatencyBandFields,
+    smallCountThreshold,
+  );
+  const denialReasons = value.denialReasons.map((reason) => {
+    const result = suppressCount(reason.count, smallCountThreshold);
+    return {
+      ...reason,
+      count: result.count,
+      suppressed: reason.suppressed || result.suppressed,
+    };
+  });
+  const buckets = value.buckets.map((bucket) =>
+    suppressCountObject(bucket, providerAnalyticsBucketCountFields, smallCountThreshold),
+  );
+  const validationHealth = suppressCountObject(
+    value.validationHealth,
+    providerAnalyticsValidationHealthCountFields,
+    smallCountThreshold,
+  );
+  const suppressed =
+    value.privacy.suppressed ||
+    totals.suppressed ||
+    latencyBands.suppressed ||
+    denialReasons.some((reason) => reason.suppressed) ||
+    buckets.some((bucket) => bucket.suppressed) ||
+    validationHealth.suppressed;
+
+  return {
+    ...value,
+    privacy: {
+      ...value.privacy,
+      suppressed,
+    },
+    totals,
+    latencyBands,
+    denialReasons,
+    buckets,
+    validationHealth,
+  };
+};
+
+export const providerAnalyticsSummarySchema = providerAnalyticsSummaryBaseSchema.transform(
+  applyProviderAnalyticsSuppression,
+);
+
+export const providerAnalyticsReportSchema = providerAnalyticsSummaryBaseSchema
+  .extend({
+    report: providerAnalyticsReportMetadataSchema,
+  })
+  .transform((value) => ({
+    ...applyProviderAnalyticsSuppression(value),
+    report: value.report,
+  }));
+
 /**
  * Masked audit event read DTO.
  */
@@ -272,3 +548,67 @@ export type OperationsProviderHealth = z.infer<typeof operationsProviderHealthSc
  * Operations summary read DTO.
  */
 export type OperationsSummary = z.infer<typeof operationsSummarySchema>;
+
+/**
+ * Provider analytics provider identity DTO.
+ */
+export type ProviderAnalyticsProvider = z.infer<typeof providerAnalyticsProviderSchema>;
+
+/**
+ * Provider analytics aggregate window DTO.
+ */
+export type ProviderAnalyticsWindow = z.infer<typeof providerAnalyticsWindowSchema>;
+
+/**
+ * Provider analytics freshness DTO.
+ */
+export type ProviderAnalyticsFreshness = z.infer<typeof providerAnalyticsFreshnessSchema>;
+
+/**
+ * Provider analytics privacy metadata DTO.
+ */
+export type ProviderAnalyticsPrivacy = z.infer<typeof providerAnalyticsPrivacySchema>;
+
+/**
+ * Provider analytics top-level totals DTO.
+ */
+export type ProviderAnalyticsTotals = z.infer<typeof providerAnalyticsTotalsSchema>;
+
+/**
+ * Provider analytics latency-band DTO.
+ */
+export type ProviderAnalyticsLatencyBands = z.infer<typeof providerAnalyticsLatencyBandsSchema>;
+
+/**
+ * Provider analytics denial reason DTO.
+ */
+export type ProviderAnalyticsDenialReason = z.infer<typeof providerAnalyticsDenialReasonSchema>;
+
+/**
+ * Provider analytics bucket DTO.
+ */
+export type ProviderAnalyticsBucket = z.infer<typeof providerAnalyticsBucketSchema>;
+
+/**
+ * Provider analytics validation health DTO.
+ */
+export type ProviderAnalyticsValidationHealth = z.infer<
+  typeof providerAnalyticsValidationHealthSchema
+>;
+
+/**
+ * Provider analytics report metadata DTO.
+ */
+export type ProviderAnalyticsReportMetadata = z.infer<
+  typeof providerAnalyticsReportMetadataSchema
+>;
+
+/**
+ * Provider analytics summary response DTO.
+ */
+export type ProviderAnalyticsSummary = z.infer<typeof providerAnalyticsSummarySchema>;
+
+/**
+ * Provider analytics report response DTO.
+ */
+export type ProviderAnalyticsReport = z.infer<typeof providerAnalyticsReportSchema>;

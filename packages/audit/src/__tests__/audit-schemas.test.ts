@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { auditEventSchema } from '../audit-schemas.js';
+import {
+  auditEventSchema,
+  providerAnalyticsAuditEventTypes,
+} from '../audit-schemas.js';
 
 const baseAuditEvent = {
   actorUserId: null,
@@ -24,7 +27,154 @@ const marketplaceListingAuditMetadata = {
   reasonCode: 'admin_review_passed',
 } as const;
 
+const providerAnalyticsTargetId = '018f3a1a-0000-7000-9000-000000000003';
+
+const providerAnalyticsAuditMetadata = {
+  providerId: 'provider_123456789abc',
+  providerSlug: 'pinecommerce',
+  environment: 'prod',
+  bucket: 'day',
+  windowDays: 15,
+  reportKind: 'provider_analytics_summary',
+  reasonCode: 'provider_analytics_access_granted',
+} as const;
+
 describe('auditEventSchema', () => {
+  it('registers provider analytics audit event types', () => {
+    expect(providerAnalyticsAuditEventTypes).toEqual([
+      'developer.provider_analytics_accessed',
+      'developer.provider_analytics_exported',
+    ]);
+  });
+
+  it.each([
+    'developer.provider_analytics_accessed',
+    'developer.provider_analytics_exported',
+  ] as const)('accepts strict safe provider analytics audit metadata for %s', (eventType) => {
+    const parsed = auditEventSchema.parse({
+      eventType,
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'provider_analytics',
+      targetId: providerAnalyticsTargetId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason:
+        eventType === 'developer.provider_analytics_exported'
+          ? 'provider_analytics_exported'
+          : 'provider_analytics_accessed',
+      metadata:
+        eventType === 'developer.provider_analytics_exported'
+          ? providerAnalyticsAuditMetadata
+          : {
+              providerId: providerAnalyticsAuditMetadata.providerId,
+              providerSlug: providerAnalyticsAuditMetadata.providerSlug,
+              environment: providerAnalyticsAuditMetadata.environment,
+              bucket: providerAnalyticsAuditMetadata.bucket,
+              windowDays: providerAnalyticsAuditMetadata.windowDays,
+              reasonCode: providerAnalyticsAuditMetadata.reasonCode,
+            },
+    });
+
+    expect(parsed.eventType).toBe(eventType);
+    expect(JSON.stringify(parsed.metadata)).not.toMatch(
+      /userId|endpointUrl|token|requestId|queryText|rawPayload|prompt|toolArgs|providerResponse/iu,
+    );
+  });
+
+  it.each([
+    ['providerId', providerAnalyticsTargetId],
+    ['userId', '018f3a1a-0000-7000-9000-000000000099'],
+    ['endpointUrl', 'https://provider.example/mcp'],
+    ['accessToken', 'Bearer abcdef1234567890abcdef1234567890'],
+    ['queryText', 'select * from audit_events where actor_user_id is not null'],
+    ['requestId', 'req-unsafe'],
+    ['rawPayload', { userId: '018f3a1a-0000-7000-9000-000000000099' }],
+    ['rawPrompt', 'summarize private user content'],
+    ['toolArgs', { q: 'private user request' }],
+    ['providerResponse', { body: 'raw provider response' }],
+  ] as const)('rejects unsafe provider analytics audit metadata field %s', (key, value) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'developer.provider_analytics_accessed',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'provider_analytics',
+      targetId: providerAnalyticsTargetId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: 'provider_analytics_accessed',
+      metadata: {
+        ...providerAnalyticsAuditMetadata,
+        [key]: value,
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(JSON.stringify(result.error.issues)).not.toContain(JSON.stringify(value));
+    }
+  });
+
+  it.each([
+    ['windowFrom', '2026-05-01T00:00:00.000Z'],
+    ['windowTo', '2026-05-16T00:00:00.000Z'],
+    ['exportFormat', 'json'],
+    ['smallCountThreshold', 3],
+    ['suppressed', true],
+    ['safeReasonCode', 'provider_analytics_access_granted'],
+  ] as const)('rejects removed provider analytics audit metadata field %s', (key, value) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'developer.provider_analytics_accessed',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'provider_analytics',
+      targetId: providerAnalyticsTargetId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: 'provider_analytics_accessed',
+      metadata: {
+        ...providerAnalyticsAuditMetadata,
+        [key]: value,
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    ['raw UUID provider ID', { providerId: providerAnalyticsTargetId }],
+    ['missing provider ID', { providerId: undefined }],
+    ['missing provider slug', { providerSlug: undefined }],
+    ['missing reason code', { reasonCode: undefined }],
+    ['window below range', { windowDays: 0 }],
+    ['window above range', { windowDays: 367 }],
+    ['UUID-like provider slug', { providerSlug: providerAnalyticsTargetId }],
+    ['token-like provider slug', { providerSlug: 'ghp_1234567890abcdef1234567890abcdef1234' }],
+    ['URL-like provider slug', { providerSlug: 'https://provider.example/mcp' }],
+    ['request-like provider slug', { providerSlug: 'req-unsafe' }],
+  ] as const)('rejects unsafe provider analytics audit metadata: %s', (_name, overrides) => {
+    const metadata = Object.fromEntries(
+      Object.entries({
+        ...providerAnalyticsAuditMetadata,
+        ...overrides,
+      }).filter(([, value]) => value !== undefined),
+    );
+
+    const result = auditEventSchema.safeParse({
+      eventType: 'developer.provider_analytics_accessed',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'provider_analytics',
+      targetId: providerAnalyticsTargetId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: 'provider_analytics_accessed',
+      metadata,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it('accepts masked auth audit metadata', () => {
     const parsed = auditEventSchema.parse({
       eventType: 'auth.login_succeeded',

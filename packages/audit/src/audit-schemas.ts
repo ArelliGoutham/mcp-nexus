@@ -15,6 +15,13 @@ const marketplaceListingAuditEventTypes = [
 
 const marketplaceListingAuditEventTypeSet = new Set<string>(marketplaceListingAuditEventTypes);
 
+export const providerAnalyticsAuditEventTypes = [
+  'developer.provider_analytics_accessed',
+  'developer.provider_analytics_exported',
+] as const;
+
+const providerAnalyticsAuditEventTypeSet = new Set<string>(providerAnalyticsAuditEventTypes);
+
 const marketplaceListingStatusSchema = z.enum([
   'draft',
   'submitted',
@@ -53,7 +60,34 @@ const safeMarketplaceReasonCodeSchema = z
   .regex(/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/u);
 
 const marketplaceEnvironmentSlugSchema = z.enum(['local', 'dev', 'uat', 'prod']);
-
+const providerAnalyticsBucketSchema = z.enum(['hour', 'day']);
+const providerAnalyticsReportKindSchema = z.literal('provider_analytics_summary');
+const providerAnalyticsTokenLikeValuePattern =
+  /(?:bearer\s+[a-z0-9._~+/=-]{16,}|gh[pousr]_[a-z0-9_]{16,}|sk_(?:live|test)_[a-z0-9_]{16,}|eyj[a-z0-9_-]{16,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,})/iu;
+const providerAnalyticsUrlLikeValuePattern = /\bhttps?:\/\/[^\s"')]+/iu;
+const providerAnalyticsRawUuidValuePattern =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/iu;
+const providerAnalyticsRequestLikeValuePattern =
+  /\b(?:req|request)[._-]?[a-z0-9][a-z0-9._-]{2,}\b/iu;
+const providerAnalyticsMaskedProviderIdSchema = z
+  .string()
+  .regex(/^provider_[a-f0-9]{12}$/u);
+const providerAnalyticsSafeSlugSchema = safeMarketplaceSlugSchema.refine(
+  (value) =>
+    !providerAnalyticsTokenLikeValuePattern.test(value) &&
+    !providerAnalyticsUrlLikeValuePattern.test(value) &&
+    !providerAnalyticsRawUuidValuePattern.test(value) &&
+    !providerAnalyticsRequestLikeValuePattern.test(value),
+  {
+    message: 'Expected a safe provider slug.',
+  },
+);
+const providerAnalyticsSafeReasonCodeSchema = safeMarketplaceReasonCodeSchema.refine(
+  (value) => !providerAnalyticsTokenLikeValuePattern.test(value),
+  {
+    message: 'Expected a safe reason code.',
+  },
+);
 const marketplaceListingAuditMetadataSchema = z.strictObject({
   listingId: z.uuid().optional(),
   providerId: z.uuid().optional(),
@@ -68,6 +102,16 @@ const marketplaceListingAuditMetadataSchema = z.strictObject({
   targetEnvironmentSlugs: z.array(marketplaceEnvironmentSlugSchema).min(1).max(4).optional(),
   reasonCode: safeMarketplaceReasonCodeSchema.optional(),
   reasonCategory: safeMarketplaceReasonCodeSchema.optional(),
+});
+
+export const providerAnalyticsAuditMetadataSchema = z.strictObject({
+  providerId: providerAnalyticsMaskedProviderIdSchema,
+  providerSlug: providerAnalyticsSafeSlugSchema,
+  environment: marketplaceEnvironmentSlugSchema,
+  bucket: providerAnalyticsBucketSchema,
+  windowDays: z.number().int().min(1).max(366),
+  reportKind: providerAnalyticsReportKindSchema.optional(),
+  reasonCode: providerAnalyticsSafeReasonCodeSchema,
 });
 
 /**
@@ -149,6 +193,7 @@ export const auditEventTypes = [
   'developer.provider_submission_created',
   'developer.provider_submission_submitted',
   'developer.provider_submission_updated',
+  ...providerAnalyticsAuditEventTypes,
   'developer.review_feedback_access_denied',
   'developer.review_feedback_accessed',
   'developer.session_accessed',
@@ -253,6 +298,22 @@ export const auditEventSchema = z
         }
       }
     }
+
+    if (providerAnalyticsAuditEventTypeSet.has(value.eventType)) {
+      const providerAnalyticsMetadataResult = providerAnalyticsAuditMetadataSchema.safeParse(
+        value.metadata,
+      );
+
+      if (!providerAnalyticsMetadataResult.success) {
+        for (const issue of providerAnalyticsMetadataResult.error.issues) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['metadata', ...issue.path],
+            message: `Provider analytics audit metadata is unsafe: ${issue.message}`,
+          });
+        }
+      }
+    }
   });
 
 /**
@@ -264,6 +325,13 @@ export type AuditDecision = z.infer<typeof auditDecisionSchema>;
  * Explicit Pine Connect audit event type.
  */
 export type AuditEventType = z.infer<typeof auditEventTypeSchema>;
+
+/**
+ * Strict safe metadata accepted for provider analytics audit events.
+ */
+export type ProviderAnalyticsAuditMetadata = z.infer<
+  typeof providerAnalyticsAuditMetadataSchema
+>;
 
 /**
  * Masked audit event accepted by the audit writer port.

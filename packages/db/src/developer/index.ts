@@ -1,4 +1,10 @@
 export {
+  KyselyProviderAnalyticsRepository,
+  type GetProviderAnalyticsSummaryInput,
+  type ProviderAnalyticsBucket,
+  type ProviderAnalyticsEnvironment,
+} from './kysely-provider-analytics-repository.js';
+export {
   KyselyDeveloperMembershipRepository,
   type CreateProviderDeveloperMembershipInput,
   type StoredProviderDeveloperMembership,

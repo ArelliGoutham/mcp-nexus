@@ -112,6 +112,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'mcpToolPreviewRepository',
   'submissionReviewRepository',
   'mcpEndpointValidationQueue',
+  'providerAnalyticsRepository',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -275,6 +276,9 @@ const REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS = [
   'listForUserMarketplace',
   'findForUserMarketplace',
 ] as const satisfies readonly (keyof ApiServiceBundle['marketplaceListingRepository'])[];
+const REQUIRED_PROVIDER_ANALYTICS_REPOSITORY_METHODS = [
+  'getProviderAnalyticsSummary',
+] as const satisfies readonly (keyof ApiServiceBundle['providerAnalyticsRepository'])[];
 const REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS = [
   'enqueue',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationQueue'])[];
@@ -600,6 +604,7 @@ export async function buildApiApp(
     submissionReviewRepository: serviceBundle.submissionReviewRepository,
     providerMcpClient: serviceBundle.providerMcpClient,
     marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
+    providerAnalyticsRepository: serviceBundle.providerAnalyticsRepository,
   });
   await registerConnectorDeepLinkRoute(app, config, {
     authService: serviceBundle.authService,
@@ -811,6 +816,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'providerAnalyticsRepository' in result &&
+        !isProviderAnalyticsRepository(
+          (result as { readonly providerAnalyticsRepository?: unknown })
+            .providerAnalyticsRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'mcpEndpointValidationQueue' in result &&
         !isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
@@ -966,6 +981,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).marketplaceListingRepository
           : createUnsupportedMarketplaceListingRepository(),
+        providerAnalyticsRepository: isProviderAnalyticsRepository(
+          (result as { readonly providerAnalyticsRepository?: unknown })
+            .providerAnalyticsRepository,
+        )
+          ? (
+              result as {
+                readonly providerAnalyticsRepository: ApiServiceBundle['providerAnalyticsRepository'];
+              }
+            ).providerAnalyticsRepository
+          : createUnsupportedProviderAnalyticsRepository(),
         mcpEndpointValidationQueue: isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
             .mcpEndpointValidationQueue,
@@ -1046,6 +1071,7 @@ async function normalizeAuthServiceFactory(
       mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
       submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
       marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
+      providerAnalyticsRepository: createUnsupportedProviderAnalyticsRepository(),
       mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
     };
   }
@@ -1078,6 +1104,7 @@ async function normalizeAuthServiceFactory(
     mcpToolPreviewRepository: createUnsupportedMcpToolPreviewRepository(),
     submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
     marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
+    providerAnalyticsRepository: createUnsupportedProviderAnalyticsRepository(),
     mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
   };
 }
@@ -1163,6 +1190,11 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     isMarketplaceListingRepository(
       (value as { readonly marketplaceListingRepository?: unknown })
         .marketplaceListingRepository,
+    ) &&
+    'providerAnalyticsRepository' in value &&
+    isProviderAnalyticsRepository(
+      (value as { readonly providerAnalyticsRepository?: unknown })
+        .providerAnalyticsRepository,
     ) &&
     'mcpEndpointValidationQueue' in value &&
     isMcpEndpointValidationQueue(
@@ -1497,6 +1529,19 @@ function isMarketplaceListingRepository(
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isProviderAnalyticsRepository(
+  value: unknown,
+): value is ApiServiceBundle['providerAnalyticsRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_PROVIDER_ANALYTICS_REPOSITORY_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1866,6 +1911,18 @@ function createUnsupportedMarketplaceListingRepository(): ApiServiceBundle['mark
     getPublishEligibility: fail,
     listForUserMarketplace: fail,
     findForUserMarketplace: fail,
+  };
+}
+
+function createUnsupportedProviderAnalyticsRepository(): ApiServiceBundle['providerAnalyticsRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Provider analytics repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    getProviderAnalyticsSummary: fail,
   };
 }
 

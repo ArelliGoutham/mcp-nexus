@@ -18,6 +18,7 @@ type ApiTestConfigOverrides = {
   readonly highRiskConfirmation?: Partial<PineConfig['highRiskConfirmation']>;
   readonly providerOAuth?: Partial<PineConfig['providerOAuth']>;
   readonly endpointValidation?: Partial<PineConfig['endpointValidation']>;
+  readonly providerAnalytics?: Partial<PineConfig['providerAnalytics']>;
   readonly toolPreview?: Partial<PineConfig['toolPreview']>;
   readonly deepLinks?: Partial<PineConfig['deepLinks']>;
   readonly mcpOAuth?: Partial<PineConfig['mcpOAuth']>;
@@ -99,6 +100,13 @@ const baseApiTestConfig: PineConfig = {
     timeoutMs: 5000,
     maxRetries: 1,
     staleAfterSeconds: 86400,
+  },
+  providerAnalytics: {
+    retentionDays: 30,
+    defaultBucket: 'day',
+    maxBuckets: 90,
+    exportEnabled: true,
+    smallCountThreshold: 3,
   },
   toolPreview: {
     maxToolsPerRun: 100,
@@ -196,6 +204,10 @@ export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): Pin
       ...baseApiTestConfig.endpointValidation,
       queueAdapter: environment === 'prod' ? 'bullmq' : 'memory',
       ...overrides.endpointValidation,
+    },
+    providerAnalytics: {
+      ...baseApiTestConfig.providerAnalytics,
+      ...overrides.providerAnalytics,
     },
     toolPreview: {
       ...baseApiTestConfig.toolPreview,

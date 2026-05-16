@@ -44,6 +44,12 @@ import {
   type DeveloperReviewFeedbackResult,
 } from './review-feedback-service.js';
 import {
+  DeveloperProviderAnalyticsService,
+  developerProviderAnalyticsParamsSchema,
+  developerProviderAnalyticsQuerySchema,
+  type DeveloperProviderAnalyticsResult,
+} from './provider-analytics-service.js';
+import {
   developerMarketplaceListingMutationResponseJsonSchema,
   developerMarketplaceListingConflictResponseJsonSchema,
   developerMarketplaceListingForbiddenResponseJsonSchema,
@@ -55,6 +61,9 @@ import {
   mcpToolPreviewRunMutationResponseJsonSchema,
   mcpToolPreviewRunsResponseJsonSchema,
   mcpToolPreviewSuggestionMutationResponseJsonSchema,
+  providerAnalyticsReportForbiddenResponseJsonSchema,
+  providerAnalyticsReportResponseJsonSchema,
+  providerAnalyticsSummaryResponseJsonSchema,
 } from '../openapi/http-schemas.js';
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -69,6 +78,7 @@ type DeveloperRouteServices = Pick<ApiServiceBundle, 'authService' | 'auditWrite
   readonly submissionReviewRepository: ApiServiceBundle['submissionReviewRepository'];
   readonly providerMcpClient: ApiServiceBundle['providerMcpClient'];
   readonly marketplaceListingRepository: ApiServiceBundle['marketplaceListingRepository'];
+  readonly providerAnalyticsRepository: ApiServiceBundle['providerAnalyticsRepository'];
 };
 
 const providerSubmissionParamsSchema = z
@@ -153,6 +163,26 @@ const marketplaceListingParamsJsonSchema = {
   required: ['listingId'],
   properties: {
     listingId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const providerAnalyticsParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['providerId'],
+  properties: {
+    providerId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const providerAnalyticsQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
+    from: { type: 'string', format: 'date-time' },
+    to: { type: 'string', format: 'date-time' },
+    bucket: { type: 'string', enum: ['hour', 'day'] },
   },
 } as const;
 
@@ -463,6 +493,12 @@ export function registerDeveloperRoute(
     marketplaceListingRepository: services.marketplaceListingRepository,
     auditWriter: services.auditWriter,
   });
+  const providerAnalyticsService = new DeveloperProviderAnalyticsService({
+    config,
+    membershipRepository: services.developerMembershipRepository,
+    providerAnalyticsRepository: services.providerAnalyticsRepository,
+    auditWriter: services.auditWriter,
+  });
 
   app.get(
     '/developer/session',
@@ -577,6 +613,106 @@ export function registerDeveloperRoute(
       });
 
       return sendDeveloperReviewFeedbackResult(reply, result);
+    },
+  );
+
+  app.get(
+    '/developer/providers/:providerId/analytics',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: providerAnalyticsSummaryResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        operationId: 'read-developer-provider-analytics',
+        summary: 'Read aggregate analytics for an owned provider',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: providerAnalyticsParamsJsonSchema,
+        querystring: providerAnalyticsQueryJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = developerProviderAnalyticsParamsSchema.safeParse(request.params);
+      const query = developerProviderAnalyticsQuerySchema.safeParse(request.query);
+      if (!params.success || !query.success) {
+        return reply.code(400).send(invalidProviderAnalyticsInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await providerAnalyticsService.readSummary({
+        requestId: request.id,
+        user,
+        providerId: params.data.providerId,
+        query: query.data,
+      });
+      logDeveloperProviderAnalyticsResult(request, {
+        result,
+        operation: 'summary',
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendProviderAnalyticsResult(reply, result);
+    },
+  );
+
+  app.get(
+    '/developer/providers/:providerId/analytics/report',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: providerAnalyticsReportResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: providerAnalyticsReportForbiddenResponseJsonSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        operationId: 'export-developer-provider-analytics-report',
+        summary: 'Export aggregate analytics report for an owned provider',
+        tags: ['Developer'],
+        security: [{ PineConnectSession: [] }],
+        params: providerAnalyticsParamsJsonSchema,
+        querystring: providerAnalyticsQueryJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await resolveDeveloperUser(request, reply, config, services);
+      if (!user) {
+        return;
+      }
+
+      const params = developerProviderAnalyticsParamsSchema.safeParse(request.params);
+      const query = developerProviderAnalyticsQuerySchema.safeParse(request.query);
+      if (!params.success || !query.success) {
+        return reply.code(400).send(invalidProviderAnalyticsInput());
+      }
+
+      const startedAtMs = Date.now();
+      const result = await providerAnalyticsService.readReport({
+        requestId: request.id,
+        user,
+        providerId: params.data.providerId,
+        query: query.data,
+      });
+      logDeveloperProviderAnalyticsResult(request, {
+        result,
+        operation: 'report',
+        durationMs: Date.now() - startedAtMs,
+      });
+
+      return sendProviderAnalyticsResult(reply, result);
     },
   );
 
@@ -1546,6 +1682,97 @@ function logDeveloperMarketplaceListingResult(
   );
 }
 
+function sendProviderAnalyticsResult(
+  reply: FastifyReply,
+  result: DeveloperProviderAnalyticsResult,
+): FastifyReply {
+  if (result.status === 'allowed') {
+    return reply.send(result.summary);
+  }
+
+  if (result.status === 'report') {
+    return reply.send(result.report);
+  }
+
+  if (result.status === 'invalid_environment') {
+    return reply.code(400).send({
+      error: 'developer_provider_analytics_invalid_request',
+      message: 'Provider analytics can only be requested for the current API environment.',
+    });
+  }
+
+  if (result.status === 'export_disabled') {
+    return reply.code(403).send({
+      error: 'developer_provider_analytics_export_disabled',
+      message: 'Provider analytics report export is disabled for this environment.',
+      reason: result.reason,
+    });
+  }
+
+  if (result.status === 'denied') {
+    return reply.code(403).send({
+      error: 'developer_provider_analytics_denied',
+      message: 'Your Pine Connect account cannot access provider analytics for that provider.',
+      reason: result.reason,
+    });
+  }
+
+  return reply.code(503).send({
+    error: 'developer_provider_analytics_unavailable',
+    message: 'Pine Connect could not load provider analytics. Try again shortly.',
+  });
+}
+
+function logDeveloperProviderAnalyticsResult(
+  request: FastifyRequest,
+  input: {
+    readonly result: DeveloperProviderAnalyticsResult;
+    readonly operation: 'summary' | 'report';
+    readonly durationMs: number;
+  },
+): void {
+  const base = {
+    operation: input.operation,
+    durationMs: input.durationMs,
+  };
+
+  if (input.result.status === 'allowed' || input.result.status === 'report') {
+    const payload =
+      input.result.status === 'allowed' ? input.result.summary : input.result.report;
+    request.log.info(
+      {
+        ...base,
+        status: input.result.status,
+        providerId: payload.provider.id,
+        providerSlug: payload.provider.slug,
+        environment: payload.environment,
+        bucket: payload.window.bucket,
+        windowDays: Math.max(
+          1,
+          Math.ceil(
+            (new Date(payload.window.to).getTime() - new Date(payload.window.from).getTime()) /
+              (24 * 60 * 60 * 1000),
+          ),
+        ),
+      },
+      'Developer provider analytics read',
+    );
+    return;
+  }
+
+  request.log.warn(
+    {
+      ...base,
+      status: input.result.status,
+      safeReasonCode:
+        input.result.status === 'denied' || input.result.status === 'export_disabled'
+          ? input.result.reason
+          : input.result.status,
+    },
+    'Developer provider analytics denied',
+  );
+}
+
 function sendProviderSubmissionResult(
   reply: FastifyReply,
   result: DeveloperProviderSubmissionResult,
@@ -1839,5 +2066,15 @@ function invalidMarketplaceListingInput(): {
   return {
     error: 'invalid_marketplace_listing_input',
     message: 'Marketplace listing input is invalid.',
+  };
+}
+
+function invalidProviderAnalyticsInput(): {
+  readonly error: string;
+  readonly message: string;
+} {
+  return {
+    error: 'invalid_provider_analytics_input',
+    message: 'Provider analytics input is invalid.',
   };
 }
