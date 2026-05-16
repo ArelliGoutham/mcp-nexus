@@ -1,7 +1,13 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 import type { ReactNode } from 'react';
 
-type UserPortalSection = 'connectors' | 'connected' | 'permissions' | 'activity' | 'account';
+type UserPortalSection =
+  | 'connectors'
+  | 'connected'
+  | 'marketplace'
+  | 'permissions'
+  | 'activity'
+  | 'account';
 
 interface UserPortalShellProps {
   readonly activeSection?: UserPortalSection;
@@ -40,6 +46,9 @@ export function UserPortalShell({
           <a className={activeSection === 'connectors' ? 'active' : undefined} href="/connectors">
             Connectors
           </a>
+          <a className={activeSection === 'marketplace' ? 'active' : undefined} href="/marketplace">
+            Marketplace
+          </a>
           <a className={activeSection === 'permissions' ? 'active' : undefined} href="/permissions">
             Permissions
           </a>
@@ -76,6 +85,14 @@ export function UserPortalShell({
               href="/connected"
               aria-label="Workspace connected connectors"
               data-label="Connected"
+            />
+            <a
+              className={
+                activeSection === 'marketplace' ? 'pc-sidebar-link active' : 'pc-sidebar-link'
+              }
+              href="/marketplace"
+              aria-label="Workspace Marketplace"
+              data-label="Marketplace"
             />
             <a
               className={
