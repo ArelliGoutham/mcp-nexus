@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   completeLocalConnection,
   consumeDeepLink,
@@ -25,26 +25,76 @@ import { UserPortalShell } from './user-portal-shell.js';
 const missingLinkMessage =
   'Start the connector action again from your AI client or Pine Connect dashboard.';
 
+type ConnectorActionScope = {
+  readonly action: 'connect_connector' | 'manage_permissions';
+  readonly providerSlug: string;
+  readonly mcpServerSlug: string;
+  readonly sessionToken?: string | undefined;
+};
+
+function getConnectorActionScopeKey(scope: ConnectorActionScope): string {
+  return JSON.stringify([
+    scope.action,
+    scope.providerSlug,
+    scope.mcpServerSlug,
+    scope.sessionToken ?? null,
+  ]);
+}
+
+function connectorDetailsMatchRoute(
+  details: ConnectorDetailResponse,
+  providerSlug: string,
+  mcpServerSlug: string,
+): boolean {
+  return (
+    details.connector.providerSlug === providerSlug &&
+    details.connector.mcpServerSlug === mcpServerSlug
+  );
+}
+
 export function ConnectorActionView(props: {
   readonly action: 'connect_connector' | 'manage_permissions';
   readonly providerSlug: string;
   readonly mcpServerSlug: string;
   readonly sessionToken?: string | undefined;
 }) {
+  const currentScopeKey = getConnectorActionScopeKey(props);
+  const currentScopeKeyRef = useRef(currentScopeKey);
+  const currentRequestIdRef = useRef(0);
+  const [routeStateScopeKey, setRouteStateScopeKey] = useState(currentScopeKey);
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [result, setResult] = useState<ConsumeDeepLinkResponse | null>(null);
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectorConnectionStatusResponse | null>(null);
+  const [connectDetails, setConnectDetails] = useState<ConnectorDetailResponse | null>(null);
   const [permissionDetails, setPermissionDetails] = useState<ConnectorDetailResponse | null>(null);
   const [permissions, setPermissions] = useState<ConnectorPermissionsResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isCompletingConnection, setIsCompletingConnection] = useState(false);
+
+  currentScopeKeyRef.current = currentScopeKey;
 
   useEffect(() => {
+    const requestId = currentRequestIdRef.current + 1;
+    currentRequestIdRef.current = requestId;
     let cancelled = false;
+    const isCurrentRequest = () =>
+      !cancelled &&
+      currentRequestIdRef.current === requestId &&
+      currentScopeKeyRef.current === currentScopeKey;
+
+    setRouteStateScopeKey(currentScopeKey);
+    setResult(null);
+    setConnectionStatus(null);
+    setConnectDetails(null);
+    setPermissionDetails(null);
+    setPermissions(null);
+    setErrorMessage(null);
+    setIsCompletingConnection(false);
 
     void getSession()
       .then((nextSession) => {
-        if (cancelled) return;
+        if (!isCurrentRequest()) return;
         setSession(nextSession);
         if (!nextSession.authenticated) {
           return;
@@ -52,26 +102,24 @@ export function ConnectorActionView(props: {
 
         if (!props.sessionToken) {
           if (props.action === 'connect_connector') {
-            void completeConnectorConnection(props.providerSlug, props.mcpServerSlug)
-              .then((nextConnectionStatus) => {
-                if (!cancelled && nextConnectionStatus !== null) {
-                  setConnectionStatus(nextConnectionStatus);
-                }
+            void getConnectorDetails(props.providerSlug, props.mcpServerSlug)
+              .then((details) => {
+                if (isCurrentRequest()) setConnectDetails(details);
               })
               .catch((error: unknown) => {
-                if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+                if (isCurrentRequest()) setErrorMessage(getConnectorApiErrorMessage(error));
               });
           }
 
           if (props.action === 'manage_permissions') {
             void loadPermissionReview(props.providerSlug, props.mcpServerSlug)
               .then(({ details, permissions: nextPermissions }) => {
-                if (cancelled) return;
+                if (!isCurrentRequest()) return;
                 setPermissionDetails(details);
                 setPermissions(nextPermissions);
               })
               .catch((error: unknown) => {
-                if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+                if (isCurrentRequest()) setErrorMessage(getConnectorApiErrorMessage(error));
               });
           }
 
@@ -86,44 +134,42 @@ export function ConnectorActionView(props: {
             session: props.sessionToken,
           })
             .then((nextResult) => {
-              if (cancelled) return;
+              if (!isCurrentRequest()) return;
               setResult(nextResult);
               if (props.action === 'connect_connector' && nextResult.valid) {
-                void completeConnectorConnection(props.providerSlug, props.mcpServerSlug)
-                  .then((nextConnectionStatus) => {
-                    if (!cancelled && nextConnectionStatus !== null) {
-                      setConnectionStatus(nextConnectionStatus);
-                    }
+                void getConnectorDetails(props.providerSlug, props.mcpServerSlug)
+                  .then((details) => {
+                    if (isCurrentRequest()) setConnectDetails(details);
                   })
                   .catch((error: unknown) => {
-                    if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+                    if (isCurrentRequest()) setErrorMessage(getConnectorApiErrorMessage(error));
                   });
               }
               if (props.action === 'manage_permissions' && nextResult.valid) {
                 void loadPermissionReview(props.providerSlug, props.mcpServerSlug)
                   .then(({ details, permissions: nextPermissions }) => {
-                    if (cancelled) return;
+                    if (!isCurrentRequest()) return;
                     setPermissionDetails(details);
                     setPermissions(nextPermissions);
                   })
                   .catch((error: unknown) => {
-                    if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+                    if (isCurrentRequest()) setErrorMessage(getConnectorApiErrorMessage(error));
                   });
               }
             })
             .catch((error: unknown) => {
-              if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+              if (isCurrentRequest()) setErrorMessage(getConnectorApiErrorMessage(error));
             });
         }
       })
       .catch((error: unknown) => {
-        if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
+        if (isCurrentRequest()) setErrorMessage(getConnectorApiErrorMessage(error));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [props.action, props.providerSlug, props.mcpServerSlug, props.sessionToken]);
+  }, [currentScopeKey, props.action, props.providerSlug, props.mcpServerSlug, props.sessionToken]);
 
   async function loadPermissionReview(
     providerSlug: string,
@@ -140,35 +186,88 @@ export function ConnectorActionView(props: {
     return { details, permissions: nextPermissions };
   }
 
-  async function completeConnectorConnection(
-    providerSlug: string,
-    mcpServerSlug: string,
-  ): Promise<ConnectorConnectionStatusResponse | null> {
-    const details = await getConnectorDetails(providerSlug, mcpServerSlug);
-
-    if (details.connector.authType === 'none') {
-      return completeLocalConnection(providerSlug, mcpServerSlug);
+  async function handleCompleteConnectorConnection(): Promise<void> {
+    const currentConnectDetails = connectDetails;
+    if (
+      currentConnectDetails === null ||
+      connectionStatus !== null ||
+      routeStateScopeKey !== currentScopeKey ||
+      !connectorDetailsMatchRoute(currentConnectDetails, props.providerSlug, props.mcpServerSlug)
+    ) {
+      return;
     }
 
-    if (details.connector.authType === 'oauth2') {
-      const oauth = await startConnectorOAuth(providerSlug, mcpServerSlug);
-      window.location.assign(oauth.authorizationUrl);
-      return null;
-    }
+    const requestId = currentRequestIdRef.current;
+    const expectedScopeKey = currentScopeKey;
+    const isCurrentCompletionRequest = () =>
+      currentRequestIdRef.current === requestId && currentScopeKeyRef.current === expectedScopeKey;
+    const providerSlug = props.providerSlug;
+    const mcpServerSlug = props.mcpServerSlug;
+    setErrorMessage(null);
+    setIsCompletingConnection(true);
 
-    throw new Error('Unsupported connector auth type.');
+    try {
+      if (currentConnectDetails.connector.authType === 'none') {
+        const nextConnectionStatus = await completeLocalConnection(providerSlug, mcpServerSlug);
+        if (!isCurrentCompletionRequest()) return;
+        setConnectionStatus(nextConnectionStatus);
+        return;
+      }
+
+      if (currentConnectDetails.connector.authType === 'oauth2') {
+        const oauth = await startConnectorOAuth(providerSlug, mcpServerSlug);
+        if (!isCurrentCompletionRequest()) return;
+        window.location.assign(oauth.authorizationUrl);
+        return;
+      }
+
+      throw new Error('Unsupported connector auth type.');
+    } catch (error) {
+      if (!isCurrentCompletionRequest()) return;
+      setErrorMessage(getConnectorApiErrorMessage(error));
+    } finally {
+      if (isCurrentCompletionRequest()) {
+        setIsCompletingConnection(false);
+      }
+    }
   }
 
+  const isRouteStateCurrent = routeStateScopeKey === currentScopeKey;
+  const scopedResult = isRouteStateCurrent ? result : null;
+  const scopedConnectionStatus = isRouteStateCurrent ? connectionStatus : null;
+  const scopedConnectDetails =
+    isRouteStateCurrent &&
+    connectDetails !== null &&
+    connectorDetailsMatchRoute(connectDetails, props.providerSlug, props.mcpServerSlug)
+      ? connectDetails
+      : null;
+  const scopedPermissionDetails =
+    isRouteStateCurrent &&
+    permissionDetails !== null &&
+    connectorDetailsMatchRoute(permissionDetails, props.providerSlug, props.mcpServerSlug)
+      ? permissionDetails
+      : null;
+  const scopedPermissions =
+    isRouteStateCurrent &&
+    permissions !== null &&
+    permissions.providerSlug === props.providerSlug &&
+    permissions.mcpServerSlug === props.mcpServerSlug
+      ? permissions
+      : null;
+  const scopedErrorMessage = isRouteStateCurrent ? errorMessage : null;
+  const scopedIsCompletingConnection = isRouteStateCurrent ? isCompletingConnection : false;
   const title = props.action === 'connect_connector' ? 'Connect connector' : 'Manage permissions';
   const statusMessage =
-    errorMessage ??
+    scopedErrorMessage ??
     getConsumeStatusMessage(
-      result,
+      scopedResult,
       props.sessionToken,
       props.action,
-      connectionStatus,
-      permissionDetails,
-      permissions,
+      scopedConnectionStatus,
+      scopedPermissionDetails,
+      scopedPermissions,
+      scopedConnectDetails,
+      scopedIsCompletingConnection,
     );
 
   async function handlePermissionChange(
@@ -211,7 +310,7 @@ export function ConnectorActionView(props: {
     }
   }
 
-  if (session === null && errorMessage === null) {
+  if (session === null && scopedErrorMessage === null) {
     return (
       <UserPortalShell>
         <p className="muted">Loading action</p>
@@ -238,10 +337,21 @@ export function ConnectorActionView(props: {
       activeSection={props.action === 'manage_permissions' ? 'permissions' : 'connectors'}
       currentUser={session?.user}
     >
-      {props.action === 'manage_permissions' && permissionDetails !== null ? (
+      {props.action === 'connect_connector' ? (
+        <ConnectActionReview
+          connectionStatus={scopedConnectionStatus}
+          details={scopedConnectDetails}
+          mcpServerSlug={props.mcpServerSlug}
+          providerSlug={props.providerSlug}
+          result={scopedResult}
+          statusMessage={statusMessage}
+          isCompleting={scopedIsCompletingConnection}
+          onContinue={() => void handleCompleteConnectorConnection()}
+        />
+      ) : props.action === 'manage_permissions' && scopedPermissionDetails !== null ? (
         <header className="pc-detail-hero">
-          <p className="eyebrow">{permissionDetails.connector.providerDisplayName}</p>
-          <h2>Review {permissionDetails.connector.mcpServerDisplayName} permissions</h2>
+          <p className="eyebrow">{scopedPermissionDetails.connector.providerDisplayName}</p>
+          <h2>Review {scopedPermissionDetails.connector.mcpServerDisplayName} permissions</h2>
           <p>
             Tool permission changes apply immediately. Use defaults to return a tool to the
             connector policy.
@@ -255,21 +365,18 @@ export function ConnectorActionView(props: {
           <h2>{title}</h2>
         </header>
       )}
-      <section className="pc-action-panel">
-        <section className="status-panel">
-          <span>Status</span>
-          <strong>{statusMessage}</strong>
+      {props.action === 'manage_permissions' ? (
+        <section className="pc-action-panel">
+          <ActionStatusPanel statusMessage={statusMessage} />
+          {scopedPermissions !== null && scopedPermissionDetails !== null ? (
+            <PermissionReview
+              details={scopedPermissionDetails}
+              permissions={scopedPermissions}
+              onPermissionChange={handlePermissionChange}
+            />
+          ) : null}
         </section>
-        {props.action === 'manage_permissions' &&
-        permissions !== null &&
-        permissionDetails !== null ? (
-          <PermissionReview
-            details={permissionDetails}
-            permissions={permissions}
-            onPermissionChange={handlePermissionChange}
-          />
-        ) : null}
-      </section>
+      ) : null}
       <a
         className="auth-secondary-action"
         href={`/connectors/${props.providerSlug}/${props.mcpServerSlug}`}
@@ -278,6 +385,129 @@ export function ConnectorActionView(props: {
       </a>
     </UserPortalShell>
   );
+}
+
+function ConnectActionReview(props: {
+  readonly connectionStatus: ConnectorConnectionStatusResponse | null;
+  readonly details: ConnectorDetailResponse | null;
+  readonly mcpServerSlug: string;
+  readonly providerSlug: string;
+  readonly result: ConsumeDeepLinkResponse | null;
+  readonly statusMessage: string;
+  readonly isCompleting: boolean;
+  readonly onContinue: () => void;
+}) {
+  const connectorName = props.details?.connector.mcpServerDisplayName ?? props.mcpServerSlug;
+  const providerName = props.details?.connector.providerDisplayName ?? props.providerSlug;
+  const authType = props.details?.connector.authType;
+  const clientName = getSafeClientName(props.result);
+  const canContinue =
+    props.details !== null && props.connectionStatus === null && props.result?.valid !== false;
+  const continueLabel = authType === 'oauth2' ? 'Continue to provider' : 'Complete connection';
+
+  return (
+    <>
+      <header className="pc-agent-entry-hero">
+        <p className="eyebrow">{providerName}</p>
+        <h2>Approve connector access</h2>
+        <p>
+          {clientName === null
+            ? 'This AI client is asking to connect this connector to MCP Nexus.'
+            : `This AI client is asking to connect ${connectorName} to MCP Nexus.`}
+        </p>
+      </header>
+      <section className="pc-action-panel pc-agent-entry-panel" aria-label="Connector access review">
+        <ActionStatusPanel statusMessage={props.statusMessage} />
+        <div className="pc-agent-entry-grid">
+          <section className="pc-agent-entry-card">
+            <span>AI client</span>
+            <strong>{clientName ?? 'Requesting AI client'}</strong>
+          </section>
+          <section className="pc-agent-entry-card">
+            <span>Connector</span>
+            <strong>{connectorName}</strong>
+          </section>
+          <section className="pc-agent-entry-card">
+            <span>Provider</span>
+            <strong>{providerName}</strong>
+          </section>
+          <section className="pc-agent-entry-card">
+            <span>Requested action</span>
+            <strong>Connect connector</strong>
+          </section>
+        </div>
+        <section className="pc-agent-entry-section" aria-labelledby="permission-intent-heading">
+          <h3 id="permission-intent-heading">Permission intent</h3>
+          <ul className="pc-agent-entry-list">
+            <li>Read tool list and metadata.</li>
+            <li>Call approved tools.</li>
+            <li>High-risk actions require confirmation.</li>
+          </ul>
+        </section>
+        {authType === 'oauth2' ? (
+          <section className="pc-agent-entry-section pc-agent-entry-note">
+            <h3>Provider login required</h3>
+            <p>
+              You are leaving MCP Nexus to authorize with {providerName}. MCP Nexus will connect
+              this connector after the provider authorization succeeds.
+            </p>
+          </section>
+        ) : null}
+        {authType === 'none' ? (
+          <section className="pc-agent-entry-section pc-agent-entry-note">
+            <h3>Local connector</h3>
+            <p>
+              This connector completes inside MCP Nexus without sending you to a provider login.
+            </p>
+          </section>
+        ) : null}
+        {canContinue ? (
+          <div className="connector-actions" aria-label="Connector approval actions">
+            <button
+              className="auth-primary-action"
+              type="button"
+              disabled={props.isCompleting}
+              onClick={props.onContinue}
+            >
+              {props.isCompleting ? 'Completing connection' : continueLabel}
+            </button>
+          </div>
+        ) : null}
+      </section>
+    </>
+  );
+}
+
+function ActionStatusPanel(props: { readonly statusMessage: string }) {
+  return (
+    <section className="status-panel">
+      <span>Status</span>
+      <strong>{props.statusMessage}</strong>
+    </section>
+  );
+}
+
+function getSafeClientName(result: ConsumeDeepLinkResponse | null): string | null {
+  if (result === null) return null;
+
+  const fields = result as ConsumeDeepLinkResponse & {
+    readonly aiClientName?: unknown;
+    readonly clientDisplayName?: unknown;
+    readonly clientName?: unknown;
+  };
+  const value = fields.clientName ?? fields.aiClientName ?? fields.clientDisplayName;
+
+  if (typeof value !== 'string') return null;
+
+  const trimmed = value.trim();
+  if (trimmed === '' || trimmed.length > 80) return null;
+  if (containsSensitiveText(trimmed)) return null;
+
+  return trimmed;
+}
+
+function containsSensitiveText(value: string): boolean {
+  return /token|secret|cookie|state|code|key|password|authorization/iu.test(value);
 }
 
 function getPendingMessage(sessionToken: string | undefined): string {
@@ -295,24 +525,38 @@ function getConsumeStatusMessage(
   connectionStatus: ConnectorConnectionStatusResponse | null,
   permissionDetails: ConnectorDetailResponse | null,
   permissions: ConnectorPermissionsResponse | null,
+  connectDetails: ConnectorDetailResponse | null,
+  isCompletingConnection: boolean,
 ): string {
   if (action === 'connect_connector' && connectionStatus !== null) {
     return connectionStatus.connected ? 'Connected' : 'Reconnect required';
+  }
+
+  if (action === 'connect_connector' && isCompletingConnection) {
+    return 'Completing connection';
   }
 
   if (action === 'manage_permissions' && permissions !== null && permissionDetails !== null) {
     return 'Permissions loaded';
   }
 
+  if (action === 'connect_connector' && connectDetails !== null && result?.valid !== false) {
+    return 'Ready for review';
+  }
+
   if (result === null) {
+    if (action === 'connect_connector' && !sessionToken) {
+      return 'Loading connector';
+    }
+
     return getPendingMessage(sessionToken);
   }
 
   if (result.valid) {
-    return action === 'connect_connector' ? 'Completing connection' : 'Loading permissions';
+    return action === 'connect_connector' ? 'Loading connector' : 'Loading permissions';
   }
 
-  return getConnectorApiErrorMessage(null);
+  return missingLinkMessage;
 }
 
 function PermissionReview(props: {
