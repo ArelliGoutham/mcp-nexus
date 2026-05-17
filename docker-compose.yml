@@ -36,7 +36,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_SPI_THEME_CACHE_TEMPLATES: 'false'
       KC_SPI_THEME_CACHE_THEMES: 'false'
-      KC_SPI_THEME_DEFAULT: pine-connect
+      KC_SPI_THEME_DEFAULT: keycloak
     ports:
       - '8080:8080'
     volumes:

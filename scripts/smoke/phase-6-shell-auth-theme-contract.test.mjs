@@ -20,7 +20,7 @@ test('MCP Nexus product shell files expose shell and theme contracts', async () 
   assert.doesNotMatch(primitiveCss, /var\(--pc-/u);
 });
 
-test('Keycloak theme is mounted and selected without embedding credentials', async () => {
+test('Keycloak default login theme is selected while local custom assets remain secret-free', async () => {
   const compose = await read('docker-compose.yml');
   const realm = await read('infra/keycloak/pine-connect-realm.json');
   const themeProperties = await read(
@@ -31,15 +31,10 @@ test('Keycloak theme is mounted and selected without embedding credentials', asy
   );
 
   assert.match(compose, /infra\/keycloak\/themes\/pine-connect/u);
-  assert.match(compose, /KC_SPI_THEME_DEFAULT:\s*pine-connect/u);
-  assert.match(realm, /"loginTheme":\s*"pine-connect"/u);
+  assert.match(compose, /KC_SPI_THEME_DEFAULT:\s*keycloak/u);
+  assert.match(realm, /"loginTheme":\s*"keycloak"/u);
   assert.match(themeProperties, /parent=keycloak/u);
   assert.match(loginCss, /--mn-/u);
-  assert.match(loginCss, /pine-connect-login/u);
-  assert.match(loginCss, /#kc-page-title::before/u);
-  assert.match(loginCss, /Sign in to continue/u);
-  assert.match(loginCss, /MCP Nexus does not collect or proxy passwords/u);
-  assert.match(loginCss, /background-image:\s*none/u);
 
   const combined = `${themeProperties}\n${loginCss}`;
   assert.doesNotMatch(

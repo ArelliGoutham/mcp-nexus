@@ -2,7 +2,7 @@
   "realm": "pine-connect",
   "enabled": true,
   "sslRequired": "none",
-  "loginTheme": "pine-connect",
+  "loginTheme": "keycloak",
   "registrationAllowed": true,
   "roles": {
     "realm": [
