@@ -119,7 +119,8 @@ export function ConnectedConnectorsView() {
   }
 
   const groups = groupCustomerConnectionSummaries(summaries);
-  const hasVisibleConnections = groups.active.length > 0 || groups.needsAction.length > 0;
+  const hasVisibleConnections =
+    groups.active.length > 0 || groups.needsAction.length > 0 || groups.disconnected.length > 0;
 
   const handleDisconnect = (summary: CustomerConnectionSummary) => {
     const connectorKey = getSummaryKey(summary);
@@ -192,6 +193,12 @@ export function ConnectedConnectorsView() {
             pendingConnectorKeys={pendingConnectorKeys}
             summaries={groups.needsAction}
           />
+          <ConnectionSection
+            label="Disconnected"
+            onDisconnect={handleDisconnect}
+            pendingConnectorKeys={pendingConnectorKeys}
+            summaries={groups.disconnected}
+          />
         </div>
       )}
     </UserPortalShell>
@@ -239,9 +246,7 @@ async function loadConnectedRow(
 function buildVisibleConnectionSummaries(
   rows: readonly ConnectedConnectorRow[],
 ): readonly CustomerConnectionSummary[] {
-  return buildCustomerConnectionSummaries(rows).filter(
-    (summary) => summary.group === 'active' || summary.group === 'needs_action',
-  );
+  return buildCustomerConnectionSummaries(rows);
 }
 
 function flattenConnectors(catalog: ConnectorCatalogResponse): readonly ConnectorCatalogItem[] {
@@ -290,12 +295,19 @@ function ConnectionSection(props: {
               )}
             </span>
             <span className="connector-actions">
-              <a className="auth-primary-action" href={summary.permissionHref}>
-                Manage {summary.displayName} permissions
-              </a>
+              {summary.group === 'disconnected' ? null : (
+                <a className="auth-primary-action" href={summary.permissionHref}>
+                  Manage {summary.displayName} permissions
+                </a>
+              )}
               <a className="auth-secondary-action" href={summary.href}>
                 Open {summary.displayName}
               </a>
+              {summary.group === 'disconnected' ? (
+                <a className="auth-secondary-action" href={summary.reconnectHref}>
+                  Connect {summary.displayName}
+                </a>
+              ) : null}
               {summary.canReconnect ? (
                 <a className="auth-secondary-action" href={summary.reconnectHref}>
                   Reconnect {summary.displayName}
@@ -320,7 +332,11 @@ function ConnectionSection(props: {
 }
 
 function getStatusBadgeClassName(group: CustomerConnectionSummary['group']): string {
-  return group === 'active' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning';
+  if (group === 'active') {
+    return 'pc-badge pc-badge-success';
+  }
+
+  return group === 'needs_action' ? 'pc-badge pc-badge-warning' : 'pc-badge';
 }
 
 function getSummaryKey(summary: CustomerConnectionSummary): string {

@@ -12,7 +12,7 @@ describe('ConnectedConnectorsView', () => {
     vi.restoreAllMocks();
   });
 
-  it('lists only connectors with an active user connection and keeps management links visible', async () => {
+  it('lists active and disconnected connectors with safe management links', async () => {
     vi.stubGlobal(
       'fetch',
       vi
@@ -88,15 +88,112 @@ describe('ConnectedConnectorsView', () => {
     render(<ConnectedConnectorsView />);
 
     expect(await screen.findByRole('heading', { name: 'Connected connectors' })).toBeTruthy();
+    const activeSection = screen.getByRole('region', { name: 'Active connectors' });
+    const disconnectedSection = screen.getByRole('region', { name: 'Disconnected' });
     expect(screen.getByText('Local Echo MCP')).toBeTruthy();
-    expect(screen.queryByText('Instamart')).toBeNull();
+    expect(within(disconnectedSection).getByText('Instamart')).toBeTruthy();
+    expect(within(disconnectedSection).getByText('Not connected')).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: 'Manage Local Echo MCP permissions' }).getAttribute('href'),
+      within(activeSection)
+        .getByRole('link', { name: 'Manage Local Echo MCP permissions' })
+        .getAttribute('href'),
     ).toBe('/connectors/local_test/echo/permissions');
-    expect(screen.getByRole('link', { name: 'Open Local Echo MCP' }).getAttribute('href')).toBe(
-      '/connectors/local_test/echo',
-    );
+    expect(
+      within(activeSection)
+        .getByRole('link', { name: 'Open Local Echo MCP' })
+        .getAttribute('href'),
+    ).toBe('/connectors/local_test/echo');
+    expect(
+      within(disconnectedSection)
+        .getByRole('link', { name: 'Open Instamart' })
+        .getAttribute('href'),
+    ).toBe('/connectors/swiggy/instamart');
+    expect(
+      within(disconnectedSection)
+        .getByRole('link', { name: 'Connect Instamart' })
+        .getAttribute('href'),
+    ).toBe('/connectors/swiggy/instamart/connect');
+    expect(
+      within(disconnectedSection).queryByRole('link', {
+        name: 'Manage Instamart permissions',
+      }),
+    ).toBeNull();
+    expect(
+      within(disconnectedSection).queryByRole('button', { name: 'Disconnect Instamart' }),
+    ).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'No connected connectors yet' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Browse connectors' })).toBeNull();
+    expect(document.body.textContent).not.toContain('mcp_server');
+    expect(document.body.textContent).not.toContain('streamable_http');
+    expect(document.body.textContent).not.toContain('oauth2');
     expect(document.body.textContent).not.toContain('raw-provider-token');
+  });
+
+  it('renders a disconnected-only state instead of the empty browse state', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: { email: 'user@example.com', roles: ['end_user'] },
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              categories: [
+                {
+                  categorySlug: 'local_testing',
+                  providers: [
+                    {
+                      providerSlug: 'local_test',
+                      providerDisplayName: 'Local Test Provider',
+                      connectors: [
+                        {
+                          providerSlug: 'local_test',
+                          providerDisplayName: 'Local Test Provider',
+                          mcpServerSlug: 'echo',
+                          mcpServerDisplayName: 'Local Echo MCP',
+                          description: 'Local no-auth MCP fixture.',
+                          categorySlug: 'local_testing',
+                          authBoundary: 'mcp_server',
+                          authType: 'none',
+                          transport: 'streamable_http',
+                          toolCount: 1,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ connected: false, accessToken: 'raw-provider-token' }),
+        }),
+    );
+
+    render(<ConnectedConnectorsView />);
+
+    const disconnectedSection = await screen.findByRole('region', { name: 'Disconnected' });
+    expect(within(disconnectedSection).getByText('Local Echo MCP')).toBeTruthy();
+    expect(within(disconnectedSection).getByText('Not connected')).toBeTruthy();
+    expect(
+      within(disconnectedSection)
+        .getByRole('link', { name: 'Connect Local Echo MCP' })
+        .getAttribute('href'),
+    ).toBe('/connectors/local_test/echo/connect');
+    expect(screen.queryByRole('heading', { name: 'No connected connectors yet' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Browse connectors' })).toBeNull();
+    expect(document.body.textContent).not.toContain('raw-provider-token');
+    expect(document.body.textContent).not.toContain('mcp_server');
+    expect(document.body.textContent).not.toContain('streamable_http');
   });
 
   it('keeps connected rows visible when another connector status lookup fails', async () => {
@@ -488,7 +585,7 @@ describe('ConnectedConnectorsView', () => {
     expect(document.body.textContent).not.toContain('streamable_http');
   });
 
-  it('shows a direct browse link when no connector is connected or needs attention', async () => {
+  it('shows a direct browse link when no connector status can be shown', async () => {
     vi.stubGlobal(
       'fetch',
       vi
@@ -533,8 +630,13 @@ describe('ConnectedConnectorsView', () => {
             }),
         })
         .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ connected: false }),
+          ok: false,
+          status: 503,
+          json: () =>
+            Promise.resolve({
+              message:
+                'Pine Connect could not update connector connection state. Try again shortly.',
+            }),
         }),
     );
 

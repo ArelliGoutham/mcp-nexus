@@ -115,6 +115,7 @@ export function PermissionsOverviewView() {
               label="Connectors with tools"
               value={formatConnectorCount(connectorsWithTools)}
             />
+            <PermissionSummaryCard label="Allowed tools" value="Known after review" />
             <PermissionSummaryCard label="High-risk tools" value="Known after review" />
             <PermissionSummaryCard label="Denied tools" value="Known after review" />
             <PermissionSummaryCard label="Defaults in effect" value="Known after review" />
