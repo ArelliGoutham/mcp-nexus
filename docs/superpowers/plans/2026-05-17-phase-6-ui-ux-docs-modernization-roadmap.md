@@ -72,7 +72,9 @@ Out of scope:
 
 ### Slice 53: Phase 6 Design System Foundation
 
-Status: Planned in `docs/superpowers/plans/2026-05-17-slice-53-phase-6-design-system-foundation.md`.
+Status: Implemented in `codex/slice-53-phase-6-design-system`; local main merge pending.
+
+Implementation plan: `docs/superpowers/plans/2026-05-17-slice-53-phase-6-design-system-foundation.md`.
 
 Design spec: `docs/superpowers/specs/2026-05-17-slice-53-phase-6-design-system-foundation-design.md`
 
@@ -80,20 +82,20 @@ Goal: Convert the approved prototype into reusable product and docs design primi
 
 Deliverables:
 
-- [ ] Shared MCP Nexus CSS/token module for light and dark modes.
-- [ ] Typography, spacing, radius, border, shadow, status, and focus tokens.
-- [ ] Button, icon button, avatar, dropdown, tab, chip, row, table, panel, form, toast, drawer, and
+- [x] Shared MCP Nexus CSS/token module for light and dark modes.
+- [x] Typography, spacing, radius, border, shadow, status, and focus tokens.
+- [x] Button, icon button, avatar, dropdown, tab, chip, row, table, panel, form, toast, drawer, and
   mobile-bottom-nav primitives.
-- [ ] Dark-mode hover/focus state matrix.
-- [ ] Accessibility baseline for focus visibility, color contrast, and keyboard navigation.
-- [ ] Visual QA checklist based on `docs/design/mcp-nexus-design-prototype.html`.
+- [x] Dark-mode hover/focus state matrix.
+- [x] Accessibility baseline for focus visibility, color contrast, and keyboard navigation.
+- [x] Visual QA checklist based on `docs/design/mcp-nexus-design-prototype.html`.
 
 Verification:
 
-- [ ] Tokens avoid the old green/lime Docusaurus direction.
-- [ ] Dark-mode hover states never use light gray row backgrounds.
-- [ ] SVG icons, chip dots, and circular status indicators are centered in all primitives.
-- [ ] Mobile viewport does not collapse tables into unreadable squeezed layouts.
+- [x] Tokens avoid the old green/lime Docusaurus direction.
+- [x] Dark-mode hover states never use light gray row backgrounds.
+- [x] SVG icons, chip dots, and circular status indicators are centered in all primitives.
+- [x] Mobile viewport does not collapse tables into unreadable squeezed layouts.
 
 Residual boundary:
 

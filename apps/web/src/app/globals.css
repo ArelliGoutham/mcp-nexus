@@ -1,3 +1,6 @@
+@import '../styles/mcp-nexus-tokens.css';
+@import '../styles/mcp-nexus-primitives.css';
+
 :root {
   --pc-bg: #f7faf8;
   --pc-surface: #ffffff;
