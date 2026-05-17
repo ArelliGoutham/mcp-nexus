@@ -102,9 +102,9 @@ Expected result for each route:
   metadata, cookies, tokens, API keys, client secrets, or billing/contact references render.
 
 Slice 56 controller note: local long-running dev servers were intentionally not started for this
-implementation run. Command-line admin tests, style contracts, typecheck, lint, smoke checks, and
-no-secret scans provide local evidence; screenshot-based browser QA remains a Phase 6 release-gate
-item when a supervised dev server is allowed.
+implementation run. Slice 56 implementation and command verification are complete; screenshot-based
+browser QA was not completed and remains pending service restart / Phase 6 release-gate evidence.
+Do not treat final visual QA as passed until supervised browser screenshots are captured.
 
 ## Slice Boundary
 

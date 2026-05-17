@@ -407,40 +407,47 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
+    const shouldLoadMarketplaceListings =
+      activeSection === 'registry' || activeSection === 'marketplace';
+    const shouldLoadMarketplaceListingDetails = activeSection === 'marketplace';
     const marketplaceListingResult =
-      activeSection === 'marketplace'
+      shouldLoadMarketplaceListings
         ? await loadSafeAdminSection(
             listAdminMarketplaceListings,
             'Pine Connect could not complete that marketplace listing action right now.',
           )
         : { data: null, error: null };
     const marketplaceListingDetailResults = await Promise.all(
-      (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
-        try {
-          const result = await getAdminMarketplaceListingDetail(listing.id);
-          return { listingId: listing.id, detail: result, error: null } as const;
-        } catch {
-          return {
-            listingId: listing.id,
-            detail: null,
-            error: 'Pine Connect could not complete that marketplace listing action right now.',
-          } as const;
-        }
-      }),
+      shouldLoadMarketplaceListingDetails
+        ? (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
+            try {
+              const result = await getAdminMarketplaceListingDetail(listing.id);
+              return { listingId: listing.id, detail: result, error: null } as const;
+            } catch {
+              return {
+                listingId: listing.id,
+                detail: null,
+                error: 'Pine Connect could not complete that marketplace listing action right now.',
+              } as const;
+            }
+          })
+        : [],
     );
     const marketplaceBadgeResults = await Promise.all(
-      (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
-        try {
-          const result = await listAdminMarketplaceListingBadges(listing.id);
-          return { listingId: listing.id, badges: result, error: null } as const;
-        } catch {
-          return {
-            listingId: listing.id,
-            badges: { badges: [], catalog: [] },
-            error: 'Pine Connect could not complete that marketplace listing action right now.',
-          } as const;
-        }
-      }),
+      shouldLoadMarketplaceListingDetails
+        ? (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
+            try {
+              const result = await listAdminMarketplaceListingBadges(listing.id);
+              return { listingId: listing.id, badges: result, error: null } as const;
+            } catch {
+              return {
+                listingId: listing.id,
+                badges: { badges: [], catalog: [] },
+                error: 'Pine Connect could not complete that marketplace listing action right now.',
+              } as const;
+            }
+          })
+        : [],
     );
     const commercialProfileResult =
       activeSection === 'commercial' && session.adminAccess.canReadCommercial === true
@@ -1307,6 +1314,8 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       activeSection={activeSection}
       adminAccess={registry.session.adminAccess}
       currentUser={registry.session.user}
+      environment={organizationPolicy?.environment ?? registry.summary.environment}
+      organizationLabel={organizationPolicy?.organization.displayName ?? null}
       role={registry.session.adminAccess.role}
     >
       {showRegistryOverview ||
@@ -1814,7 +1823,20 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
             <RegistryStat label="Provider submissions" value={registry.providerSubmissions.length} />
             <RegistryStat label="MCP server submissions" value={registry.mcpServerSubmissions.length} />
             <RegistryStat label="Submission reviews" value={registry.submissionReviews.length} />
+            <RegistryStat
+              label="Marketplace listing reviews"
+              value={registry.marketplaceListings.length}
+            />
           </div>
+          {registry.marketplaceListings.length === 0 ? null : (
+            <div className="connector-actions" aria-label="Marketplace review groups">
+              {getMarketplaceListingReviewGroups(registry.marketplaceListings).map((group) => (
+                <span className="pc-badge" key={group.label}>
+                  {group.label}: {group.listings.length}
+                </span>
+              ))}
+            </div>
+          )}
         </section>
       ) : null}
 

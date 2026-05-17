@@ -654,7 +654,6 @@ git commit -m "docs: mark slice 56 admin redesign complete"
   - [ ] All commits are focused and ordered by task.
   - [ ] `git status --short` is clean.
   - [ ] No unreviewed generated artifacts remain.
-  - [ ] Visual QA evidence is recorded.
+  - [ ] Browser screenshot visual QA evidence is recorded after supervised service restart.
   - [ ] No-secret scan has no unreviewed findings.
   - [ ] Coordinator approves merge to the phase branch.
-
