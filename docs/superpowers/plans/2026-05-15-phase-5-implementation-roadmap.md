@@ -223,7 +223,7 @@ Residual boundary:
 
 ### Slice 52: Phase 5 Marketplace Release Gate
 
-Status: Implemented and verified locally in `codex/slice-52-phase-5-release-gate`; local main merge is pending.
+Status: Implemented, verified, and merged to local `main` in merge commit `a6bd281`.
 
 Goal: Produce repeatable local and operator-owned evidence that marketplace and commercial readiness can be safely released.
 

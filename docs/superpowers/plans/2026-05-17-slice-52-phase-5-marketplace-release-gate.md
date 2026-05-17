@@ -314,7 +314,7 @@ Final review results:
 - Security/masking: passed; unsafe evidence is rejected before render/write and error formatting avoids echoing unsafe values.
 - Environment/config review: passed; production rollout inputs are config/env supplied, and no hardcoded environment-changing runtime values were added.
 
-- [ ] **Step 5: Commit and merge locally**
+- [x] **Step 5: Commit and merge locally**
 
 Commit message:
 
@@ -323,3 +323,8 @@ feat: add phase 5 marketplace release gate
 ```
 
 Merge the worktree branch to local `main`, clean the worktree, and leave unrelated main-worktree changes untouched.
+
+Merge result:
+
+- Feature commit: `735c5ab feat: add phase 5 marketplace release gate`
+- Local main merge commit: `a6bd281 Merge slice 52 phase 5 marketplace release gate`

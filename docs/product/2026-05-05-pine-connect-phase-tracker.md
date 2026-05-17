@@ -354,6 +354,7 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   `pnpm smoke:phase5:marketplace-release`, source-derived local marketplace
   and commercial release evidence, default-blocked production rollout evidence,
   sensitive evidence rejection, `docs/templates/phase-5-marketplace-release-evidence.md`,
-  and Docusaurus validation guidance. Residual boundary: actual public
-  marketplace rollout, commercial launch approval, payment execution, x402,
-  settlement, and revenue share remain future/operator-owned decisions.
+  and Docusaurus validation guidance. Final focused and broad verification
+  passed, and the slice was merged to local main. Residual boundary: actual
+  public marketplace rollout, commercial launch approval, payment execution,
+  x402, settlement, and revenue share remain future/operator-owned decisions.
