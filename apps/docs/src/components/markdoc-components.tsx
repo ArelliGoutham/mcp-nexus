@@ -82,6 +82,26 @@ export function Fence({ language, children }: ChildrenProps & { language?: strin
   );
 }
 
+export function Heading({
+  level = 2,
+  id,
+  children,
+}: ChildrenProps & { level?: 1 | 2 | 3 | 4 | 5 | 6; id?: string }) {
+  if (level === 1) return <h1 id={id}>{children}</h1>;
+  if (level === 3) return <h3 id={id}>{children}</h3>;
+  if (level === 4) return <h4 id={id}>{children}</h4>;
+  if (level === 5) return <h5 id={id}>{children}</h5>;
+  if (level === 6) return <h6 id={id}>{children}</h6>;
+  return <h2 id={id}>{children}</h2>;
+}
+
+export function MarkdocLink({ href, children }: ChildrenProps & { href: string }) {
+  if (href.startsWith('/')) {
+    return <Link href={href}>{children}</Link>;
+  }
+  return <a href={href}>{children}</a>;
+}
+
 export const markdocComponents = {
   Callout,
   Tabs,
@@ -92,4 +112,6 @@ export const markdocComponents = {
   ReleaseEvidence,
   Audience,
   Fence,
+  Heading,
+  Link: MarkdocLink,
 };
