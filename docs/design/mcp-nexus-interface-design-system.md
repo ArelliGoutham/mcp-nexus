@@ -867,6 +867,17 @@ Reference decisions:
 - Scalar should render the OpenAPI reference from the generated API document and inherit MCP Nexus
   typography, color, dark mode, and layout tokens.
 
+Official implementation references, checked on 2026-05-17:
+
+- Markdoc with Next.js: <https://markdoc.dev/docs/nextjs>
+- Scalar API Reference for Fastify: <https://scalar.com/products/api-references/integrations/fastify>
+
+Phase 6 should use these references when implementing docs. The Markdoc guide is the baseline for
+`@markdoc/next.js`, `@markdoc/markdoc`, page extensions, schema configuration, custom tags, custom
+nodes, frontmatter, partials, and docs layouts. The Scalar Fastify guide is the baseline for adding
+`@scalar/fastify-api-reference`, exposing a reference route, and wiring the reference to the
+generated OpenAPI document such as `/openapi.json`.
+
 ### Docs Shell
 
 Desktop:
