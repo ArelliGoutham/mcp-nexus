@@ -36,6 +36,10 @@ test('Keycloak theme is mounted and selected without embedding credentials', asy
   assert.match(themeProperties, /parent=keycloak/u);
   assert.match(loginCss, /--mn-/u);
   assert.match(loginCss, /pine-connect-login/u);
+  assert.match(loginCss, /#kc-page-title::before/u);
+  assert.match(loginCss, /Sign in to continue/u);
+  assert.match(loginCss, /MCP Nexus does not collect or proxy passwords/u);
+  assert.match(loginCss, /background-image:\s*none/u);
 
   const combined = `${themeProperties}\n${loginCss}`;
   assert.doesNotMatch(
