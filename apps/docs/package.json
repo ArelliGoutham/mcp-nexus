@@ -2,30 +2,32 @@
   "name": "@pine-connect/docs",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "docusaurus start --host 0.0.0.0 --port 3002",
-    "prebuild": "pnpm --dir ../.. docs:openapi",
-    "build": "docusaurus build",
-    "serve": "docusaurus serve --host 0.0.0.0 --port 3002",
-    "clear": "docusaurus clear",
-    "openapi:docs": "docusaurus clean-api-docs pineConnectApi && docusaurus gen-api-docs pineConnectApi && node scripts/clean-generated-openapi-docs.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "dev": "next dev --hostname 0.0.0.0 --port 3002",
+    "build": "pnpm run check && next build",
+    "serve": "next start --hostname 0.0.0.0 --port 3002",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "pnpm run check:routes && pnpm run check:links && pnpm run check:secrets && pnpm run check:schema && pnpm run check:platform && pnpm run check:inventory && pnpm run check:shell && pnpm run check:headings",
+    "check:routes": "node scripts/check-docs-routes.mjs",
+    "check:links": "node scripts/check-docs-links.mjs",
+    "check:secrets": "node scripts/check-docs-secrets.mjs",
+    "check:schema": "node scripts/check-markdoc-schema.mjs",
+    "check:platform": "node scripts/check-docs-platform.mjs",
+    "check:inventory": "node scripts/check-docs-content-inventory.mjs",
+    "check:shell": "node scripts/check-docs-shell.mjs",
+    "check:headings": "node scripts/check-docs-heading-anchors.mjs"
   },
   "dependencies": {
-    "@docusaurus/core": "3.10.1",
-    "@docusaurus/preset-classic": "3.10.1",
-    "@docusaurus/theme-common": "3.10.1",
-    "@mdx-js/react": "^3.0.0",
-    "docusaurus-plugin-openapi-docs": "5.0.2",
-    "docusaurus-plugin-sass": "^0.2.3",
-    "docusaurus-theme-openapi-docs": "5.0.2",
+    "@markdoc/markdoc": "0.5.0",
+    "@markdoc/next.js": "0.5.0",
+    "next": "^15.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "tslib": "2.8.1"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@docusaurus/types": "3.10.1",
     "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
     "typescript": "^5.9.3"
   }
 }

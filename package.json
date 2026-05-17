@@ -19,7 +19,7 @@
     "dev:docs": "pnpm --filter @pine-connect/docs dev",
     "db:migrate": "pnpm --filter @pine-connect/db migrate",
     "db:seed:registry": "pnpm --filter @pine-connect/db seed:registry",
-    "docs:openapi": "node -e \"const { readFileSync } = require('node:fs'); const pkg = JSON.parse(readFileSync('apps/api/package.json', 'utf8')); if (!pkg.scripts?.['openapi:generate']) { console.error('@pine-connect/api is missing script openapi:generate. Task 2 must implement OpenAPI generation before docs:openapi can run.'); process.exit(1); }\" && pnpm --filter @pine-connect/api --fail-if-no-match run openapi:generate && pnpm --filter @pine-connect/docs openapi:docs",
+    "docs:openapi": "node -e \"const { readFileSync } = require('node:fs'); const pkg = JSON.parse(readFileSync('apps/api/package.json', 'utf8')); if (!pkg.scripts?.['openapi:generate']) { console.error('@pine-connect/api is missing script openapi:generate. Task 2 must implement OpenAPI generation before docs:openapi can run.'); process.exit(1); }\" && pnpm --filter @pine-connect/api --fail-if-no-match run openapi:generate && node -e \"const { existsSync } = require('node:fs'); const artifact = 'apps/docs/static/openapi/pine-connect-api.json'; if (!existsSync(artifact)) { console.error('Missing generated OpenAPI artifact: ' + artifact); process.exit(1); }\"",
     "smoke:demo:local": "node scripts/smoke/demo-readiness-report.mjs",
     "smoke:swiggy:preflight": "node scripts/smoke/swiggy-live-validation-report.mjs",
     "smoke:phase1:local-evidence": "node scripts/smoke/phase-1-local-validation-report.mjs",

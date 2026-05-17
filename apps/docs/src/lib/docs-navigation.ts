@@ -1,0 +1,61 @@
+export type DocsNavItem = {
+  label: string;
+  href: string;
+};
+
+export type DocsNavGroup = {
+  label: string;
+  items: readonly DocsNavItem[];
+};
+
+export const topNavigationItems: readonly DocsNavItem[] = [
+  { label: 'Docs', href: '/docs' },
+  { label: 'API Reference', href: '/api-reference' },
+  { label: 'SDKs', href: '/sdks' },
+  { label: 'Changelog', href: '/changelog' },
+];
+
+export const docsNavigation: readonly DocsNavGroup[] = [
+  {
+    label: 'Start',
+    items: [
+      { label: 'Overview', href: '/docs' },
+      { label: 'Local setup', href: '/docs/start/local-setup' },
+      { label: 'Architecture', href: '/docs/architecture' },
+    ],
+  },
+  {
+    label: 'Connectors',
+    items: [
+      { label: 'Provider onboarding', href: '/docs/connectors/provider-onboarding' },
+      { label: 'Provider developer membership', href: '/docs/connectors/provider-developer-membership' },
+      { label: 'Submission lifecycle', href: '/docs/connectors/submission-lifecycle' },
+      { label: 'Marketplace workflow', href: '/docs/connectors/marketplace-listing-workflow' },
+      { label: 'MCP endpoint requirements', href: '/docs/connectors/mcp-endpoint-requirements' },
+      { label: 'Tool metadata risk', href: '/docs/connectors/tool-metadata-risk' },
+      { label: 'Sandbox validation', href: '/docs/connectors/sandbox-validation' },
+      { label: 'Provider analytics', href: '/docs/connectors/provider-analytics' },
+      { label: 'Verification badges', href: '/docs/connectors/verification-badges' },
+      { label: 'Submission checklist', href: '/docs/connectors/submission-checklist' },
+      { label: 'Marketplace', href: '/docs/connectors/marketplace' },
+    ],
+  },
+  {
+    label: 'Auth',
+    items: [{ label: 'OAuth requirements', href: '/docs/auth/oauth-requirements' }],
+  },
+  {
+    label: 'SDKs',
+    items: [{ label: 'SDK overview', href: '/sdks' }],
+  },
+  {
+    label: 'Admin',
+    items: [
+      { label: 'Operations', href: '/docs/admin/operations' },
+      { label: 'Dashboard', href: '/docs/admin/dashboard' },
+      { label: 'Marketplace review', href: '/docs/admin/marketplace-review' },
+      { label: 'Organization policy', href: '/docs/admin/organization-policy' },
+      { label: 'Commercial readiness', href: '/docs/admin/commercial-readiness' },
+    ],
+  },
+];
