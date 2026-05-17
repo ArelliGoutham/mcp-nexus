@@ -27,6 +27,8 @@ describe('auth migrations', () => {
       '0019_add_provider_analytics_indexes',
       '0020_create_marketplace_verification_badges',
       '0021_create_organization_marketplace_policies',
+      '0022_create_commercial_readiness',
+      '0023_harden_commercial_readiness_constraints',
     ]);
     expect(typeof migrations['0004_create_auth_foundation']?.up).toBe('function');
     expect(typeof migrations['0004_create_auth_foundation']?.down).toBe('function');
@@ -102,5 +104,17 @@ describe('auth migrations', () => {
     expect(
       typeof migrations['0021_create_organization_marketplace_policies']?.down,
     ).toBe('function');
+    expect(typeof migrations['0022_create_commercial_readiness']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0022_create_commercial_readiness']?.down).toBe(
+      'function',
+    );
+    expect(typeof migrations['0023_harden_commercial_readiness_constraints']?.up).toBe(
+      'function',
+    );
+    expect(typeof migrations['0023_harden_commercial_readiness_constraints']?.down).toBe(
+      'function',
+    );
   });
 });

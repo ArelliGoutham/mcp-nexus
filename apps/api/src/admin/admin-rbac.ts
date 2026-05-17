@@ -25,6 +25,12 @@ export interface AdminAccess {
   readonly canReadOrganizationMarketplacePolicy: boolean;
   /** Indicates whether the user can mutate organization marketplace policies. */
   readonly canMutateOrganizationMarketplacePolicy: boolean;
+  /** Indicates whether the user can read safe commercial profile and report metadata. */
+  readonly canReadCommercial: boolean;
+  /** Indicates whether the user can mutate provider commercial profile metadata. */
+  readonly canMutateCommercial: boolean;
+  /** Indicates whether the user can generate safe commercial usage reports. */
+  readonly canGenerateCommercialReports: boolean;
   /** Strongest recognized admin role assigned to the user. */
   readonly role: PineRole | null;
 }
@@ -36,6 +42,7 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
   const hasPineAdmin = user.roles.includes('pine_admin');
   const hasPineSecurityAdmin = user.roles.includes('pine_security_admin');
   const hasPineReadonlyAdmin = user.roles.includes('pine_readonly_admin');
+  const hasPineCommercialOperator = user.roles.includes('pine_commercial_operator');
   const hasOrganizationAdmin = user.roles.includes('organization_admin');
 
   const canReadRuntimeSafety = hasPineAdmin || hasPineSecurityAdmin || hasPineReadonlyAdmin;
@@ -45,6 +52,9 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
   const canReadOrganizationMarketplacePolicy =
     hasPineAdmin || hasPineSecurityAdmin || hasPineReadonlyAdmin || hasOrganizationAdmin;
   const canMutateOrganizationMarketplacePolicy = hasOrganizationAdmin;
+  const canReadCommercial = hasPineAdmin || hasPineReadonlyAdmin || hasPineCommercialOperator;
+  const canMutateCommercial = hasPineCommercialOperator;
+  const canGenerateCommercialReports = hasPineCommercialOperator;
 
   if (user.roles.includes('pine_admin')) {
     return {
@@ -58,6 +68,9 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
       canUpdateRuntimeSafetyPolicy,
       canReadOrganizationMarketplacePolicy,
       canMutateOrganizationMarketplacePolicy,
+      canReadCommercial,
+      canMutateCommercial,
+      canGenerateCommercialReports,
       role: 'pine_admin',
     };
   }
@@ -74,6 +87,9 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
       canUpdateRuntimeSafetyPolicy,
       canReadOrganizationMarketplacePolicy,
       canMutateOrganizationMarketplacePolicy,
+      canReadCommercial,
+      canMutateCommercial,
+      canGenerateCommercialReports,
       role: 'pine_security_admin',
     };
   }
@@ -90,7 +106,29 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
       canUpdateRuntimeSafetyPolicy,
       canReadOrganizationMarketplacePolicy,
       canMutateOrganizationMarketplacePolicy,
+      canReadCommercial,
+      canMutateCommercial,
+      canGenerateCommercialReports,
       role: 'pine_readonly_admin',
+    };
+  }
+
+  if (user.roles.includes('pine_commercial_operator')) {
+    return {
+      isAdmin: true,
+      canReadRegistry: false,
+      canMutateRegistry: false,
+      canViewSecurity: false,
+      canReadRuntimeSafety,
+      canActivateRuntimeSafetyKillSwitch,
+      canDeactivateRuntimeSafetyKillSwitch,
+      canUpdateRuntimeSafetyPolicy,
+      canReadOrganizationMarketplacePolicy,
+      canMutateOrganizationMarketplacePolicy,
+      canReadCommercial,
+      canMutateCommercial,
+      canGenerateCommercialReports,
+      role: 'pine_commercial_operator',
     };
   }
 
@@ -106,6 +144,9 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
       canUpdateRuntimeSafetyPolicy,
       canReadOrganizationMarketplacePolicy,
       canMutateOrganizationMarketplacePolicy,
+      canReadCommercial,
+      canMutateCommercial,
+      canGenerateCommercialReports,
       role: 'organization_admin',
     };
   }
@@ -121,6 +162,9 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
     canUpdateRuntimeSafetyPolicy: false,
     canReadOrganizationMarketplacePolicy: false,
     canMutateOrganizationMarketplacePolicy: false,
+    canReadCommercial: false,
+    canMutateCommercial: false,
+    canGenerateCommercialReports: false,
     role: null,
   };
 }

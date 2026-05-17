@@ -19,6 +19,10 @@ import type {
 } from '@pine-connect/security';
 import type {
   AuthBoundary,
+  CommercialPlanKey,
+  CommercialReportFormat,
+  CommercialReportKind,
+  CommercialStatus,
   EndpointAuthType,
   EndpointEnvironment,
   EndpointTransport,
@@ -539,6 +543,15 @@ export type PineOrganizationMembershipStatus = 'active' | 'inactive';
 export type OrganizationMarketplacePolicyStatus = 'active' | 'inactive';
 
 /**
+ * Safe JSON artifact column used by commercial usage reports.
+ */
+export type CommercialUsageReportArtifactColumn = ColumnType<
+  JsonObject,
+  JsonObject,
+  JsonObject
+>;
+
+/**
  * Row shape for Pine-granted marketplace verification badges. Badge evidence is
  * a safe admin-reviewed summary only; raw endpoint URLs, auth refs, provider
  * payloads, reviewer notes, and token material are never stored here.
@@ -617,6 +630,44 @@ export interface OrganizationMarketplacePolicyTable {
   readonly updated_by_user_id: string | null;
   readonly created_at: TimestampColumn;
   readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for provider commercial profile metadata. Billing references are
+ * opaque non-secret identifiers only; payment credentials are not stored.
+ */
+export interface ProviderCommercialProfileTable {
+  readonly id: Generated<string>;
+  readonly provider_id: string;
+  readonly environment: EndpointEnvironment;
+  readonly plan_key: CommercialPlanKey;
+  readonly commercial_status: CommercialStatus;
+  readonly billing_account_ref: string | null;
+  readonly billing_contact_ref: string | null;
+  readonly effective_from: TimestampColumn;
+  readonly effective_until: NullableTimestampColumn;
+  readonly safe_notes: string | null;
+  readonly created_by_user_id: string;
+  readonly updated_by_user_id: string | null;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for safe aggregate commercial usage report artifacts.
+ */
+export interface CommercialUsageReportTable {
+  readonly id: Generated<string>;
+  readonly provider_id: string;
+  readonly environment: EndpointEnvironment;
+  readonly period_start: TimestampColumn;
+  readonly period_end: TimestampColumn;
+  readonly report_kind: CommercialReportKind;
+  readonly format: CommercialReportFormat;
+  readonly artifact: CommercialUsageReportArtifactColumn;
+  readonly generated_by_user_id: string;
+  readonly generated_at: TimestampColumn;
+  readonly created_at: TimestampColumn;
 }
 
 /**
@@ -808,6 +859,8 @@ export interface PineDatabase {
   readonly pine_organizations: PineOrganizationTable;
   readonly pine_organization_memberships: PineOrganizationMembershipTable;
   readonly organization_marketplace_policies: OrganizationMarketplacePolicyTable;
+  readonly provider_commercial_profiles: ProviderCommercialProfileTable;
+  readonly commercial_usage_reports: CommercialUsageReportTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

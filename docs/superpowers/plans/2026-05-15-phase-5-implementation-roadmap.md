@@ -194,28 +194,32 @@ Residual boundary:
 
 ### Slice 51: Commercial Readiness And Usage Reporting
 
+Status: Implemented and verified locally in `codex/slice-51-commercial-usage-reporting`.
+
 Goal: Prepare Pine Connect for billing and commercial operations without executing payments.
 
 Deliverables:
 
-- [ ] Provider commercial profile persistence.
-- [ ] Plan and commercial status metadata.
-- [ ] Billing account reference placeholders without payment secrets.
-- [ ] Usage report generation from safe aggregates.
-- [ ] Commercial operator APIs gated by server-side RBAC.
-- [ ] Safe report export artifact.
-- [ ] Audit events for commercial profile changes and report exports.
+- [x] Provider commercial profile persistence.
+- [x] Plan and commercial status metadata.
+- [x] Billing account reference placeholders without payment secrets.
+- [x] Usage report generation from safe aggregates.
+- [x] Commercial operator APIs gated by server-side RBAC.
+- [x] Safe report export artifact.
+- [x] Audit events for commercial profile changes and report exports.
+- [x] Admin commercial UI, generated OpenAPI docs, and operations guidance.
 
 Verification:
 
-- [ ] Payment credentials are not stored.
-- [ ] Usage reports contain only safe aggregates.
-- [ ] Commercial reports are scoped by environment and period.
-- [ ] Commercial state changes and exports are audited.
+- [x] Payment credentials are not stored.
+- [x] Usage reports contain only safe aggregates.
+- [x] Commercial reports are scoped by environment and period.
+- [x] Commercial state changes and exports are audited.
 
 Residual boundary:
 
 - Payment gateway routing, x402, settlement, and revenue share remain future ideas.
+- Local merge remains Slice 51 Task 6.
 
 ### Slice 52: Phase 5 Marketplace Release Gate
 
