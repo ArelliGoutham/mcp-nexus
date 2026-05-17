@@ -90,6 +90,7 @@ export const markdocSchema: MarkdocSchema = {
       render: 'Heading',
       attributes: {
         id: { type: String },
+        level: { type: String },
       },
     },
     link: {
