@@ -3,6 +3,7 @@ import {
   OPENAPI_ARTIFACT_URL,
   createScalarApiReferenceConfig,
   isLocalApiReferenceTryItAllowed,
+  rejectUnsafeLocalTryItRequest,
 } from './scalar-config';
 
 describe('createScalarApiReferenceConfig', () => {
@@ -68,5 +69,38 @@ describe('createScalarApiReferenceConfig', () => {
     expect(config.telemetry).toBe(false);
     expect(config.showDeveloperTools).toBe('never');
     expect(config.authentication).toBeUndefined();
+    expect(config.onBeforeRequest).toBe(rejectUnsafeLocalTryItRequest);
+  });
+});
+
+describe('rejectUnsafeLocalTryItRequest', () => {
+  it.each([
+    ['health', 'GET', 'http://localhost:4000/health'],
+    ['OpenAPI artifact', 'GET', 'http://127.0.0.1:4000/openapi/pine-connect-api.json'],
+    ['connector catalog', 'HEAD', 'http://localhost:4000/connectors'],
+    ['protected resource metadata', 'OPTIONS', 'http://localhost:4000/.well-known/oauth-protected-resource'],
+  ])('allows read-only local %s requests', (_label, method, url) => {
+    expect(() => {
+      rejectUnsafeLocalTryItRequest({ request: new Request(url, { method }) });
+    }).not.toThrow();
+  });
+
+  it.each([
+    ['remote host', 'GET', 'https://api.example.com/connectors'],
+    ['write method', 'POST', 'http://localhost:4000/connectors'],
+    ['OAuth callback', 'GET', 'http://localhost:4000/oauth/callback'],
+    ['logout', 'GET', 'http://localhost:4000/logout'],
+    ['disconnect', 'GET', 'http://localhost:4000/connectors/swift-cart/disconnect'],
+    ['emergency kill switch', 'GET', 'http://localhost:4000/admin/runtime-safety/emergency-kill-switch'],
+    ['high-risk confirmation', 'GET', 'http://localhost:4000/mcp/high-risk-confirmation'],
+    ['registry mutation surface', 'GET', 'http://localhost:4000/admin/registry/providers'],
+    ['provider submission review', 'GET', 'http://localhost:4000/admin/provider-submissions/sub_123/review'],
+    ['marketplace approval', 'GET', 'http://localhost:4000/marketplace/listings/list_123/approve'],
+    ['admin policy mutation surface', 'GET', 'http://localhost:4000/admin/organization-policy/tool-policy'],
+    ['unknown path', 'GET', 'http://localhost:4000/internal/debug'],
+  ])('rejects unsafe local try-it request: %s', (_label, method, url) => {
+    expect(() => {
+      rejectUnsafeLocalTryItRequest({ request: new Request(url, { method }) });
+    }).toThrow();
   });
 });
