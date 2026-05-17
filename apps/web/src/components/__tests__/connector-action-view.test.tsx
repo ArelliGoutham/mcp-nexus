@@ -2,6 +2,46 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectorActionView } from '../connector-action-view.js';
 
+function mockPermissionConnectorDetailsResponse() {
+  return {
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        connector: {
+          providerSlug: 'swiggy',
+          providerDisplayName: 'Swiggy',
+          mcpServerSlug: 'instamart',
+          mcpServerDisplayName: 'Instamart',
+          description: 'Search grocery products.',
+          categorySlug: 'quick_commerce',
+          authBoundary: 'provider_oauth',
+          authType: 'oauth2',
+          transport: 'streamable_http',
+        },
+        tools: [
+          {
+            name: 'search',
+            wireName: 'swiggy.search',
+            displayName: 'Search',
+            description: 'Search visible Instamart products.',
+            requiredScopes: ['products.read'],
+            riskLevel: 'low',
+            defaultPermission: 'ask_user',
+          },
+          {
+            name: 'delete_order',
+            wireName: 'swiggy.delete_order',
+            displayName: 'Delete order',
+            description: 'Cancel an active order.',
+            requiredScopes: ['orders.write'],
+            riskLevel: 'high',
+            defaultPermission: 'deny',
+          },
+        ],
+      }),
+  };
+}
+
 describe('ConnectorActionView', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
@@ -158,7 +198,7 @@ describe('ConnectorActionView', () => {
     expect(screen.queryByText('opaque-token')).toBeNull();
   });
 
-  it('loads persisted permissions after a valid permissions link and renders allow deny revoke controls', async () => {
+  it('loads persisted permissions after a valid permissions link and renders readable grouped controls', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -177,6 +217,7 @@ describe('ConnectorActionView', () => {
             message: 'token=secret',
           }),
       })
+      .mockResolvedValueOnce(mockPermissionConnectorDetailsResponse())
       .mockResolvedValueOnce({
         ok: true,
         json: () =>
@@ -211,16 +252,25 @@ describe('ConnectorActionView', () => {
     );
 
     expect(await screen.findByText('Permissions loaded')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Review Instamart permissions' })).toBeTruthy();
+    expect(screen.getByText('Swiggy')).toBeTruthy();
+    expect(screen.getByText('Low risk / Default deny')).toBeTruthy();
     expect(screen.getByText('Search')).toBeTruthy();
+    expect(screen.getByText('Search visible Instamart products.')).toBeTruthy();
+    expect(screen.getByText('Effective permission: Denied')).toBeTruthy();
+    expect(screen.getByText('Source: Connector default')).toBeTruthy();
+    expect(screen.getByText('Changes apply immediately after each action.')).toBeTruthy();
     expect(container.querySelector('.pc-action-panel')).toBeTruthy();
     expect(container.querySelector('.pc-permission-row')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Allow Search' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Deny Search' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Revoke Search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Use default Search' })).toBeTruthy();
     expect(screen.queryByText(/Slice 6/u)).toBeNull();
     expect(document.body.textContent).not.toContain('token=secret');
     expect(document.body.textContent).not.toContain('unexpected-secret');
     expect(document.body.textContent).not.toContain('refresh-token-value');
+    expect(document.body.textContent).not.toContain('provider_oauth');
+    expect(document.body.textContent).not.toContain('authBoundary');
     expect(screen.queryByText('opaque-token')).toBeNull();
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -230,7 +280,7 @@ describe('ConnectorActionView', () => {
     });
   });
 
-  it('calls allow deny and revoke permission endpoints from permission controls', async () => {
+  it('calls allow deny and use default permission endpoints from permission controls', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -249,6 +299,7 @@ describe('ConnectorActionView', () => {
             message: 'Tool permissions can be managed in this local demo.',
           }),
       })
+      .mockResolvedValueOnce(mockPermissionConnectorDetailsResponse())
       .mockResolvedValueOnce({
         ok: true,
         json: () =>
@@ -317,6 +368,8 @@ describe('ConnectorActionView', () => {
         }),
       );
     });
+    expect(await screen.findByText('Effective permission: Allowed')).toBeTruthy();
+    expect(screen.getByText('Source: Your setting')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Deny Search' }));
     await waitFor(() => {
@@ -328,14 +381,16 @@ describe('ConnectorActionView', () => {
         }),
       );
     });
+    expect(await screen.findByText('Effective permission: Denied')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke Search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use default Search' }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         'http://localhost:4000/connectors/swiggy/instamart/permissions/44444444-4444-4444-8444-444444444444',
         expect.objectContaining({ method: 'DELETE' }),
       );
     });
+    expect(await screen.findByText('Source: Connector default')).toBeTruthy();
   });
 
   it('directly completes no-auth connector connection from the dashboard without a deep-link session', async () => {
@@ -462,6 +517,7 @@ describe('ConnectorActionView', () => {
             user: { email: 'user@example.com', roles: ['end_user'] },
           }),
       })
+      .mockResolvedValueOnce(mockPermissionConnectorDetailsResponse())
       .mockResolvedValueOnce({
         ok: true,
         json: () =>
@@ -498,6 +554,61 @@ describe('ConnectorActionView', () => {
       'http://localhost:4000/connector-deep-links/consume',
       expect.anything(),
     );
+  });
+
+  it('renders permission mutation server errors safely', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce(mockPermissionConnectorDetailsResponse())
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'instamart',
+            tools: [
+              {
+                toolId: '44444444-4444-4444-8444-444444444444',
+                name: 'search',
+                wireName: 'swiggy.search',
+                displayName: 'Search',
+                riskLevel: 'low',
+                defaultPermission: 'ask_user',
+                permission: 'deny',
+                source: 'default_ask_user',
+              },
+            ],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        json: () =>
+          Promise.resolve({
+            message: 'database stack includes client_secret=raw-secret',
+            stack: 'internal stack trace',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="manage_permissions"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow Search' }));
+
+    expect(
+      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain('client_secret=raw-secret');
+    expect(document.body.textContent).not.toContain('internal stack trace');
   });
 
   it('shows a safe error when a successful consume response is missing action metadata', async () => {

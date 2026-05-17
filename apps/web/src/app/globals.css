@@ -358,6 +358,11 @@ a {
   gap: 10px;
 }
 
+.connector-actions .auth-primary-action,
+.connector-actions .auth-secondary-action {
+  min-height: 44px;
+}
+
 .section-head {
   display: flex;
   align-items: flex-end;
@@ -416,10 +421,15 @@ a {
 }
 
 .pc-stat-grid,
-.pc-status-grid {
+.pc-status-grid,
+.pc-connection-summary {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
+}
+
+.pc-connection-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .pc-card-section {
@@ -975,13 +985,44 @@ a {
   box-shadow: var(--pc-shadow-sm);
 }
 
+.pc-permission-review,
+.pc-permission-group,
+.pc-permission-group-list {
+  display: grid;
+  gap: 12px;
+}
+
+.pc-permission-group h4 {
+  margin: 0;
+  color: var(--pc-muted-strong);
+  font-size: 13px;
+  font-weight: 850;
+}
+
 .pc-permission-row {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   padding: 14px;
   border: 1px solid var(--pc-border);
   border-radius: 16px;
   background: var(--pc-surface);
+}
+
+.pc-permission-row-main {
+  display: grid;
+  gap: 5px;
+}
+
+.pc-permission-row-main strong {
+  color: var(--pc-ink-strong);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.pc-permission-row-main span {
+  color: var(--pc-muted-strong);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .pc-confirmation-details {
@@ -1471,6 +1512,7 @@ a {
 
   .pc-stat-grid,
   .pc-status-grid,
+  .pc-connection-summary,
   .pc-admin-form-grid,
   .pc-connector-grid,
   .pc-permission-summary-grid {
