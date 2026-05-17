@@ -366,6 +366,12 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   Slice 54 rebrands visible website chrome to MCP Nexus while preserving
   backend Pine Connect-compatible contracts, adds the shared customer/admin
   product shell, mobile navigation, profile menu, safe account/security/theme
-  sections, MCP Nexus auth-context screen, and local Keycloak theme CSS/config.
-  Full web tests, typecheck, lint, no-secret shell/theme scan, and Phase 6
-  smoke contracts passed locally; local main merge remains pending.
+  sections, and MCP Nexus auth-context screen. Full web tests, typecheck, lint,
+  no-secret shell/theme scan, and Phase 6 smoke contracts passed locally; the
+  slice was merged to local main. The local realm and Docker defaults currently
+  use default Keycloak credential screens after review.
+- [x] Plan Slice 55 Customer UI Redesign. Slice 55 will replace the customer
+  connector catalog, connected connector list, permission overview, connector
+  detail, and agent-entry approval screens with a compact list-first MCP Nexus
+  experience while keeping backend security, masking, audit, and provider OAuth
+  behavior unchanged. Design spec and implementation plan are ready for review.
