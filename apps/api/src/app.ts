@@ -113,6 +113,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'submissionReviewRepository',
   'mcpEndpointValidationQueue',
   'providerAnalyticsRepository',
+  'organizationPolicyRepository',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
@@ -285,6 +286,16 @@ const REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS = [
 const REQUIRED_PROVIDER_ANALYTICS_REPOSITORY_METHODS = [
   'getProviderAnalyticsSummary',
 ] as const satisfies readonly (keyof ApiServiceBundle['providerAnalyticsRepository'])[];
+const REQUIRED_ORGANIZATION_POLICY_REPOSITORY_METHODS = [
+  'listPolicyTemplates',
+  'getPolicyForOrganization',
+  'upsertPolicy',
+  'applyTemplate',
+  'findActiveMembershipForUser',
+  'findPolicyForUser',
+  'findPolicyForOrganization',
+  'ensureLocalDefaultOrganization',
+] as const satisfies readonly (keyof ApiServiceBundle['organizationPolicyRepository'])[];
 const REQUIRED_MCP_ENDPOINT_VALIDATION_QUEUE_METHODS = [
   'enqueue',
 ] as const satisfies readonly (keyof ApiServiceBundle['mcpEndpointValidationQueue'])[];
@@ -587,6 +598,7 @@ export async function buildApiApp(
     mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
     submissionReviewRepository: serviceBundle.submissionReviewRepository,
     marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
+    organizationPolicyRepository: serviceBundle.organizationPolicyRepository,
   });
   await registerConnectorRoute(app, config, {
     authService: serviceBundle.authService,
@@ -596,6 +608,7 @@ export async function buildApiApp(
   await registerMarketplaceRoute(app, config, {
     authService: serviceBundle.authService,
     marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
+    organizationPolicyRepository: serviceBundle.organizationPolicyRepository,
     auditWriter: serviceBundle.auditWriter,
   });
   registerDeveloperRoute(app, config, {
@@ -832,6 +845,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'organizationPolicyRepository' in result &&
+        !isOrganizationPolicyRepository(
+          (result as { readonly organizationPolicyRepository?: unknown })
+            .organizationPolicyRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'mcpEndpointValidationQueue' in result &&
         !isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
@@ -997,6 +1020,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).providerAnalyticsRepository
           : createUnsupportedProviderAnalyticsRepository(),
+        organizationPolicyRepository: isOrganizationPolicyRepository(
+          (result as { readonly organizationPolicyRepository?: unknown })
+            .organizationPolicyRepository,
+        )
+          ? (
+              result as {
+                readonly organizationPolicyRepository: ApiServiceBundle['organizationPolicyRepository'];
+              }
+            ).organizationPolicyRepository
+          : createUnsupportedOrganizationPolicyRepository(),
         mcpEndpointValidationQueue: isMcpEndpointValidationQueue(
           (result as { readonly mcpEndpointValidationQueue?: unknown })
             .mcpEndpointValidationQueue,
@@ -1078,6 +1111,7 @@ async function normalizeAuthServiceFactory(
       submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
       marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
       providerAnalyticsRepository: createUnsupportedProviderAnalyticsRepository(),
+      organizationPolicyRepository: createUnsupportedOrganizationPolicyRepository(),
       mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
     };
   }
@@ -1111,6 +1145,7 @@ async function normalizeAuthServiceFactory(
     submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
     marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
     providerAnalyticsRepository: createUnsupportedProviderAnalyticsRepository(),
+    organizationPolicyRepository: createUnsupportedOrganizationPolicyRepository(),
     mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
   };
 }
@@ -1201,6 +1236,11 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     isProviderAnalyticsRepository(
       (value as { readonly providerAnalyticsRepository?: unknown })
         .providerAnalyticsRepository,
+    ) &&
+    'organizationPolicyRepository' in value &&
+    isOrganizationPolicyRepository(
+      (value as { readonly organizationPolicyRepository?: unknown })
+        .organizationPolicyRepository,
     ) &&
     'mcpEndpointValidationQueue' in value &&
     isMcpEndpointValidationQueue(
@@ -1548,6 +1588,19 @@ function isProviderAnalyticsRepository(
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_PROVIDER_ANALYTICS_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isOrganizationPolicyRepository(
+  value: unknown,
+): value is ApiServiceBundle['organizationPolicyRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_ORGANIZATION_POLICY_REPOSITORY_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1935,6 +1988,25 @@ function createUnsupportedProviderAnalyticsRepository(): ApiServiceBundle['provi
 
   return {
     getProviderAnalyticsSummary: fail,
+  };
+}
+
+function createUnsupportedOrganizationPolicyRepository(): ApiServiceBundle['organizationPolicyRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Organization marketplace policy repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    listPolicyTemplates: fail,
+    getPolicyForOrganization: fail,
+    upsertPolicy: fail,
+    applyTemplate: fail,
+    findActiveMembershipForUser: fail,
+    findPolicyForUser: fail,
+    findPolicyForOrganization: fail,
+    ensureLocalDefaultOrganization: fail,
   };
 }
 

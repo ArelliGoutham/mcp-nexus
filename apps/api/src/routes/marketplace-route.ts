@@ -19,7 +19,7 @@ import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
 type MarketplaceRouteServices = Pick<
   ApiServiceBundle,
-  'authService' | 'marketplaceListingRepository' | 'auditWriter'
+  'authService' | 'marketplaceListingRepository' | 'organizationPolicyRepository' | 'auditWriter'
 >;
 
 type EndUserResolution =
@@ -67,6 +67,7 @@ export function registerMarketplaceRoute(
   const marketplaceService = new UserMarketplaceService({
     repository: services.marketplaceListingRepository,
     auditWriter: services.auditWriter,
+    organizationPolicyResolver: services.organizationPolicyRepository,
   });
 
   app.get<{ Querystring: Record<string, unknown> }>('/marketplace/listings', {
@@ -112,7 +113,17 @@ export function registerMarketplaceRoute(
     });
 
     if (result.status === 'denied') {
-      return reply.code(403).send(marketplaceErrors.insufficientRole);
+      return reply
+        .code(403)
+        .send(
+          result.reason === 'organization_policy_blocked'
+            ? marketplaceErrors.organizationPolicyBlocked
+            : marketplaceErrors.insufficientRole,
+        );
+    }
+
+    if (result.status === 'unavailable') {
+      return reply.code(503).send(marketplaceErrors.organizationPolicyUnavailable);
     }
 
     return reply.send(result.response);
@@ -150,7 +161,17 @@ export function registerMarketplaceRoute(
     });
 
     if (listing.status === 'denied') {
-      return reply.code(403).send(marketplaceErrors.insufficientRole);
+      return reply
+        .code(403)
+        .send(
+          listing.reason === 'organization_policy_blocked'
+            ? marketplaceErrors.organizationPolicyBlocked
+            : marketplaceErrors.insufficientRole,
+        );
+    }
+
+    if (listing.status === 'unavailable') {
+      return reply.code(503).send(marketplaceErrors.organizationPolicyUnavailable);
     }
 
     if (listing.status === 'not_found') {
@@ -175,6 +196,14 @@ const marketplaceErrors = {
   listingNotFound: {
     error: 'marketplace_listing_not_found',
     message: 'Pine Connect could not find that marketplace listing.',
+  },
+  organizationPolicyBlocked: {
+    error: 'organization_policy_blocked',
+    message: 'Your organization policy does not allow marketplace access.',
+  },
+  organizationPolicyUnavailable: {
+    error: 'organization_policy_unavailable',
+    message: 'Pine Connect could not check your organization marketplace policy right now.',
   },
   authUnavailable: {
     error: 'authentication_unavailable',

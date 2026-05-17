@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   auditEventSchema,
+  organizationMarketplacePolicyAuditEventTypes,
   providerAnalyticsAuditEventTypes,
 } from '../audit-schemas.js';
 
@@ -53,7 +54,333 @@ const providerAnalyticsAuditMetadata = {
   reasonCode: 'provider_analytics_access_granted',
 } as const;
 
+const organizationMarketplacePolicyAuditMetadata = {
+  organizationResolved: true,
+  organizationId: '018f3a1a-0000-7000-9000-000000000101',
+  organizationSlug: 'acme-retail',
+  environment: 'prod',
+  templateKey: 'approved_quick_commerce',
+  decision: 'deny',
+  reasonCode: 'organization_policy_provider_blocked',
+  providerSlug: 'pinecommerce',
+  mcpServerSlug: 'swiggy-mock',
+  riskClass: 'high',
+} as const;
+
 describe('auditEventSchema', () => {
+  it('registers organization marketplace policy audit event types', () => {
+    expect(organizationMarketplacePolicyAuditEventTypes).toEqual([
+      'organization.marketplace_policy_updated',
+      'organization.marketplace_policy_template_applied',
+      'organization.marketplace_policy_access_denied',
+      'organization.marketplace_policy_runtime_denied',
+    ]);
+  });
+
+  it.each([
+    [
+      'organization.marketplace_policy_updated',
+      'allow',
+      'organization_policy_updated',
+      {
+        ...organizationMarketplacePolicyAuditMetadata,
+        decision: 'allow',
+        reasonCode: 'organization_policy_updated',
+      },
+    ],
+    [
+      'organization.marketplace_policy_template_applied',
+      'allow',
+      'organization_policy_template_applied',
+      {
+        ...organizationMarketplacePolicyAuditMetadata,
+        decision: 'allow',
+        reasonCode: 'organization_policy_template_applied',
+      },
+    ],
+    [
+      'organization.marketplace_policy_access_denied',
+      'deny',
+      'organization_policy_access_denied',
+      {
+        ...organizationMarketplacePolicyAuditMetadata,
+        templateKey: undefined,
+        decision: 'deny',
+        reasonCode: 'organization_policy_access_denied',
+      },
+    ],
+    [
+      'organization.marketplace_policy_runtime_denied',
+      'deny',
+      'organization_policy_provider_blocked',
+      {
+        ...organizationMarketplacePolicyAuditMetadata,
+        toolWireName: 'pinecommerce_swiggy_mock__create_order',
+      },
+    ],
+  ] as const)(
+    'accepts strict safe organization marketplace policy audit metadata for %s',
+    (eventType, decision, reason, metadataInput) => {
+      const metadata = Object.fromEntries(
+        Object.entries(metadataInput).filter(([, value]) => value !== undefined),
+      );
+
+      const parsed = auditEventSchema.parse({
+        eventType,
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'organization_marketplace_policy',
+        targetId: organizationMarketplacePolicyAuditMetadata.organizationId,
+        requestId: 'req-123',
+        environment: 'prod',
+        decision,
+        reason,
+        metadata,
+      });
+
+      expect(parsed.eventType).toBe(eventType);
+      expect(parsed.metadata).toEqual(metadata);
+      expect(JSON.stringify(parsed.metadata)).not.toMatch(
+        /token|endpointUrl|userEmail|toolArguments|providerResponse|authConfigRef|authCode|cookie/iu,
+      );
+    },
+  );
+
+  it('accepts explicit unresolved organization marketplace deny attribution', () => {
+    const parsed = auditEventSchema.parse({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'organization_marketplace_policy',
+      targetId: null,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'organization_policy_access_denied',
+      metadata: {
+        organizationResolved: false,
+        organizationId: null,
+        environment: 'prod',
+        decision: 'deny',
+        reasonCode: 'organization_policy_access_denied',
+      },
+    });
+
+    expect(parsed.metadata).toEqual({
+      organizationResolved: false,
+      organizationId: null,
+      environment: 'prod',
+      decision: 'deny',
+      reasonCode: 'organization_policy_access_denied',
+    });
+  });
+
+  it('rejects unresolved organization marketplace metadata with fabricated attribution', () => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'organization_marketplace_policy',
+      targetId: '018f3a1a-0000-7000-9000-000000000101',
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'organization_policy_access_denied',
+      metadata: {
+        ...organizationMarketplacePolicyAuditMetadata,
+        organizationResolved: false,
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'metadata.organizationId',
+      );
+    }
+  });
+
+  it.each([
+    ['accessToken', 'Bearer abcdef1234567890abcdef1234567890'],
+    ['endpointUrl', 'https://provider.example/mcp'],
+    ['userEmail', 'admin@example.com'],
+    ['rawToolArguments', { q: 'private order status' }],
+    ['rawProviderResponse', { body: 'raw provider response' }],
+    ['authConfigRef', 'provider-auth-config:swiggy'],
+    ['authCode', 'authorization-code-value'],
+    ['cookie', 'session=secret'],
+    ['unexpectedSafeField', 'safe-but-not-allowlisted'],
+  ] as const)(
+    'rejects unsafe organization marketplace policy audit metadata field %s',
+    (key, value) => {
+      const result = auditEventSchema.safeParse({
+        eventType: 'organization.marketplace_policy_runtime_denied',
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'organization_marketplace_policy',
+        targetId: organizationMarketplacePolicyAuditMetadata.organizationId,
+        requestId: 'req-123',
+        environment: 'prod',
+        decision: 'deny',
+        reason: 'organization_policy_provider_blocked',
+        metadata: {
+          ...organizationMarketplacePolicyAuditMetadata,
+          [key]: value,
+        },
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const unsafeValueText = typeof value === 'string' ? value : JSON.stringify(value);
+        expect(JSON.stringify(result.error.issues)).not.toContain(unsafeValueText);
+      }
+    },
+  );
+
+  it.each([
+    ['token-looking organization slug', { organizationSlug: 'FAKE_STRIPE_TEST_KEY_1234567890abcdef1234567890abcdef' }],
+    ['endpoint-like provider slug', { providerSlug: 'https://provider.example/mcp' }],
+    ['auth-ref-like MCP server slug', { mcpServerSlug: 'mcp-auth-config:swiggy' }],
+    ['email-like reason code', { reasonCode: 'admin@example.com' }],
+    ['unknown template key', { templateKey: 'custom_uploaded_policy' }],
+    ['unknown risk class', { riskClass: 'critical' }],
+  ] as const)('rejects unsafe organization marketplace policy metadata values: %s', (_name, overrides) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'organization_marketplace_policy',
+      targetId: organizationMarketplacePolicyAuditMetadata.organizationId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'organization_policy_access_denied',
+      metadata: {
+        ...organizationMarketplacePolicyAuditMetadata,
+        ...overrides,
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    'organization.marketplace_policy_access_denied',
+    'organization.marketplace_policy_runtime_denied',
+  ] as const)('rejects allow reason code for deny organization marketplace policy event %s', (eventType) => {
+    const result = auditEventSchema.safeParse({
+      eventType,
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'organization_marketplace_policy',
+      targetId: organizationMarketplacePolicyAuditMetadata.organizationId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'organization_policy_allowed',
+      metadata: {
+        ...organizationMarketplacePolicyAuditMetadata,
+        decision: 'deny',
+        reasonCode: 'organization_policy_allowed',
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'metadata.reasonCode',
+      );
+    }
+  });
+
+  it('rejects organization marketplace policy audit events with inconsistent top-level reason', () => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'organization.marketplace_policy_runtime_denied',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'organization_marketplace_policy',
+      targetId: organizationMarketplacePolicyAuditMetadata.organizationId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'deny',
+      reason: 'arbitrary_top_level_reason',
+      metadata: organizationMarketplacePolicyAuditMetadata,
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+        'reason',
+      );
+    }
+  });
+
+  it.each([
+    ['provider slug', { providerSlug: undefined }],
+    ['MCP server slug', { mcpServerSlug: undefined }],
+    ['tool wire name', { toolWireName: undefined }],
+    ['risk class', { riskClass: undefined }],
+  ] as const)(
+    'rejects organization marketplace runtime denied audit metadata missing %s',
+    (_name, overrides) => {
+      const metadata = Object.fromEntries(
+        Object.entries({
+          ...organizationMarketplacePolicyAuditMetadata,
+          ...overrides,
+        }).filter(([, value]) => value !== undefined),
+      );
+
+      const result = auditEventSchema.safeParse({
+        eventType: 'organization.marketplace_policy_runtime_denied',
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'organization_marketplace_policy',
+        targetId: organizationMarketplacePolicyAuditMetadata.organizationId,
+        requestId: 'req-123',
+        environment: 'prod',
+        decision: 'deny',
+        reason: organizationMarketplacePolicyAuditMetadata.reasonCode,
+        metadata,
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+          `metadata.${Object.keys(overrides)[0]}`,
+        );
+      }
+    },
+  );
+
+  it.each([
+    [
+      'organization.marketplace_policy_updated',
+      'organization_policy_provider_blocked',
+    ],
+    [
+      'organization.marketplace_policy_template_applied',
+      'organization_policy_allowed',
+    ],
+  ] as const)(
+    'rejects unsafe runtime reason code for mutation organization marketplace policy event %s',
+    (eventType, reasonCode) => {
+      const result = auditEventSchema.safeParse({
+        eventType,
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'organization_marketplace_policy',
+        targetId: organizationMarketplacePolicyAuditMetadata.organizationId,
+        requestId: 'req-123',
+        environment: 'prod',
+        decision: 'allow',
+        reason: reasonCode,
+        metadata: {
+          ...organizationMarketplacePolicyAuditMetadata,
+          decision: 'allow',
+          reasonCode,
+        },
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.map((issue) => issue.path.join('.'))).toContain(
+          'metadata.reasonCode',
+        );
+      }
+    },
+  );
+
   it('registers provider analytics audit event types', () => {
     expect(providerAnalyticsAuditEventTypes).toEqual([
       'developer.provider_analytics_accessed',

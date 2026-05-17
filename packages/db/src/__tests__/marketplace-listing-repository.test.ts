@@ -440,6 +440,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository', () => {
       reason: 'no_visible_tools_for_environment',
     });
     expect(noTools?.connectable).toBe(false);
+    expect(noTools?.riskClass).toBe('restricted');
   });
 
   it('marks published listings blocked by runtime kill switches as temporarily unavailable', async () => {
@@ -499,6 +500,27 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository', () => {
     expect(JSON.stringify(listing)).not.toMatch(unsafeMarketplacePattern);
   });
 
+  it('counts visible restricted tools as high-risk in user marketplace projections', async () => {
+    await seedUserMarketplaceListings(db);
+    await db
+      .updateTable('mcp_tools')
+      .set({ default_visibility: 'visible' })
+      .where('name', '=', 'internal-debug')
+      .execute();
+
+    const listing = await repository.findForUserMarketplace({
+      environment: 'local',
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'swiggy-mock',
+    });
+
+    expect(listing).toMatchObject({
+      visibleToolCount: 3,
+      highRiskToolCount: 2,
+      riskClass: 'restricted',
+    });
+  });
+
   it('supports provider, category, tag, search filters and bounded pagination', async () => {
     await seedUserMarketplaceListings(db);
 
@@ -520,6 +542,61 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository', () => {
     expect(result.limit).toBe(100);
     expect(result.offset).toBe(0);
     expect(result.totalVisible).toBeGreaterThanOrEqual(1);
+    expect(result.hasMore).toBe(false);
+  });
+
+  it('reports a bounded visible count when more rows exist beyond the requested page', async () => {
+    await seedUserMarketplaceListings(db);
+
+    const result = await repository.listForUserMarketplace({
+      environment: 'local',
+      limit: 1,
+      offset: 0,
+    });
+
+    expect(result.items).toHaveLength(1);
+    expect(result.hasMore).toBe(true);
+    expect(result.totalVisible).toBe(2);
+  });
+
+  it('applies organization policy filters before paginating user marketplace listings', async () => {
+    await seedUserMarketplaceListings(db);
+    await db
+      .updateTable('marketplace_listings')
+      .set({ published_at: new Date('2026-05-17T00:00:00.000Z') })
+      .where('slug', '=', 'pinecommerce-swiggy-mock')
+      .execute();
+    await db
+      .updateTable('marketplace_listings')
+      .set({ published_at: new Date('2026-05-16T00:00:00.000Z') })
+      .where('slug', '=', 'pinecommerce-published-no-endpoint')
+      .execute();
+    await db
+      .updateTable('marketplace_listings')
+      .set({ published_at: new Date('2026-05-15T00:00:00.000Z') })
+      .where('slug', '=', 'pinecommerce-published-no-tools')
+      .execute();
+
+    const result = await repository.listForUserMarketplace({
+      environment: 'local',
+      limit: 1,
+      offset: 0,
+      organizationPolicy: {
+        status: 'active',
+        defaultListingAvailability: 'allow',
+        blockedRiskClasses: ['high', 'restricted'],
+      },
+    });
+
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      providerSlug: 'pinecommerce',
+      mcpServerSlug: 'published-no-endpoint',
+      riskClass: 'low',
+    });
+    expect(result.items[0]?.mcpServerSlug).not.toBe('swiggy-mock');
+    expect(result.items[0]?.mcpServerSlug).not.toBe('published-no-tools');
+    expect(result.totalVisible).toBe(1);
     expect(result.hasMore).toBe(false);
   });
 });

@@ -1006,6 +1006,50 @@ describe('admin routes', () => {
     await app.close();
   });
 
+  it('returns organization marketplace policy capabilities to organization admins', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices({ roles: ['organization_admin'] }),
+    });
+
+    const sessionResponse = await app.inject({
+      method: 'GET',
+      url: '/admin/session',
+      headers: { cookie: sessionCookieHeader() },
+    });
+    const summaryResponse = await app.inject({
+      method: 'GET',
+      url: '/admin/registry/summary',
+      headers: { cookie: sessionCookieHeader() },
+    });
+
+    expect(sessionResponse.statusCode).toBe(200);
+    expect(sessionResponse.json()).toEqual({
+      authenticated: true,
+      user: {
+        id: '11111111-1111-4111-8111-111111111111',
+        email: 'local-admin@pineconnect.local',
+        displayName: 'Local Admin',
+        roles: ['organization_admin'],
+      },
+      adminAccess: {
+        isAdmin: true,
+        canReadRegistry: false,
+        canMutateRegistry: false,
+        canViewSecurity: false,
+        canReadRuntimeSafety: false,
+        canActivateRuntimeSafetyKillSwitch: false,
+        canDeactivateRuntimeSafetyKillSwitch: false,
+        canUpdateRuntimeSafetyPolicy: false,
+        canReadOrganizationMarketplacePolicy: true,
+        canMutateOrganizationMarketplacePolicy: true,
+        role: 'organization_admin',
+      },
+    });
+    expect(summaryResponse.statusCode).toBe(403);
+
+    await app.close();
+  });
+
   it.each(['pine_admin', 'pine_security_admin', 'pine_readonly_admin'] satisfies PineRole[])(
     'allows %s to read admin session and registry summary',
     async (role) => {
@@ -1043,6 +1087,8 @@ describe('admin routes', () => {
             role === 'pine_admin' || role === 'pine_security_admin',
           canDeactivateRuntimeSafetyKillSwitch: role === 'pine_security_admin',
           canUpdateRuntimeSafetyPolicy: role === 'pine_security_admin',
+          canReadOrganizationMarketplacePolicy: true,
+          canMutateOrganizationMarketplacePolicy: false,
           role,
         },
       });

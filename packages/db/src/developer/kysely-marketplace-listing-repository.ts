@@ -8,8 +8,10 @@ import {
   marketplaceVerificationBadgeKeys,
   type EndpointEnvironment,
   type MarketplaceVerificationBadgeKey,
+  type OrganizationMarketplacePolicyRules,
+  type OrganizationMarketplaceRiskClass,
 } from '@pine-connect/registry';
-import { sql, type Kysely, type Selectable } from 'kysely';
+import { sql, type Kysely, type RawBuilder, type Selectable } from 'kysely';
 import type {
   MarketplaceVerificationBadgeStatus,
   MarketplaceListingStatus,
@@ -58,6 +60,11 @@ export const MARKETPLACE_ADMIN_BADGE_HISTORY_LIMIT = 500;
  * Maximum number of unique listing IDs accepted by active badge projection reads.
  */
 export const MARKETPLACE_ACTIVE_BADGE_LISTING_ID_LIMIT = 100;
+
+const USER_MARKETPLACE_PAGE_MAX_LIMIT = 100;
+const USER_MARKETPLACE_PAGE_MAX_OFFSET = 10_000;
+const USER_MARKETPLACE_VISIBLE_COUNT_CAP =
+  USER_MARKETPLACE_PAGE_MAX_OFFSET + USER_MARKETPLACE_PAGE_MAX_LIMIT + 1;
 
 /**
  * Safe marketplace listing record returned by developer and admin repository reads.
@@ -170,6 +177,7 @@ export interface UserMarketplaceListing {
   readonly connectable: boolean;
   readonly visibleToolCount: number;
   readonly highRiskToolCount: number;
+  readonly riskClass: OrganizationMarketplaceRiskClass;
   readonly badges: readonly UserMarketplaceVerificationBadge[];
 }
 
@@ -182,6 +190,7 @@ export interface ListUserMarketplaceListingsInput {
   readonly categorySlug?: string;
   readonly tag?: string;
   readonly providerSlug?: string;
+  readonly organizationPolicy?: OrganizationMarketplacePolicyRules;
   readonly limit: number;
   readonly offset: number;
 }
@@ -613,6 +622,7 @@ interface UserMarketplaceListingProjectionRow {
   readonly unblockedActiveEndpointCount: number;
   readonly unblockedVisibleToolCount: number;
   readonly highRiskToolCount: number;
+  readonly riskClass: OrganizationMarketplaceRiskClass;
 }
 
 interface MarketplaceVerificationBadgeProjectionRow {
@@ -922,36 +932,55 @@ export class KyselyMarketplaceListingRepository {
       ...(input.tag !== undefined ? { tag: input.tag } : {}),
       ...(input.providerSlug !== undefined ? { providerSlug: input.providerSlug } : {}),
     };
+    const listingWhere = userMarketplaceListingWhere(filters);
+    const organizationPolicyWhere = userMarketplaceOrganizationPolicyWhere(
+      input.organizationPolicy,
+    );
 
-    const totalRow = await this.db
+    let boundedVisibleCountQuery = this.db
       .selectFrom('marketplace_listings')
       .innerJoin('providers', 'providers.id', 'marketplace_listings.provider_id')
       .innerJoin('mcp_servers', 'mcp_servers.id', 'marketplace_listings.mcp_server_id')
-      .select((eb) => eb.fn.countAll<string>().as('count'))
-      .where(userMarketplaceListingWhere(filters))
-      .executeTakeFirstOrThrow();
+      .select('marketplace_listings.id')
+      .where(listingWhere);
 
-    const rows = await this.userMarketplaceListingQuery(input.environment)
-      .where(userMarketplaceListingWhere(filters))
+    if (organizationPolicyWhere !== null) {
+      boundedVisibleCountQuery = boundedVisibleCountQuery.where(organizationPolicyWhere);
+    }
+
+    const boundedVisibleRows = await boundedVisibleCountQuery
       .orderBy('marketplace_listings.published_at', 'desc')
       .orderBy('marketplace_listings.id', 'asc')
-      .limit(limit)
+      .limit(Math.min(offset + limit + 1, USER_MARKETPLACE_VISIBLE_COUNT_CAP))
+      .execute();
+    const totalVisible = boundedVisibleRows.length;
+
+    let pageQuery = this.userMarketplaceListingQuery(input.environment).where(listingWhere);
+
+    if (organizationPolicyWhere !== null) {
+      pageQuery = pageQuery.where(organizationPolicyWhere);
+    }
+
+    const rows = await pageQuery
+      .orderBy('marketplace_listings.published_at', 'desc')
+      .orderBy('marketplace_listings.id', 'asc')
+      .limit(limit + 1)
       .offset(offset)
       .execute();
-    const totalVisible = Number(totalRow.count);
+    const pageRows = rows.slice(0, limit);
     const badgesByListingId = await this.listActiveBadgesByListingId(
-      rows.map((row) => row.listingId),
+      pageRows.map((row) => row.listingId),
       input.environment,
     );
 
     return {
-      items: rows.map((row) =>
+      items: pageRows.map((row) =>
         mapUserMarketplaceListingRow(row, badgesByListingId.get(row.listingId) ?? []),
       ),
       limit,
       offset,
       totalVisible,
-      hasMore: offset + rows.length < totalVisible,
+      hasMore: totalVisible > offset + pageRows.length,
     };
   }
 
@@ -1627,8 +1656,9 @@ export class KyselyMarketplaceListingRepository {
           where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
             and mcp_tools.status = 'active'
             and mcp_tools.default_visibility = 'visible'
-            and mcp_tools.risk_level = 'high'
+            and mcp_tools.risk_level in ('high', 'restricted')
         )`.as('highRiskToolCount'),
+        userMarketplaceRiskClassExpression().as('riskClass'),
       ]);
   }
 }
@@ -1719,6 +1749,7 @@ function mapUserMarketplaceListingRow(
     connectable: availability.status === 'available',
     visibleToolCount,
     highRiskToolCount,
+    riskClass: row.riskClass ?? 'restricted',
     badges,
   };
 }
@@ -1919,18 +1950,148 @@ function userMarketplaceListingWhere(filters: UserMarketplaceListingFilters) {
   return sql<boolean>`(${sql.join(conditions, sql` and `)})`;
 }
 
+function userMarketplaceOrganizationPolicyWhere(
+  policy: OrganizationMarketplacePolicyRules | undefined,
+): RawBuilder<boolean> | null {
+  if (policy === undefined) {
+    return null;
+  }
+
+  if (policy.status === 'inactive' || policy.status === 'disabled') {
+    return sql<boolean>`false`;
+  }
+
+  const blockedConditions = [
+    jsonbStringArrayOverlaps(
+      sql<readonly string[]>`marketplace_listings.category_slugs`,
+      policy.blockedCategorySlugs,
+    ),
+    stringRuleMatches(sql<string>`providers.slug`, policy.blockedProviderSlugs),
+    stringRuleMatches(
+      sql<string>`providers.slug || '/' || mcp_servers.slug`,
+      policy.blockedMcpServerRefs,
+    ),
+    stringRuleMatches(userMarketplaceRiskClassExpression(), policy.blockedRiskClasses),
+  ].filter(isRawCondition);
+  const conditions: RawBuilder<boolean>[] = [];
+
+  if (blockedConditions.length > 0) {
+    conditions.push(sql<boolean>`not (${sql.join(blockedConditions, sql` or `)})`);
+  }
+
+  if (policy.defaultListingAvailability === 'block') {
+    const allowedConditions = [
+      jsonbStringArrayOverlaps(
+        sql<readonly string[]>`marketplace_listings.category_slugs`,
+        policy.allowedCategorySlugs,
+      ),
+      stringRuleMatches(sql<string>`providers.slug`, policy.allowedProviderSlugs),
+      stringRuleMatches(
+        sql<string>`providers.slug || '/' || mcp_servers.slug`,
+        policy.allowedMcpServerRefs,
+      ),
+      stringRuleMatches(userMarketplaceRiskClassExpression(), policy.allowedRiskClasses),
+    ].filter(isRawCondition);
+
+    if (allowedConditions.length === 0) {
+      return sql<boolean>`false`;
+    }
+
+    conditions.push(sql<boolean>`(${sql.join(allowedConditions, sql` or `)})`);
+  }
+
+  if (conditions.length === 0) {
+    return null;
+  }
+
+  return sql<boolean>`(${sql.join(conditions, sql` and `)})`;
+}
+
+function jsonbStringArrayOverlaps(
+  expression: RawBuilder<readonly string[]>,
+  values: readonly string[] | undefined,
+): RawBuilder<boolean> | null {
+  if (values === undefined || values.length === 0) {
+    return null;
+  }
+
+  return sql<boolean>`(${sql.join(
+    values.map((value) => sql<boolean>`${expression} @> ${JSON.stringify([value])}::jsonb`),
+    sql` or `,
+  )})`;
+}
+
+function stringRuleMatches<T extends string>(
+  expression: RawBuilder<T>,
+  values: readonly T[] | undefined,
+): RawBuilder<boolean> | null {
+  if (values === undefined || values.length === 0) {
+    return null;
+  }
+
+  return sql<boolean>`${expression} in (${sql.join(
+    values.map((value) => sql`${value}`),
+  )})`;
+}
+
+function isRawCondition(
+  condition: RawBuilder<boolean> | null,
+): condition is RawBuilder<boolean> {
+  return condition !== null;
+}
+
+function userMarketplaceRiskClassExpression(): RawBuilder<OrganizationMarketplaceRiskClass> {
+  return sql<OrganizationMarketplaceRiskClass>`(
+    case
+      when exists (
+        select 1
+        from mcp_tools
+        where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
+          and mcp_tools.status = 'active'
+          and mcp_tools.default_visibility = 'visible'
+          and mcp_tools.risk_level = 'restricted'
+      ) then 'restricted'
+      when exists (
+        select 1
+        from mcp_tools
+        where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
+          and mcp_tools.status = 'active'
+          and mcp_tools.default_visibility = 'visible'
+          and mcp_tools.risk_level = 'high'
+      ) then 'high'
+      when exists (
+        select 1
+        from mcp_tools
+        where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
+          and mcp_tools.status = 'active'
+          and mcp_tools.default_visibility = 'visible'
+          and mcp_tools.risk_level = 'medium'
+      ) then 'medium'
+      when exists (
+        select 1
+        from mcp_tools
+        where mcp_tools.mcp_server_id = marketplace_listings.mcp_server_id
+          and mcp_tools.status = 'active'
+          and mcp_tools.default_visibility = 'visible'
+          and mcp_tools.risk_level = 'low'
+      ) then 'low'
+      else 'restricted'
+    end
+  )`;
+}
+
 function clampLimit(value: number): number {
   if (!Number.isFinite(value)) {
     return 1;
   }
-  return Math.min(100, Math.max(1, Math.floor(value)));
+  return Math.min(USER_MARKETPLACE_PAGE_MAX_LIMIT, Math.max(1, Math.floor(value)));
 }
 
 function clampOffset(value: number): number {
   if (!Number.isFinite(value)) {
     return 0;
   }
-  return Math.max(0, Math.floor(value));
+  return Math.min(USER_MARKETPLACE_PAGE_MAX_OFFSET, Math.max(0, Math.floor(value)));
 }
 
 function toCount(value: number | string | bigint): number {

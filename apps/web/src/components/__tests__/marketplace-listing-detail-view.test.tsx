@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MarketplaceListingDetailView } from '../marketplace-listing-detail-view.js';
 
@@ -301,6 +301,71 @@ describe('MarketplaceListingDetailView', () => {
     const actions = screen.getByLabelText('Marketplace listing actions');
     expect(within(actions).queryByRole('link', { name: 'Connect' })).toBeNull();
     expect(within(actions).getByText('Connect unavailable')).toBeTruthy();
+  });
+
+  it('renders organization-policy blocked detail without exposing policy internals', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listing: {
+                ...listingDetail,
+                availability: {
+                  status: 'blocked_by_policy',
+                  reason: 'organization_policy_blocked',
+                },
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="swiggy-mock" />);
+
+    expect(await screen.findByText('Blocked by organization policy')).toBeTruthy();
+    const actions = screen.getByLabelText('Marketplace listing actions');
+    expect(within(actions).queryByRole('link', { name: 'Connect' })).toBeNull();
+    expect(within(actions).getByText('Connect unavailable')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('organization_policy_blocked');
+    expect(document.body.textContent).not.toContain('blockedProviderSlugs');
+    expect(document.body.textContent).not.toContain('blockedRiskClasses');
+  });
+
+  it('rejects a detail response that does not match the requested marketplace route', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(authenticatedSession),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            listing: {
+              ...listingDetail,
+              providerSlug: 'other-provider',
+              mcpServerSlug: 'other-mcp',
+              title: 'Wrong listing',
+            },
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="swiggy-mock" />);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText('Pine Connect could not find that marketplace listing.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Wrong listing' })).toBeNull();
   });
 
   it('renders a safe not-found state from the detail API', async () => {

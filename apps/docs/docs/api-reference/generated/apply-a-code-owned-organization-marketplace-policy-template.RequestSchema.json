@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["templateKey"],"properties":{"templateKey":{"type":"string","enum":["balanced_marketplace","low_risk_only","approved_quick_commerce","provider_allowlist","category_allowlist"]}}}}}}}

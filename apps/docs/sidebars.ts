@@ -55,6 +55,7 @@ const sidebars = {
         'operations/overview',
         'operations/admin-dashboard',
         'operations/marketplace-listing-review',
+        'operations/organization-marketplace-policy',
       ],
     },
     {

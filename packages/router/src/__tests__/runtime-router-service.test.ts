@@ -602,6 +602,76 @@ describe('RuntimeRouterService', () => {
     );
   });
 
+  it('audits organization policy runtime denials with dedicated safe metadata', async () => {
+    const harness = new RuntimeRouterHarness();
+    harness.policyDecision = {
+      allowed: false,
+      reason: 'organization_policy_blocked',
+      safeTarget: {
+        providerId: provider.id,
+        providerSlug: provider.slug,
+        mcpServerId: server.id,
+        mcpServerSlug: server.slug,
+        endpointId: oauthEndpoint.id,
+        toolWireName: tool.wireName,
+        authBoundary: 'provider',
+        requiredScopes: tool.requiredScopes,
+        riskClass: 'restricted',
+        organizationId: '77777777-7777-4777-8777-777777777777',
+        organizationSlug: 'acme',
+        organizationPolicyReason: 'organization_policy_risk_class_blocked',
+      },
+    };
+
+    const result = await harness.call({
+      query: 'milk',
+      rawArgs: { token: 'raw-argument-token' },
+      endpointUrl: oauthEndpoint.endpointUrl,
+      authConfigRef: oauthEndpoint.authConfigRef,
+      providerResponse: { cookie: 'raw-cookie-value' },
+      email: 'user@example.test',
+    });
+
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        error: {
+          code: 'organization_policy_blocked',
+          reason: 'organization_policy_blocked',
+        },
+      },
+    });
+    expect(harness.resolveProviderTokenMock).not.toHaveBeenCalled();
+    expect(harness.providerCallToolMock).not.toHaveBeenCalled();
+    expect(harness.auditWriter.events).toHaveLength(1);
+    expect(harness.auditWriter.events[0]).toMatchObject({
+      eventType: 'organization.marketplace_policy_runtime_denied',
+      actorUserId: connection.userId,
+      targetType: 'organization_marketplace_policy',
+      targetId: '77777777-7777-4777-8777-777777777777',
+      decision: 'deny',
+      reason: 'organization_policy_risk_class_blocked',
+      metadata: {
+        organizationId: '77777777-7777-4777-8777-777777777777',
+        organizationResolved: true,
+        organizationSlug: 'acme',
+        environment: 'dev',
+        decision: 'deny',
+        reasonCode: 'organization_policy_risk_class_blocked',
+        providerSlug: provider.slug,
+        mcpServerSlug: server.slug,
+        toolWireName: tool.wireName,
+        riskClass: 'restricted',
+      },
+    });
+    expect(harness.auditWriter.events).not.toContainEqual(
+      expect.objectContaining({ eventType: 'mcp.tool_call_decision' }),
+    );
+    expect(JSON.stringify(harness.auditWriter.events)).not.toMatch(
+      /raw-argument-token|endpointUrl|https:\/\/mcp\.swiggy\.example|authConfigRef|provider-auth-config|providerResponse|raw-cookie-value|cookie|user@example.test|raw-provider-token/iu,
+    );
+  });
+
   it('audits kill-switch runtime safety denials before token resolution or provider calls', async () => {
     const harness = new RuntimeRouterHarness();
     harness.policyDecision = runtimeSafetyDeniedDecision('emergency_kill_switch_active', {

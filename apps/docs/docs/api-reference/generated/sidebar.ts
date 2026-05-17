@@ -210,6 +210,30 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-code-owned-organization-marketplace-policy-templates",
+          label: "List code-owned organization marketplace policy templates",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-an-organization-marketplace-policy",
+          label: "Read an organization marketplace policy",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/update-an-organization-marketplace-policy",
+          label: "Update an organization marketplace policy",
+          className: "api-method put",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/apply-a-code-owned-organization-marketplace-policy-template",
+          label: "Apply a code-owned organization marketplace policy template",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-marketplace-listings-for-pine-admin-review",
           label: "List marketplace listings for Pine admin review",
           className: "api-method get",
