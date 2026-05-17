@@ -31,13 +31,18 @@ export interface CustomerConnectorSummary {
 export type CustomerConnectionGroup = 'active' | 'needs_action' | 'disconnected';
 
 export interface CustomerConnectionSummary {
+  readonly canDisconnect: boolean;
+  readonly canReconnect: boolean;
   readonly connectedAt: string | null;
+  readonly connectedAtLabel: string | null;
   readonly displayName: string;
   readonly group: CustomerConnectionGroup;
   readonly href: string;
   readonly initials: string;
+  readonly mcpServerSlug: string;
   readonly permissionHref: string;
   readonly providerDisplayName: string;
+  readonly providerSlug: string;
   readonly reconnectHref: string;
   readonly statusLabel: string;
   readonly toolLabel: string | null;
@@ -110,20 +115,40 @@ export function buildCustomerConnectionSummaries(
 ): readonly CustomerConnectionSummary[] {
   return connections.map(({ connector, status }) => {
     const href = getConnectorHref(connector);
+    const connectedAt = status.connectedAt ?? null;
 
     return {
-      connectedAt: status.connectedAt ?? null,
+      canDisconnect: status.connected === true,
+      canReconnect: isReconnectRequiredConnectionStatus(status.status),
+      connectedAt,
+      connectedAtLabel: formatConnectedAtLabel(connectedAt),
       displayName: connector.mcpServerDisplayName,
       group: getCustomerConnectionGroup(status),
       href,
       initials: getConnectorInitials(connector.mcpServerDisplayName),
+      mcpServerSlug: connector.mcpServerSlug,
       permissionHref: `${href}/permissions`,
       providerDisplayName: connector.providerDisplayName,
+      providerSlug: connector.providerSlug,
       reconnectHref: `${href}/connect`,
       statusLabel: getCustomerConnectionStatusLabel(status),
       toolLabel: connector.toolCount === undefined ? null : formatToolCount(connector.toolCount),
     };
   });
+}
+
+export function groupCustomerConnectionSummaries(
+  summaries: readonly CustomerConnectionSummary[],
+): {
+  readonly active: readonly CustomerConnectionSummary[];
+  readonly needsAction: readonly CustomerConnectionSummary[];
+  readonly disconnected: readonly CustomerConnectionSummary[];
+} {
+  return {
+    active: summaries.filter((summary) => summary.group === 'active'),
+    needsAction: summaries.filter((summary) => summary.group === 'needs_action'),
+    disconnected: summaries.filter((summary) => summary.group === 'disconnected'),
+  };
 }
 
 export function filterCustomerConnectorSummaries(
@@ -300,23 +325,23 @@ function isUnavailableConnectionStatus(status: string | undefined): boolean {
 function getCustomerConnectionGroup(
   status: ConnectorConnectionStatusResponse,
 ): CustomerConnectionGroup {
-  if (status.connected !== true) {
-    return 'disconnected';
+  if (isNeedsActionConnectionStatus(status.status)) {
+    return 'needs_action';
   }
 
-  return status.status === undefined || status.status === 'active' ? 'active' : 'needs_action';
+  if (status.connected === true) {
+    return status.status === undefined || status.status === 'active' ? 'active' : 'needs_action';
+  }
+
+  return 'disconnected';
 }
 
 function getCustomerConnectionStatusLabel(status: ConnectorConnectionStatusResponse): string {
-  if (status.connected !== true) {
-    return 'Disconnected';
-  }
-
   if (status.status === undefined || status.status === 'active') {
-    return 'Connected';
+    return status.connected === true ? 'Connected' : 'Not connected';
   }
 
-  if (status.status === 'revoked') {
+  if (isReconnectRequiredConnectionStatus(status.status)) {
     return 'Reconnect required';
   }
 
@@ -328,5 +353,36 @@ function getCustomerConnectionStatusLabel(status: ConnectorConnectionStatusRespo
     return 'Blocked by policy';
   }
 
+  if (isUnavailableConnectionStatus(status.status)) {
+    return 'Unavailable';
+  }
+
   return 'Needs review';
+}
+
+function isNeedsActionConnectionStatus(status: string | undefined): boolean {
+  return (
+    isReconnectRequiredConnectionStatus(status) ||
+    status === 'denied' ||
+    status === 'policy_blocked' ||
+    isUnavailableConnectionStatus(status)
+  );
+}
+
+function formatConnectedAtLabel(connectedAt: string | null): string | null {
+  if (connectedAt === null) {
+    return null;
+  }
+
+  const timestamp = new Date(connectedAt);
+
+  if (Number.isNaN(timestamp.getTime())) {
+    return null;
+  }
+
+  return `Connected ${new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(timestamp)}`;
 }
