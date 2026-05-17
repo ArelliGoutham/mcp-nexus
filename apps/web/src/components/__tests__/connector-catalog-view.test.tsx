@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectorCatalogView } from '../connector-catalog-view.js';
 
@@ -173,7 +173,12 @@ describe('ConnectorCatalogView', () => {
     ).toBeTruthy();
   });
 
-  it('renders grouped connectors for authenticated end users', async () => {
+  it('renders the catalog before slow connection status requests finish', async () => {
+    const statusResponse = createDeferredResponse({
+      connected: true,
+      status: 'active',
+    });
+
     vi.stubGlobal(
       'fetch',
       vi
@@ -206,14 +211,14 @@ describe('ConnectorCatalogView', () => {
                         {
                           providerSlug: 'swiggy',
                           providerDisplayName: 'Swiggy',
-                          mcpServerSlug: 'instamart',
-                          mcpServerDisplayName: 'Instamart',
-                          description: 'Search grocery products.',
+                          mcpServerSlug: 'food',
+                          mcpServerDisplayName: 'Food MCP',
+                          description: 'Order groceries and restaurant food.',
                           categorySlug: 'quick_commerce',
                           authBoundary: 'mcp_server',
                           authType: 'oauth2',
                           transport: 'streamable_http',
-                          toolCount: 2,
+                          toolCount: 34,
                         },
                       ],
                     },
@@ -221,19 +226,192 @@ describe('ConnectorCatalogView', () => {
                 },
               ],
             }),
+        })
+        .mockReturnValueOnce(statusResponse.promise),
+    );
+
+    render(<ConnectorCatalogView />);
+
+    const foodRow = await screen.findByRole('article', { name: 'Food MCP by Swiggy' });
+    expect(within(foodRow).getByText('Available')).toBeTruthy();
+    expect(within(foodRow).getByRole('link', { name: 'Connect Food MCP' })).toBeTruthy();
+
+    statusResponse.resolve();
+
+    await waitFor(() => {
+      expect(within(foodRow).getByText('Connected')).toBeTruthy();
+    });
+  });
+
+  it('renders a searchable customer catalog without raw auth boundary copy', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: {
+                id: 'u1',
+                email: 'user@example.com',
+                displayName: 'User',
+                roles: ['end_user'],
+              },
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              categories: [
+                {
+                  categorySlug: 'quick_commerce',
+                  providers: [
+                    {
+                      providerSlug: 'swiggy',
+                      providerDisplayName: 'Swiggy',
+                      connectors: [
+                        {
+                          providerSlug: 'swiggy',
+                          providerDisplayName: 'Swiggy',
+                          mcpServerSlug: 'food',
+                          mcpServerDisplayName: 'Food MCP',
+                          description: 'Order groceries and restaurant food.',
+                          categorySlug: 'quick_commerce',
+                          authBoundary: 'mcp_server',
+                          authType: 'oauth2',
+                          transport: 'streamable_http',
+                          toolCount: 34,
+                        },
+                      ],
+                    },
+                  ],
+                },
+                {
+                  categorySlug: 'productivity',
+                  providers: [
+                    {
+                      providerSlug: 'notion',
+                      providerDisplayName: 'Notion',
+                      connectors: [
+                        {
+                          providerSlug: 'notion',
+                          providerDisplayName: 'Notion',
+                          mcpServerSlug: 'workspace',
+                          mcpServerDisplayName: 'Workspace MCP',
+                          description: 'Search and summarize workspace pages.',
+                          categorySlug: 'productivity',
+                          authBoundary: 'provider_oauth',
+                          authType: 'oauth2',
+                          transport: 'streamable_http',
+                          toolCount: 6,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              connected: true,
+              status: 'active',
+              connectedAt: '2026-05-17T08:30:00.000Z',
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              connected: false,
+              status: 'unavailable',
+            }),
         }),
     );
 
     const { container } = render(<ConnectorCatalogView />);
 
-    expect(await screen.findByText('Connect approved MCP services to your AI client')).toBeTruthy();
-    expect(container.querySelector('.pc-hero-panel')).toBeTruthy();
-    expect(container.querySelector('.pc-stat-grid')).toBeTruthy();
-    expect(container.querySelector('.pc-connector-card')).toBeTruthy();
-    expect(screen.getByText('Swiggy')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Instamart/u }).getAttribute('href')).toBe(
-      '/connectors/swiggy/instamart',
-    );
+    expect(
+      await screen.findByRole('heading', { name: 'Connect approved MCP services' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search connectors' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Quick commerce' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Productivity' })).toBeTruthy();
+    const catalogSummary = screen.getByLabelText('Catalog summary');
+    expect(within(catalogSummary).getByText('Available connectors')).toBeTruthy();
+    expect(within(catalogSummary).getByText('Connected connectors')).toBeTruthy();
+    expect(within(catalogSummary).getByText('Permissions needing review')).toBeTruthy();
+    expect(within(catalogSummary).getAllByText('0')).toHaveLength(2);
+    expect(within(catalogSummary).getByText('1')).toBeTruthy();
+
+    const foodRow = screen.getByRole('article', { name: 'Food MCP by Swiggy' });
+    expect(within(foodRow).getByText('Order groceries and restaurant food.')).toBeTruthy();
+    expect(within(foodRow).getByText('Connected')).toBeTruthy();
+    expect(within(foodRow).getByText('34 tools')).toBeTruthy();
+    expect(
+      within(foodRow).getByRole('link', { name: 'Review Food MCP permissions' }).getAttribute(
+        'href',
+      ),
+    ).toBe('/connectors/swiggy/food/permissions');
+
+    const workspaceRow = screen.getByRole('article', { name: 'Workspace MCP by Notion' });
+    expect(within(workspaceRow).getByText('Unavailable')).toBeTruthy();
+    expect(
+      within(workspaceRow).getByRole('link', { name: 'View Workspace MCP' }).getAttribute(
+        'href',
+      ),
+    ).toBe('/connectors/notion/workspace');
+    expect(screen.queryByText('Provider login')).toBeNull();
+    expect(screen.queryByText('Remote MCP')).toBeNull();
+    const catalogList = container.querySelector('.pc-catalog-list');
+    expect(catalogList?.tagName).toBe('UL');
+    expect(within(catalogList as HTMLElement).getAllByRole('listitem')).toHaveLength(2);
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search connectors' }), {
+      target: { value: 'notion' },
+    });
+    expect(screen.queryByRole('article', { name: 'Food MCP by Swiggy' })).toBeNull();
+    expect(screen.getByRole('article', { name: 'Workspace MCP by Notion' })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search connectors' }), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Quick commerce' }));
+    expect(screen.getByRole('article', { name: 'Food MCP by Swiggy' })).toBeTruthy();
+    expect(screen.queryByRole('article', { name: 'Workspace MCP by Notion' })).toBeNull();
+
+    expect(document.body.textContent).not.toContain('provider_oauth');
+    expect(document.body.textContent).not.toContain('mcp_server');
+    expect(document.body.textContent).not.toContain('streamable_http');
+    expect(container.querySelector('.pc-catalog-row')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Browse connectors' }).getAttribute('href'),
+    ).toBe('#connector-catalog');
+    expect(
+      screen.getByRole('link', { name: 'Review connected connectors' }).getAttribute('href'),
+    ).toBe('/connected');
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/food/connection',
+        {
+          credentials: 'include',
+        },
+      );
+      expect(fetch).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/notion/workspace/connection',
+        {
+          credentials: 'include',
+        },
+      );
+    });
+
     const customerNav = screen.getByRole('navigation', { name: 'Customer sections' });
     expect(within(customerNav).getByRole('link', { name: 'Permissions' }).getAttribute('href')).toBe(
       '/permissions',
@@ -276,15 +454,38 @@ describe('ConnectorCatalogView', () => {
       ?.body;
     const fullBleedRule = css.match(/\.pc-app-shell-full-bleed\s*\{(?<body>[^}]+)\}/u)?.groups
       ?.body;
+    const catalogFilterRule = css.match(/\.pc-catalog-filter\s*\{(?<body>[^}]+)\}/u)?.groups
+      ?.body;
 
     expect(css).toContain('.pc-app-shell');
     expect(css).toContain("@import '../styles/mcp-nexus-primitives.css';");
+    expect(css).toContain('.pc-catalog-row-action .mn-button');
     expect(shellRule).not.toContain('margin: 0');
     expect(shellRule).not.toContain('box-shadow: none');
-    expect(fullBleedRule).toContain('width: 100%');
-    expect(fullBleedRule).toContain('min-height: 100vh');
-    expect(fullBleedRule).toContain('margin: 0');
-    expect(fullBleedRule).toContain('border-radius: 0');
-    expect(fullBleedRule).toContain('box-shadow: none');
+    expect(fullBleedRule).toMatch(/width:\s*100%/u);
+    expect(fullBleedRule).toMatch(/min-height:\s*100vh/u);
+    expect(fullBleedRule).toMatch(/margin:\s*0/u);
+    expect(fullBleedRule).toMatch(/border-radius:\s*0/u);
+    expect(fullBleedRule).toMatch(/box-shadow:\s*none/u);
+    expect(catalogFilterRule).toMatch(/min-height:\s*44px/u);
   });
 });
+
+function createDeferredResponse(body: unknown): {
+  readonly promise: Promise<{ readonly ok: true; readonly json: () => Promise<unknown> }>;
+  readonly resolve: () => void;
+} {
+  let resolve!: () => void;
+  const promise = new Promise<{ readonly ok: true; readonly json: () => Promise<unknown> }>(
+    (nextResolve) => {
+      resolve = () => {
+        nextResolve({
+          ok: true,
+          json: () => Promise.resolve(body),
+        });
+      };
+    },
+  );
+
+  return { promise, resolve };
+}

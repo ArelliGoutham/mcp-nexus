@@ -5,7 +5,12 @@ import type {
   ConnectorPermissionTool,
 } from '../../lib/connector-api-client.js';
 
-export type CustomerConnectorStatus = 'available' | 'connected' | 'needs_review';
+export type CustomerConnectorStatus =
+  | 'available'
+  | 'blocked'
+  | 'connected'
+  | 'needs_review'
+  | 'unavailable';
 
 export interface CustomerConnectorSummary {
   readonly categoryLabel: string;
@@ -78,16 +83,18 @@ export function buildCustomerConnectorSummaries(
           href,
           initials: getConnectorInitials(connector.mcpServerDisplayName),
           permissionHref,
-          primaryActionHref: displayStatus === 'available' ? connectHref : permissionHref,
-          primaryActionLabel:
-            displayStatus === 'available'
-              ? `Connect ${connector.mcpServerDisplayName}`
-              : `Review ${connector.mcpServerDisplayName} permissions`,
+          primaryActionHref: getCustomerConnectorActionHref(
+            displayStatus,
+            href,
+            permissionHref,
+            connectHref,
+          ),
+          primaryActionLabel: getCustomerConnectorActionLabel(
+            displayStatus,
+            connector.mcpServerDisplayName,
+          ),
           providerDisplayName: provider.providerDisplayName,
-          secondaryMetadata: [
-            getReadableAuthType(connector.authType),
-            getReadableTransport(connector.transport),
-          ],
+          secondaryMetadata: [],
           status: displayStatus,
           statusLabel: getCustomerConnectorStatusLabel(displayStatus),
           toolLabel:
@@ -191,7 +198,23 @@ function getConnectorHref(connector: ConnectorCatalogItem): string {
 function getCustomerConnectorStatus(
   status: ConnectorConnectionStatusResponse | undefined,
 ): CustomerConnectorStatus {
-  if (status?.connected !== true) {
+  if (status === undefined) {
+    return 'available';
+  }
+
+  if (status.status === 'policy_blocked' || status.status === 'denied') {
+    return 'blocked';
+  }
+
+  if (isUnavailableConnectionStatus(status.status)) {
+    return 'unavailable';
+  }
+
+  if (isReconnectRequiredConnectionStatus(status.status)) {
+    return 'needs_review';
+  }
+
+  if (status.connected !== true) {
     return 'available';
   }
 
@@ -204,10 +227,74 @@ function getCustomerConnectorStatusLabel(status: CustomerConnectorStatus): strin
   }
 
   if (status === 'needs_review') {
-    return 'Needs review';
+    return 'Reconnect required';
+  }
+
+  if (status === 'blocked') {
+    return 'Blocked';
+  }
+
+  if (status === 'unavailable') {
+    return 'Unavailable';
   }
 
   return 'Available';
+}
+
+function getCustomerConnectorActionHref(
+  status: CustomerConnectorStatus,
+  href: string,
+  permissionHref: string,
+  connectHref: string,
+): string {
+  if (status === 'connected') {
+    return permissionHref;
+  }
+
+  if (status === 'available' || status === 'needs_review') {
+    return connectHref;
+  }
+
+  return href;
+}
+
+function getCustomerConnectorActionLabel(
+  status: CustomerConnectorStatus,
+  displayName: string,
+): string {
+  if (status === 'connected') {
+    return `Review ${displayName} permissions`;
+  }
+
+  if (status === 'needs_review') {
+    return `Reconnect ${displayName}`;
+  }
+
+  if (status === 'blocked' || status === 'unavailable') {
+    return `View ${displayName}`;
+  }
+
+  return `Connect ${displayName}`;
+}
+
+function isReconnectRequiredConnectionStatus(status: string | undefined): boolean {
+  return (
+    status === 'reconnect_required' ||
+    status === 'revoked' ||
+    status === 'revoked_by_user' ||
+    status === 'revoked_by_provider'
+  );
+}
+
+function isUnavailableConnectionStatus(status: string | undefined): boolean {
+  return (
+    status === 'disabled' ||
+    status === 'disabled_by_admin' ||
+    status === 'endpoint_unavailable' ||
+    status === 'not_found_or_disabled' ||
+    status === 'provider_unavailable' ||
+    status === 'unavailable'
+  );
 }
 
 function getCustomerConnectionGroup(
@@ -242,24 +329,4 @@ function getCustomerConnectionStatusLabel(status: ConnectorConnectionStatusRespo
   }
 
   return 'Needs review';
-}
-
-function getReadableAuthType(authType: string): string {
-  if (authType === 'oauth2') {
-    return 'Provider login';
-  }
-
-  if (authType === 'none') {
-    return 'No provider login';
-  }
-
-  return 'Configured login';
-}
-
-function getReadableTransport(transport: string): string {
-  if (transport === 'streamable_http') {
-    return 'Remote MCP';
-  }
-
-  return 'MCP server';
 }

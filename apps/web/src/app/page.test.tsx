@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HomePage from './page.js';
@@ -56,6 +56,13 @@ describe('HomePage', () => {
                 },
               ],
             }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              connected: false,
+            }),
         }),
     );
 
@@ -66,10 +73,20 @@ describe('HomePage', () => {
     expect(within(topNav).getByRole('link', { name: 'Connectors' }).getAttribute('href')).toBe(
       '/connectors',
     );
-    expect(await screen.findByRole('heading', { name: 'Commerce connectors' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Instamart/u }).getAttribute('href')).toBe(
-      '/connectors/swiggy/instamart',
+    expect(
+      await screen.findByRole('heading', { name: 'Connect approved MCP services' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Connect Instamart' }).getAttribute('href')).toBe(
+      '/connectors/swiggy/instamart/connect',
     );
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart/connection',
+        {
+          credentials: 'include',
+        },
+      );
+    });
   });
 
   it('renders the MCP Nexus design-system customer shell', async () => {
