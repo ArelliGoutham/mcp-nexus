@@ -449,7 +449,7 @@ describe('AdminRegistryOverview', () => {
 
     render(<AdminRegistryOverview activeSection="organization-policy" />);
 
-    expect(await screen.findByRole('heading', { name: 'Organization policy' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Organizations and policies' })).toBeTruthy();
     expect(screen.getByText('Balanced marketplace')).toBeTruthy();
     expect(screen.getByText('Low risk only')).toBeTruthy();
     expect(
@@ -525,7 +525,7 @@ describe('AdminRegistryOverview', () => {
 
     render(<AdminRegistryOverview activeSection="organization-policy" />);
 
-    expect(await screen.findByRole('heading', { name: 'Organization policy' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Organizations and policies' })).toBeTruthy();
     expect(screen.getByText('Balanced marketplace')).toBeTruthy();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
   });
