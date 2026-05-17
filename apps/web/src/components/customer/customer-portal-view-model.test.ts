@@ -279,6 +279,65 @@ describe('customer portal view model', () => {
     });
   });
 
+  it('derives readable connected page groups and labels from known lifecycle states', () => {
+    const connector = catalog.categories[0]?.providers[0]?.connectors[0];
+
+    expect(connector).toBeDefined();
+
+    const summaries = buildCustomerConnectionSummaries([
+      { connector: connector!, status: activeStatus },
+      { connector: connector!, status: { connected: false, status: 'reconnect_required' } },
+      { connector: connector!, status: { connected: false, status: 'revoked' } },
+      { connector: connector!, status: { connected: false, status: 'denied' } },
+      { connector: connector!, status: { connected: false, status: 'policy_blocked' } },
+      { connector: connector!, status: { connected: false, status: 'unavailable' } },
+      { connector: connector!, status: { connected: false } },
+    ]);
+
+    expect(summaries.map((summary) => summary.group)).toEqual([
+      'active',
+      'needs_action',
+      'needs_action',
+      'needs_action',
+      'needs_action',
+      'needs_action',
+      'disconnected',
+    ]);
+    expect(summaries.map((summary) => summary.statusLabel)).toEqual([
+      'Connected',
+      'Reconnect required',
+      'Reconnect required',
+      'Access denied',
+      'Blocked by policy',
+      'Unavailable',
+      'Not connected',
+    ]);
+    expect(summaries[0]).toMatchObject({
+      connectedAtLabel: 'Connected May 7, 2026, 12:00 PM',
+      canDisconnect: true,
+      canReconnect: false,
+      reconnectHref: '/connectors/swiggy/food/connect',
+      toolLabel: '34 tools',
+    });
+    expect(summaries[1]).toMatchObject({
+      canDisconnect: false,
+      canReconnect: true,
+      connectedAtLabel: null,
+    });
+    expect(summaries[2]).toMatchObject({
+      canReconnect: true,
+    });
+    expect(summaries[3]).toMatchObject({
+      canReconnect: false,
+    });
+    expect(summaries[4]).toMatchObject({
+      canReconnect: false,
+    });
+    expect(summaries[5]).toMatchObject({
+      canReconnect: false,
+    });
+  });
+
   it('summarizes permission tools without exposing tool identifiers as labels', () => {
     expect(summarizePermissionTools(permissionTools)).toEqual({
       allowed: 2,
