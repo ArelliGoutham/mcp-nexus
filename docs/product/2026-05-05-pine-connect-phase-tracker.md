@@ -389,3 +389,25 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   6 shell/auth-theme smoke passed locally. Long-running dev-server screenshot QA
   was intentionally not run in this implementation slice and remains pending
   service restart / Phase 6 release-gate evidence.
+- [x] Complete Slice 57 Markdoc Docs Platform Migration implementation. Slice
+  57 replaces the Docusaurus runtime with a standalone Next.js and Markdoc docs
+  foundation, preserves legacy route access through relative redirects, migrates
+  authored docs into guarded Markdoc content, preserves generated OpenAPI source
+  artifacts, and adds route, link, schema, inventory, shell, heading-anchor, and
+  no-secret checks to the docs build path.
+- [~] Start Slice 58 Scalar API Reference And SDK Docs implementation. Slice 58
+  Task 2 is complete: generated OpenAPI remains source-owned, includes
+  source-generated `x-tagGroups`, preserves `PineConnectSession` and
+  `PineConnectMcpBearer`, and protects the tracked OpenAPI artifact with focused
+  tests and no-secret generation checks. Scalar rendering and SDK docs remain
+  pending after the Markdoc shell integration point.
+- [x] Implement Slice 59 Phase 6 Release Gate. Slice 59 adds
+  `pnpm smoke:phase6:release-gate`, deterministic sanitized evidence generation
+  at `docs/templates/phase-6-release-gate-evidence.md`, the tracked visual QA
+  checklist at `docs/design/phase-6-release-gate-visual-checklist.md`, and
+  release notes for the UI/docs modernization. Phase 6 release remains blocked
+  unless the generated evidence status is `pass`; current blockers are recorded
+  in the evidence artifact without unsafe values. Production docs hosting, DNS,
+  cache invalidation, domain promotion, and release communications remain
+  operator-owned, and local route/browser evidence may be attached manually as
+  sanitized evidence when local services are unavailable.

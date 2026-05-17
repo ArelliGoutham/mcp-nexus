@@ -283,16 +283,19 @@ Goal: Prove the UI/UX and docs migration is safe to release.
 
 Deliverables:
 
-- [ ] Phase 6 visual regression checklist.
+- [x] Phase 6 visual regression checklist.
 - [ ] Browser screenshots for customer, admin, docs, auth, profile, and mobile agent flows in light
   and dark themes.
-- [ ] Accessibility evidence for keyboard navigation, focus visibility, labels, and contrast.
-- [ ] Link-check evidence for docs redirects and internal docs links.
+- [ ] Accessibility evidence for keyboard navigation, focus visibility, labels, and contrast must
+  remain blocked unless the release-gate artifact records sanitized pass evidence.
+- [ ] Link-check evidence for docs redirects and internal docs links remains blocked until the
+  release-gate artifact records sanitized pass evidence.
 - [ ] Markdoc build evidence.
 - [ ] Scalar OpenAPI render evidence.
 - [ ] No-secrets scan evidence for docs, examples, screenshots where applicable, and generated
-  OpenAPI content.
-- [ ] Release notes explaining Docusaurus replacement and new docs URLs.
+  OpenAPI content remains blocked until the release-gate artifact records sanitized pass evidence.
+- [x] Release notes explaining Docusaurus replacement and new docs URLs.
+- [x] `pnpm smoke:phase6:release-gate` deterministic release-gate report implemented.
 
 Verification:
 
@@ -300,10 +303,14 @@ Verification:
 - [ ] Mobile viewport QA passes for customer authorization and docs/API reference.
 - [ ] Dark mode QA passes for row hover, icon alignment, dropdowns, chips, forms, and code panels.
 - [ ] Route redirects preserve important old docs URLs.
+- [ ] Phase 6 release remains blocked unless
+  `docs/templates/phase-6-release-gate-evidence.md` reports `phase6ReleaseStatus: pass`.
 
 Residual boundary:
 
 - Production rollout of the redesigned docs domain, DNS, cache, and hosting remains operator-owned.
+- Local route/browser evidence may be supplied as sanitized manual evidence when local services are
+  unavailable; Slice 59 does not start long-running services.
 
 ## Cross-Slice Requirements
 
