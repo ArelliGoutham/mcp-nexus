@@ -134,6 +134,7 @@ describe('customer portal view model', () => {
       statusLabel: 'Available',
       toolLabel: '34 tools',
     });
+    expect(summaries[0]?.secondaryMetadata).toEqual([]);
     expect(summaries[0]?.secondaryMetadata).not.toContain('provider_oauth');
   });
 
@@ -188,6 +189,63 @@ describe('customer portal view model', () => {
       primaryActionLabel: 'Review Food MCP permissions',
       status: 'connected',
       statusLabel: 'Connected',
+    });
+  });
+
+  it('maps non-active catalog connection states to safe statuses and actions', () => {
+    const summaries = buildCustomerConnectorSummaries(
+      catalog,
+      new Map([
+        [
+          'swiggy/food',
+          {
+            connected: false,
+            status: 'reconnect_required',
+          },
+        ],
+        [
+          'local_test/echo',
+          {
+            connected: false,
+            status: 'unavailable',
+          },
+        ],
+      ]),
+    );
+
+    expect(summaries[0]).toMatchObject({
+      primaryActionHref: '/connectors/swiggy/food/connect',
+      primaryActionLabel: 'Reconnect Food MCP',
+      status: 'needs_review',
+      statusLabel: 'Reconnect required',
+    });
+    expect(summaries[1]).toMatchObject({
+      primaryActionHref: '/connectors/local_test/echo',
+      primaryActionLabel: 'View Local Echo MCP',
+      status: 'unavailable',
+      statusLabel: 'Unavailable',
+    });
+  });
+
+  it('maps denied and policy-blocked catalog connection states to blocked actions', () => {
+    const summaries = buildCustomerConnectorSummaries(
+      catalog,
+      new Map([
+        [
+          'swiggy/food',
+          {
+            connected: false,
+            status: 'policy_blocked',
+          },
+        ],
+      ]),
+    );
+
+    expect(summaries[0]).toMatchObject({
+      primaryActionHref: '/connectors/swiggy/food',
+      primaryActionLabel: 'View Food MCP',
+      status: 'blocked',
+      statusLabel: 'Blocked',
     });
   });
 

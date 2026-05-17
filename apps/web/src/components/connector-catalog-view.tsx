@@ -2,18 +2,31 @@
 
 import { useEffect, useState } from 'react';
 import {
+  getConnectionStatus,
   getConnectorApiErrorMessage,
   getConnectorCatalog,
   getSession,
+  type ConnectorCatalogItem,
   type ConnectorCatalogResponse,
+  type ConnectorConnectionStatusResponse,
   type SessionResponse,
 } from '../lib/connector-api-client.js';
+import {
+  buildCustomerConnectorSummaries,
+  filterCustomerConnectorSummaries,
+  getConnectorKey,
+} from './customer/customer-portal-view-model.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
 export function ConnectorCatalogView() {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [catalog, setCatalog] = useState<ConnectorCatalogResponse | null>(null);
+  const [connectionStatuses, setConnectionStatuses] = useState<
+    ReadonlyMap<string, ConnectorConnectionStatusResponse>
+  >(new Map());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState('All');
 
   useEffect(() => {
     let cancelled = false;
@@ -25,7 +38,22 @@ export function ConnectorCatalogView() {
         if (nextSession.authenticated) {
           void getConnectorCatalog()
             .then((nextCatalog) => {
-              if (!cancelled) setCatalog(nextCatalog);
+              if (!cancelled) {
+                setConnectionStatuses(new Map());
+                setCatalog(nextCatalog);
+                void loadConnectionStatuses(
+                  nextCatalog,
+                  (key, status) => {
+                    if (cancelled) return;
+                    setConnectionStatuses((previousStatuses) => {
+                      const nextStatuses = new Map(previousStatuses);
+                      nextStatuses.set(key, status);
+                      return nextStatuses;
+                    });
+                  },
+                  () => cancelled,
+                );
+              }
             })
             .catch((error: unknown) => {
               if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
@@ -84,135 +112,172 @@ export function ConnectorCatalogView() {
       <UserPortalShell currentUser={session.user}>
         <header className="workspace-header">
           <p className="eyebrow">User portal</p>
-          <h2>Connectors</h2>
+          <h2>Connect approved MCP services</h2>
         </header>
         <p className="muted">No connectors are available in this environment.</p>
       </UserPortalShell>
     );
   }
 
-  const providerCount = catalog.categories.reduce(
-    (total, category) => total + category.providers.length,
-    0,
+  const summaries = buildCustomerConnectorSummaries(catalog, connectionStatuses);
+  const categoryLabels = Array.from(new Set(summaries.map((summary) => summary.categoryLabel)));
+  const filteredSummaries = filterCustomerConnectorSummaries(
+    summaries,
+    searchQuery,
+    activeCategory,
   );
-  const connectorCount = catalog.categories.reduce(
-    (total, category) =>
-      total +
-      category.providers.reduce(
-        (providerTotal, provider) => providerTotal + provider.connectors.length,
-        0,
-      ),
-    0,
-  );
+  const availableCount = summaries.filter((summary) => summary.status === 'available').length;
+  const connectedCount = summaries.filter((summary) => summary.status === 'connected').length;
+  const reviewCount = summaries.filter((summary) => summary.status === 'needs_review').length;
 
   return (
     <UserPortalShell currentUser={session.user}>
-      <header className="pc-hero-panel">
+      <header className="pc-catalog-hero">
         <p className="eyebrow">User portal</p>
-        <h2>Connect approved MCP services to your AI client</h2>
+        <h2>Connect approved MCP services</h2>
         <p>
-          Browse the services your organization has approved, then connect them to keep tool access
-          visible, permissioned, and under your control.
+          Browse the connectors your organization has approved, then connect or review permissions
+          before AI clients can use their tools.
         </p>
-        <div className="connector-actions" aria-label="Catalog actions">
-          <a className="auth-primary-action" href="#connector-catalog">
+        <div className="pc-catalog-hero-actions" aria-label="Catalog actions">
+          <a className="mn-button mn-button-primary" href="#connector-catalog">
             Browse connectors
           </a>
-          <a className="auth-secondary-action" href="/account">
-            Account settings
+          <a className="mn-button mn-button-secondary" href="/connected">
+            Review connected connectors
           </a>
         </div>
       </header>
-      <section className="pc-stat-grid" aria-label="Catalog summary">
-        <div className="pc-stat-card">
-          <span>Categories</span>
-          <strong>{catalog.categories.length}</strong>
-        </div>
-        <div className="pc-stat-card">
-          <span>Providers</span>
-          <strong>{providerCount}</strong>
-        </div>
-        <div className="pc-stat-card">
-          <span>Connectors</span>
-          <strong>{connectorCount}</strong>
-        </div>
-        <div className="pc-stat-card">
-          <span>Audit status</span>
-          <strong>Enabled</strong>
-        </div>
+      <section className="pc-catalog-summary" aria-label="Catalog summary">
+        <SummaryCard label="Available connectors" value={availableCount} />
+        <SummaryCard label="Connected connectors" value={connectedCount} />
+        <SummaryCard label="Permissions needing review" value={reviewCount} />
       </section>
-      <div className="connector-groups" id="connector-catalog">
-        <header className="section-head">
+      <section className="pc-catalog-panel" id="connector-catalog">
+        <header className="pc-catalog-panel-head">
           <div>
             <h3>Commerce connectors</h3>
-            <p>Connect services by provider and MCP server.</p>
+            <p>Search by connector, provider, category, or description.</p>
           </div>
-          <a className="ghost-btn" href="#connector-catalog">
-            View all
-          </a>
         </header>
-        {catalog.categories.map((category) => (
-          <section className="connector-section" key={category.categorySlug}>
-            <h4>{category.categorySlug.replaceAll('_', ' ')}</h4>
-            {category.providers.map((provider) => (
-              <section className="provider-section" key={provider.providerSlug}>
-                <h5>{provider.providerDisplayName}</h5>
-                <div className="pc-connector-grid">
-                  {provider.connectors.map((connector) => (
-                    <a
-                      className="pc-connector-card"
-                      href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}`}
-                      key={`${connector.providerSlug}/${connector.mcpServerSlug}`}
-                    >
-                      <span className="pc-card-top pc-card-top-between">
-                        <span className="pc-card-top">
-                          <span className="pc-entity-icon" aria-hidden="true">
-                            {getConnectorInitials(connector.mcpServerDisplayName)}
-                          </span>
-                          <span>
-                            <strong className="pc-entity-title">
-                              {connector.mcpServerDisplayName}
-                            </strong>
-                            <span className="pc-card-description">
-                              {connector.providerSlug} / {connector.mcpServerSlug}
-                            </span>
-                          </span>
-                        </span>
-                        <span className="pc-badge">Available</span>
-                      </span>
-                      <span className="pc-card-description">
-                        {connector.description ?? 'No description available'}
-                      </span>
-                      <span className="pc-card-top" aria-label="Connector metadata">
-                        <span className="pc-badge pc-badge-success">
-                          {connector.toolCount ?? 0} tool(s)
-                        </span>
-                        <span className="pc-badge pc-badge-accent">{connector.authType}</span>
-                        <span className="pc-badge pc-badge-warning">
-                          {connector.transport} / {connector.authBoundary}
-                        </span>
-                      </span>
-                      <span className="connector-actions">
-                        <span className="auth-primary-action">View connector</span>
-                        <span className="auth-secondary-action">Permissions</span>
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </section>
+        <div className="pc-catalog-controls">
+          <label className="pc-catalog-search">
+            <span>Search connectors</span>
+            <input
+              aria-label="Search connectors"
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search connectors"
+              type="search"
+              value={searchQuery}
+            />
+          </label>
+          <div className="pc-catalog-filters" aria-label="Connector categories">
+            {['All', ...categoryLabels].map((categoryLabel) => (
+              <button
+                aria-pressed={activeCategory === categoryLabel}
+                className="pc-catalog-filter"
+                key={categoryLabel}
+                onClick={() => setActiveCategory(categoryLabel)}
+                type="button"
+              >
+                {categoryLabel}
+              </button>
             ))}
-          </section>
-        ))}
-      </div>
+          </div>
+        </div>
+        {filteredSummaries.length === 0 ? (
+          <p className="pc-catalog-empty">No connectors match your search.</p>
+        ) : (
+          <ul className="pc-catalog-list">
+            {filteredSummaries.map((summary) => (
+              <li key={summary.href}>
+                <article
+                  aria-label={`${summary.displayName} by ${summary.providerDisplayName}`}
+                  className="pc-catalog-row"
+                  role="article"
+                >
+                  <div className="pc-catalog-row-main">
+                    <span className="pc-entity-icon" aria-hidden="true">
+                      {summary.initials}
+                    </span>
+                    <div className="pc-catalog-row-copy">
+                      <div className="pc-catalog-row-title">
+                        <h4>
+                          <a href={summary.href}>{summary.displayName}</a>
+                        </h4>
+                        <span>{summary.providerDisplayName}</span>
+                      </div>
+                      <p>{summary.description}</p>
+                      <div className="pc-catalog-metadata" aria-label="Connector metadata">
+                        <span className="pc-badge">{summary.categoryLabel}</span>
+                        {summary.toolLabel === null ? null : (
+                          <span className="pc-badge">{summary.toolLabel}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="pc-catalog-row-action">
+                    <span className={`pc-catalog-status pc-catalog-status-${summary.status}`}>
+                      {summary.statusLabel}
+                    </span>
+                    <a className="mn-button mn-button-primary" href={summary.primaryActionHref}>
+                      {summary.primaryActionLabel}
+                    </a>
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </UserPortalShell>
   );
 }
 
-function getConnectorInitials(displayName: string): string {
-  return displayName
-    .split(/\s+/u)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
+function SummaryCard({ label, value }: { readonly label: string; readonly value: number }) {
+  return (
+    <div className="pc-catalog-summary-card">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+async function loadConnectionStatuses(
+  catalog: ConnectorCatalogResponse,
+  onStatus: (key: string, status: ConnectorConnectionStatusResponse) => void,
+  isCancelled: () => boolean,
+): Promise<void> {
+  const connectors = getCatalogConnectors(catalog);
+  let nextIndex = 0;
+
+  async function loadNextStatus(): Promise<void> {
+    while (!isCancelled() && nextIndex < connectors.length) {
+      const connector = connectors[nextIndex];
+      nextIndex += 1;
+
+      if (connector === undefined) {
+        return;
+      }
+
+      const status = await getConnectionStatus(
+        connector.providerSlug,
+        connector.mcpServerSlug,
+      ).catch(() => null);
+
+      if (status !== null && !isCancelled()) {
+        onStatus(getConnectorKey(connector.providerSlug, connector.mcpServerSlug), status);
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(4, connectors.length) }, async () => loadNextStatus()),
+  );
+}
+
+function getCatalogConnectors(catalog: ConnectorCatalogResponse): readonly ConnectorCatalogItem[] {
+  return catalog.categories.flatMap((category) =>
+    category.providers.flatMap((provider) => provider.connectors),
+  );
 }
