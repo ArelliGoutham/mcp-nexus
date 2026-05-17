@@ -729,6 +729,63 @@ git commit -m "test: add phase 6 release gate evidence"
 
 Record the required spec, audit, observability, security/masking, and code-quality results.
 
+## Slice 59 Implementation Review Notes
+
+Implementation status: DONE_WITH_CONCERNS. The release-gate command, report module, node:test
+coverage, package script, evidence artifact, visual checklist, release notes, roadmap update, and
+phase tracker update are implemented in the Slice 59 worktree.
+
+Current generated evidence status: `blocked`. The generated artifact is
+`docs/templates/phase-6-release-gate-evidence.md`.
+
+Sanitized blockers recorded by the gate:
+
+- Slice 57 Markdoc source artifacts and Markdoc build evidence are not present in this execution
+  worktree.
+- Slice 58 Scalar source artifacts and Scalar render evidence are not present in this execution
+  worktree.
+- Docs redirect/link evidence is blocked until the Markdoc docs platform redirect mechanism is
+  present.
+- No-secret scan remains blocked for generated OpenAPI/manual docs content until sanitized operator
+  review evidence is attached.
+- Required command evidence is pending until final verification commands are recorded as sanitized
+  evidence or supplied through the optional JSON inputs.
+
+Verification recorded during implementation:
+
+- `node --test scripts/smoke/phase-6-release-gate-report.test.mjs`: pass.
+- `pnpm smoke:phase6:release-gate`: blocked as designed; artifact written.
+- `pnpm smoke:phase6:design-system`: pass.
+- `pnpm smoke:phase6:shell-auth-theme`: pass.
+- `pnpm build:docs`: pass after dependencies were installed from the lockfile.
+- `pnpm docs:openapi`: pass when rerun sequentially; the first concurrent run collided with the
+  docs build OpenAPI generator.
+- `pnpm typecheck`: pass.
+- `pnpm lint`: fail in pre-existing `packages/permissions` type-aware ESLint errors outside Slice
+  59 ownership.
+- `pnpm test`: fail in `apps/api/src/__tests__/health-route.test.ts` because local Postgres on
+  port 5432 was unavailable; no service was started for this slice.
+- `git diff --check`: pass.
+- explicit no-secret scan: pass with matches limited to prohibition text and test/pattern fixtures,
+  not real sensitive values.
+
+Task review gate:
+
+```text
+Spec compliance: pass
+Audit eligibility: not applicable because Slice 59 is an offline release-gate/docs artifact
+Audit compliance: not applicable
+Observability eligibility: applicable
+Observability compliance: pass
+Security/masking: pass
+Code quality: pass
+```
+
+Security/masking review: generated evidence and optional JSON inputs are recursively scanned before
+rendering. The report emits only sanitized blocker summaries and never echoes tokens, cookies, auth
+codes, provider payloads, endpoint auth refs, DB/Redis URLs, provider endpoint URLs, raw prompts, raw
+tool-call arguments, or real customer/tenant/account identifiers.
+
 ## Completion Report Template
 
 Use this exact structure in the final implementation report:
