@@ -87,6 +87,7 @@ import {
 } from '../../lib/admin-api-client.js';
 import { AdminAccessState } from './admin-access-state.js';
 import { AdminShell, type AdminSection } from './admin-shell.js';
+import { buildAdminGovernanceSummary } from './admin-view-model.js';
 
 interface AdminRegistryOverviewProps {
   readonly activeSection?: AdminSection;
@@ -1289,6 +1290,17 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     organizationPolicyOrganizationId,
   );
   const sectionHero = getAdminSectionHero(activeSection);
+  const governanceSummary = buildAdminGovernanceSummary({
+    auditEvents: registry.auditEvents,
+    marketplaceListings: registry.marketplaceListings,
+    mcpServerSubmissions: registry.mcpServerSubmissions,
+    operationsSummary: registry.operationsSummary,
+    organizationPolicyReadable:
+      registry.session.adminAccess.canReadOrganizationMarketplacePolicy === true,
+    providerSubmissions: registry.providerSubmissions,
+    registrySummary: registry.summary,
+    submissionReviews: registry.submissionReviews,
+  });
 
   return (
     <AdminShell
@@ -1765,13 +1777,60 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       )}
 
       {showRegistryOverview ? (
-        <section className="pc-stat-grid" aria-label="Registry summary">
+        <section className="pc-stat-grid" aria-label="Governance summary">
           <RegistryStat label="Environment" value={registry.summary.environment} />
-          <RegistryStat label="Providers" value={registry.summary.providerCount} />
-          <RegistryStat label="MCP servers" value={registry.summary.mcpServerCount} />
-          <RegistryStat label="Endpoints" value={registry.summary.endpointCount} />
-          <RegistryStat label="Tools" value={registry.summary.toolCount} />
-          <RegistryStat label="Disabled objects" value={registry.summary.disabledObjectCount} />
+          {governanceSummary.tiles.map((tile) => (
+            <RegistryStat key={tile.label} label={tile.label} value={tile.value} />
+          ))}
+        </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <section className="connector-section" aria-label="Policy posture" role="region">
+          <header className="section-head">
+            <div>
+              <p className="eyebrow">Policy posture</p>
+              <h3>Policy posture</h3>
+            </div>
+            <span className="pc-badge">{governanceSummary.policyPosture}</span>
+          </header>
+          <p className="pc-card-description">
+            Organization policy controls remain server-authorized. Use Organizations to load a
+            specific organization policy when the current role allows it.
+          </p>
+        </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <section className="connector-section" aria-label="Approval queue" role="region">
+          <header className="section-head">
+            <div>
+              <p className="eyebrow">Reviews</p>
+              <h3>Approval queue</h3>
+            </div>
+            <span className="pc-badge">{governanceSummary.pendingReviewCount} pending</span>
+          </header>
+          <div className="pc-stat-grid">
+            <RegistryStat label="Provider submissions" value={registry.providerSubmissions.length} />
+            <RegistryStat label="MCP server submissions" value={registry.mcpServerSubmissions.length} />
+            <RegistryStat label="Submission reviews" value={registry.submissionReviews.length} />
+          </div>
+        </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <section className="connector-section" aria-label="Connector posture" role="region">
+          <header className="section-head">
+            <div>
+              <p className="eyebrow">Connector posture</p>
+              <h3>Connector posture</h3>
+            </div>
+          </header>
+          <div className="pc-stat-grid">
+            {governanceSummary.connectorPosture.map((item) => (
+              <RegistryStat key={item.label} label={item.label} value={item.value} />
+            ))}
+          </div>
         </section>
       ) : null}
 
@@ -2347,9 +2406,9 @@ function getAdminSectionHero(activeSection: AdminSection): {
       };
     case 'registry':
       return {
-        body: 'Review provider companies, MCP servers, endpoint coverage, tool counts, and risk posture from the live admin registry.',
-        eyebrow: 'Registry management',
-        heading: 'Registry overview',
+        body: 'Review governance posture, pending approvals, connector coverage, operations health, and masked security signals from current admin APIs.',
+        eyebrow: 'MCP Nexus governance',
+        heading: 'Governance overview',
       };
   }
 }

@@ -169,7 +169,7 @@ describe('AdminRegistryOverview', () => {
 
     const { container } = render(<AdminRegistryOverview />);
 
-    expect(await screen.findByRole('heading', { name: 'Registry overview' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Governance overview' })).toBeTruthy();
     expect(container.querySelector('.mn-product-shell-admin')).toBeTruthy();
     expect(screen.getByText('readonly-admin@example.com')).toBeTruthy();
     expect(screen.getByText('pine_readonly_admin')).toBeTruthy();
@@ -177,13 +177,17 @@ describe('AdminRegistryOverview', () => {
     expect(screen.queryByText('Register MCP server')).toBeNull();
     expect(screen.queryByText('Run discovery')).toBeNull();
 
-    const summary = screen.getByRole('region', { name: 'Registry summary' });
+    const summary = screen.getByRole('region', { name: 'Governance summary' });
     expect(summary.textContent).toContain('Providers');
     expect(summary.textContent).toContain('MCP servers');
     expect(summary.textContent).toContain('Endpoints');
     expect(summary.textContent).toContain('Tools');
     expect(summary.textContent).toContain('Disabled objects');
     expect(screen.getByText('local')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Policy posture' })).toBeTruthy();
+    expect(screen.getByText('Organization policy role-limited')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Approval queue' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Connector posture' })).toBeTruthy();
 
     expect(screen.getByRole('heading', { name: 'Pine Commerce' })).toBeTruthy();
     expect(screen.getByText('2 MCP servers')).toBeTruthy();
@@ -324,7 +328,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Provider operations summary' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Governance overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
@@ -1499,7 +1503,7 @@ describe('AdminRegistryOverview', () => {
     expect(await screen.findByRole('heading', { name: 'MCP servers' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Checkout MCP' })).toBeTruthy();
     expect(screen.getByText('Endpoint environments')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Governance overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
@@ -1522,7 +1526,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('region', { name: 'Masked audit log' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Audit events' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Governance overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
@@ -2591,7 +2595,7 @@ describe('AdminRegistryOverview', () => {
     expect(
       await screen.findByText('Pine Connect could not load operations summary. Try again shortly.'),
     ).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Registry overview' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Governance overview' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://provider.example.com');
     expect(document.body.textContent).not.toContain('raw-token');
   });
