@@ -31964,8 +31964,65 @@
       "description": "End-user connector management endpoints."
     },
     {
+      "name": "Provider OAuth",
+      "description": "Provider OAuth connection endpoints."
+    },
+    {
+      "name": "Marketplace",
+      "description": "Marketplace listing discovery and management endpoints."
+    },
+    {
       "name": "MCP",
       "description": "MCP JSON-RPC HTTP transport endpoint."
+    },
+    {
+      "name": "Confirmations",
+      "description": "High-risk MCP tool confirmation endpoints."
+    },
+    {
+      "name": "Developer",
+      "description": "Provider developer workflow endpoints."
+    },
+    {
+      "name": "Admin",
+      "description": "Pine Connect admin governance endpoints."
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "Start and auth",
+      "tags": [
+        "Health",
+        "Auth",
+        "OAuth"
+      ]
+    },
+    {
+      "name": "Customer connectors",
+      "tags": [
+        "Connectors",
+        "Provider OAuth",
+        "Marketplace"
+      ]
+    },
+    {
+      "name": "MCP runtime",
+      "tags": [
+        "MCP",
+        "Confirmations"
+      ]
+    },
+    {
+      "name": "Provider and developer",
+      "tags": [
+        "Developer"
+      ]
+    },
+    {
+      "name": "Admin governance",
+      "tags": [
+        "Admin"
+      ]
     }
   ]
 }

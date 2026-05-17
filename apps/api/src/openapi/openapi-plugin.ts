@@ -2,6 +2,40 @@ import swagger from '@fastify/swagger';
 import type { PineConfig } from '@pine-connect/config';
 import type { FastifyInstance } from 'fastify';
 
+interface OpenApiTag {
+  readonly name: string;
+  readonly description: string;
+}
+
+interface OpenApiTagGroup {
+  readonly name: string;
+  readonly tags: readonly string[];
+}
+
+const openApiTags = [
+  { name: 'Health', description: 'Operational health endpoints.' },
+  { name: 'Auth', description: 'Pine Connect user authentication endpoints.' },
+  { name: 'OAuth', description: 'Remote MCP OAuth endpoints.' },
+  { name: 'Connectors', description: 'End-user connector management endpoints.' },
+  { name: 'Provider OAuth', description: 'Provider OAuth connection endpoints.' },
+  { name: 'Marketplace', description: 'Marketplace listing discovery and management endpoints.' },
+  { name: 'MCP', description: 'MCP JSON-RPC HTTP transport endpoint.' },
+  { name: 'Confirmations', description: 'High-risk MCP tool confirmation endpoints.' },
+  { name: 'Developer', description: 'Provider developer workflow endpoints.' },
+  { name: 'Admin', description: 'Pine Connect admin governance endpoints.' },
+] as const satisfies readonly OpenApiTag[];
+
+const openApiTagGroups = [
+  { name: 'Start and auth', tags: ['Health', 'Auth', 'OAuth'] },
+  {
+    name: 'Customer connectors',
+    tags: ['Connectors', 'Provider OAuth', 'Marketplace'],
+  },
+  { name: 'MCP runtime', tags: ['MCP', 'Confirmations'] },
+  { name: 'Provider and developer', tags: ['Developer'] },
+  { name: 'Admin governance', tags: ['Admin'] },
+] as const satisfies readonly OpenApiTagGroup[];
+
 /**
  * Registers OpenAPI generation before route registration.
  *
@@ -24,13 +58,7 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
           description: `${config.environment} API base URL`,
         },
       ],
-      tags: [
-        { name: 'Health', description: 'Operational health endpoints.' },
-        { name: 'Auth', description: 'Pine Connect user authentication endpoints.' },
-        { name: 'OAuth', description: 'Remote MCP OAuth endpoints.' },
-        { name: 'Connectors', description: 'End-user connector management endpoints.' },
-        { name: 'MCP', description: 'MCP JSON-RPC HTTP transport endpoint.' },
-      ],
+      tags: [...openApiTags],
       components: {
         securitySchemes: {
           PineConnectSession: {
@@ -53,6 +81,7 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
         const transformedDocument =
           documentObject.openapiObject as OpenApiDocumentWithMutablePaths;
         markOptionalKeycloakLogoutRequestBody(transformedDocument);
+        addOpenApiTagGroups(transformedDocument);
         return documentObject.openapiObject;
       }
 
@@ -62,6 +91,8 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
 }
 
 interface OpenApiDocumentWithMutablePaths {
+  tags?: readonly OpenApiTag[];
+  'x-tagGroups'?: readonly OpenApiTagGroup[];
   readonly paths?: Record<string, Record<string, OpenApiOperationWithRequestBody>>;
 }
 
@@ -76,4 +107,9 @@ function markOptionalKeycloakLogoutRequestBody(document: OpenApiDocumentWithMuta
   if (requestBody) {
     requestBody.required = false;
   }
+}
+
+function addOpenApiTagGroups(document: OpenApiDocumentWithMutablePaths): void {
+  document.tags = [...openApiTags];
+  document['x-tagGroups'] = [...openApiTagGroups];
 }
