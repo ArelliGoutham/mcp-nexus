@@ -8,6 +8,7 @@ const adminRouteFiles = [
   'mcp-servers/page.tsx',
   'tool-policy/page.tsx',
   'organization-policy/page.tsx',
+  'marketplace/page.tsx',
   'operations/page.tsx',
   'commercial/page.tsx',
   'security/page.tsx',
