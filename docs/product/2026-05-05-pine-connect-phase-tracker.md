@@ -358,3 +358,6 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   passed, and the slice was merged to local main. Residual boundary: actual
   public marketplace rollout, commercial launch approval, payment execution,
   x402, settlement, and revenue share remain future/operator-owned decisions.
+- [ ] Start Slice 53 Phase 6 Design System Foundation. Slice 53 establishes
+  MCP Nexus tokens, reusable primitives, contract tests, and visual QA
+  checklist before screen replacement begins.

@@ -72,6 +72,10 @@ Out of scope:
 
 ### Slice 53: Phase 6 Design System Foundation
 
+Status: Planned in `docs/superpowers/plans/2026-05-17-slice-53-phase-6-design-system-foundation.md`.
+
+Design spec: `docs/superpowers/specs/2026-05-17-slice-53-phase-6-design-system-foundation-design.md`
+
 Goal: Convert the approved prototype into reusable product and docs design primitives.
 
 Deliverables:
