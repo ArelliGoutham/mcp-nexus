@@ -50,6 +50,30 @@ Design source: `docs/design/mcp-nexus-interface-design-system.md`
   identifiers.
 - Use sanitized labels such as `example-provider`, `example-org`, `safe-reference`, and `local`.
 
+## Slice 55 Customer Routes
+
+Inspect the customer portal in desktop and mobile viewports for these routes:
+
+- `/connectors`
+- `/connected`
+- `/permissions`
+- `/connectors/<provider>/<mcp>`
+- `/connectors/<provider>/<mcp>/connect`
+- `/connectors/<provider>/<mcp>/permissions`
+
+Expected result for each route:
+
+- No horizontal scroll at the required mobile, tablet, or desktop viewport widths.
+- No overlapping headings, row metadata, status text, buttons, tabs, or permission labels.
+- No tokens, secrets, cookies, auth codes, refresh values, client secrets, endpoint auth references,
+  or raw provider payloads render in the UI.
+- Mobile primary and secondary actions are at least 44px tall where they are directly actionable.
+- Default Keycloak credential screens remain out of scope for Slice 55 customer visual QA.
+
+Slice 55 controller note: the routes above rendered HTTP 200 locally during implementation review.
+Screenshot-based browser QA still belongs to the Phase 6 release gate when screen-capture automation
+is available.
+
 ## Slice Boundary
 
 Slice 53 proves the design foundation only. It does not approve full customer, admin, auth, docs, or

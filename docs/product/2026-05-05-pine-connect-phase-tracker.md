@@ -370,8 +370,12 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   no-secret shell/theme scan, and Phase 6 smoke contracts passed locally; the
   slice was merged to local main. The local realm and Docker defaults currently
   use default Keycloak credential screens after review.
-- [x] Plan Slice 55 Customer UI Redesign. Slice 55 will replace the customer
+- [x] Complete Slice 55 Customer UI Redesign implementation. Slice 55 replaced the customer
   connector catalog, connected connector list, permission overview, connector
   detail, and agent-entry approval screens with a compact list-first MCP Nexus
   experience while keeping backend security, masking, audit, and provider OAuth
-  behavior unchanged. Design spec and implementation plan are ready for review.
+  behavior unchanged. Full web tests, typecheck, lint, Phase 6 design-system
+  smoke, and Phase 6 shell/auth-theme smoke passed locally. The Slice 55
+  customer routes rendered HTTP 200 locally on the controller dev server; browser
+  screenshot visual QA remains a release-gate evidence item because local screen
+  capture automation was unavailable in this run.

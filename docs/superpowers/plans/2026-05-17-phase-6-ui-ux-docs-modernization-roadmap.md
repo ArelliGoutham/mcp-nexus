@@ -138,7 +138,8 @@ Residual boundary:
 
 ### Slice 55: Customer UI Redesign
 
-Status: Design spec and implementation plan ready for review.
+Status: Implementation complete after local CLI verification. Browser screenshot visual QA remains
+release-gate evidence because local screen-capture automation was unavailable in this run.
 
 Implementation plan: `docs/superpowers/plans/2026-05-17-slice-55-customer-ui-redesign.md`.
 
@@ -149,22 +150,34 @@ experience.
 
 Deliverables:
 
-- [ ] Minimal customer landing dashboard with only key counts and next actions.
-- [ ] All connectors tab/page with search, category filters, status chips, and compact rows/cards.
-- [ ] Connected connectors tab/page with active, needs action, and disconnected states.
-- [ ] Permission review tab/page with readable permission groups and explicit save actions.
-- [ ] Agent-entry connector approval flow optimized for mobile webviews.
-- [ ] Empty, denied, blocked, revoked, reconnect, and policy-blocked states.
+- [x] Minimal customer landing dashboard with only key counts and next actions.
+- [x] All connectors tab/page with search, category filters, status chips, and compact rows/cards.
+- [x] Connected connectors tab/page with active, needs action, and disconnected states.
+- [x] Permission review tab/page with readable permission groups and explicit save actions.
+- [x] Agent-entry connector approval flow optimized for mobile webviews.
+- [x] Empty, denied, blocked, revoked, reconnect, and policy-blocked states.
 
 Verification:
 
-- [ ] Customer landing page does not show every connector, every permission, and every audit event at
+- [x] Customer landing page does not show every connector, every permission, and every audit event at
   once.
-- [ ] Users can find available connectors, connected connectors, and permission details without
+- [x] Users can find available connectors, connected connectors, and permission details without
   understanding admin terms.
-- [ ] Permission summaries never expose provider tokens, refresh tokens, auth codes, cookies, API
+- [x] Permission summaries never expose provider tokens, refresh tokens, auth codes, cookies, API
   keys, client secrets, endpoint auth refs, or raw provider payloads.
-- [ ] Mobile screens are list-first and action-focused.
+- [x] Mobile screens are list-first and action-focused.
+
+Local verification evidence:
+
+- `pnpm --filter @pine-connect/web test`: passed, 28 test files and 299 tests.
+- `pnpm --filter @pine-connect/web typecheck`: passed.
+- `pnpm --filter @pine-connect/web lint`: passed.
+- `pnpm smoke:phase6:design-system`: passed, 6 checks.
+- `pnpm smoke:phase6:shell-auth-theme`: passed, 3 checks.
+- The six Slice 55 customer routes listed in `docs/design/phase-6-visual-qa-checklist.md` rendered
+  HTTP 200 locally on the controller dev server.
+- Browser screenshot visual QA remains a Phase 6 release-gate evidence item because local
+  screen-capture/browser automation permissions were unavailable in this run.
 
 Residual boundary:
 

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PermissionsOverviewView } from '../permissions-overview-view.js';
 
@@ -66,6 +66,7 @@ describe('PermissionsOverviewView', () => {
     ).toBeTruthy();
     expect(screen.getByText('Food MCP')).toBeTruthy();
     expect(screen.getByText('3 tools')).toBeTruthy();
+    expect(screen.getByText('Allowed tools')).toBeTruthy();
     expect(screen.getByText('Review available tools')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Review Food MCP permissions' }).getAttribute('href'),
@@ -153,8 +154,11 @@ describe('PermissionsOverviewView', () => {
     render(<PermissionsOverviewView />);
 
     expect(await screen.findByText('Food MCP')).toBeTruthy();
-    expect(screen.getByText('Connectors with tools')).toBeTruthy();
-    expect(screen.getByText('1 connector')).toBeTruthy();
+    const summary = screen.getByRole('region', { name: 'Permission summary' });
+    expect(within(summary).getByText('Connectors with tools')).toBeTruthy();
+    expect(within(summary).getByText('1 connector')).toBeTruthy();
+    expect(within(summary).getByText('Allowed tools')).toBeTruthy();
+    expect(within(summary).getAllByText('Known after review')).toHaveLength(4);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock).not.toHaveBeenCalledWith(
       'http://localhost:4000/connectors/swiggy/food/permissions',
