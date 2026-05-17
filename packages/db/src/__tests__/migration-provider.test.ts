@@ -133,4 +133,30 @@ describe('createMigrationProvider', () => {
     expect(typeof policyMigration?.up).toBe('function');
     expect(typeof policyMigration?.down).toBe('function');
   });
+
+  it('exposes the commercial readiness migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const commercialMigration =
+      migrations['0022_create_commercial_readiness'];
+
+    expect(Object.keys(migrations)).toContain('0022_create_commercial_readiness');
+    expect(commercialMigration).toBeDefined();
+    expect(typeof commercialMigration?.up).toBe('function');
+    expect(typeof commercialMigration?.down).toBe('function');
+  });
+
+  it('exposes the commercial readiness constraint hardening migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const commercialConstraintsMigration =
+      migrations['0023_harden_commercial_readiness_constraints'];
+
+    expect(Object.keys(migrations)).toContain(
+      '0023_harden_commercial_readiness_constraints',
+    );
+    expect(commercialConstraintsMigration).toBeDefined();
+    expect(typeof commercialConstraintsMigration?.up).toBe('function');
+    expect(typeof commercialConstraintsMigration?.down).toBe('function');
+  });
 });

@@ -1,6 +1,8 @@
 export type {
   AiClientConnectionTable,
   AuditEventTable,
+  CommercialUsageReportArtifactColumn,
+  CommercialUsageReportTable,
   McpEndpointValidationCheckStatus,
   McpEndpointValidationCheckTable,
   McpEndpointValidationCheckType,
@@ -32,6 +34,7 @@ export type {
   PineOrganizationTable,
   PineSessionTable,
   PineUserTable,
+  ProviderCommercialProfileTable,
   ProviderDeveloperMembershipTable,
   ProviderSubmissionTable,
   ProviderCategoryTable,
@@ -57,6 +60,16 @@ export { createMigrationProvider, createMigrator } from './migrator.js';
 export { KyselyAuditEventReader } from './audit/kysely-audit-event-reader.js';
 export { KyselyAuditEventWriter } from './audit/kysely-audit-event-writer.js';
 export { KyselyAuthRepository } from './auth/kysely-auth-repository.js';
+export {
+  CommercialReadinessRepositoryError,
+  KyselyCommercialReadinessRepository,
+  type CreateCommercialUsageReportInput,
+  type ListCommercialProfilesInput,
+  type ListCommercialUsageReportsInput,
+  type StoredCommercialProfile,
+  type StoredCommercialUsageReport,
+  type UpsertCommercialProfileInput,
+} from './commercial/kysely-commercial-readiness-repository.js';
 export { KyselyConnectionRepository } from './connections/kysely-connection-repository.js';
 export {
   KyselyProviderAnalyticsRepository,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   auditEventSchema,
+  commercialAuditEventTypes,
   organizationMarketplacePolicyAuditEventTypes,
   providerAnalyticsAuditEventTypes,
 } from '../audit-schemas.js';
@@ -67,7 +68,176 @@ const organizationMarketplacePolicyAuditMetadata = {
   riskClass: 'high',
 } as const;
 
+const commercialAuditMetadata = {
+  providerId: '018f3a1a-0000-7000-9000-000000000201',
+  providerSlug: 'pinecommerce',
+  environment: 'prod',
+  reportId: '018f3a1a-0000-7000-9000-000000000202',
+  reportKind: 'provider_usage_summary',
+  periodStart: '2026-05-01T00:00:00.000Z',
+  periodEnd: '2026-05-16T00:00:00.000Z',
+  decision: 'allow',
+  reasonCode: 'commercial_usage_report_generated',
+} as const;
+
 describe('auditEventSchema', () => {
+  it('registers commercial audit event types', () => {
+    expect(commercialAuditEventTypes).toEqual([
+      'commercial.provider_profile_access_denied',
+      'commercial.provider_profile_updated',
+      'commercial.usage_report_generated',
+      'commercial.usage_report_exported',
+    ]);
+  });
+
+  it.each([
+    [
+      'commercial.provider_profile_access_denied',
+      'deny',
+      'commercial_access_denied',
+      {
+        providerId: commercialAuditMetadata.providerId,
+        providerSlug: commercialAuditMetadata.providerSlug,
+        environment: commercialAuditMetadata.environment,
+        decision: 'deny',
+        reasonCode: 'commercial_access_denied',
+      },
+    ],
+    [
+      'commercial.provider_profile_updated',
+      'allow',
+      'commercial_provider_profile_updated',
+      {
+        providerId: commercialAuditMetadata.providerId,
+        providerSlug: commercialAuditMetadata.providerSlug,
+        environment: commercialAuditMetadata.environment,
+        decision: 'allow',
+        reasonCode: 'commercial_provider_profile_updated',
+      },
+    ],
+    [
+      'commercial.usage_report_generated',
+      'allow',
+      'commercial_usage_report_generated',
+      commercialAuditMetadata,
+    ],
+    [
+      'commercial.usage_report_exported',
+      'allow',
+      'commercial_usage_report_exported',
+      {
+        ...commercialAuditMetadata,
+        reasonCode: 'commercial_usage_report_exported',
+      },
+    ],
+  ] as const)(
+    'accepts strict safe commercial audit metadata for %s',
+    (eventType, decision, reason, metadata) => {
+      const parsed = auditEventSchema.parse({
+        eventType,
+        actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+        targetType: 'commercial_readiness',
+        targetId: commercialAuditMetadata.providerId,
+        requestId: 'req-123',
+        environment: 'prod',
+        decision,
+        reason,
+        metadata,
+      });
+
+      expect(parsed.eventType).toBe(eventType);
+      expect(parsed.metadata).toEqual(metadata);
+      expect(JSON.stringify(parsed.metadata)).not.toMatch(
+        /token|apiKey|card|paymentCredential|endpointUrl|billingPayload|rawReport|rawUserId|userId|email/iu,
+      );
+    },
+  );
+
+  it.each([
+    ['payment credential', 'paymentCredential', 'card=4242424242424242'],
+    ['access token', 'accessToken', 'Bearer abcdef1234567890abcdef1234567890'],
+    ['API key', 'apiKey', 'FAKE_STRIPE_TEST_KEY_1234567890abcdef1234567890abcdef'],
+    ['endpoint URL', 'endpointUrl', 'https://provider.example/mcp'],
+    ['raw billing payload', 'rawBillingPayload', { account: 'acct_123' }],
+    ['raw report artifact', 'rawReportArtifact', { rawUserId: '018f3a1a-0000-7000-9000-000000000999' }],
+    ['raw user ID', 'rawUserId', '018f3a1a-0000-7000-9000-000000000999'],
+    ['unexpected safe field', 'safeButUnexpected', 'safe_value'],
+  ] as const)('rejects unsafe commercial audit metadata field %s', (_name, key, value) => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'commercial.usage_report_generated',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'commercial_usage_report',
+      targetId: commercialAuditMetadata.reportId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: 'commercial_usage_report_generated',
+      metadata: {
+        ...commercialAuditMetadata,
+        [key]: value,
+      },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const unsafeValueText = typeof value === 'string' ? value : JSON.stringify(value);
+      expect(JSON.stringify(result.error.issues)).not.toContain(unsafeValueText);
+    }
+  });
+
+  it.each([
+    ['token-looking provider slug', { providerSlug: 'FAKE_STRIPE_TEST_KEY_1234567890abcdef1234567890abcdef' }],
+    ['endpoint-like provider slug', { providerSlug: 'https://provider.example/mcp' }],
+    ['raw UUID provider slug', { providerSlug: '018f3a1a-0000-7000-9000-000000000203' }],
+    ['missing provider ID', { providerId: undefined }],
+    ['unknown report kind', { reportKind: 'raw_usage_export' }],
+    ['non-ISO period start', { periodStart: '2026-05-01' }],
+    ['unknown reason code', { reasonCode: 'arbitrary_reason' }],
+  ] as const)('rejects unsafe commercial audit metadata values: %s', (_name, overrides) => {
+    const metadata = Object.fromEntries(
+      Object.entries({
+        ...commercialAuditMetadata,
+        ...overrides,
+      }).filter(([, value]) => value !== undefined),
+    );
+
+    const result = auditEventSchema.safeParse({
+      eventType: 'commercial.usage_report_generated',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'commercial_usage_report',
+      targetId: commercialAuditMetadata.reportId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: 'commercial_usage_report_generated',
+      metadata,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects commercial audit events with inconsistent top-level decision and reason', () => {
+    const result = auditEventSchema.safeParse({
+      eventType: 'commercial.provider_profile_access_denied',
+      actorUserId: '018f3a1a-0000-7000-9000-000000000001',
+      targetType: 'commercial_readiness',
+      targetId: commercialAuditMetadata.providerId,
+      requestId: 'req-123',
+      environment: 'prod',
+      decision: 'allow',
+      reason: 'commercial_provider_profile_updated',
+      metadata: {
+        providerId: commercialAuditMetadata.providerId,
+        providerSlug: commercialAuditMetadata.providerSlug,
+        environment: commercialAuditMetadata.environment,
+        decision: 'deny',
+        reasonCode: 'commercial_access_denied',
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it('registers organization marketplace policy audit event types', () => {
     expect(organizationMarketplacePolicyAuditEventTypes).toEqual([
       'organization.marketplace_policy_updated',

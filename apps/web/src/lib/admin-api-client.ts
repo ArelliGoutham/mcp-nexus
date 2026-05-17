@@ -56,6 +56,11 @@ const safeAdminApiErrorMessages = new Set([
   'Your Pine Connect account cannot access that organization policy.',
   'Pine Connect could not validate that organization policy request.',
   'Pine Connect could not complete that organization policy request right now.',
+  'Pine Connect could not validate that commercial request.',
+  'Your Pine Connect account cannot perform that commercial action.',
+  'Pine Connect could not complete that commercial request right now.',
+  'Pine Connect could not find that commercial profile.',
+  'Pine Connect could not find that commercial usage report.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -111,6 +116,18 @@ const unsafeMarketplaceBadgeTextPattern =
 const organizationMarketplacePolicySlugPattern = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/u;
 const organizationMarketplacePolicyMcpServerRefPattern =
   /^[a-z0-9]+(?:[._-][a-z0-9]+)*(?:\/[a-z0-9]+(?:[._-][a-z0-9]+)*)?$/u;
+const safeCommercialBillingReferencePattern = /^[a-z0-9]+(?:[._:-][a-z0-9]+)*$/u;
+const safeCommercialSlugPattern = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/u;
+const maskedCommercialProviderIdPattern = /^provider_[a-f0-9]{12}$/u;
+const unsafeCommercialDisplayTextPattern =
+  /(?:https?:\/\/|www\.|bearer\s+[a-z0-9._~+/=-]{8,}|(?:access|refresh|id)?[_\s-]?token|auth(?:orization)?[_\s-]?code|\bstate\b|\bcookie\b|\bsession\b|\bpassword\b|\bsecret\b|api[_\s-]?key|client[_\s-]?secret|payment[_\s-]?credential|card|cvv|cvc|upi|iban|endpoint[_\s-]?url|raw[_\s-]?(?:payload|event|body|metadata)|actor[_\s-]?user[_\s-]?id|user[_\s-]?id|provider[_\s-]?response|tool[_\s-]?arguments)/iu;
+const unsafeCommercialStringValuePattern =
+  /(bearer\s+[a-z0-9._~+/=-]{8,}|sk_(?:live|test)_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+|ya29\.[a-z0-9._-]+|eyj[a-z0-9._-]+\.[a-z0-9._-]+\.[a-z0-9._-]+|(?:^|[._:\s-])(?:access[_\s-]?token|refresh[_\s-]?token|id[_\s-]?token|token|secret|password|passwd|credential|credentials|auth(?:orization)?[_\s-]?code|auth|oauth|oauth[_\s-]?state|cookie|session|api[_\s-]?key|client[_\s-]?secret|payment[_\s-]?credential|card|cvv|cvc|upi|iban|endpoint[_\s-]?url|raw[_\s-]?(?:payload|event|body|metadata)|actor[_\s-]?user[_\s-]?id|user[_\s-]?id|provider[_\s-]?response|tool[_\s-]?arguments)(?:$|[._:\s-])|token=|secret=|api[_-]?key|https?:\/\/|www\.|[{}[\]"'])/iu;
+const unsafeCommercialEmailLikeValuePattern =
+  /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/iu;
+const unsafeCommercialUpiLikeValuePattern = /\b[a-z0-9._-]{2,}@[a-z][a-z0-9._-]{1,}\b/iu;
+const unsafeCommercialPhoneLikeValuePattern =
+  /(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/u;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
@@ -128,6 +145,9 @@ export interface AdminAccess {
   readonly canUpdateRuntimeSafetyPolicy?: boolean;
   readonly canReadOrganizationMarketplacePolicy?: boolean;
   readonly canMutateOrganizationMarketplacePolicy?: boolean;
+  readonly canReadCommercial?: boolean;
+  readonly canMutateCommercial?: boolean;
+  readonly canGenerateCommercialReports?: boolean;
   readonly role: string | null;
 }
 
@@ -885,6 +905,169 @@ export interface AdminOrganizationMarketplacePolicyUpdateInput
   readonly safeSummary?: string | null;
 }
 
+/** Stable commercial plan keys rendered in admin commercial profile controls. */
+export type AdminCommercialPlanKey = 'sandbox' | 'pilot' | 'growth' | 'enterprise';
+
+/** Stable commercial lifecycle states rendered in admin commercial profile controls. */
+export type AdminCommercialStatus =
+  | 'not_configured'
+  | 'evaluation'
+  | 'active'
+  | 'suspended'
+  | 'retired';
+
+/** Stable commercial usage report kind supported by the admin API. */
+export type AdminCommercialReportKind = 'provider_usage_summary';
+
+/** Stable commercial usage report format supported by the admin API. */
+export type AdminCommercialReportFormat = 'json';
+
+/** Stable commercial usage report bucket accepted by the admin API. */
+export type AdminCommercialReportBucket = 'hour' | 'day';
+
+/** Safe commercial profile metadata returned by admin commercial APIs. */
+export interface AdminCommercialProfile {
+  readonly id: string;
+  readonly providerId: string;
+  readonly environment: string;
+  readonly planKey: AdminCommercialPlanKey;
+  readonly commercialStatus: AdminCommercialStatus;
+  readonly billingAccountRef: string | null;
+  readonly billingContactRef: string | null;
+  readonly effectiveFrom: string;
+  readonly effectiveUntil: string | null;
+  readonly safeNotes: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** Aggregate count block included in safe commercial usage report artifacts. */
+export interface AdminCommercialUsageReportCounts {
+  readonly toolCallCount: number;
+  readonly allowedCount?: number;
+  readonly deniedCount?: number;
+  readonly errorCount?: number;
+  readonly confirmationRequiredCount?: number;
+  readonly reconnectRequiredCount?: number;
+  readonly listingViewCount?: number;
+  readonly connectStartCount?: number;
+  readonly validationPassCount?: number;
+  readonly validationFailCount?: number;
+}
+
+/** Safe aggregate commercial usage report artifact returned by admin commercial APIs. */
+export interface AdminCommercialUsageReportArtifact {
+  readonly containsUserLevelData: false;
+  readonly containsRawPayloads: false;
+  readonly containsSecrets: false;
+  readonly containsPaymentCredentials: false;
+  readonly provider?: {
+    readonly id: string;
+    readonly slug: string;
+    readonly displayName: string;
+  };
+  readonly environment?: string;
+  readonly generatedAt?: string;
+  readonly window?: {
+    readonly from: string;
+    readonly to: string;
+    readonly bucket: AdminCommercialReportBucket;
+    readonly retentionDays: number;
+  };
+  readonly privacy?: {
+    readonly smallCountThreshold: number;
+    readonly suppressed: boolean;
+  };
+  readonly freshness?: {
+    readonly lastEventAt: string | null;
+    readonly stalenessSeconds: number;
+  };
+  readonly totals: AdminCommercialUsageReportCounts;
+  readonly latencyBands?: {
+    readonly under250Ms: number;
+    readonly under1000Ms: number;
+    readonly under5000Ms: number;
+    readonly over5000Ms: number;
+    readonly unknown: number;
+  };
+  readonly denialReasons?: readonly {
+    readonly category: string;
+    readonly count: number;
+    readonly suppressed: boolean;
+  }[];
+  readonly buckets?: readonly (AdminCommercialUsageReportCounts & {
+    readonly start: string;
+    readonly end: string;
+    readonly suppressed?: boolean;
+  })[];
+  readonly validationHealth?: {
+    readonly latestStatus: 'passed' | 'failed' | 'blocked' | 'queued' | 'running' | null;
+    readonly passedCount: number;
+    readonly failedCount: number;
+    readonly suppressed: boolean;
+    readonly lastRunAt: string | null;
+  };
+}
+
+/** Safe commercial usage report returned by admin commercial APIs. */
+export interface AdminCommercialUsageReport {
+  readonly id: string;
+  readonly providerId: string;
+  readonly environment: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly reportKind: AdminCommercialReportKind;
+  readonly format: AdminCommercialReportFormat;
+  readonly artifact: AdminCommercialUsageReportArtifact;
+  readonly generatedAt: string;
+  readonly createdAt: string;
+}
+
+/** API response wrapper for commercial profile lists. */
+export interface AdminCommercialProfilesResponse {
+  readonly profiles: readonly AdminCommercialProfile[];
+}
+
+/** API response wrapper for one commercial profile. */
+export interface AdminCommercialProfileResponse {
+  readonly profile: AdminCommercialProfile;
+}
+
+/** API response wrapper for one commercial usage report. */
+export interface AdminCommercialUsageReportResponse {
+  readonly report: AdminCommercialUsageReport;
+}
+
+/** Optional filters accepted by the commercial profile list API. */
+export interface AdminCommercialProfileFilters {
+  readonly environment: string;
+  readonly status?: AdminCommercialStatus;
+  readonly limit?: number;
+  readonly offset?: number;
+}
+
+/** Admin payload for safe commercial profile upserts. */
+export interface AdminCommercialProfileUpsertInput {
+  readonly environment: string;
+  readonly planKey: AdminCommercialPlanKey;
+  readonly commercialStatus: AdminCommercialStatus;
+  readonly billingAccountRef?: string | null;
+  readonly billingContactRef?: string | null;
+  readonly effectiveFrom: string;
+  readonly effectiveUntil?: string | null;
+  readonly safeNotes?: string | null;
+}
+
+/** Admin payload for safe commercial usage report generation. */
+export interface AdminCommercialUsageReportGenerateInput {
+  readonly environment: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly reportKind?: AdminCommercialReportKind;
+  readonly format?: AdminCommercialReportFormat;
+  readonly bucket?: AdminCommercialReportBucket;
+}
+
 /** Marketplace listing lifecycle states shown in the admin portal. */
 export type AdminMarketplaceListingStatus =
   | 'draft'
@@ -1551,6 +1734,80 @@ export async function applyOrganizationMarketplacePolicyTemplate(
   return toSafeAdminOrganizationMarketplacePolicyMutationResponse(body);
 }
 
+/** Lists safe commercial profiles for one environment. */
+export async function listAdminCommercialProfiles(
+  filters: AdminCommercialProfileFilters,
+): Promise<AdminCommercialProfilesResponse> {
+  const params = new URLSearchParams();
+  appendOptionalSearchParam(params, 'environment', filters.environment);
+  appendOptionalSearchParam(params, 'status', filters.status);
+  if (filters.limit !== undefined) {
+    appendOptionalSearchParam(params, 'limit', String(filters.limit));
+  }
+  if (filters.offset !== undefined) {
+    appendOptionalSearchParam(params, 'offset', String(filters.offset));
+  }
+  const body = await fetchAdminJson(
+    `/admin/commercial/profiles?${params.toString()}`,
+    {},
+    isAdminCommercialProfilesResponse,
+  );
+  return toSafeAdminCommercialProfilesResponse(body);
+}
+
+/** Reads one safe provider commercial profile. */
+export async function getAdminCommercialProfile(
+  providerId: string,
+  environment: string,
+): Promise<AdminCommercialProfileResponse> {
+  const params = new URLSearchParams();
+  appendOptionalSearchParam(params, 'environment', environment);
+  const body = await fetchAdminJson(
+    `/admin/commercial/providers/${encodeURIComponent(providerId)}/profile?${params.toString()}`,
+    {},
+    isAdminCommercialProfileResponse,
+  );
+  return toSafeAdminCommercialProfileResponse(body);
+}
+
+/** Creates or updates safe provider commercial profile metadata. */
+export async function upsertAdminCommercialProfile(
+  providerId: string,
+  input: AdminCommercialProfileUpsertInput,
+): Promise<AdminCommercialProfileResponse> {
+  const body = await fetchAdminJson(
+    `/admin/commercial/providers/${encodeURIComponent(providerId)}/profile`,
+    jsonMutationInit('PUT', input),
+    isAdminCommercialProfileResponse,
+  );
+  return toSafeAdminCommercialProfileResponse(body);
+}
+
+/** Generates one safe aggregate commercial usage report artifact. */
+export async function generateAdminCommercialUsageReport(
+  providerId: string,
+  input: AdminCommercialUsageReportGenerateInput,
+): Promise<AdminCommercialUsageReportResponse> {
+  const body = await fetchAdminJson(
+    `/admin/commercial/providers/${encodeURIComponent(providerId)}/usage-reports`,
+    jsonMutationInit('POST', input),
+    isAdminCommercialUsageReportResponse,
+  );
+  return toSafeAdminCommercialUsageReportResponse(body);
+}
+
+/** Reads one safe aggregate commercial usage report artifact. */
+export async function getAdminCommercialUsageReport(
+  reportId: string,
+): Promise<AdminCommercialUsageReportResponse> {
+  const body = await fetchAdminJson(
+    `/admin/commercial/usage-reports/${encodeURIComponent(reportId)}`,
+    {},
+    isAdminCommercialUsageReportResponse,
+  );
+  return toSafeAdminCommercialUsageReportResponse(body);
+}
+
 /** Lists safe runtime kill-switches and rate-limit policies for admin controls. */
 export async function listRuntimeSafetyControls(): Promise<AdminRuntimeSafetyControlsResponse> {
   return fetchAdminJson('/admin/runtime-safety', {}, isAdminRuntimeSafetyControlsResponse);
@@ -1885,6 +2142,9 @@ function isAdminAccess(value: unknown): value is AdminAccess {
     isOptionalBoolean(value.canUpdateRuntimeSafetyPolicy) &&
     isOptionalBoolean(value.canReadOrganizationMarketplacePolicy) &&
     isOptionalBoolean(value.canMutateOrganizationMarketplacePolicy) &&
+    isOptionalBoolean(value.canReadCommercial) &&
+    isOptionalBoolean(value.canMutateCommercial) &&
+    isOptionalBoolean(value.canGenerateCommercialReports) &&
     (value.role === null || typeof value.role === 'string')
   );
 }
@@ -2669,6 +2929,278 @@ function isAdminOrganizationMarketplaceRiskClass(
   return value === 'low' || value === 'medium' || value === 'high' || value === 'restricted';
 }
 
+function isAdminCommercialProfilesResponse(
+  value: unknown,
+): value is AdminCommercialProfilesResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.profiles) &&
+    value.profiles.every(isAdminCommercialProfile) &&
+    !hasUnsafeCommercialResponseValue(value)
+  );
+}
+
+function isAdminCommercialProfileResponse(value: unknown): value is AdminCommercialProfileResponse {
+  return (
+    isJsonObject(value) &&
+    isAdminCommercialProfile(value.profile) &&
+    !hasUnsafeCommercialResponseValue(value)
+  );
+}
+
+function isAdminCommercialUsageReportResponse(
+  value: unknown,
+): value is AdminCommercialUsageReportResponse {
+  return (
+    isJsonObject(value) &&
+    isAdminCommercialUsageReport(value.report) &&
+    !hasUnsafeCommercialResponseValue(value)
+  );
+}
+
+function isAdminCommercialProfile(value: unknown): value is AdminCommercialProfile {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerId === 'string' &&
+    isPineEnvironment(value.environment) &&
+    isAdminCommercialPlanKey(value.planKey) &&
+    isAdminCommercialStatus(value.commercialStatus) &&
+    isSafeNullableCommercialBillingReference(value.billingAccountRef) &&
+    isSafeNullableCommercialBillingReference(value.billingContactRef) &&
+    typeof value.effectiveFrom === 'string' &&
+    isNullableString(value.effectiveUntil) &&
+    isSafeNullableCommercialProfileNote(value.safeNotes) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function isSafeNullableCommercialBillingReference(value: unknown): value is string | null {
+  return (
+    value === null ||
+    (typeof value === 'string' &&
+      safeCommercialBillingReferencePattern.test(value) &&
+      !hasUnsafeCommercialStringValue(value) &&
+      !containsCommercialCardLikeDigits(value))
+  );
+}
+
+function isSafeNullableCommercialProfileNote(value: unknown): value is string | null {
+  return (
+    value === null ||
+    (typeof value === 'string' &&
+      !hasUnsafeCommercialStringValue(value) &&
+      !containsCommercialCardLikeDigits(value) &&
+      !rawUuidValuePattern.test(value))
+  );
+}
+
+function isAdminCommercialUsageReport(value: unknown): value is AdminCommercialUsageReport {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.providerId === 'string' &&
+    isPineEnvironment(value.environment) &&
+    typeof value.periodStart === 'string' &&
+    typeof value.periodEnd === 'string' &&
+    isAdminCommercialReportKind(value.reportKind) &&
+    value.format === 'json' &&
+    isAdminCommercialUsageReportArtifact(value.artifact) &&
+    typeof value.generatedAt === 'string' &&
+    typeof value.createdAt === 'string'
+  );
+}
+
+function isAdminCommercialUsageReportArtifact(
+  value: unknown,
+): value is AdminCommercialUsageReportArtifact {
+  return (
+    isJsonObject(value) &&
+    value.containsUserLevelData === false &&
+    value.containsRawPayloads === false &&
+    value.containsSecrets === false &&
+    value.containsPaymentCredentials === false &&
+    (value.provider === undefined || isAdminCommercialUsageReportProvider(value.provider)) &&
+    (value.environment === undefined || isPineEnvironment(value.environment)) &&
+    isOptionalString(value.generatedAt) &&
+    (value.window === undefined || isAdminCommercialUsageReportWindow(value.window)) &&
+    (value.privacy === undefined || isAdminCommercialUsageReportPrivacy(value.privacy)) &&
+    (value.freshness === undefined || isAdminCommercialUsageReportFreshness(value.freshness)) &&
+    isAdminCommercialUsageReportCounts(value.totals) &&
+    (value.latencyBands === undefined ||
+      isAdminCommercialUsageReportLatencyBands(value.latencyBands)) &&
+    (value.denialReasons === undefined ||
+      (Array.isArray(value.denialReasons) &&
+        value.denialReasons.length <= 20 &&
+        value.denialReasons.every(isAdminCommercialUsageReportDenialReason))) &&
+    (value.buckets === undefined ||
+      (Array.isArray(value.buckets) &&
+        value.buckets.length <= 100 &&
+        value.buckets.every(isAdminCommercialUsageReportBucket))) &&
+    (value.validationHealth === undefined ||
+      isAdminCommercialUsageReportValidationHealth(value.validationHealth))
+  );
+}
+
+function isAdminCommercialUsageReportProvider(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['provider']> {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    maskedCommercialProviderIdPattern.test(value.id) &&
+    typeof value.slug === 'string' &&
+    safeCommercialSlugPattern.test(value.slug) &&
+    typeof value.displayName === 'string' &&
+    isSafeCommercialDisplayText(value.displayName)
+  );
+}
+
+function isAdminCommercialUsageReportWindow(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['window']> {
+  return (
+    isJsonObject(value) &&
+    typeof value.from === 'string' &&
+    typeof value.to === 'string' &&
+    isAdminCommercialReportBucket(value.bucket) &&
+    isNonNegativeInteger(value.retentionDays)
+  );
+}
+
+function isAdminCommercialUsageReportPrivacy(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['privacy']> {
+  return (
+    isJsonObject(value) &&
+    isNonNegativeInteger(value.smallCountThreshold) &&
+    typeof value.suppressed === 'boolean'
+  );
+}
+
+function isAdminCommercialUsageReportFreshness(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['freshness']> {
+  return (
+    isJsonObject(value) &&
+    isNullableString(value.lastEventAt) &&
+    isNonNegativeInteger(value.stalenessSeconds)
+  );
+}
+
+function isAdminCommercialUsageReportCounts(
+  value: unknown,
+): value is AdminCommercialUsageReportCounts {
+  return (
+    isJsonObject(value) &&
+    isNonNegativeInteger(value.toolCallCount) &&
+    isOptionalNonNegativeInteger(value.allowedCount) &&
+    isOptionalNonNegativeInteger(value.deniedCount) &&
+    isOptionalNonNegativeInteger(value.errorCount) &&
+    isOptionalNonNegativeInteger(value.confirmationRequiredCount) &&
+    isOptionalNonNegativeInteger(value.reconnectRequiredCount) &&
+    isOptionalNonNegativeInteger(value.listingViewCount) &&
+    isOptionalNonNegativeInteger(value.connectStartCount) &&
+    isOptionalNonNegativeInteger(value.validationPassCount) &&
+    isOptionalNonNegativeInteger(value.validationFailCount)
+  );
+}
+
+function isAdminCommercialUsageReportLatencyBands(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['latencyBands']> {
+  return (
+    isJsonObject(value) &&
+    isNonNegativeInteger(value.under250Ms) &&
+    isNonNegativeInteger(value.under1000Ms) &&
+    isNonNegativeInteger(value.under5000Ms) &&
+    isNonNegativeInteger(value.over5000Ms) &&
+    isNonNegativeInteger(value.unknown)
+  );
+}
+
+function isAdminCommercialUsageReportDenialReason(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['denialReasons']>[number] {
+  return (
+    isJsonObject(value) &&
+    isAdminCommercialDenialReasonCategory(value.category) &&
+    isNonNegativeInteger(value.count) &&
+    typeof value.suppressed === 'boolean'
+  );
+}
+
+function isAdminCommercialUsageReportBucket(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['buckets']>[number] {
+  return (
+    isJsonObject(value) &&
+    typeof value.start === 'string' &&
+    typeof value.end === 'string' &&
+    (value.suppressed === undefined || typeof value.suppressed === 'boolean') &&
+    isAdminCommercialUsageReportCounts(value)
+  );
+}
+
+function isAdminCommercialUsageReportValidationHealth(
+  value: unknown,
+): value is NonNullable<AdminCommercialUsageReportArtifact['validationHealth']> {
+  return (
+    isJsonObject(value) &&
+    (value.latestStatus === null ||
+      value.latestStatus === 'passed' ||
+      value.latestStatus === 'failed' ||
+      value.latestStatus === 'blocked' ||
+      value.latestStatus === 'queued' ||
+      value.latestStatus === 'running') &&
+    isNonNegativeInteger(value.passedCount) &&
+    isNonNegativeInteger(value.failedCount) &&
+    typeof value.suppressed === 'boolean' &&
+    isNullableString(value.lastRunAt)
+  );
+}
+
+function isAdminCommercialPlanKey(value: unknown): value is AdminCommercialPlanKey {
+  return value === 'sandbox' || value === 'pilot' || value === 'growth' || value === 'enterprise';
+}
+
+function isAdminCommercialStatus(value: unknown): value is AdminCommercialStatus {
+  return (
+    value === 'not_configured' ||
+    value === 'evaluation' ||
+    value === 'active' ||
+    value === 'suspended' ||
+    value === 'retired'
+  );
+}
+
+function isAdminCommercialReportKind(value: unknown): value is AdminCommercialReportKind {
+  return value === 'provider_usage_summary';
+}
+
+function isAdminCommercialReportBucket(value: unknown): value is AdminCommercialReportBucket {
+  return value === 'hour' || value === 'day';
+}
+
+function isAdminCommercialDenialReasonCategory(value: unknown): value is string {
+  return (
+    value === 'confirmation_required' ||
+    value === 'permission_denied' ||
+    value === 'policy_denied' ||
+    value === 'provider_unavailable' ||
+    value === 'rate_limited' ||
+    value === 'reconnect_required' ||
+    value === 'runtime_safety_blocked' ||
+    value === 'not_found_or_disabled' ||
+    value === 'unknown'
+  );
+}
+
+function isSafeCommercialDisplayText(value: string): boolean {
+  return value.trim().length > 0 && value.length <= 160 && !unsafeCommercialDisplayTextPattern.test(value);
+}
+
 function isSafeAdminDisplayText(value: string): boolean {
   return value.trim().length > 0 && value.length <= 500 && !hasUnsafeAdminReadValue(value);
 }
@@ -3160,6 +3692,86 @@ function isAdminMarketplaceListingStatus(value: unknown): value is AdminMarketpl
 
 function isSafeAdminMutationResponse(value: unknown): boolean {
   return !hasUnsafeAdminResponseKey(value);
+}
+
+function hasUnsafeCommercialResponseValue(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(hasUnsafeCommercialResponseValue);
+  }
+
+  if (typeof value === 'string') {
+    return hasUnsafeCommercialStringValue(value);
+  }
+
+  if (!isJsonObject(value)) {
+    return false;
+  }
+
+  return Object.entries(value).some(
+    ([key, nestedValue]) =>
+      isUnsafeCommercialResponseKey(key) ||
+      (!isSafeCommercialIdentifierKey(key) && hasUnsafeCommercialResponseValue(nestedValue)),
+  );
+}
+
+function isSafeCommercialIdentifierKey(key: string): boolean {
+  const compactKey = key.replace(/[^a-z0-9]/giu, '').toLowerCase();
+  return compactKey === 'id' || compactKey === 'providerid' || compactKey === 'reportid';
+}
+
+function hasUnsafeCommercialStringValue(value: string): boolean {
+  return (
+    unsafeCommercialStringValuePattern.test(value) ||
+    unsafeCommercialEmailLikeValuePattern.test(value) ||
+    unsafeCommercialUpiLikeValuePattern.test(value) ||
+    unsafeCommercialPhoneLikeValuePattern.test(value)
+  );
+}
+
+function containsCommercialCardLikeDigits(value: string): boolean {
+  const digitRuns = value.match(/\d(?:[\s.-]*\d){12,18}/gu) ?? [];
+  return digitRuns.some((run) => {
+    const digits = run.replace(/\D/gu, '');
+    return digits.length >= 13 && digits.length <= 19;
+  });
+}
+
+function isUnsafeCommercialResponseKey(key: string): boolean {
+  if (
+    key === 'containsUserLevelData' ||
+    key === 'containsRawPayloads' ||
+    key === 'containsSecrets' ||
+    key === 'containsPaymentCredentials' ||
+    key === 'billingAccountRef' ||
+    key === 'billingContactRef' ||
+    key === 'providerId'
+  ) {
+    return false;
+  }
+
+  const compactKey = key.replace(/[^a-z0-9]/giu, '').toLowerCase();
+  return (
+    compactKey.includes('token') ||
+    compactKey.includes('secret') ||
+    compactKey.includes('password') ||
+    compactKey.includes('cookie') ||
+    compactKey.includes('authorization') ||
+    compactKey.includes('authcode') ||
+    compactKey.includes('apikey') ||
+    compactKey.includes('jwt') ||
+    compactKey.includes('bearer') ||
+    compactKey.includes('clientassertion') ||
+    compactKey.includes('credential') ||
+    compactKey.includes('authconfigref') ||
+    compactKey.includes('endpointurl') ||
+    compactKey.includes('providerresponse') ||
+    compactKey.includes('toolarguments') ||
+    compactKey === 'userid' ||
+    compactKey.endsWith('userid') ||
+    compactKey.startsWith('raw') ||
+    compactKey.endsWith('payload') ||
+    compactKey.includes('paymentcredential')
+  );
 }
 
 function hasUnsafeAdminResponseKey(value: unknown): boolean {
@@ -3878,6 +4490,157 @@ function toSafeAdminProviderSubmissionsResponse(
   };
 }
 
+function toSafeAdminCommercialProfilesResponse(
+  response: AdminCommercialProfilesResponse,
+): AdminCommercialProfilesResponse {
+  return {
+    profiles: response.profiles.map(toSafeAdminCommercialProfile),
+  };
+}
+
+function toSafeAdminCommercialProfileResponse(
+  response: AdminCommercialProfileResponse,
+): AdminCommercialProfileResponse {
+  return {
+    profile: toSafeAdminCommercialProfile(response.profile),
+  };
+}
+
+function toSafeAdminCommercialUsageReportResponse(
+  response: AdminCommercialUsageReportResponse,
+): AdminCommercialUsageReportResponse {
+  return {
+    report: {
+      id: response.report.id,
+      providerId: response.report.providerId,
+      environment: response.report.environment,
+      periodStart: response.report.periodStart,
+      periodEnd: response.report.periodEnd,
+      reportKind: response.report.reportKind,
+      format: response.report.format,
+      artifact: toSafeAdminCommercialUsageReportArtifact(response.report.artifact),
+      generatedAt: response.report.generatedAt,
+      createdAt: response.report.createdAt,
+    },
+  };
+}
+
+function toSafeAdminCommercialProfile(profile: AdminCommercialProfile): AdminCommercialProfile {
+  return {
+    id: profile.id,
+    providerId: profile.providerId,
+    environment: profile.environment,
+    planKey: profile.planKey,
+    commercialStatus: profile.commercialStatus,
+    billingAccountRef: profile.billingAccountRef,
+    billingContactRef: profile.billingContactRef,
+    effectiveFrom: profile.effectiveFrom,
+    effectiveUntil: profile.effectiveUntil,
+    safeNotes: profile.safeNotes,
+    createdAt: profile.createdAt,
+    updatedAt: profile.updatedAt,
+  };
+}
+
+function toSafeAdminCommercialUsageReportArtifact(
+  artifact: AdminCommercialUsageReportArtifact,
+): AdminCommercialUsageReportArtifact {
+  return {
+    containsUserLevelData: artifact.containsUserLevelData,
+    containsRawPayloads: artifact.containsRawPayloads,
+    containsSecrets: artifact.containsSecrets,
+    containsPaymentCredentials: artifact.containsPaymentCredentials,
+    ...(artifact.provider === undefined
+      ? {}
+      : {
+          provider: {
+            id: artifact.provider.id,
+            slug: artifact.provider.slug,
+            displayName: artifact.provider.displayName,
+          },
+        }),
+    ...(artifact.environment === undefined ? {} : { environment: artifact.environment }),
+    ...(artifact.generatedAt === undefined ? {} : { generatedAt: artifact.generatedAt }),
+    ...(artifact.window === undefined
+      ? {}
+      : {
+          window: {
+            from: artifact.window.from,
+            to: artifact.window.to,
+            bucket: artifact.window.bucket,
+            retentionDays: artifact.window.retentionDays,
+          },
+        }),
+    ...(artifact.privacy === undefined
+      ? {}
+      : {
+          privacy: {
+            smallCountThreshold: artifact.privacy.smallCountThreshold,
+            suppressed: artifact.privacy.suppressed,
+          },
+        }),
+    ...(artifact.freshness === undefined
+      ? {}
+      : {
+          freshness: {
+            lastEventAt: artifact.freshness.lastEventAt,
+            stalenessSeconds: artifact.freshness.stalenessSeconds,
+          },
+        }),
+    totals: { ...artifact.totals },
+    ...(artifact.latencyBands === undefined ? {} : { latencyBands: { ...artifact.latencyBands } }),
+    ...(artifact.denialReasons === undefined
+      ? {}
+      : {
+          denialReasons: artifact.denialReasons.map((reason) => ({
+            category: reason.category,
+            count: reason.count,
+            suppressed: reason.suppressed,
+          })),
+        }),
+    ...(artifact.buckets === undefined
+      ? {}
+      : {
+          buckets: artifact.buckets.map((bucket) => ({
+            start: bucket.start,
+            end: bucket.end,
+            ...(bucket.suppressed === undefined ? {} : { suppressed: bucket.suppressed }),
+            toolCallCount: bucket.toolCallCount,
+            ...optionalCommercialCount('allowedCount', bucket.allowedCount),
+            ...optionalCommercialCount('deniedCount', bucket.deniedCount),
+            ...optionalCommercialCount('errorCount', bucket.errorCount),
+            ...optionalCommercialCount(
+              'confirmationRequiredCount',
+              bucket.confirmationRequiredCount,
+            ),
+            ...optionalCommercialCount('reconnectRequiredCount', bucket.reconnectRequiredCount),
+            ...optionalCommercialCount('listingViewCount', bucket.listingViewCount),
+            ...optionalCommercialCount('connectStartCount', bucket.connectStartCount),
+            ...optionalCommercialCount('validationPassCount', bucket.validationPassCount),
+            ...optionalCommercialCount('validationFailCount', bucket.validationFailCount),
+          })),
+        }),
+    ...(artifact.validationHealth === undefined
+      ? {}
+      : {
+          validationHealth: {
+            latestStatus: artifact.validationHealth.latestStatus,
+            passedCount: artifact.validationHealth.passedCount,
+            failedCount: artifact.validationHealth.failedCount,
+            suppressed: artifact.validationHealth.suppressed,
+            lastRunAt: artifact.validationHealth.lastRunAt,
+          },
+        }),
+  };
+}
+
+function optionalCommercialCount<Key extends keyof AdminCommercialUsageReportCounts>(
+  key: Key,
+  value: AdminCommercialUsageReportCounts[Key] | undefined,
+): Partial<Pick<AdminCommercialUsageReportCounts, Key>> {
+  return value === undefined ? {} : ({ [key]: value } as Pick<AdminCommercialUsageReportCounts, Key>);
+}
+
 function toSafeAdminOrganizationMarketplacePolicyTemplatesResponse(
   response: AdminOrganizationMarketplacePolicyTemplatesResponse,
 ): AdminOrganizationMarketplacePolicyTemplatesResponse {
@@ -3998,6 +4761,14 @@ function isJsonObject(value: unknown): value is JsonObject {
 
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function isOptionalNonNegativeInteger(value: unknown): value is number | undefined {
+  return value === undefined || isNonNegativeInteger(value);
 }
 
 function isOptionalString(value: unknown): value is string | undefined {

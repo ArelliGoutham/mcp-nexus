@@ -211,6 +211,14 @@ const dbMocks = vi.hoisted(() => {
   const providerAnalyticsRepository = {
     getProviderAnalyticsSummary: vi.fn(),
   };
+  const commercialReadinessRepository = {
+    listProfiles: vi.fn(),
+    getProfile: vi.fn(),
+    upsertProfile: vi.fn(),
+    createUsageReport: vi.fn(),
+    getUsageReport: vi.fn(),
+    listUsageReports: vi.fn(),
+  };
   const registryRepository = {
     listMcpServerCatalog: vi.fn<RegistryRepository['listMcpServerCatalog']>(() =>
       Promise.resolve([]),
@@ -235,6 +243,7 @@ const dbMocks = vi.hoisted(() => {
     runtimeSafetyRepository,
     vaultTokenRepository,
     providerAnalyticsRepository,
+    commercialReadinessRepository,
     registryRepository,
     organizationPolicyRepository,
     createDatabase: vi.fn(() => db),
@@ -247,6 +256,11 @@ const dbMocks = vi.hoisted(() => {
     KyselyProviderAnalyticsRepository: vi.fn(function KyselyProviderAnalyticsRepositoryMock() {
       return providerAnalyticsRepository;
     }),
+    KyselyCommercialReadinessRepository: vi.fn(
+      function KyselyCommercialReadinessRepositoryMock() {
+        return commercialReadinessRepository;
+      },
+    ),
     KyselyRegistryRepository: vi.fn(function KyselyRegistryRepositoryMock() {
       return registryRepository;
     }),
@@ -272,6 +286,7 @@ vi.mock('@pine-connect/db', async () => {
     KyselyRegistryRepository: dbMocks.KyselyRegistryRepository,
     KyselyVaultTokenRepository: dbMocks.KyselyVaultTokenRepository,
     KyselyProviderAnalyticsRepository: dbMocks.KyselyProviderAnalyticsRepository,
+    KyselyCommercialReadinessRepository: dbMocks.KyselyCommercialReadinessRepository,
     KyselyOrganizationPolicyRepository: dbMocks.KyselyOrganizationPolicyRepository,
   };
 });
@@ -621,6 +636,17 @@ function createProviderAnalyticsRepository(): ApiServiceBundle['providerAnalytic
   };
 }
 
+function createCommercialReadinessRepository(): ApiServiceBundle['commercialReadinessRepository'] {
+  return {
+    listProfiles: vi.fn(),
+    getProfile: vi.fn(),
+    upsertProfile: vi.fn(),
+    createUsageReport: vi.fn(),
+    getUsageReport: vi.fn(),
+    listUsageReports: vi.fn(),
+  };
+}
+
 function createOrganizationPolicyRepository(): ApiServiceBundle['organizationPolicyRepository'] {
   return {
     listPolicyTemplates: vi.fn(() => []),
@@ -703,6 +729,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     submissionReviewRepository: createSubmissionReviewRepository(),
     marketplaceListingRepository: createMarketplaceListingRepository(),
     providerAnalyticsRepository: createProviderAnalyticsRepository(),
+    commercialReadinessRepository: createCommercialReadinessRepository(),
     organizationPolicyRepository: createOrganizationPolicyRepository(),
     mcpEndpointValidationQueue: {
       enqueue: vi.fn(() =>
@@ -1478,6 +1505,29 @@ describe('createApiServiceFactory runtime router wiring', () => {
     }
   });
 
+  it('wires the commercial readiness repository into the API service bundle', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(dbMocks.KyselyCommercialReadinessRepository).toHaveBeenCalledWith(dbMocks.db);
+      if (bundle.commercialReadinessRepository === undefined) {
+        throw new Error(
+          'Expected createApiServiceFactory to construct commercialReadinessRepository.',
+        );
+      }
+      expect(bundle.commercialReadinessRepository).toBe(
+        dbMocks.commercialReadinessRepository,
+      );
+      expect(typeof bundle.commercialReadinessRepository.createUsageReport).toBe(
+        'function',
+      );
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
   it('wires the organization marketplace policy repository into the API service bundle', async () => {
     const factoryConfig = withRuntimeSafetyConfig();
 
@@ -2004,6 +2054,19 @@ describe('buildApiApp service bundle wiring', () => {
         providerAnalyticsRepository: {
           getProviderAnalyticsSummary: 'not-a-function',
         } as unknown as ApiServiceBundle['providerAnalyticsRepository'],
+      }),
+    ],
+    [
+      'invalid commercial readiness repository',
+      createCompleteServiceBundle({
+        commercialReadinessRepository: {
+          listProfiles: vi.fn(),
+          getProfile: vi.fn(),
+          upsertProfile: vi.fn(),
+          createUsageReport: 'not-a-function',
+          getUsageReport: vi.fn(),
+          listUsageReports: vi.fn(),
+        } as unknown as ApiServiceBundle['commercialReadinessRepository'],
       }),
     ],
     [

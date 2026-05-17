@@ -1,0 +1,1 @@
+{"parameters":[{"schema":{"type":"string","format":"uuid"},"in":"path","name":"providerId","required":true}]}

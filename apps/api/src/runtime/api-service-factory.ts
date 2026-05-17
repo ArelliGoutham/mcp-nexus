@@ -33,6 +33,7 @@ import {
   KyselyAuditEventReader,
   KyselyAuditEventWriter,
   KyselyAuthRepository,
+  KyselyCommercialReadinessRepository,
   KyselyConnectionRepository,
   KyselyDeveloperMembershipRepository,
   KyselyMcpEndpointValidationRepository,
@@ -315,6 +316,19 @@ export type ApiProviderAnalyticsRepository = Pick<
 >;
 
 /**
+ * Commercial readiness repository surface used by admin commercial APIs.
+ */
+export type ApiCommercialReadinessRepository = Pick<
+  KyselyCommercialReadinessRepository,
+  | 'listProfiles'
+  | 'getProfile'
+  | 'upsertProfile'
+  | 'createUsageReport'
+  | 'getUsageReport'
+  | 'listUsageReports'
+>;
+
+/**
  * Organization marketplace policy repository surface used by policy admin APIs.
  */
 export type ApiOrganizationPolicyRepository = Pick<
@@ -396,6 +410,8 @@ export interface ApiServiceBundle {
   readonly marketplaceListingRepository: ApiMarketplaceListingRepository;
   /** Provider analytics repository used by developer aggregate analytics APIs. */
   readonly providerAnalyticsRepository: ApiProviderAnalyticsRepository;
+  /** Commercial readiness repository used by admin commercial APIs. */
+  readonly commercialReadinessRepository: ApiCommercialReadinessRepository;
   /** Organization marketplace policy repository used by admin policy APIs. */
   readonly organizationPolicyRepository: ApiOrganizationPolicyRepository;
   /** MCP endpoint validation queue used to run safe asynchronous validation jobs. */
@@ -427,6 +443,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'submissionReviewRepository'
   | 'marketplaceListingRepository'
   | 'providerAnalyticsRepository'
+  | 'commercialReadinessRepository'
   | 'organizationPolicyRepository'
   | 'mcpEndpointValidationQueue'
 > &
@@ -449,6 +466,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'submissionReviewRepository'
       | 'marketplaceListingRepository'
       | 'providerAnalyticsRepository'
+      | 'commercialReadinessRepository'
       | 'organizationPolicyRepository'
       | 'mcpEndpointValidationQueue'
     >
@@ -498,6 +516,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const submissionReviewRepository = new KyselySubmissionReviewRepository(db);
       const marketplaceListingRepository = new KyselyMarketplaceListingRepository(db);
       const providerAnalyticsRepository = new KyselyProviderAnalyticsRepository(db);
+      const commercialReadinessRepository = new KyselyCommercialReadinessRepository(db);
       const organizationPolicyRepository = new KyselyOrganizationPolicyRepository(db);
       mcpEndpointValidationQueue = createMcpEndpointValidationQueue(config, redis);
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
@@ -594,6 +613,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         submissionReviewRepository,
         marketplaceListingRepository,
         providerAnalyticsRepository,
+        commercialReadinessRepository,
         organizationPolicyRepository,
         mcpEndpointValidationQueue,
         runtimeRouterService: createRuntimeRouterService({

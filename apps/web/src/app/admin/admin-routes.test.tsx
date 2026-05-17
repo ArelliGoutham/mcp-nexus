@@ -9,6 +9,7 @@ const adminRouteFiles = [
   'tool-policy/page.tsx',
   'organization-policy/page.tsx',
   'operations/page.tsx',
+  'commercial/page.tsx',
   'security/page.tsx',
   'audit/page.tsx',
 ] as const;
