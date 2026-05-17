@@ -24,6 +24,16 @@ Markdoc-authored docs content, Scalar API reference rendering from generated Ope
 OpenAPI generation, TypeScript, Vitest, Playwright/browser visual QA, accessibility checks, link
 checks, and no-secrets scans.
 
+**Official docs implementation references, checked on 2026-05-17:**
+
+- Markdoc with Next.js: <https://markdoc.dev/docs/nextjs>
+- Scalar API Reference for Fastify: <https://scalar.com/products/api-references/integrations/fastify>
+
+These links are implementation references for the Phase 6 docs work. Markdoc should guide authored
+docs rendering, schemas, tags, nodes, frontmatter, partials, and layout integration. Scalar should
+guide OpenAPI reference rendering, Fastify route registration when serving from the API app, and
+configuration that points the reference at the generated OpenAPI artifact.
+
 ---
 
 ## Scope Decision
@@ -176,6 +186,9 @@ Deliverables:
 - [ ] Decide whether `apps/docs` becomes a Next.js docs app or a Markdoc renderer hosted inside the
   existing Next.js app.
 - [ ] Install and configure Markdoc rendering for authored docs content.
+- [ ] Follow the official Markdoc Next.js guide for `@markdoc/next.js`, `@markdoc/markdoc`,
+  `pageExtensions`, schema path/configuration, custom tags, custom nodes, frontmatter, partials, and
+  docs layout behavior.
 - [ ] Markdoc schemas for callouts, tabs, SDK install blocks, security notes, API links, changelog
   entries, release evidence callouts, and provider/admin/customer audience labels.
 - [ ] Content inventory of existing Docusaurus pages.
@@ -206,6 +219,9 @@ Deliverables:
 
 - [ ] Keep existing OpenAPI generation as the source artifact.
 - [ ] Add a Scalar API reference route backed by the generated OpenAPI JSON.
+- [ ] Use the official Scalar Fastify integration as the implementation reference if the API app
+  serves the reference route: install `@scalar/fastify-api-reference`, register a route prefix such
+  as `/reference`, and configure it with the generated OpenAPI URL such as `/openapi.json`.
 - [ ] Theme Scalar to match MCP Nexus typography, colors, borders, dark mode, and mobile behavior.
 - [ ] Disable or gate unsafe "try it" behavior where a local or production environment could perform
   real mutations without explicit user context.
@@ -294,7 +310,10 @@ it will touch broad UI and docs surfaces that Phase 5 slices are still changing.
 
 ## External Reference Decisions
 
+Checked on 2026-05-17:
+
 - Markdoc: https://markdoc.dev/docs/overview
 - Markdoc with Next.js: https://markdoc.dev/docs/nextjs
 - Scalar API Reference: https://scalar.com/products/api-references
+- Scalar API Reference for Fastify: https://scalar.com/products/api-references/integrations/fastify
 - Scalar React integration: https://scalar.com/products/api-references/integrations/react
