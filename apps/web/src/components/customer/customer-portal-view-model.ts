@@ -61,6 +61,27 @@ export interface CustomerPermissionToolSummary {
   readonly total: number;
 }
 
+export type CustomerPermissionPostureLabel =
+  | 'Denied tools present'
+  | 'High-risk tools present'
+  | 'No review needed'
+  | 'Review available tools'
+  | 'Review recommended';
+
+export interface CustomerPermissionOverviewSummary {
+  readonly defaultsLabel: string;
+  readonly deniedLabel: string;
+  readonly displayName: string;
+  readonly hasTools: boolean;
+  readonly highRiskLabel: string;
+  readonly initials: string;
+  readonly permissionHref: string;
+  readonly postureLabel: CustomerPermissionPostureLabel;
+  readonly providerDisplayName: string;
+  readonly reviewActionLabel: string;
+  readonly toolLabel: string | null;
+}
+
 const DEFAULT_PERMISSION_SOURCES = new Set([
   'default_allow_after_connection',
   'default_ask_user',
@@ -151,6 +172,35 @@ export function groupCustomerConnectionSummaries(
   };
 }
 
+export function buildCustomerPermissionOverviewSummaries(
+  catalog: ConnectorCatalogResponse,
+  knownPermissionSummaries: ReadonlyMap<string, CustomerPermissionToolSummary> = new Map(),
+): readonly CustomerPermissionOverviewSummary[] {
+  return catalog.categories.flatMap((category) =>
+    category.providers.flatMap((provider) =>
+      provider.connectors.map((connector) => {
+        const key = getConnectorKey(connector.providerSlug, connector.mcpServerSlug);
+        const permissionSummary = knownPermissionSummaries.get(key) ?? null;
+
+        return {
+          defaultsLabel: getKnownCountLabel(permissionSummary?.defaultsInEffect, 'default'),
+          deniedLabel: getKnownCountLabel(permissionSummary?.denied, 'denied tool'),
+          displayName: connector.mcpServerDisplayName,
+          hasTools: (connector.toolCount ?? 0) > 0,
+          highRiskLabel: getKnownCountLabel(permissionSummary?.highRisk, 'high-risk tool'),
+          initials: getConnectorInitials(connector.mcpServerDisplayName),
+          permissionHref: `${getConnectorHref(connector)}/permissions`,
+          postureLabel: getCustomerPermissionPosture(permissionSummary),
+          providerDisplayName: provider.providerDisplayName,
+          reviewActionLabel: `Review ${connector.mcpServerDisplayName} permissions`,
+          toolLabel:
+            connector.toolCount === undefined ? null : formatToolCount(connector.toolCount),
+        };
+      }),
+    ),
+  );
+}
+
 export function filterCustomerConnectorSummaries(
   summaries: readonly CustomerConnectorSummary[],
   query: string,
@@ -216,8 +266,42 @@ export function summarizePermissionTools(
   };
 }
 
+export function getCustomerPermissionPosture(
+  summary: CustomerPermissionToolSummary | null,
+): CustomerPermissionPostureLabel {
+  if (summary === null) {
+    return 'Review available tools';
+  }
+
+  if (summary.denied > 0) {
+    return 'Denied tools present';
+  }
+
+  if (summary.highRisk > 0) {
+    return 'High-risk tools present';
+  }
+
+  if (summary.defaultsInEffect > 0) {
+    return 'Review recommended';
+  }
+
+  return 'No review needed';
+}
+
 function getConnectorHref(connector: ConnectorCatalogItem): string {
   return `/connectors/${connector.providerSlug}/${connector.mcpServerSlug}`;
+}
+
+function getKnownCountLabel(count: number | undefined, singularLabel: string): string {
+  if (count === undefined) {
+    return 'Known after review';
+  }
+
+  if (singularLabel === 'default') {
+    return count === 1 ? '1 default' : `${count} defaults`;
+  }
+
+  return count === 1 ? `1 ${singularLabel}` : `${count} ${singularLabel}s`;
 }
 
 function getCustomerConnectorStatus(

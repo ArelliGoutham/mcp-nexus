@@ -5,10 +5,12 @@ import type {
   ConnectorPermissionTool,
 } from '../../lib/connector-api-client.js';
 import {
+  buildCustomerPermissionOverviewSummaries,
   buildCustomerConnectionSummaries,
   buildCustomerConnectorSummaries,
   filterCustomerConnectorSummaries,
   formatToolCount,
+  getCustomerPermissionPosture,
   getReadableCategoryLabel,
   summarizePermissionTools,
 } from './customer-portal-view-model.js';
@@ -346,5 +348,59 @@ describe('customer portal view model', () => {
       highRisk: 1,
       total: 4,
     });
+  });
+
+  it('labels permission posture from known permission counts in customer language', () => {
+    expect(
+      getCustomerPermissionPosture({
+        allowed: 2,
+        defaultsInEffect: 0,
+        denied: 0,
+        highRisk: 0,
+        total: 2,
+      }),
+    ).toBe('No review needed');
+    expect(
+      getCustomerPermissionPosture({
+        allowed: 1,
+        defaultsInEffect: 1,
+        denied: 0,
+        highRisk: 0,
+        total: 2,
+      }),
+    ).toBe('Review recommended');
+    expect(
+      getCustomerPermissionPosture({
+        allowed: 1,
+        defaultsInEffect: 0,
+        denied: 1,
+        highRisk: 0,
+        total: 2,
+      }),
+    ).toBe('Denied tools present');
+    expect(
+      getCustomerPermissionPosture({
+        allowed: 1,
+        defaultsInEffect: 0,
+        denied: 0,
+        highRisk: 1,
+        total: 2,
+      }),
+    ).toBe('High-risk tools present');
+    expect(getCustomerPermissionPosture(null)).toBe('Review available tools');
+  });
+
+  it('builds permission overview summaries from catalog data without raw internal strings', () => {
+    const summaries = buildCustomerPermissionOverviewSummaries(catalog);
+
+    expect(summaries[0]).toMatchObject({
+      displayName: 'Food MCP',
+      permissionHref: '/connectors/swiggy/food/permissions',
+      providerDisplayName: 'Swiggy',
+      reviewActionLabel: 'Review Food MCP permissions',
+      postureLabel: 'Review available tools',
+      toolLabel: '34 tools',
+    });
+    expect(JSON.stringify(summaries)).not.toMatch(/provider_oauth|mcp_server|streamable_http/i);
   });
 });

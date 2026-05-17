@@ -5,10 +5,12 @@ import {
   getConnectorApiErrorMessage,
   getConnectorCatalog,
   getSession,
-  type ConnectorCatalogItem,
-  type ConnectorCatalogResponse,
   type SessionResponse,
 } from '../lib/connector-api-client.js';
+import {
+  buildCustomerPermissionOverviewSummaries,
+  type CustomerPermissionOverviewSummary,
+} from './customer/customer-portal-view-model.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
 /**
@@ -16,7 +18,9 @@ import { UserPortalShell } from './user-portal-shell.js';
  */
 export function PermissionsOverviewView() {
   const [session, setSession] = useState<SessionResponse | null>(null);
-  const [connectors, setConnectors] = useState<readonly ConnectorCatalogItem[] | null>(null);
+  const [connectors, setConnectors] = useState<
+    readonly CustomerPermissionOverviewSummary[] | null
+  >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,7 +36,7 @@ export function PermissionsOverviewView() {
 
         void getConnectorCatalog()
           .then((catalog) => {
-            if (!cancelled) setConnectors(flattenConnectors(catalog));
+            if (!cancelled) setConnectors(buildCustomerPermissionOverviewSummaries(catalog));
           })
           .catch((error: unknown) => {
             if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
@@ -85,85 +89,78 @@ export function PermissionsOverviewView() {
     );
   }
 
+  const connectorsWithTools = connectors.filter((connector) => connector.hasTools).length;
+
   return (
     <UserPortalShell activeSection="permissions" currentUser={session.user}>
       <header className="workspace-header">
         <p className="eyebrow">Tool access</p>
         <h2>Permissions</h2>
         <p className="muted">
-          Choose a connector to review visible tools, defaults, and your explicit allow or deny
-          decisions.
+          Permissions control which tools AI clients can use. Review a connector before an AI client
+          relies on its tools.
         </p>
       </header>
       {connectors.length === 0 ? (
         <section className="pc-empty-state">
           <h3>No connectors available</h3>
-          <p className="muted">Registry connectors will appear here after they are enabled.</p>
+          <p className="muted">
+            Connectors with reviewable tools will appear here after they are enabled.
+          </p>
         </section>
       ) : (
-        <section className="pc-connector-grid" aria-label="Connector permission entry points">
-          {connectors.map((connector) => (
-            <article
-              className="pc-connector-card"
-              key={`${connector.providerSlug}/${connector.mcpServerSlug}`}
-            >
-              <span className="pc-card-top pc-card-top-between">
+        <>
+          <section className="pc-permission-summary-grid" aria-label="Permission summary">
+            <PermissionSummaryCard
+              label="Connectors with tools"
+              value={formatConnectorCount(connectorsWithTools)}
+            />
+            <PermissionSummaryCard label="High-risk tools" value="Known after review" />
+            <PermissionSummaryCard label="Denied tools" value="Known after review" />
+            <PermissionSummaryCard label="Defaults in effect" value="Known after review" />
+          </section>
+          <section className="pc-permission-list" aria-label="Connector permission entry points">
+            {connectors.map((connector) => (
+              <article className="pc-permission-overview-row" key={connector.permissionHref}>
                 <span className="pc-card-top">
                   <span className="pc-entity-icon" aria-hidden="true">
-                    {getConnectorInitials(connector.mcpServerDisplayName)}
+                    {connector.initials}
                   </span>
-                  <span>
-                    <strong className="pc-entity-title">{connector.mcpServerDisplayName}</strong>
-                    <span className="pc-card-description">
-                      {connector.providerSlug} / {connector.mcpServerSlug}
-                    </span>
+                  <span className="pc-card-copy">
+                    <strong className="pc-entity-title">{connector.displayName}</strong>
+                    <span className="pc-card-description">{connector.providerDisplayName}</span>
                   </span>
                 </span>
-                <span className="pc-badge">{connector.authType}</span>
-              </span>
-              <span className="pc-card-description">
-                {connector.description ?? 'No description available'}
-              </span>
-              <span className="pc-card-top" aria-label="Permission connector metadata">
-                <span className="pc-badge pc-badge-success">
-                  {connector.toolCount ?? 0} tool(s)
+                <span className="pc-permission-row-metadata">
+                  {connector.toolLabel !== null ? (
+                    <span className="pc-badge pc-badge-success">{connector.toolLabel}</span>
+                  ) : null}
+                  <span className="pc-badge pc-badge-accent">{connector.postureLabel}</span>
+                  <span className="pc-badge">{connector.highRiskLabel}</span>
+                  <span className="pc-badge">{connector.deniedLabel}</span>
+                  <span className="pc-badge">{connector.defaultsLabel}</span>
                 </span>
-                <span className="pc-badge pc-badge-warning">{connector.authBoundary}</span>
-                <span className="pc-badge pc-badge-accent">{connector.transport}</span>
-              </span>
-              <span className="connector-actions">
-                <a
-                  className="auth-primary-action"
-                  href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}/permissions`}
-                >
-                  Manage {connector.mcpServerDisplayName} permissions
+                <a className="auth-primary-action" href={connector.permissionHref}>
+                  {connector.reviewActionLabel}
                 </a>
-                <a
-                  className="auth-secondary-action"
-                  href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}`}
-                >
-                  View {connector.mcpServerDisplayName} connector
-                </a>
-              </span>
-            </article>
-          ))}
-        </section>
+              </article>
+            ))}
+          </section>
+        </>
       )}
     </UserPortalShell>
   );
 }
 
-function flattenConnectors(catalog: ConnectorCatalogResponse): readonly ConnectorCatalogItem[] {
-  return catalog.categories.flatMap((category) =>
-    category.providers.flatMap((provider) => provider.connectors),
+function PermissionSummaryCard(props: { readonly label: string; readonly value: string }) {
+  return (
+    <article className="pc-permission-summary-card">
+      <span>{props.label}</span>
+      <strong>{props.value}</strong>
+    </article>
   );
 }
 
-function getConnectorInitials(displayName: string): string {
-  return displayName
-    .split(/\s+/u)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
+function formatConnectorCount(count: number): string {
+  return count === 1 ? '1 connector' : `${count} connectors`;
 }
