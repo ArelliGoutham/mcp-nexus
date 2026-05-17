@@ -73,7 +73,6 @@ export interface AdminGovernanceSummaryInput {
 
 interface PendingStatusLike {
   readonly status?: string;
-  readonly [key: string]: unknown;
 }
 
 export interface AdminResponsiveField {

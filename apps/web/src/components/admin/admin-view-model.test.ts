@@ -76,15 +76,15 @@ describe('admin view-model helpers', () => {
         marketplaceListing({ id: 'listing-1', status: 'submitted' }),
         marketplaceListing({ id: 'listing-2', status: 'published' }),
       ],
-      mcpServerSubmissions: [{ id: 'mcp-submission-1', status: 'submitted' }],
+      mcpServerSubmissions: [{ status: 'submitted' }],
       operationsSummary: operationsSummary(),
       organizationPolicyReadable: true,
       providerSubmissions: [
-        { id: 'provider-submission-1', status: 'submitted' },
-        { id: 'provider-submission-2', status: 'needs_changes' },
+        { status: 'submitted' },
+        { status: 'needs_changes' },
       ],
       registrySummary: registrySummary(),
-      submissionReviews: [{ id: 'review-1', status: 'pending' }],
+      submissionReviews: [{ status: 'pending' }],
     });
 
     expect(governance.tiles).toEqual([
