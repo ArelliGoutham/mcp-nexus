@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { MnAvatar, MnChip, MnMobileBottomNav, MnTabs } from './primitives.js';
 
@@ -14,6 +14,8 @@ export interface McpNexusNavItem {
   readonly href: string;
   readonly ariaLabel?: string;
   readonly dataLabel?: string;
+  readonly disabledReason?: string;
+  readonly groupLabel?: string;
   readonly icon?: ReactNode;
 }
 
@@ -219,22 +221,37 @@ export function McpNexusProductShell({
         <aside className="mn-product-sidebar" aria-label={sidebarNavigationLabel}>
           <nav className="mn-product-sidebar-panel" aria-label={sidebarNavigationLabel}>
             <span className="mn-product-sidebar-title">{sidebarTitle}</span>
-            {sidebarNavigation.map((item) => (
-              <a
-                aria-current={item.id === activeId ? 'page' : undefined}
-                aria-label={item.ariaLabel}
-                className={
-                  item.id === activeId
-                    ? 'mn-product-sidebar-link mn-product-sidebar-link-active'
-                    : 'mn-product-sidebar-link'
-                }
-                data-label={item.dataLabel ?? item.label}
-                href={item.href}
-                key={item.id}
-              >
-                {item.label}
-              </a>
-            ))}
+            {sidebarNavigation.map((item, index) => {
+              const previousItem = sidebarNavigation[index - 1];
+              const showGroupLabel =
+                item.groupLabel !== undefined && item.groupLabel !== previousItem?.groupLabel;
+
+              return (
+                <Fragment key={item.id}>
+                  {showGroupLabel ? (
+                    <span className="mn-product-sidebar-group-label">{item.groupLabel}</span>
+                  ) : null}
+                  <a
+                    aria-current={item.id === activeId ? 'page' : undefined}
+                    aria-label={item.ariaLabel}
+                    className={
+                      item.id === activeId
+                        ? 'mn-product-sidebar-link mn-product-sidebar-link-active'
+                        : 'mn-product-sidebar-link'
+                    }
+                    data-label={item.dataLabel ?? item.label}
+                    href={item.href}
+                  >
+                    <span>{item.label}</span>
+                    {item.disabledReason === undefined ? null : (
+                      <span className="mn-product-sidebar-link-helper">
+                        {item.disabledReason}
+                      </span>
+                    )}
+                  </a>
+                </Fragment>
+              );
+            })}
           </nav>
         </aside>
         <section className="mn-product-workspace" aria-label={workspaceLabel}>

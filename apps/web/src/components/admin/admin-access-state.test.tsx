@@ -15,7 +15,7 @@ describe('AdminAccessState', () => {
       'aria-current',
       'page',
     );
-    expect(within(topNav).getByRole('link', { name: 'Registry' })).not.toHaveAttribute(
+    expect(within(topNav).getByRole('link', { name: 'Overview' })).not.toHaveAttribute(
       'aria-current',
     );
   });
