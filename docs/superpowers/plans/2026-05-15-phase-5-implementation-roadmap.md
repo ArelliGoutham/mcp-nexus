@@ -39,7 +39,7 @@ Out of scope:
 
 Goal: Create the product and implementation planning baseline for Phase 5.
 
-Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-45-phase-5-product-roadmap-foundation.md`.
+Status: Completed and merged to local `main` at `78424a4`.
 
 Deliverables:
 
@@ -60,7 +60,7 @@ Residual boundary:
 
 ### Slice 46: Marketplace Listing Data Model And Admin Review
 
-Status: Implemented and verified locally in `codex/slice-46-marketplace-listing-review`.
+Status: Implemented, verified, and merged to local `main` at `1d698b5`.
 
 Goal: Add marketplace listing persistence and Pine admin/security review workflows.
 
@@ -117,6 +117,8 @@ Residual boundary:
 
 ### Slice 48: Provider Analytics Aggregation And Dashboard
 
+Status: Implemented, verified, and merged to local `main` at `c9b2dd3`.
+
 Goal: Provide provider-owned safe aggregate usage and health analytics without exposing user-sensitive data.
 
 Deliverables:
@@ -141,6 +143,8 @@ Residual boundary:
 - Commercial reporting remains Slice 51.
 
 ### Slice 49: Verification Badges And Trust Evidence
+
+Status: Implemented, verified, and merged to local `main` at `eaed9b2`.
 
 Goal: Add evidence-backed provider/listing verification badges.
 
@@ -167,7 +171,7 @@ Residual boundary:
 
 ### Slice 50: Organization Marketplace Controls And Policy Templates
 
-Status: Implemented and in final verification locally in `codex/slice-50-org-marketplace-policy`.
+Status: Implemented, verified, and merged to local `main` in merge commit `0040fde`.
 
 Goal: Add server-enforced organization controls for marketplace availability and tool exposure.
 
