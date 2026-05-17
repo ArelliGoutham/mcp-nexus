@@ -26,4 +26,15 @@ if (!html.includes(`id="${heading.id}"`)) {
   throw new Error(`Rendered docs content is missing TOC anchor target: ${heading.id}`);
 }
 
+for (const candidatePage of getAllDocsPages()) {
+  const candidateHtml = renderToStaticMarkup(React.createElement(MarkdocRenderer, { page: candidatePage }));
+  const ids = [...candidateHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  const duplicateIds = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+  if (duplicateIds.length > 0) {
+    throw new Error(
+      `Rendered docs page ${candidatePage.route} has duplicate heading IDs: ${duplicateIds.join(', ')}`,
+    );
+  }
+}
+
 console.log(`Docs heading anchor check passed for #${heading.id}.`);
