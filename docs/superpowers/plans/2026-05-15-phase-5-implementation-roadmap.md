@@ -223,26 +223,28 @@ Residual boundary:
 
 ### Slice 52: Phase 5 Marketplace Release Gate
 
+Status: Implemented and verified locally in `codex/slice-52-phase-5-release-gate`; local main merge is pending.
+
 Goal: Produce repeatable local and operator-owned evidence that marketplace and commercial readiness can be safely released.
 
 Deliverables:
 
-- [ ] Marketplace release smoke command.
-- [ ] Listing publish and discovery evidence.
-- [ ] Provider analytics safety evidence.
-- [ ] Verification badge evidence.
-- [ ] Organization policy enforcement evidence.
-- [ ] Commercial usage report evidence.
-- [ ] Masking, audit, and observability evidence.
-- [ ] Docusaurus validation guide.
-- [ ] Production rollout evidence template.
+- [x] Marketplace release smoke command.
+- [x] Listing publish and discovery evidence.
+- [x] Provider analytics safety evidence.
+- [x] Verification badge evidence.
+- [x] Organization policy enforcement evidence.
+- [x] Commercial usage report evidence.
+- [x] Masking, audit, and observability evidence.
+- [x] Docusaurus validation guide.
+- [x] Production rollout evidence template.
 
 Verification:
 
-- [ ] Default production rollout evidence fails closed without operator input.
-- [ ] Local evidence is sanitized.
-- [ ] Secret-like values are rejected from evidence artifacts.
-- [ ] Marketplace cannot expose unapproved providers or policy-blocked listings.
+- [x] Default production rollout evidence fails closed without operator input.
+- [x] Local evidence is sanitized.
+- [x] Secret-like values are rejected from evidence artifacts.
+- [x] Marketplace cannot expose unapproved providers or policy-blocked listings.
 
 Residual boundary:
 
