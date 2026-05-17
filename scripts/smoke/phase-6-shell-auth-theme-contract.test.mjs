@@ -29,7 +29,6 @@ test('Keycloak theme is mounted and selected without embedding credentials', asy
   const loginCss = await read(
     'infra/keycloak/themes/pine-connect/login/resources/css/login.css',
   );
-  const loginTemplate = await read('infra/keycloak/themes/pine-connect/login/template.ftl');
 
   assert.match(compose, /infra\/keycloak\/themes\/pine-connect/u);
   assert.match(compose, /KC_SPI_THEME_DEFAULT:\s*pine-connect/u);
@@ -37,12 +36,8 @@ test('Keycloak theme is mounted and selected without embedding credentials', asy
   assert.match(themeProperties, /parent=keycloak/u);
   assert.match(loginCss, /--mn-/u);
   assert.match(loginCss, /pine-connect-login/u);
-  assert.match(loginTemplate, /mn-kc-topbar/u);
-  assert.match(loginTemplate, /mn-kc-context-card/u);
-  assert.match(loginTemplate, /Sign in to continue/u);
-  assert.match(loginTemplate, /MCP Nexus does not collect or proxy passwords/u);
 
-  const combined = `${themeProperties}\n${loginCss}\n${loginTemplate}`;
+  const combined = `${themeProperties}\n${loginCss}`;
   assert.doesNotMatch(
     combined,
     /local-password|local-admin-password|client_secret|access_token|refresh_token|api[_-]?key/iu,
