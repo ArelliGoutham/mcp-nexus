@@ -17,6 +17,7 @@ import {
   createAdminMcpServer,
   createAdminProvider,
   discoverAdminMcpTools,
+  generateAdminCommercialUsageReport,
   getOrganizationMarketplacePolicy,
   getAdminSubmissionReview,
   getAdminApiErrorMessage,
@@ -29,6 +30,7 @@ import {
   listOrganizationMarketplacePolicyTemplates,
   listAdminMarketplaceListingBadges,
   listAdminAuditEvents,
+  listAdminCommercialProfiles,
   listAdminMarketplaceListings,
   listAdminMcpEndpointValidationRuns,
   listAdminMcpEndpoints,
@@ -45,6 +47,7 @@ import {
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
   unpublishAdminMarketplaceListing,
+  upsertAdminCommercialProfile,
   updateOrganizationMarketplacePolicy,
   updateAdminSubmissionReviewChecklist,
   updateAdminMcpEndpoint,
@@ -56,6 +59,9 @@ import {
   updateAdminProvider,
   updateAdminProviderStatus,
   type AdminMaskedAuditEvent,
+  type AdminCommercialProfile,
+  type AdminCommercialProfileUpsertInput,
+  type AdminCommercialUsageReport,
   type AdminMarketplaceListing,
   type AdminMarketplaceListingDetailResponse,
   type AdminMarketplaceVerificationBadge,
@@ -126,6 +132,8 @@ interface LoadedAdminRegistry {
   readonly marketplaceListingDetailError: string | null;
   readonly organizationPolicyTemplates: readonly AdminOrganizationMarketplacePolicyTemplate[];
   readonly organizationPolicyTemplateError: string | null;
+  readonly commercialProfiles: readonly AdminCommercialProfile[];
+  readonly commercialProfileError: string | null;
 }
 
 interface AdminMarketplaceVerificationBadgeList {
@@ -184,6 +192,26 @@ interface McpToolFormState {
   readonly status: string;
 }
 
+interface CommercialProfileFormState {
+  readonly providerId: string;
+  readonly environment: string;
+  readonly planKey: AdminCommercialProfileUpsertInput['planKey'];
+  readonly commercialStatus: AdminCommercialProfileUpsertInput['commercialStatus'];
+  readonly billingAccountRef: string;
+  readonly billingContactRef: string;
+  readonly effectiveFrom: string;
+  readonly effectiveUntil: string;
+  readonly safeNotes: string;
+}
+
+interface CommercialReportFormState {
+  readonly providerId: string;
+  readonly environment: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly bucket: 'hour' | 'day';
+}
+
 /** Loads and renders the admin registry management workspace from live admin APIs. */
 export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegistryOverviewProps) {
   const [registry, setRegistry] = useState<LoadedAdminRegistry | null>(null);
@@ -209,6 +237,11 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     useState<AdminOrganizationMarketplacePolicyUpdateInput | null>(null);
   const [organizationPolicyError, setOrganizationPolicyError] = useState<string | null>(null);
   const organizationPolicyRequestId = useRef(0);
+  const [commercialProfileForm, setCommercialProfileForm] =
+    useState<CommercialProfileFormState | null>(null);
+  const [commercialReportForm, setCommercialReportForm] =
+    useState<CommercialReportFormState | null>(null);
+  const [commercialReport, setCommercialReport] = useState<AdminCommercialUsageReport | null>(null);
 
   const loadRegistry = useCallback(async () => {
     const session = await getAdminSession();
@@ -228,7 +261,9 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       );
     }
 
-    const shouldLoadRegistrySummary = activeSection === 'registry';
+    const shouldLoadRegistrySummary =
+      activeSection === 'registry' ||
+      (activeSection === 'commercial' && session.adminAccess.canReadCommercial === true);
     const shouldLoadProviders =
       activeSection === 'registry' ||
       activeSection === 'providers' ||
@@ -406,6 +441,13 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
+    const commercialProfileResult =
+      activeSection === 'commercial' && session.adminAccess.canReadCommercial === true
+        ? await loadSafeAdminSection(
+            () => listAdminCommercialProfiles({ environment: summaryResponse.summary.environment }),
+            'Pine Connect could not complete that commercial request right now.',
+          )
+        : { data: null, error: null };
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
       Array<readonly [string, ServerLoadErrors]>
     >((entries, result) => {
@@ -489,6 +531,8 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         marketplaceListingDetailResults.find((result) => result.error !== null)?.error ?? null,
       organizationPolicyTemplates: [],
       organizationPolicyTemplateError: null,
+      commercialProfiles: commercialProfileResult.data?.profiles ?? [],
+      commercialProfileError: commercialProfileResult.error,
     };
   }, [activeSection]);
 
@@ -1149,6 +1193,73 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     }
   }
 
+  async function saveCommercialProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const effectiveCommercialProfileForm =
+      commercialProfileForm ??
+      (registry === null
+        ? null
+        : createCommercialProfileForm(registry.commercialProfiles[0] ?? null, registry.summary.environment));
+    if (effectiveCommercialProfileForm === null) return;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      await upsertAdminCommercialProfile(effectiveCommercialProfileForm.providerId.trim(), {
+        environment: effectiveCommercialProfileForm.environment,
+        planKey: effectiveCommercialProfileForm.planKey,
+        commercialStatus: effectiveCommercialProfileForm.commercialStatus,
+        billingAccountRef: nullableText(effectiveCommercialProfileForm.billingAccountRef),
+        billingContactRef: nullableText(effectiveCommercialProfileForm.billingContactRef),
+        effectiveFrom: effectiveCommercialProfileForm.effectiveFrom,
+        effectiveUntil: nullableText(effectiveCommercialProfileForm.effectiveUntil),
+        safeNotes: nullableText(effectiveCommercialProfileForm.safeNotes),
+      });
+      setMutationMessage('Commercial profile saved.');
+      await refreshRegistryData();
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function generateCommercialReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const effectiveCommercialReportForm =
+      commercialReportForm ??
+      (registry === null
+        ? null
+        : createCommercialReportForm(registry.commercialProfiles[0] ?? null, registry.summary.environment));
+    if (effectiveCommercialReportForm === null) return;
+
+    setSubmittingMutation(true);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      const response = await generateAdminCommercialUsageReport(
+        effectiveCommercialReportForm.providerId.trim(),
+        {
+          environment: effectiveCommercialReportForm.environment,
+          periodStart: effectiveCommercialReportForm.periodStart,
+          periodEnd: effectiveCommercialReportForm.periodEnd,
+          reportKind: 'provider_usage_summary',
+          format: 'json',
+          bucket: effectiveCommercialReportForm.bucket,
+        },
+      );
+      setCommercialReport(response.report);
+      setMutationMessage('Commercial usage report generated.');
+    } catch (error: unknown) {
+      setMutationError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
   if (registry === null) {
     return (
       <AdminAccessState
@@ -1168,6 +1279,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   const showToolPolicyRegistry = activeSection === 'tool-policy';
   const showOrganizationPolicy = activeSection === 'organization-policy';
   const showMarketplaceListings = activeSection === 'marketplace';
+  const showCommercialReadiness = activeSection === 'commercial';
   const showRegistryManagement =
     showRegistryOverview || showProviderRegistry || showMcpServerRegistry || showToolPolicyRegistry;
   const showEndpointRegistry = showRegistryOverview || showMcpServerRegistry;
@@ -1187,7 +1299,8 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       {showRegistryOverview ||
       showRegistryManagement ||
       showMarketplaceListings ||
-      showOrganizationPolicy ? (
+      showOrganizationPolicy ||
+      showCommercialReadiness ? (
         <AdminSectionHero
           body={sectionHero.body}
           eyebrow={sectionHero.eyebrow}
@@ -1770,6 +1883,29 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         />
       ) : null}
 
+      {showCommercialReadiness ? (
+        <CommercialReadinessSection
+          canGenerateReports={registry.session.adminAccess.canGenerateCommercialReports === true}
+          canMutateCommercial={registry.session.adminAccess.canMutateCommercial === true}
+          canReadCommercial={registry.session.adminAccess.canReadCommercial === true}
+          error={registry.commercialProfileError}
+          isSubmitting={submittingMutation}
+          profileForm={commercialProfileForm}
+          profiles={registry.commercialProfiles}
+          report={commercialReport}
+          reportForm={commercialReportForm}
+          summary={registry.summary}
+          onProfileFormChange={setCommercialProfileForm}
+          onReportFormChange={setCommercialReportForm}
+          onSaveProfile={(event) => {
+            void saveCommercialProfile(event);
+          }}
+          onGenerateReport={(event) => {
+            void generateCommercialReport(event);
+          }}
+        />
+      ) : null}
+
       {showRegistryOverview || activeSection === 'operations' ? (
         <OperationsSummarySection
           error={registry.operationsError}
@@ -2184,6 +2320,12 @@ function getAdminSectionHero(activeSection: AdminSection): {
         eyebrow: 'Marketplace review',
         heading: 'Marketplace listings',
       };
+    case 'commercial':
+      return {
+        body: 'Review commercial profile metadata and generate safe aggregate provider usage reports.',
+        eyebrow: 'Commercial readiness',
+        heading: 'Commercial readiness',
+      };
     case 'operations':
       return {
         body: 'Review provider health and routing signals for the current environment.',
@@ -2411,6 +2553,8 @@ function createPolicyOnlyAdminRegistry(
     marketplaceListingDetailError: null,
     organizationPolicyTemplates,
     organizationPolicyTemplateError,
+    commercialProfiles: [],
+    commercialProfileError: null,
   };
 }
 
@@ -4102,6 +4246,434 @@ function AuditEventsSection({
       )}
     </section>
   );
+}
+
+function CommercialReadinessSection({
+  canGenerateReports,
+  canMutateCommercial,
+  canReadCommercial,
+  error,
+  isSubmitting,
+  profileForm,
+  profiles,
+  report,
+  reportForm,
+  summary,
+  onGenerateReport,
+  onProfileFormChange,
+  onReportFormChange,
+  onSaveProfile,
+}: {
+  readonly canGenerateReports: boolean;
+  readonly canMutateCommercial: boolean;
+  readonly canReadCommercial: boolean;
+  readonly error: string | null;
+  readonly isSubmitting: boolean;
+  readonly profileForm: CommercialProfileFormState | null;
+  readonly profiles: readonly AdminCommercialProfile[];
+  readonly report: AdminCommercialUsageReport | null;
+  readonly reportForm: CommercialReportFormState | null;
+  readonly summary: AdminRegistrySummary;
+  readonly onGenerateReport: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onProfileFormChange: (form: CommercialProfileFormState) => void;
+  readonly onReportFormChange: (form: CommercialReportFormState) => void;
+  readonly onSaveProfile: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const defaultProfile = profiles[0] ?? null;
+  const resolvedProfileForm =
+    profileForm ?? createCommercialProfileForm(defaultProfile, summary.environment);
+  const resolvedReportForm =
+    reportForm ?? createCommercialReportForm(defaultProfile, summary.environment);
+
+  if (!canReadCommercial) {
+    return (
+      <section
+        aria-label="Commercial readiness workspace"
+        className="connector-section"
+        id="commercial-readiness"
+      >
+        <header className="section-head">
+          <div>
+            <p className="eyebrow">Commercial</p>
+            <h3>Commercial access required</h3>
+            <p>Your Pine Connect account cannot access commercial readiness data.</p>
+          </div>
+        </header>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Commercial readiness workspace"
+      className="connector-section"
+      id="commercial-readiness"
+    >
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">Commercial</p>
+          <h3>Commercial profiles</h3>
+          <p>Review safe commercial profile metadata and aggregate usage reports.</p>
+        </div>
+        <span className="pc-badge">
+          {canMutateCommercial ? 'Commercial operator' : 'Read-only commercial view'}
+        </span>
+      </header>
+
+      {error === null ? null : <p className="auth-error">{error}</p>}
+
+      {profiles.length === 0 ? (
+        <p className="muted">No commercial profiles are configured for this environment.</p>
+      ) : (
+        <div className="pc-card-grid">
+          {profiles.map((profile) => (
+            <article className="pc-card" key={profile.id}>
+              <div className="section-head">
+                <div>
+                  <p className="eyebrow">{profile.environment}</p>
+                  <h4>{profile.planKey}</h4>
+                </div>
+                <span className={getStatusClassName(profile.commercialStatus)}>
+                  {formatStatus(profile.commercialStatus)}
+                </span>
+              </div>
+              <dl className="pc-meta-list">
+                <div>
+                  <dt>Billing account</dt>
+                  <dd>{profile.billingAccountRef ?? 'not configured'}</dd>
+                </div>
+                <div>
+                  <dt>Billing contact</dt>
+                  <dd>{profile.billingContactRef ?? 'not configured'}</dd>
+                </div>
+                <div>
+                  <dt>Effective from</dt>
+                  <dd>{formatTimestamp(profile.effectiveFrom)}</dd>
+                </div>
+              </dl>
+              {profile.safeNotes === null ? null : <p>{profile.safeNotes}</p>}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {canMutateCommercial ? (
+        <form className="pc-admin-form" onSubmit={onSaveProfile}>
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Profile</p>
+              <h4>Commercial profile metadata</h4>
+            </div>
+          </div>
+          <div className="pc-admin-form-grid">
+            <label>
+              Profile provider ID
+              <input
+                required
+                value={resolvedProfileForm.providerId}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    providerId: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Profile environment
+              <select
+                value={resolvedProfileForm.environment}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    environment: event.currentTarget.value,
+                  })
+                }
+              >
+                <option value="local">local</option>
+                <option value="dev">dev</option>
+                <option value="uat">uat</option>
+                <option value="prod">prod</option>
+              </select>
+            </label>
+            <label>
+              Plan key
+              <select
+                value={resolvedProfileForm.planKey}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    planKey: event.currentTarget.value as CommercialProfileFormState['planKey'],
+                  })
+                }
+              >
+                <option value="sandbox">Sandbox</option>
+                <option value="pilot">Pilot</option>
+                <option value="growth">Growth</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+            </label>
+            <label>
+              Commercial status
+              <select
+                value={resolvedProfileForm.commercialStatus}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    commercialStatus:
+                      event.currentTarget.value as CommercialProfileFormState['commercialStatus'],
+                  })
+                }
+              >
+                <option value="not_configured">Not configured</option>
+                <option value="evaluation">Evaluation</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+                <option value="retired">Retired</option>
+              </select>
+            </label>
+            <label>
+              Billing account ref
+              <input
+                value={resolvedProfileForm.billingAccountRef}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    billingAccountRef: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Billing contact ref
+              <input
+                value={resolvedProfileForm.billingContactRef}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    billingContactRef: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Effective from
+              <input
+                required
+                value={resolvedProfileForm.effectiveFrom}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    effectiveFrom: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Effective until
+              <input
+                value={resolvedProfileForm.effectiveUntil}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    effectiveUntil: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Safe notes
+              <textarea
+                value={resolvedProfileForm.safeNotes}
+                onChange={(event) =>
+                  onProfileFormChange({
+                    ...resolvedProfileForm,
+                    safeNotes: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+          </div>
+          <div className="connector-actions">
+            <button className="auth-primary-action" disabled={isSubmitting} type="submit">
+              Save commercial profile
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {canGenerateReports ? (
+        <form className="pc-admin-form" onSubmit={onGenerateReport}>
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Usage reporting</p>
+              <h4>Generate aggregate report</h4>
+            </div>
+          </div>
+          <div className="pc-admin-form-grid">
+            <label>
+              Report provider ID
+              <input
+                required
+                value={resolvedReportForm.providerId}
+                onChange={(event) =>
+                  onReportFormChange({
+                    ...resolvedReportForm,
+                    providerId: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Report environment
+              <select
+                value={resolvedReportForm.environment}
+                onChange={(event) =>
+                  onReportFormChange({
+                    ...resolvedReportForm,
+                    environment: event.currentTarget.value,
+                  })
+                }
+              >
+                <option value="local">local</option>
+                <option value="dev">dev</option>
+                <option value="uat">uat</option>
+                <option value="prod">prod</option>
+              </select>
+            </label>
+            <label>
+              Report period start
+              <input
+                required
+                value={resolvedReportForm.periodStart}
+                onChange={(event) =>
+                  onReportFormChange({
+                    ...resolvedReportForm,
+                    periodStart: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Report period end
+              <input
+                required
+                value={resolvedReportForm.periodEnd}
+                onChange={(event) =>
+                  onReportFormChange({
+                    ...resolvedReportForm,
+                    periodEnd: event.currentTarget.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Report bucket
+              <select
+                value={resolvedReportForm.bucket}
+                onChange={(event) =>
+                  onReportFormChange({
+                    ...resolvedReportForm,
+                    bucket: event.currentTarget.value as CommercialReportFormState['bucket'],
+                  })
+                }
+              >
+                <option value="day">day</option>
+                <option value="hour">hour</option>
+              </select>
+            </label>
+          </div>
+          <div className="connector-actions">
+            <button className="auth-primary-action" disabled={isSubmitting} type="submit">
+              Generate usage report
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {report === null ? null : <CommercialUsageReportPreview report={report} />}
+    </section>
+  );
+}
+
+function CommercialUsageReportPreview({ report }: { readonly report: AdminCommercialUsageReport }) {
+  const artifact = report.artifact;
+
+  return (
+    <section aria-label="Usage report preview" className="pc-card-section">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">Safe aggregate artifact</p>
+          <h3>Usage report preview</h3>
+          <p>{artifact.provider?.displayName ?? 'Provider'}</p>
+          {artifact.provider?.slug === undefined ? null : (
+            <span className="pc-badge">{artifact.provider.slug}</span>
+          )}
+        </div>
+      </div>
+      <div className="connector-actions" aria-label="Usage report safety flags">
+        <span className="pc-badge">
+          User-level data: {artifact.containsUserLevelData ? 'Yes' : 'No'}
+        </span>
+        <span className="pc-badge">Raw payloads: {artifact.containsRawPayloads ? 'Yes' : 'No'}</span>
+        <span className="pc-badge">Secrets: {artifact.containsSecrets ? 'Yes' : 'No'}</span>
+        <span className="pc-badge">
+          Payment credentials: {artifact.containsPaymentCredentials ? 'Yes' : 'No'}
+        </span>
+      </div>
+      <div className="connector-actions" aria-label="Usage report aggregates">
+        <span className="pc-badge">Tool calls: {artifact.totals.toolCallCount}</span>
+        <span className="pc-badge">Allowed: {artifact.totals.allowedCount ?? 0}</span>
+        <span className="pc-badge">Denied: {artifact.totals.deniedCount ?? 0}</span>
+        <span className="pc-badge">
+          Bucket: {artifact.window === undefined ? 'not available' : artifact.window.bucket}
+        </span>
+        <span className="pc-badge">
+          Retention:{' '}
+          {artifact.window === undefined ? 'not available' : `${artifact.window.retentionDays} days`}
+        </span>
+      </div>
+      {artifact.denialReasons === undefined || artifact.denialReasons.length === 0 ? null : (
+        <div className="connector-actions" aria-label="Denied reason aggregates">
+          {artifact.denialReasons.map((reason) => (
+            <span className="pc-badge" key={reason.category}>
+              {reason.category}: {reason.count}
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function createCommercialProfileForm(
+  profile: AdminCommercialProfile | null,
+  environment: string,
+): CommercialProfileFormState {
+  return {
+    providerId: profile?.providerId ?? '',
+    environment: profile?.environment ?? environment,
+    planKey: profile?.planKey ?? 'sandbox',
+    commercialStatus: profile?.commercialStatus ?? 'not_configured',
+    billingAccountRef: profile?.billingAccountRef ?? '',
+    billingContactRef: profile?.billingContactRef ?? '',
+    effectiveFrom: profile?.effectiveFrom ?? new Date().toISOString(),
+    effectiveUntil: profile?.effectiveUntil ?? '',
+    safeNotes: profile?.safeNotes ?? '',
+  };
+}
+
+function createCommercialReportForm(
+  profile: AdminCommercialProfile | null,
+  environment: string,
+): CommercialReportFormState {
+  return {
+    providerId: profile?.providerId ?? '',
+    environment: profile?.environment ?? environment,
+    periodStart: '',
+    periodEnd: '',
+    bucket: 'day',
+  };
 }
 
 function StatusControl({

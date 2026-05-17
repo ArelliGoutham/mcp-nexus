@@ -13,9 +13,24 @@ describe('auth schemas', () => {
       'pine_admin',
       'pine_security_admin',
       'pine_readonly_admin',
+      'pine_commercial_operator',
       'organization_admin',
       'provider_developer',
     ]);
+  });
+
+  it('validates commercial operator Pine Connect sessions', () => {
+    const parsed = pineSessionSchema.parse({
+      id: '018f3a1a-0000-7000-9000-000000000013',
+      userId: '018f3a1a-0000-7000-9000-000000000004',
+      sessionBinding: 'sha256:masked-commercial-operator-binding',
+      roles: ['pine_commercial_operator'],
+      createdAt: new Date('2026-05-17T00:00:00.000Z'),
+      expiresAt: new Date('2026-05-17T01:00:00.000Z'),
+      revokedAt: null,
+    });
+
+    expect(parsed.roles).toEqual(['pine_commercial_operator']);
   });
 
   it('validates organization admin Pine Connect sessions', () => {

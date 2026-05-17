@@ -41,6 +41,15 @@ const organizationMarketplacePolicyAuditEventTypeSet = new Set<string>(
   organizationMarketplacePolicyAuditEventTypes,
 );
 
+export const commercialAuditEventTypes = [
+  'commercial.provider_profile_access_denied',
+  'commercial.provider_profile_updated',
+  'commercial.usage_report_generated',
+  'commercial.usage_report_exported',
+] as const;
+
+const commercialAuditEventTypeSet = new Set<string>(commercialAuditEventTypes);
+
 const marketplaceListingStatusSchema = z.enum([
   'draft',
   'submitted',
@@ -123,6 +132,17 @@ const providerAnalyticsSafeReasonCodeSchema = safeMarketplaceReasonCodeSchema.re
     message: 'Expected a safe reason code.',
   },
 );
+const commercialSafeTextRefinement = (value: string): boolean =>
+  !providerAnalyticsTokenLikeValuePattern.test(value) &&
+  !providerAnalyticsUrlLikeValuePattern.test(value) &&
+  !providerAnalyticsRawUuidValuePattern.test(value) &&
+  !providerAnalyticsRequestLikeValuePattern.test(value);
+const commercialSafeSlugSchema = safeMarketplaceSlugSchema.refine(
+  commercialSafeTextRefinement,
+  {
+    message: 'Expected a safe commercial slug.',
+  },
+);
 const organizationMarketplacePolicyTemplateKeySchema = z.enum([
   'balanced_marketplace',
   'low_risk_only',
@@ -148,6 +168,17 @@ const organizationMarketplacePolicyReasonCodeSchema = z.enum([
   'organization_policy_mcp_server_blocked',
   'organization_policy_risk_class_blocked',
 ]);
+const commercialReportKindSchema = z.literal('provider_usage_summary');
+const commercialAuditDecisionSchema = z.enum(['allow', 'deny']);
+const commercialAuditReasonCodeSchema = z.enum([
+  'commercial_access_denied',
+  'commercial_provider_profile_updated',
+  'commercial_usage_report_generated',
+  'commercial_usage_report_exported',
+]);
+const commercialAuditIsoDateTimeSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u);
 const organizationMarketplacePolicyUpdatedReasonCodes = new Set<string>([
   'organization_policy_updated',
 ]);
@@ -245,6 +276,18 @@ export const organizationMarketplacePolicyAuditMetadataSchema = z.strictObject({
   mcpServerSlug: organizationMarketplacePolicySafeSlugSchema.optional(),
   toolWireName: organizationMarketplacePolicySafeToolWireNameSchema.optional(),
   riskClass: organizationMarketplacePolicyRiskClassSchema.optional(),
+});
+
+export const commercialAuditMetadataSchema = z.strictObject({
+  providerId: z.uuid(),
+  providerSlug: commercialSafeSlugSchema,
+  environment: marketplaceEnvironmentSlugSchema,
+  reportId: z.uuid().optional(),
+  reportKind: commercialReportKindSchema.optional(),
+  periodStart: commercialAuditIsoDateTimeSchema.optional(),
+  periodEnd: commercialAuditIsoDateTimeSchema.optional(),
+  decision: commercialAuditDecisionSchema,
+  reasonCode: commercialAuditReasonCodeSchema,
 });
 
 /**
@@ -360,6 +403,7 @@ export const auditEventTypes = [
   'vault.token_stored',
   'vault.tokens_revoked',
   'vault.tokens_rotated_after_refresh',
+  ...commercialAuditEventTypes,
   ...organizationMarketplacePolicyAuditEventTypes,
   ...marketplaceBadgeAuditEventTypes,
   ...marketplaceListingAuditEventTypes,
@@ -569,6 +613,160 @@ export const auditEventSchema = z
             path: ['metadata', ...issue.path],
             message: `Provider analytics audit metadata is unsafe: ${issue.message}`,
           });
+        }
+      }
+    }
+
+    if (commercialAuditEventTypeSet.has(value.eventType)) {
+      const addCommercialAuditConsistencyIssue = (
+        path: (string | number)[],
+        message: string,
+      ): void => {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: `Commercial audit event is inconsistent: ${message}`,
+        });
+      };
+
+      const commercialMetadataResult = commercialAuditMetadataSchema.safeParse(
+        value.metadata,
+      );
+
+      if (!commercialMetadataResult.success) {
+        for (const issue of commercialMetadataResult.error.issues) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['metadata', ...issue.path],
+            message: `Commercial audit metadata is unsafe: ${issue.message}`,
+          });
+        }
+
+        return;
+      }
+
+      const metadata = commercialMetadataResult.data;
+
+      if (value.environment !== metadata.environment) {
+        addCommercialAuditConsistencyIssue(
+          ['metadata', 'environment'],
+          'metadata environment must match the top-level environment.',
+        );
+      }
+
+      if (value.decision !== metadata.decision) {
+        addCommercialAuditConsistencyIssue(
+          ['metadata', 'decision'],
+          'metadata decision must match the top-level decision.',
+        );
+      }
+
+      if (value.reason !== metadata.reasonCode) {
+        addCommercialAuditConsistencyIssue(
+          ['reason'],
+          'top-level reason must match metadata reasonCode.',
+        );
+      }
+
+      switch (value.eventType) {
+        case 'commercial.provider_profile_access_denied':
+          if (value.decision !== 'deny' || metadata.reasonCode !== 'commercial_access_denied') {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'reasonCode'],
+              'profile access denied events must use deny and commercial_access_denied.',
+            );
+          }
+
+          if (
+            metadata.reportId !== undefined ||
+            metadata.reportKind !== undefined ||
+            metadata.periodStart !== undefined ||
+            metadata.periodEnd !== undefined
+          ) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'reportId'],
+              'profile access denied events must not include report fields.',
+            );
+          }
+          break;
+
+        case 'commercial.provider_profile_updated':
+          if (
+            value.decision !== 'allow' ||
+            metadata.reasonCode !== 'commercial_provider_profile_updated'
+          ) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'reasonCode'],
+              'profile updated events must use allow and commercial_provider_profile_updated.',
+            );
+          }
+
+          if (
+            metadata.reportId !== undefined ||
+            metadata.reportKind !== undefined ||
+            metadata.periodStart !== undefined ||
+            metadata.periodEnd !== undefined
+          ) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'reportId'],
+              'profile updated events must not include report fields.',
+            );
+          }
+          break;
+
+        case 'commercial.usage_report_generated':
+        case 'commercial.usage_report_exported': {
+          const expectedReasonCode =
+            value.eventType === 'commercial.usage_report_generated'
+              ? 'commercial_usage_report_generated'
+              : 'commercial_usage_report_exported';
+
+          if (value.decision !== 'allow' || metadata.reasonCode !== expectedReasonCode) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'reasonCode'],
+              `usage report events must use allow and ${expectedReasonCode}.`,
+            );
+          }
+
+          if (metadata.reportId === undefined) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'reportId'],
+              'usage report events must include reportId.',
+            );
+          }
+
+          if (metadata.reportKind === undefined) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'reportKind'],
+              'usage report events must include reportKind.',
+            );
+          }
+
+          if (metadata.periodStart === undefined) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'periodStart'],
+              'usage report events must include periodStart.',
+            );
+          }
+
+          if (metadata.periodEnd === undefined) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'periodEnd'],
+              'usage report events must include periodEnd.',
+            );
+          }
+
+          if (
+            metadata.periodStart !== undefined &&
+            metadata.periodEnd !== undefined &&
+            Date.parse(metadata.periodEnd) <= Date.parse(metadata.periodStart)
+          ) {
+            addCommercialAuditConsistencyIssue(
+              ['metadata', 'periodEnd'],
+              'usage report periodEnd must be after periodStart.',
+            );
+          }
+          break;
         }
       }
     }
@@ -793,6 +991,11 @@ export type ProviderAnalyticsAuditMetadata = z.infer<
 export type OrganizationMarketplacePolicyAuditMetadata = z.infer<
   typeof organizationMarketplacePolicyAuditMetadataSchema
 >;
+
+/**
+ * Strict safe metadata accepted for commercial readiness audit events.
+ */
+export type CommercialAuditMetadata = z.infer<typeof commercialAuditMetadataSchema>;
 
 /**
  * Strict safe metadata accepted for marketplace verification badge audit events.

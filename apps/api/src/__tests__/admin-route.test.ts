@@ -1042,6 +1042,9 @@ describe('admin routes', () => {
         canUpdateRuntimeSafetyPolicy: false,
         canReadOrganizationMarketplacePolicy: true,
         canMutateOrganizationMarketplacePolicy: true,
+        canReadCommercial: false,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: 'organization_admin',
       },
     });
@@ -1089,6 +1092,9 @@ describe('admin routes', () => {
           canUpdateRuntimeSafetyPolicy: role === 'pine_security_admin',
           canReadOrganizationMarketplacePolicy: true,
           canMutateOrganizationMarketplacePolicy: false,
+          canReadCommercial: role === 'pine_admin' || role === 'pine_readonly_admin',
+          canMutateCommercial: false,
+          canGenerateCommercialReports: false,
           role,
         },
       });

@@ -14,6 +14,9 @@ type ExpectedAdminAccess = {
   readonly canUpdateRuntimeSafetyPolicy: boolean;
   readonly canReadOrganizationMarketplacePolicy: boolean;
   readonly canMutateOrganizationMarketplacePolicy: boolean;
+  readonly canReadCommercial: boolean;
+  readonly canMutateCommercial: boolean;
+  readonly canGenerateCommercialReports: boolean;
   readonly role: PineRole | null;
 };
 
@@ -46,6 +49,9 @@ describe('resolveAdminAccess', () => {
         canUpdateRuntimeSafetyPolicy: false,
         canReadOrganizationMarketplacePolicy: true,
         canMutateOrganizationMarketplacePolicy: false,
+        canReadCommercial: true,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: 'pine_admin',
       },
     },
@@ -63,6 +69,9 @@ describe('resolveAdminAccess', () => {
         canUpdateRuntimeSafetyPolicy: true,
         canReadOrganizationMarketplacePolicy: true,
         canMutateOrganizationMarketplacePolicy: false,
+        canReadCommercial: false,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: 'pine_security_admin',
       },
     },
@@ -80,7 +89,30 @@ describe('resolveAdminAccess', () => {
         canUpdateRuntimeSafetyPolicy: false,
         canReadOrganizationMarketplacePolicy: true,
         canMutateOrganizationMarketplacePolicy: false,
+        canReadCommercial: true,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: 'pine_readonly_admin',
+      },
+    },
+    {
+      name: 'pine_commercial_operator',
+      roles: ['pine_commercial_operator'],
+      expected: {
+        isAdmin: true,
+        canReadRegistry: false,
+        canMutateRegistry: false,
+        canViewSecurity: false,
+        canReadRuntimeSafety: false,
+        canActivateRuntimeSafetyKillSwitch: false,
+        canDeactivateRuntimeSafetyKillSwitch: false,
+        canUpdateRuntimeSafetyPolicy: false,
+        canReadOrganizationMarketplacePolicy: false,
+        canMutateOrganizationMarketplacePolicy: false,
+        canReadCommercial: true,
+        canMutateCommercial: true,
+        canGenerateCommercialReports: true,
+        role: 'pine_commercial_operator',
       },
     },
     {
@@ -97,6 +129,9 @@ describe('resolveAdminAccess', () => {
         canUpdateRuntimeSafetyPolicy: false,
         canReadOrganizationMarketplacePolicy: true,
         canMutateOrganizationMarketplacePolicy: true,
+        canReadCommercial: false,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: 'organization_admin',
       },
     },
@@ -114,6 +149,9 @@ describe('resolveAdminAccess', () => {
         canUpdateRuntimeSafetyPolicy: false,
         canReadOrganizationMarketplacePolicy: false,
         canMutateOrganizationMarketplacePolicy: false,
+        canReadCommercial: false,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: null,
       },
     },
@@ -131,6 +169,9 @@ describe('resolveAdminAccess', () => {
         canUpdateRuntimeSafetyPolicy: true,
         canReadOrganizationMarketplacePolicy: true,
         canMutateOrganizationMarketplacePolicy: false,
+        canReadCommercial: true,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: 'pine_admin',
       },
     },
@@ -148,6 +189,9 @@ describe('resolveAdminAccess', () => {
         canUpdateRuntimeSafetyPolicy: true,
         canReadOrganizationMarketplacePolicy: true,
         canMutateOrganizationMarketplacePolicy: false,
+        canReadCommercial: true,
+        canMutateCommercial: false,
+        canGenerateCommercialReports: false,
         role: 'pine_security_admin',
       },
     },

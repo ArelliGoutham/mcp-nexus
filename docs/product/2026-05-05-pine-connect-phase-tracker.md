@@ -344,3 +344,9 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   pages, Docusaurus operations guidance, and safe audit events for policy
   changes and policy denies. Residual boundary: commercial usage reporting
   remains Slice 51.
+- [x] Implement Slice 51 Commercial Readiness And Usage Reporting. Slice 51
+  adds provider commercial profile persistence, commercial operator RBAC,
+  safe billing-reference placeholders, aggregate-only usage report generation,
+  commercial audit events, admin commercial UI, generated OpenAPI reference
+  pages, and operations guidance. Final focused and broad verification passed;
+  local merge remains the current Slice 51 closeout step.

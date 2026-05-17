@@ -210,6 +210,36 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/generated/list-safe-commercial-provider-profiles",
+          label: "List safe commercial provider profiles",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-a-safe-provider-commercial-profile",
+          label: "Read a safe provider commercial profile",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/upsert-safe-provider-commercial-metadata",
+          label: "Upsert safe provider commercial metadata",
+          className: "api-method put",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/generate-a-safe-aggregate-provider-commercial-usage-report",
+          label: "Generate a safe aggregate provider commercial usage report",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/generated/read-a-safe-aggregate-provider-commercial-usage-report",
+          label: "Read a safe aggregate provider commercial usage report",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api-reference/generated/list-code-owned-organization-marketplace-policy-templates",
           label: "List code-owned organization marketplace policy templates",
           className: "api-method get",
