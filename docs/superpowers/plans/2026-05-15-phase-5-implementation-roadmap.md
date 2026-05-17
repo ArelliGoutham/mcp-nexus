@@ -283,3 +283,14 @@ Phase 5 depends on:
 - Phase 4 provider developer onboarding, submissions, validation, review, documentation, and production readiness gates.
 
 Lower-environment Phase 5 development can proceed locally. Production marketplace rollout must remain gated by Phase 3 and Phase 4 production evidence plus Slice 52 release evidence.
+
+## Next Phase
+
+Phase 6 is the complete UI/UX and docs modernization phase. It is tracked separately in
+`docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`.
+
+Phase 6 should use the approved MCP Nexus prototype and design system to redesign the customer UI,
+admin console, profile/account flows, Keycloak theme, mobile agent-entry flows, and documentation.
+The docs direction for Phase 6 is Markdoc for authored docs and Scalar for the generated OpenAPI/API
+reference. Phase 6 should begin only after current Phase 5 worktrees are merged or explicitly
+stabilized, because it will touch broad UI and docs surfaces.
