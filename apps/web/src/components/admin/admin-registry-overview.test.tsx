@@ -1530,6 +1530,216 @@ describe('AdminRegistryOverview', () => {
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/operations/summary');
   });
 
+  it('loads commercial profiles and generated report previews with only safety flags and aggregates', async () => {
+    const providerId = '22222222-2222-4222-8222-222222222222';
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({
+            canViewSecurity: false,
+            canReadCommercial: true,
+            canMutateCommercial: true,
+            canGenerateCommercialReports: true,
+            roles: ['pine_admin', 'pine_commercial_operator'],
+          }),
+        );
+      }
+      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/commercial/profiles?environment=local')) {
+        return Promise.resolve(adminCommercialProfilesResponse());
+      }
+      if (
+        url.endsWith(`/admin/commercial/providers/${providerId}/usage-reports`) &&
+        method === 'POST'
+      ) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ report: adminCommercialReportFixture() }),
+        });
+      }
+
+      return Promise.resolve(Response.json({}, { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="commercial" />);
+
+    expect(await screen.findByRole('heading', { name: 'Commercial readiness' })).toBeTruthy();
+    const workspace = screen.getByRole('region', { name: 'Commercial readiness workspace' });
+    expect(within(workspace).getByText('growth')).toBeTruthy();
+    expect(within(workspace).getByText('active')).toBeTruthy();
+    expect(within(workspace).getByText('acct.swiggy.local')).toBeTruthy();
+    expect(
+      within(workspace).getByText('Aggregate reporting enabled for commercial operations.', {
+        selector: 'p',
+      }),
+    ).toBeTruthy();
+
+    fireEvent.change(within(workspace).getByLabelText('Report provider ID'), {
+      target: { value: providerId },
+    });
+    fireEvent.change(within(workspace).getByLabelText('Report period start'), {
+      target: { value: '2026-05-01T00:00:00.000Z' },
+    });
+    fireEvent.change(within(workspace).getByLabelText('Report period end'), {
+      target: { value: '2026-05-16T00:00:00.000Z' },
+    });
+    fireEvent.click(within(workspace).getByRole('button', { name: 'Generate usage report' }));
+
+    const preview = await screen.findByRole('region', { name: 'Usage report preview' });
+    expect(within(preview).getByRole('heading', { name: 'Usage report preview' })).toBeTruthy();
+    expect(within(preview).getByText('Swiggy')).toBeTruthy();
+    expect(within(preview).getByText('swiggy')).toBeTruthy();
+    expect(within(preview).getByText('User-level data: No')).toBeTruthy();
+    expect(within(preview).getByText('Raw payloads: No')).toBeTruthy();
+    expect(within(preview).getByText('Secrets: No')).toBeTruthy();
+    expect(within(preview).getByText('Payment credentials: No')).toBeTruthy();
+    expect(within(preview).getByText('Tool calls: 42')).toBeTruthy();
+    expect(within(preview).getByText('Allowed: 40')).toBeTruthy();
+    expect(within(preview).getByText('Denied: 2')).toBeTruthy();
+    expect(within(preview).getByText('Retention: 30 days')).toBeTruthy();
+    expect(within(preview).getByText('Bucket: day')).toBeTruthy();
+    expect(within(preview).getByText('permission_denied: 2')).toBeTruthy();
+    expect(document.body.textContent).not.toContain(providerId);
+    expect(document.body.textContent).not.toContain('provider_abc123def456');
+    expect(document.body.textContent).not.toContain('generatedByUserId');
+    expect(document.body.textContent).not.toContain('rawAuditEvents');
+    expect(document.body.textContent).not.toContain('raw-token');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/providers');
+  });
+
+  it('saves the loaded commercial profile without requiring a field edit first', async () => {
+    const providerId = '22222222-2222-4222-8222-222222222222';
+    const upsertCalls: unknown[] = [];
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({
+            canViewSecurity: false,
+            canReadCommercial: true,
+            canMutateCommercial: true,
+            canGenerateCommercialReports: false,
+            roles: ['pine_admin', 'pine_commercial_operator'],
+          }),
+        );
+      }
+      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/commercial/profiles?environment=local')) {
+        return Promise.resolve(adminCommercialProfilesResponse());
+      }
+      if (url.endsWith(`/admin/commercial/providers/${providerId}/profile`) && method === 'PUT') {
+        upsertCalls.push(init?.body);
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              profile: adminCommercialProfilesResponsePayload().profiles[0],
+            }),
+        });
+      }
+
+      return Promise.resolve(Response.json({}, { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="commercial" />);
+
+    const workspace = await screen.findByRole('region', {
+      name: 'Commercial readiness workspace',
+    });
+    fireEvent.click(within(workspace).getByRole('button', { name: 'Save commercial profile' }));
+
+    await waitFor(() => expect(upsertCalls).toHaveLength(1));
+    expect(JSON.parse(String(upsertCalls[0]))).toMatchObject({
+      environment: 'local',
+      planKey: 'growth',
+      commercialStatus: 'active',
+      billingAccountRef: 'acct.swiggy.local',
+      billingContactRef: 'contact.ops.local',
+      effectiveFrom: '2026-05-01T00:00:00.000Z',
+      effectiveUntil: null,
+      safeNotes: 'Aggregate reporting enabled for commercial operations.',
+    });
+  });
+
+  it('lets read-only admins view safe commercial state without mutation controls', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({
+            canViewSecurity: false,
+            canReadCommercial: true,
+            canMutateCommercial: false,
+            canGenerateCommercialReports: false,
+          }),
+        );
+      }
+      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/commercial/profiles?environment=local')) {
+        return Promise.resolve(adminCommercialProfilesResponse());
+      }
+
+      return Promise.resolve(Response.json({}, { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="commercial" />);
+
+    const workspace = await screen.findByRole('region', {
+      name: 'Commercial readiness workspace',
+    });
+    expect(within(workspace).getByText('Read-only commercial view')).toBeTruthy();
+    expect(within(workspace).getByText('growth')).toBeTruthy();
+    expect(within(workspace).getByText('acct.swiggy.local')).toBeTruthy();
+    expect(within(workspace).queryByRole('button', { name: 'Save commercial profile' })).toBeNull();
+    expect(within(workspace).queryByRole('button', { name: 'Generate usage report' })).toBeNull();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/usage-reports');
+  });
+
+  it('shows a denied commercial state for non-commercial operators without mutation controls', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(
+          adminSessionResponse({
+            canViewSecurity: false,
+            canReadRegistry: false,
+            canReadCommercial: false,
+            canMutateCommercial: false,
+            canGenerateCommercialReports: false,
+            roles: ['organization_admin'],
+          }),
+        );
+      }
+
+      return Promise.resolve(Response.json({}, { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="commercial" />);
+
+    const workspace = await screen.findByRole('region', {
+      name: 'Commercial readiness workspace',
+    });
+    expect(within(workspace).getByText('Commercial access required')).toBeTruthy();
+    expect(within(workspace).queryByRole('button', { name: 'Save commercial profile' })).toBeNull();
+    expect(within(workspace).queryByRole('button', { name: 'Generate usage report' })).toBeNull();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/commercial/profiles');
+  });
+
   it('renders provider submission review queue and approve controls for mutable admins', async () => {
     const reviewCalls: unknown[] = [];
     vi.stubGlobal(
@@ -2389,11 +2599,19 @@ describe('AdminRegistryOverview', () => {
 
 function adminSessionResponse({
   canViewSecurity,
+  canReadRegistry = true,
   canMutateRegistry = false,
+  canReadCommercial,
+  canMutateCommercial,
+  canGenerateCommercialReports,
   roles,
 }: {
   readonly canViewSecurity: boolean;
+  readonly canReadRegistry?: boolean;
   readonly canMutateRegistry?: boolean;
+  readonly canReadCommercial?: boolean;
+  readonly canMutateCommercial?: boolean;
+  readonly canGenerateCommercialReports?: boolean;
   readonly roles?: readonly string[];
 }) {
   const resolvedRoles =
@@ -2407,7 +2625,20 @@ function adminSessionResponse({
     ? 'pine_admin'
     : resolvedRoles.includes('pine_security_admin')
       ? 'pine_security_admin'
-      : 'pine_readonly_admin';
+      : resolvedRoles.includes('pine_commercial_operator')
+        ? 'pine_commercial_operator'
+        : resolvedRoles.includes('organization_admin')
+          ? 'organization_admin'
+          : 'pine_readonly_admin';
+  const resolvedCanReadCommercial =
+    canReadCommercial ??
+    (resolvedRoles.includes('pine_admin') ||
+      resolvedRoles.includes('pine_readonly_admin') ||
+      resolvedRoles.includes('pine_commercial_operator'));
+  const resolvedCanMutateCommercial =
+    canMutateCommercial ?? resolvedRoles.includes('pine_commercial_operator');
+  const resolvedCanGenerateCommercialReports =
+    canGenerateCommercialReports ?? resolvedRoles.includes('pine_commercial_operator');
 
   return {
     ok: true,
@@ -2422,9 +2653,12 @@ function adminSessionResponse({
         },
         adminAccess: {
           isAdmin: true,
-          canReadRegistry: true,
+          canReadRegistry,
           canMutateRegistry,
           canViewSecurity,
+          canReadCommercial: resolvedCanReadCommercial,
+          canMutateCommercial: resolvedCanMutateCommercial,
+          canGenerateCommercialReports: resolvedCanGenerateCommercialReports,
           role,
         },
       }),
@@ -2445,6 +2679,125 @@ function adminRegistrySummaryResponse() {
           disabledObjectCount: 0,
         },
       }),
+  };
+}
+
+function adminCommercialProfilesResponse() {
+  const payload = adminCommercialProfilesResponsePayload();
+
+  return {
+    ok: true,
+    json: () => Promise.resolve(payload),
+  };
+}
+
+function adminCommercialProfilesResponsePayload() {
+  return {
+    profiles: [
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        providerId: '22222222-2222-4222-8222-222222222222',
+        environment: 'local',
+        planKey: 'growth',
+        commercialStatus: 'active',
+        billingAccountRef: 'acct.swiggy.local',
+        billingContactRef: 'contact.ops.local',
+        effectiveFrom: '2026-05-01T00:00:00.000Z',
+        effectiveUntil: null,
+        safeNotes: 'Aggregate reporting enabled for commercial operations.',
+        createdAt: '2026-05-17T00:00:00.000Z',
+        updatedAt: '2026-05-17T00:00:00.000Z',
+      },
+    ],
+  };
+}
+
+function adminCommercialReportFixture() {
+  return {
+    id: '33333333-3333-4333-8333-333333333333',
+    providerId: '22222222-2222-4222-8222-222222222222',
+    environment: 'local',
+    periodStart: '2026-05-01T00:00:00.000Z',
+    periodEnd: '2026-05-16T00:00:00.000Z',
+    reportKind: 'provider_usage_summary',
+    format: 'json',
+    generatedAt: '2026-05-16T00:00:00.000Z',
+    createdAt: '2026-05-16T00:00:00.000Z',
+    artifact: {
+      containsUserLevelData: false,
+      containsRawPayloads: false,
+      containsSecrets: false,
+      containsPaymentCredentials: false,
+      provider: {
+        id: 'provider_abc123def456',
+        slug: 'swiggy',
+        displayName: 'Swiggy',
+      },
+      environment: 'local',
+      generatedAt: '2026-05-16T00:00:00.000Z',
+      window: {
+        from: '2026-05-01T00:00:00.000Z',
+        to: '2026-05-16T00:00:00.000Z',
+        bucket: 'day',
+        retentionDays: 30,
+      },
+      privacy: {
+        smallCountThreshold: 5,
+        suppressed: false,
+      },
+      freshness: {
+        lastEventAt: '2026-05-15T12:00:00.000Z',
+        stalenessSeconds: 43200,
+      },
+      totals: {
+        toolCallCount: 42,
+        allowedCount: 40,
+        deniedCount: 2,
+        errorCount: 0,
+        confirmationRequiredCount: 0,
+        reconnectRequiredCount: 0,
+        listingViewCount: 9,
+        connectStartCount: 3,
+        validationPassCount: 6,
+        validationFailCount: 0,
+      },
+      latencyBands: {
+        under250Ms: 20,
+        under1000Ms: 22,
+        under5000Ms: 0,
+        over5000Ms: 0,
+        unknown: 0,
+      },
+      denialReasons: [
+        {
+          category: 'permission_denied',
+          count: 2,
+          suppressed: false,
+        },
+      ],
+      buckets: [
+        {
+          start: '2026-05-15T00:00:00.000Z',
+          end: '2026-05-16T00:00:00.000Z',
+          toolCallCount: 42,
+          allowedCount: 40,
+          deniedCount: 2,
+          errorCount: 0,
+          confirmationRequiredCount: 0,
+          reconnectRequiredCount: 0,
+          listingViewCount: 9,
+          connectStartCount: 3,
+          suppressed: false,
+        },
+      ],
+      validationHealth: {
+        latestStatus: 'passed',
+        passedCount: 6,
+        failedCount: 0,
+        suppressed: false,
+        lastRunAt: '2026-05-15T12:00:00.000Z',
+      },
+    },
   };
 }
 

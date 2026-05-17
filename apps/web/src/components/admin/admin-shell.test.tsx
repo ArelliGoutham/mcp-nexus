@@ -38,6 +38,9 @@ describe('AdminShell', () => {
     expect(
       within(topNav).getByRole('link', { name: 'Organization Policy' }).getAttribute('href'),
     ).toBe('/admin/organization-policy');
+    expect(within(topNav).getByRole('link', { name: 'Commercial' }).getAttribute('href')).toBe(
+      '/admin/commercial',
+    );
     expect(within(topNav).getByRole('link', { name: 'Operations' }).getAttribute('href')).toBe(
       '/admin/operations',
     );
@@ -59,6 +62,9 @@ describe('AdminShell', () => {
     expect(
       within(sidebar).getByRole('link', { name: 'Organization Policy' }).getAttribute('href'),
     ).toBe('/admin/organization-policy');
+    expect(within(sidebar).getByRole('link', { name: 'Commercial' }).getAttribute('href')).toBe(
+      '/admin/commercial',
+    );
     expect(
       within(sidebar).getByRole('link', { name: 'Admin account' }).getAttribute('href'),
     ).toBe('/account');

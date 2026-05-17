@@ -8,6 +8,7 @@ export const pineRoleSchema = z.enum([
   'pine_admin',
   'pine_security_admin',
   'pine_readonly_admin',
+  'pine_commercial_operator',
   'organization_admin',
   'provider_developer',
 ]);

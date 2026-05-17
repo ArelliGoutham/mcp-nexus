@@ -3,10 +3,14 @@ import {
   addAdminSubmissionReviewComment,
   applyOrganizationMarketplacePolicyTemplate,
   applyAdminSubmissionReviewDecision,
+  generateAdminCommercialUsageReport,
+  getAdminCommercialProfile,
   getOrganizationMarketplacePolicy,
   getAdminMarketplaceListingDetail,
+  getAdminCommercialUsageReport,
   getAdminSubmissionReview,
   importAdminMcpToolPreviewRun,
+  listAdminCommercialProfiles,
   listOrganizationMarketplacePolicyTemplates,
   listAdminMarketplaceListings,
   listAdminMcpEndpointValidationRuns,
@@ -19,6 +23,7 @@ import {
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
   unpublishAdminMarketplaceListing,
+  upsertAdminCommercialProfile,
   updateOrganizationMarketplacePolicy,
   updateAdminSubmissionReviewChecklist,
 } from './admin-api-client.js';
@@ -27,6 +32,344 @@ describe('admin-api-client provider submissions', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
     vi.restoreAllMocks();
+  });
+
+  it('loads and mutates commercial profiles and reports through safe admin endpoints', async () => {
+    const providerId = '22222222-2222-4222-8222-222222222222';
+    const reportId = '33333333-3333-4333-8333-333333333333';
+    const profile = {
+      id: '44444444-4444-4444-8444-444444444444',
+      providerId,
+      environment: 'local',
+      planKey: 'growth',
+      commercialStatus: 'active',
+      billingAccountRef: 'acct.swiggy.local',
+      billingContactRef: 'contact.ops.local',
+      effectiveFrom: '2026-05-01T00:00:00.000Z',
+      effectiveUntil: null,
+      safeNotes: 'Aggregate reporting enabled for commercial operations.',
+      createdAt: '2026-05-17T00:00:00.000Z',
+      updatedAt: '2026-05-17T00:00:00.000Z',
+    };
+    const report = {
+      id: reportId,
+      providerId,
+      environment: 'local',
+      periodStart: '2026-05-01T00:00:00.000Z',
+      periodEnd: '2026-05-16T00:00:00.000Z',
+      reportKind: 'provider_usage_summary',
+      format: 'json',
+      generatedAt: '2026-05-16T00:00:00.000Z',
+      createdAt: '2026-05-16T00:00:00.000Z',
+      artifact: {
+        containsUserLevelData: false,
+        containsRawPayloads: false,
+        containsSecrets: false,
+        containsPaymentCredentials: false,
+        provider: {
+          id: 'provider_abc123def456',
+          slug: 'swiggy',
+          displayName: 'Swiggy',
+        },
+        environment: 'local',
+        generatedAt: '2026-05-16T00:00:00.000Z',
+        window: {
+          from: '2026-05-01T00:00:00.000Z',
+          to: '2026-05-16T00:00:00.000Z',
+          bucket: 'day',
+          retentionDays: 30,
+        },
+        privacy: {
+          smallCountThreshold: 5,
+          suppressed: false,
+        },
+        freshness: {
+          lastEventAt: '2026-05-15T12:00:00.000Z',
+          stalenessSeconds: 43200,
+        },
+        totals: {
+          toolCallCount: 42,
+          allowedCount: 40,
+          deniedCount: 2,
+          errorCount: 0,
+          confirmationRequiredCount: 0,
+          reconnectRequiredCount: 0,
+          listingViewCount: 9,
+          connectStartCount: 3,
+          validationPassCount: 6,
+          validationFailCount: 0,
+        },
+        latencyBands: {
+          under250Ms: 20,
+          under1000Ms: 22,
+          under5000Ms: 0,
+          over5000Ms: 0,
+          unknown: 0,
+        },
+        denialReasons: [
+          {
+            category: 'permission_denied',
+            count: 2,
+            suppressed: false,
+          },
+        ],
+        buckets: [
+          {
+            start: '2026-05-15T00:00:00.000Z',
+            end: '2026-05-16T00:00:00.000Z',
+            toolCallCount: 42,
+            allowedCount: 40,
+            deniedCount: 2,
+            errorCount: 0,
+            confirmationRequiredCount: 0,
+            reconnectRequiredCount: 0,
+            listingViewCount: 9,
+            connectStartCount: 3,
+            suppressed: false,
+          },
+        ],
+        validationHealth: {
+          latestStatus: 'passed',
+          passedCount: 6,
+          failedCount: 0,
+          suppressed: false,
+          lastRunAt: '2026-05-15T12:00:00.000Z',
+        },
+      },
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ profiles: [profile] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ profile }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ profile }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: () => Promise.resolve({ report }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ report }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      listAdminCommercialProfiles({ environment: 'local', status: 'active' }),
+    ).resolves.toMatchObject({
+      profiles: [{ providerId, planKey: 'growth', commercialStatus: 'active' }],
+    });
+    await expect(getAdminCommercialProfile(providerId, 'local')).resolves.toMatchObject({
+      profile: { providerId, environment: 'local' },
+    });
+    await expect(
+      upsertAdminCommercialProfile(providerId, {
+        environment: 'local',
+        planKey: 'growth',
+        commercialStatus: 'active',
+        billingAccountRef: 'acct.swiggy.local',
+        billingContactRef: 'contact.ops.local',
+        effectiveFrom: '2026-05-01T00:00:00.000Z',
+        effectiveUntil: null,
+        safeNotes: 'Aggregate reporting enabled for commercial operations.',
+      }),
+    ).resolves.toMatchObject({ profile: { billingAccountRef: 'acct.swiggy.local' } });
+    await expect(
+      generateAdminCommercialUsageReport(providerId, {
+        environment: 'local',
+        periodStart: '2026-05-01T00:00:00.000Z',
+        periodEnd: '2026-05-16T00:00:00.000Z',
+        reportKind: 'provider_usage_summary',
+        format: 'json',
+        bucket: 'day',
+      }),
+    ).resolves.toMatchObject({
+      report: {
+        id: reportId,
+        artifact: {
+          containsPaymentCredentials: false,
+          totals: { toolCallCount: 42 },
+        },
+      },
+    });
+    await expect(getAdminCommercialUsageReport(reportId)).resolves.toMatchObject({
+      report: {
+        id: reportId,
+        artifact: { provider: { slug: 'swiggy' } },
+      },
+    });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/admin/commercial/profiles?environment=local&status=active',
+      { credentials: 'include' },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      `http://localhost:4000/admin/commercial/providers/${providerId}/profile?environment=local`,
+      { credentials: 'include' },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      `http://localhost:4000/admin/commercial/providers/${providerId}/profile`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          environment: 'local',
+          planKey: 'growth',
+          commercialStatus: 'active',
+          billingAccountRef: 'acct.swiggy.local',
+          billingContactRef: 'contact.ops.local',
+          effectiveFrom: '2026-05-01T00:00:00.000Z',
+          effectiveUntil: null,
+          safeNotes: 'Aggregate reporting enabled for commercial operations.',
+        }),
+        credentials: 'include',
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      `http://localhost:4000/admin/commercial/providers/${providerId}/usage-reports`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          environment: 'local',
+          periodStart: '2026-05-01T00:00:00.000Z',
+          periodEnd: '2026-05-16T00:00:00.000Z',
+          reportKind: 'provider_usage_summary',
+          format: 'json',
+          bucket: 'day',
+        }),
+        credentials: 'include',
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      5,
+      `http://localhost:4000/admin/commercial/usage-reports/${reportId}`,
+      { credentials: 'include' },
+    );
+  });
+
+  it('rejects commercial API payloads containing unsafe response keys or report internals', async () => {
+    const unsafeProfileResponse = {
+      profiles: [
+        {
+          id: '44444444-4444-4444-8444-444444444444',
+          providerId: '22222222-2222-4222-8222-222222222222',
+          environment: 'local',
+          planKey: 'growth',
+          commercialStatus: 'active',
+          billingAccountRef: 'acct.safe.local',
+          billingContactRef: null,
+          effectiveFrom: '2026-05-01T00:00:00.000Z',
+          effectiveUntil: null,
+          safeNotes: 'Safe aggregate notes.',
+          createdAt: '2026-05-17T00:00:00.000Z',
+          updatedAt: '2026-05-17T00:00:00.000Z',
+          endpointUrl: 'https://provider.example.test/mcp?token=raw',
+        },
+      ],
+    };
+    const unsafeReportResponse = {
+      report: {
+        id: '33333333-3333-4333-8333-333333333333',
+        providerId: '22222222-2222-4222-8222-222222222222',
+        environment: 'local',
+        periodStart: '2026-05-01T00:00:00.000Z',
+        periodEnd: '2026-05-16T00:00:00.000Z',
+        reportKind: 'provider_usage_summary',
+        format: 'json',
+        generatedAt: '2026-05-16T00:00:00.000Z',
+        createdAt: '2026-05-16T00:00:00.000Z',
+        generatedByUserId: '99999999-9999-4999-8999-999999999999',
+        artifact: {
+          containsUserLevelData: false,
+          containsRawPayloads: false,
+          containsSecrets: false,
+          containsPaymentCredentials: false,
+          totals: { toolCallCount: 1 },
+          rawAuditEvents: [{ userId: 'raw-user-id', token: 'raw-token' }],
+        },
+      },
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(unsafeProfileResponse),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(unsafeReportResponse),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listAdminCommercialProfiles({ environment: 'local' })).rejects.toMatchObject({
+      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+    });
+    await expect(
+      getAdminCommercialUsageReport('33333333-3333-4333-8333-333333333333'),
+    ).rejects.toMatchObject({
+      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+    });
+  });
+
+  it('rejects unsafe commercial profile values before rendering them in the admin UI', async () => {
+    const baseProfile = {
+      id: '44444444-4444-4444-8444-444444444444',
+      providerId: '22222222-2222-4222-8222-222222222222',
+      environment: 'local',
+      planKey: 'growth',
+      commercialStatus: 'active',
+      billingAccountRef: 'acct.safe.local',
+      billingContactRef: 'contact.safe.local',
+      effectiveFrom: '2026-05-01T00:00:00.000Z',
+      effectiveUntil: null,
+      safeNotes: 'Safe aggregate notes.',
+      createdAt: '2026-05-17T00:00:00.000Z',
+      updatedAt: '2026-05-17T00:00:00.000Z',
+    };
+    const unsafeProfilePatches = [
+      { billingAccountRef: '4242424242424242' },
+      { billingAccountRef: 'acct.4242-4242-4242-4242.2026' },
+      { billingContactRef: 'finance@example.com' },
+      { billingContactRef: '+1-415-555-0101' },
+      { billingAccountRef: 'finance@upi' },
+      { billingAccountRef: 'billing_auth_code_ref' },
+      { billingContactRef: 'billing_cookie_ref' },
+      { safeNotes: '{"card":"4242424242424242"}' },
+      { safeNotes: 'invoice 4242 4242 4242 4242 for 2026' },
+      { safeNotes: 'raw user 99999999-9999-4999-8999-999999999999 requested billing help' },
+    ];
+
+    for (const patch of unsafeProfilePatches) {
+      const fetchMock = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ profiles: [{ ...baseProfile, ...patch }] }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(listAdminCommercialProfiles({ environment: 'local' })).rejects.toMatchObject({
+        userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+      });
+    }
   });
 
   it('loads organization policy templates and mutations through safe admin endpoints', async () => {

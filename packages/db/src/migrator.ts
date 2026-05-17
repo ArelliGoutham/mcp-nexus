@@ -22,6 +22,8 @@ import * as marketplaceListingsMigration from './migrations/0018_create_marketpl
 import * as providerAnalyticsIndexesMigration from './migrations/0019_add_provider_analytics_indexes.js';
 import * as marketplaceVerificationBadgesMigration from './migrations/0020_create_marketplace_verification_badges.js';
 import * as organizationMarketplacePoliciesMigration from './migrations/0021_create_organization_marketplace_policies.js';
+import * as commercialReadinessMigration from './migrations/0022_create_commercial_readiness.js';
+import * as commercialReadinessConstraintsMigration from './migrations/0023_harden_commercial_readiness_constraints.js';
 
 /**
  * Creates the static migration provider used by the Kysely migrator.
@@ -57,6 +59,9 @@ export function createMigrationProvider(): MigrationProvider {
           marketplaceVerificationBadgesMigration,
         '0021_create_organization_marketplace_policies':
           organizationMarketplacePoliciesMigration,
+        '0022_create_commercial_readiness': commercialReadinessMigration,
+        '0023_harden_commercial_readiness_constraints':
+          commercialReadinessConstraintsMigration,
       });
     },
   };

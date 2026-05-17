@@ -16,6 +16,7 @@ const adminNavigationLinks = [
   { key: 'tool-policy', label: 'Tool Policy', href: '/admin/tool-policy' },
   { key: 'organization-policy', label: 'Organization Policy', href: '/admin/organization-policy' },
   { key: 'marketplace', label: 'Marketplace', href: '/admin/marketplace' },
+  { key: 'commercial', label: 'Commercial', href: '/admin/commercial' },
   { key: 'operations', label: 'Operations', href: '/admin/operations' },
   { key: 'security', label: 'Security', href: '/admin/security' },
   { key: 'audit', label: 'Audit', href: '/admin/audit' },

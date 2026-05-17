@@ -1060,6 +1060,232 @@ export const providerAnalyticsReportForbiddenResponseJsonSchema = {
   anyOf: [providerAnalyticsExportDisabledResponseJsonSchema, errorResponseSchema],
 } as const;
 
+const adminCommercialPlanKeyJsonSchema = {
+  type: 'string',
+  enum: ['sandbox', 'pilot', 'growth', 'enterprise'],
+} as const;
+
+const adminCommercialStatusJsonSchema = {
+  type: 'string',
+  enum: ['not_configured', 'evaluation', 'active', 'suspended', 'retired'],
+} as const;
+
+const adminCommercialBillingReferenceJsonSchema = {
+  anyOf: [
+    {
+      type: 'string',
+      minLength: 1,
+      maxLength: 128,
+      pattern: '^[a-z0-9]+(?:[._:-][a-z0-9]+)*$',
+    },
+    { type: 'null' },
+  ],
+} as const;
+
+const adminCommercialReportKindJsonSchema = {
+  type: 'string',
+  const: 'provider_usage_summary',
+} as const;
+
+export const adminCommercialProviderParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['providerId'],
+  properties: {
+    providerId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+export const adminCommercialReportParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['reportId'],
+  properties: {
+    reportId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+export const adminCommercialProfileQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['environment'],
+  properties: {
+    environment: pineEnvironmentJsonSchema,
+  },
+} as const;
+
+export const adminCommercialProfileListQueryJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['environment'],
+  properties: {
+    environment: pineEnvironmentJsonSchema,
+    status: adminCommercialStatusJsonSchema,
+    limit: positiveBoundedLimitQueryJsonSchema,
+    offset: boundedOffsetQueryJsonSchema,
+  },
+} as const;
+
+export const adminCommercialProfileUpsertBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['environment', 'planKey', 'commercialStatus', 'effectiveFrom'],
+  properties: {
+    environment: pineEnvironmentJsonSchema,
+    planKey: adminCommercialPlanKeyJsonSchema,
+    commercialStatus: adminCommercialStatusJsonSchema,
+    billingAccountRef: adminCommercialBillingReferenceJsonSchema,
+    billingContactRef: adminCommercialBillingReferenceJsonSchema,
+    effectiveFrom: optionalDateTimeJsonSchema,
+    effectiveUntil: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    safeNotes: { anyOf: [{ type: 'string', minLength: 1, maxLength: 500 }, { type: 'null' }] },
+  },
+} as const;
+
+export const adminCommercialUsageReportGenerateBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['environment', 'periodStart', 'periodEnd'],
+  properties: {
+    environment: pineEnvironmentJsonSchema,
+    periodStart: optionalDateTimeJsonSchema,
+    periodEnd: optionalDateTimeJsonSchema,
+    reportKind: adminCommercialReportKindJsonSchema,
+    format: { type: 'string', const: 'json' },
+    bucket: { type: 'string', enum: ['hour', 'day'] },
+  },
+} as const;
+
+const adminCommercialProfileJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'providerId',
+    'environment',
+    'planKey',
+    'commercialStatus',
+    'billingAccountRef',
+    'billingContactRef',
+    'effectiveFrom',
+    'effectiveUntil',
+    'safeNotes',
+    'createdAt',
+    'updatedAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    providerId: { type: 'string', format: 'uuid' },
+    environment: pineEnvironmentJsonSchema,
+    planKey: adminCommercialPlanKeyJsonSchema,
+    commercialStatus: adminCommercialStatusJsonSchema,
+    billingAccountRef: adminCommercialBillingReferenceJsonSchema,
+    billingContactRef: adminCommercialBillingReferenceJsonSchema,
+    effectiveFrom: optionalDateTimeJsonSchema,
+    effectiveUntil: { anyOf: [optionalDateTimeJsonSchema, { type: 'null' }] },
+    safeNotes: { anyOf: [{ type: 'string', minLength: 1, maxLength: 500 }, { type: 'null' }] },
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const adminCommercialProfileResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['profile'],
+  properties: {
+    profile: adminCommercialProfileJsonSchema,
+  },
+} as const;
+
+export const adminCommercialProfileListResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['profiles'],
+  properties: {
+    profiles: {
+      type: 'array',
+      maxItems: 100,
+      items: adminCommercialProfileJsonSchema,
+    },
+  },
+} as const;
+
+const adminCommercialReportArtifactJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'containsUserLevelData',
+    'containsRawPayloads',
+    'containsSecrets',
+    'containsPaymentCredentials',
+    'totals',
+  ],
+  properties: {
+    containsUserLevelData: { type: 'boolean', const: false },
+    containsRawPayloads: { type: 'boolean', const: false },
+    containsSecrets: { type: 'boolean', const: false },
+    containsPaymentCredentials: { type: 'boolean', const: false },
+    provider: providerAnalyticsProviderJsonSchema,
+    environment: pineEnvironmentJsonSchema,
+    generatedAt: optionalDateTimeJsonSchema,
+    window: providerAnalyticsWindowJsonSchema,
+    privacy: providerAnalyticsPrivacyJsonSchema,
+    freshness: providerAnalyticsFreshnessJsonSchema,
+    totals: providerAnalyticsTotalsJsonSchema,
+    latencyBands: providerAnalyticsLatencyBandsJsonSchema,
+    denialReasons: {
+      type: 'array',
+      maxItems: 20,
+      items: providerAnalyticsDenialReasonJsonSchema,
+    },
+    buckets: {
+      type: 'array',
+      maxItems: 100,
+      items: providerAnalyticsBucketJsonSchema,
+    },
+    validationHealth: providerAnalyticsValidationHealthJsonSchema,
+  },
+} as const;
+
+const adminCommercialUsageReportJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'providerId',
+    'environment',
+    'periodStart',
+    'periodEnd',
+    'reportKind',
+    'format',
+    'artifact',
+    'generatedAt',
+    'createdAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    providerId: { type: 'string', format: 'uuid' },
+    environment: pineEnvironmentJsonSchema,
+    periodStart: optionalDateTimeJsonSchema,
+    periodEnd: optionalDateTimeJsonSchema,
+    reportKind: adminCommercialReportKindJsonSchema,
+    format: { type: 'string', const: 'json' },
+    artifact: adminCommercialReportArtifactJsonSchema,
+    generatedAt: optionalDateTimeJsonSchema,
+    createdAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+export const adminCommercialUsageReportResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['report'],
+  properties: {
+    report: adminCommercialUsageReportJsonSchema,
+  },
+} as const;
+
 const userMarketplaceAvailabilityJsonSchema = {
   type: 'object',
   additionalProperties: false,

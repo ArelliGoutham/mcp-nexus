@@ -113,6 +113,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'submissionReviewRepository',
   'mcpEndpointValidationQueue',
   'providerAnalyticsRepository',
+  'commercialReadinessRepository',
   'organizationPolicyRepository',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
@@ -286,6 +287,14 @@ const REQUIRED_MARKETPLACE_LISTING_REPOSITORY_METHODS = [
 const REQUIRED_PROVIDER_ANALYTICS_REPOSITORY_METHODS = [
   'getProviderAnalyticsSummary',
 ] as const satisfies readonly (keyof ApiServiceBundle['providerAnalyticsRepository'])[];
+const REQUIRED_COMMERCIAL_READINESS_REPOSITORY_METHODS = [
+  'listProfiles',
+  'getProfile',
+  'upsertProfile',
+  'createUsageReport',
+  'getUsageReport',
+  'listUsageReports',
+] as const satisfies readonly (keyof ApiServiceBundle['commercialReadinessRepository'])[];
 const REQUIRED_ORGANIZATION_POLICY_REPOSITORY_METHODS = [
   'listPolicyTemplates',
   'getPolicyForOrganization',
@@ -598,6 +607,8 @@ export async function buildApiApp(
     mcpToolPreviewRepository: serviceBundle.mcpToolPreviewRepository,
     submissionReviewRepository: serviceBundle.submissionReviewRepository,
     marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
+    commercialReadinessRepository: serviceBundle.commercialReadinessRepository,
+    providerAnalyticsRepository: serviceBundle.providerAnalyticsRepository,
     organizationPolicyRepository: serviceBundle.organizationPolicyRepository,
   });
   await registerConnectorRoute(app, config, {
@@ -845,6 +856,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       }
 
       if (
+        'commercialReadinessRepository' in result &&
+        !isCommercialReadinessRepository(
+          (result as { readonly commercialReadinessRepository?: unknown })
+            .commercialReadinessRepository,
+        )
+      ) {
+        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+      }
+
+      if (
         'organizationPolicyRepository' in result &&
         !isOrganizationPolicyRepository(
           (result as { readonly organizationPolicyRepository?: unknown })
@@ -1020,6 +1041,16 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).providerAnalyticsRepository
           : createUnsupportedProviderAnalyticsRepository(),
+        commercialReadinessRepository: isCommercialReadinessRepository(
+          (result as { readonly commercialReadinessRepository?: unknown })
+            .commercialReadinessRepository,
+        )
+          ? (
+              result as {
+                readonly commercialReadinessRepository: ApiServiceBundle['commercialReadinessRepository'];
+              }
+            ).commercialReadinessRepository
+          : createUnsupportedCommercialReadinessRepository(),
         organizationPolicyRepository: isOrganizationPolicyRepository(
           (result as { readonly organizationPolicyRepository?: unknown })
             .organizationPolicyRepository,
@@ -1111,6 +1142,7 @@ async function normalizeAuthServiceFactory(
       submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
       marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
       providerAnalyticsRepository: createUnsupportedProviderAnalyticsRepository(),
+      commercialReadinessRepository: createUnsupportedCommercialReadinessRepository(),
       organizationPolicyRepository: createUnsupportedOrganizationPolicyRepository(),
       mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
     };
@@ -1145,6 +1177,7 @@ async function normalizeAuthServiceFactory(
     submissionReviewRepository: createUnsupportedSubmissionReviewRepository(),
     marketplaceListingRepository: createUnsupportedMarketplaceListingRepository(),
     providerAnalyticsRepository: createUnsupportedProviderAnalyticsRepository(),
+    commercialReadinessRepository: createUnsupportedCommercialReadinessRepository(),
     organizationPolicyRepository: createUnsupportedOrganizationPolicyRepository(),
     mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
   };
@@ -1236,6 +1269,11 @@ function isApiServiceBundle(value: unknown): value is ApiResolvedServiceBundle {
     isProviderAnalyticsRepository(
       (value as { readonly providerAnalyticsRepository?: unknown })
         .providerAnalyticsRepository,
+    ) &&
+    'commercialReadinessRepository' in value &&
+    isCommercialReadinessRepository(
+      (value as { readonly commercialReadinessRepository?: unknown })
+        .commercialReadinessRepository,
     ) &&
     'organizationPolicyRepository' in value &&
     isOrganizationPolicyRepository(
@@ -1588,6 +1626,19 @@ function isProviderAnalyticsRepository(
 
   const candidate = value as Record<PropertyKey, unknown>;
   return REQUIRED_PROVIDER_ANALYTICS_REPOSITORY_METHODS.every(
+    (method) => typeof candidate[method] === 'function',
+  );
+}
+
+function isCommercialReadinessRepository(
+  value: unknown,
+): value is ApiServiceBundle['commercialReadinessRepository'] {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<PropertyKey, unknown>;
+  return REQUIRED_COMMERCIAL_READINESS_REPOSITORY_METHODS.every(
     (method) => typeof candidate[method] === 'function',
   );
 }
@@ -1988,6 +2039,23 @@ function createUnsupportedProviderAnalyticsRepository(): ApiServiceBundle['provi
 
   return {
     getProviderAnalyticsSummary: fail,
+  };
+}
+
+function createUnsupportedCommercialReadinessRepository(): ApiServiceBundle['commercialReadinessRepository'] {
+  const fail = () => {
+    throw new Error(
+      'Commercial readiness repository is unavailable for deprecated service overrides.',
+    );
+  };
+
+  return {
+    listProfiles: fail,
+    getProfile: fail,
+    upsertProfile: fail,
+    createUsageReport: fail,
+    getUsageReport: fail,
+    listUsageReports: fail,
   };
 }
 

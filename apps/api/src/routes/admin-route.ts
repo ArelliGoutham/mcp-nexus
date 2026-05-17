@@ -1,6 +1,7 @@
 import {
   auditEventReadFilterSchema,
   isSensitiveMetadataStringValue,
+  maskAuditActorId,
 } from '@pine-connect/audit';
 import type { PineConfig } from '@pine-connect/config';
 import {
@@ -46,6 +47,18 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';
+import {
+  AdminCommercialForbiddenError,
+  AdminCommercialInvalidInputError,
+  AdminCommercialService,
+  AdminCommercialUnavailableError,
+  adminCommercialProfileListQuerySchema,
+  adminCommercialProfileQuerySchema,
+  adminCommercialProfileUpsertBodySchema,
+  adminCommercialProviderParamsSchema,
+  adminCommercialReportGenerateBodySchema,
+  adminCommercialReportParamsSchema,
+} from '../admin/admin-commercial-service.js';
 import {
   AdminMarketplaceBadgeConflictError,
   AdminMarketplaceBadgeForbiddenError,
@@ -106,6 +119,15 @@ import {
 import {
   adminMarketplaceBadgeListResponseJsonSchema,
   adminMarketplaceBadgeMutationResponseJsonSchema,
+  adminCommercialProfileListQueryJsonSchema,
+  adminCommercialProfileListResponseJsonSchema,
+  adminCommercialProfileQueryJsonSchema,
+  adminCommercialProfileResponseJsonSchema,
+  adminCommercialProfileUpsertBodyJsonSchema,
+  adminCommercialProviderParamsJsonSchema,
+  adminCommercialReportParamsJsonSchema,
+  adminCommercialUsageReportGenerateBodyJsonSchema,
+  adminCommercialUsageReportResponseJsonSchema,
   adminProviderMembershipListResponseJsonSchema,
   adminProviderMembershipMutationResponseJsonSchema,
   adminRuntimeSafetyControlsResponseJsonSchema,
@@ -162,6 +184,8 @@ type AdminRouteServices = Pick<
   | 'mcpToolPreviewRepository'
   | 'submissionReviewRepository'
   | 'marketplaceListingRepository'
+  | 'commercialReadinessRepository'
+  | 'providerAnalyticsRepository'
   | 'organizationPolicyRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
@@ -822,6 +846,9 @@ const adminSessionResponseJsonSchema = {
         'canUpdateRuntimeSafetyPolicy',
         'canReadOrganizationMarketplacePolicy',
         'canMutateOrganizationMarketplacePolicy',
+        'canReadCommercial',
+        'canMutateCommercial',
+        'canGenerateCommercialReports',
         'role',
       ],
       properties: {
@@ -835,6 +862,9 @@ const adminSessionResponseJsonSchema = {
         canUpdateRuntimeSafetyPolicy: { type: 'boolean' },
         canReadOrganizationMarketplacePolicy: { type: 'boolean' },
         canMutateOrganizationMarketplacePolicy: { type: 'boolean' },
+        canReadCommercial: { type: 'boolean' },
+        canMutateCommercial: { type: 'boolean' },
+        canGenerateCommercialReports: { type: 'boolean' },
         role: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       },
     },
@@ -1412,6 +1442,13 @@ export function registerAdminRoute(
     auditWriter: services.auditWriter,
     environment: config.environment,
   });
+  const commercialService = new AdminCommercialService({
+    config,
+    commercialRepository: services.commercialReadinessRepository,
+    providerAnalyticsRepository: services.providerAnalyticsRepository,
+    auditWriter: services.auditWriter,
+    now: () => new Date(),
+  });
   const organizationPolicyService = new OrganizationMarketplacePolicyService({
     config,
     authService: services.authService,
@@ -1447,6 +1484,385 @@ export function registerAdminRoute(
         user: currentAdmin.user,
         adminAccess: currentAdmin.adminAccess,
       });
+    },
+  );
+
+  app.get(
+    '/admin/commercial/profiles',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminCommercialProfileListResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List safe commercial provider profiles',
+        security: [{ PineConnectSession: [] }],
+        querystring: adminCommercialProfileListQueryJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdminSession(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      const query = adminCommercialProfileListQuerySchema.safeParse(request.query);
+      if (!query.success) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      try {
+        const profiles = await commercialService.listProfiles({
+          actor: currentAdmin.user,
+          requestId: request.id,
+          query: query.data,
+        });
+        request.log.info(
+          {
+            requestId: request.id,
+            adminRole: currentAdmin.adminAccess.role,
+            environment: query.data.environment,
+            profileCount: profiles.length,
+            safeStatus: 'commercial_profiles_listed',
+          },
+          'Admin commercial profiles listed.',
+        );
+        return reply.send({ profiles });
+      } catch (error) {
+        logCommercialError(request, error, 'commercial_profiles_list_failed');
+        return sendCommercialError(reply, error);
+      }
+    },
+  );
+
+  app.get(
+    '/admin/commercial/providers/:providerId/profile',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminCommercialProfileResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Read a safe provider commercial profile',
+        security: [{ PineConnectSession: [] }],
+        params: adminCommercialProviderParamsJsonSchema,
+        querystring: adminCommercialProfileQueryJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdminSession(request, config, services);
+      if (!currentAdmin.authenticated) {
+        if (currentAdmin.statusCode !== 403) {
+          return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+        }
+
+        const params = adminCommercialProviderParamsSchema.safeParse(request.params);
+        const query = adminCommercialProfileQuerySchema.safeParse(request.query);
+        if (!params.success || !query.success) {
+          return reply
+            .code(403)
+            .send(commercialForbiddenBody('commercial_access_denied'));
+        }
+
+        return sendCommercialAdminResolutionFailure(
+          request,
+          reply,
+          commercialService,
+          currentAdmin,
+          {
+            providerId: params.data.providerId,
+            environment: query.data.environment,
+          },
+        );
+      }
+
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      const params = adminCommercialProviderParamsSchema.safeParse(request.params);
+      const query = adminCommercialProfileQuerySchema.safeParse(request.query);
+      if (!params.success || !query.success) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      try {
+        const profile = await commercialService.getProfile({
+          actor: currentAdmin.user,
+          requestId: request.id,
+          providerId: params.data.providerId,
+          environment: query.data.environment,
+        });
+        if (profile === null) {
+          return reply.code(404).send(commercialProfileNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            adminRole: currentAdmin.adminAccess.role,
+            providerId: params.data.providerId,
+            environment: query.data.environment,
+            safeStatus: 'commercial_profile_read',
+          },
+          'Admin commercial profile read.',
+        );
+        return reply.send({ profile });
+      } catch (error) {
+        logCommercialError(request, error, 'commercial_profile_read_failed');
+        return sendCommercialError(reply, error);
+      }
+    },
+  );
+
+  app.put(
+    '/admin/commercial/providers/:providerId/profile',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminCommercialProfileResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Upsert safe provider commercial metadata',
+        security: [{ PineConnectSession: [] }],
+        params: adminCommercialProviderParamsJsonSchema,
+        body: adminCommercialProfileUpsertBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdminSession(request, config, services);
+      if (!currentAdmin.authenticated) {
+        if (currentAdmin.statusCode !== 403) {
+          return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+        }
+
+        const params = adminCommercialProviderParamsSchema.safeParse(request.params);
+        const body = adminCommercialProfileUpsertBodySchema.safeParse(request.body);
+        if (!params.success || !body.success) {
+          return reply
+            .code(403)
+            .send(commercialForbiddenBody('commercial_access_denied'));
+        }
+
+        return sendCommercialAdminResolutionFailure(
+          request,
+          reply,
+          commercialService,
+          currentAdmin,
+          {
+            providerId: params.data.providerId,
+            environment: body.data.environment,
+          },
+        );
+      }
+
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      const params = adminCommercialProviderParamsSchema.safeParse(request.params);
+      const body = adminCommercialProfileUpsertBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      try {
+        const profile = await commercialService.upsertProfile({
+          actor: currentAdmin.user,
+          requestId: request.id,
+          providerId: params.data.providerId,
+          body: body.data,
+        });
+        request.log.info(
+          {
+            requestId: request.id,
+            adminRole: currentAdmin.adminAccess.role,
+            providerId: params.data.providerId,
+            environment: body.data.environment,
+            safeStatus: 'commercial_profile_upserted',
+          },
+          'Admin commercial profile upserted.',
+        );
+        return reply.send({ profile });
+      } catch (error) {
+        logCommercialError(request, error, 'commercial_profile_upsert_failed');
+        return sendCommercialError(reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/commercial/providers/:providerId/usage-reports',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          201: adminCommercialUsageReportResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Generate a safe aggregate provider commercial usage report',
+        security: [{ PineConnectSession: [] }],
+        params: adminCommercialProviderParamsJsonSchema,
+        body: adminCommercialUsageReportGenerateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdminSession(request, config, services);
+      if (!currentAdmin.authenticated) {
+        if (currentAdmin.statusCode !== 403) {
+          return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+        }
+
+        const params = adminCommercialProviderParamsSchema.safeParse(request.params);
+        const body = adminCommercialReportGenerateBodySchema.safeParse(request.body);
+        if (!params.success || !body.success) {
+          return reply
+            .code(403)
+            .send(commercialForbiddenBody('commercial_access_denied'));
+        }
+
+        return sendCommercialAdminResolutionFailure(
+          request,
+          reply,
+          commercialService,
+          currentAdmin,
+          {
+            providerId: params.data.providerId,
+            environment: body.data.environment,
+          },
+        );
+      }
+
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      const params = adminCommercialProviderParamsSchema.safeParse(request.params);
+      const body = adminCommercialReportGenerateBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      try {
+        const report = await commercialService.generateUsageReport({
+          actor: currentAdmin.user,
+          requestId: request.id,
+          providerId: params.data.providerId,
+          body: body.data,
+        });
+        request.log.info(
+          {
+            requestId: request.id,
+            adminRole: currentAdmin.adminAccess.role,
+            providerId: params.data.providerId,
+            environment: body.data.environment,
+            reportId: report.id,
+            safeStatus: 'commercial_usage_report_generated',
+          },
+          'Admin commercial usage report generated.',
+        );
+        return reply.code(201).send({ report });
+      } catch (error) {
+        logCommercialError(request, error, 'commercial_usage_report_generate_failed');
+        return sendCommercialError(reply, error);
+      }
+    },
+  );
+
+  app.get(
+    '/admin/commercial/usage-reports/:reportId',
+    {
+      attachValidation: true,
+      config: {
+        swaggerTransform: openApiResponses({
+          200: adminCommercialUsageReportResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Read a safe aggregate provider commercial usage report',
+        security: [{ PineConnectSession: [] }],
+        params: adminCommercialReportParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const currentAdmin = await requireAdminSession(request, config, services);
+      if (!currentAdmin.authenticated) {
+        return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+      }
+
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      const params = adminCommercialReportParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidCommercialRequestBody());
+      }
+
+      try {
+        const report = await commercialService.getUsageReport({
+          actor: currentAdmin.user,
+          requestId: request.id,
+          reportId: params.data.reportId,
+        });
+        if (report === null) {
+          return reply.code(404).send(commercialReportNotFoundBody());
+        }
+
+        request.log.info(
+          {
+            requestId: request.id,
+            adminRole: currentAdmin.adminAccess.role,
+            reportId: params.data.reportId,
+            providerId: report.providerId,
+            environment: report.environment,
+            safeStatus: 'commercial_usage_report_read',
+          },
+          'Admin commercial usage report read.',
+        );
+        return reply.send({ report });
+      } catch (error) {
+        logCommercialError(request, error, 'commercial_usage_report_read_failed');
+        return sendCommercialError(reply, error);
+      }
     },
   );
 
@@ -4606,6 +5022,36 @@ async function sendMarketplaceBadgeAdminResolutionFailure(
   return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
 }
 
+async function sendCommercialAdminResolutionFailure(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  service: AdminCommercialService,
+  currentAdmin: Extract<AdminResolution, { readonly authenticated: false }>,
+  context: {
+    readonly providerId: string;
+    readonly environment: 'local' | 'dev' | 'uat' | 'prod';
+  },
+) {
+  if (currentAdmin.statusCode === 403) {
+    try {
+      await service.writeProfileAccessDenied({
+        actorUserId: currentAdmin.actorUserId,
+        requestId: request.id,
+        providerId: context.providerId,
+        environment: context.environment,
+      });
+    } catch {
+      // Denial must remain safe even if audit storage is temporarily unavailable.
+    }
+
+    return reply
+      .code(403)
+      .send(commercialForbiddenBody('commercial_access_denied'));
+  }
+
+  return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
+}
+
 function toAdminMarketplaceListingResponse(listing: StoredMarketplaceListing) {
   return {
     id: listing.id,
@@ -4777,6 +5223,56 @@ function marketplaceBadgeUnavailableBody() {
   };
 }
 
+function invalidCommercialRequestBody() {
+  return {
+    error: 'invalid_commercial_request',
+    message: 'Pine Connect could not validate that commercial request.',
+  };
+}
+
+function commercialForbiddenBody(reason: string) {
+  return {
+    error: 'commercial_forbidden',
+    message: 'Your Pine Connect account cannot perform that commercial action.',
+    reason,
+  };
+}
+
+function commercialUnavailableBody() {
+  return {
+    error: 'commercial_unavailable',
+    message: 'Pine Connect could not complete that commercial request right now.',
+  };
+}
+
+function commercialProfileNotFoundBody() {
+  return {
+    error: 'commercial_profile_not_found',
+    message: 'Pine Connect could not find that commercial profile.',
+  };
+}
+
+function commercialReportNotFoundBody() {
+  return {
+    error: 'commercial_usage_report_not_found',
+    message: 'Pine Connect could not find that commercial usage report.',
+  };
+}
+
+function sendCommercialError(reply: FastifyReply, error: unknown) {
+  if (error instanceof AdminCommercialInvalidInputError) {
+    return reply.code(400).send(invalidCommercialRequestBody());
+  }
+  if (error instanceof AdminCommercialForbiddenError) {
+    return reply.code(403).send(commercialForbiddenBody(error.reasonCode));
+  }
+  if (error instanceof AdminCommercialUnavailableError) {
+    return reply.code(503).send(commercialUnavailableBody());
+  }
+
+  return reply.code(503).send(commercialUnavailableBody());
+}
+
 function sendMarketplaceListingError(reply: FastifyReply, error: unknown) {
   if (error instanceof AdminMarketplaceListingUnsafeSummaryError) {
     return reply.code(400).send(invalidMarketplaceListingInputBody());
@@ -4941,6 +5437,25 @@ function sendOrganizationMarketplacePolicyError(
     'Organization marketplace policy request failed.',
   );
   return reply.code(503).send(organizationMarketplacePolicyUnavailableBody());
+}
+
+function logCommercialError(
+  request: FastifyRequest,
+  error: unknown,
+  reason: string,
+): void {
+  const level =
+    error instanceof AdminCommercialForbiddenError ||
+    error instanceof AdminCommercialInvalidInputError
+      ? 'warn'
+      : 'error';
+  request.log[level](
+    {
+      requestId: request.id,
+      reason,
+    },
+    'Admin commercial request failed.',
+  );
 }
 
 function logMarketplaceListingReadError(
@@ -5793,7 +6308,7 @@ async function requireAdminSession(
     if (!adminAccess.isAdmin) {
       request.log.warn(
         {
-          actorUserId: currentUser.user.id,
+          actorUserRef: maskAuditActorId(currentUser.user.id),
           roles: currentUser.user.roles,
           reason: 'insufficient_admin_role',
         },
@@ -5862,7 +6377,7 @@ async function requireAdmin(
     if (!adminAccess.isAdmin || !adminAccess.canReadRegistry) {
       request.log.warn(
         {
-          actorUserId: currentUser.user.id,
+          actorUserRef: maskAuditActorId(currentUser.user.id),
           roles: currentUser.user.roles,
           reason: adminAccess.isAdmin ? 'admin_registry_read_denied' : 'insufficient_admin_role',
         },
