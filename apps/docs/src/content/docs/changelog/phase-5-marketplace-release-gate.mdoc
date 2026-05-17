@@ -41,7 +41,7 @@ A default local run should write the artifact, report `localReleaseStatus` as `p
 | `organization_policy_enforcement` | Code-owned organization marketplace policy templates and runtime policy decisions are covered. |
 | `commercial_usage_reporting` | Safe commercial provider profiles and aggregate usage reports are present without payment execution or settlement logic. |
 | `audit_observability_masking` | Audit, observability, and masking boundaries are represented for Phase 5 marketplace workflows. |
-| `docs_openapi` | Docusaurus pages and generated OpenAPI artifacts expose the marketplace and commercialization surface. |
+| `docs_openapi` | Markdoc pages and generated OpenAPI artifacts expose the marketplace and commercialization surface. |
 
 ## Production Rollout Evidence Groups
 
@@ -83,7 +83,7 @@ The Phase 5 release gate does not approve public marketplace launch automaticall
 This is the sensitive evidence boundary: never paste provider access credentials, refresh credentials, auth codes, callback state, identity token values, authorization header values, cookies, sessions, API keys, client secrets, passwords, private keys, credential references, database URLs, Redis URLs, endpoint URLs with query strings, provider response bodies, raw prompts, raw tool-call arguments, user identifiers, customer identifiers, tenant identifiers, account identifiers, payment credentials, card numbers, or raw payloads into:
 
 - git,
-- Docusaurus docs,
+- docs pages,
 - release-gate artifacts,
 - screenshots,
 - tickets,

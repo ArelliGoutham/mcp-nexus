@@ -6,6 +6,12 @@ const docsRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageJson = JSON.parse(readFileSync(join(docsRoot, 'package.json'), 'utf8'));
 const configPath = join(docsRoot, 'next.config.mjs');
 const config = existsSync(configPath) ? readFileSync(configPath, 'utf8') : '';
+const obsoleteFiles = [
+  'docusaurus.config.ts',
+  'sidebars.ts',
+  'src/css/custom.css',
+  'scripts/clean-generated-openapi-docs.mjs',
+];
 
 const expectedScripts = {
   dev: 'next dev --hostname 0.0.0.0 --port 3002',
@@ -51,6 +57,12 @@ const packageText = JSON.stringify(packageJson);
 for (const forbiddenText of ['docusaurus start', 'docusaurus build', 'docusaurus.config.ts']) {
   if (packageText.includes(forbiddenText)) {
     throw new Error(`apps/docs package still references ${forbiddenText}`);
+  }
+}
+
+for (const obsoleteFile of obsoleteFiles) {
+  if (existsSync(join(docsRoot, obsoleteFile))) {
+    throw new Error(`obsolete Docusaurus file still exists: ${obsoleteFile}`);
   }
 }
 
