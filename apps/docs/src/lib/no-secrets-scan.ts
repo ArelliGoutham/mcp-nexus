@@ -21,7 +21,10 @@ const secretPatterns: readonly SecretPattern[] = [
     label: 'API key',
     pattern: /\bsk[-_](?:live|test|prod|proj)[A-Za-z0-9_-]*[-_][A-Za-z0-9_-]{8,}\b/g,
   },
-  { label: 'GitHub token', pattern: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}\b/g },
+  {
+    label: 'GitHub token',
+    pattern: /\b(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g,
+  },
   { label: 'database URL', pattern: /\bpostgres(?:ql)?:\/\/[^<\s]+:[^<\s]+@[^<\s]+/gi },
   { label: 'Redis URL', pattern: /\bredis:\/\/[^<\s]*:[^<\s]*@[^<\s]+/gi },
   {

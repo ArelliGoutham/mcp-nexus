@@ -9,6 +9,7 @@ const fixtureErrors = scanSourceForSecrets(
   `Authorization: Bearer FAKE_STRIPE_TEST_KEY_raw_secret
 OPENAI_API_KEY=sk-proj-redactedplaceholdersecretvalue123
 GITHUB_TOKEN=ghp_FAKE_redacted_placeholder_12345
+GITHUB_FINE_GRAINED_TOKEN=github_pat_redactedplaceholdersecretvalue12345
 postgres://user:password@localhost:5432/pine
 Cookie: session=raw-cookie
 `,
