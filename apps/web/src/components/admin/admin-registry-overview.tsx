@@ -2370,9 +2370,9 @@ function getAdminSectionHero(activeSection: AdminSection): {
       };
     case 'organization-policy':
       return {
-        body: 'Review organization-level marketplace allow and block rules, inspect code-owned templates, and apply policy changes only with organization-admin capability.',
-        eyebrow: 'Organization marketplace policy',
-        heading: 'Organization policy',
+        body: 'Look up an organization, inspect marketplace policy templates, preview rule changes, and save only through existing organization-policy APIs.',
+        eyebrow: 'Organizations',
+        heading: 'Organizations and policies',
       };
     case 'marketplace':
       return {
