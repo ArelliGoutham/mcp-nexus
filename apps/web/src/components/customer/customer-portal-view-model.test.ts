@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest';
+import type {
+  ConnectorCatalogResponse,
+  ConnectorConnectionStatusResponse,
+  ConnectorPermissionTool,
+} from '../../lib/connector-api-client.js';
+import {
+  buildCustomerConnectionSummaries,
+  buildCustomerConnectorSummaries,
+  filterCustomerConnectorSummaries,
+  formatToolCount,
+  getReadableCategoryLabel,
+  summarizePermissionTools,
+} from './customer-portal-view-model.js';
+
+const catalog: ConnectorCatalogResponse = {
+  categories: [
+    {
+      categorySlug: 'quick_commerce',
+      providers: [
+        {
+          providerDisplayName: 'Swiggy',
+          providerSlug: 'swiggy',
+          connectors: [
+            {
+              authBoundary: 'provider_oauth',
+              authType: 'oauth2',
+              categorySlug: 'quick_commerce',
+              description: 'Order groceries and restaurant food.',
+              mcpServerDisplayName: 'Food MCP',
+              mcpServerSlug: 'food',
+              providerDisplayName: 'Swiggy',
+              providerSlug: 'swiggy',
+              toolCount: 34,
+              transport: 'streamable_http',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      categorySlug: 'local_testing',
+      providers: [
+        {
+          providerDisplayName: 'Local Test Provider',
+          providerSlug: 'local_test',
+          connectors: [
+            {
+              authBoundary: 'mcp_server',
+              authType: 'none',
+              categorySlug: 'local_testing',
+              description: 'Local request routing validation.',
+              mcpServerDisplayName: 'Local Echo MCP',
+              mcpServerSlug: 'echo',
+              providerDisplayName: 'Local Test Provider',
+              providerSlug: 'local_test',
+              toolCount: 1,
+              transport: 'streamable_http',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const activeStatus: ConnectorConnectionStatusResponse = {
+  connected: true,
+  status: 'active',
+  connectedAt: '2026-05-07T12:00:00.000Z',
+};
+
+const needsActionStatus: ConnectorConnectionStatusResponse = {
+  connected: true,
+  status: 'revoked',
+};
+
+const permissionTools: readonly ConnectorPermissionTool[] = [
+  {
+    defaultPermission: 'allow',
+    displayName: 'Search products',
+    name: 'search_products',
+    permission: 'allow',
+    riskLevel: 'low',
+    source: 'user',
+    toolId: 'tool_1',
+    wireName: 'swiggy__search_products',
+  },
+  {
+    defaultPermission: 'deny',
+    displayName: 'Place order',
+    name: 'checkout',
+    permission: 'deny',
+    riskLevel: 'high',
+    source: 'default_deny',
+    toolId: 'tool_2',
+    wireName: 'swiggy__checkout',
+  },
+  {
+    defaultPermission: 'allow',
+    displayName: 'Read cart',
+    name: 'read_cart',
+    permission: 'allow',
+    riskLevel: 'low',
+    source: 'default_allow_after_connection',
+    toolId: 'tool_3',
+    wireName: 'swiggy__read_cart',
+  },
+  {
+    defaultPermission: 'deny',
+    displayName: 'Cancel order',
+    name: 'cancel_order',
+    permission: 'deny',
+    riskLevel: 'medium',
+    source: 'default_ask_user',
+    toolId: 'tool_4',
+    wireName: 'swiggy__cancel_order',
+  },
+];
+
+describe('customer portal view model', () => {
+  it('creates compact connector summaries without raw auth boundary as primary copy', () => {
+    const summaries = buildCustomerConnectorSummaries(catalog, new Map());
+
+    expect(summaries).toHaveLength(2);
+    expect(summaries[0]).toMatchObject({
+      categoryLabel: 'Quick commerce',
+      displayName: 'Food MCP',
+      href: '/connectors/swiggy/food',
+      permissionHref: '/connectors/swiggy/food/permissions',
+      primaryActionHref: '/connectors/swiggy/food/connect',
+      primaryActionLabel: 'Connect Food MCP',
+      providerDisplayName: 'Swiggy',
+      statusLabel: 'Available',
+      toolLabel: '34 tools',
+    });
+    expect(summaries[0]?.secondaryMetadata).not.toContain('provider_oauth');
+  });
+
+  it('formats category slugs and tool counts for customer labels', () => {
+    expect(getReadableCategoryLabel('local_testing')).toBe('Local testing');
+    expect(getReadableCategoryLabel(null)).toBe('General');
+    expect(formatToolCount(1)).toBe('1 tool');
+    expect(formatToolCount(2)).toBe('2 tools');
+  });
+
+  it('omits tool labels when the catalog does not include a tool count', () => {
+    const catalogWithoutToolCount: ConnectorCatalogResponse = {
+      categories: [
+        {
+          categorySlug: 'finance',
+          providers: [
+            {
+              providerDisplayName: 'Plaid',
+              providerSlug: 'plaid',
+              connectors: [
+                {
+                  authBoundary: 'provider_oauth',
+                  authType: 'oauth2',
+                  categorySlug: 'finance',
+                  description: 'Connect account data.',
+                  mcpServerDisplayName: 'Finance MCP',
+                  mcpServerSlug: 'finance',
+                  providerDisplayName: 'Plaid',
+                  providerSlug: 'plaid',
+                  transport: 'streamable_http',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const summaries = buildCustomerConnectorSummaries(catalogWithoutToolCount, new Map());
+
+    expect(summaries[0]?.toolLabel).toBeNull();
+  });
+
+  it('marks connected connectors with permission review as the primary action', () => {
+    const summaries = buildCustomerConnectorSummaries(
+      catalog,
+      new Map([['swiggy/food', activeStatus]]),
+    );
+
+    expect(summaries[0]).toMatchObject({
+      primaryActionHref: '/connectors/swiggy/food/permissions',
+      primaryActionLabel: 'Review Food MCP permissions',
+      status: 'connected',
+      statusLabel: 'Connected',
+    });
+  });
+
+  it('filters connector summaries by query and category label', () => {
+    const summaries = buildCustomerConnectorSummaries(catalog, new Map());
+
+    expect(filterCustomerConnectorSummaries(summaries, 'groceries', 'All')).toHaveLength(1);
+    expect(filterCustomerConnectorSummaries(summaries, '', 'Local testing')).toHaveLength(1);
+    expect(filterCustomerConnectorSummaries(summaries, 'missing', 'All')).toHaveLength(0);
+  });
+
+  it('groups connection summaries into active and needs-action states', () => {
+    const connector = catalog.categories[0]?.providers[0]?.connectors[0];
+    const localConnector = catalog.categories[1]?.providers[0]?.connectors[0];
+
+    expect(connector).toBeDefined();
+    expect(localConnector).toBeDefined();
+
+    const summaries = buildCustomerConnectionSummaries([
+      { connector: connector!, status: activeStatus },
+      { connector: localConnector!, status: needsActionStatus },
+    ]);
+
+    expect(summaries[0]).toMatchObject({
+      group: 'active',
+      statusLabel: 'Connected',
+    });
+    expect(summaries[1]).toMatchObject({
+      group: 'needs_action',
+      statusLabel: 'Reconnect required',
+    });
+  });
+
+  it('summarizes permission tools without exposing tool identifiers as labels', () => {
+    expect(summarizePermissionTools(permissionTools)).toEqual({
+      allowed: 2,
+      defaultsInEffect: 3,
+      denied: 2,
+      highRisk: 1,
+      total: 4,
+    });
+  });
+});
