@@ -7,13 +7,15 @@ const { scanDocsForSecrets, scanSourceForSecrets } = await tsImport(
 
 const fixtureErrors = scanSourceForSecrets(
   `Authorization: Bearer FAKE_STRIPE_TEST_KEY_raw_secret
+OPENAI_API_KEY=sk-proj-redactedplaceholdersecretvalue123
+GITHUB_TOKEN=ghp_FAKE_redacted_placeholder_12345
 postgres://user:password@localhost:5432/pine
 Cookie: session=raw-cookie
 `,
   'bad-secrets.fixture.txt',
 );
 
-for (const expected of ['bearer token', 'database url', 'cookie']) {
+for (const expected of ['bearer token', 'api key', 'github token', 'database url', 'cookie']) {
   if (!fixtureErrors.some((error) => error.toLowerCase().includes(expected))) {
     throw new Error(`Secret scanner fixture did not catch ${expected}.`);
   }
