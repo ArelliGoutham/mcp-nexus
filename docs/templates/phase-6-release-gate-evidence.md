@@ -6,88 +6,87 @@ Command evidence status: pending
 
 ## Evidence Group Summary
 
-| Group                               | Status  | Evidence                                                                                                                                                              |
-| ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| phase6_design_system_contract       | pass    | 4 source artifact(s) and 3 marker(s) verified.                                                                                                                        |
-| product_shell_auth_profile_contract | pass    | 5 source artifact(s) and 3 marker(s) verified.                                                                                                                        |
-| customer_surface_route_rendering    | pass    | 5 source artifact(s) and 3 marker(s) verified.                                                                                                                        |
-| admin_surface_route_rendering       | pass    | 6 source artifact(s) and 3 marker(s) verified.                                                                                                                        |
-| docs_markdoc_build                  | blocked | Slice 57 Markdoc source artifacts are not present or command evidence is blocked.                                                                                     |
-| scalar_openapi_reference_render     | blocked | Slice 58 Scalar source artifacts are not present or command evidence is blocked.                                                                                      |
-| docs_redirects_and_links            | blocked | Docs redirect and link source evidence is missing or blocked.                                                                                                         |
-| visual_checklist_artifact           | pass    | docs/design/phase-6-release-gate-visual-checklist.md contains required release-gate markers.                                                                          |
-| accessibility_evidence              | pass    | 1 source artifact(s) and 4 marker(s) verified.                                                                                                                        |
-| dark_mobile_visual_qa               | pass    | 1 source artifact(s) and 3 marker(s) verified.                                                                                                                        |
-| release_notes                       | pass    | 1 source artifact(s) and 2 marker(s) verified.                                                                                                                        |
-| no_secret_scan                      | blocked | Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned or queued for sanitized scan evidence. |
-| command_evidence                    | pending | 10 release-gate command check(s) recorded with sanitized summaries.                                                                                                   |
+| Group | Status | Evidence |
+| --- | --- | --- |
+| phase6_design_system_contract | pass | 4 source artifact(s) and 3 marker(s) verified. |
+| product_shell_auth_profile_contract | pass | 5 source artifact(s) and 3 marker(s) verified. |
+| customer_surface_route_rendering | pass | 5 source artifact(s) and 3 marker(s) verified. |
+| admin_surface_route_rendering | pass | 6 source artifact(s) and 3 marker(s) verified. |
+| docs_markdoc_build | blocked | Slice 57 Markdoc source artifacts are not present or command evidence is blocked. |
+| scalar_openapi_reference_render | blocked | Slice 58 Scalar source artifacts are not present or command evidence is blocked. |
+| docs_redirects_and_links | blocked | Docs redirect and link source evidence is missing or blocked. |
+| visual_checklist_artifact | pass | docs/design/phase-6-release-gate-visual-checklist.md contains required release-gate markers. |
+| accessibility_evidence | pass | 1 source artifact(s) and 4 marker(s) verified. |
+| dark_mobile_visual_qa | pass | 1 source artifact(s) and 3 marker(s) verified. |
+| release_notes | pass | 1 source artifact(s) and 2 marker(s) verified. |
+| no_secret_scan | blocked | Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned or queued for sanitized scan evidence. |
+| command_evidence | pending | 10 release-gate command check(s) recorded with sanitized summaries. |
 
 ## Command Evidence
 
-| Command                                                        | Status  | Evidence                                                                        |
-| -------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| Command | Status | Evidence |
+| --- | --- | --- |
 | node --test scripts/smoke/phase-6-release-gate-report.test.mjs | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm smoke:phase6:release-gate                                 | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm smoke:phase6:design-system                                | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm smoke:phase6:shell-auth-theme                             | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm build:docs                                                | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm docs:openapi                                              | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm lint                                                      | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm typecheck                                                 | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm test                                                      | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| git diff --check                                               | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm smoke:phase6:release-gate | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm smoke:phase6:design-system | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm smoke:phase6:shell-auth-theme | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm build:docs | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm docs:openapi | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm lint | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm typecheck | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm test | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| git diff --check | pending | Operator has not supplied sanitized command evidence for this release gate run. |
 
 ## Visual Checklist
 
-| Artifact                                             | Status | Evidence                                                                                     |
-| ---------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------- |
-| docs/design/phase-6-release-gate-visual-checklist.md | pass   | docs/design/phase-6-release-gate-visual-checklist.md contains required release-gate markers. |
+| Artifact | Status | Evidence |
+| --- | --- | --- |
+| docs/design/phase-6-release-gate-visual-checklist.md | pass | docs/design/phase-6-release-gate-visual-checklist.md contains required release-gate markers. |
 
 ## Route Render Evidence
 
-| Group                               | Status | Evidence                                       |
-| ----------------------------------- | ------ | ---------------------------------------------- |
-| customer_surface_route_rendering    | pass   | 5 source artifact(s) and 3 marker(s) verified. |
-| admin_surface_route_rendering       | pass   | 6 source artifact(s) and 3 marker(s) verified. |
-| product_shell_auth_profile_contract | pass   | 5 source artifact(s) and 3 marker(s) verified. |
+| Group | Status | Evidence |
+| --- | --- | --- |
+| customer_surface_route_rendering | pass | 5 source artifact(s) and 3 marker(s) verified. |
+| admin_surface_route_rendering | pass | 6 source artifact(s) and 3 marker(s) verified. |
+| product_shell_auth_profile_contract | pass | 5 source artifact(s) and 3 marker(s) verified. |
 
 ## Docs And Markdoc Build Evidence
 
-| Group                    | Status  | Evidence                                                                          |
-| ------------------------ | ------- | --------------------------------------------------------------------------------- |
-| docs_markdoc_build       | blocked | Slice 57 Markdoc source artifacts are not present or command evidence is blocked. |
-| docs_redirects_and_links | blocked | Docs redirect and link source evidence is missing or blocked.                     |
+| Group | Status | Evidence |
+| --- | --- | --- |
+| docs_markdoc_build | blocked | Slice 57 Markdoc source artifacts are not present or command evidence is blocked. |
+| docs_redirects_and_links | blocked | Docs redirect and link source evidence is missing or blocked. |
 
 ## Scalar And OpenAPI Render Evidence
 
-| Group                           | Status  | Evidence                                                                         |
-| ------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| Group | Status | Evidence |
+| --- | --- | --- |
 | scalar_openapi_reference_render | blocked | Slice 58 Scalar source artifacts are not present or command evidence is blocked. |
 
 ## Accessibility Evidence
 
-| Group                  | Status | Evidence                                       |
-| ---------------------- | ------ | ---------------------------------------------- |
-| accessibility_evidence | pass   | 1 source artifact(s) and 4 marker(s) verified. |
+| Group | Status | Evidence |
+| --- | --- | --- |
+| accessibility_evidence | pass | 1 source artifact(s) and 4 marker(s) verified. |
 
 ## Dark And Mobile QA Evidence
 
-| Group                 | Status | Evidence                                       |
-| --------------------- | ------ | ---------------------------------------------- |
-| dark_mobile_visual_qa | pass   | 1 source artifact(s) and 3 marker(s) verified. |
+| Group | Status | Evidence |
+| --- | --- | --- |
+| dark_mobile_visual_qa | pass | 1 source artifact(s) and 3 marker(s) verified. |
 
 ## No-Secret Scan Evidence
 
-| Group          | Status  | Evidence                                                                                                                                                              |
-| -------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group | Status | Evidence |
+| --- | --- | --- |
 | no_secret_scan | blocked | Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned or queued for sanitized scan evidence. |
 
 ## Release Notes
 
-| Group         | Status | Evidence                                       |
-| ------------- | ------ | ---------------------------------------------- |
-| release_notes | pass   | 1 source artifact(s) and 2 marker(s) verified. |
-
+| Group | Status | Evidence |
+| --- | --- | --- |
+| release_notes | pass | 1 source artifact(s) and 2 marker(s) verified. |
 ## Evidence Details
 
 ### Phase 6 design system contract

@@ -286,12 +286,14 @@ Deliverables:
 - [x] Phase 6 visual regression checklist.
 - [ ] Browser screenshots for customer, admin, docs, auth, profile, and mobile agent flows in light
   and dark themes.
-- [x] Accessibility evidence for keyboard navigation, focus visibility, labels, and contrast.
-- [x] Link-check evidence for docs redirects and internal docs links.
+- [ ] Accessibility evidence for keyboard navigation, focus visibility, labels, and contrast must
+  remain blocked unless the release-gate artifact records sanitized pass evidence.
+- [ ] Link-check evidence for docs redirects and internal docs links remains blocked until the
+  release-gate artifact records sanitized pass evidence.
 - [ ] Markdoc build evidence.
 - [ ] Scalar OpenAPI render evidence.
-- [x] No-secrets scan evidence for docs, examples, screenshots where applicable, and generated
-  OpenAPI content.
+- [ ] No-secrets scan evidence for docs, examples, screenshots where applicable, and generated
+  OpenAPI content remains blocked until the release-gate artifact records sanitized pass evidence.
 - [x] Release notes explaining Docusaurus replacement and new docs URLs.
 - [x] `pnpm smoke:phase6:release-gate` deterministic release-gate report implemented.
 

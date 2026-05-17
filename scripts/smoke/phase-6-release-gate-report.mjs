@@ -158,7 +158,7 @@ export function buildPhase6ReleaseGateReport({
   evidenceGroups,
   commandChecks = defaultPhase6CommandChecks,
 } = {}) {
-  const normalizedEvidenceGroups = normalizeEvidenceGroups(evidenceGroups ?? [], {
+  const evidenceGroupsWithCommandStatus = normalizeEvidenceGroups(evidenceGroups ?? [], {
     groupType: 'Phase 6 release evidence group',
     allowed: evidenceStatuses,
   });
@@ -166,6 +166,20 @@ export function buildPhase6ReleaseGateReport({
     checkType: 'Phase 6 command check',
     allowed: evidenceStatuses,
   });
+  const commandStatus = resolveCheckStatus(normalizedCommandChecks);
+  const normalizedEvidenceGroups = evidenceGroupsWithCommandStatus.map((group) =>
+    group.id === 'command_evidence'
+      ? {
+          ...group,
+          status: commandStatus,
+          evidence:
+            normalizedCommandChecks.length === 0
+              ? 'No command evidence was supplied.'
+              : group.evidence,
+          checks: normalizedCommandChecks,
+        }
+      : group,
+  );
   const requiredSet = new Set(requiredPhase6ReleaseEvidenceIds);
   const groupIds = new Set(normalizedEvidenceGroups.map((group) => group.id));
   const missingRequiredEvidenceGroups = requiredPhase6ReleaseEvidenceIds.filter(
@@ -183,7 +197,6 @@ export function buildPhase6ReleaseGateReport({
   });
 
   const generatedAt = now().toISOString();
-  const commandStatus = resolveCheckStatus(normalizedCommandChecks);
   const groupStatus = resolveGroupStatus({
     evidenceGroups: normalizedEvidenceGroups,
     missingRequiredGroups: missingRequiredEvidenceGroups,
@@ -313,10 +326,15 @@ export async function runPhase6ReleaseGateReport({
     defaultCommandEvidenceGroup,
     ...optionalGroups,
   ]);
+  const mergedCommandEvidenceGroup = evidenceGroups.find(
+    (group) => group.id === 'command_evidence',
+  );
+  const effectiveCommandChecks =
+    commandChecks ?? mergedCommandEvidenceGroup?.checks ?? defaultCommandEvidenceGroup.checks;
   const report = buildPhase6ReleaseGateReport({
     now,
     evidenceGroups,
-    commandChecks: commandChecks ?? buildDefaultCommandChecks(packageScripts),
+    commandChecks: effectiveCommandChecks,
   });
   const resolvedOutputPath = path.resolve(sourceRoot, outputPath);
 
@@ -778,7 +796,8 @@ function resolveGroupStatus({ evidenceGroups, missingRequiredGroups, unexpectedG
 }
 
 function resolveCheckStatus(commandChecks) {
-  if (commandChecks.length === 0 || commandChecks.every((check) => check.status === 'pass')) {
+  if (commandChecks.length === 0) return 'blocked';
+  if (commandChecks.every((check) => check.status === 'pass')) {
     return 'pass';
   }
   if (commandChecks.some((check) => check.status === 'unsafe')) return 'unsafe';
