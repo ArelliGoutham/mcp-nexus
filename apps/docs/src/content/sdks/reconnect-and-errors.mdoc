@@ -1,0 +1,29 @@
+---
+title: Reconnect And Errors
+description: Handle revoked access, expired tokens, policy blocks, high-risk confirmation, rate limits, and timeouts.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-18
+---
+
+# Reconnect And Errors
+
+Reconnect sends the user back through MCP Nexus connector authorization. SDK callers should not attempt direct provider reconnect or provider token refresh.
+
+## Common outcomes
+
+- `401`: sign in again or obtain a new short-lived MCP access token.
+- `403`: permission denied or policy blocked.
+- `404`: connector or tool no longer available.
+- `409`: reconnect or high-risk confirmation required.
+- `429`: rate limit reached; back off before retrying.
+- `5xx`: retry with bounded retry behavior and preserve the request ID.
+
+## Recovery guidance
+
+For revoked access or an expired token, pause tool calls and ask the user to reconnect through MCP Nexus. For policy blocked tools, show the policy reason when the API returns one and do not retry automatically.
+
+For timeout handling, use short client-side deadlines and bounded retry with jitter for idempotent reads. Do not retry mutating tool calls unless the tool contract explicitly states the operation is idempotent.
+
+High-risk confirmation requires a user decision. Retry only after MCP Nexus reports that the confirmation session was approved.

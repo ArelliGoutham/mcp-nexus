@@ -36,7 +36,7 @@ const requiredRedirects = new Map([
   ['/developer-guide/provider-onboarding/verification-badges', '/docs/connectors/verification-badges'],
   ['/developer-guide/provider-onboarding/submission-checklist', '/docs/connectors/submission-checklist'],
   ['/api-reference/overview', '/api-reference'],
-  ['/api-reference/mcp-endpoint', '/docs/api/mcp-endpoint'],
+  ['/api-reference/mcp-endpoint', '/sdks/tool-calls'],
   ['/api-reference/generated/:path*', '/api-reference'],
   ['/marketplace/user-marketplace', '/docs/connectors/marketplace'],
   ['/operations/overview', '/docs/admin/operations'],
