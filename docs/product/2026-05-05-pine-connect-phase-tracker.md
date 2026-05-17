@@ -379,3 +379,13 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   customer routes rendered HTTP 200 locally on the controller dev server; browser
   screenshot visual QA remains a release-gate evidence item because local screen
   capture automation was unavailable in this run.
+- [x] Implement Slice 59 Phase 6 Release Gate. Slice 59 adds
+  `pnpm smoke:phase6:release-gate`, deterministic sanitized evidence generation
+  at `docs/templates/phase-6-release-gate-evidence.md`, the tracked visual QA
+  checklist at `docs/design/phase-6-release-gate-visual-checklist.md`, and
+  release notes for the UI/docs modernization. Phase 6 release remains blocked
+  unless the generated evidence status is `pass`; current blockers are recorded
+  in the evidence artifact without unsafe values. Production docs hosting, DNS,
+  cache invalidation, domain promotion, and release communications remain
+  operator-owned, and local route/browser evidence may be attached manually as
+  sanitized evidence when local services are unavailable.
