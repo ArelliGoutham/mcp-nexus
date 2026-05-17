@@ -44,6 +44,37 @@ const runtimeSafetyRiskClassJsonSchema = {
   enum: ['low', 'medium', 'high', 'restricted', 'unknown'],
 } as const;
 
+const organizationMarketplacePolicyRiskClassJsonSchema = {
+  type: 'string',
+  enum: ['low', 'medium', 'high', 'restricted'],
+} as const;
+
+const organizationMarketplacePolicyTemplateKeyJsonSchema = {
+  type: 'string',
+  enum: [
+    'balanced_marketplace',
+    'low_risk_only',
+    'approved_quick_commerce',
+    'provider_allowlist',
+    'category_allowlist',
+  ],
+} as const;
+
+const organizationMarketplacePolicySlugJsonSchema = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 128,
+  pattern: '^[a-z0-9]+(?:[._-][a-z0-9]+)*$',
+} as const;
+
+const organizationMarketplacePolicyMcpServerRefJsonSchema = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 256,
+  pattern:
+    '^[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)?$',
+} as const;
+
 const highRiskConfirmationStatusJsonSchema = {
   type: 'string',
   enum: ['pending', 'approved', 'denied', 'consumed', 'expired'],
@@ -418,6 +449,183 @@ export const adminMarketplaceBadgeMutationResponseJsonSchema = {
   required: ['badge'],
   properties: {
     badge: adminMarketplaceBadgeJsonSchema,
+  },
+} as const;
+
+const organizationMarketplacePolicyRuleListJsonSchema = {
+  type: 'array',
+  maxItems: 100,
+  items: organizationMarketplacePolicySlugJsonSchema,
+} as const;
+
+const organizationMarketplacePolicyMcpServerRefListJsonSchema = {
+  type: 'array',
+  maxItems: 100,
+  items: organizationMarketplacePolicyMcpServerRefJsonSchema,
+} as const;
+
+const organizationMarketplacePolicyRiskClassListJsonSchema = {
+  type: 'array',
+  maxItems: 4,
+  items: organizationMarketplacePolicyRiskClassJsonSchema,
+} as const;
+
+const organizationMarketplacePolicyRulesJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['defaultListingAvailability'],
+  properties: {
+    defaultListingAvailability: { type: 'string', enum: ['allow', 'block'] },
+    allowedCategorySlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    blockedCategorySlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    allowedProviderSlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    blockedProviderSlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    allowedMcpServerRefs: organizationMarketplacePolicyMcpServerRefListJsonSchema,
+    blockedMcpServerRefs: organizationMarketplacePolicyMcpServerRefListJsonSchema,
+    allowedRiskClasses: organizationMarketplacePolicyRiskClassListJsonSchema,
+    blockedRiskClasses: organizationMarketplacePolicyRiskClassListJsonSchema,
+    safeSummary: { type: 'string', minLength: 1, maxLength: 500 },
+  },
+} as const;
+
+const organizationMarketplacePolicyOrganizationJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'slug', 'displayName', 'status'],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    slug: organizationMarketplacePolicySlugJsonSchema,
+    displayName: { type: 'string', minLength: 1, maxLength: 160 },
+    status: { type: 'string', enum: ['active', 'disabled'] },
+  },
+} as const;
+
+const organizationMarketplacePolicyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'organizationId',
+    'environment',
+    'status',
+    'templateKey',
+    'defaultListingAvailability',
+    'allowedCategorySlugs',
+    'blockedCategorySlugs',
+    'allowedProviderSlugs',
+    'blockedProviderSlugs',
+    'allowedMcpServerRefs',
+    'blockedMcpServerRefs',
+    'allowedRiskClasses',
+    'blockedRiskClasses',
+    'safeSummary',
+    'createdAt',
+    'updatedAt',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    organizationId: { type: 'string', format: 'uuid' },
+    environment: pineEnvironmentJsonSchema,
+    status: { type: 'string', enum: ['active', 'inactive'] },
+    templateKey: {
+      anyOf: [organizationMarketplacePolicyTemplateKeyJsonSchema, { type: 'null' }],
+    },
+    defaultListingAvailability: { type: 'string', enum: ['allow', 'block'] },
+    allowedCategorySlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    blockedCategorySlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    allowedProviderSlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    blockedProviderSlugs: organizationMarketplacePolicyRuleListJsonSchema,
+    allowedMcpServerRefs: organizationMarketplacePolicyMcpServerRefListJsonSchema,
+    blockedMcpServerRefs: organizationMarketplacePolicyMcpServerRefListJsonSchema,
+    allowedRiskClasses: organizationMarketplacePolicyRiskClassListJsonSchema,
+    blockedRiskClasses: organizationMarketplacePolicyRiskClassListJsonSchema,
+    safeSummary: { anyOf: [{ type: 'string', minLength: 1, maxLength: 500 }, { type: 'null' }] },
+    createdAt: optionalDateTimeJsonSchema,
+    updatedAt: optionalDateTimeJsonSchema,
+  },
+} as const;
+
+const organizationMarketplacePolicyTemplateJsonSchema = {
+  ...organizationMarketplacePolicyRulesJsonSchema,
+  required: [
+    'key',
+    'name',
+    'summary',
+    'defaultListingAvailability',
+  ],
+  properties: {
+    key: organizationMarketplacePolicyTemplateKeyJsonSchema,
+    name: { type: 'string', minLength: 1, maxLength: 120 },
+    summary: { type: 'string', minLength: 1, maxLength: 500 },
+    status: { type: 'string', enum: ['active', 'inactive', 'disabled'] },
+    ...organizationMarketplacePolicyRulesJsonSchema.properties,
+  },
+} as const;
+
+export const organizationMarketplacePolicyTemplatesResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['templates'],
+  properties: {
+    templates: {
+      type: 'array',
+      items: organizationMarketplacePolicyTemplateJsonSchema,
+    },
+  },
+} as const;
+
+export const organizationMarketplacePolicyResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['organization', 'environment', 'policy'],
+  properties: {
+    organization: organizationMarketplacePolicyOrganizationJsonSchema,
+    environment: pineEnvironmentJsonSchema,
+    policy: {
+      anyOf: [organizationMarketplacePolicyJsonSchema, { type: 'null' }],
+    },
+  },
+} as const;
+
+export const organizationMarketplacePolicyMutationResponseJsonSchema = {
+  ...organizationMarketplacePolicyResponseJsonSchema,
+  required: [
+    ...organizationMarketplacePolicyResponseJsonSchema.required,
+    'updateSummary',
+  ],
+  properties: {
+    ...organizationMarketplacePolicyResponseJsonSchema.properties,
+    updateSummary: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['status'],
+      properties: {
+        status: { type: 'string', enum: ['updated'] },
+      },
+    },
+  },
+} as const;
+
+export const organizationMarketplacePolicyUpdateBodyJsonSchema =
+  organizationMarketplacePolicyRulesJsonSchema;
+
+export const organizationMarketplacePolicyTemplateApplyBodyJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['templateKey'],
+  properties: {
+    templateKey: organizationMarketplacePolicyTemplateKeyJsonSchema,
+  },
+} as const;
+
+export const organizationMarketplacePolicyForbiddenResponseJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['error', 'message', 'reason'],
+  properties: {
+    error: { type: 'string', const: 'organization_marketplace_policy_forbidden' },
+    message: { type: 'string' },
+    reason: { type: 'string' },
   },
 } as const;
 

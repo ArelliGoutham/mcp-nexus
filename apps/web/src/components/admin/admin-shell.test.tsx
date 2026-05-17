@@ -35,6 +35,9 @@ describe('AdminShell', () => {
     expect(within(topNav).getByRole('link', { name: 'Tool Policy' }).getAttribute('href')).toBe(
       '/admin/tool-policy',
     );
+    expect(
+      within(topNav).getByRole('link', { name: 'Organization Policy' }).getAttribute('href'),
+    ).toBe('/admin/organization-policy');
     expect(within(topNav).getByRole('link', { name: 'Operations' }).getAttribute('href')).toBe(
       '/admin/operations',
     );
@@ -53,6 +56,9 @@ describe('AdminShell', () => {
     expect(within(sidebar).getByRole('link', { name: 'MCP Servers' }).getAttribute('href')).toBe(
       '/admin/mcp-servers',
     );
+    expect(
+      within(sidebar).getByRole('link', { name: 'Organization Policy' }).getAttribute('href'),
+    ).toBe('/admin/organization-policy');
     expect(
       within(sidebar).getByRole('link', { name: 'Admin account' }).getAttribute('href'),
     ).toBe('/account');

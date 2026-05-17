@@ -1,9 +1,13 @@
 import type { PineRole } from '@pine-connect/auth';
 import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { UserMarketplaceListing } from '@pine-connect/db';
+import type {
+  OrganizationMarketplacePolicyForUser,
+  UserMarketplaceListing,
+} from '@pine-connect/db';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
+import { UserMarketplaceService } from '../marketplace/user-marketplace-service.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
@@ -40,6 +44,7 @@ const publishedListing = {
   connectable: true,
   visibleToolCount: 5,
   highRiskToolCount: 1,
+  riskClass: 'high',
 } as const satisfies UserMarketplaceListing;
 
 const activeBadge = {
@@ -54,6 +59,10 @@ const activeBadge = {
 type MarketplaceListingRepository = ApiServiceBundle['marketplaceListingRepository'] & {
   readonly listForUserMarketplace: ReturnType<typeof vi.fn>;
   readonly findForUserMarketplace: ReturnType<typeof vi.fn>;
+};
+
+type OrganizationPolicyRepository = ApiServiceBundle['organizationPolicyRepository'] & {
+  readonly findPolicyForUser: ReturnType<typeof vi.fn>;
 };
 
 function createAuditWriter(): AuditEventWriter & {
@@ -104,10 +113,28 @@ function createMarketplaceListingRepository(
   };
 }
 
+function createOrganizationPolicyRepository(
+  resolved: OrganizationMarketplacePolicyForUser | null = allowedOrganizationPolicy(),
+): OrganizationPolicyRepository {
+  const fn = vi.fn();
+
+  return {
+    listPolicyTemplates: fn,
+    getPolicyForOrganization: fn,
+    upsertPolicy: fn,
+    applyTemplate: fn,
+    findActiveMembershipForUser: fn,
+    findPolicyForOrganization: fn,
+    ensureLocalDefaultOrganization: fn,
+    findPolicyForUser: vi.fn(() => Promise.resolve(resolved)),
+  };
+}
+
 function createServices(
   overrides: {
     readonly roles?: readonly PineRole[];
     readonly marketplaceListingRepository?: MarketplaceListingRepository;
+    readonly organizationPolicyRepository?: OrganizationPolicyRepository;
     readonly auditWriter?: AuditEventWriter & {
       readonly write: ReturnType<typeof vi.fn<ApiServiceBundle['auditWriter']['write']>>;
     };
@@ -192,6 +219,8 @@ function createServices(
     },
     marketplaceListingRepository:
       overrides.marketplaceListingRepository ?? createMarketplaceListingRepository(),
+    organizationPolicyRepository:
+      overrides.organizationPolicyRepository ?? createOrganizationPolicyRepository(),
   };
 }
 
@@ -263,6 +292,392 @@ describe('user marketplace routes', () => {
     await app.close();
   });
 
+  it('omits organization policy blocked listings server-side', async () => {
+    const allowedListing = {
+      ...publishedListing,
+      highRiskToolCount: 0,
+      riskClass: 'low',
+    } satisfies UserMarketplaceListing;
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: [allowedListing],
+          limit: 50,
+          offset: 0,
+          totalVisible: 1,
+          hasMore: false,
+        }),
+      ),
+    });
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        blockedProviderSlugs: ['blockedprovider'],
+        blockedCategorySlugs: ['blocked_category'],
+        blockedRiskClasses: ['medium', 'high', 'restricted'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({ marketplaceListingRepository: repository, organizationPolicyRepository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ listings: Array<{ listingSlug: string }> }>().listings).toEqual([
+      expect.objectContaining({ listingSlug: allowedListing.listingSlug }),
+    ]);
+    expect(repository.listForUserMarketplace).toHaveBeenCalledWith({
+      environment: 'local',
+      limit: 50,
+      offset: 0,
+      organizationPolicy: {
+        defaultListingAvailability: 'allow',
+        status: 'active',
+        allowedCategorySlugs: [],
+        blockedCategorySlugs: ['blocked_category'],
+        allowedProviderSlugs: [],
+        blockedProviderSlugs: ['blockedprovider'],
+        allowedMcpServerRefs: [],
+        blockedMcpServerRefs: [],
+        allowedRiskClasses: [],
+        blockedRiskClasses: ['medium', 'high', 'restricted'],
+      },
+    });
+    expect(organizationPolicyRepository.findPolicyForUser).toHaveBeenCalledWith({
+      userId,
+      environment: 'local',
+    });
+    await app.close();
+  });
+
+  it('filters repository-returned blocked listings as a service-level policy guard', async () => {
+    const allowedListing = {
+      ...publishedListing,
+      listingId: '55555555-5555-4555-8555-555555555555',
+      listingSlug: 'allowed-after-service-policy-check',
+      highRiskToolCount: 0,
+    } satisfies UserMarketplaceListing;
+    const blockedListing = {
+      ...publishedListing,
+      listingId: '66666666-6666-4666-8666-666666666666',
+      listingSlug: 'blocked-provider-leak',
+      providerSlug: 'blockedprovider',
+      providerDisplayName: 'Blocked Provider',
+      highRiskToolCount: 0,
+    } satisfies UserMarketplaceListing;
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: [blockedListing, allowedListing],
+          limit: 50,
+          offset: 0,
+          totalVisible: 2,
+          hasMore: true,
+        }),
+      ),
+    });
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        blockedProviderSlugs: ['blockedprovider'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({ marketplaceListingRepository: repository, organizationPolicyRepository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      listings: [{ listingSlug: 'allowed-after-service-policy-check' }],
+      pagination: {
+        limit: 50,
+        offset: 0,
+        totalVisible: 1,
+        hasMore: false,
+      },
+    });
+    expect(JSON.stringify(response.body)).not.toContain('blocked-provider-leak');
+    await app.close();
+  });
+
+  it('fails closed for marketplace listings missing repository risk class', async () => {
+    const { riskClass: _omittedRiskClass, ...missingRiskListing } = {
+      ...publishedListing,
+      listingId: '77777777-7777-4777-8777-777777777776',
+      listingSlug: 'missing-risk-class',
+      highRiskToolCount: 0,
+    };
+    void _omittedRiskClass;
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: [missingRiskListing as unknown as UserMarketplaceListing],
+          limit: 50,
+          offset: 0,
+          totalVisible: 1,
+          hasMore: false,
+        }),
+      ),
+    });
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        blockedRiskClasses: ['restricted'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({ marketplaceListingRepository: repository, organizationPolicyRepository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      listings: [],
+      pagination: {
+        limit: 50,
+        offset: 0,
+        totalVisible: 0,
+        hasMore: false,
+      },
+    });
+    await app.close();
+  });
+
+  it('delegates policy-filtered marketplace pagination to the repository', async () => {
+    const allowedOne = {
+      ...publishedListing,
+      listingId: '77777777-7777-4777-8777-777777777777',
+      listingSlug: 'allowed-one',
+      highRiskToolCount: 0,
+    } satisfies UserMarketplaceListing;
+    const allowedTwo = {
+      ...publishedListing,
+      listingId: '88888888-8888-4888-8888-888888888888',
+      listingSlug: 'allowed-two',
+      highRiskToolCount: 0,
+    } satisfies UserMarketplaceListing;
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: [allowedOne, allowedTwo],
+          limit: 2,
+          offset: 0,
+          totalVisible: 3,
+          hasMore: true,
+        }),
+      ),
+    });
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        blockedProviderSlugs: ['blockedprovider'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({ marketplaceListingRepository: repository, organizationPolicyRepository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings?limit=2&offset=0',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      listings: [
+        { listingSlug: 'allowed-one' },
+        { listingSlug: 'allowed-two' },
+      ],
+      pagination: {
+        limit: 2,
+        offset: 0,
+        totalVisible: 3,
+        hasMore: true,
+      },
+    });
+    expect(repository.listForUserMarketplace).toHaveBeenCalledTimes(1);
+    expect(repository.listForUserMarketplace).toHaveBeenCalledWith({
+      environment: 'local',
+      limit: 2,
+      offset: 0,
+      organizationPolicy: {
+        defaultListingAvailability: 'allow',
+        status: 'active',
+        allowedCategorySlugs: [],
+        blockedCategorySlugs: [],
+        allowedProviderSlugs: [],
+        blockedProviderSlugs: ['blockedprovider'],
+        allowedMcpServerRefs: [],
+        blockedMcpServerRefs: [],
+        allowedRiskClasses: [],
+        blockedRiskClasses: [],
+      },
+    });
+    await app.close();
+  });
+
+  it('preserves repository bounded pagination metadata for filtered marketplace pages', async () => {
+    const allowedListings = Array.from({ length: 102 }, (_, index) => ({
+      ...publishedListing,
+      listingId: `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+      listingSlug: `allowed-${index + 1}`,
+      highRiskToolCount: 0,
+    })) satisfies UserMarketplaceListing[];
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: allowedListings.slice(0, 2),
+          limit: 2,
+          offset: 0,
+          totalVisible: 3,
+          hasMore: true,
+        }),
+      ),
+    });
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        blockedProviderSlugs: ['blockedprovider'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({ marketplaceListingRepository: repository, organizationPolicyRepository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings?limit=2&offset=0',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      listings: [{ listingSlug: 'allowed-1' }, { listingSlug: 'allowed-2' }],
+      pagination: {
+        limit: 2,
+        offset: 0,
+        totalVisible: 3,
+        hasMore: true,
+      },
+    });
+    expect(repository.listForUserMarketplace).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it('returns later repository-filtered marketplace pages with bounded metadata', async () => {
+    const allowedListings = Array.from({ length: 102 }, (_, index) => ({
+      ...publishedListing,
+      listingId: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+      listingSlug: `allowed-later-${index + 1}`,
+      highRiskToolCount: 0,
+    })) satisfies UserMarketplaceListing[];
+    const repository = createMarketplaceListingRepository({
+      listForUserMarketplace: vi.fn(() =>
+        Promise.resolve({
+          items: allowedListings.slice(100, 102),
+          limit: 2,
+          offset: 100,
+          totalVisible: 102,
+          hasMore: false,
+        }),
+      ),
+    });
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        blockedProviderSlugs: ['blockedprovider'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({ marketplaceListingRepository: repository, organizationPolicyRepository }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings?limit=2&offset=100',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      listings: [{ listingSlug: 'allowed-later-101' }, { listingSlug: 'allowed-later-102' }],
+      pagination: {
+        limit: 2,
+        offset: 100,
+        totalVisible: 102,
+        hasMore: false,
+      },
+    });
+    expect(repository.listForUserMarketplace).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it('returns safe not-found and audits restricted-risk listing details blocked by balanced policy', async () => {
+    const restrictedListing = {
+      ...publishedListing,
+      highRiskToolCount: 0,
+      riskClass: 'restricted',
+    } satisfies UserMarketplaceListing & { readonly riskClass: 'restricted' };
+    const auditWriter = createAuditWriter();
+    const repository = createMarketplaceListingRepository({
+      findForUserMarketplace: vi.fn(() => Promise.resolve(restrictedListing)),
+    });
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        templateKey: 'balanced_marketplace',
+        blockedRiskClasses: ['restricted'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          auditWriter,
+          marketplaceListingRepository: repository,
+          organizationPolicyRepository,
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings/pinecommerce/swiggy-mock',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(404);
+    const policyDenyAudit = auditWriter.write.mock.calls[0]?.[0];
+    expect(policyDenyAudit).toMatchObject({
+      eventType: 'organization.marketplace_policy_access_denied',
+      reason: 'organization_policy_risk_class_blocked',
+      metadata: {
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        riskClass: 'restricted',
+        reasonCode: 'organization_policy_risk_class_blocked',
+      },
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
+      /endpointUrl|authConfigRef|provider-auth-config|accessToken|refreshToken|rawArgs|providerResponse|secret|password|cookie|user@example.test/iu,
+    );
+    await app.close();
+  });
+
   it('returns a safe detail DTO for one visible listing', async () => {
     const app = await buildApiApp(config, { serviceFactory: () => createServices() });
 
@@ -311,6 +726,58 @@ describe('user marketplace routes', () => {
     });
     expect(response.body).not.toMatch(
       /endpointUrl|authConfigRef|provider-auth-config|accessToken|refreshToken|reviewSummary|changeRequestSummary|validationPayload|secret|password|cookie/iu,
+    );
+    await app.close();
+  });
+
+  it('returns safe not-found and audits policy-blocked direct listing details', async () => {
+    const auditWriter = createAuditWriter();
+    const organizationPolicyRepository = createOrganizationPolicyRepository(
+      allowedOrganizationPolicy({
+        blockedProviderSlugs: ['pinecommerce'],
+      }),
+    );
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          auditWriter,
+          organizationPolicyRepository,
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings/pinecommerce/swiggy-mock',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: 'marketplace_listing_not_found',
+      message: 'Pine Connect could not find that marketplace listing.',
+    });
+    const policyDenyAudit = auditWriter.write.mock.calls[0]?.[0];
+    expect(policyDenyAudit).toMatchObject({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: userId,
+      targetType: 'organization_marketplace_policy',
+      targetId: '33333333-3333-4333-8333-333333333333',
+      environment: 'local',
+      decision: 'deny',
+      reason: 'organization_policy_provider_blocked',
+      metadata: {
+        organizationId: '33333333-3333-4333-8333-333333333333',
+        organizationResolved: true,
+        organizationSlug: 'acme',
+        providerSlug: 'pinecommerce',
+        mcpServerSlug: 'swiggy-mock',
+        riskClass: 'high',
+        decision: 'deny',
+        reasonCode: 'organization_policy_provider_blocked',
+      },
+    });
+    expect(JSON.stringify(auditWriter.write.mock.calls)).not.toMatch(
+      /endpointUrl|authConfigRef|provider-auth-config|accessToken|refreshToken|reviewSummary|changeRequestSummary|validationPayload|secret|password|cookie|user@example.test/iu,
     );
     await app.close();
   });
@@ -627,6 +1094,129 @@ describe('user marketplace routes', () => {
     await app.close();
   });
 
+  it('fails closed before listing lookup when organization policy cannot be resolved', async () => {
+    const auditWriter = createAuditWriter();
+    const repository = createMarketplaceListingRepository();
+    const organizationPolicyRepository = createOrganizationPolicyRepository(null);
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          auditWriter,
+          marketplaceListingRepository: repository,
+          organizationPolicyRepository,
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      error: 'organization_policy_blocked',
+      message: 'Your organization policy does not allow marketplace access.',
+    });
+    expect(repository.listForUserMarketplace).not.toHaveBeenCalled();
+    const policyDenyAudit = auditWriter.write.mock.calls[0]?.[0];
+    expect(policyDenyAudit).toMatchObject({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: userId,
+      targetType: 'organization_marketplace_policy',
+      targetId: null,
+      decision: 'deny',
+      reason: 'organization_policy_access_denied',
+      metadata: {
+        organizationId: null,
+        organizationResolved: false,
+      },
+    });
+    await app.close();
+  });
+
+  it('fails closed before listing lookup when no organization policy resolver is injected', async () => {
+    const auditWriter = createAuditWriter();
+    const repository = createMarketplaceListingRepository();
+    const service = new UserMarketplaceService({
+      repository,
+      auditWriter,
+    });
+
+    const result = await service.listListings({
+      user: {
+        id: userId,
+        email: 'user@example.test',
+        displayName: 'End User',
+        roles: ['end_user'],
+      },
+      requestId: 'req-missing-org-policy-resolver',
+      environment: 'local',
+      limit: 50,
+      offset: 0,
+    });
+
+    expect(result).toEqual({
+      status: 'denied',
+      reason: 'organization_policy_blocked',
+    });
+    expect(repository.listForUserMarketplace).not.toHaveBeenCalled();
+    const policyDenyAudit = auditWriter.write.mock.calls[0]?.[0];
+    expect(policyDenyAudit).toMatchObject({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: userId,
+      targetType: 'organization_marketplace_policy',
+      targetId: null,
+      decision: 'deny',
+      reason: 'organization_policy_access_denied',
+      metadata: {
+        organizationId: null,
+        organizationResolved: false,
+      },
+    });
+  });
+
+  it('audits real organization attribution when membership has no active marketplace policy', async () => {
+    const auditWriter = createAuditWriter();
+    const repository = createMarketplaceListingRepository();
+    const organizationPolicyRepository = createOrganizationPolicyRepository({
+      ...allowedOrganizationPolicy(),
+      policy: null,
+    });
+    const app = await buildApiApp(config, {
+      serviceFactory: () =>
+        createServices({
+          auditWriter,
+          marketplaceListingRepository: repository,
+          organizationPolicyRepository,
+        }),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/marketplace/listings',
+      headers: authHeader(),
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(repository.listForUserMarketplace).not.toHaveBeenCalled();
+    const policyDenyAudit = auditWriter.write.mock.calls[0]?.[0];
+    expect(policyDenyAudit).toMatchObject({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: userId,
+      targetType: 'organization_marketplace_policy',
+      targetId: '33333333-3333-4333-8333-333333333333',
+      decision: 'deny',
+      reason: 'organization_policy_access_denied',
+      metadata: {
+        organizationId: '33333333-3333-4333-8333-333333333333',
+        organizationResolved: true,
+        organizationSlug: 'acme',
+      },
+    });
+    await app.close();
+  });
+
   it.each([
     ['25abc'],
     ['1.9'],
@@ -678,6 +1268,54 @@ describe('user marketplace routes', () => {
     await app.close();
   });
 });
+
+function allowedOrganizationPolicy(
+  rules: Partial<NonNullable<OrganizationMarketplacePolicyForUser['policy']>> = {},
+): OrganizationMarketplacePolicyForUser {
+  const now = new Date('2026-05-16T00:00:00.000Z');
+
+  return {
+    organization: {
+      id: '33333333-3333-4333-8333-333333333333',
+      slug: 'acme',
+      displayName: 'Acme',
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    },
+    membership: {
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      organizationId: '33333333-3333-4333-8333-333333333333',
+      userId,
+      role: 'member',
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    },
+    policy: {
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      organizationId: '33333333-3333-4333-8333-333333333333',
+      environment: 'local',
+      status: 'active',
+      templateKey: null,
+      defaultListingAvailability: 'allow',
+      allowedCategorySlugs: [],
+      blockedCategorySlugs: [],
+      allowedProviderSlugs: [],
+      blockedProviderSlugs: [],
+      allowedMcpServerRefs: [],
+      blockedMcpServerRefs: [],
+      allowedRiskClasses: [],
+      blockedRiskClasses: [],
+      safeSummary: null,
+      createdByUserId: userId,
+      updatedByUserId: null,
+      createdAt: now,
+      updatedAt: now,
+      ...rules,
+    },
+  };
+}
 
 function createLogCaptureStream() {
   const chunks: string[] = [];

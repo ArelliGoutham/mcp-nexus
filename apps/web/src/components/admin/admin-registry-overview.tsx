@@ -1,14 +1,23 @@
 'use client';
 
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   addAdminSubmissionReviewComment,
   AdminApiError,
+  applyOrganizationMarketplacePolicyTemplate,
   applyAdminSubmissionReviewDecision,
   createAdminMcpEndpoint,
   createAdminMcpServer,
   createAdminProvider,
   discoverAdminMcpTools,
+  getOrganizationMarketplacePolicy,
   getAdminSubmissionReview,
   getAdminApiErrorMessage,
   getAdminMarketplaceListingDetail,
@@ -17,6 +26,7 @@ import {
   getAdminSession,
   grantAdminMarketplaceListingBadge,
   importAdminMcpToolPreviewRun,
+  listOrganizationMarketplacePolicyTemplates,
   listAdminMarketplaceListingBadges,
   listAdminAuditEvents,
   listAdminMarketplaceListings,
@@ -35,6 +45,7 @@ import {
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
   unpublishAdminMarketplaceListing,
+  updateOrganizationMarketplacePolicy,
   updateAdminSubmissionReviewChecklist,
   updateAdminMcpEndpoint,
   updateAdminMcpEndpointStatus,
@@ -56,6 +67,10 @@ import {
   type AdminMcpToolSummary,
   type AdminMcpToolPreviewRun,
   type AdminOperationsSummary,
+  type AdminOrganizationMarketplacePolicy,
+  type AdminOrganizationMarketplacePolicyResponse,
+  type AdminOrganizationMarketplacePolicyTemplate,
+  type AdminOrganizationMarketplacePolicyUpdateInput,
   type AdminProviderSubmission,
   type AdminProviderSummary,
   type AdminRegistrySummary,
@@ -109,6 +124,8 @@ interface LoadedAdminRegistry {
     AdminMarketplaceVerificationBadgeList
   >;
   readonly marketplaceListingDetailError: string | null;
+  readonly organizationPolicyTemplates: readonly AdminOrganizationMarketplacePolicyTemplate[];
+  readonly organizationPolicyTemplateError: string | null;
 }
 
 interface AdminMarketplaceVerificationBadgeList {
@@ -185,69 +202,126 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   const [discoveryEnvironmentByServer, setDiscoveryEnvironmentByServer] = useState<
     Record<string, string>
   >({});
+  const [organizationPolicyOrganizationId, setOrganizationPolicyOrganizationId] = useState('');
+  const [organizationPolicy, setOrganizationPolicy] =
+    useState<AdminOrganizationMarketplacePolicyResponse | null>(null);
+  const [organizationPolicyDraft, setOrganizationPolicyDraft] =
+    useState<AdminOrganizationMarketplacePolicyUpdateInput | null>(null);
+  const [organizationPolicyError, setOrganizationPolicyError] = useState<string | null>(null);
+  const organizationPolicyRequestId = useRef(0);
 
   const loadRegistry = useCallback(async () => {
     const session = await getAdminSession();
-    const summaryResponse = await getAdminRegistrySummary();
-    const providersResponse = await listAdminProviders();
-    const serverEntries = await Promise.all(
-      providersResponse.providers.map(async (provider) => {
-        const servers = await listAdminMcpServers(provider.providerSlug);
-        return [provider.providerSlug, servers.mcpServers] as const;
-      }),
-    );
+    if (activeSection === 'organization-policy') {
+      const organizationPolicyTemplateResult =
+        session.adminAccess.canReadOrganizationMarketplacePolicy === true
+          ? await loadSafeAdminSection(
+              listOrganizationMarketplacePolicyTemplates,
+              'Pine Connect could not complete that organization policy request right now.',
+            )
+          : { data: null, error: null };
+
+      return createPolicyOnlyAdminRegistry(
+        session,
+        organizationPolicyTemplateResult.data?.templates ?? [],
+        organizationPolicyTemplateResult.error,
+      );
+    }
+
+    const shouldLoadRegistrySummary = activeSection === 'registry';
+    const shouldLoadProviders =
+      activeSection === 'registry' ||
+      activeSection === 'providers' ||
+      activeSection === 'mcp-servers' ||
+      activeSection === 'tool-policy';
+    const shouldLoadMcpServers =
+      activeSection === 'registry' ||
+      activeSection === 'mcp-servers' ||
+      activeSection === 'tool-policy';
+    const shouldLoadEndpoints =
+      activeSection === 'registry' ||
+      activeSection === 'mcp-servers' ||
+      activeSection === 'tool-policy';
+    const shouldLoadTools = activeSection === 'registry' || activeSection === 'tool-policy';
+    const shouldLoadDashboardQueues = activeSection === 'registry';
+
+    const summaryResponse = shouldLoadRegistrySummary
+      ? await getAdminRegistrySummary()
+      : { summary: createEmptyAdminRegistrySummary() };
+    const providersResponse = shouldLoadProviders ? await listAdminProviders() : { providers: [] };
+    const serverEntries = shouldLoadMcpServers
+      ? await Promise.all(
+          providersResponse.providers.map(async (provider) => {
+            const servers = await listAdminMcpServers(provider.providerSlug);
+            return [provider.providerSlug, servers.mcpServers] as const;
+          }),
+        )
+      : [];
     const endpointResults = await Promise.all(
-      serverEntries.flatMap(([providerSlug, servers]) =>
-        servers.map(async (server) => {
-          const key = getServerKey(providerSlug, server.mcpServerSlug);
-          try {
-            const endpoints = await listAdminMcpEndpoints(providerSlug, server.mcpServerSlug);
-            return { key, endpoints: endpoints.endpoints, error: null } as const;
-          } catch {
-            return {
-              key,
-              endpoints: [],
-              error: 'Pine Connect could not load endpoint data for this MCP server.',
-            } as const;
-          }
-        }),
-      ),
+      shouldLoadEndpoints
+        ? serverEntries.flatMap(([providerSlug, servers]) =>
+            servers.map(async (server) => {
+              const key = getServerKey(providerSlug, server.mcpServerSlug);
+              try {
+                const endpoints = await listAdminMcpEndpoints(providerSlug, server.mcpServerSlug);
+                return { key, endpoints: endpoints.endpoints, error: null } as const;
+              } catch {
+                return {
+                  key,
+                  endpoints: [],
+                  error: 'Pine Connect could not load endpoint data for this MCP server.',
+                } as const;
+              }
+            }),
+          )
+        : [],
     );
     const toolResults = await Promise.all(
-      serverEntries.flatMap(([providerSlug, servers]) =>
-        servers.map(async (server) => {
-          const key = getServerKey(providerSlug, server.mcpServerSlug);
-          try {
-            const tools = await listAdminMcpTools(providerSlug, server.mcpServerSlug);
-            return { key, tools: tools.tools, error: null } as const;
-          } catch {
-            return {
-              key,
-              tools: [],
-              error: 'Pine Connect could not load tool data for this MCP server.',
-            } as const;
-          }
-        }),
-      ),
+      shouldLoadTools
+        ? serverEntries.flatMap(([providerSlug, servers]) =>
+            servers.map(async (server) => {
+              const key = getServerKey(providerSlug, server.mcpServerSlug);
+              try {
+                const tools = await listAdminMcpTools(providerSlug, server.mcpServerSlug);
+                return { key, tools: tools.tools, error: null } as const;
+              } catch {
+                return {
+                  key,
+                  tools: [],
+                  error: 'Pine Connect could not load tool data for this MCP server.',
+                } as const;
+              }
+            }),
+          )
+        : [],
     );
-    const operationsResult = await loadSafeAdminSection(
-      getAdminOperationsSummary,
-      'Pine Connect could not load operations summary. Try again shortly.',
-    );
-    const auditResult = session.adminAccess.canViewSecurity
+    const operationsResult =
+      activeSection === 'registry' || activeSection === 'operations'
+        ? await loadSafeAdminSection(
+            getAdminOperationsSummary,
+            'Pine Connect could not load operations summary. Try again shortly.',
+          )
+        : { data: null, error: null };
+    const auditResult =
+      (activeSection === 'registry' || activeSection === 'audit') &&
+      session.adminAccess.canViewSecurity
+        ? await loadSafeAdminSection(
+            () => listAdminAuditEvents({ limit: 25 }),
+            'Pine Connect could not load masked audit events. Try again shortly.',
+          )
+        : null;
+    const providerSubmissionResult = shouldLoadDashboardQueues
       ? await loadSafeAdminSection(
-          () => listAdminAuditEvents({ limit: 25 }),
-          'Pine Connect could not load masked audit events. Try again shortly.',
+          listAdminProviderSubmissions,
+          'Pine Connect could not load provider submissions. Try again shortly.',
         )
-      : null;
-    const providerSubmissionResult = await loadSafeAdminSection(
-      listAdminProviderSubmissions,
-      'Pine Connect could not load provider submissions. Try again shortly.',
-    );
-    const mcpServerSubmissionResult = await loadSafeAdminSection(
-      listAdminMcpServerSubmissions,
-      'Pine Connect could not load MCP server submissions. Try again shortly.',
-    );
+      : { data: null, error: null };
+    const mcpServerSubmissionResult = shouldLoadDashboardQueues
+      ? await loadSafeAdminSection(
+          listAdminMcpServerSubmissions,
+          'Pine Connect could not load MCP server submissions. Try again shortly.',
+        )
+      : { data: null, error: null };
     const validationRunResults = await Promise.all(
       (mcpServerSubmissionResult.data?.submissions ?? []).map(async (submission) => {
         try {
@@ -276,10 +350,12 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
-    const submissionReviewResult = await loadSafeAdminSection(
-      listAdminSubmissionReviews,
-      'Pine Connect could not load submission reviews. Try again shortly.',
-    );
+    const submissionReviewResult = shouldLoadDashboardQueues
+      ? await loadSafeAdminSection(
+          listAdminSubmissionReviews,
+          'Pine Connect could not load submission reviews. Try again shortly.',
+        )
+      : { data: null, error: null };
     const submissionReviewDetailResults = await Promise.all(
       (submissionReviewResult.data?.reviews ?? []).map(async (review) => {
         const key = getReviewResourceKey(review.resourceType, review.resourceId);
@@ -295,10 +371,13 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
-    const marketplaceListingResult = await loadSafeAdminSection(
-      listAdminMarketplaceListings,
-      'Pine Connect could not complete that marketplace listing action right now.',
-    );
+    const marketplaceListingResult =
+      activeSection === 'marketplace'
+        ? await loadSafeAdminSection(
+            listAdminMarketplaceListings,
+            'Pine Connect could not complete that marketplace listing action right now.',
+          )
+        : { data: null, error: null };
     const marketplaceListingDetailResults = await Promise.all(
       (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
         try {
@@ -408,8 +487,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       ),
       marketplaceListingDetailError:
         marketplaceListingDetailResults.find((result) => result.error !== null)?.error ?? null,
+      organizationPolicyTemplates: [],
+      organizationPolicyTemplateError: null,
     };
-  }, []);
+  }, [activeSection]);
 
   useEffect(() => {
     let cancelled = false;
@@ -964,6 +1045,110 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     }
   }
 
+  async function loadOrganizationPolicyForCurrentInput(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const organizationId = organizationPolicyOrganizationId.trim();
+    if (organizationId.length === 0) {
+      setOrganizationPolicyError('Enter an organization ID to load policy.');
+      return;
+    }
+    const requestId = organizationPolicyRequestId.current + 1;
+    organizationPolicyRequestId.current = requestId;
+
+    setSubmittingMutation(true);
+    setOrganizationPolicyError(null);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      const nextPolicy = await getOrganizationMarketplacePolicy(organizationId);
+      if (organizationPolicyRequestId.current !== requestId) {
+        return;
+      }
+
+      setOrganizationPolicy(nextPolicy);
+      setOrganizationPolicyDraft(
+        nextPolicy.policy === null ? null : toOrganizationPolicyUpdateInput(nextPolicy.policy),
+      );
+    } catch (error: unknown) {
+      if (organizationPolicyRequestId.current !== requestId) {
+        return;
+      }
+
+      setOrganizationPolicyError(getAdminApiErrorMessage(error));
+    } finally {
+      if (organizationPolicyRequestId.current === requestId) {
+        setSubmittingMutation(false);
+      }
+    }
+  }
+
+  async function applyOrganizationPolicyTemplate(
+    template: AdminOrganizationMarketplacePolicyTemplate,
+  ) {
+    const organizationId = getLoadedOrganizationId(organizationPolicy);
+    if (
+      organizationId === null ||
+      !doesLoadedOrganizationPolicyMatchInput(organizationPolicy, organizationPolicyOrganizationId)
+    ) {
+      return;
+    }
+
+    setSubmittingMutation(true);
+    setOrganizationPolicyError(null);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      const nextPolicy = await applyOrganizationMarketplacePolicyTemplate(
+        organizationId,
+        template.key,
+      );
+      setOrganizationPolicy(nextPolicy);
+      setOrganizationPolicyDraft(
+        nextPolicy.policy === null ? null : toOrganizationPolicyUpdateInput(nextPolicy.policy),
+      );
+      setMutationMessage('Organization policy template applied.');
+    } catch (error: unknown) {
+      setOrganizationPolicyError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
+  async function saveCurrentOrganizationPolicy() {
+    const organizationId = getLoadedOrganizationId(organizationPolicy);
+    if (
+      organizationId === null ||
+      !doesLoadedOrganizationPolicyMatchInput(organizationPolicy, organizationPolicyOrganizationId) ||
+      organizationPolicy?.policy === null ||
+      organizationPolicyDraft === null
+    ) {
+      return;
+    }
+
+    setSubmittingMutation(true);
+    setOrganizationPolicyError(null);
+    setMutationError(null);
+    setMutationMessage(null);
+
+    try {
+      const nextPolicy = await updateOrganizationMarketplacePolicy(
+        organizationId,
+        organizationPolicyDraft,
+      );
+      setOrganizationPolicy(nextPolicy);
+      setOrganizationPolicyDraft(
+        nextPolicy.policy === null ? null : toOrganizationPolicyUpdateInput(nextPolicy.policy),
+      );
+      setMutationMessage('Organization policy saved.');
+    } catch (error: unknown) {
+      setOrganizationPolicyError(getAdminApiErrorMessage(error));
+    } finally {
+      setSubmittingMutation(false);
+    }
+  }
+
   if (registry === null) {
     return (
       <AdminAccessState
@@ -981,11 +1166,16 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   const showProviderRegistry = activeSection === 'providers';
   const showMcpServerRegistry = activeSection === 'mcp-servers';
   const showToolPolicyRegistry = activeSection === 'tool-policy';
+  const showOrganizationPolicy = activeSection === 'organization-policy';
   const showMarketplaceListings = activeSection === 'marketplace';
   const showRegistryManagement =
     showRegistryOverview || showProviderRegistry || showMcpServerRegistry || showToolPolicyRegistry;
   const showEndpointRegistry = showRegistryOverview || showMcpServerRegistry;
   const showToolRegistry = showRegistryOverview || showToolPolicyRegistry;
+  const organizationPolicyMatchesInput = doesLoadedOrganizationPolicyMatchInput(
+    organizationPolicy,
+    organizationPolicyOrganizationId,
+  );
   const sectionHero = getAdminSectionHero(activeSection);
 
   return (
@@ -994,7 +1184,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       currentUser={registry.session.user}
       role={registry.session.adminAccess.role}
     >
-      {showRegistryOverview || showRegistryManagement || showMarketplaceListings ? (
+      {showRegistryOverview ||
+      showRegistryManagement ||
+      showMarketplaceListings ||
+      showOrganizationPolicy ? (
         <AdminSectionHero
           body={sectionHero.body}
           eyebrow={sectionHero.eyebrow}
@@ -1550,6 +1743,33 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         />
       ) : null}
 
+      {showOrganizationPolicy ? (
+        <OrganizationMarketplacePolicySection
+          canMutatePolicy={
+            registry.session.adminAccess.canMutateOrganizationMarketplacePolicy === true
+          }
+          canReadPolicy={registry.session.adminAccess.canReadOrganizationMarketplacePolicy === true}
+          currentPolicy={organizationPolicy}
+          draft={organizationPolicyDraft}
+          error={registry.organizationPolicyTemplateError ?? organizationPolicyError}
+          isSubmitting={submittingMutation}
+          organizationId={organizationPolicyOrganizationId}
+          policyMatchesInput={organizationPolicyMatchesInput}
+          templates={registry.organizationPolicyTemplates}
+          onApplyTemplate={(template) => {
+            void applyOrganizationPolicyTemplate(template);
+          }}
+          onOrganizationIdChange={setOrganizationPolicyOrganizationId}
+          onPolicyDraftChange={setOrganizationPolicyDraft}
+          onSavePolicy={() => {
+            void saveCurrentOrganizationPolicy();
+          }}
+          onSubmitOrganizationId={(event) => {
+            void loadOrganizationPolicyForCurrentInput(event);
+          }}
+        />
+      ) : null}
+
       {showRegistryOverview || activeSection === 'operations' ? (
         <OperationsSummarySection
           error={registry.operationsError}
@@ -1952,6 +2172,12 @@ function getAdminSectionHero(activeSection: AdminSection): {
         eyebrow: 'Registry management',
         heading: 'Tool policy',
       };
+    case 'organization-policy':
+      return {
+        body: 'Review organization-level marketplace allow and block rules, inspect code-owned templates, and apply policy changes only with organization-admin capability.',
+        eyebrow: 'Organization marketplace policy',
+        heading: 'Organization policy',
+      };
     case 'marketplace':
       return {
         body: 'Review submitted marketplace listing copy, publish eligible listings, and unpublish live listings when needed.',
@@ -2149,6 +2375,87 @@ function nullableText(value: string): string | null {
   return trimmed.length === 0 ? null : trimmed;
 }
 
+function createPolicyOnlyAdminRegistry(
+  session: AdminSessionResponse,
+  organizationPolicyTemplates: readonly AdminOrganizationMarketplacePolicyTemplate[],
+  organizationPolicyTemplateError: string | null,
+): LoadedAdminRegistry {
+  return {
+    session,
+    summary: createEmptyAdminRegistrySummary(),
+    providers: [],
+    mcpServersByProvider: new Map(),
+    endpointsByServer: new Map(),
+    toolsByServer: new Map(),
+    loadErrorsByServer: new Map(),
+    operationsSummary: null,
+    operationsError: null,
+    auditEvents: null,
+    auditError: null,
+    providerSubmissions: [],
+    providerSubmissionError: null,
+    mcpServerSubmissions: [],
+    mcpServerSubmissionError: null,
+    validationRunsByMcpSubmissionId: new Map(),
+    validationEvidenceError: null,
+    toolPreviewRunsByMcpSubmissionId: new Map(),
+    toolPreviewEvidenceError: null,
+    submissionReviews: [],
+    submissionReviewError: null,
+    submissionReviewDetailsByResource: new Map(),
+    submissionReviewDetailError: null,
+    marketplaceListings: [],
+    marketplaceListingError: null,
+    marketplaceListingDetailsById: new Map(),
+    marketplaceBadgesByListingId: new Map(),
+    marketplaceListingDetailError: null,
+    organizationPolicyTemplates,
+    organizationPolicyTemplateError,
+  };
+}
+
+function createEmptyAdminRegistrySummary(): AdminRegistrySummary {
+  return {
+    environment: 'not_loaded',
+    providerCount: 0,
+    mcpServerCount: 0,
+    endpointCount: 0,
+    toolCount: 0,
+    disabledObjectCount: 0,
+  };
+}
+
+function getLoadedOrganizationId(
+  currentPolicy: AdminOrganizationMarketplacePolicyResponse | null,
+): string | null {
+  return currentPolicy?.organization.id ?? null;
+}
+
+function doesLoadedOrganizationPolicyMatchInput(
+  currentPolicy: AdminOrganizationMarketplacePolicyResponse | null,
+  organizationIdInput: string,
+): boolean {
+  const loadedOrganizationId = getLoadedOrganizationId(currentPolicy);
+  return loadedOrganizationId !== null && loadedOrganizationId === organizationIdInput.trim();
+}
+
+function toOrganizationPolicyUpdateInput(
+  policy: AdminOrganizationMarketplacePolicy,
+): AdminOrganizationMarketplacePolicyUpdateInput {
+  return {
+    defaultListingAvailability: policy.defaultListingAvailability,
+    allowedCategorySlugs: policy.allowedCategorySlugs,
+    blockedCategorySlugs: policy.blockedCategorySlugs,
+    allowedProviderSlugs: policy.allowedProviderSlugs,
+    blockedProviderSlugs: policy.blockedProviderSlugs,
+    allowedMcpServerRefs: policy.allowedMcpServerRefs,
+    blockedMcpServerRefs: policy.blockedMcpServerRefs,
+    allowedRiskClasses: policy.allowedRiskClasses,
+    blockedRiskClasses: policy.blockedRiskClasses,
+    safeSummary: policy.safeSummary,
+  };
+}
+
 function RegistryStat({ label, value }: { readonly label: string; readonly value: number | string }) {
   return (
     <div className="pc-stat-card">
@@ -2156,6 +2463,368 @@ function RegistryStat({ label, value }: { readonly label: string; readonly value
       <strong>{value}</strong>
     </div>
   );
+}
+
+function OrganizationMarketplacePolicySection({
+  canMutatePolicy,
+  canReadPolicy,
+  currentPolicy,
+  draft,
+  error,
+  isSubmitting,
+  organizationId,
+  policyMatchesInput,
+  templates,
+  onApplyTemplate,
+  onOrganizationIdChange,
+  onPolicyDraftChange,
+  onSavePolicy,
+  onSubmitOrganizationId,
+}: {
+  readonly canMutatePolicy: boolean;
+  readonly canReadPolicy: boolean;
+  readonly currentPolicy: AdminOrganizationMarketplacePolicyResponse | null;
+  readonly draft: AdminOrganizationMarketplacePolicyUpdateInput | null;
+  readonly error: string | null;
+  readonly isSubmitting: boolean;
+  readonly organizationId: string;
+  readonly policyMatchesInput: boolean;
+  readonly templates: readonly AdminOrganizationMarketplacePolicyTemplate[];
+  readonly onApplyTemplate: (template: AdminOrganizationMarketplacePolicyTemplate) => void;
+  readonly onOrganizationIdChange: (organizationId: string) => void;
+  readonly onPolicyDraftChange: (draft: AdminOrganizationMarketplacePolicyUpdateInput) => void;
+  readonly onSavePolicy: () => void;
+  readonly onSubmitOrganizationId: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const loadedPolicy = currentPolicy?.policy ?? null;
+  const canEditLoadedPolicy =
+    canMutatePolicy && policyMatchesInput && draft !== null && loadedPolicy !== null;
+
+  return (
+    <section
+      className="connector-section"
+      id="organization-policy-workspace"
+      role="region"
+      aria-label="Organization marketplace policy workspace"
+    >
+      <header className="section-head">
+        <div>
+          <p className="eyebrow">Policy controls</p>
+          <h3>Organization marketplace policy</h3>
+          <p>
+            Load one organization policy, inspect its current marketplace rules, and apply only
+            code-owned templates.
+          </p>
+        </div>
+      </header>
+      {!canReadPolicy ? (
+        <p className="auth-error">
+          Your Pine Connect account cannot access that organization policy.
+        </p>
+      ) : (
+        <>
+          {canMutatePolicy ? null : (
+            <p className="pc-card-description">
+              Read-only admins can inspect policies but cannot mutate organization rules.
+            </p>
+          )}
+          {error === null ? null : <p className="auth-error">{error}</p>}
+          <form className="pc-admin-form" onSubmit={onSubmitOrganizationId}>
+            <div className="pc-admin-form-grid">
+              <label>
+                Organization ID
+                <input
+                  aria-label="Organization ID"
+                  name="organizationId"
+                  required
+                  value={organizationId}
+                  onChange={(event) => onOrganizationIdChange(event.currentTarget.value)}
+                />
+              </label>
+            </div>
+            <div className="connector-actions">
+              <button className="auth-primary-action" disabled={isSubmitting} type="submit">
+                Load organization policy
+              </button>
+            </div>
+          </form>
+
+          <div className="pc-connector-grid" aria-label="Organization policy templates">
+            {templates.map((template) => (
+              <article className="pc-connector-card pc-admin-card" key={template.key}>
+                <div className="pc-card-copy">
+                  <h4 className="pc-entity-title">{template.name}</h4>
+                  <p className="pc-card-description">{template.summary}</p>
+                </div>
+                <div className="pc-card-top" aria-label={`${template.name} rules`}>
+                  <span className="pc-badge">
+                    Default {template.defaultListingAvailability}
+                  </span>
+                  {formatOptionalRuleList(
+                    'Template allowed category',
+                    template.allowedCategorySlugs,
+                  )}
+                  {formatOptionalRuleList(
+                    'Template blocked category',
+                    template.blockedCategorySlugs,
+                  )}
+                  {formatOptionalRuleList(
+                    'Template allowed provider',
+                    template.allowedProviderSlugs,
+                  )}
+                  {formatOptionalRuleList(
+                    'Template blocked provider',
+                    template.blockedProviderSlugs,
+                  )}
+                  {formatOptionalRuleList('Template allowed MCP', template.allowedMcpServerRefs)}
+                  {formatOptionalRuleList('Template blocked MCP', template.blockedMcpServerRefs)}
+                  {formatOptionalRuleList('Template allowed risk', template.allowedRiskClasses)}
+                  {formatOptionalRuleList('Template blocked risk', template.blockedRiskClasses)}
+                </div>
+                <button
+                  className="auth-secondary-action"
+                  disabled={
+                    !canMutatePolicy || !policyMatchesInput || currentPolicy === null || isSubmitting
+                  }
+                  type="button"
+                  onClick={() => onApplyTemplate(template)}
+                >
+                  Apply {template.name} to organization
+                </button>
+              </article>
+            ))}
+          </div>
+
+          {currentPolicy === null ? (
+            <p className="pc-card-description">
+              Load an organization policy to review current rules.
+            </p>
+          ) : (
+            <article
+              className="pc-card-section"
+              aria-label={`Organization policy for ${currentPolicy.organization.displayName}`}
+            >
+              <div className="section-head">
+                <div>
+                  <p className="eyebrow">{currentPolicy.organization.slug}</p>
+                  <h3>{currentPolicy.organization.displayName}</h3>
+                  <p>{loadedPolicy?.safeSummary ?? 'No active organization policy summary.'}</p>
+                </div>
+              </div>
+              {loadedPolicy === null ? (
+                <p className="pc-card-description">No active policy is stored for this organization.</p>
+              ) : (
+                <>
+                  <div className="pc-card-top" aria-label="Current organization policy rules">
+                    <span className="pc-badge pc-badge-success">
+                      Status {loadedPolicy.status}
+                    </span>
+                    <span className="pc-badge">Environment {currentPolicy.environment}</span>
+                    <span className="pc-badge">
+                      Default {loadedPolicy.defaultListingAvailability}
+                    </span>
+                    {loadedPolicy.templateKey === null ? null : (
+                      <span className="pc-badge">
+                        Template {formatTemplateKey(loadedPolicy.templateKey)}
+                      </span>
+                    )}
+                    {formatRuleList('Allowed category', loadedPolicy.allowedCategorySlugs)}
+                    {formatRuleList('Blocked category', loadedPolicy.blockedCategorySlugs)}
+                    {formatRuleList('Allowed provider', loadedPolicy.allowedProviderSlugs)}
+                    {formatRuleList('Blocked provider', loadedPolicy.blockedProviderSlugs)}
+                    {formatRuleList('Allowed MCP', loadedPolicy.allowedMcpServerRefs)}
+                    {formatRuleList('Blocked MCP', loadedPolicy.blockedMcpServerRefs)}
+                    {formatRuleList('Allowed risk', loadedPolicy.allowedRiskClasses)}
+                    {formatRuleList('Blocked risk', loadedPolicy.blockedRiskClasses)}
+                  </div>
+                  {draft === null || !canMutatePolicy ? null : (
+                    <fieldset className="pc-admin-form-grid" disabled={!canEditLoadedPolicy || isSubmitting}>
+                      <label>
+                        Default listing availability
+                        <select
+                          aria-label="Default listing availability"
+                          value={draft.defaultListingAvailability}
+                          onChange={(event) =>
+                            onPolicyDraftChange({
+                              ...draft,
+                              defaultListingAvailability:
+                                event.currentTarget.value === 'block' ? 'block' : 'allow',
+                            })
+                          }
+                        >
+                          <option value="allow">Allow unless blocked</option>
+                          <option value="block">Block unless allowed</option>
+                        </select>
+                      </label>
+                      <label>
+                        Policy summary
+                        <textarea
+                          aria-label="Policy summary"
+                          value={draft.safeSummary ?? ''}
+                          onChange={(event) =>
+                            onPolicyDraftChange({
+                              ...draft,
+                              safeSummary: nullableText(event.currentTarget.value),
+                            })
+                          }
+                        />
+                      </label>
+                      <OrganizationPolicyListField
+                        label="Allowed category slugs"
+                        values={draft.allowedCategorySlugs}
+                        onChange={(values) =>
+                          onPolicyDraftChange({ ...draft, allowedCategorySlugs: values })
+                        }
+                      />
+                      <OrganizationPolicyListField
+                        label="Blocked category slugs"
+                        values={draft.blockedCategorySlugs}
+                        onChange={(values) =>
+                          onPolicyDraftChange({ ...draft, blockedCategorySlugs: values })
+                        }
+                      />
+                      <OrganizationPolicyListField
+                        label="Allowed provider slugs"
+                        values={draft.allowedProviderSlugs}
+                        onChange={(values) =>
+                          onPolicyDraftChange({ ...draft, allowedProviderSlugs: values })
+                        }
+                      />
+                      <OrganizationPolicyListField
+                        label="Blocked provider slugs"
+                        values={draft.blockedProviderSlugs}
+                        onChange={(values) =>
+                          onPolicyDraftChange({ ...draft, blockedProviderSlugs: values })
+                        }
+                      />
+                      <OrganizationPolicyListField
+                        label="Allowed MCP server refs"
+                        values={draft.allowedMcpServerRefs}
+                        onChange={(values) =>
+                          onPolicyDraftChange({ ...draft, allowedMcpServerRefs: values })
+                        }
+                      />
+                      <OrganizationPolicyListField
+                        label="Blocked MCP server refs"
+                        values={draft.blockedMcpServerRefs}
+                        onChange={(values) =>
+                          onPolicyDraftChange({ ...draft, blockedMcpServerRefs: values })
+                        }
+                      />
+                      <OrganizationPolicyListField
+                        label="Allowed risk classes"
+                        values={draft.allowedRiskClasses}
+                        onChange={(values) =>
+                          onPolicyDraftChange({
+                            ...draft,
+                            allowedRiskClasses: parsePolicyRiskClassList(values),
+                          })
+                        }
+                      />
+                      <OrganizationPolicyListField
+                        label="Blocked risk classes"
+                        values={draft.blockedRiskClasses}
+                        onChange={(values) =>
+                          onPolicyDraftChange({
+                            ...draft,
+                            blockedRiskClasses: parsePolicyRiskClassList(values),
+                          })
+                        }
+                      />
+                    </fieldset>
+                  )}
+                  <div className="connector-actions">
+                    <button
+                      className="auth-primary-action"
+                      disabled={!canEditLoadedPolicy || isSubmitting}
+                      type="button"
+                      onClick={onSavePolicy}
+                    >
+                      Save organization policy
+                    </button>
+                  </div>
+                </>
+              )}
+            </article>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function formatOptionalRuleList(
+  label: string,
+  values: readonly string[] | undefined,
+): ReactNode {
+  if (values === undefined) return null;
+
+  return formatRuleList(label, values);
+}
+
+function formatRuleList(label: string, values: readonly string[]): ReactNode {
+  if (values.length === 0) return null;
+
+  return (
+    <span className="pc-badge">
+      {label}: {values.map(formatTemplateKey).join(', ')}
+    </span>
+  );
+}
+
+function formatTemplateKey(value: string): string {
+  return value.replaceAll('_', ' ');
+}
+
+function OrganizationPolicyListField({
+  label,
+  values,
+  onChange,
+}: {
+  readonly label: string;
+  readonly values: readonly string[] | undefined;
+  readonly onChange: (values: readonly string[]) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <textarea
+        aria-label={label}
+        value={formatPolicyListInput(values)}
+        onChange={(event) => onChange(parsePolicyListInput(event.currentTarget.value))}
+      />
+    </label>
+  );
+}
+
+function formatPolicyListInput(values: readonly string[] | undefined): string {
+  return (values ?? []).join('\n');
+}
+
+function parsePolicyListInput(value: string): readonly string[] {
+  const seen = new Set<string>();
+  return value
+    .split(/[\n,]/u)
+    .map((item) => item.trim())
+    .filter((item) => {
+      if (item.length === 0 || seen.has(item)) return false;
+      seen.add(item);
+      return true;
+    });
+}
+
+function parsePolicyRiskClassList(
+  values: readonly string[],
+): NonNullable<AdminOrganizationMarketplacePolicyUpdateInput['allowedRiskClasses']> {
+  return values.filter(isOrganizationPolicyRiskClass);
+}
+
+function isOrganizationPolicyRiskClass(
+  value: string,
+): value is NonNullable<
+  AdminOrganizationMarketplacePolicyUpdateInput['allowedRiskClasses']
+>[number] {
+  return value === 'low' || value === 'medium' || value === 'high' || value === 'restricted';
 }
 
 function SubmissionReviewWorkflowSection({

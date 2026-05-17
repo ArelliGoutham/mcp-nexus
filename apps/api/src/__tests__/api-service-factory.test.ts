@@ -4,6 +4,7 @@ import { loadConfigFromEnv } from '@pine-connect/config';
 import type * as PineConnectDb from '@pine-connect/db';
 import type * as PineConnectSecurity from '@pine-connect/security';
 import type { StoreEncryptedVaultTokenInput, StoredVaultToken } from '@pine-connect/db';
+import type { RegistryRepository } from '@pine-connect/registry';
 import { buildApiApp } from '../app.js';
 import type {
   ApiAuthService,
@@ -15,7 +16,25 @@ import { createApiServiceFactory, type ApiServiceBundle } from '../runtime/api-s
 import { createApiTestConfig } from './api-test-config.js';
 
 const routerMocks = vi.hoisted(() => {
-  const runtimePolicyService = { decide: vi.fn() };
+  const runtimePolicyService = {
+    decide: vi.fn(),
+    decideListVisibleTool: vi.fn(),
+    resolveOrganizationPolicyForUser: vi.fn(() =>
+      Promise.resolve({
+        status: 'resolved',
+        resolved: {
+          organization: {
+            id: '99999999-9999-4999-8999-999999999998',
+            slug: 'acme',
+          },
+          policy: {
+            defaultListingAvailability: 'allow',
+            status: 'active',
+          },
+        },
+      }),
+    ),
+  };
   const providerClient = { callTool: vi.fn() };
   const runtimeRouterService = { callExternalTool: vi.fn() };
 
@@ -192,12 +211,32 @@ const dbMocks = vi.hoisted(() => {
   const providerAnalyticsRepository = {
     getProviderAnalyticsSummary: vi.fn(),
   };
+  const registryRepository = {
+    listMcpServerCatalog: vi.fn<RegistryRepository['listMcpServerCatalog']>(() =>
+      Promise.resolve([]),
+    ),
+    getMcpServerWithTools: vi.fn<RegistryRepository['getMcpServerWithTools']>(() =>
+      Promise.resolve(null),
+    ),
+  };
+  const organizationPolicyRepository = {
+    listPolicyTemplates: vi.fn(),
+    getPolicyForOrganization: vi.fn(),
+    upsertPolicy: vi.fn(),
+    applyTemplate: vi.fn(),
+    findActiveMembershipForUser: vi.fn(),
+    findPolicyForUser: vi.fn(),
+    findPolicyForOrganization: vi.fn(),
+    ensureLocalDefaultOrganization: vi.fn(),
+  };
 
   return {
     db,
     runtimeSafetyRepository,
     vaultTokenRepository,
     providerAnalyticsRepository,
+    registryRepository,
+    organizationPolicyRepository,
     createDatabase: vi.fn(() => db),
     KyselyRuntimeSafetyRepository: vi.fn(function KyselyRuntimeSafetyRepositoryMock() {
       return runtimeSafetyRepository;
@@ -207,6 +246,12 @@ const dbMocks = vi.hoisted(() => {
     }),
     KyselyProviderAnalyticsRepository: vi.fn(function KyselyProviderAnalyticsRepositoryMock() {
       return providerAnalyticsRepository;
+    }),
+    KyselyRegistryRepository: vi.fn(function KyselyRegistryRepositoryMock() {
+      return registryRepository;
+    }),
+    KyselyOrganizationPolicyRepository: vi.fn(function KyselyOrganizationPolicyRepositoryMock() {
+      return organizationPolicyRepository;
     }),
   };
 });
@@ -224,8 +269,10 @@ vi.mock('@pine-connect/db', async () => {
     ...actual,
     createDatabase: dbMocks.createDatabase,
     KyselyRuntimeSafetyRepository: dbMocks.KyselyRuntimeSafetyRepository,
+    KyselyRegistryRepository: dbMocks.KyselyRegistryRepository,
     KyselyVaultTokenRepository: dbMocks.KyselyVaultTokenRepository,
     KyselyProviderAnalyticsRepository: dbMocks.KyselyProviderAnalyticsRepository,
+    KyselyOrganizationPolicyRepository: dbMocks.KyselyOrganizationPolicyRepository,
   };
 });
 
@@ -574,6 +621,19 @@ function createProviderAnalyticsRepository(): ApiServiceBundle['providerAnalytic
   };
 }
 
+function createOrganizationPolicyRepository(): ApiServiceBundle['organizationPolicyRepository'] {
+  return {
+    listPolicyTemplates: vi.fn(() => []),
+    getPolicyForOrganization: vi.fn(() => Promise.resolve(null)),
+    upsertPolicy: vi.fn(),
+    applyTemplate: vi.fn(),
+    findActiveMembershipForUser: vi.fn(() => Promise.resolve(null)),
+    findPolicyForUser: vi.fn(() => Promise.resolve(null)),
+    findPolicyForOrganization: vi.fn(() => Promise.resolve(null)),
+    ensureLocalDefaultOrganization: vi.fn(),
+  };
+}
+
 function withRuntimeSafetyConfig(
   overrides: Parameters<typeof createApiTestConfig>[0] = {},
 ): ReturnType<typeof createApiTestConfig> {
@@ -643,6 +703,7 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
     submissionReviewRepository: createSubmissionReviewRepository(),
     marketplaceListingRepository: createMarketplaceListingRepository(),
     providerAnalyticsRepository: createProviderAnalyticsRepository(),
+    organizationPolicyRepository: createOrganizationPolicyRepository(),
     mcpEndpointValidationQueue: {
       enqueue: vi.fn(() =>
         Promise.resolve({
@@ -932,6 +993,9 @@ describe('createApiServiceFactory runtime router wiring', () => {
             readonly runtimeSafetyEvaluator?: {
               readonly evaluate?: unknown;
             };
+            readonly organizationPolicyResolver?: {
+              readonly resolveForUser?: unknown;
+            };
           }
         | undefined;
       expect(dbMocks.KyselyRuntimeSafetyRepository).toHaveBeenCalledWith(
@@ -948,6 +1012,7 @@ describe('createApiServiceFactory runtime router wiring', () => {
         environment: factoryConfig.environment,
       });
       expect(policyOptions?.runtimeSafetyEvaluator).toBe(securityMocks.runtimeSafetyPolicyService);
+      expect(typeof policyOptions?.organizationPolicyResolver?.resolveForUser).toBe('function');
       expect(routerMocks.HttpJsonRpcProviderMcpClient).toHaveBeenCalledWith({
         timeoutMs: 12_345,
         maxRetries: 7,
@@ -1015,6 +1080,258 @@ describe('createApiServiceFactory runtime router wiring', () => {
         providerTokenRefreshMocks.providerTokenResolver,
       );
       expect(bundle.highRiskConfirmationService).toBe(securityMocks.highRiskConfirmationService);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('bounds runtime external tools/list catalog reads and per-tool decisions', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+    const visibleTools = Array.from({ length: 3 }, (_, index) => ({
+      id: `44444444-4444-4444-8444-44444444444${index}`,
+      mcpServerId: '33333333-3333-4333-8333-333333333333',
+      name: `tool_${index}`,
+      wireName: `bounded_server__tool_${index}`,
+      displayName: `Tool ${index}`,
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: [],
+      riskLevel: 'low' as const,
+      defaultPermission: 'allow_after_connection' as const,
+      defaultVisibility: 'visible' as const,
+      status: 'active' as const,
+      discoveredAt: null,
+    }));
+    dbMocks.registryRepository.listMcpServerCatalog.mockResolvedValueOnce([
+      {
+        providerSlug: 'bounded',
+        providerDisplayName: 'Bounded',
+        mcpServerSlug: 'server',
+        mcpServerDisplayName: 'Server',
+        description: null,
+        categorySlug: null,
+        authBoundary: 'provider',
+        authType: 'oauth2',
+        transport: 'streamable_http',
+        toolCount: visibleTools.length,
+      },
+    ]);
+    dbMocks.registryRepository.getMcpServerWithTools.mockResolvedValueOnce({
+      provider: {
+        id: '11111111-1111-4111-8111-111111111111',
+        slug: 'bounded',
+        displayName: 'Bounded',
+        description: null,
+        status: 'active',
+      },
+      server: {
+        id: '33333333-3333-4333-8333-333333333333',
+        providerId: '11111111-1111-4111-8111-111111111111',
+        categoryId: null,
+        slug: 'server',
+        displayName: 'Server',
+        description: null,
+        authBoundary: 'provider',
+        status: 'active',
+      },
+      categorySlug: null,
+      endpoints: [
+        {
+          id: '55555555-5555-4555-8555-555555555555',
+          mcpServerId: '33333333-3333-4333-8333-333333333333',
+          environment: factoryConfig.environment,
+          endpointUrl: 'https://mcp.bounded.example/server',
+          transport: 'streamable_http' as const,
+          authType: 'oauth2' as const,
+          authConfigRef: 'provider-auth-config:bounded',
+          status: 'active' as const,
+        },
+      ],
+      tools: visibleTools,
+    });
+    routerMocks.runtimePolicyService.decideListVisibleTool.mockResolvedValue({
+      allowed: false,
+      reason: 'permission_not_granted',
+      safeTarget: { toolWireName: 'bounded_server__tool_0' },
+    });
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      const definitions = await bundle.runtimeRouterService?.listExternalTools({
+        requestId: 'req-tools-list-bounds',
+        environment: factoryConfig.environment,
+        appBaseUrl: factoryConfig.urls.appBaseUrl,
+        user: {
+          id: '99999999-9999-4999-8999-999999999999',
+          roles: ['end_user'],
+        },
+      });
+
+      expect(definitions).toEqual([]);
+      expect(dbMocks.registryRepository.listMcpServerCatalog).toHaveBeenCalledWith({
+        environment: factoryConfig.environment,
+        limit: 100,
+      });
+      expect(dbMocks.registryRepository.getMcpServerWithTools).toHaveBeenCalledWith(
+        'bounded',
+        'server',
+        {
+          activeVisibleToolsOnly: true,
+          toolLimit: 2048,
+        },
+      );
+      expect(routerMocks.runtimePolicyService.decide).not.toHaveBeenCalled();
+      expect(routerMocks.runtimePolicyService.decideListVisibleTool).toHaveBeenCalledTimes(
+        visibleTools.length,
+      );
+      const firstVisibilityDecisionInput = routerMocks.runtimePolicyService.decideListVisibleTool
+        .mock.calls[0]?.[0] as
+        | {
+            readonly requestId: string;
+            readonly user: { readonly id: string; readonly roles: readonly string[] };
+            readonly organizationPolicyResolution: unknown;
+            readonly target: {
+              readonly provider: { readonly slug: string };
+              readonly server: { readonly slug: string };
+              readonly activeEndpoint: { readonly environment: string };
+              readonly tool: (typeof visibleTools)[number];
+            };
+          }
+        | undefined;
+      expect(firstVisibilityDecisionInput?.requestId).toBe('req-tools-list-bounds');
+      expect(firstVisibilityDecisionInput?.user).toEqual({
+        id: '99999999-9999-4999-8999-999999999999',
+        roles: ['end_user'],
+      });
+      expect(firstVisibilityDecisionInput?.organizationPolicyResolution).toEqual(
+        expect.objectContaining({ status: 'resolved' }),
+      );
+      expect(
+        routerMocks.runtimePolicyService.resolveOrganizationPolicyForUser,
+      ).toHaveBeenCalledTimes(1);
+      expect(firstVisibilityDecisionInput?.target.provider.slug).toBe('bounded');
+      expect(firstVisibilityDecisionInput?.target.server.slug).toBe('server');
+      expect(firstVisibilityDecisionInput?.target.activeEndpoint.environment).toBe(
+        factoryConfig.environment,
+      );
+      expect(firstVisibilityDecisionInput?.target.tool).toBe(visibleTools[0]);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('does not let organization-policy blocked tools exhaust the allowed tools/list budget', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+    const visibleTools = Array.from({ length: 514 }, (_, index) => ({
+      id: `44444444-4444-4444-8444-${String(index + 1).padStart(12, '0')}`,
+      mcpServerId: '33333333-3333-4333-8333-333333333333',
+      name: `tool_${index}`,
+      wireName: `bounded_server__tool_${index}`,
+      displayName: `Tool ${index}`,
+      description: null,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      requiredScopes: [],
+      riskLevel: 'low' as const,
+      defaultPermission: 'allow_after_connection' as const,
+      defaultVisibility: 'visible' as const,
+      status: 'active' as const,
+      discoveredAt: null,
+    }));
+    dbMocks.registryRepository.listMcpServerCatalog.mockResolvedValueOnce([
+      {
+        providerSlug: 'bounded',
+        providerDisplayName: 'Bounded',
+        mcpServerSlug: 'server',
+        mcpServerDisplayName: 'Server',
+        description: null,
+        categorySlug: null,
+        authBoundary: 'provider',
+        authType: 'oauth2',
+        transport: 'streamable_http',
+        toolCount: visibleTools.length,
+      },
+    ]);
+    dbMocks.registryRepository.getMcpServerWithTools.mockResolvedValueOnce({
+      provider: {
+        id: '11111111-1111-4111-8111-111111111111',
+        slug: 'bounded',
+        displayName: 'Bounded',
+        description: null,
+        status: 'active',
+      },
+      server: {
+        id: '33333333-3333-4333-8333-333333333333',
+        providerId: '11111111-1111-4111-8111-111111111111',
+        categoryId: null,
+        slug: 'server',
+        displayName: 'Server',
+        description: null,
+        authBoundary: 'provider',
+        status: 'active',
+      },
+      categorySlug: null,
+      endpoints: [
+        {
+          id: '55555555-5555-4555-8555-555555555555',
+          mcpServerId: '33333333-3333-4333-8333-333333333333',
+          environment: factoryConfig.environment,
+          endpointUrl: 'https://mcp.bounded.example/server',
+          transport: 'streamable_http' as const,
+          authType: 'oauth2' as const,
+          authConfigRef: 'provider-auth-config:bounded',
+          status: 'active' as const,
+        },
+      ],
+      tools: visibleTools,
+    });
+    routerMocks.runtimePolicyService.decideListVisibleTool.mockImplementation(
+      (input: {
+        readonly target: {
+          readonly tool: {
+            readonly wireName: string;
+          };
+        };
+      }) =>
+      Promise.resolve(
+        input.target.tool.wireName === 'bounded_server__tool_513'
+          ? { allowed: true, reason: 'runtime_policy_visible' }
+          : {
+              allowed: false,
+              reason: 'organization_policy_blocked',
+              safeTarget: { toolWireName: input.target.tool.wireName },
+            },
+      ),
+    );
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      const definitions = await bundle.runtimeRouterService?.listExternalTools({
+        requestId: 'req-tools-list-filtered-budget',
+        environment: factoryConfig.environment,
+        appBaseUrl: factoryConfig.urls.appBaseUrl,
+        user: {
+          id: '99999999-9999-4999-8999-999999999999',
+          roles: ['end_user'],
+        },
+      });
+
+      expect(definitions).toEqual([
+        {
+          name: 'bounded_server__tool_513',
+          title: 'Tool 513',
+          description: 'Call Tool 513.',
+          inputSchema: { type: 'object' },
+        },
+      ]);
+      expect(routerMocks.runtimePolicyService.decideListVisibleTool).toHaveBeenCalledTimes(514);
+      expect(
+        routerMocks.runtimePolicyService.resolveOrganizationPolicyForUser,
+      ).toHaveBeenCalledTimes(1);
+      expect(routerMocks.runtimePolicyService.decide).not.toHaveBeenCalled();
     } finally {
       await bundle.close?.();
     }
@@ -1156,6 +1473,62 @@ describe('createApiServiceFactory runtime router wiring', () => {
       expect(typeof bundle.providerAnalyticsRepository.getProviderAnalyticsSummary).toBe(
         'function',
       );
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('wires the organization marketplace policy repository into the API service bundle', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      expect(dbMocks.KyselyOrganizationPolicyRepository).toHaveBeenCalledWith(dbMocks.db);
+      expect(
+        (bundle as { readonly organizationPolicyRepository?: unknown })
+          .organizationPolicyRepository,
+      ).toBe(dbMocks.organizationPolicyRepository);
+    } finally {
+      await bundle.close?.();
+    }
+  });
+
+  it('preserves organization attribution when runtime policy resolver finds membership without active policy', async () => {
+    const factoryConfig = withRuntimeSafetyConfig();
+    dbMocks.organizationPolicyRepository.findPolicyForUser.mockResolvedValueOnce({
+      organization: {
+        id: '33333333-3333-4333-8333-333333333333',
+        slug: 'acme',
+      },
+      policy: null,
+    });
+
+    const bundle = await createApiServiceFactory(factoryConfig)();
+
+    try {
+      const policyOptions = firstMockCallArgument(routerMocks.RuntimePolicyService) as
+        | {
+            readonly organizationPolicyResolver?: {
+              readonly resolveForUser?: (input: {
+                readonly userId: string;
+                readonly environment: typeof factoryConfig.environment;
+              }) => Promise<unknown>;
+            };
+          }
+        | undefined;
+      const resolved = await policyOptions?.organizationPolicyResolver?.resolveForUser?.({
+        userId: '99999999-9999-4999-8999-999999999999',
+        environment: factoryConfig.environment,
+      });
+
+      expect(resolved).toEqual({
+        organization: {
+          id: '33333333-3333-4333-8333-333333333333',
+          slug: 'acme',
+        },
+        policy: null,
+      });
     } finally {
       await bundle.close?.();
     }

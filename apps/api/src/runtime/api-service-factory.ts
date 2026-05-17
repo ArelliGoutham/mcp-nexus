@@ -41,6 +41,7 @@ import {
   KyselyMcpOAuthRepository,
   KyselyMcpServerSubmissionRepository,
   KyselyPermissionRepository,
+  KyselyOrganizationPolicyRepository,
   KyselyProviderAnalyticsRepository,
   KyselyProviderSubmissionRepository,
   KyselyRegistryRepository,
@@ -191,6 +192,10 @@ export type ApiProviderTokenRevokeService = Pick<ProviderTokenRevokeService, 're
  */
 export type ApiProviderMcpClient = Pick<ProviderMcpClient, 'callTool' | 'listTools'>;
 
+const runtimeExternalToolCatalogLimit = 100;
+const runtimeExternalToolDecisionLimit = 512;
+const runtimeExternalToolScanLimit = 2_048;
+
 /**
  * Developer membership repository surface used by developer onboarding APIs.
  */
@@ -310,6 +315,21 @@ export type ApiProviderAnalyticsRepository = Pick<
 >;
 
 /**
+ * Organization marketplace policy repository surface used by policy admin APIs.
+ */
+export type ApiOrganizationPolicyRepository = Pick<
+  KyselyOrganizationPolicyRepository,
+  | 'listPolicyTemplates'
+  | 'getPolicyForOrganization'
+  | 'upsertPolicy'
+  | 'applyTemplate'
+  | 'findActiveMembershipForUser'
+  | 'findPolicyForUser'
+  | 'findPolicyForOrganization'
+  | 'ensureLocalDefaultOrganization'
+>;
+
+/**
  * Audit event reader surface used by admin audit and operations views.
  */
 export interface ApiAuditEventReader {
@@ -376,6 +396,8 @@ export interface ApiServiceBundle {
   readonly marketplaceListingRepository: ApiMarketplaceListingRepository;
   /** Provider analytics repository used by developer aggregate analytics APIs. */
   readonly providerAnalyticsRepository: ApiProviderAnalyticsRepository;
+  /** Organization marketplace policy repository used by admin policy APIs. */
+  readonly organizationPolicyRepository: ApiOrganizationPolicyRepository;
   /** MCP endpoint validation queue used to run safe asynchronous validation jobs. */
   readonly mcpEndpointValidationQueue: McpEndpointValidationQueue;
   /** Releases resources created by the factory, such as database and Redis clients. */
@@ -405,6 +427,7 @@ export type ApiLegacyServiceBundle = Omit<
   | 'submissionReviewRepository'
   | 'marketplaceListingRepository'
   | 'providerAnalyticsRepository'
+  | 'organizationPolicyRepository'
   | 'mcpEndpointValidationQueue'
 > &
   Partial<
@@ -426,6 +449,7 @@ export type ApiLegacyServiceBundle = Omit<
       | 'submissionReviewRepository'
       | 'marketplaceListingRepository'
       | 'providerAnalyticsRepository'
+      | 'organizationPolicyRepository'
       | 'mcpEndpointValidationQueue'
     >
   > & {
@@ -474,6 +498,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       const submissionReviewRepository = new KyselySubmissionReviewRepository(db);
       const marketplaceListingRepository = new KyselyMarketplaceListingRepository(db);
       const providerAnalyticsRepository = new KyselyProviderAnalyticsRepository(db);
+      const organizationPolicyRepository = new KyselyOrganizationPolicyRepository(db);
       mcpEndpointValidationQueue = createMcpEndpointValidationQueue(config, redis);
       const runtimeSafetyRepository = createRuntimeSafetyRepository(config, db);
       const rateLimitCounterStore = createRateLimitCounterStore(config, redis);
@@ -569,6 +594,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         submissionReviewRepository,
         marketplaceListingRepository,
         providerAnalyticsRepository,
+        organizationPolicyRepository,
         mcpEndpointValidationQueue,
         runtimeRouterService: createRuntimeRouterService({
           config,
@@ -576,6 +602,7 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
           connectionRepository,
           connectionService,
           permissionRepository,
+          organizationPolicyRepository,
           vaultTokenService,
           runtimeSafetyRepository,
           rateLimitCounterStore,
@@ -697,6 +724,7 @@ function createRuntimeRouterService(input: {
     'markReconnectRequired' | 'updateConnectionAfterRefresh'
   >;
   readonly permissionRepository: KyselyPermissionRepository;
+  readonly organizationPolicyRepository: ApiOrganizationPolicyRepository;
   readonly vaultTokenService: ApiProviderRefreshVaultTokenService;
   readonly runtimeSafetyRepository: RuntimeSafetyPolicyRepository;
   readonly rateLimitCounterStore: RateLimitCounterStore;
@@ -718,6 +746,26 @@ function createRuntimeRouterService(input: {
     connectionRepository: input.connectionRepository,
     permissionRepository: input.permissionRepository,
     runtimeSafetyEvaluator,
+    organizationPolicyResolver: {
+      resolveForUser: async ({ userId, environment }) => {
+        const resolved = await input.organizationPolicyRepository.findPolicyForUser({
+          userId,
+          environment,
+        });
+
+        if (resolved === null) {
+          return null;
+        }
+
+        return {
+          organization: {
+            id: resolved.organization.id,
+            slug: resolved.organization.slug,
+          },
+          policy: resolved.policy,
+        };
+      },
+    },
     now,
   });
   const providerTokenResolver = new ProviderTokenRefreshService({
@@ -751,34 +799,72 @@ function createRuntimeRouterService(input: {
     listExternalTools: async (context) => {
       const catalog = await input.registryRepository.listMcpServerCatalog({
         environment: context.environment,
+        limit: runtimeExternalToolCatalogLimit,
       });
       const definitions: GatewayToolDefinition[] = [];
+      let remainingAllowedToolBudget = runtimeExternalToolDecisionLimit;
+      let remainingScanBudget = runtimeExternalToolScanLimit;
+      const organizationPolicyResolution =
+        await runtimePolicyService.resolveOrganizationPolicyForUser({
+          userId: context.user.id,
+        });
 
+      catalogLoop:
       for (const connector of catalog) {
+        if (remainingAllowedToolBudget <= 0 || remainingScanBudget <= 0) {
+          break;
+        }
+
         const record = await input.registryRepository.getMcpServerWithTools(
           connector.providerSlug,
           connector.mcpServerSlug,
+          {
+            activeVisibleToolsOnly: true,
+            toolLimit: remainingScanBudget,
+          },
         );
 
         if (record === null) {
           continue;
         }
 
+        const activeEndpoint = record.endpoints.find(
+          (endpoint) =>
+            endpoint.environment === context.environment && endpoint.status === 'active',
+        );
+
+        if (activeEndpoint === undefined) {
+          continue;
+        }
+
         for (const tool of record.tools) {
+          if (remainingAllowedToolBudget <= 0 || remainingScanBudget <= 0) {
+            break catalogLoop;
+          }
+
           if (tool.status !== 'active' || tool.defaultVisibility !== 'visible') {
             continue;
           }
 
-          const decision = await runtimePolicyService.decide({
+          remainingScanBudget -= 1;
+          const decision = await runtimePolicyService.decideListVisibleTool({
             requestId: context.requestId,
             user: context.user,
-            toolName: tool.wireName,
+            organizationPolicyResolution,
+            target: {
+              provider: record.provider,
+              server: record.server,
+              categorySlug: record.categorySlug,
+              activeEndpoint,
+              tool,
+            },
           });
 
           if (!decision.allowed) {
             continue;
           }
 
+          remainingAllowedToolBudget -= 1;
           definitions.push({
             name: tool.wireName,
             title: tool.displayName,

@@ -21,6 +21,7 @@ export const runtimeDenialReasons = [
   'provider_token_expired',
   'provider_reconnect_required',
   'provider_call_failed',
+  'organization_policy_blocked',
   'runtime_safety_policy_unavailable',
   'emergency_kill_switch_active',
   'rate_limit_exceeded',

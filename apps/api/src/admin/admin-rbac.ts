@@ -21,6 +21,10 @@ export interface AdminAccess {
   readonly canDeactivateRuntimeSafetyKillSwitch: boolean;
   /** Indicates whether the user can update runtime rate-limit policies. */
   readonly canUpdateRuntimeSafetyPolicy: boolean;
+  /** Indicates whether the user can read organization marketplace policy admin views. */
+  readonly canReadOrganizationMarketplacePolicy: boolean;
+  /** Indicates whether the user can mutate organization marketplace policies. */
+  readonly canMutateOrganizationMarketplacePolicy: boolean;
   /** Strongest recognized admin role assigned to the user. */
   readonly role: PineRole | null;
 }
@@ -32,11 +36,15 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
   const hasPineAdmin = user.roles.includes('pine_admin');
   const hasPineSecurityAdmin = user.roles.includes('pine_security_admin');
   const hasPineReadonlyAdmin = user.roles.includes('pine_readonly_admin');
+  const hasOrganizationAdmin = user.roles.includes('organization_admin');
 
   const canReadRuntimeSafety = hasPineAdmin || hasPineSecurityAdmin || hasPineReadonlyAdmin;
   const canActivateRuntimeSafetyKillSwitch = hasPineAdmin || hasPineSecurityAdmin;
   const canDeactivateRuntimeSafetyKillSwitch = hasPineSecurityAdmin;
   const canUpdateRuntimeSafetyPolicy = hasPineSecurityAdmin;
+  const canReadOrganizationMarketplacePolicy =
+    hasPineAdmin || hasPineSecurityAdmin || hasPineReadonlyAdmin || hasOrganizationAdmin;
+  const canMutateOrganizationMarketplacePolicy = hasOrganizationAdmin;
 
   if (user.roles.includes('pine_admin')) {
     return {
@@ -48,6 +56,8 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
       canActivateRuntimeSafetyKillSwitch,
       canDeactivateRuntimeSafetyKillSwitch,
       canUpdateRuntimeSafetyPolicy,
+      canReadOrganizationMarketplacePolicy,
+      canMutateOrganizationMarketplacePolicy,
       role: 'pine_admin',
     };
   }
@@ -62,6 +72,8 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
       canActivateRuntimeSafetyKillSwitch,
       canDeactivateRuntimeSafetyKillSwitch,
       canUpdateRuntimeSafetyPolicy,
+      canReadOrganizationMarketplacePolicy,
+      canMutateOrganizationMarketplacePolicy,
       role: 'pine_security_admin',
     };
   }
@@ -76,7 +88,25 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
       canActivateRuntimeSafetyKillSwitch,
       canDeactivateRuntimeSafetyKillSwitch,
       canUpdateRuntimeSafetyPolicy,
+      canReadOrganizationMarketplacePolicy,
+      canMutateOrganizationMarketplacePolicy,
       role: 'pine_readonly_admin',
+    };
+  }
+
+  if (user.roles.includes('organization_admin')) {
+    return {
+      isAdmin: true,
+      canReadRegistry: false,
+      canMutateRegistry: false,
+      canViewSecurity: false,
+      canReadRuntimeSafety,
+      canActivateRuntimeSafetyKillSwitch,
+      canDeactivateRuntimeSafetyKillSwitch,
+      canUpdateRuntimeSafetyPolicy,
+      canReadOrganizationMarketplacePolicy,
+      canMutateOrganizationMarketplacePolicy,
+      role: 'organization_admin',
     };
   }
 
@@ -89,6 +119,8 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
     canActivateRuntimeSafetyKillSwitch: false,
     canDeactivateRuntimeSafetyKillSwitch: false,
     canUpdateRuntimeSafetyPolicy: false,
+    canReadOrganizationMarketplacePolicy: false,
+    canMutateOrganizationMarketplacePolicy: false,
     role: null,
   };
 }

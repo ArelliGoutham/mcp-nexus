@@ -53,6 +53,9 @@ const safeAdminApiErrorMessages = new Set([
   'Marketplace listing cannot transition from its current status.',
   'Marketplace listing is not eligible to publish.',
   'Pine Connect could not complete that marketplace listing action right now.',
+  'Your Pine Connect account cannot access that organization policy.',
+  'Pine Connect could not validate that organization policy request.',
+  'Pine Connect could not complete that organization policy request right now.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -105,6 +108,9 @@ const marketplaceVerificationBadgeLabels = {
 } as const;
 const unsafeMarketplaceBadgeTextPattern =
   /(?:https?:\/\/|www\.|^\/\/|bearer\s+[a-z0-9._~+/=-]{8,}|(?:access|refresh|id)?[_\s-]?token|auth(?:orization)?[_\s-]?code|\bcode\b|\bstate\b|\bcookie\b|\bsession\b|\bpassword\b|\bsecret\b|api[_\s-]?key|client[_\s-]?assertion|provider[_\s-]?(?:payload|response)|raw[_\s-]?(?:response|payload|body|evidence|material)|provider-auth-config)/iu;
+const organizationMarketplacePolicySlugPattern = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/u;
+const organizationMarketplacePolicyMcpServerRefPattern =
+  /^[a-z0-9]+(?:[._-][a-z0-9]+)*(?:\/[a-z0-9]+(?:[._-][a-z0-9]+)*)?$/u;
 
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
@@ -120,6 +126,8 @@ export interface AdminAccess {
   readonly canActivateRuntimeSafetyKillSwitch?: boolean;
   readonly canDeactivateRuntimeSafetyKillSwitch?: boolean;
   readonly canUpdateRuntimeSafetyPolicy?: boolean;
+  readonly canReadOrganizationMarketplacePolicy?: boolean;
+  readonly canMutateOrganizationMarketplacePolicy?: boolean;
   readonly role: string | null;
 }
 
@@ -794,6 +802,89 @@ export interface AdminSubmissionReviewDecisionResponse {
   readonly event: AdminSubmissionReviewEvent;
 }
 
+/** Risk classes accepted by organization marketplace policy rules. */
+export type AdminOrganizationMarketplaceRiskClass = 'low' | 'medium' | 'high' | 'restricted';
+
+/** Default organization marketplace availability for published listing discovery. */
+export type AdminOrganizationMarketplaceDefaultListingAvailability = 'allow' | 'block';
+
+/** Safe organization marketplace policy rules rendered by admin policy views. */
+export interface AdminOrganizationMarketplacePolicyRules {
+  readonly status?: 'active' | 'inactive' | 'disabled';
+  readonly defaultListingAvailability: AdminOrganizationMarketplaceDefaultListingAvailability;
+  readonly allowedCategorySlugs?: readonly string[];
+  readonly blockedCategorySlugs?: readonly string[];
+  readonly allowedProviderSlugs?: readonly string[];
+  readonly blockedProviderSlugs?: readonly string[];
+  readonly allowedMcpServerRefs?: readonly string[];
+  readonly blockedMcpServerRefs?: readonly string[];
+  readonly allowedRiskClasses?: readonly AdminOrganizationMarketplaceRiskClass[];
+  readonly blockedRiskClasses?: readonly AdminOrganizationMarketplaceRiskClass[];
+}
+
+/** Code-owned organization policy template returned by the admin API. */
+export interface AdminOrganizationMarketplacePolicyTemplate
+  extends AdminOrganizationMarketplacePolicyRules {
+  readonly key: string;
+  readonly name: string;
+  readonly summary: string;
+}
+
+/** Safe organization identity returned with organization policy reads. */
+export interface AdminOrganizationMarketplacePolicyOrganization {
+  readonly id: string;
+  readonly slug: string;
+  readonly displayName: string;
+  readonly status: string;
+}
+
+/** Persisted organization marketplace policy returned by admin APIs. */
+export interface AdminOrganizationMarketplacePolicy extends AdminOrganizationMarketplacePolicyRules {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly environment: string;
+  readonly status: 'active' | 'inactive';
+  readonly templateKey: string | null;
+  readonly defaultListingAvailability: AdminOrganizationMarketplaceDefaultListingAvailability;
+  readonly allowedCategorySlugs: readonly string[];
+  readonly blockedCategorySlugs: readonly string[];
+  readonly allowedProviderSlugs: readonly string[];
+  readonly blockedProviderSlugs: readonly string[];
+  readonly allowedMcpServerRefs: readonly string[];
+  readonly blockedMcpServerRefs: readonly string[];
+  readonly allowedRiskClasses: readonly AdminOrganizationMarketplaceRiskClass[];
+  readonly blockedRiskClasses: readonly AdminOrganizationMarketplaceRiskClass[];
+  readonly safeSummary: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** API response wrapper for code-owned organization policy templates. */
+export interface AdminOrganizationMarketplacePolicyTemplatesResponse {
+  readonly templates: readonly AdminOrganizationMarketplacePolicyTemplate[];
+}
+
+/** API response wrapper for one organization marketplace policy. */
+export interface AdminOrganizationMarketplacePolicyResponse {
+  readonly organization: AdminOrganizationMarketplacePolicyOrganization;
+  readonly environment: string;
+  readonly policy: AdminOrganizationMarketplacePolicy | null;
+}
+
+/** API response wrapper for organization marketplace policy mutations. */
+export interface AdminOrganizationMarketplacePolicyMutationResponse
+  extends AdminOrganizationMarketplacePolicyResponse {
+  readonly updateSummary: {
+    readonly status: 'updated';
+  };
+}
+
+/** Admin payload for explicit organization marketplace policy rule updates. */
+export interface AdminOrganizationMarketplacePolicyUpdateInput
+  extends AdminOrganizationMarketplacePolicyRules {
+  readonly safeSummary?: string | null;
+}
+
 /** Marketplace listing lifecycle states shown in the admin portal. */
 export type AdminMarketplaceListingStatus =
   | 'draft'
@@ -1163,7 +1254,12 @@ export async function listAdminAuditEvents(
 
 /** Lists safe provider profile submissions for Pine admin review. */
 export async function listAdminProviderSubmissions(): Promise<AdminProviderSubmissionsResponse> {
-  return fetchAdminJson('/admin/provider-submissions', {}, isAdminProviderSubmissionsResponse);
+  const body = await fetchAdminJson(
+    '/admin/provider-submissions',
+    {},
+    isAdminProviderSubmissionsResponse,
+  );
+  return toSafeAdminProviderSubmissionsResponse(body);
 }
 
 /** Applies a Pine admin decision to a submitted provider profile draft. */
@@ -1405,6 +1501,54 @@ export async function unpublishAdminMarketplaceListing(
     isAdminMarketplaceListingMutationResponse,
   );
   return toSafeAdminMarketplaceListingMutationResponse(body);
+}
+
+/** Lists code-owned organization marketplace policy templates. */
+export async function listOrganizationMarketplacePolicyTemplates(): Promise<AdminOrganizationMarketplacePolicyTemplatesResponse> {
+  const body = await fetchAdminJson(
+    '/admin/organizations/marketplace-policy/templates',
+    {},
+    isAdminOrganizationMarketplacePolicyTemplatesResponse,
+  );
+  return toSafeAdminOrganizationMarketplacePolicyTemplatesResponse(body);
+}
+
+/** Reads one organization marketplace policy by organization identifier. */
+export async function getOrganizationMarketplacePolicy(
+  organizationId: string,
+): Promise<AdminOrganizationMarketplacePolicyResponse> {
+  const body = await fetchAdminJson(
+    `/admin/organizations/${encodeURIComponent(organizationId)}/marketplace-policy`,
+    {},
+    isAdminOrganizationMarketplacePolicyResponse,
+  );
+  return toSafeAdminOrganizationMarketplacePolicyResponse(body);
+}
+
+/** Updates explicit organization marketplace policy rules. */
+export async function updateOrganizationMarketplacePolicy(
+  organizationId: string,
+  input: AdminOrganizationMarketplacePolicyUpdateInput,
+): Promise<AdminOrganizationMarketplacePolicyMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/organizations/${encodeURIComponent(organizationId)}/marketplace-policy`,
+    jsonMutationInit('PUT', input),
+    isAdminOrganizationMarketplacePolicyMutationResponse,
+  );
+  return toSafeAdminOrganizationMarketplacePolicyMutationResponse(body);
+}
+
+/** Applies a code-owned organization marketplace policy template. */
+export async function applyOrganizationMarketplacePolicyTemplate(
+  organizationId: string,
+  templateKey: string,
+): Promise<AdminOrganizationMarketplacePolicyMutationResponse> {
+  const body = await fetchAdminJson(
+    `/admin/organizations/${encodeURIComponent(organizationId)}/marketplace-policy/apply-template`,
+    jsonMutationInit('POST', { templateKey }),
+    isAdminOrganizationMarketplacePolicyMutationResponse,
+  );
+  return toSafeAdminOrganizationMarketplacePolicyMutationResponse(body);
 }
 
 /** Lists safe runtime kill-switches and rate-limit policies for admin controls. */
@@ -1650,7 +1794,7 @@ export async function updateAdminMcpToolStatus(
   );
 }
 
-function jsonMutationInit(method: 'PATCH' | 'POST', input: unknown): RequestInit {
+function jsonMutationInit(method: 'PATCH' | 'POST' | 'PUT', input: unknown): RequestInit {
   return {
     method,
     headers: { 'content-type': 'application/json' },
@@ -1739,6 +1883,8 @@ function isAdminAccess(value: unknown): value is AdminAccess {
     isOptionalBoolean(value.canActivateRuntimeSafetyKillSwitch) &&
     isOptionalBoolean(value.canDeactivateRuntimeSafetyKillSwitch) &&
     isOptionalBoolean(value.canUpdateRuntimeSafetyPolicy) &&
+    isOptionalBoolean(value.canReadOrganizationMarketplacePolicy) &&
+    isOptionalBoolean(value.canMutateOrganizationMarketplacePolicy) &&
     (value.role === null || typeof value.role === 'string')
   );
 }
@@ -2365,6 +2511,168 @@ function isAdminSubmissionReviewVisibility(
   return value === 'internal' || value === 'developer_visible';
 }
 
+function isAdminOrganizationMarketplacePolicyTemplatesResponse(
+  value: unknown,
+): value is AdminOrganizationMarketplacePolicyTemplatesResponse {
+  return (
+    isJsonObject(value) &&
+    Array.isArray(value.templates) &&
+    value.templates.every(isAdminOrganizationMarketplacePolicyTemplate) &&
+    !hasUnsafeAdminResponseKey(value)
+  );
+}
+
+function isAdminOrganizationMarketplacePolicyResponse(
+  value: unknown,
+): value is AdminOrganizationMarketplacePolicyResponse {
+  return (
+    isJsonObject(value) &&
+    isAdminOrganizationMarketplacePolicyOrganization(value.organization) &&
+    typeof value.environment === 'string' &&
+    (value.policy === null || isAdminOrganizationMarketplacePolicy(value.policy)) &&
+    !hasUnsafeAdminResponseKey(value)
+  );
+}
+
+function isAdminOrganizationMarketplacePolicyMutationResponse(
+  value: unknown,
+): value is AdminOrganizationMarketplacePolicyMutationResponse {
+  if (!isJsonObject(value)) return false;
+
+  const { updateSummary } = value;
+  return (
+    isAdminOrganizationMarketplacePolicyResponse(value) &&
+    isJsonObject(updateSummary) &&
+    updateSummary.status === 'updated'
+  );
+}
+
+function isAdminOrganizationMarketplacePolicyTemplate(
+  value: unknown,
+): value is AdminOrganizationMarketplacePolicyTemplate {
+  return (
+    isJsonObject(value) &&
+    isOrganizationMarketplacePolicySlug(value.key) &&
+    typeof value.name === 'string' &&
+    isSafeAdminDisplayText(value.name) &&
+    typeof value.summary === 'string' &&
+    isSafeAdminDisplayText(value.summary) &&
+    isAdminOrganizationMarketplacePolicyRules(value)
+  );
+}
+
+function isAdminOrganizationMarketplacePolicyOrganization(
+  value: unknown,
+): value is AdminOrganizationMarketplacePolicyOrganization {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    isOrganizationMarketplacePolicySlug(value.slug) &&
+    typeof value.displayName === 'string' &&
+    isSafeAdminDisplayText(value.displayName) &&
+    typeof value.status === 'string'
+  );
+}
+
+function isAdminOrganizationMarketplacePolicy(
+  value: unknown,
+): value is AdminOrganizationMarketplacePolicy {
+  return (
+    isJsonObject(value) &&
+    typeof value.id === 'string' &&
+    typeof value.organizationId === 'string' &&
+    typeof value.environment === 'string' &&
+    (value.status === 'active' || value.status === 'inactive') &&
+    (value.templateKey === null || isOrganizationMarketplacePolicySlug(value.templateKey)) &&
+    isAdminOrganizationMarketplacePolicyRules(value) &&
+    Array.isArray(value.allowedCategorySlugs) &&
+    value.allowedCategorySlugs.every(isOrganizationMarketplacePolicySlug) &&
+    Array.isArray(value.blockedCategorySlugs) &&
+    value.blockedCategorySlugs.every(isOrganizationMarketplacePolicySlug) &&
+    Array.isArray(value.allowedProviderSlugs) &&
+    value.allowedProviderSlugs.every(isOrganizationMarketplacePolicySlug) &&
+    Array.isArray(value.blockedProviderSlugs) &&
+    value.blockedProviderSlugs.every(isOrganizationMarketplacePolicySlug) &&
+    Array.isArray(value.allowedMcpServerRefs) &&
+    value.allowedMcpServerRefs.every(isOrganizationMarketplacePolicyMcpServerRef) &&
+    Array.isArray(value.blockedMcpServerRefs) &&
+    value.blockedMcpServerRefs.every(isOrganizationMarketplacePolicyMcpServerRef) &&
+    Array.isArray(value.allowedRiskClasses) &&
+    value.allowedRiskClasses.every(isAdminOrganizationMarketplaceRiskClass) &&
+    Array.isArray(value.blockedRiskClasses) &&
+    value.blockedRiskClasses.every(isAdminOrganizationMarketplaceRiskClass) &&
+    (value.safeSummary === null ||
+      (typeof value.safeSummary === 'string' && isSafeAdminDisplayText(value.safeSummary))) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function isAdminOrganizationMarketplacePolicyRules(
+  value: unknown,
+): value is AdminOrganizationMarketplacePolicyRules {
+  return (
+    isJsonObject(value) &&
+    (value.status === undefined ||
+      value.status === 'active' ||
+      value.status === 'inactive' ||
+      value.status === 'disabled') &&
+    (value.defaultListingAvailability === 'allow' ||
+      value.defaultListingAvailability === 'block') &&
+    isOptionalOrganizationPolicySlugArray(value.allowedCategorySlugs) &&
+    isOptionalOrganizationPolicySlugArray(value.blockedCategorySlugs) &&
+    isOptionalOrganizationPolicySlugArray(value.allowedProviderSlugs) &&
+    isOptionalOrganizationPolicySlugArray(value.blockedProviderSlugs) &&
+    isOptionalOrganizationPolicyMcpServerRefArray(value.allowedMcpServerRefs) &&
+    isOptionalOrganizationPolicyMcpServerRefArray(value.blockedMcpServerRefs) &&
+    isOptionalOrganizationPolicyRiskClassArray(value.allowedRiskClasses) &&
+    isOptionalOrganizationPolicyRiskClassArray(value.blockedRiskClasses)
+  );
+}
+
+function isOptionalOrganizationPolicySlugArray(value: unknown): value is readonly string[] | undefined {
+  return (
+    value === undefined ||
+    (Array.isArray(value) && value.every(isOrganizationMarketplacePolicySlug))
+  );
+}
+
+function isOptionalOrganizationPolicyMcpServerRefArray(
+  value: unknown,
+): value is readonly string[] | undefined {
+  return (
+    value === undefined ||
+    (Array.isArray(value) && value.every(isOrganizationMarketplacePolicyMcpServerRef))
+  );
+}
+
+function isOptionalOrganizationPolicyRiskClassArray(
+  value: unknown,
+): value is readonly AdminOrganizationMarketplaceRiskClass[] | undefined {
+  return (
+    value === undefined ||
+    (Array.isArray(value) && value.every(isAdminOrganizationMarketplaceRiskClass))
+  );
+}
+
+function isOrganizationMarketplacePolicySlug(value: unknown): value is string {
+  return typeof value === 'string' && organizationMarketplacePolicySlugPattern.test(value);
+}
+
+function isOrganizationMarketplacePolicyMcpServerRef(value: unknown): value is string {
+  return typeof value === 'string' && organizationMarketplacePolicyMcpServerRefPattern.test(value);
+}
+
+function isAdminOrganizationMarketplaceRiskClass(
+  value: unknown,
+): value is AdminOrganizationMarketplaceRiskClass {
+  return value === 'low' || value === 'medium' || value === 'high' || value === 'restricted';
+}
+
+function isSafeAdminDisplayText(value: string): boolean {
+  return value.trim().length > 0 && value.length <= 500 && !hasUnsafeAdminReadValue(value);
+}
+
 function isAdminMcpServerSubmission(value: unknown): value is AdminMcpServerSubmission {
   return (
     isJsonObject(value) &&
@@ -2865,7 +3173,40 @@ function hasUnsafeAdminResponseKey(value: unknown): boolean {
 
   return Object.entries(value).some(
     ([key, nestedValue]) =>
-      unsafeAdminResponseKeys.has(key) || hasUnsafeAdminResponseKey(nestedValue),
+      isUnsafeAdminResponseKey(key) || hasUnsafeAdminResponseKey(nestedValue),
+  );
+}
+
+function isUnsafeAdminResponseKey(key: string): boolean {
+  if (key === 'hasAuthConfigRef') {
+    return false;
+  }
+
+  if (unsafeAdminResponseKeys.has(key)) {
+    return true;
+  }
+
+  const compactKey = key.replace(/[^a-z0-9]/giu, '').toLowerCase();
+
+  return (
+    compactKey.includes('token') ||
+    compactKey.includes('secret') ||
+    compactKey.includes('password') ||
+    compactKey.includes('cookie') ||
+    compactKey.includes('authorization') ||
+    compactKey.includes('authcode') ||
+    compactKey.includes('apikey') ||
+    compactKey.includes('jwt') ||
+    compactKey.includes('bearer') ||
+    compactKey.includes('clientassertion') ||
+    compactKey.includes('credential') ||
+    compactKey.includes('authconfigref') ||
+    compactKey.includes('providerendpointurl') ||
+    compactKey.endsWith('endpointurl') ||
+    compactKey.includes('providerresponse') ||
+    compactKey.includes('rawpolicy') ||
+    compactKey.startsWith('raw') ||
+    compactKey.endsWith('payload')
   );
 }
 
@@ -3505,6 +3846,110 @@ function toSafeJsonObject(value: JsonObject): JsonObject {
       return true;
     }),
   );
+}
+
+function toSafeAdminProviderSubmissionsResponse(
+  response: AdminProviderSubmissionsResponse,
+): AdminProviderSubmissionsResponse {
+  return {
+    submissions: response.submissions.map((submission) => ({
+      id: submission.id,
+      providerId: submission.providerId,
+      createdByUserId: submission.createdByUserId,
+      updatedByUserId: submission.updatedByUserId,
+      submittedByUserId: submission.submittedByUserId,
+      reviewedByUserId: submission.reviewedByUserId,
+      status: submission.status,
+      providerSlug: submission.providerSlug,
+      providerDisplayName: submission.providerDisplayName,
+      description: submission.description,
+      supportEmail: submission.supportEmail,
+      supportUrl: submission.supportUrl,
+      businessWebsiteUrl: submission.businessWebsiteUrl,
+      documentationUrl: submission.documentationUrl,
+      categorySlug: submission.categorySlug,
+      businessMetadata: toSafeJsonObject(submission.businessMetadata),
+      reviewComment: submission.reviewComment,
+      createdAt: submission.createdAt,
+      updatedAt: submission.updatedAt,
+      submittedAt: submission.submittedAt,
+      reviewedAt: submission.reviewedAt,
+    })),
+  };
+}
+
+function toSafeAdminOrganizationMarketplacePolicyTemplatesResponse(
+  response: AdminOrganizationMarketplacePolicyTemplatesResponse,
+): AdminOrganizationMarketplacePolicyTemplatesResponse {
+  return {
+    templates: response.templates.map((template) => ({
+      key: template.key,
+      name: template.name,
+      summary: template.summary,
+      defaultListingAvailability: template.defaultListingAvailability,
+      ...optionalAdminPolicyField('status', template.status),
+      ...optionalAdminPolicyField('allowedCategorySlugs', template.allowedCategorySlugs),
+      ...optionalAdminPolicyField('blockedCategorySlugs', template.blockedCategorySlugs),
+      ...optionalAdminPolicyField('allowedProviderSlugs', template.allowedProviderSlugs),
+      ...optionalAdminPolicyField('blockedProviderSlugs', template.blockedProviderSlugs),
+      ...optionalAdminPolicyField('allowedMcpServerRefs', template.allowedMcpServerRefs),
+      ...optionalAdminPolicyField('blockedMcpServerRefs', template.blockedMcpServerRefs),
+      ...optionalAdminPolicyField('allowedRiskClasses', template.allowedRiskClasses),
+      ...optionalAdminPolicyField('blockedRiskClasses', template.blockedRiskClasses),
+    })),
+  };
+}
+
+function optionalAdminPolicyField<Key extends keyof AdminOrganizationMarketplacePolicyTemplate>(
+  key: Key,
+  value: AdminOrganizationMarketplacePolicyTemplate[Key] | undefined,
+): Partial<Pick<AdminOrganizationMarketplacePolicyTemplate, Key>> {
+  return value === undefined ? {} : { [key]: value } as Pick<AdminOrganizationMarketplacePolicyTemplate, Key>;
+}
+
+function toSafeAdminOrganizationMarketplacePolicyMutationResponse(
+  response: AdminOrganizationMarketplacePolicyMutationResponse,
+): AdminOrganizationMarketplacePolicyMutationResponse {
+  return {
+    ...toSafeAdminOrganizationMarketplacePolicyResponse(response),
+    updateSummary: { status: response.updateSummary.status },
+  };
+}
+
+function toSafeAdminOrganizationMarketplacePolicyResponse(
+  response: AdminOrganizationMarketplacePolicyResponse,
+): AdminOrganizationMarketplacePolicyResponse {
+  return {
+    organization: {
+      id: response.organization.id,
+      slug: response.organization.slug,
+      displayName: response.organization.displayName,
+      status: response.organization.status,
+    },
+    environment: response.environment,
+    policy:
+      response.policy === null
+        ? null
+        : {
+            id: response.policy.id,
+            organizationId: response.policy.organizationId,
+            environment: response.policy.environment,
+            status: response.policy.status,
+            templateKey: response.policy.templateKey,
+            defaultListingAvailability: response.policy.defaultListingAvailability,
+            allowedCategorySlugs: response.policy.allowedCategorySlugs,
+            blockedCategorySlugs: response.policy.blockedCategorySlugs,
+            allowedProviderSlugs: response.policy.allowedProviderSlugs,
+            blockedProviderSlugs: response.policy.blockedProviderSlugs,
+            allowedMcpServerRefs: response.policy.allowedMcpServerRefs,
+            blockedMcpServerRefs: response.policy.blockedMcpServerRefs,
+            allowedRiskClasses: response.policy.allowedRiskClasses,
+            blockedRiskClasses: response.policy.blockedRiskClasses,
+            safeSummary: response.policy.safeSummary,
+            createdAt: response.policy.createdAt,
+            updatedAt: response.policy.updatedAt,
+          },
+  };
 }
 
 function toSafeAdminMcpServerSubmission(

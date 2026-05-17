@@ -168,7 +168,9 @@ export class RuntimeRouterService {
     });
 
     if (!decision.allowed) {
-      if (isRuntimeSafetyDenialReason(decision.reason)) {
+      if (decision.reason === 'organization_policy_blocked') {
+        await this.writeOrganizationPolicyRuntimeDeniedAudit(input, decision);
+      } else if (isRuntimeSafetyDenialReason(decision.reason)) {
         await this.writeRuntimeSafetyDeniedAudit(input, decision);
       } else {
         await this.writeDecisionAudit(input, decision, decision.reason);
@@ -420,6 +422,39 @@ export class RuntimeRouterService {
     });
   }
 
+  private async writeOrganizationPolicyRuntimeDeniedAudit(
+    input: RuntimeRouterToolCallInput,
+    decision: Extract<RuntimePolicyDecision, { readonly allowed: false }>,
+  ): Promise<void> {
+    const organizationId = decision.safeTarget?.organizationId ?? null;
+    const organizationSlug = decision.safeTarget?.organizationSlug;
+    const reason =
+      decision.safeTarget?.organizationPolicyReason ?? 'organization_policy_default_block';
+
+    await this.auditWriter.write({
+      eventType: 'organization.marketplace_policy_runtime_denied',
+      actorUserId: input.user.id,
+      targetType: 'organization_marketplace_policy',
+      targetId: organizationId,
+      requestId: input.requestId,
+      environment: this.environment,
+      decision: 'deny',
+      reason,
+      metadata: {
+        organizationId,
+        organizationResolved: organizationId !== null,
+        ...(organizationSlug === undefined ? {} : { organizationSlug }),
+        environment: this.environment,
+        decision: 'deny',
+        reasonCode: reason,
+        providerSlug: decision.safeTarget?.providerSlug ?? 'unknown',
+        mcpServerSlug: decision.safeTarget?.mcpServerSlug ?? 'unknown',
+        toolWireName: decision.safeTarget?.toolWireName ?? input.toolName,
+        riskClass: organizationMarketplaceRiskClassMetadata(decision.safeTarget?.riskClass),
+      },
+    });
+  }
+
   private async writeConfirmationDeniedAudit(
     input: RuntimeRouterToolCallInput,
     decision: Extract<RuntimePolicyDecision, { readonly allowed: true }>,
@@ -578,6 +613,20 @@ const runtimeSafetyAuditEventType = (
   }
 
   return 'runtime.tool_call_denied';
+};
+
+const organizationMarketplaceRiskClassMetadata = (
+  riskClass: string | undefined,
+): 'low' | 'medium' | 'high' | 'restricted' => {
+  switch (riskClass) {
+    case 'low':
+    case 'medium':
+    case 'high':
+    case 'restricted':
+      return riskClass;
+    default:
+      return 'restricted';
+  }
 };
 
 const allowedTargetMetadata = (
