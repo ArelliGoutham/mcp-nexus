@@ -169,7 +169,7 @@ describe('AdminRegistryOverview', () => {
 
     const { container } = render(<AdminRegistryOverview />);
 
-    expect(await screen.findByRole('heading', { name: 'Registry overview' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Governance overview' })).toBeTruthy();
     expect(container.querySelector('.mn-product-shell-admin')).toBeTruthy();
     expect(screen.getByText('readonly-admin@example.com')).toBeTruthy();
     expect(screen.getByText('pine_readonly_admin')).toBeTruthy();
@@ -177,13 +177,17 @@ describe('AdminRegistryOverview', () => {
     expect(screen.queryByText('Register MCP server')).toBeNull();
     expect(screen.queryByText('Run discovery')).toBeNull();
 
-    const summary = screen.getByRole('region', { name: 'Registry summary' });
+    const summary = screen.getByRole('region', { name: 'Governance summary' });
     expect(summary.textContent).toContain('Providers');
     expect(summary.textContent).toContain('MCP servers');
     expect(summary.textContent).toContain('Endpoints');
     expect(summary.textContent).toContain('Tools');
     expect(summary.textContent).toContain('Disabled objects');
     expect(screen.getByText('local')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Policy posture' })).toBeTruthy();
+    expect(screen.getByText('Organization policy role-limited')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Approval queue' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Connector posture' })).toBeTruthy();
 
     expect(screen.getByRole('heading', { name: 'Pine Commerce' })).toBeTruthy();
     expect(screen.getByText('2 MCP servers')).toBeTruthy();
@@ -324,7 +328,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Provider operations summary' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Governance overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
@@ -362,7 +366,9 @@ describe('AdminRegistryOverview', () => {
             }),
         });
       }
-      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/registry/summary')) {
+        return Promise.resolve(adminRegistrySummaryResponse());
+      }
       if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
       if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
         return Promise.resolve(adminMcpServersResponse());
@@ -445,7 +451,7 @@ describe('AdminRegistryOverview', () => {
 
     render(<AdminRegistryOverview activeSection="organization-policy" />);
 
-    expect(await screen.findByRole('heading', { name: 'Organization policy' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Organizations and policies' })).toBeTruthy();
     expect(screen.getByText('Balanced marketplace')).toBeTruthy();
     expect(screen.getByText('Low risk only')).toBeTruthy();
     expect(
@@ -459,11 +465,83 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Acme Quick Commerce' })).toBeTruthy();
     expect(screen.getByText('Balanced organization policy.')).toBeTruthy();
+    expect(screen.getByText('Env: local')).toBeTruthy();
+    expect(screen.getByText('Org: Acme Quick Commerce')).toBeTruthy();
     expect(screen.getByText('Template balanced marketplace')).toBeTruthy();
     expect(screen.getByText('Blocked risk: restricted')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Apply Balanced marketplace to organization' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save organization policy' })).toBeDisabled();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/apply-template');
+  });
+
+  it('includes marketplace listing review groups in the governance approval queue', async () => {
+    const marketplaceListings = [
+      adminMarketplaceListingFixture(),
+      adminMarketplaceListingFixture({
+        id: 'listing-changes',
+        status: 'changes_requested',
+        title: 'Changes Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-published',
+        status: 'published',
+        title: 'Published Food Ordering',
+      }),
+    ];
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(adminSessionResponse({ canViewSecurity: true }));
+      }
+      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+        return Promise.resolve(adminMcpServersResponse());
+      }
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+        return Promise.resolve(adminMcpEndpointsResponse());
+      }
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+        return Promise.resolve(adminMcpToolsResponse());
+      }
+      if (url.endsWith('/admin/operations/summary')) {
+        return Promise.resolve(adminOperationsSummaryResponse());
+      }
+      if (url.endsWith('/admin/audit-events?limit=25')) {
+        return Promise.resolve(adminAuditEventsResponse());
+      }
+      if (url.endsWith('/admin/provider-submissions')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      }
+      if (url.endsWith('/admin/mcp-server-submissions')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      }
+      if (url.endsWith('/admin/reviews')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reviews: [] }) });
+      }
+      if (url.endsWith('/admin/marketplace-listings')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ listings: marketplaceListings }),
+        });
+      }
+
+      return Promise.resolve(Response.json({}, { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', { name: 'Approval queue' });
+    expect(within(queue).getByText('Marketplace listing reviews')).toBeTruthy();
+    expect(within(queue).getByText('3')).toBeTruthy();
+    expect(within(queue).getByText('Submitted: 1')).toBeTruthy();
+    expect(within(queue).getByText('Changes requested: 1')).toBeTruthy();
+    expect(within(queue).getByText('Published: 1')).toBeTruthy();
+    expect(within(queue).getByText('2 pending')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Marketplace listing review queue' })).toBeNull();
   });
 
   it('loads organization policy for organization admins without requiring registry access', async () => {
@@ -521,7 +599,7 @@ describe('AdminRegistryOverview', () => {
 
     render(<AdminRegistryOverview activeSection="organization-policy" />);
 
-    expect(await screen.findByRole('heading', { name: 'Organization policy' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Organizations and policies' })).toBeTruthy();
     expect(screen.getByText('Balanced marketplace')).toBeTruthy();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
   });
@@ -1499,7 +1577,7 @@ describe('AdminRegistryOverview', () => {
     expect(await screen.findByRole('heading', { name: 'MCP servers' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Checkout MCP' })).toBeTruthy();
     expect(screen.getByText('Endpoint environments')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Governance overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
@@ -1522,7 +1600,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('region', { name: 'Masked audit log' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Audit events' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Governance overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
@@ -2452,7 +2530,7 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview />);
 
     expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
-    expect(screen.getByText('Security audit access required')).toBeTruthy();
+    expect(screen.getAllByText('Security audit access required').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Pine Commerce').length).toBeGreaterThan(0);
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(fetch).not.toHaveBeenCalledWith(
@@ -2591,7 +2669,7 @@ describe('AdminRegistryOverview', () => {
     expect(
       await screen.findByText('Pine Connect could not load operations summary. Try again shortly.'),
     ).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Registry overview' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Governance overview' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://provider.example.com');
     expect(document.body.textContent).not.toContain('raw-token');
   });

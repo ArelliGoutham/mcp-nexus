@@ -74,6 +74,38 @@ Slice 55 controller note: the routes above rendered HTTP 200 locally during impl
 Screenshot-based browser QA still belongs to the Phase 6 release gate when screen-capture automation
 is available.
 
+## Slice 56 Admin Routes
+
+Inspect the admin governance console in desktop and mobile viewports for these routes:
+
+- `/admin`
+- `/admin/organization-policy`
+- `/admin/providers`
+- `/admin/mcp-servers`
+- `/admin/tool-policy`
+- `/admin/marketplace`
+- `/admin/operations`
+- `/admin/audit`
+- `/admin/commercial`
+- `/admin/security`
+- `/account` from the admin profile link
+
+Expected result for each route:
+
+- The desktop left navigation is compact, grouped, sticky, and hidden on mobile.
+- Mobile navigation prioritizes Overview, Organizations, MCP, Operations, and Audit.
+- Governance summary, policy posture, approval queue, connector posture, operations, and masked
+  audit regions do not overlap or introduce horizontal scrolling.
+- Endpoint metadata, audit metadata, marketplace copy, and commercial references wrap safely.
+- Disabled/read-only states include visible reasons while server-side RBAC remains authoritative.
+- No endpoint auth references, raw endpoint URLs with credentials, raw provider payloads, raw audit
+  metadata, cookies, tokens, API keys, client secrets, or billing/contact references render.
+
+Slice 56 controller note: local long-running dev servers were intentionally not started for this
+implementation run. Slice 56 implementation and command verification are complete; screenshot-based
+browser QA was not completed and remains pending service restart / Phase 6 release-gate evidence.
+Do not treat final visual QA as passed until supervised browser screenshots are captured.
+
 ## Slice Boundary
 
 Slice 53 proves the design foundation only. It does not approve full customer, admin, auth, docs, or

@@ -87,6 +87,7 @@ import {
 } from '../../lib/admin-api-client.js';
 import { AdminAccessState } from './admin-access-state.js';
 import { AdminShell, type AdminSection } from './admin-shell.js';
+import { buildAdminGovernanceSummary } from './admin-view-model.js';
 
 interface AdminRegistryOverviewProps {
   readonly activeSection?: AdminSection;
@@ -406,40 +407,47 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         }
       }),
     );
+    const shouldLoadMarketplaceListings =
+      activeSection === 'registry' || activeSection === 'marketplace';
+    const shouldLoadMarketplaceListingDetails = activeSection === 'marketplace';
     const marketplaceListingResult =
-      activeSection === 'marketplace'
+      shouldLoadMarketplaceListings
         ? await loadSafeAdminSection(
             listAdminMarketplaceListings,
             'Pine Connect could not complete that marketplace listing action right now.',
           )
         : { data: null, error: null };
     const marketplaceListingDetailResults = await Promise.all(
-      (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
-        try {
-          const result = await getAdminMarketplaceListingDetail(listing.id);
-          return { listingId: listing.id, detail: result, error: null } as const;
-        } catch {
-          return {
-            listingId: listing.id,
-            detail: null,
-            error: 'Pine Connect could not complete that marketplace listing action right now.',
-          } as const;
-        }
-      }),
+      shouldLoadMarketplaceListingDetails
+        ? (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
+            try {
+              const result = await getAdminMarketplaceListingDetail(listing.id);
+              return { listingId: listing.id, detail: result, error: null } as const;
+            } catch {
+              return {
+                listingId: listing.id,
+                detail: null,
+                error: 'Pine Connect could not complete that marketplace listing action right now.',
+              } as const;
+            }
+          })
+        : [],
     );
     const marketplaceBadgeResults = await Promise.all(
-      (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
-        try {
-          const result = await listAdminMarketplaceListingBadges(listing.id);
-          return { listingId: listing.id, badges: result, error: null } as const;
-        } catch {
-          return {
-            listingId: listing.id,
-            badges: { badges: [], catalog: [] },
-            error: 'Pine Connect could not complete that marketplace listing action right now.',
-          } as const;
-        }
-      }),
+      shouldLoadMarketplaceListingDetails
+        ? (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
+            try {
+              const result = await listAdminMarketplaceListingBadges(listing.id);
+              return { listingId: listing.id, badges: result, error: null } as const;
+            } catch {
+              return {
+                listingId: listing.id,
+                badges: { badges: [], catalog: [] },
+                error: 'Pine Connect could not complete that marketplace listing action right now.',
+              } as const;
+            }
+          })
+        : [],
     );
     const commercialProfileResult =
       activeSection === 'commercial' && session.adminAccess.canReadCommercial === true
@@ -1289,11 +1297,25 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     organizationPolicyOrganizationId,
   );
   const sectionHero = getAdminSectionHero(activeSection);
+  const governanceSummary = buildAdminGovernanceSummary({
+    auditEvents: registry.auditEvents,
+    marketplaceListings: registry.marketplaceListings,
+    mcpServerSubmissions: registry.mcpServerSubmissions,
+    operationsSummary: registry.operationsSummary,
+    organizationPolicyReadable:
+      registry.session.adminAccess.canReadOrganizationMarketplacePolicy === true,
+    providerSubmissions: registry.providerSubmissions,
+    registrySummary: registry.summary,
+    submissionReviews: registry.submissionReviews,
+  });
 
   return (
     <AdminShell
       activeSection={activeSection}
+      adminAccess={registry.session.adminAccess}
       currentUser={registry.session.user}
+      environment={organizationPolicy?.environment ?? registry.summary.environment}
+      organizationLabel={organizationPolicy?.organization.displayName ?? null}
       role={registry.session.adminAccess.role}
     >
       {showRegistryOverview ||
@@ -1764,13 +1786,73 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       )}
 
       {showRegistryOverview ? (
-        <section className="pc-stat-grid" aria-label="Registry summary">
+        <section className="pc-stat-grid" aria-label="Governance summary">
           <RegistryStat label="Environment" value={registry.summary.environment} />
-          <RegistryStat label="Providers" value={registry.summary.providerCount} />
-          <RegistryStat label="MCP servers" value={registry.summary.mcpServerCount} />
-          <RegistryStat label="Endpoints" value={registry.summary.endpointCount} />
-          <RegistryStat label="Tools" value={registry.summary.toolCount} />
-          <RegistryStat label="Disabled objects" value={registry.summary.disabledObjectCount} />
+          {governanceSummary.tiles.map((tile) => (
+            <RegistryStat key={tile.label} label={tile.label} value={tile.value} />
+          ))}
+        </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <section className="connector-section" aria-label="Policy posture" role="region">
+          <header className="section-head">
+            <div>
+              <p className="eyebrow">Policy posture</p>
+              <h3>Policy posture</h3>
+            </div>
+            <span className="pc-badge">{governanceSummary.policyPosture}</span>
+          </header>
+          <p className="pc-card-description">
+            Organization policy controls remain server-authorized. Use Organizations to load a
+            specific organization policy when the current role allows it.
+          </p>
+        </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <section className="connector-section" aria-label="Approval queue" role="region">
+          <header className="section-head">
+            <div>
+              <p className="eyebrow">Reviews</p>
+              <h3>Approval queue</h3>
+            </div>
+            <span className="pc-badge">{governanceSummary.pendingReviewCount} pending</span>
+          </header>
+          <div className="pc-stat-grid">
+            <RegistryStat label="Provider submissions" value={registry.providerSubmissions.length} />
+            <RegistryStat label="MCP server submissions" value={registry.mcpServerSubmissions.length} />
+            <RegistryStat label="Submission reviews" value={registry.submissionReviews.length} />
+            <RegistryStat
+              label="Marketplace listing reviews"
+              value={registry.marketplaceListings.length}
+            />
+          </div>
+          {registry.marketplaceListings.length === 0 ? null : (
+            <div className="connector-actions" aria-label="Marketplace review groups">
+              {getMarketplaceListingReviewGroups(registry.marketplaceListings).map((group) => (
+                <span className="pc-badge" key={group.label}>
+                  {group.label}: {group.listings.length}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {showRegistryOverview ? (
+        <section className="connector-section" aria-label="Connector posture" role="region">
+          <header className="section-head">
+            <div>
+              <p className="eyebrow">Connector posture</p>
+              <h3>Connector posture</h3>
+            </div>
+          </header>
+          <div className="pc-stat-grid">
+            {governanceSummary.connectorPosture.map((item) => (
+              <RegistryStat key={item.label} label={item.label} value={item.value} />
+            ))}
+          </div>
         </section>
       ) : null}
 
@@ -2310,9 +2392,9 @@ function getAdminSectionHero(activeSection: AdminSection): {
       };
     case 'organization-policy':
       return {
-        body: 'Review organization-level marketplace allow and block rules, inspect code-owned templates, and apply policy changes only with organization-admin capability.',
-        eyebrow: 'Organization marketplace policy',
-        heading: 'Organization policy',
+        body: 'Look up an organization, inspect marketplace policy templates, preview rule changes, and save only through existing organization-policy APIs.',
+        eyebrow: 'Organizations',
+        heading: 'Organizations and policies',
       };
     case 'marketplace':
       return {
@@ -2346,9 +2428,9 @@ function getAdminSectionHero(activeSection: AdminSection): {
       };
     case 'registry':
       return {
-        body: 'Review provider companies, MCP servers, endpoint coverage, tool counts, and risk posture from the live admin registry.',
-        eyebrow: 'Registry management',
-        heading: 'Registry overview',
+        body: 'Review governance posture, pending approvals, connector coverage, operations health, and masked security signals from current admin APIs.',
+        eyebrow: 'MCP Nexus governance',
+        heading: 'Governance overview',
       };
   }
 }
