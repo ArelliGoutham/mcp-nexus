@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { buildApiApp } from '../app.js';
-import { buildOpenApiGenerationEnv } from '../openapi/generate-openapi.js';
+import {
+  buildOpenApiGenerationEnv,
+  generateOpenApiDocument,
+} from '../openapi/generate-openapi.js';
 import { createOpenApiAuthServiceFactory } from '../openapi/openapi-auth-service-factory.js';
 import { createApiTestConfig } from './api-test-config.js';
 
@@ -46,11 +51,24 @@ interface OpenApiTestOperation {
   };
 }
 
+interface OpenApiTestTagGroup {
+  readonly name: string;
+  readonly tags: readonly string[];
+}
+
 interface OpenApiTestDocument {
   readonly openapi: string;
   readonly info: {
     readonly title: string;
   };
+  readonly tags?: readonly {
+    readonly name: string;
+    readonly description?: string;
+  }[];
+  readonly components?: {
+    readonly securitySchemes?: Record<string, unknown>;
+  };
+  readonly 'x-tagGroups'?: readonly OpenApiTestTagGroup[];
   readonly paths: Record<string, Record<string, OpenApiTestOperation>>;
 }
 
@@ -122,6 +140,34 @@ describe('OpenAPI generation', () => {
 
       expect(document.openapi).toBe('3.1.0');
       expect(document.info.title).toBe('Pine Connect API');
+      expect(Object.keys(document.components?.securitySchemes ?? {}).sort()).toEqual([
+        'PineConnectMcpBearer',
+        'PineConnectSession',
+      ]);
+      expect(document['x-tagGroups']).toEqual([
+        { name: 'Start and auth', tags: ['Health', 'Auth', 'OAuth'] },
+        {
+          name: 'Customer connectors',
+          tags: ['Connectors', 'Provider OAuth', 'Marketplace'],
+        },
+        { name: 'MCP runtime', tags: ['MCP', 'Confirmations'] },
+        { name: 'Provider and developer', tags: ['Developer'] },
+        { name: 'Admin governance', tags: ['Admin'] },
+      ]);
+      expect(new Set(document.tags?.map((tag) => tag.name))).toEqual(
+        new Set([
+          'Health',
+          'Auth',
+          'OAuth',
+          'Connectors',
+          'Provider OAuth',
+          'Marketplace',
+          'MCP',
+          'Confirmations',
+          'Developer',
+          'Admin',
+        ]),
+      );
       expect(document.paths).toHaveProperty('/health');
       expect(document.paths['/health']?.get?.tags).toEqual(['Health']);
       expect(document.paths['/.well-known/oauth-protected-resource']?.get?.tags).toEqual(['OAuth']);
@@ -661,8 +707,43 @@ describe('OpenAPI generation', () => {
       expect(JSON.stringify(document)).not.toContain(config.session.secret);
       expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
       expect(JSON.stringify(document)).not.toContain(config.database.url);
+      expect(credentialLookingExampleValues(document)).toEqual([]);
     } finally {
       await app.close();
+    }
+  });
+
+  it('writes the OpenAPI artifact through generateOpenApiDocument', async () => {
+    const temporaryDirectory = mkdtempSync(join(tmpdir(), 'pine-connect-openapi-'));
+    const targetPath = join(temporaryDirectory, 'pine-connect-api.json');
+    const config = createApiTestConfig({
+      urls: {
+        apiPublicUrl: 'http://localhost:4000',
+      },
+    });
+    const app = await buildApiApp(config, {
+      authServiceFactory: createOpenApiAuthServiceFactory(),
+    });
+
+    const previousApiPublicUrl = process.env.API_PUBLIC_URL;
+
+    try {
+      process.env.API_PUBLIC_URL = 'http://localhost:4000';
+      await generateOpenApiDocument(targetPath);
+      await app.ready();
+
+      const generatedArtifact = JSON.parse(readFileSync(targetPath, 'utf8')) as OpenApiTestDocument;
+      const sourceGeneratedDocument = app.swagger() as OpenApiTestDocument;
+
+      expect(generatedArtifact).toEqual(sourceGeneratedDocument);
+    } finally {
+      if (previousApiPublicUrl === undefined) {
+        delete process.env.API_PUBLIC_URL;
+      } else {
+        process.env.API_PUBLIC_URL = previousApiPublicUrl;
+      }
+      await app.close();
+      rmSync(temporaryDirectory, { force: true, recursive: true });
     }
   });
 
@@ -929,4 +1010,50 @@ function readGeneratedJson<T>(fileName: string): T {
       'utf8',
     ),
   ) as T;
+}
+
+function credentialLookingExampleValues(document: OpenApiTestDocument): readonly string[] {
+  const matches: string[] = [];
+
+  collectCredentialLookingExampleValues(document, [], matches);
+
+  return matches.sort();
+}
+
+function collectCredentialLookingExampleValues(
+  value: unknown,
+  path: readonly string[],
+  matches: string[],
+): void {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) =>
+      collectCredentialLookingExampleValues(item, [...path, String(index)], matches),
+    );
+    return;
+  }
+
+  if (typeof value !== 'object' || value === null) {
+    if (path.some((part) => part === 'example' || part === 'examples')) {
+      collectCredentialMatch(value, path, matches);
+    }
+    return;
+  }
+
+  for (const [key, child] of Object.entries(value)) {
+    collectCredentialLookingExampleValues(child, [...path, key], matches);
+  }
+}
+
+function collectCredentialMatch(value: unknown, path: readonly string[], matches: string[]): void {
+  if (typeof value !== 'string') {
+    return;
+  }
+
+  if (
+    /\b(?:bearer\s+[a-z0-9._~+/=-]+|sk_(?:live|test)_[a-z0-9]+|api[_-]?key=|access[_-]?token=|refresh[_-]?token=|client[_-]?secret=|authorization[_-]?code=|auth[_-]?code=|raw[_-]?(?:token|secret|code|key))\b/iu.test(
+      value,
+    )
+  ) {
+    matches.push(`${path.join('.')}: ${value}`);
+  }
 }
