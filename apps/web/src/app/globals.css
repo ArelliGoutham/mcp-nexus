@@ -916,7 +916,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
   font: inherit;
@@ -983,6 +983,88 @@ a {
   border-radius: 18px;
   background: var(--pc-surface);
   box-shadow: var(--pc-shadow-sm);
+}
+
+.pc-agent-entry-hero {
+  display: grid;
+  gap: 8px;
+}
+
+.pc-agent-entry-hero h2,
+.pc-agent-entry-hero p {
+  margin: 0;
+}
+
+.pc-agent-entry-hero p {
+  max-width: 680px;
+  color: var(--pc-muted-strong);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.pc-agent-entry-panel {
+  overflow-x: hidden;
+}
+
+.pc-agent-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+
+.pc-agent-entry-card,
+.pc-agent-entry-section {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.pc-agent-entry-card span {
+  color: var(--pc-muted-strong);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.pc-agent-entry-card strong {
+  overflow-wrap: anywhere;
+  color: var(--pc-ink-strong);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.pc-agent-entry-section h3,
+.pc-agent-entry-section p {
+  margin: 0;
+}
+
+.pc-agent-entry-section h3 {
+  color: var(--pc-ink-strong);
+  font-size: 15px;
+}
+
+.pc-agent-entry-section p {
+  color: var(--pc-muted-strong);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.pc-agent-entry-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--pc-muted-strong);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pc-agent-entry-note {
+  border-color: #c8d1df;
+  background: #f8fafc;
 }
 
 .pc-permission-review,

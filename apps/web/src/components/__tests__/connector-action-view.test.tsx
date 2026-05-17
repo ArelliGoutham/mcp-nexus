@@ -1,4 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { flushSync } from 'react-dom';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectorActionView } from '../connector-action-view.js';
 
@@ -42,6 +44,61 @@ function mockPermissionConnectorDetailsResponse() {
   };
 }
 
+type Deferred<T> = {
+  readonly promise: Promise<T>;
+  readonly resolve: (value: T) => void;
+  readonly reject: (reason?: unknown) => void;
+};
+
+function createDeferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((promiseResolve, promiseReject) => {
+    resolve = promiseResolve;
+    reject = promiseReject;
+  });
+
+  return { promise, resolve, reject };
+}
+
+function mockJsonResponse(body: unknown) {
+  return {
+    ok: true,
+    json: () => Promise.resolve(body),
+  };
+}
+
+function connectorDetailsResponse(input: {
+  readonly providerSlug: string;
+  readonly providerDisplayName: string;
+  readonly mcpServerSlug: string;
+  readonly mcpServerDisplayName: string;
+  readonly authType: string;
+}) {
+  return {
+    connector: {
+      providerSlug: input.providerSlug,
+      providerDisplayName: input.providerDisplayName,
+      mcpServerSlug: input.mcpServerSlug,
+      mcpServerDisplayName: input.mcpServerDisplayName,
+      description: null,
+      categorySlug: 'quick_commerce',
+      authBoundary: input.authType === 'oauth2' ? 'provider_oauth' : 'mcp_server',
+      authType: input.authType,
+      transport: 'streamable_http',
+    },
+    tools: [],
+  };
+}
+
+function parseMockRequestBody(init: RequestInit | undefined): Record<string, string> {
+  if (typeof init?.body !== 'string') {
+    throw new Error('Expected mocked request body to be serialized JSON');
+  }
+
+  return JSON.parse(init.body) as Record<string, string>;
+}
+
 describe('ConnectorActionView', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
@@ -52,7 +109,391 @@ describe('ConnectorActionView', () => {
     vi.restoreAllMocks();
   });
 
-  it('completes local connection after a valid connect deep link without rendering secrets', async () => {
+  it('renders an AI-client connector approval review before OAuth redirect', async () => {
+    const assign = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { assign },
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            valid: true,
+            action: 'connect_connector',
+            providerSlug: 'swiggy',
+            mcpServerSlug: 'food',
+            connectionPersistenceAvailable: true,
+            message: 'ok',
+            clientName: 'ChatGPT',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            connector: {
+              providerSlug: 'swiggy',
+              providerDisplayName: 'Swiggy',
+              mcpServerSlug: 'food',
+              mcpServerDisplayName: 'Food MCP',
+              description: 'Order groceries and restaurant food.',
+              categorySlug: 'quick_commerce',
+              authBoundary: 'provider_oauth',
+              authType: 'oauth2',
+              transport: 'streamable_http',
+            },
+            tools: [],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            authorizationUrl: 'https://auth.swiggy.example/oauth/authorize?state=opaque-state',
+            expiresAt: '2026-05-09T12:00:00.000Z',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="swiggy"
+        mcpServerSlug="food"
+        sessionToken="opaque-token"
+      />,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Approve connector access/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/This AI client is asking to connect/i)).toBeInTheDocument();
+    expect(screen.getByText(/ChatGPT/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Food MCP/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Swiggy/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Requested action/i)).toBeInTheDocument();
+    expect(screen.getByText(/Connect connector/i)).toBeInTheDocument();
+    expect(screen.getByText(/Read tool list and metadata/i)).toBeInTheDocument();
+    expect(screen.getByText(/Call approved tools/i)).toBeInTheDocument();
+    expect(screen.getByText(/High-risk actions require confirmation/i)).toBeInTheDocument();
+    expect(screen.getByText(/Provider login required/i)).toBeInTheDocument();
+    expect(screen.getByText(/leaving MCP Nexus to authorize with Swiggy/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Back to connector/i })).toHaveAttribute(
+      'href',
+      '/connectors/swiggy/food',
+    );
+    expect(document.body.textContent).not.toContain('provider_oauth');
+    expect(document.body.textContent).not.toContain('opaque-state');
+    expect(document.body.textContent).not.toContain('opaque-token');
+    expect(assign).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to provider' }));
+
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith(
+        'https://auth.swiggy.example/oauth/authorize?state=opaque-state',
+      );
+    });
+  });
+
+  it('shows restart guidance when the connector action link is missing or invalid', async () => {
+    const sessionToken = 'expired-token';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ authenticated: true, user: { roles: ['end_user'] } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            valid: false,
+            error: 'deep_link_unavailable',
+            message:
+              'Start the connector action again from your AI client or Pine Connect dashboard.',
+          }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="swiggy"
+        mcpServerSlug="food"
+        sessionToken={sessionToken}
+      />,
+    );
+
+    expect(await screen.findByText(/Start the connector action again/i)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(sessionToken);
+  });
+
+  it('does not show or act on stale connector details after route and session changes', async () => {
+    const oldDetails = createDeferred<unknown>();
+    const newDetails = createDeferred<unknown>();
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url === 'http://localhost:4000/auth/session') {
+        return Promise.resolve(
+          mockJsonResponse({ authenticated: true, user: { roles: ['end_user'] } }),
+        );
+      }
+
+      if (url === 'http://localhost:4000/connector-deep-links/consume') {
+        const body = parseMockRequestBody(init);
+
+        return Promise.resolve(
+          mockJsonResponse({
+            valid: true,
+            action: body.action,
+            providerSlug: body.providerSlug,
+            mcpServerSlug: body.mcpServerSlug,
+            message: 'ok',
+          }),
+        );
+      }
+
+      if (url === 'http://localhost:4000/connectors/swiggy/instamart') {
+        return oldDetails.promise;
+      }
+
+      if (url === 'http://localhost:4000/connectors/pinecommerce/grocery') {
+        return newDetails.promise;
+      }
+
+      if (url === 'http://localhost:4000/connectors/pinecommerce/grocery/connection/local-complete') {
+        return Promise.resolve(
+          mockJsonResponse({ connected: true, status: 'active', authBoundary: 'mcp_server' }),
+        );
+      }
+
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { rerender } = render(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="swiggy"
+        mcpServerSlug="instamart"
+        sessionToken="old-token"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+    });
+
+    rerender(
+      <ConnectorActionView
+        action="connect_connector"
+        providerSlug="pinecommerce"
+        mcpServerSlug="grocery"
+        sessionToken="new-token"
+      />,
+    );
+
+    oldDetails.resolve(
+      mockJsonResponse(
+        connectorDetailsResponse({
+          providerSlug: 'swiggy',
+          providerDisplayName: 'Swiggy',
+          mcpServerSlug: 'instamart',
+          mcpServerDisplayName: 'Instamart',
+          authType: 'oauth2',
+        }),
+      ),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/pinecommerce/grocery',
+        expect.objectContaining({ credentials: 'include' }),
+      );
+    });
+    expect(screen.queryByText('Swiggy')).toBeNull();
+    expect(screen.queryByText('Instamart')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue to provider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Complete connection' })).toBeNull();
+
+    newDetails.resolve(
+      mockJsonResponse(
+        connectorDetailsResponse({
+          providerSlug: 'pinecommerce',
+          providerDisplayName: 'Pinecommerce',
+          mcpServerSlug: 'grocery',
+          mcpServerDisplayName: 'Grocery MCP',
+          authType: 'none',
+        }),
+      ),
+    );
+
+    expect(await screen.findByText('Ready for review')).toBeTruthy();
+    expect(screen.getAllByText('Pinecommerce').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Grocery MCP').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete connection' }));
+
+    expect(await screen.findByText('Connected')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:4000/connectors/pinecommerce/grocery/connection/local-complete',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://localhost:4000/connectors/swiggy/instamart/connection/oauth/start',
+      expect.anything(),
+    );
+  });
+
+  it('ignores a stale provider OAuth response that resolves before the rerendered effect runs', async () => {
+    const assign = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { assign },
+    });
+
+    const oldOAuth = createDeferred<unknown>();
+    let resolveOldOAuthDuringNewRouteRender = false;
+    let oldOAuthResolved = false;
+    let switchConnectorRoute!: () => void;
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url === 'http://localhost:4000/auth/session') {
+        return Promise.resolve(
+          mockJsonResponse({ authenticated: true, user: { roles: ['end_user'] } }),
+        );
+      }
+
+      if (url === 'http://localhost:4000/connector-deep-links/consume') {
+        const body = parseMockRequestBody(init);
+
+        return Promise.resolve(
+          mockJsonResponse({
+            valid: true,
+            action: body.action,
+            providerSlug: body.providerSlug,
+            mcpServerSlug: body.mcpServerSlug,
+            message: 'ok',
+          }),
+        );
+      }
+
+      if (url === 'http://localhost:4000/connectors/swiggy/instamart') {
+        return Promise.resolve(
+          mockJsonResponse(
+            connectorDetailsResponse({
+              providerSlug: 'swiggy',
+              providerDisplayName: 'Swiggy',
+              mcpServerSlug: 'instamart',
+              mcpServerDisplayName: 'Instamart',
+              authType: 'oauth2',
+            }),
+          ),
+        );
+      }
+
+      if (url === 'http://localhost:4000/connectors/swiggy/instamart/connection/oauth/start') {
+        return oldOAuth.promise;
+      }
+
+      if (url === 'http://localhost:4000/connectors/pinecommerce/grocery') {
+        return Promise.resolve(
+          mockJsonResponse(
+            connectorDetailsResponse({
+              providerSlug: 'pinecommerce',
+              providerDisplayName: 'Pinecommerce',
+              mcpServerSlug: 'grocery',
+              mcpServerDisplayName: 'Grocery MCP',
+              authType: 'none',
+            }),
+          ),
+        );
+      }
+
+      if (url === 'http://localhost:4000/connectors/pinecommerce/grocery/connection/local-complete') {
+        return Promise.resolve(
+          mockJsonResponse({ connected: true, status: 'active', authBoundary: 'mcp_server' }),
+        );
+      }
+
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    function ConnectorRouteHarness() {
+      const [route, setRoute] = useState({
+        providerSlug: 'swiggy',
+        mcpServerSlug: 'instamart',
+        sessionToken: 'old-token',
+      });
+      switchConnectorRoute = () =>
+        setRoute({
+          providerSlug: 'pinecommerce',
+          mcpServerSlug: 'grocery',
+          sessionToken: 'new-token',
+        });
+
+      if (
+        resolveOldOAuthDuringNewRouteRender &&
+        !oldOAuthResolved &&
+        route.providerSlug === 'pinecommerce'
+      ) {
+        oldOAuthResolved = true;
+        oldOAuth.resolve(
+          mockJsonResponse({
+            authorizationUrl: 'https://auth.swiggy.example/oauth/authorize?state=stale',
+            expiresAt: '2026-05-09T12:00:00.000Z',
+          }),
+        );
+      }
+
+      return (
+        <ConnectorActionView
+          action="connect_connector"
+          providerSlug={route.providerSlug}
+          mcpServerSlug={route.mcpServerSlug}
+          sessionToken={route.sessionToken}
+        />
+      );
+    }
+
+    render(<ConnectorRouteHarness />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue to provider' }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:4000/connectors/swiggy/instamart/connection/oauth/start',
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+
+    resolveOldOAuthDuringNewRouteRender = true;
+    flushSync(() => {
+      switchConnectorRoute();
+    });
+
+    expect(await screen.findByRole('button', { name: 'Complete connection' })).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Complete connection' }));
+    expect(await screen.findByText('Connected')).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:4000/connectors/pinecommerce/grocery/connection/local-complete',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('completes local connection after approval of a valid connect deep link without rendering secrets', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -112,20 +553,27 @@ describe('ConnectorActionView', () => {
       />,
     );
 
+    expect(await screen.findByText('Ready for review')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Complete connection' })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://localhost:4000/connectors/swiggy/instamart/connection/local-complete',
+      expect.anything(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Complete connection' }));
+
     expect(await screen.findByText('Connected')).toBeTruthy();
     expect(screen.queryByText(/Slice 6/u)).toBeNull();
     expect(document.body.textContent).not.toContain('token=secret');
     expect(document.body.textContent).not.toContain('encrypted-token-value');
     expect(screen.queryByText('opaque-token')).toBeNull();
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://localhost:4000/connectors/swiggy/instamart/connection/local-complete',
-        expect.objectContaining({ credentials: 'include' }),
-      );
-    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:4000/connectors/swiggy/instamart/connection/local-complete',
+      expect.objectContaining({ credentials: 'include' }),
+    );
   });
 
-  it('starts provider OAuth after a valid oauth2 connect deep link without rendering secrets', async () => {
+  it('starts provider OAuth after approval of a valid oauth2 connect deep link without rendering secrets', async () => {
     const assign = vi.fn();
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -187,6 +635,12 @@ describe('ConnectorActionView', () => {
         sessionToken="opaque-token"
       />,
     );
+
+    expect(await screen.findByText('Ready for review')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue to provider' })).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to provider' }));
 
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith(
@@ -393,7 +847,7 @@ describe('ConnectorActionView', () => {
     expect(await screen.findByText('Source: Connector default')).toBeTruthy();
   });
 
-  it('directly completes no-auth connector connection from the dashboard without a deep-link session', async () => {
+  it('directly reviews and completes no-auth connector connection from the dashboard without a deep-link session', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -437,6 +891,16 @@ describe('ConnectorActionView', () => {
       />,
     );
 
+    expect(await screen.findByText('Ready for review')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Approve connector access/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Complete connection' })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      'http://localhost:4000/connectors/local_test/echo/connection/local-complete',
+      expect.anything(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Complete connection' }));
+
     expect(await screen.findByText('Connected')).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalledWith(
       'http://localhost:4000/connector-deep-links/consume',
@@ -444,7 +908,7 @@ describe('ConnectorActionView', () => {
     );
   });
 
-  it('directly starts OAuth connector authorization from the dashboard without a deep-link session', async () => {
+  it('directly reviews and starts OAuth connector authorization from the dashboard without a deep-link session', async () => {
     const assign = vi.fn();
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -496,6 +960,12 @@ describe('ConnectorActionView', () => {
         mcpServerSlug="instamart"
       />,
     );
+
+    expect(await screen.findByText('Ready for review')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue to provider' })).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to provider' }));
 
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith('https://auth.swiggy.example/oauth/authorize?state=safe');
