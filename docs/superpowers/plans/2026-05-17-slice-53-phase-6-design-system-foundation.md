@@ -42,7 +42,7 @@
 - Create: `scripts/smoke/phase-6-design-system-contract.test.mjs`
 - Modify: `package.json`
 
-- [ ] **Step 1: Write the failing smoke contract test**
+- [x] **Step 1: Write the failing smoke contract test**
 
 Create `scripts/smoke/phase-6-design-system-contract.test.mjs`:
 
@@ -147,7 +147,7 @@ test('package.json exposes the Phase 6 design system smoke script', async () => 
 });
 ```
 
-- [ ] **Step 2: Run the smoke test and confirm it fails because files/script are missing**
+- [x] **Step 2: Run the smoke test and confirm it fails because files/script are missing**
 
 Run:
 
@@ -157,7 +157,7 @@ node --test scripts/smoke/phase-6-design-system-contract.test.mjs
 
 Expected: fail with `ENOENT` for `apps/web/src/styles/mcp-nexus-tokens.css` or package script assertion failure.
 
-- [ ] **Step 3: Add the package script**
+- [x] **Step 3: Add the package script**
 
 In root `package.json`, add this script next to the other smoke scripts:
 
@@ -165,7 +165,7 @@ In root `package.json`, add this script next to the other smoke scripts:
 "smoke:phase6:design-system": "node scripts/smoke/phase-6-design-system-contract.test.mjs"
 ```
 
-- [ ] **Step 4: Task 1 review gate**
+- [x] **Step 4: Task 1 review gate**
 
 Record in this plan:
 
@@ -178,6 +178,20 @@ Security/masking: pass/fail
 Focused verification: node --test scripts/smoke/phase-6-design-system-contract.test.mjs fails for expected missing files.
 ```
 
+Task 1 review result:
+
+```text
+Spec compliance: pass. Contract covered required files, token namespace, primitive exports, imports,
+package script, and visual QA checklist.
+Code quality: pass. Node smoke uses only built-in test/assert/fs APIs and stable repo-root pathing.
+Audit eligibility: not applicable because this is a static design-system contract test.
+Observability eligibility: not applicable because this does not affect runtime behavior.
+Security/masking: pass. Contract requires no-secrets visual QA coverage and no old accent leakage in
+new token files.
+Focused verification: node --test scripts/smoke/phase-6-design-system-contract.test.mjs failed first
+for expected missing files and script, then passed after implementation.
+```
+
 ## Task 2: MCP Nexus Token Layer
 
 **Files:**
@@ -185,7 +199,7 @@ Focused verification: node --test scripts/smoke/phase-6-design-system-contract.t
 - Create: `apps/web/src/styles/mcp-nexus-tokens.css`
 - Modify: `apps/web/src/app/globals.css`
 
-- [ ] **Step 1: Create token CSS**
+- [x] **Step 1: Create token CSS**
 
 Create `apps/web/src/styles/mcp-nexus-tokens.css`:
 
@@ -313,7 +327,7 @@ Create `apps/web/src/styles/mcp-nexus-tokens.css`:
 /* Phase 6 breakpoints: 320, 375, 430, 600, 900, 1200. Keep behavior-based usage in component CSS. */
 ```
 
-- [ ] **Step 2: Import token CSS before existing global styles**
+- [x] **Step 2: Import token CSS before existing global styles**
 
 At the top of `apps/web/src/app/globals.css`, add:
 
@@ -324,7 +338,7 @@ At the top of `apps/web/src/app/globals.css`, add:
 
 These imports must be the first two rules in the file.
 
-- [ ] **Step 3: Run the contract test**
+- [x] **Step 3: Run the contract test**
 
 Run:
 
@@ -334,7 +348,7 @@ node --test scripts/smoke/phase-6-design-system-contract.test.mjs
 
 Expected: still fails because primitive CSS/components/checklist are not created yet, but token assertions pass.
 
-- [ ] **Step 4: Task 2 review gate**
+- [x] **Step 4: Task 2 review gate**
 
 Record:
 
@@ -347,6 +361,21 @@ Security/masking: pass/fail
 Focused verification: token assertions pass; remaining failures are expected missing primitive/checklist files.
 ```
 
+Task 2 review result:
+
+```text
+Spec compliance: pass. Token CSS defines the required semantic namespace, dark mode overrides, focus,
+motion, radius, spacing, and layering tokens.
+Code quality: pass. New styles are isolated under the `--mn-*` namespace and imported before legacy
+styles.
+Audit eligibility: not applicable because this is CSS token setup only.
+Observability eligibility: not applicable because this does not affect runtime request handling.
+Security/masking: pass. Token files do not contain secrets, runtime configuration, or legacy accent
+values.
+Focused verification: node --test scripts/smoke/phase-6-design-system-contract.test.mjs passed token,
+globals, and package assertions while failing only for the expected missing primitive/checklist files.
+```
+
 ## Task 3: Primitive CSS And React Components
 
 **Files:**
@@ -356,7 +385,7 @@ Focused verification: token assertions pass; remaining failures are expected mis
 - Create: `apps/web/src/components/mcp-nexus/index.ts`
 - Create: `apps/web/src/components/mcp-nexus/primitives.test.tsx`
 
-- [ ] **Step 1: Write primitive component tests**
+- [x] **Step 1: Write primitive component tests**
 
 Create `apps/web/src/components/mcp-nexus/primitives.test.tsx`:
 
@@ -464,7 +493,7 @@ describe('MCP Nexus primitives', () => {
 });
 ```
 
-- [ ] **Step 2: Run primitive tests and confirm they fail**
+- [x] **Step 2: Run primitive tests and confirm they fail**
 
 Run:
 
@@ -474,7 +503,7 @@ pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/
 
 Expected: fail because `./primitives.js` does not exist.
 
-- [ ] **Step 3: Create primitive React components**
+- [x] **Step 3: Create primitive React components**
 
 Create `apps/web/src/components/mcp-nexus/primitives.tsx`:
 
@@ -798,7 +827,7 @@ export function MnMobileBottomNav({ activeId, ariaLabel, items }: MnMobileBottom
 }
 ```
 
-- [ ] **Step 4: Create primitive index**
+- [x] **Step 4: Create primitive index**
 
 Create `apps/web/src/components/mcp-nexus/index.ts`:
 
@@ -806,7 +835,7 @@ Create `apps/web/src/components/mcp-nexus/index.ts`:
 export * from './primitives.js';
 ```
 
-- [ ] **Step 5: Create primitive CSS**
+- [x] **Step 5: Create primitive CSS**
 
 Create `apps/web/src/styles/mcp-nexus-primitives.css`:
 
@@ -1262,7 +1291,7 @@ Create `apps/web/src/styles/mcp-nexus-primitives.css`:
 }
 ```
 
-- [ ] **Step 6: Run primitive tests**
+- [x] **Step 6: Run primitive tests**
 
 Run:
 
@@ -1272,7 +1301,7 @@ pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/
 
 Expected: pass.
 
-- [ ] **Step 7: Run smoke contract**
+- [x] **Step 7: Run smoke contract**
 
 Run:
 
@@ -1282,7 +1311,7 @@ node --test scripts/smoke/phase-6-design-system-contract.test.mjs
 
 Expected: still fails until the visual QA checklist exists.
 
-- [ ] **Step 8: Task 3 review gate**
+- [x] **Step 8: Task 3 review gate**
 
 Record:
 
@@ -1295,6 +1324,22 @@ Security/masking: pass/fail
 Focused verification: primitive Vitest command pass/fail; smoke contract expected state.
 ```
 
+Task 3 review result:
+
+```text
+Spec compliance: pass. Primitive components and CSS cover buttons, icon buttons, avatars, chips,
+tabs, panels, fields, tables, toasts, drawer, and mobile bottom navigation without route coupling.
+Code quality: pass. Components are typed, export through a single index, and styles consume only
+`--mn-*` variables for new classes.
+Audit eligibility: not applicable because primitives do not perform runtime mutations or access
+sensitive state.
+Observability eligibility: not applicable because primitives do not perform request handling or
+external calls.
+Security/masking: pass. Primitives render caller-provided display content only and do not read
+credentials, tokens, cookies, provider payloads, or tool arguments.
+Focused verification: pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx passed after initially failing for the missing primitive module.
+```
+
 ## Task 4: Visual QA Checklist And Roadmap Wiring
 
 **Files:**
@@ -1303,7 +1348,7 @@ Focused verification: primitive Vitest command pass/fail; smoke contract expecte
 - Modify: `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`
 - Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
 
-- [ ] **Step 1: Create visual QA checklist**
+- [x] **Step 1: Create visual QA checklist**
 
 Create `docs/design/phase-6-visual-qa-checklist.md`:
 
@@ -1367,7 +1412,7 @@ API-reference screen replacement. Later slices must attach screenshots and brows
 their owned surfaces.
 ```
 
-- [ ] **Step 2: Update Phase 6 roadmap Slice 53 status**
+- [x] **Step 2: Update Phase 6 roadmap Slice 53 status**
 
 In `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`, under
 `### Slice 53: Phase 6 Design System Foundation`, add:
@@ -1378,7 +1423,7 @@ Status: Planned in `docs/superpowers/plans/2026-05-17-slice-53-phase-6-design-sy
 Design spec: `docs/superpowers/specs/2026-05-17-slice-53-phase-6-design-system-foundation-design.md`
 ```
 
-- [ ] **Step 3: Update phase tracker**
+- [x] **Step 3: Update phase tracker**
 
 In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add a Phase 6 progress note:
 
@@ -1387,7 +1432,7 @@ In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add a Phase 6 progre
   reusable primitives, contract tests, and visual QA checklist before screen replacement begins.
 ```
 
-- [ ] **Step 4: Run smoke contract**
+- [x] **Step 4: Run smoke contract**
 
 Run:
 
@@ -1398,7 +1443,7 @@ pnpm smoke:phase6:design-system
 
 Expected: pass.
 
-- [ ] **Step 5: Task 4 review gate**
+- [x] **Step 5: Task 4 review gate**
 
 Record:
 
@@ -1411,13 +1456,29 @@ Security/masking: pass/fail
 Focused verification: smoke contract pass/fail
 ```
 
+Task 4 review result:
+
+```text
+Spec compliance: pass. Visual QA checklist covers prototype reference, required viewports, light/dark
+states, primitive checks, accessibility, and no-secrets review.
+Content quality: pass. Checklist is practical for later screen slices and keeps Slice 53 boundary
+explicit.
+Audit eligibility: not applicable because this is visual QA documentation and roadmap tracking.
+Observability eligibility: not applicable because this does not affect runtime behavior.
+Security/masking: pass. Checklist explicitly forbids secrets, provider response bodies, raw prompts,
+raw tool-call arguments, payment credentials, customer identifiers, tenant identifiers, and account
+identifiers in evidence.
+Focused verification: node --test scripts/smoke/phase-6-design-system-contract.test.mjs and
+pnpm smoke:phase6:design-system passed.
+```
+
 ## Task 5: Final Verification And Commit
 
 **Files:**
 
 - Modify: `docs/superpowers/plans/2026-05-17-slice-53-phase-6-design-system-foundation.md`
 
-- [ ] **Step 1: Run focused verification**
+- [x] **Step 1: Run focused verification**
 
 Run:
 
@@ -1427,7 +1488,7 @@ pnpm smoke:phase6:design-system
 pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
 ```
 
-- [ ] **Step 2: Run broad verification**
+- [x] **Step 2: Run broad verification**
 
 Run:
 
@@ -1445,7 +1506,7 @@ Expected:
 - sensitive scan returns only boundary/prohibition language,
 - any existing unrelated warnings are documented with exact text.
 
-- [ ] **Step 3: Final review**
+- [x] **Step 3: Final review**
 
 Check:
 
@@ -1458,7 +1519,28 @@ Check:
 - audit and observability are correctly marked not applicable,
 - no hardcoded environment-changing runtime values were added.
 
-- [ ] **Step 4: Commit**
+Final review result:
+
+```text
+Spec compliance: pass. Slice 53 adds the token layer, primitive layer, tests, package script, visual
+QA checklist, roadmap status, and tracker status without replacing full product screens.
+Code quality: pass. React primitives are route-neutral, typed, and covered by Vitest; new primitive
+CSS consumes only `--mn-*` variables.
+Audit eligibility: not applicable because this slice adds static UI primitives, CSS, tests, and docs
+only.
+Observability eligibility: not applicable because this slice does not add request handling, external
+calls, runtime queues, logging, or metrics.
+Security/masking: pass. No new runtime secret handling exists; sensitive scan returned only
+boundary/prohibition language in docs/spec/plan.
+Focused verification: node --test scripts/smoke/phase-6-design-system-contract.test.mjs passed;
+pnpm smoke:phase6:design-system passed; pnpm --filter @pine-connect/web test -- --run
+apps/web/src/components/mcp-nexus/primitives.test.tsx passed.
+Broad verification: pnpm lint passed after workspace build artifacts were available; pnpm typecheck
+passed; pnpm test passed; git diff --check passed; sensitive scan returned only expected
+boundary/prohibition language.
+```
+
+- [x] **Step 4: Commit**
 
 Run:
 
