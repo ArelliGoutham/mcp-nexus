@@ -29,6 +29,37 @@ export type PineConnectScalarConfig = Partial<ApiReferenceConfiguration> & {
   documentDownloadType: 'json';
 };
 
+const localTryItReadOnlyMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+const localTryItAllowedPathPrefixes = [
+  '/.well-known',
+  '/connectors',
+  '/health',
+  '/marketplace',
+  '/mcp',
+  '/openapi',
+  '/providers',
+] as const;
+
+const localTryItBlockedPathPatterns = [
+  /^\/admin(?:\/|$)/iu,
+  /^\/auth(?:\/|$)/iu,
+  /^\/logout(?:\/|$)/iu,
+  /^\/oauth(?:\/|$)/iu,
+  /\/callback(?:\/|$)/iu,
+  /\/(?:confirm(?:ation)?|high-risk-confirmation)(?:\/|$)/iu,
+  /\/disconnect(?:\/|$)/iu,
+  /\/emergency(?:\/|$)/iu,
+  /\/high-risk(?:\/|$)/iu,
+  /\/kill-switch(?:\/|$)/iu,
+  /\/marketplace(?:\/.*)?\/(?:approve|approval|badge|publish|review|unpublish)(?:\/|$)/iu,
+  /\/organization-polic(?:y|ies)(?:\/|$)/iu,
+  /\/polic(?:y|ies)(?:\/|$)/iu,
+  /\/provider-submissions?(?:\/|$)/iu,
+  /\/registry(?:\/|$)/iu,
+  /\/runtime-safety(?:\/|$)/iu,
+] as const;
+
 /** Builds the Scalar configuration used by the docs API reference route. */
 export function createScalarApiReferenceConfig(
   options: ScalarApiReferenceConfigOptions = {},
@@ -70,7 +101,7 @@ export function isLocalApiReferenceTryItAllowed(options: LocalTryItOptions): boo
   return options.environment === 'development' && options.enabled && isLocalApiServerUrl(options.apiServerUrl);
 }
 
-function rejectUnsafeLocalTryItRequest(input: { request: Request }) {
+export function rejectUnsafeLocalTryItRequest(input: { request: Request }) {
   const request = input.request;
   const requestUrl = new URL(request.url);
   if (!isLocalHostname(requestUrl.hostname)) {
@@ -78,9 +109,24 @@ function rejectUnsafeLocalTryItRequest(input: { request: Request }) {
   }
 
   const method = request.method.toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+  if (!localTryItReadOnlyMethods.has(method)) {
     throw new Error('Scalar local try-it only allows read-only request methods.');
   }
+
+  if (!isAllowedLocalTryItPath(requestUrl.pathname)) {
+    throw new Error('Scalar local try-it only allows approved read-only reference paths.');
+  }
+}
+
+function isAllowedLocalTryItPath(pathname: string): boolean {
+  const normalizedPath = pathname.replace(/\/+$/u, '') || '/';
+  if (localTryItBlockedPathPatterns.some((pattern) => pattern.test(normalizedPath))) {
+    return false;
+  }
+
+  return localTryItAllowedPathPrefixes.some((prefix) => {
+    return normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`);
+  });
 }
 
 function isLocalApiServerUrl(value?: string): boolean {
