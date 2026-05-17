@@ -69,6 +69,7 @@ const sidebars = {
         'validation/phase-3-security-release-gate',
         'validation/phase-4-developer-release-gate',
         'validation/phase-4-production-readiness',
+        'validation/phase-5-marketplace-release-gate',
         'validation/demo-readiness',
         'validation/slice-11b-runbook',
         'validation/customer-mcp-oauth-local-evidence',
