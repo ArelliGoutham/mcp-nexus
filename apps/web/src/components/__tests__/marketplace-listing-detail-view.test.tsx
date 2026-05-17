@@ -77,7 +77,7 @@ describe('MarketplaceListingDetailView', () => {
 
     render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="swiggy-mock" />);
 
-    expect(await screen.findByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

@@ -11,7 +11,12 @@ describe('AdminAccessState', () => {
     render(<AdminAccessState activeSection="audit" kind="loading" />);
 
     const topNav = screen.getByRole('navigation', { name: 'Admin sections' });
-    expect(within(topNav).getByRole('link', { name: 'Audit' }).className).toBe('active');
-    expect(within(topNav).getByRole('link', { name: 'Registry' }).className).toBe('');
+    expect(within(topNav).getByRole('link', { name: 'Audit' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(topNav).getByRole('link', { name: 'Registry' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 });

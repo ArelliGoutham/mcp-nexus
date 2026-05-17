@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectorCatalogView } from '../connector-catalog-view.js';
 
@@ -25,7 +25,7 @@ describe('ConnectorCatalogView', () => {
 
     render(<ConnectorCatalogView />);
 
-    expect(await screen.findByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href'),
     ).toBe('/auth/pine-connect');
@@ -52,7 +52,7 @@ describe('ConnectorCatalogView', () => {
     expect(
       await screen.findByText('Pine Connect could not load this data. Please try again.'),
     ).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Connect Pine Connect' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Connect MCP Nexus' })).toBeNull();
     expect(document.body.textContent).not.toContain('postgres://');
   });
 
@@ -141,7 +141,7 @@ describe('ConnectorCatalogView', () => {
     expect(
       await screen.findByText('Pine Connect could not load this data. Please try again.'),
     ).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Connect Pine Connect' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Connect MCP Nexus' })).toBeNull();
   });
 
   it('shows an authenticated empty catalog state', async () => {
@@ -234,11 +234,16 @@ describe('ConnectorCatalogView', () => {
     expect(screen.getByRole('link', { name: /Instamart/u }).getAttribute('href')).toBe(
       '/connectors/swiggy/instamart',
     );
-    expect(screen.getByRole('link', { name: 'Permissions' }).getAttribute('href')).toBe(
+    const customerNav = screen.getByRole('navigation', { name: 'Customer sections' });
+    expect(within(customerNav).getByRole('link', { name: 'Permissions' }).getAttribute('href')).toBe(
       '/permissions',
     );
-    expect(screen.getByRole('link', { name: 'Activity' }).getAttribute('href')).toBe('/activity');
-    expect(screen.getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('/account');
+    expect(within(customerNav).getByRole('link', { name: 'Activity' }).getAttribute('href')).toBe(
+      '/activity',
+    );
+    expect(within(customerNav).getByRole('link', { name: 'Account' }).getAttribute('href')).toBe(
+      '/account',
+    );
     expect(
       screen.getByRole('link', { name: 'Workspace connected connectors' }).getAttribute('href'),
     ).toBe('/connected');
@@ -248,12 +253,12 @@ describe('ConnectorCatalogView', () => {
     expect(screen.getByRole('link', { name: 'Workspace account' }).getAttribute('href')).toBe(
       '/account',
     );
-    expect(screen.getByText('user@example.com')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open profile menu for User' })).toBeTruthy();
     expect(screen.queryByText('Local user')).toBeNull();
 
-    const shell = container.querySelector('.pc-app-shell');
+    const shell = container.querySelector('.mn-product-shell');
     expect(shell).toBeTruthy();
-    expect(shell?.classList.contains('pc-app-shell-full-bleed')).toBe(true);
+    expect(shell?.classList.contains('mn-product-shell-customer')).toBe(true);
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith('http://localhost:4000/auth/session', {
         credentials: 'include',
@@ -261,7 +266,7 @@ describe('ConnectorCatalogView', () => {
     });
   });
 
-  it('keeps only the customer shell marker full bleed instead of changing all app shells', async () => {
+  it('keeps legacy app-shell full-bleed CSS for older shells while customer portal uses MCP Nexus', async () => {
     const [{ readFile }, { resolve }] = await Promise.all([
       import('node:fs/promises'),
       import('node:path'),
@@ -273,6 +278,7 @@ describe('ConnectorCatalogView', () => {
       ?.body;
 
     expect(css).toContain('.pc-app-shell');
+    expect(css).toContain("@import '../styles/mcp-nexus-primitives.css';");
     expect(shellRule).not.toContain('margin: 0');
     expect(shellRule).not.toContain('box-shadow: none');
     expect(fullBleedRule).toContain('width: 100%');

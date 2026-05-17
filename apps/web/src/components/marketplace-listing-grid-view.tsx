@@ -112,7 +112,7 @@ export function MarketplaceListingGridView() {
       <UserPortalShell activeSection="marketplace">
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
-          <h2>Connect Pine Connect</h2>
+          <h2>Connect MCP Nexus</h2>
         </header>
         <a className="auth-primary-action" href="/auth/pine-connect">
           Sign in or create account
@@ -135,7 +135,7 @@ export function MarketplaceListingGridView() {
         <p className="eyebrow">Marketplace</p>
         <h2>Discover marketplace MCP services</h2>
         <p>
-          Browse published Pine Connect listings, review availability, and continue through the
+          Browse published MCP Nexus listings, review availability, and continue through the
           connector flows you already use for connection and permissions.
         </p>
         <div className="connector-actions" aria-label="Marketplace actions">
@@ -217,7 +217,7 @@ export function MarketplaceListingGridView() {
         <header className="section-head">
           <div>
             <h3>Marketplace listings</h3>
-            <p>Published services available to your Pine Connect workspace.</p>
+            <p>Published services available to your MCP Nexus workspace.</p>
           </div>
           {(listings.pagination.offset > 0 || listings.pagination.hasMore) && (
             <div className="connector-actions" aria-label="Marketplace pagination">

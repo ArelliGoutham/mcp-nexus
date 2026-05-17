@@ -62,7 +62,7 @@ export function ConnectorCatalogView() {
       <UserPortalShell>
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
-          <h2>Connect Pine Connect</h2>
+          <h2>Connect MCP Nexus</h2>
         </header>
         <a className="auth-primary-action" href="/auth/pine-connect">
           Sign in or create account

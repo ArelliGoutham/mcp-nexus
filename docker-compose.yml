@@ -34,10 +34,14 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_SPI_THEME_CACHE_TEMPLATES: 'false'
+      KC_SPI_THEME_CACHE_THEMES: 'false'
+      KC_SPI_THEME_DEFAULT: pine-connect
     ports:
       - '8080:8080'
     volumes:
       - ./infra/keycloak/pine-connect-realm.json:/opt/keycloak/data/import/pine-connect-realm.json:ro
+      - ./infra/keycloak/themes/pine-connect:/opt/keycloak/themes/pine-connect:ro
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AdminShell } from './admin-shell.js';
 
@@ -74,5 +74,46 @@ describe('AdminShell', () => {
     expect(
       within(sidebar).getByRole('link', { name: 'Customer portal' }).getAttribute('href'),
     ).toBe('/connectors');
+  });
+
+  it('renders MCP Nexus mobile navigation and profile actions for admin routes', () => {
+    render(
+      <AdminShell
+        activeSection="audit"
+        currentUser={{
+          id: 'admin-1',
+          email: 'local-admin@pineconnect.local',
+          displayName: 'Local Admin',
+          roles: ['pine_admin'],
+        }}
+        role="pine_admin"
+      >
+        <p>Admin workspace</p>
+      </AdminShell>,
+    );
+
+    const mobileNav = screen.getByRole('navigation', { name: 'Admin mobile navigation' });
+    expect(within(mobileNav).getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe(
+      '/admin',
+    );
+    expect(within(mobileNav).getByRole('link', { name: 'Audit' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile menu for Local Admin' }));
+
+    const profileMenu = screen.getByRole('menu', { name: 'Profile actions' });
+    expect(within(profileMenu).getByRole('menuitem', { name: 'View profile' })).toHaveAttribute(
+      'href',
+      '/account',
+    );
+    expect(within(profileMenu).getByRole('menuitem', { name: 'Security' })).toHaveAttribute(
+      'href',
+      '/admin/security',
+    );
+    expect(within(profileMenu).getByRole('menuitem', { name: 'Customer portal' })).toHaveAttribute(
+      'href',
+      '/connectors',
+    );
   });
 });
