@@ -311,18 +311,13 @@ describe('AdminRegistryOverview', () => {
   });
 
   it('renders only operations content on the operations admin page', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+      .mockResolvedValueOnce(adminOperationsSummaryResponse());
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
-        .mockResolvedValueOnce(adminRegistrySummaryResponse())
-        .mockResolvedValueOnce(adminProvidersResponse())
-        .mockResolvedValueOnce(adminMcpServersResponse())
-        .mockResolvedValueOnce(adminMcpEndpointsResponse())
-        .mockResolvedValueOnce(adminMcpToolsResponse())
-        .mockResolvedValueOnce(adminOperationsSummaryResponse())
-        .mockResolvedValueOnce(adminAuditEventsResponse()),
+      fetchMock,
     );
 
     render(<AdminRegistryOverview activeSection="operations" />);
@@ -332,6 +327,431 @@ describe('AdminRegistryOverview', () => {
     expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/providers');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/audit-events');
+  });
+
+  it('renders organization policy templates and current policy with mutations disabled for readonly admins', async () => {
+    const organizationId = '44444444-4444-4444-8444-444444444444';
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: {
+                id: 'admin-1',
+                email: 'readonly-org-admin@example.com',
+                displayName: 'Readonly Org Admin',
+                roles: ['pine_readonly_admin'],
+              },
+              adminAccess: {
+                isAdmin: true,
+                canReadRegistry: true,
+                canMutateRegistry: false,
+                canViewSecurity: false,
+                canReadOrganizationMarketplacePolicy: true,
+                canMutateOrganizationMarketplacePolicy: false,
+                role: 'pine_readonly_admin',
+              },
+            }),
+        });
+      }
+      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+        return Promise.resolve(adminMcpServersResponse());
+      }
+      if (url.includes('/endpoints')) return Promise.resolve(adminMcpEndpointsResponse());
+      if (url.includes('/tools')) return Promise.resolve(adminMcpToolsResponse());
+      if (url.endsWith('/admin/operations/summary')) return Promise.resolve(adminOperationsSummaryResponse());
+      if (url.endsWith('/admin/provider-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/mcp-server-submissions'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      if (url.endsWith('/admin/reviews'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reviews: [] }) });
+      if (url.endsWith('/admin/marketplace-listings'))
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ listings: [] }) });
+      if (url.endsWith('/admin/organizations/marketplace-policy/templates')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              templates: [
+                {
+                  key: 'balanced_marketplace',
+                  name: 'Balanced marketplace',
+                  summary: 'Allow approved marketplace entries while blocking restricted runtime risk.',
+                  status: 'active',
+                  defaultListingAvailability: 'allow',
+                  blockedRiskClasses: ['restricted'],
+                },
+                {
+                  key: 'low_risk_only',
+                  name: 'Low risk only',
+                  summary: 'Only allow marketplace entries and tools classified as low risk.',
+                  status: 'active',
+                  defaultListingAvailability: 'block',
+                  allowedRiskClasses: ['low'],
+                },
+              ],
+            }),
+        });
+      }
+      if (url.endsWith(`/admin/organizations/${organizationId}/marketplace-policy`)) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              organization: {
+                id: organizationId,
+                slug: 'acme-quick-commerce',
+                displayName: 'Acme Quick Commerce',
+                status: 'active',
+              },
+              environment: 'local',
+              policy: {
+                id: 'policy-1',
+                organizationId,
+                environment: 'local',
+                status: 'active',
+                templateKey: 'balanced_marketplace',
+                defaultListingAvailability: 'allow',
+                allowedCategorySlugs: [],
+                blockedCategorySlugs: [],
+                allowedProviderSlugs: [],
+                blockedProviderSlugs: [],
+                allowedMcpServerRefs: [],
+                blockedMcpServerRefs: [],
+                allowedRiskClasses: [],
+                blockedRiskClasses: ['restricted'],
+                safeSummary: 'Balanced organization policy.',
+                createdAt: '2026-05-16T00:00:00.000Z',
+                updatedAt: '2026-05-16T00:00:00.000Z',
+              },
+            }),
+        });
+      }
+
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="organization-policy" />);
+
+    expect(await screen.findByRole('heading', { name: 'Organization policy' })).toBeTruthy();
+    expect(screen.getByText('Balanced marketplace')).toBeTruthy();
+    expect(screen.getByText('Low risk only')).toBeTruthy();
+    expect(
+      screen.getByText('Read-only admins can inspect policies but cannot mutate organization rules.'),
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Organization ID'), {
+      target: { value: organizationId },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Load organization policy' }));
+
+    expect(await screen.findByRole('heading', { name: 'Acme Quick Commerce' })).toBeTruthy();
+    expect(screen.getByText('Balanced organization policy.')).toBeTruthy();
+    expect(screen.getByText('Template balanced marketplace')).toBeTruthy();
+    expect(screen.getByText('Blocked risk: restricted')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Apply Balanced marketplace to organization' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save organization policy' })).toBeDisabled();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/apply-template');
+  });
+
+  it('loads organization policy for organization admins without requiring registry access', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: {
+                id: 'org-admin-1',
+                email: 'org-admin@example.com',
+                displayName: 'Org Admin',
+                roles: ['organization_admin'],
+              },
+              adminAccess: {
+                isAdmin: true,
+                canReadRegistry: false,
+                canMutateRegistry: false,
+                canViewSecurity: false,
+                canReadOrganizationMarketplacePolicy: true,
+                canMutateOrganizationMarketplacePolicy: true,
+                role: 'organization_admin',
+              },
+            }),
+        });
+      }
+
+      if (url.endsWith('/admin/organizations/marketplace-policy/templates')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              templates: [
+                {
+                  key: 'balanced_marketplace',
+                  name: 'Balanced marketplace',
+                  summary: 'Allow approved marketplace entries while blocking restricted runtime risk.',
+                  status: 'active',
+                  defaultListingAvailability: 'allow',
+                  blockedRiskClasses: ['restricted'],
+                },
+              ],
+            }),
+        });
+      }
+
+      return Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="organization-policy" />);
+
+    expect(await screen.findByRole('heading', { name: 'Organization policy' })).toBeTruthy();
+    expect(screen.getByText('Balanced marketplace')).toBeTruthy();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
+  });
+
+  it('ignores stale organization policy loads after a newer organization is requested', async () => {
+    const firstOrganizationId = '11111111-1111-4111-8111-111111111111';
+    const secondOrganizationId = '22222222-2222-4222-8222-222222222222';
+    let resolveFirstPolicy: (response: unknown) => void = () => undefined;
+    const organizationPolicyResponse = (organizationId: string, displayName: string) => ({
+      organization: {
+        id: organizationId,
+        slug: displayName.toLowerCase().replaceAll(' ', '-'),
+        displayName,
+        status: 'active',
+      },
+      environment: 'local',
+      policy: {
+        id: `policy-${organizationId.slice(0, 8)}`,
+        organizationId,
+        environment: 'local',
+        status: 'active',
+        templateKey: 'balanced_marketplace',
+        defaultListingAvailability: 'allow',
+        allowedCategorySlugs: [],
+        blockedCategorySlugs: [],
+        allowedProviderSlugs: [],
+        blockedProviderSlugs: [],
+        allowedMcpServerRefs: [],
+        blockedMcpServerRefs: [],
+        allowedRiskClasses: [],
+        blockedRiskClasses: ['restricted'],
+        safeSummary: `${displayName} policy.`,
+        createdAt: '2026-05-16T00:00:00.000Z',
+        updatedAt: '2026-05-16T00:00:00.000Z',
+      },
+    });
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: {
+                id: 'org-admin-1',
+                email: 'org-admin@example.com',
+                displayName: 'Org Admin',
+                roles: ['organization_admin'],
+              },
+              adminAccess: {
+                isAdmin: true,
+                canReadRegistry: false,
+                canMutateRegistry: false,
+                canViewSecurity: false,
+                canReadOrganizationMarketplacePolicy: true,
+                canMutateOrganizationMarketplacePolicy: true,
+                role: 'organization_admin',
+              },
+            }),
+        });
+      }
+
+      if (url.endsWith('/admin/organizations/marketplace-policy/templates')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ templates: [] }) });
+      }
+
+      if (url.endsWith(`/admin/organizations/${firstOrganizationId}/marketplace-policy`)) {
+        return new Promise((resolve) => {
+          resolveFirstPolicy = resolve;
+        });
+      }
+
+      if (url.endsWith(`/admin/organizations/${secondOrganizationId}/marketplace-policy`)) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve(organizationPolicyResponse(secondOrganizationId, 'Second Organization')),
+        });
+      }
+
+      return Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="organization-policy" />);
+
+    const organizationInput = await screen.findByLabelText('Organization ID');
+    const form = organizationInput.closest('form');
+    if (form === null) {
+      throw new Error('Expected organization policy form to render');
+    }
+
+    fireEvent.change(organizationInput, { target: { value: firstOrganizationId } });
+    fireEvent.submit(form);
+    fireEvent.change(organizationInput, { target: { value: secondOrganizationId } });
+    fireEvent.submit(form);
+
+    expect(await screen.findByRole('heading', { name: 'Second Organization' })).toBeTruthy();
+    resolveFirstPolicy({
+      ok: true,
+      json: () =>
+        Promise.resolve(organizationPolicyResponse(firstOrganizationId, 'First Organization')),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Second Organization' })).toBeTruthy();
+      expect(screen.queryByRole('heading', { name: 'First Organization' })).toBeNull();
+    });
+  });
+
+  it('saves edited organization policy rules for mutating organization admins', async () => {
+    const organizationId = '44444444-4444-4444-8444-444444444444';
+    const policyResponse = {
+      organization: {
+        id: organizationId,
+        slug: 'acme-quick-commerce',
+        displayName: 'Acme Quick Commerce',
+        status: 'active',
+      },
+      environment: 'local',
+      policy: {
+        id: 'policy-1',
+        organizationId,
+        environment: 'local',
+        status: 'active',
+        templateKey: 'balanced_marketplace',
+        defaultListingAvailability: 'allow',
+        allowedCategorySlugs: [],
+        blockedCategorySlugs: [],
+        allowedProviderSlugs: [],
+        blockedProviderSlugs: [],
+        allowedMcpServerRefs: [],
+        blockedMcpServerRefs: [],
+        allowedRiskClasses: [],
+        blockedRiskClasses: ['restricted'],
+        safeSummary: 'Balanced organization policy.',
+        createdAt: '2026-05-16T00:00:00.000Z',
+        updatedAt: '2026-05-16T00:00:00.000Z',
+      },
+    };
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              authenticated: true,
+              user: {
+                id: 'org-admin-1',
+                email: 'org-admin@example.com',
+                displayName: 'Org Admin',
+                roles: ['organization_admin'],
+              },
+              adminAccess: {
+                isAdmin: true,
+                canReadRegistry: false,
+                canMutateRegistry: false,
+                canViewSecurity: false,
+                canReadOrganizationMarketplacePolicy: true,
+                canMutateOrganizationMarketplacePolicy: true,
+                role: 'organization_admin',
+              },
+            }),
+        });
+      }
+
+      if (url.endsWith('/admin/organizations/marketplace-policy/templates')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ templates: [] }) });
+      }
+
+      if (url.endsWith(`/admin/organizations/${organizationId}/marketplace-policy`)) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve(
+              init?.method === 'PUT'
+                ? {
+                    ...policyResponse,
+                    policy: {
+                      ...policyResponse.policy,
+                      blockedRiskClasses: ['high', 'restricted'],
+                      safeSummary: 'High and restricted tools blocked.',
+                    },
+                    updateSummary: { status: 'updated' },
+                  }
+                : policyResponse,
+            ),
+        });
+      }
+
+      return Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview activeSection="organization-policy" />);
+
+    fireEvent.change(await screen.findByLabelText('Organization ID'), {
+      target: { value: organizationId },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Load organization policy' }));
+
+    expect(await screen.findByRole('heading', { name: 'Acme Quick Commerce' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Blocked risk classes'), {
+      target: { value: 'high\nrestricted' },
+    });
+    fireEvent.change(screen.getByLabelText('Policy summary'), {
+      target: { value: 'High and restricted tools blocked.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save organization policy' }));
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true);
+    });
+    const putCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    const body = putCall?.[1]?.body;
+    if (typeof body !== 'string') {
+      throw new Error('Expected organization policy update body to be a string');
+    }
+
+    expect(JSON.parse(body)).toMatchObject({
+      defaultListingAvailability: 'allow',
+      blockedRiskClasses: ['high', 'restricted'],
+      safeSummary: 'High and restricted tools blocked.',
+    });
   });
 
   it('renders marketplace listing review actions and keeps sensitive details hidden', async () => {
@@ -632,6 +1052,9 @@ describe('AdminRegistryOverview', () => {
         },
       );
     });
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/providers');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/operations/summary');
   });
 
   it('admin badge client rejects unsafe evidence summaries', async () => {
@@ -1060,18 +1483,15 @@ describe('AdminRegistryOverview', () => {
   });
 
   it('renders only MCP server management content on the MCP servers admin page', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+      .mockResolvedValueOnce(adminProvidersResponse())
+      .mockResolvedValueOnce(adminMcpServersResponse())
+      .mockResolvedValueOnce(adminMcpEndpointsResponse());
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
-        .mockResolvedValueOnce(adminRegistrySummaryResponse())
-        .mockResolvedValueOnce(adminProvidersResponse())
-        .mockResolvedValueOnce(adminMcpServersResponse())
-        .mockResolvedValueOnce(adminMcpEndpointsResponse())
-        .mockResolvedValueOnce(adminMcpToolsResponse())
-        .mockResolvedValueOnce(adminOperationsSummaryResponse())
-        .mockResolvedValueOnce(adminAuditEventsResponse()),
+      fetchMock,
     );
 
     render(<AdminRegistryOverview activeSection="mcp-servers" />);
@@ -1082,21 +1502,20 @@ describe('AdminRegistryOverview', () => {
     expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/tools');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/operations/summary');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/audit-events');
   });
 
   it('renders only audit content on the audit admin page', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
+      .mockResolvedValueOnce(adminAuditEventsResponse());
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(adminSessionResponse({ canViewSecurity: true }))
-        .mockResolvedValueOnce(adminRegistrySummaryResponse())
-        .mockResolvedValueOnce(adminProvidersResponse())
-        .mockResolvedValueOnce(adminMcpServersResponse())
-        .mockResolvedValueOnce(adminMcpEndpointsResponse())
-        .mockResolvedValueOnce(adminMcpToolsResponse())
-        .mockResolvedValueOnce(adminOperationsSummaryResponse())
-        .mockResolvedValueOnce(adminAuditEventsResponse()),
+      fetchMock,
     );
 
     render(<AdminRegistryOverview activeSection="audit" />);
@@ -1106,6 +1525,9 @@ describe('AdminRegistryOverview', () => {
     expect(screen.queryByRole('heading', { name: 'Registry overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Checkout MCP' })).toBeNull();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/registry/summary');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/providers');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/admin/operations/summary');
   });
 
   it('renders provider submission review queue and approve controls for mutable admins', async () => {

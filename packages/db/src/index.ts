@@ -25,6 +25,11 @@ export type {
   McpToolPreviewSuggestedRiskLevel,
   McpToolTable,
   PineDatabase,
+  PineOrganizationMembershipRole,
+  PineOrganizationMembershipStatus,
+  PineOrganizationMembershipTable,
+  PineOrganizationStatus,
+  PineOrganizationTable,
   PineSessionTable,
   PineUserTable,
   ProviderDeveloperMembershipTable,
@@ -34,6 +39,8 @@ export type {
   RuntimeKillSwitchTable,
   RuntimeRateLimitPolicyTable,
   RuntimeMetadataTable,
+  OrganizationMarketplacePolicyStatus,
+  OrganizationMarketplacePolicyTable,
   SubmissionReviewChecklistTable,
   SubmissionReviewDecision,
   SubmissionReviewEventTable,
@@ -160,6 +167,23 @@ export { KyselyPermissionRepository } from './permissions/kysely-permission-repo
 export { KyselyRegistryRepository } from './registry/kysely-registry-repository.js';
 export { KyselyRuntimeSafetyRepository } from './security/kysely-runtime-safety-repository.js';
 export { seedDefaultRegistry } from './registry/registry-seed.js';
+export {
+  KyselyOrganizationPolicyRepository,
+  OrganizationPolicyRepositoryError,
+  type ApplyOrganizationMarketplacePolicyTemplateInput,
+  type EnsureLocalDefaultOrganizationInput,
+  type EnsureLocalDefaultOrganizationResult,
+  type FindActiveMembershipForUserInput,
+  type FindOrganizationMarketplacePolicyForOrganizationInput,
+  type FindOrganizationMarketplacePolicyForUserInput,
+  type GetPolicyForOrganizationInput,
+  type OrganizationMarketplacePolicyForOrganization,
+  type OrganizationMarketplacePolicyForUser,
+  type StoredOrganizationMarketplacePolicy,
+  type StoredPineOrganization,
+  type StoredPineOrganizationMembership,
+  type UpsertOrganizationMarketplacePolicyInput,
+} from './organizations/kysely-organization-policy-repository.js';
 export {
   KyselyVaultTokenRepository,
   type StoreEncryptedVaultTokenInput,

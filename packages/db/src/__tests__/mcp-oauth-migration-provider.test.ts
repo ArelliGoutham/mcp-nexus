@@ -26,6 +26,7 @@ describe('MCP OAuth migrations', () => {
       '0018_create_marketplace_listings',
       '0019_add_provider_analytics_indexes',
       '0020_create_marketplace_verification_badges',
+      '0021_create_organization_marketplace_policies',
     ]);
     expect(typeof migrations['0005_create_mcp_oauth']?.up).toBe('function');
     expect(typeof migrations['0005_create_mcp_oauth']?.down).toBe('function');
@@ -94,6 +95,12 @@ describe('MCP OAuth migrations', () => {
     ).toBe('function');
     expect(
       typeof migrations['0020_create_marketplace_verification_badges']?.down,
+    ).toBe('function');
+    expect(
+      typeof migrations['0021_create_organization_marketplace_policies']?.up,
+    ).toBe('function');
+    expect(
+      typeof migrations['0021_create_organization_marketplace_policies']?.down,
     ).toBe('function');
   });
 });

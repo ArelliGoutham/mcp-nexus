@@ -37,6 +37,11 @@ Direct detail requests for listings that fail any visibility gate return the
 same safe not-found shape as unknown listings. Pine Connect does not reveal
 whether a hidden listing exists.
 
+Organization marketplace policy is a server-side visibility gate. The customer
+portal can display blocked or unavailable states when the API returns them, but
+the browser never owns the allow/deny decision. Direct connector links and MCP
+runtime requests are checked again by the API and runtime policy layer.
+
 ## Availability states
 
 Visibility decides whether a listing can be shown. Availability decides whether
@@ -52,6 +57,10 @@ Availability reasons are safe reason codes such as
 `active_endpoint_available`, `no_active_endpoint_for_environment`,
 `no_visible_tools_for_environment`, `runtime_safety_blocked`, and
 `organization_policy_blocked`.
+
+When an organization policy blocks a listing, the user-facing response should
+avoid exposing the blocked rule details. Use the safe availability reason and,
+where needed, ask the user to contact their organization admin.
 
 ## Safe marketplace fields
 
@@ -99,6 +108,10 @@ Operators should use the admin marketplace review and registry views to inspect
 publish state, provider status, MCP server status, and endpoint availability.
 Do not copy raw provider configuration, endpoint URLs, raw validation captures,
 or internal review notes into support replies.
+
+If an organization policy is involved, operators should inspect the organization
+marketplace policy page and audit events rather than attempting to reproduce the
+decision from client-side data.
 
 ## Generated API reference
 

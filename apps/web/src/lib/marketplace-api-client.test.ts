@@ -149,6 +149,25 @@ describe('marketplace-api-client', () => {
     );
   });
 
+  it('surfaces the safe organization policy marketplace block message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: () =>
+          Promise.resolve({
+            message: 'Your organization policy does not allow marketplace access.',
+            endpointUrl: 'https://internal.example.test/mcp?token=raw',
+          }),
+      }),
+    );
+
+    await expect(getMarketplaceListings()).rejects.toThrow(
+      'Your organization policy does not allow marketplace access.',
+    );
+  });
+
   it('derives connector hrefs from safe slugs and drops unsafe response hrefs', async () => {
     vi.stubGlobal(
       'fetch',

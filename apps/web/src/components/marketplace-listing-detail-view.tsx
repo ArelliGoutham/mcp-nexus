@@ -34,9 +34,18 @@ export function MarketplaceListingDetailView(props: {
           void getMarketplaceListingDetail(props.providerSlug, props.mcpServerSlug)
             .then((nextDetail) => {
               if (!cancelled) {
+                if (!matchesListingRoute(nextDetail.listing, props)) {
+                  setErrorState({
+                    providerSlug: props.providerSlug,
+                    mcpServerSlug: props.mcpServerSlug,
+                    message: 'Pine Connect could not find that marketplace listing.',
+                  });
+                  return;
+                }
+
                 setDetail({
-                  providerSlug: props.providerSlug,
-                  mcpServerSlug: props.mcpServerSlug,
+                  providerSlug: nextDetail.listing.providerSlug,
+                  mcpServerSlug: nextDetail.listing.mcpServerSlug,
                   response: nextDetail,
                 });
               }
@@ -280,7 +289,7 @@ function getAvailabilityLabel(status: MarketplaceListingDetail['availability']['
   }
 
   if (status === 'blocked_by_policy') {
-    return 'Blocked by policy';
+    return 'Blocked by organization policy';
   }
 
   return 'Temporarily unavailable';

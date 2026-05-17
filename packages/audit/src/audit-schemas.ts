@@ -30,6 +30,17 @@ export const providerAnalyticsAuditEventTypes = [
 
 const providerAnalyticsAuditEventTypeSet = new Set<string>(providerAnalyticsAuditEventTypes);
 
+export const organizationMarketplacePolicyAuditEventTypes = [
+  'organization.marketplace_policy_updated',
+  'organization.marketplace_policy_template_applied',
+  'organization.marketplace_policy_access_denied',
+  'organization.marketplace_policy_runtime_denied',
+] as const;
+
+const organizationMarketplacePolicyAuditEventTypeSet = new Set<string>(
+  organizationMarketplacePolicyAuditEventTypes,
+);
+
 const marketplaceListingStatusSchema = z.enum([
   'draft',
   'submitted',
@@ -112,6 +123,45 @@ const providerAnalyticsSafeReasonCodeSchema = safeMarketplaceReasonCodeSchema.re
     message: 'Expected a safe reason code.',
   },
 );
+const organizationMarketplacePolicyTemplateKeySchema = z.enum([
+  'balanced_marketplace',
+  'low_risk_only',
+  'approved_quick_commerce',
+  'provider_allowlist',
+  'category_allowlist',
+]);
+const organizationMarketplacePolicyRiskClassSchema = z.enum([
+  'low',
+  'medium',
+  'high',
+  'restricted',
+]);
+const organizationMarketplacePolicyDecisionSchema = z.enum(['allow', 'deny']);
+const organizationMarketplacePolicyReasonCodeSchema = z.enum([
+  'organization_policy_updated',
+  'organization_policy_template_applied',
+  'organization_policy_access_denied',
+  'organization_policy_allowed',
+  'organization_policy_default_block',
+  'organization_policy_category_blocked',
+  'organization_policy_provider_blocked',
+  'organization_policy_mcp_server_blocked',
+  'organization_policy_risk_class_blocked',
+]);
+const organizationMarketplacePolicyUpdatedReasonCodes = new Set<string>([
+  'organization_policy_updated',
+]);
+const organizationMarketplacePolicyTemplateAppliedReasonCodes = new Set<string>([
+  'organization_policy_template_applied',
+]);
+const organizationMarketplacePolicyDenyReasonCodes = new Set<string>([
+  'organization_policy_access_denied',
+  'organization_policy_default_block',
+  'organization_policy_category_blocked',
+  'organization_policy_provider_blocked',
+  'organization_policy_mcp_server_blocked',
+  'organization_policy_risk_class_blocked',
+]);
 const marketplaceBadgeSafeTextRefinement = (value: string): boolean =>
   !marketplaceBadgeTokenLikeValuePattern.test(value) &&
   !marketplaceBadgeUrlLikeValuePattern.test(value) &&
@@ -129,6 +179,20 @@ const marketplaceBadgeSafeReasonCodeSchema = safeMarketplaceReasonCodeSchema.ref
     message: 'Expected a safe marketplace badge reason code.',
   },
 );
+const organizationMarketplacePolicySafeSlugSchema = safeMarketplaceSlugSchema.refine(
+  marketplaceBadgeSafeTextRefinement,
+  {
+    message: 'Expected a safe organization marketplace policy slug.',
+  },
+);
+const organizationMarketplacePolicySafeToolWireNameSchema = z
+  .string()
+  .min(1)
+  .max(160)
+  .regex(/^[a-z0-9]+(?:[._-]+[a-z0-9]+)*$/u)
+  .refine(marketplaceBadgeSafeTextRefinement, {
+    message: 'Expected a safe organization marketplace policy tool wire name.',
+  });
 const marketplaceListingAuditMetadataSchema = z.strictObject({
   listingId: z.uuid().optional(),
   providerId: z.uuid().optional(),
@@ -167,6 +231,20 @@ export const providerAnalyticsAuditMetadataSchema = z.strictObject({
   windowDays: z.number().int().min(1).max(366),
   reportKind: providerAnalyticsReportKindSchema.optional(),
   reasonCode: providerAnalyticsSafeReasonCodeSchema,
+});
+
+export const organizationMarketplacePolicyAuditMetadataSchema = z.strictObject({
+  organizationResolved: z.boolean(),
+  organizationId: z.uuid().nullable(),
+  organizationSlug: organizationMarketplacePolicySafeSlugSchema.optional(),
+  environment: marketplaceEnvironmentSlugSchema,
+  templateKey: organizationMarketplacePolicyTemplateKeySchema.optional(),
+  decision: organizationMarketplacePolicyDecisionSchema,
+  reasonCode: organizationMarketplacePolicyReasonCodeSchema,
+  providerSlug: organizationMarketplacePolicySafeSlugSchema.optional(),
+  mcpServerSlug: organizationMarketplacePolicySafeSlugSchema.optional(),
+  toolWireName: organizationMarketplacePolicySafeToolWireNameSchema.optional(),
+  riskClass: organizationMarketplacePolicyRiskClassSchema.optional(),
 });
 
 /**
@@ -282,6 +360,7 @@ export const auditEventTypes = [
   'vault.token_stored',
   'vault.tokens_revoked',
   'vault.tokens_rotated_after_refresh',
+  ...organizationMarketplacePolicyAuditEventTypes,
   ...marketplaceBadgeAuditEventTypes,
   ...marketplaceListingAuditEventTypes,
 ] as const;
@@ -493,6 +572,202 @@ export const auditEventSchema = z
         }
       }
     }
+
+    if (organizationMarketplacePolicyAuditEventTypeSet.has(value.eventType)) {
+      const addOrganizationMarketplacePolicyConsistencyIssue = (
+        path: (string | number)[],
+        message: string,
+      ): void => {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: `Organization marketplace policy audit event is inconsistent: ${message}`,
+        });
+      };
+
+      const organizationMarketplacePolicyMetadataResult =
+        organizationMarketplacePolicyAuditMetadataSchema.safeParse(value.metadata);
+
+      if (!organizationMarketplacePolicyMetadataResult.success) {
+        for (const issue of organizationMarketplacePolicyMetadataResult.error.issues) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['metadata', ...issue.path],
+            message: `Organization marketplace policy audit metadata is unsafe: ${issue.message}`,
+          });
+        }
+
+        return;
+      }
+
+      const metadata = organizationMarketplacePolicyMetadataResult.data;
+
+      if (metadata.organizationResolved) {
+        if (metadata.organizationId === null) {
+          addOrganizationMarketplacePolicyConsistencyIssue(
+            ['metadata', 'organizationId'],
+            'resolved organization policy events must include organizationId.',
+          );
+        }
+
+        if (metadata.organizationSlug === undefined) {
+          addOrganizationMarketplacePolicyConsistencyIssue(
+            ['metadata', 'organizationSlug'],
+            'resolved organization policy events must include organizationSlug.',
+          );
+        }
+
+        if (value.targetId !== metadata.organizationId) {
+          addOrganizationMarketplacePolicyConsistencyIssue(
+            ['targetId'],
+            'resolved organization policy targetId must match metadata organizationId.',
+          );
+        }
+      } else {
+        if (metadata.organizationId !== null) {
+          addOrganizationMarketplacePolicyConsistencyIssue(
+            ['metadata', 'organizationId'],
+            'unresolved organization policy events must use null organizationId.',
+          );
+        }
+
+        if (metadata.organizationSlug !== undefined) {
+          addOrganizationMarketplacePolicyConsistencyIssue(
+            ['metadata', 'organizationSlug'],
+            'unresolved organization policy events must omit organizationSlug.',
+          );
+        }
+
+        if (value.targetId !== null) {
+          addOrganizationMarketplacePolicyConsistencyIssue(
+            ['targetId'],
+            'unresolved organization policy events must use null targetId.',
+          );
+        }
+      }
+
+      if (value.decision !== metadata.decision) {
+        addOrganizationMarketplacePolicyConsistencyIssue(
+          ['metadata', 'decision'],
+          'metadata decision must match the event decision.',
+        );
+      }
+
+      if (value.reason !== metadata.reasonCode) {
+        addOrganizationMarketplacePolicyConsistencyIssue(
+          ['reason'],
+          'event reason must match metadata reasonCode.',
+        );
+      }
+
+      const addOrganizationMarketplacePolicyReasonCodeIssue = (
+        allowedReasonCodes: ReadonlySet<string>,
+        message: string,
+      ): void => {
+        if (!allowedReasonCodes.has(metadata.reasonCode)) {
+          addOrganizationMarketplacePolicyConsistencyIssue(
+            ['metadata', 'reasonCode'],
+            message,
+          );
+        }
+      };
+
+      switch (value.eventType) {
+        case 'organization.marketplace_policy_updated':
+          if (!metadata.organizationResolved) {
+            addOrganizationMarketplacePolicyConsistencyIssue(
+              ['metadata', 'organizationResolved'],
+              'policy updates must include resolved organization attribution.',
+            );
+          }
+
+          if (value.decision !== 'allow') {
+            addOrganizationMarketplacePolicyConsistencyIssue(
+              ['decision'],
+              'policy updates must use decision allow.',
+            );
+          }
+
+          addOrganizationMarketplacePolicyReasonCodeIssue(
+            organizationMarketplacePolicyUpdatedReasonCodes,
+            'policy updates must use an update reason code.',
+          );
+          break;
+
+        case 'organization.marketplace_policy_template_applied':
+          if (!metadata.organizationResolved) {
+            addOrganizationMarketplacePolicyConsistencyIssue(
+              ['metadata', 'organizationResolved'],
+              'template application must include resolved organization attribution.',
+            );
+          }
+
+          if (value.decision !== 'allow') {
+            addOrganizationMarketplacePolicyConsistencyIssue(
+              ['decision'],
+              'template application must use decision allow.',
+            );
+          }
+
+          if (metadata.templateKey === undefined) {
+            addOrganizationMarketplacePolicyConsistencyIssue(
+              ['metadata', 'templateKey'],
+              'template application must include a code-owned template key.',
+            );
+          }
+
+          addOrganizationMarketplacePolicyReasonCodeIssue(
+            organizationMarketplacePolicyTemplateAppliedReasonCodes,
+            'template application must use a template application reason code.',
+          );
+          break;
+
+        case 'organization.marketplace_policy_access_denied':
+        case 'organization.marketplace_policy_runtime_denied':
+          if (value.decision !== 'deny') {
+            addOrganizationMarketplacePolicyConsistencyIssue(
+              ['decision'],
+              'policy deny events must use decision deny.',
+            );
+          }
+
+          addOrganizationMarketplacePolicyReasonCodeIssue(
+            organizationMarketplacePolicyDenyReasonCodes,
+            'policy deny events must use a safe deny reason code.',
+          );
+
+          if (value.eventType === 'organization.marketplace_policy_runtime_denied') {
+            if (metadata.providerSlug === undefined) {
+              addOrganizationMarketplacePolicyConsistencyIssue(
+                ['metadata', 'providerSlug'],
+                'runtime deny events must include providerSlug.',
+              );
+            }
+
+            if (metadata.mcpServerSlug === undefined) {
+              addOrganizationMarketplacePolicyConsistencyIssue(
+                ['metadata', 'mcpServerSlug'],
+                'runtime deny events must include mcpServerSlug.',
+              );
+            }
+
+            if (metadata.toolWireName === undefined) {
+              addOrganizationMarketplacePolicyConsistencyIssue(
+                ['metadata', 'toolWireName'],
+                'runtime deny events must include toolWireName.',
+              );
+            }
+
+            if (metadata.riskClass === undefined) {
+              addOrganizationMarketplacePolicyConsistencyIssue(
+                ['metadata', 'riskClass'],
+                'runtime deny events must include riskClass.',
+              );
+            }
+          }
+          break;
+      }
+    }
   });
 
 /**
@@ -510,6 +785,13 @@ export type AuditEventType = z.infer<typeof auditEventTypeSchema>;
  */
 export type ProviderAnalyticsAuditMetadata = z.infer<
   typeof providerAnalyticsAuditMetadataSchema
+>;
+
+/**
+ * Strict safe metadata accepted for organization marketplace policy audit events.
+ */
+export type OrganizationMarketplacePolicyAuditMetadata = z.infer<
+  typeof organizationMarketplacePolicyAuditMetadataSchema
 >;
 
 /**

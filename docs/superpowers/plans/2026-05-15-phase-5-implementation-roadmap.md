@@ -167,24 +167,26 @@ Residual boundary:
 
 ### Slice 50: Organization Marketplace Controls And Policy Templates
 
+Status: Implemented and in final verification locally in `codex/slice-50-org-marketplace-policy`.
+
 Goal: Add server-enforced organization controls for marketplace availability and tool exposure.
 
 Deliverables:
 
-- [ ] Organization marketplace policy persistence.
-- [ ] Policy templates for category, provider, MCP server, and risk-class controls.
-- [ ] Organization admin policy read/write APIs.
-- [ ] Marketplace search/detail policy integration.
-- [ ] Runtime exposure policy integration where marketplace policy affects tools.
-- [ ] Customer and admin UI surfaces for policy state.
-- [ ] Audit events for policy changes.
+- [x] Organization marketplace policy persistence.
+- [x] Policy templates for category, provider, MCP server, and risk-class controls.
+- [x] Organization admin policy read/write APIs.
+- [x] Marketplace search/detail policy integration.
+- [x] Runtime exposure policy integration where marketplace policy affects tools.
+- [x] Customer and admin UI surfaces for policy state.
+- [x] Audit events for policy changes.
 
 Verification:
 
-- [ ] Policy is enforced server-side, not only through UI filters.
-- [ ] Organization admins can manage only authorized organization policy.
-- [ ] End users cannot bypass policy through direct listing or connector URLs.
-- [ ] Runtime tool exposure respects policy decisions.
+- [x] Policy is enforced server-side, not only through UI filters.
+- [x] Organization admins can manage only authorized organization policy.
+- [x] End users cannot bypass policy through direct listing or connector URLs.
+- [x] Runtime tool exposure respects policy decisions.
 
 Residual boundary:
 

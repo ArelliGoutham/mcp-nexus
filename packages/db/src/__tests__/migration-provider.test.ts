@@ -119,4 +119,18 @@ describe('createMigrationProvider', () => {
     expect(typeof badgeMigration?.up).toBe('function');
     expect(typeof badgeMigration?.down).toBe('function');
   });
+
+  it('exposes the organization marketplace policy migration', async () => {
+    const provider = createMigrationProvider();
+    const migrations = await provider.getMigrations();
+    const policyMigration =
+      migrations['0021_create_organization_marketplace_policies'];
+
+    expect(Object.keys(migrations)).toContain(
+      '0021_create_organization_marketplace_policies',
+    );
+    expect(policyMigration).toBeDefined();
+    expect(typeof policyMigration?.up).toBe('function');
+    expect(typeof policyMigration?.down).toBe('function');
+  });
 });

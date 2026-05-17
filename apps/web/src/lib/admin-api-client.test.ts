@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addAdminSubmissionReviewComment,
+  applyOrganizationMarketplacePolicyTemplate,
   applyAdminSubmissionReviewDecision,
+  getOrganizationMarketplacePolicy,
   getAdminMarketplaceListingDetail,
   getAdminSubmissionReview,
   importAdminMcpToolPreviewRun,
+  listOrganizationMarketplacePolicyTemplates,
   listAdminMarketplaceListings,
   listAdminMcpEndpointValidationRuns,
   listAdminMcpServerSubmissions,
@@ -16,6 +19,7 @@ import {
   reviewAdminMcpServerSubmission,
   reviewAdminProviderSubmission,
   unpublishAdminMarketplaceListing,
+  updateOrganizationMarketplacePolicy,
   updateAdminSubmissionReviewChecklist,
 } from './admin-api-client.js';
 
@@ -23,6 +27,152 @@ describe('admin-api-client provider submissions', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
     vi.restoreAllMocks();
+  });
+
+  it('loads organization policy templates and mutations through safe admin endpoints', async () => {
+    const organizationId = '44444444-4444-4444-8444-444444444444';
+    const policyResponse = {
+      organization: {
+        id: organizationId,
+        slug: 'acme-quick-commerce',
+        displayName: 'Acme Quick Commerce',
+        status: 'active',
+      },
+      environment: 'local',
+      policy: {
+        id: 'policy-1',
+        organizationId,
+        environment: 'local',
+        status: 'active',
+        templateKey: 'balanced_marketplace',
+        defaultListingAvailability: 'allow',
+        allowedCategorySlugs: [],
+        blockedCategorySlugs: [],
+        allowedProviderSlugs: [],
+        blockedProviderSlugs: [],
+        allowedMcpServerRefs: [],
+        blockedMcpServerRefs: [],
+        allowedRiskClasses: [],
+        blockedRiskClasses: ['restricted'],
+        safeSummary: 'Balanced organization policy.',
+        createdAt: '2026-05-16T00:00:00.000Z',
+        updatedAt: '2026-05-16T00:00:00.000Z',
+      },
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            templates: [
+              {
+                key: 'balanced_marketplace',
+                name: 'Balanced marketplace',
+                summary: 'Allow approved marketplace entries while blocking restricted runtime risk.',
+                status: 'active',
+                defaultListingAvailability: 'allow',
+                blockedRiskClasses: ['restricted'],
+              },
+            ],
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(policyResponse),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ ...policyResponse, updateSummary: { status: 'updated' } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ ...policyResponse, updateSummary: { status: 'updated' } }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listOrganizationMarketplacePolicyTemplates()).resolves.toMatchObject({
+      templates: [{ key: 'balanced_marketplace', blockedRiskClasses: ['restricted'] }],
+    });
+    await expect(getOrganizationMarketplacePolicy(organizationId)).resolves.toMatchObject({
+      organization: { slug: 'acme-quick-commerce' },
+      policy: { templateKey: 'balanced_marketplace' },
+    });
+    await expect(
+      updateOrganizationMarketplacePolicy(organizationId, {
+        defaultListingAvailability: 'allow',
+        blockedRiskClasses: ['restricted'],
+        safeSummary: 'Balanced organization policy.',
+      }),
+    ).resolves.toMatchObject({ updateSummary: { status: 'updated' } });
+    await expect(
+      applyOrganizationMarketplacePolicyTemplate(organizationId, 'balanced_marketplace'),
+    ).resolves.toMatchObject({ updateSummary: { status: 'updated' } });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/admin/organizations/marketplace-policy/templates',
+      { credentials: 'include' },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      `http://localhost:4000/admin/organizations/${organizationId}/marketplace-policy`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          defaultListingAvailability: 'allow',
+          blockedRiskClasses: ['restricted'],
+          safeSummary: 'Balanced organization policy.',
+        }),
+        credentials: 'include',
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      `http://localhost:4000/admin/organizations/${organizationId}/marketplace-policy/apply-template`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ templateKey: 'balanced_marketplace' }),
+        credentials: 'include',
+      },
+    );
+  });
+
+  it('rejects organization policy API payloads containing unsafe response keys', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              templates: [
+                {
+                  key: 'balanced_marketplace',
+                  name: 'Balanced marketplace',
+                  summary: 'Allow approved marketplace entries while blocking restricted runtime risk.',
+                  status: 'active',
+                  defaultListingAvailability: 'allow',
+                  blockedRiskClasses: ['restricted'],
+                  providerEndpointUrl: 'https://provider.example.test/mcp?token=raw',
+                  rawPolicy: { providerResponse: 'raw provider material' },
+                },
+              ],
+            }),
+        }),
+      ),
+    );
+
+    await expect(listOrganizationMarketplacePolicyTemplates()).rejects.toMatchObject({
+      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+    });
   });
 
   it('reviews, publishes, and unpublishes marketplace listings through safe admin endpoints', async () => {

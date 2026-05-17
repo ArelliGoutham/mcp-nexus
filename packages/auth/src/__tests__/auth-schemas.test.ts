@@ -13,8 +13,23 @@ describe('auth schemas', () => {
       'pine_admin',
       'pine_security_admin',
       'pine_readonly_admin',
+      'organization_admin',
       'provider_developer',
     ]);
+  });
+
+  it('validates organization admin Pine Connect sessions', () => {
+    const parsed = pineSessionSchema.parse({
+      id: '018f3a1a-0000-7000-9000-000000000012',
+      userId: '018f3a1a-0000-7000-9000-000000000003',
+      sessionBinding: 'sha256:masked-organization-admin-binding',
+      roles: ['organization_admin'],
+      createdAt: new Date('2026-05-16T00:00:00.000Z'),
+      expiresAt: new Date('2026-05-16T01:00:00.000Z'),
+      revokedAt: null,
+    });
+
+    expect(parsed.roles).toEqual(['organization_admin']);
   });
 
   it('rejects users without roles', () => {

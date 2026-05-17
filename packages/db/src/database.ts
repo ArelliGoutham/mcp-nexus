@@ -24,6 +24,9 @@ import type {
   EndpointTransport,
   JsonObject,
   MarketplaceVerificationBadgeKey,
+  OrganizationMarketplaceDefaultListingAvailability,
+  OrganizationMarketplacePolicyTemplateKey,
+  OrganizationMarketplaceRiskClass,
   ProviderStatus,
   ToolDefaultPermission,
   ToolDefaultVisibility,
@@ -516,6 +519,26 @@ export interface MarketplaceListingTable {
 export type MarketplaceVerificationBadgeStatus = 'active' | 'revoked';
 
 /**
+ * Lifecycle state for an organization policy owner boundary.
+ */
+export type PineOrganizationStatus = 'active' | 'disabled';
+
+/**
+ * Organization membership role used by server-side policy authorization.
+ */
+export type PineOrganizationMembershipRole = 'member' | 'admin';
+
+/**
+ * Organization membership lifecycle state.
+ */
+export type PineOrganizationMembershipStatus = 'active' | 'inactive';
+
+/**
+ * Organization marketplace policy lifecycle state.
+ */
+export type OrganizationMarketplacePolicyStatus = 'active' | 'inactive';
+
+/**
  * Row shape for Pine-granted marketplace verification badges. Badge evidence is
  * a safe admin-reviewed summary only; raw endpoint URLs, auth refs, provider
  * payloads, reviewer notes, and token material are never stored here.
@@ -531,6 +554,68 @@ export interface MarketplaceVerificationBadgeTable {
   readonly revoked_by_user_id: string | null;
   readonly granted_at: TimestampColumn;
   readonly revoked_at: NullableTimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for organization policy owner boundaries. Organizations are not
+ * billing accounts; they only scope marketplace and runtime policy.
+ */
+export interface PineOrganizationTable {
+  readonly id: Generated<string>;
+  readonly slug: string;
+  readonly display_name: string;
+  readonly status: PineOrganizationStatus;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for server-side organization memberships. User email and identity
+ * provider details remain on pine_users and are not copied here.
+ */
+export interface PineOrganizationMembershipTable {
+  readonly id: Generated<string>;
+  readonly organization_id: string;
+  readonly user_id: string;
+  readonly role: PineOrganizationMembershipRole;
+  readonly status: PineOrganizationMembershipStatus;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
+ * Row shape for persisted organization marketplace controls. Rule fields store
+ * safe normalized identifiers only, never endpoint URLs, auth refs, tokens, raw
+ * provider responses, user emails, or tool arguments.
+ */
+export interface OrganizationMarketplacePolicyTable {
+  readonly id: Generated<string>;
+  readonly organization_id: string;
+  readonly environment: EndpointEnvironment;
+  readonly status: OrganizationMarketplacePolicyStatus;
+  readonly template_key: OrganizationMarketplacePolicyTemplateKey | null;
+  readonly default_listing_availability: OrganizationMarketplaceDefaultListingAvailability;
+  readonly allowed_category_slugs: StringArrayColumn;
+  readonly blocked_category_slugs: StringArrayColumn;
+  readonly allowed_provider_slugs: StringArrayColumn;
+  readonly blocked_provider_slugs: StringArrayColumn;
+  readonly allowed_mcp_server_refs: StringArrayColumn;
+  readonly blocked_mcp_server_refs: StringArrayColumn;
+  readonly allowed_risk_classes: ColumnType<
+    readonly OrganizationMarketplaceRiskClass[],
+    readonly OrganizationMarketplaceRiskClass[] | undefined,
+    readonly OrganizationMarketplaceRiskClass[]
+  >;
+  readonly blocked_risk_classes: ColumnType<
+    readonly OrganizationMarketplaceRiskClass[],
+    readonly OrganizationMarketplaceRiskClass[] | undefined,
+    readonly OrganizationMarketplaceRiskClass[]
+  >;
+  readonly safe_summary: string | null;
+  readonly created_by_user_id: string;
+  readonly updated_by_user_id: string | null;
+  readonly created_at: TimestampColumn;
   readonly updated_at: TimestampColumn;
 }
 
@@ -720,6 +805,9 @@ export interface PineDatabase {
   readonly submission_review_checklists: SubmissionReviewChecklistTable;
   readonly marketplace_listings: MarketplaceListingTable;
   readonly marketplace_verification_badges: MarketplaceVerificationBadgeTable;
+  readonly pine_organizations: PineOrganizationTable;
+  readonly pine_organization_memberships: PineOrganizationMembershipTable;
+  readonly organization_marketplace_policies: OrganizationMarketplacePolicyTable;
   readonly audit_events: AuditEventTable;
   readonly runtime_kill_switches: RuntimeKillSwitchTable;
   readonly runtime_rate_limit_policies: RuntimeRateLimitPolicyTable;

@@ -31,6 +31,7 @@ import {
   type McpEndpointRecord,
   type McpServerRecord,
   type McpServerWithTools,
+  type McpServerWithToolsQuery,
   type McpToolRecord,
   type McpToolUpdateInput,
   type ProviderCategoryRecord,
@@ -1099,6 +1100,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
       ])
       .orderBy('providers.slug', 'asc')
       .orderBy('mcp_servers.slug', 'asc')
+      .$if(query.limit !== undefined, (qb) => qb.limit(query.limit ?? 0))
       .execute();
 
     return rows.map((row) => ({
@@ -1110,6 +1112,7 @@ export class KyselyRegistryRepository implements RegistryRepository {
   async getMcpServerWithTools(
     providerSlug: string,
     mcpServerSlug: string,
+    query: McpServerWithToolsQuery = {},
   ): Promise<McpServerWithTools | null> {
     const provider = await this.findProvider(providerSlug);
     if (!provider) {
@@ -1139,7 +1142,14 @@ export class KyselyRegistryRepository implements RegistryRepository {
         .selectFrom('mcp_tools')
         .selectAll()
         .where('mcp_server_id', '=', server.id)
+        .$if(query.toolWireName !== undefined, (qb) =>
+          qb.where('wire_name', '=', query.toolWireName ?? ''),
+        )
+        .$if(query.activeVisibleToolsOnly === true, (qb) =>
+          qb.where('status', '=', 'active').where('default_visibility', '=', 'visible'),
+        )
         .orderBy('wire_name', 'asc')
+        .$if(query.toolLimit !== undefined, (qb) => qb.limit(query.toolLimit ?? 0))
         .execute(),
     ]);
 

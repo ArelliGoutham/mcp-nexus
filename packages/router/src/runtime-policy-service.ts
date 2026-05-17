@@ -8,8 +8,12 @@ import {
   type McpEndpointRecord,
   type McpServerRecord,
   type McpToolRecord,
+  type OrganizationMarketplacePolicyDecision,
+  type OrganizationMarketplacePolicyRules,
+  type OrganizationMarketplaceRiskClass,
   type ProviderRecord,
   type RegistryRepository,
+  evaluateOrganizationMarketplacePolicy,
   evaluateProductionEndpointGuardrail,
   wireNameSchema,
 } from '@pine-connect/registry';
@@ -80,6 +84,15 @@ export interface RuntimeSafeTarget {
     | 'user_provider_mcp_tool';
   /** Seconds until retry when supplied by runtime safety rate-limit policy. */
   readonly retryAfterSeconds?: number;
+  /** Safe organization ID when organization policy is resolved. */
+  readonly organizationId?: string;
+  /** Safe organization slug when organization policy is resolved. */
+  readonly organizationSlug?: string;
+  /** Fine-grained safe organization policy reason. */
+  readonly organizationPolicyReason?: Exclude<
+    OrganizationMarketplacePolicyDecision,
+    { readonly allowed: true }
+  >['reason'];
 }
 
 /**
@@ -118,6 +131,50 @@ export type RuntimePolicyDecision =
     };
 
 /**
+ * Already-resolved target metadata used for non-consuming runtime tool visibility decisions.
+ */
+export interface RuntimeVisibleToolTarget {
+  /** Active provider registry record that owns the MCP server. */
+  readonly provider: ProviderRecord;
+  /** Active MCP server registry record that owns the tool. */
+  readonly server: McpServerRecord;
+  /** Marketplace category slug for organization policy matching. */
+  readonly categorySlug: string | null;
+  /** Active endpoint selected for the configured runtime environment. */
+  readonly activeEndpoint: McpEndpointRecord;
+  /** Active visible MCP tool being considered for listing. */
+  readonly tool: McpToolRecord;
+}
+
+/**
+ * Authenticated request context for one external MCP tool listing decision.
+ */
+export interface RuntimeToolVisibilityContext {
+  /** Request correlation ID propagated from the inbound gateway request. */
+  readonly requestId: string;
+  /** Authenticated Pine Connect user listing runtime tools. */
+  readonly user: { readonly id: string; readonly roles: readonly string[] };
+  /** Already-resolved provider/server/endpoint/tool target metadata. */
+  readonly target: RuntimeVisibleToolTarget;
+  /** Request-scoped organization policy resolution, shared across tools/list candidates. */
+  readonly organizationPolicyResolution?: RuntimeOrganizationPolicyResolution;
+}
+
+/**
+ * Runtime policy allow or deny decision for listing one external MCP tool.
+ */
+export type RuntimeToolVisibilityDecision =
+  | {
+      readonly allowed: true;
+      readonly reason: 'runtime_policy_visible';
+    }
+  | {
+      readonly allowed: false;
+      readonly reason: RuntimeDenialReason;
+      readonly safeTarget?: RuntimeSafeTarget;
+    };
+
+/**
  * Narrow runtime safety evaluator port supplied by composition wiring.
  */
 export interface RuntimeSafetyEvaluator {
@@ -130,6 +187,42 @@ export interface RuntimeSafetyEvaluator {
     readonly target: RuntimeSafetyTarget;
   }): Promise<RuntimeSafetyDecision>;
 }
+
+/**
+ * Resolver for active organization marketplace policy used by runtime decisions.
+ */
+export interface RuntimeOrganizationPolicyResolver {
+  /**
+   * Resolves the caller's active organization policy for the runtime environment.
+   */
+  resolveForUser(input: {
+    readonly userId: string;
+    readonly environment: RuntimePolicyConfig['environment'];
+  }): Promise<{
+    readonly organization: {
+      readonly id: string;
+      readonly slug: string;
+    };
+    readonly policy: OrganizationMarketplacePolicyRules | null;
+  } | null>;
+}
+
+export interface RuntimeResolvedOrganizationPolicy {
+  readonly organization: {
+    readonly id: string;
+    readonly slug: string;
+  };
+  readonly policy: OrganizationMarketplacePolicyRules | null;
+}
+
+export type RuntimeOrganizationPolicyResolution =
+  | {
+      readonly status: 'resolved';
+      readonly resolved: RuntimeResolvedOrganizationPolicy | null;
+    }
+  | {
+      readonly status: 'unavailable';
+    };
 
 /**
  * Clock function injected into runtime policy services for deterministic safety checks.
@@ -150,6 +243,8 @@ export interface RuntimePolicyServiceOptions {
   readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'>;
   /** Runtime safety evaluator used for kill switches and rate limits before any allow decision. */
   readonly runtimeSafetyEvaluator: RuntimeSafetyEvaluator;
+  /** Organization marketplace policy resolver used before token or provider access. */
+  readonly organizationPolicyResolver?: RuntimeOrganizationPolicyResolver;
   /** Clock used for deterministic runtime safety evaluation timestamps. */
   readonly now?: RuntimePolicyClock;
 }
@@ -175,6 +270,7 @@ export class RuntimePolicyService {
   private readonly connectionRepository: Pick<UserConnectionRepository, 'findCurrentConnection'>;
   private readonly permissionRepository: Pick<UserToolPermissionRepository, 'findActivePermission'>;
   private readonly runtimeSafetyEvaluator: RuntimeSafetyEvaluator | undefined;
+  private readonly organizationPolicyResolver: RuntimeOrganizationPolicyResolver | undefined;
   private readonly now: RuntimePolicyClock;
 
   constructor(options: RuntimePolicyServiceOptions) {
@@ -183,7 +279,31 @@ export class RuntimePolicyService {
     this.connectionRepository = options.connectionRepository;
     this.permissionRepository = options.permissionRepository;
     this.runtimeSafetyEvaluator = options.runtimeSafetyEvaluator;
+    this.organizationPolicyResolver = options.organizationPolicyResolver;
     this.now = options.now ?? (() => new Date());
+  }
+
+  /**
+   * Resolves organization policy once for request-scoped runtime list decisions.
+   */
+  async resolveOrganizationPolicyForUser(input: {
+    readonly userId: string;
+  }): Promise<RuntimeOrganizationPolicyResolution> {
+    if (this.organizationPolicyResolver === undefined) {
+      return { status: 'unavailable' };
+    }
+
+    try {
+      return {
+        status: 'resolved',
+        resolved: await this.organizationPolicyResolver.resolveForUser({
+          userId: input.userId,
+          environment: this.config.environment,
+        }),
+      };
+    } catch {
+      return { status: 'unavailable' };
+    }
   }
 
   /**
@@ -251,6 +371,16 @@ export class RuntimePolicyService {
       requiredScopes: tool.requiredScopes,
       riskClass: riskClassFromToolRiskLevel(tool.riskLevel),
     };
+
+    const organizationPolicyDecision = await this.evaluateOrganizationPolicy({
+      context,
+      registryRecord,
+      resolvedSafeTarget,
+    });
+
+    if (organizationPolicyDecision !== null) {
+      return organizationPolicyDecision;
+    }
 
     const productionGuardrailViolation = evaluateProductionEndpointGuardrail({
       providerSlug: registryRecord.provider.slug,
@@ -334,6 +464,99 @@ export class RuntimePolicyService {
     };
   }
 
+  /**
+   * Decides whether an already-resolved external MCP tool is safe to expose in tools/list.
+   *
+   * This path intentionally avoids runtime safety rate-limit evaluation. The call path still
+   * enforces runtime safety immediately before provider access.
+   */
+  async decideListVisibleTool(
+    context: RuntimeToolVisibilityContext,
+  ): Promise<RuntimeToolVisibilityDecision> {
+    const registryRecord: ResolvedRegistryRecord = {
+      provider: context.target.provider,
+      server: context.target.server,
+      categorySlug: context.target.categorySlug,
+      endpoints: [context.target.activeEndpoint],
+      tools: [context.target.tool],
+    };
+    const safeTarget = toSafeTarget(registryRecord, context.target.tool.wireName);
+
+    if (registryRecord.provider.status !== 'active') {
+      return deny('provider_disabled', safeTarget);
+    }
+
+    if (registryRecord.server.status !== 'active') {
+      return deny('mcp_server_disabled', safeTarget);
+    }
+
+    const activeEndpoint =
+      context.target.activeEndpoint.environment === this.config.environment &&
+      context.target.activeEndpoint.status === 'active'
+        ? context.target.activeEndpoint
+        : undefined;
+
+    if (activeEndpoint === undefined) {
+      return deny('endpoint_unavailable', safeTarget);
+    }
+
+    const tool = context.target.tool;
+    if (tool.status !== 'active' || tool.defaultVisibility !== 'visible') {
+      return deny('tool_disabled', {
+        ...safeTarget,
+        endpointId: activeEndpoint.id,
+      });
+    }
+
+    const resolvedSafeTarget = {
+      ...safeTarget,
+      endpointId: activeEndpoint.id,
+      requiredScopes: tool.requiredScopes,
+      riskClass: riskClassFromToolRiskLevel(tool.riskLevel),
+    };
+
+    const organizationPolicyInput = {
+      context: {
+        requestId: context.requestId,
+        user: context.user,
+        toolName: tool.wireName,
+      },
+      registryRecord,
+      resolvedSafeTarget,
+      ...(context.organizationPolicyResolution === undefined
+        ? {}
+        : { resolvedOrganizationPolicy: context.organizationPolicyResolution }),
+    };
+
+    const organizationPolicyDecision = await this.evaluateOrganizationPolicy(organizationPolicyInput);
+
+    if (organizationPolicyDecision !== null) {
+      return organizationPolicyDecision;
+    }
+
+    const productionGuardrailViolation = evaluateProductionEndpointGuardrail({
+      providerSlug: registryRecord.provider.slug,
+      mcpServerSlug: registryRecord.server.slug,
+      endpointId: activeEndpoint.id,
+      environment: activeEndpoint.environment,
+      authType: activeEndpoint.authType,
+      status: activeEndpoint.status,
+    });
+
+    if (productionGuardrailViolation !== null) {
+      return deny('no_auth_mcp_blocked', resolvedSafeTarget);
+    }
+
+    if (activeEndpoint.authType === 'none' && !this.config.allowNoAuthMcp) {
+      return deny('no_auth_mcp_blocked', resolvedSafeTarget);
+    }
+
+    return {
+      allowed: true,
+      reason: 'runtime_policy_visible',
+    };
+  }
+
   private async evaluateRuntimeSafety(input: {
     readonly context: RuntimeToolCallContext;
     readonly registryRecord: ResolvedRegistryRecord;
@@ -375,6 +598,70 @@ export class RuntimePolicyService {
     return deny(decision.reason, safetyDeniedSafeTarget(input.resolvedSafeTarget, decision));
   }
 
+  private async evaluateOrganizationPolicy(input: {
+    readonly context: RuntimeToolCallContext;
+    readonly registryRecord: ResolvedRegistryRecord;
+    readonly resolvedSafeTarget: RuntimeSafeTarget;
+    readonly resolvedOrganizationPolicy?: RuntimeOrganizationPolicyResolution;
+  }): Promise<Extract<RuntimePolicyDecision, { readonly allowed: false }> | null> {
+    const organizationPolicyResolution =
+      input.resolvedOrganizationPolicy ??
+      (await this.resolveOrganizationPolicyForUser({ userId: input.context.user.id }));
+
+    if (organizationPolicyResolution.status === 'unavailable') {
+      return deny('organization_policy_blocked', {
+        ...input.resolvedSafeTarget,
+        organizationPolicyReason: 'organization_policy_default_block',
+      });
+    }
+
+    const resolvedPolicy = organizationPolicyResolution.resolved;
+
+    if (resolvedPolicy === null) {
+      return deny('organization_policy_blocked', {
+        ...input.resolvedSafeTarget,
+        organizationPolicyReason: 'organization_policy_default_block',
+      });
+    }
+
+    if (resolvedPolicy.policy === null) {
+      return deny('organization_policy_blocked', {
+        ...input.resolvedSafeTarget,
+        organizationId: resolvedPolicy.organization.id,
+        organizationSlug: resolvedPolicy.organization.slug,
+        organizationPolicyReason: 'organization_policy_default_block',
+      });
+    }
+
+    const decision = evaluateOrganizationMarketplacePolicy({
+      policy: toOrganizationPolicyRules(resolvedPolicy.policy),
+      target: {
+        providerSlug: input.registryRecord.provider.slug,
+        mcpServerRef: `${input.registryRecord.provider.slug}/${input.registryRecord.server.slug}`,
+        categorySlugs:
+          input.registryRecord.categorySlug === null
+            ? []
+            : [input.registryRecord.categorySlug],
+        riskClass: organizationRiskClassFromToolRiskLevel(
+          input.registryRecord.tools.find(
+            (tool) => tool.wireName === input.context.toolName,
+          )?.riskLevel,
+        ),
+      },
+    });
+
+    if (decision.allowed) {
+      return null;
+    }
+
+    return deny('organization_policy_blocked', {
+      ...input.resolvedSafeTarget,
+      organizationId: resolvedPolicy.organization.id,
+      organizationSlug: resolvedPolicy.organization.slug,
+      organizationPolicyReason: decision.reason,
+    });
+  }
+
   private async resolveRegistryRecord(
     connectorSlug: string,
     toolWireName: string,
@@ -392,6 +679,7 @@ export class RuntimePolicyService {
       const record = await this.registryRepository.getMcpServerWithTools(
         candidate.providerSlug,
         candidate.mcpServerSlug,
+        { toolWireName },
       );
 
       if (record === null || !record.tools.some((tool) => tool.wireName === toolWireName)) {
@@ -550,6 +838,57 @@ const riskClassFromToolRiskLevel = (
     default:
       return 'unknown';
   }
+};
+
+const organizationRiskClassFromToolRiskLevel = (
+  riskLevel: McpToolRecord['riskLevel'] | undefined,
+): OrganizationMarketplaceRiskClass => {
+  switch (riskLevel) {
+    case 'low':
+    case 'medium':
+    case 'high':
+    case 'restricted':
+      return riskLevel;
+    default:
+      return 'restricted';
+  }
+};
+
+const toOrganizationPolicyRules = (
+  policy: OrganizationMarketplacePolicyRules,
+): OrganizationMarketplacePolicyRules => {
+  const rules: OrganizationMarketplacePolicyRules = {
+    defaultListingAvailability: policy.defaultListingAvailability,
+  };
+
+  return {
+    ...rules,
+    ...(policy.status === undefined ? {} : { status: policy.status }),
+    ...(policy.allowedCategorySlugs === undefined
+      ? {}
+      : { allowedCategorySlugs: policy.allowedCategorySlugs }),
+    ...(policy.blockedCategorySlugs === undefined
+      ? {}
+      : { blockedCategorySlugs: policy.blockedCategorySlugs }),
+    ...(policy.allowedProviderSlugs === undefined
+      ? {}
+      : { allowedProviderSlugs: policy.allowedProviderSlugs }),
+    ...(policy.blockedProviderSlugs === undefined
+      ? {}
+      : { blockedProviderSlugs: policy.blockedProviderSlugs }),
+    ...(policy.allowedMcpServerRefs === undefined
+      ? {}
+      : { allowedMcpServerRefs: policy.allowedMcpServerRefs }),
+    ...(policy.blockedMcpServerRefs === undefined
+      ? {}
+      : { blockedMcpServerRefs: policy.blockedMcpServerRefs }),
+    ...(policy.allowedRiskClasses === undefined
+      ? {}
+      : { allowedRiskClasses: policy.allowedRiskClasses }),
+    ...(policy.blockedRiskClasses === undefined
+      ? {}
+      : { blockedRiskClasses: policy.blockedRiskClasses }),
+  };
 };
 
 const safetyDeniedSafeTarget = (

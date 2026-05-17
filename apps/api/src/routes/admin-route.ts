@@ -20,6 +20,10 @@ import {
   mcpServerInputSchema,
   mcpServerUpdateInputSchema,
   mcpToolUpdateInputSchema,
+  organizationMarketplacePolicyMcpServerRefSchema,
+  organizationMarketplacePolicySlugSchema,
+  organizationMarketplaceRiskClassSchema,
+  organizationMarketplacePolicyTemplateKeys,
   providerInputSchema,
   providerUpdateInputSchema,
   slugSchema,
@@ -109,6 +113,12 @@ import {
   adminRuntimeSafetyKillSwitchMutationResponseJsonSchema,
   adminRuntimeSafetyRateLimitPolicyMutationResponseJsonSchema,
   adminRuntimeSafetyRateLimitPolicyUpsertBodyJsonSchema,
+  organizationMarketplacePolicyForbiddenResponseJsonSchema,
+  organizationMarketplacePolicyMutationResponseJsonSchema,
+  organizationMarketplacePolicyResponseJsonSchema,
+  organizationMarketplacePolicyTemplateApplyBodyJsonSchema,
+  organizationMarketplacePolicyTemplatesResponseJsonSchema,
+  organizationMarketplacePolicyUpdateBodyJsonSchema,
   adminMcpToolPreviewImportResponseJsonSchema,
   errorResponseSchema,
   genericObjectResponseSchema,
@@ -128,6 +138,13 @@ import {
   submissionReviewEventJsonSchema,
   submissionReviewQueueResponseJsonSchema,
 } from '../openapi/http-schemas.js';
+import {
+  OrganizationMarketplacePolicyService,
+  OrganizationMarketplacePolicyServiceError,
+  type OrganizationMarketplacePolicyMutationResult,
+  type OrganizationMarketplacePolicyResult,
+  type OrganizationMarketplacePolicyUpdateInput,
+} from '../organizations/organization-marketplace-policy-service.js';
 import { openApiResponses } from '../openapi/openapi-route-transform.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
@@ -145,6 +162,7 @@ type AdminRouteServices = Pick<
   | 'mcpToolPreviewRepository'
   | 'submissionReviewRepository'
   | 'marketplaceListingRepository'
+  | 'organizationPolicyRepository'
 > & {
   readonly auditEventReader: NonNullable<ApiServiceBundle['auditEventReader']>;
 };
@@ -213,6 +231,55 @@ const providerMembershipParamsJsonSchema = {
     membershipId: { type: 'string', format: 'uuid' },
   },
 } as const;
+
+const organizationMarketplacePolicyParamsSchema = z
+  .object({
+    organizationId: z.string().uuid(),
+  })
+  .strict();
+
+const organizationMarketplacePolicyParamsJsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['organizationId'],
+  properties: {
+    organizationId: { type: 'string', format: 'uuid' },
+  },
+} as const;
+
+const organizationMarketplacePolicySlugListSchema = z
+  .array(organizationMarketplacePolicySlugSchema)
+  .max(100)
+  .optional();
+const organizationMarketplacePolicyMcpServerRefListSchema = z
+  .array(organizationMarketplacePolicyMcpServerRefSchema)
+  .max(100)
+  .optional();
+const organizationMarketplacePolicyRiskClassListSchema = z
+  .array(organizationMarketplaceRiskClassSchema)
+  .max(4)
+  .optional();
+
+const organizationMarketplacePolicyUpdateBodySchema = z
+  .object({
+    defaultListingAvailability: z.enum(['allow', 'block']),
+    allowedCategorySlugs: organizationMarketplacePolicySlugListSchema,
+    blockedCategorySlugs: organizationMarketplacePolicySlugListSchema,
+    allowedProviderSlugs: organizationMarketplacePolicySlugListSchema,
+    blockedProviderSlugs: organizationMarketplacePolicySlugListSchema,
+    allowedMcpServerRefs: organizationMarketplacePolicyMcpServerRefListSchema,
+    blockedMcpServerRefs: organizationMarketplacePolicyMcpServerRefListSchema,
+    allowedRiskClasses: organizationMarketplacePolicyRiskClassListSchema,
+    blockedRiskClasses: organizationMarketplacePolicyRiskClassListSchema,
+    safeSummary: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict();
+
+const organizationMarketplacePolicyApplyTemplateBodySchema = z
+  .object({
+    templateKey: z.enum(organizationMarketplacePolicyTemplateKeys),
+  })
+  .strict();
 
 const submissionReviewParamsSchema = z
   .object({
@@ -753,6 +820,8 @@ const adminSessionResponseJsonSchema = {
         'canActivateRuntimeSafetyKillSwitch',
         'canDeactivateRuntimeSafetyKillSwitch',
         'canUpdateRuntimeSafetyPolicy',
+        'canReadOrganizationMarketplacePolicy',
+        'canMutateOrganizationMarketplacePolicy',
         'role',
       ],
       properties: {
@@ -764,6 +833,8 @@ const adminSessionResponseJsonSchema = {
         canActivateRuntimeSafetyKillSwitch: { type: 'boolean' },
         canDeactivateRuntimeSafetyKillSwitch: { type: 'boolean' },
         canUpdateRuntimeSafetyPolicy: { type: 'boolean' },
+        canReadOrganizationMarketplacePolicy: { type: 'boolean' },
+        canMutateOrganizationMarketplacePolicy: { type: 'boolean' },
         role: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       },
     },
@@ -1341,6 +1412,12 @@ export function registerAdminRoute(
     auditWriter: services.auditWriter,
     environment: config.environment,
   });
+  const organizationPolicyService = new OrganizationMarketplacePolicyService({
+    config,
+    authService: services.authService,
+    repository: services.organizationPolicyRepository,
+    auditWriter: services.auditWriter,
+  });
 
   app.get(
     '/admin/session',
@@ -1360,7 +1437,7 @@ export function registerAdminRoute(
       },
     },
     async (request, reply) => {
-      const currentAdmin = await requireAdmin(request, config, services);
+      const currentAdmin = await requireAdminSession(request, config, services);
       if (!currentAdmin.authenticated) {
         return reply.code(currentAdmin.statusCode).send(currentAdmin.body);
       }
@@ -1370,6 +1447,203 @@ export function registerAdminRoute(
         user: currentAdmin.user,
         adminAccess: currentAdmin.adminAccess,
       });
+    },
+  );
+
+  app.get(
+    '/admin/organizations/marketplace-policy/templates',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: organizationMarketplacePolicyTemplatesResponseJsonSchema,
+          401: errorResponseSchema,
+          403: organizationMarketplacePolicyForbiddenResponseJsonSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'List code-owned organization marketplace policy templates',
+        security: [{ PineConnectSession: [] }],
+      },
+    },
+    async (request, reply) => {
+      try {
+        const templates = await organizationPolicyService.listTemplates({
+          requestId: request.id,
+          sessionCookieValue: request.cookies[config.session.cookieName],
+        });
+        request.log.info(
+          {
+            requestId: request.id,
+            safeStatus: 'organization_marketplace_policy_templates_listed',
+            templateCount: templates.length,
+          },
+          'Organization marketplace policy templates listed.',
+        );
+        return reply.send({ templates });
+      } catch (error) {
+        return sendOrganizationMarketplacePolicyError(request, reply, error);
+      }
+    },
+  );
+
+  app.get(
+    '/admin/organizations/:organizationId/marketplace-policy',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: organizationMarketplacePolicyResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: organizationMarketplacePolicyForbiddenResponseJsonSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Read an organization marketplace policy',
+        security: [{ PineConnectSession: [] }],
+        params: organizationMarketplacePolicyParamsJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      const params = organizationMarketplacePolicyParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send(invalidOrganizationMarketplacePolicyInputBody());
+      }
+
+      try {
+        const result = await organizationPolicyService.getPolicy({
+          context: {
+            requestId: request.id,
+            sessionCookieValue: request.cookies[config.session.cookieName],
+          },
+          organizationId: params.data.organizationId,
+        });
+        request.log.info(
+          {
+            requestId: request.id,
+            organizationId: params.data.organizationId,
+            safeStatus: 'organization_marketplace_policy_read',
+          },
+          'Organization marketplace policy read.',
+        );
+        return reply.send(toOrganizationMarketplacePolicyResponse(result));
+      } catch (error) {
+        return sendOrganizationMarketplacePolicyError(request, reply, error);
+      }
+    },
+  );
+
+  app.put(
+    '/admin/organizations/:organizationId/marketplace-policy',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: organizationMarketplacePolicyMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: organizationMarketplacePolicyForbiddenResponseJsonSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Update an organization marketplace policy',
+        security: [{ PineConnectSession: [] }],
+        params: organizationMarketplacePolicyParamsJsonSchema,
+        body: organizationMarketplacePolicyUpdateBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidOrganizationMarketplacePolicyInputBody());
+      }
+
+      const params = organizationMarketplacePolicyParamsSchema.safeParse(request.params);
+      const body = organizationMarketplacePolicyUpdateBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidOrganizationMarketplacePolicyInputBody());
+      }
+
+      try {
+        const result = await organizationPolicyService.updatePolicy({
+          context: {
+            requestId: request.id,
+            sessionCookieValue: request.cookies[config.session.cookieName],
+          },
+          organizationId: params.data.organizationId,
+          policy: toOrganizationMarketplacePolicyUpdateInput(body.data),
+        });
+        request.log.info(
+          {
+            requestId: request.id,
+            organizationId: params.data.organizationId,
+            safeStatus: 'organization_marketplace_policy_updated',
+          },
+          'Organization marketplace policy updated.',
+        );
+        return reply.send(toOrganizationMarketplacePolicyMutationResponse(result));
+      } catch (error) {
+        return sendOrganizationMarketplacePolicyError(request, reply, error);
+      }
+    },
+  );
+
+  app.post(
+    '/admin/organizations/:organizationId/marketplace-policy/apply-template',
+    {
+      config: {
+        swaggerTransform: openApiResponses({
+          200: organizationMarketplacePolicyMutationResponseJsonSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: organizationMarketplacePolicyForbiddenResponseJsonSchema,
+          503: errorResponseSchema,
+        }),
+      },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Apply a code-owned organization marketplace policy template',
+        security: [{ PineConnectSession: [] }],
+        params: organizationMarketplacePolicyParamsJsonSchema,
+        body: organizationMarketplacePolicyTemplateApplyBodyJsonSchema,
+      },
+    },
+    async (request, reply) => {
+      if (hasValidationError(request)) {
+        return reply.code(400).send(invalidOrganizationMarketplacePolicyInputBody());
+      }
+
+      const params = organizationMarketplacePolicyParamsSchema.safeParse(request.params);
+      const body = organizationMarketplacePolicyApplyTemplateBodySchema.safeParse(request.body);
+      if (!params.success || !body.success) {
+        return reply.code(400).send(invalidOrganizationMarketplacePolicyInputBody());
+      }
+
+      try {
+        const result = await organizationPolicyService.applyTemplate({
+          context: {
+            requestId: request.id,
+            sessionCookieValue: request.cookies[config.session.cookieName],
+          },
+          organizationId: params.data.organizationId,
+          templateKey: body.data.templateKey,
+        });
+        request.log.info(
+          {
+            requestId: request.id,
+            organizationId: params.data.organizationId,
+            templateKey: body.data.templateKey,
+            safeStatus: 'organization_marketplace_policy_template_applied',
+          },
+          'Organization marketplace policy template applied.',
+        );
+        return reply.send(toOrganizationMarketplacePolicyMutationResponse(result));
+      } catch (error) {
+        return sendOrganizationMarketplacePolicyError(request, reply, error);
+      }
     },
   );
 
@@ -4562,6 +4836,113 @@ function sendMarketplaceBadgeError(reply: FastifyReply, error: unknown) {
   return reply.code(503).send(marketplaceBadgeUnavailableBody());
 }
 
+function toOrganizationMarketplacePolicyResponse(
+  result: OrganizationMarketplacePolicyResult,
+) {
+  return {
+    organization: {
+      id: result.organization.id,
+      slug: result.organization.slug,
+      displayName: result.organization.displayName,
+      status: result.organization.status,
+    },
+    environment: result.environment,
+    policy: result.policy
+      ? {
+          id: result.policy.id,
+          organizationId: result.policy.organizationId,
+          environment: result.policy.environment,
+          status: result.policy.status,
+          templateKey: result.policy.templateKey,
+          defaultListingAvailability: result.policy.defaultListingAvailability,
+          allowedCategorySlugs: result.policy.allowedCategorySlugs,
+          blockedCategorySlugs: result.policy.blockedCategorySlugs,
+          allowedProviderSlugs: result.policy.allowedProviderSlugs,
+          blockedProviderSlugs: result.policy.blockedProviderSlugs,
+          allowedMcpServerRefs: result.policy.allowedMcpServerRefs,
+          blockedMcpServerRefs: result.policy.blockedMcpServerRefs,
+          allowedRiskClasses: result.policy.allowedRiskClasses,
+          blockedRiskClasses: result.policy.blockedRiskClasses,
+          safeSummary: result.policy.safeSummary,
+          createdAt: result.policy.createdAt,
+          updatedAt: result.policy.updatedAt,
+        }
+      : null,
+  };
+}
+
+function toOrganizationMarketplacePolicyMutationResponse(
+  result: OrganizationMarketplacePolicyMutationResult,
+) {
+  return {
+    ...toOrganizationMarketplacePolicyResponse(result),
+    updateSummary: result.updateSummary,
+  };
+}
+
+function toOrganizationMarketplacePolicyUpdateInput(
+  input: z.infer<typeof organizationMarketplacePolicyUpdateBodySchema>,
+): OrganizationMarketplacePolicyUpdateInput {
+  return {
+    defaultListingAvailability: input.defaultListingAvailability,
+    ...(input.allowedCategorySlugs !== undefined
+      ? { allowedCategorySlugs: input.allowedCategorySlugs }
+      : {}),
+    ...(input.blockedCategorySlugs !== undefined
+      ? { blockedCategorySlugs: input.blockedCategorySlugs }
+      : {}),
+    ...(input.allowedProviderSlugs !== undefined
+      ? { allowedProviderSlugs: input.allowedProviderSlugs }
+      : {}),
+    ...(input.blockedProviderSlugs !== undefined
+      ? { blockedProviderSlugs: input.blockedProviderSlugs }
+      : {}),
+    ...(input.allowedMcpServerRefs !== undefined
+      ? { allowedMcpServerRefs: input.allowedMcpServerRefs }
+      : {}),
+    ...(input.blockedMcpServerRefs !== undefined
+      ? { blockedMcpServerRefs: input.blockedMcpServerRefs }
+      : {}),
+    ...(input.allowedRiskClasses !== undefined
+      ? { allowedRiskClasses: input.allowedRiskClasses }
+      : {}),
+    ...(input.blockedRiskClasses !== undefined
+      ? { blockedRiskClasses: input.blockedRiskClasses }
+      : {}),
+    ...(input.safeSummary !== undefined ? { safeSummary: input.safeSummary } : {}),
+  };
+}
+
+function sendOrganizationMarketplacePolicyError(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  error: unknown,
+) {
+  if (error instanceof OrganizationMarketplacePolicyServiceError) {
+    request.log.warn(
+      {
+        requestId: request.id,
+        reason: error.reason ?? error.error,
+      },
+      'Organization marketplace policy request rejected.',
+    );
+    return reply.code(error.statusCode).send({
+      error: error.error,
+      message: error.message,
+      ...(error.reason ? { reason: error.reason } : {}),
+    });
+  }
+
+  request.log.error(
+    {
+      requestId: request.id,
+      reason: 'organization_marketplace_policy_failed',
+    },
+    'Organization marketplace policy request failed.',
+  );
+  return reply.code(503).send(organizationMarketplacePolicyUnavailableBody());
+}
+
 function logMarketplaceListingReadError(
   request: FastifyRequest,
   currentAdmin: AuthenticatedAdminResolution,
@@ -4979,6 +5360,20 @@ function invalidRuntimeSafetyInputBody() {
   };
 }
 
+function invalidOrganizationMarketplacePolicyInputBody() {
+  return {
+    error: 'invalid_organization_marketplace_policy_input',
+    message: 'Pine Connect could not validate that organization policy request.',
+  };
+}
+
+function organizationMarketplacePolicyUnavailableBody() {
+  return {
+    error: 'organization_marketplace_policy_unavailable',
+    message: 'Pine Connect could not complete that organization policy request right now.',
+  };
+}
+
 function runtimeSafetyControlNotFoundBody() {
   return {
     error: 'runtime_safety_control_not_found',
@@ -5367,6 +5762,75 @@ function sendAdminMcpToolPreviewImportResult(
     error: 'mcp_tool_preview_run_not_found',
     message: 'Pine Connect could not find that MCP tool preview run.',
   });
+}
+
+async function requireAdminSession(
+  request: FastifyRequest,
+  config: PineConfig,
+  services: Pick<ApiServiceBundle, 'authService'>,
+): Promise<AdminResolution> {
+  try {
+    const currentUser = await resolveCurrentUser({
+      config,
+      authService: services.authService,
+      requestId: request.id,
+      sessionCookieValue: request.cookies[config.session.cookieName],
+    });
+
+    if (!currentUser.authenticated) {
+      return {
+        authenticated: false,
+        actorUserId: null,
+        statusCode: 401,
+        body: {
+          error: 'authentication_required',
+          message: 'Sign in to Pine Connect to access admin management.',
+        },
+      };
+    }
+
+    const adminAccess = resolveAdminAccess(currentUser.user);
+    if (!adminAccess.isAdmin) {
+      request.log.warn(
+        {
+          actorUserId: currentUser.user.id,
+          roles: currentUser.user.roles,
+          reason: 'insufficient_admin_role',
+        },
+        'Admin session access denied.',
+      );
+      return {
+        authenticated: false,
+        actorUserId: currentUser.user.id,
+        statusCode: 403,
+        body: {
+          error: 'insufficient_admin_role',
+          message: 'Your Pine Connect account cannot access admin management.',
+        },
+      };
+    }
+
+    return {
+      authenticated: true,
+      user: currentUser.user,
+      adminAccess,
+    };
+  } catch (error) {
+    if (error instanceof CurrentUserResolutionError) {
+      request.log.error({ reason: 'admin_session_resolution_failed' }, 'Admin session failed.');
+      return {
+        authenticated: false,
+        actorUserId: null,
+        statusCode: 503,
+        body: {
+          error: 'authentication_unavailable',
+          message: 'Pine Connect could not verify your admin session. Try again shortly.',
+        },
+      };
+    }
+
+    throw error;
+  }
 }
 
 async function requireAdmin(

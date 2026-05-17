@@ -98,6 +98,7 @@ export interface McpServerCatalogQuery {
   readonly environment: EndpointEnvironment;
   readonly providerSlug?: string;
   readonly categorySlug?: string;
+  readonly limit?: number;
 }
 
 /**
@@ -173,6 +174,12 @@ export interface McpServerWithTools {
   readonly categorySlug: string | null;
   readonly endpoints: readonly McpEndpointRecord[];
   readonly tools: readonly McpToolRecord[];
+}
+
+export interface McpServerWithToolsQuery {
+  readonly toolWireName?: string;
+  readonly activeVisibleToolsOnly?: boolean;
+  readonly toolLimit?: number;
 }
 
 export interface RegistryRepository {
@@ -277,5 +284,6 @@ export interface RegistryRepository {
   getMcpServerWithTools(
     providerSlug: string,
     mcpServerSlug: string,
+    query?: McpServerWithToolsQuery,
   ): Promise<McpServerWithTools | null>;
 }
