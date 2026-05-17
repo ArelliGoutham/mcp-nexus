@@ -2452,7 +2452,7 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview />);
 
     expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
-    expect(screen.getByText('Security audit access required')).toBeTruthy();
+    expect(screen.getAllByText('Security audit access required').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Pine Commerce').length).toBeGreaterThan(0);
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(fetch).not.toHaveBeenCalledWith(

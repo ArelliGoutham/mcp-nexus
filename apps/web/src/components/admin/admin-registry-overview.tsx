@@ -1293,6 +1293,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   return (
     <AdminShell
       activeSection={activeSection}
+      adminAccess={registry.session.adminAccess}
       currentUser={registry.session.user}
       role={registry.session.adminAccess.role}
     >
