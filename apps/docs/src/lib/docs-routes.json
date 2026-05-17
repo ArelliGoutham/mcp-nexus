@@ -1,0 +1,104 @@
+[
+  { "source": "/", "destination": "/docs", "permanent": false },
+  { "source": "/intro", "destination": "/docs", "permanent": true },
+  { "source": "/architecture/overview", "destination": "/docs/architecture", "permanent": true },
+  {
+    "source": "/developer-guide/local-setup",
+    "destination": "/docs/start/local-setup",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/openapi-docs",
+    "destination": "/api-reference",
+    "permanent": false
+  },
+  {
+    "source": "/developer-guide/provider-developer-membership",
+    "destination": "/docs/connectors/provider-developer-membership",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/overview",
+    "destination": "/docs/connectors/provider-onboarding",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/submission-lifecycle",
+    "destination": "/docs/connectors/submission-lifecycle",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/marketplace-listing-workflow",
+    "destination": "/docs/connectors/marketplace-listing-workflow",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/mcp-endpoint-requirements",
+    "destination": "/docs/connectors/mcp-endpoint-requirements",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/oauth-requirements",
+    "destination": "/docs/auth/oauth-requirements",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/tool-metadata-risk",
+    "destination": "/docs/connectors/tool-metadata-risk",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/sandbox-validation",
+    "destination": "/docs/connectors/sandbox-validation",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/provider-analytics",
+    "destination": "/docs/connectors/provider-analytics",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/verification-badges",
+    "destination": "/docs/connectors/verification-badges",
+    "permanent": true
+  },
+  {
+    "source": "/developer-guide/provider-onboarding/submission-checklist",
+    "destination": "/docs/connectors/submission-checklist",
+    "permanent": true
+  },
+  { "source": "/api-reference/overview", "destination": "/api-reference", "permanent": false },
+  {
+    "source": "/api-reference/mcp-endpoint",
+    "destination": "/docs/api/mcp-endpoint",
+    "permanent": true
+  },
+  {
+    "source": "/api-reference/generated/:path*",
+    "destination": "/api-reference",
+    "permanent": false
+  },
+  {
+    "source": "/marketplace/user-marketplace",
+    "destination": "/docs/connectors/marketplace",
+    "permanent": true
+  },
+  { "source": "/operations/overview", "destination": "/docs/admin/operations", "permanent": true },
+  { "source": "/operations/admin-dashboard", "destination": "/docs/admin/dashboard", "permanent": true },
+  {
+    "source": "/operations/marketplace-listing-review",
+    "destination": "/docs/admin/marketplace-review",
+    "permanent": true
+  },
+  {
+    "source": "/operations/organization-marketplace-policy",
+    "destination": "/docs/admin/organization-policy",
+    "permanent": true
+  },
+  {
+    "source": "/operations/commercial-readiness",
+    "destination": "/docs/admin/commercial-readiness",
+    "permanent": true
+  },
+  { "source": "/validation/:slug", "destination": "/docs/changelog/:slug", "permanent": true }
+]

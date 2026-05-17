@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const packageJson = JSON.parse(readFileSync('apps/docs/package.json', 'utf8'));
-const configPath = 'apps/docs/next.config.mjs';
+const docsRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const packageJson = JSON.parse(readFileSync(join(docsRoot, 'package.json'), 'utf8'));
+const configPath = join(docsRoot, 'next.config.mjs');
 const config = existsSync(configPath) ? readFileSync(configPath, 'utf8') : '';
 
 const expectedScripts = {
