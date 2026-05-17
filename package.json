@@ -35,6 +35,7 @@
     "smoke:phase6:release-gate": "node scripts/smoke/phase-6-release-gate-report.mjs",
     "smoke:phase6:design-system": "node scripts/smoke/phase-6-design-system-contract.test.mjs",
     "smoke:phase6:shell-auth-theme": "node scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs",
+    "smoke:phase6:scalar-api-reference": "node scripts/smoke/phase-6-scalar-api-reference-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",

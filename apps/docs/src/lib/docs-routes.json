@@ -70,8 +70,8 @@
   { "source": "/api-reference/overview", "destination": "/api-reference", "permanent": false },
   {
     "source": "/api-reference/mcp-endpoint",
-    "destination": "/docs/api/mcp-endpoint",
-    "permanent": true
+    "destination": "/sdks/tool-calls",
+    "permanent": false
   },
   {
     "source": "/api-reference/generated/:path*",

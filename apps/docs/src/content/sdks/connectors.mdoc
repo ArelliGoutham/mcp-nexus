@@ -1,0 +1,51 @@
+---
+title: Connectors
+description: List connectors and start MCP Nexus connector authorization safely.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-18
+---
+
+# Connectors
+
+List connectors before starting authorization so the user sees the current catalog and connection state.
+
+## List connectors
+
+```ts
+export async function listConnectors(apiBaseUrl: string) {
+  const response = await fetch(new URL('/connectors', apiBaseUrl), {
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Connector catalog request failed with ${response.status}`);
+  }
+
+  return response.json();
+}
+```
+
+Use the API reference for the exact response schema. Do not cache connector availability longer than your application can tolerate stale authorization state.
+
+## Start authorization
+
+Start authorization from the connector detail or catalog state. The user should complete the flow in MCP Nexus, where provider consent, policy checks, and backend token vaulting happen.
+
+```ts
+export async function startAuthorization(apiBaseUrl: string, connectorId: string) {
+  const response = await fetch(new URL(`/connectors/${connectorId}/authorize`, apiBaseUrl), {
+    method: 'POST',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Start authorization failed with ${response.status}`);
+  }
+
+  return response.json();
+}
+```
+
+Never pass provider credentials through this helper. The authorization response should send the user to the MCP Nexus-managed connector authorization flow.

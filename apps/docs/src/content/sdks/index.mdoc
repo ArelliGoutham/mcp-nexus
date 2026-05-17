@@ -1,0 +1,35 @@
+---
+title: SDK Overview
+description: Authored SDK guidance for using MCP Nexus APIs before package publication.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-18
+---
+
+# SDK Overview
+
+No SDK package is published in this slice. These guides describe safe client behavior with HTTP and application-local TypeScript helpers while the package surface remains unpublished.
+
+Use a configured MCP Nexus API base URL from your application environment. Do not hardcode production origins in client helpers, documentation examples, or tests.
+
+## Support status
+
+- Use generic `fetch` examples for now.
+- Treat helper functions as application-local pseudocode, not installable package APIs.
+- Keep connector authorization and reconnect flows in MCP Nexus.
+- Use the generated API reference for endpoint shapes and response schemas.
+
+## Safe client boundary
+
+Treat token handling carefully because short-lived MCP access tokens are bearer credentials. Server-side apps should keep them in process memory or a secure server-side secret store. Browser apps must not store long-lived secrets in localStorage.
+
+MCP Nexus provider tokens never leave the backend vault and are never sent to SDK callers. Reconnect sends the user back through MCP Nexus connector authorization.
+
+## Guides
+
+- [Auth and tokens](/sdks/auth)
+- [Connectors](/sdks/connectors)
+- [Permissions](/sdks/permissions)
+- [Tool calls](/sdks/tool-calls)
+- [Reconnect and errors](/sdks/reconnect-and-errors)

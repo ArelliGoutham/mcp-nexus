@@ -46,7 +46,14 @@ export const docsNavigation: readonly DocsNavGroup[] = [
   },
   {
     label: 'SDKs',
-    items: [{ label: 'SDK overview', href: '/sdks' }],
+    items: [
+      { label: 'SDK overview', href: '/sdks' },
+      { label: 'Auth and tokens', href: '/sdks/auth' },
+      { label: 'Connectors', href: '/sdks/connectors' },
+      { label: 'Permissions', href: '/sdks/permissions' },
+      { label: 'Tool calls', href: '/sdks/tool-calls' },
+      { label: 'Reconnect and errors', href: '/sdks/reconnect-and-errors' },
+    ],
   },
   {
     label: 'Admin',

@@ -106,6 +106,35 @@ implementation run. Slice 56 implementation and command verification are complet
 browser QA was not completed and remains pending service restart / Phase 6 release-gate evidence.
 Do not treat final visual QA as passed until supervised browser screenshots are captured.
 
+## Slice 58 Docs Routes
+
+Inspect the API reference and SDK documentation in desktop and mobile viewports for these routes:
+
+- `/api-reference`
+- `/sdks`
+- `/sdks/auth`
+- `/sdks/connectors`
+- `/sdks/permissions`
+- `/sdks/tool-calls`
+- `/sdks/reconnect-and-errors`
+
+Expected result for each route:
+
+- Scalar renders from `/openapi/pine-connect-api.json` inside the MCP Nexus docs shell.
+- Request execution, generated client snippets, auth persistence, telemetry, developer tools, and
+  Scalar Agent are disabled by default.
+- Local try-it remains gated to explicit local development opt-in and local HTTP API origins.
+- SDK code blocks scroll horizontally on mobile instead of widening the page.
+- SDK pages avoid unsupported package install claims and use only generic HTTP or application-local
+  helper examples.
+- No tokens, cookies, auth codes, API keys, client secrets, endpoint auth references, provider
+  credentials, raw provider payloads, private URLs, or generated credential snippets render.
+
+Slice 58 controller note: long-running docs servers were intentionally not started for this
+implementation run. Static Next build, docs route/link/schema/secrets checks, focused Scalar config
+tests, SDK content checks, and the Scalar API reference smoke report passed locally. Screenshot-based
+browser QA remains pending for the Phase 6 release gate.
+
 ## Slice Boundary
 
 Slice 53 proves the design foundation only. It does not approve full customer, admin, auth, docs, or
