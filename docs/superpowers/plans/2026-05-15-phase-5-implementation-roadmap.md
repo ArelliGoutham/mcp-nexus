@@ -194,7 +194,7 @@ Residual boundary:
 
 ### Slice 51: Commercial Readiness And Usage Reporting
 
-Status: Implemented and verified locally in `codex/slice-51-commercial-usage-reporting`.
+Status: Implemented, verified, and merged to local `main` at `73e7e26`.
 
 Goal: Prepare Pine Connect for billing and commercial operations without executing payments.
 
@@ -219,7 +219,7 @@ Verification:
 Residual boundary:
 
 - Payment gateway routing, x402, settlement, and revenue share remain future ideas.
-- Local merge remains Slice 51 Task 6.
+- Commercial launch approval, payment gateway routing, x402, settlement, and revenue share remain future ideas/operator-owned decisions.
 
 ### Slice 52: Phase 5 Marketplace Release Gate
 
