@@ -18,6 +18,8 @@ describe('AdminShell', () => {
           roles: ['pine_admin'],
         }}
         adminAccess={adminAccess({ canReadCommercial: false })}
+        environment="uat"
+        organizationLabel="Acme Operations"
         role="pine_admin"
       >
         <p>Admin workspace</p>
@@ -86,6 +88,10 @@ describe('AdminShell', () => {
     ).toBe('/connectors');
     expect(screen.getByText('local-admin@pineconnect.local')).toBeTruthy();
     expect(screen.getByText('pine_admin')).toBeTruthy();
+    expect(screen.getByText('Env: uat')).toBeTruthy();
+    expect(screen.getByText('Org: Acme Operations')).toBeTruthy();
+    expect(screen.getByText('Registry editor')).toBeTruthy();
+    expect(screen.getByText('8 capabilities')).toBeTruthy();
   });
 
   it('renders MCP Nexus mobile navigation and profile actions for admin routes', () => {

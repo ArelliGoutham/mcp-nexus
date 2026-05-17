@@ -366,7 +366,9 @@ describe('AdminRegistryOverview', () => {
             }),
         });
       }
-      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/registry/summary')) {
+        return Promise.resolve(adminRegistrySummaryResponse());
+      }
       if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
       if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
         return Promise.resolve(adminMcpServersResponse());
@@ -463,11 +465,83 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Acme Quick Commerce' })).toBeTruthy();
     expect(screen.getByText('Balanced organization policy.')).toBeTruthy();
+    expect(screen.getByText('Env: local')).toBeTruthy();
+    expect(screen.getByText('Org: Acme Quick Commerce')).toBeTruthy();
     expect(screen.getByText('Template balanced marketplace')).toBeTruthy();
     expect(screen.getByText('Blocked risk: restricted')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Apply Balanced marketplace to organization' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save organization policy' })).toBeDisabled();
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('/apply-template');
+  });
+
+  it('includes marketplace listing review groups in the governance approval queue', async () => {
+    const marketplaceListings = [
+      adminMarketplaceListingFixture(),
+      adminMarketplaceListingFixture({
+        id: 'listing-changes',
+        status: 'changes_requested',
+        title: 'Changes Food Ordering',
+      }),
+      adminMarketplaceListingFixture({
+        id: 'listing-published',
+        status: 'published',
+        title: 'Published Food Ordering',
+      }),
+    ];
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.endsWith('/admin/session')) {
+        return Promise.resolve(adminSessionResponse({ canViewSecurity: true }));
+      }
+      if (url.endsWith('/admin/registry/summary')) return Promise.resolve(adminRegistrySummaryResponse());
+      if (url.endsWith('/admin/providers')) return Promise.resolve(adminProvidersResponse());
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers')) {
+        return Promise.resolve(adminMcpServersResponse());
+      }
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/endpoints')) {
+        return Promise.resolve(adminMcpEndpointsResponse());
+      }
+      if (url.endsWith('/admin/providers/pinecommerce/mcp-servers/checkout/tools')) {
+        return Promise.resolve(adminMcpToolsResponse());
+      }
+      if (url.endsWith('/admin/operations/summary')) {
+        return Promise.resolve(adminOperationsSummaryResponse());
+      }
+      if (url.endsWith('/admin/audit-events?limit=25')) {
+        return Promise.resolve(adminAuditEventsResponse());
+      }
+      if (url.endsWith('/admin/provider-submissions')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      }
+      if (url.endsWith('/admin/mcp-server-submissions')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ submissions: [] }) });
+      }
+      if (url.endsWith('/admin/reviews')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reviews: [] }) });
+      }
+      if (url.endsWith('/admin/marketplace-listings')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ listings: marketplaceListings }),
+        });
+      }
+
+      return Promise.resolve(Response.json({}, { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminRegistryOverview />);
+
+    const queue = await screen.findByRole('region', { name: 'Approval queue' });
+    expect(within(queue).getByText('Marketplace listing reviews')).toBeTruthy();
+    expect(within(queue).getByText('3')).toBeTruthy();
+    expect(within(queue).getByText('Submitted: 1')).toBeTruthy();
+    expect(within(queue).getByText('Changes requested: 1')).toBeTruthy();
+    expect(within(queue).getByText('Published: 1')).toBeTruthy();
+    expect(within(queue).getByText('2 pending')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Marketplace listing review queue' })).toBeNull();
   });
 
   it('loads organization policy for organization admins without requiring registry access', async () => {

@@ -5,12 +5,14 @@ import {
 } from '../mcp-nexus/product-shell.js';
 import { MnChip } from '../mcp-nexus/primitives.js';
 import type { AdminSessionResponse } from '../../lib/admin-api-client.js';
-import { buildAdminNavigationGroups } from './admin-view-model.js';
+import { buildAdminCapabilitySummary, buildAdminNavigationGroups } from './admin-view-model.js';
 
 interface AdminShellProps {
   readonly adminAccess?: AdminSessionResponse['adminAccess'];
   readonly children: ReactNode;
   readonly currentUser?: AdminSessionResponse['user'];
+  readonly environment?: string | null;
+  readonly organizationLabel?: string | null;
   readonly role?: string | null;
   readonly activeSection?: AdminSection;
 }
@@ -33,6 +35,8 @@ export function AdminShell({
   adminAccess,
   children,
   currentUser,
+  environment,
+  organizationLabel,
   role,
 }: AdminShellProps) {
   const session =
@@ -72,6 +76,12 @@ export function AdminShell({
       href: item.href,
     }));
   const displayName = currentUser?.displayName ?? currentUser?.email ?? 'Admin account';
+  const capabilitySummary =
+    adminAccess === undefined ? null : buildAdminCapabilitySummary(adminAccess);
+  const normalizedEnvironment =
+    environment === undefined || environment === null || environment === 'not_loaded'
+      ? null
+      : environment;
   const profile = {
     displayName,
     ...(currentUser?.email === undefined ? {} : { email: currentUser.email }),
@@ -96,6 +106,24 @@ export function AdminShell({
       sidebarTitle="MCP Nexus Admin"
       topActions={
         <>
+          {normalizedEnvironment === null ? null : (
+            <MnChip tone="success">Env: {normalizedEnvironment}</MnChip>
+          )}
+          {organizationLabel === undefined || organizationLabel === null ? null : (
+            <MnChip>Org: {organizationLabel}</MnChip>
+          )}
+          {capabilitySummary === null ? null : (
+            <>
+              <MnChip tone={capabilitySummary.mutationAvailable ? 'accent' : 'neutral'}>
+                {capabilitySummary.primaryCapability}
+              </MnChip>
+              <MnChip>
+                {capabilitySummary.capabilities.length === 0
+                  ? 'No admin capabilities'
+                  : `${capabilitySummary.capabilities.length} capabilities`}
+              </MnChip>
+            </>
+          )}
           {role === undefined || role === null ? null : <MnChip tone="accent">{role}</MnChip>}
           {currentUser?.email === undefined ? null : <MnChip>{currentUser.email}</MnChip>}
         </>
