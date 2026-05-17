@@ -90,9 +90,10 @@ function checkNoSecrets() {
 function checkScalarConfig() {
   const configPath = join(docsRoot, 'src/lib/api-reference/scalar-config.ts');
   const routePath = join(docsRoot, 'src/app/api-reference/page.tsx');
+  const openApiRoutePath = join(docsRoot, 'src/app/openapi/pine-connect-api.json/route.ts');
   const wrapperPath = join(docsRoot, 'src/components/api-reference/scalar-api-reference.tsx');
 
-  for (const path of [configPath, routePath, wrapperPath]) {
+  for (const path of [configPath, routePath, openApiRoutePath, wrapperPath]) {
     if (!existsSync(path)) failures.push(`Missing ${relative(repoRoot, path)}.`);
   }
   if (!existsSync(configPath)) return;
