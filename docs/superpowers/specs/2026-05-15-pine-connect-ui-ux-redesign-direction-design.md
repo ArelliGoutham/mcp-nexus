@@ -1,9 +1,15 @@
 # Pine Connect UI/UX Redesign Direction
 
-**Status:** Approved design direction for future implementation planning  
-**Date:** 2026-05-15  
-**Product:** Pine Connect  
+**Status:** Superseded by the approved MCP Nexus Phase 6 UI/UX and docs modernization direction
+**Date:** 2026-05-15
+**Product:** Pine Connect
 **Related backlog:** `docs/product/2026-05-14-pine-connect-future-implementation-ideas.md`
+
+> Current source of truth: use `docs/design/mcp-nexus-interface-design-system.md` and
+> `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`.
+> The accepted Phase 6 direction uses the MCP Nexus visual system, complete customer/admin UI
+> replacement, Keycloak theme alignment, Markdoc-authored docs, and Scalar API reference. The older
+> Pine Connect green/Docusaurus direction below is retained for historical context only.
 
 ## Context
 
@@ -293,7 +299,11 @@ The redesign must preserve existing Pine Connect rules:
 
 ## Future Implementation Notes
 
-Implementation should happen in slices:
+Implementation should now happen through the Phase 6 roadmap:
+
+- `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`
+
+The original slice idea below is superseded but kept to show how the redesign thinking evolved:
 
 1. Design tokens and typography foundation.
 2. Customer Home redesign.

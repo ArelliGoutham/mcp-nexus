@@ -1,7 +1,7 @@
 # Pine Connect Future Implementation Ideas
 
-**Status:** Idea backlog for future prioritization  
-**Date:** 2026-05-14  
+**Status:** Idea backlog for future prioritization
+**Date:** 2026-05-14
 **Product:** Pine Connect
 
 ## Purpose
@@ -307,6 +307,9 @@ Open decisions:
 - How payment outcomes should be exposed back to AI clients and provider MCPs.
 
 ## Full Product UX Redesign And Design System Review
+
+Status: promoted to Phase 6 in
+`docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`.
 
 Pine Connect should later go through a dedicated UX review and full product redesign. The current UI proves functional flows, but the product should eventually feel like a secure, premium, operational platform rather than a set of individually implemented screens.
 

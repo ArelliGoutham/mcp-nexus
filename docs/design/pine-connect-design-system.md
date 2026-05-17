@@ -1,8 +1,16 @@
 # Pine Connect Design System
 
-This guide defines the visual direction for Pine Connect docs and product UI. The goal is a polished developer-portal experience inspired by modern API documentation sites while keeping Pine Connect's own identity and preserving Docusaurus as the docs engine.
+> Superseded direction: use
+> [MCP Nexus Interface Design System](./mcp-nexus-interface-design-system.md) for new customer UI,
+> admin UI, docs UI, and SDK/API reference work. This file records the earlier Pine Connect
+> green/Docusaurus direction and should not guide new visual design unless explicitly revived.
+> Phase 6 tracks the replacement direction in
+> `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`: MCP Nexus
+> product UI, Markdoc-authored docs, and Scalar API reference.
 
-Use this as the source of truth when styling `apps/docs`, `apps/web`, and shared UI components.
+This guide records the original visual direction for Pine Connect docs and product UI. It is kept
+for historical context only. Do not use it as the source of truth when styling new `apps/docs`,
+`apps/web`, or shared UI component work.
 
 ## Design Intent
 
