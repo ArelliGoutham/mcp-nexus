@@ -41,13 +41,14 @@ body {
 .pine-connect-login {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: clamp(24px, 6vw, 72px) 24px;
+  padding: clamp(20px, 4vw, 40px) 24px;
 }
 
 .login-pf body,
 .login-pf-page {
-  display: grid;
-  align-content: center;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   background: transparent;
 }
 
@@ -69,10 +70,10 @@ body {
 .login-pf-header {
   position: relative;
   margin: 0;
-  padding: 30px 30px 28px;
+  padding: 22px 22px 18px;
   border-bottom: 1px solid var(--mn-border-subtle);
   background: linear-gradient(180deg, #111827, var(--mn-surface-subtle));
-  text-align: left;
+  text-align: left !important;
 }
 
 #kc-page-title {
@@ -81,6 +82,7 @@ body {
   font-family: var(--mn-font-sans);
   font-weight: 850;
   line-height: 1.15;
+  text-align: left !important;
 }
 
 #kc-page-title {
@@ -91,26 +93,28 @@ body {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
   color: var(--mn-text-strong);
   content: 'MCP Nexus';
   font-size: 22px;
   font-weight: 850;
+  text-align: left;
 }
 
 #kc-page-title::after {
   display: block;
-  color: var(--mn-text-muted);
+  color: var(--mn-text-strong);
   content: 'Sign in to continue';
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 850;
   line-height: 1.15;
+  text-align: left;
 }
 
 .login-pf-header::before {
   position: absolute;
-  top: 30px;
-  left: 30px;
+  top: 22px;
+  left: 22px;
   place-items: center;
   width: 38px;
   height: 38px;
@@ -132,12 +136,13 @@ body {
 .login-pf-header::after {
   display: block;
   max-width: 620px;
-  margin-top: 12px;
+  margin-top: 10px;
   color: var(--mn-text-muted);
   content: 'This is the Keycloak login page using the MCP Nexus theme. The form action, validation, MFA, and session cookies are still handled by Keycloak.';
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 500;
   line-height: 1.55;
+  text-align: left;
 }
 
 #kc-content {
@@ -147,11 +152,11 @@ body {
 }
 
 #kc-content-wrapper {
-  padding: 30px;
+  padding: 22px;
 }
 
 .form-group {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .pf-c-form__label,
@@ -164,7 +169,7 @@ label {
 
 .form-control,
 .pf-c-form-control {
-  min-height: 48px;
+  min-height: 44px;
   border-color: var(--mn-border);
   border-radius: 7px;
   color: var(--mn-text);
@@ -247,7 +252,7 @@ label {
 }
 
 #kc-form-buttons {
-  margin-top: 26px;
+  margin-top: 18px;
 }
 
 .btn-primary,
@@ -258,7 +263,7 @@ label {
   background: var(--mn-accent);
   font-size: 16px;
   font-weight: 750;
-  min-height: 48px;
+  min-height: 44px;
 }
 
 .btn-primary:hover,
@@ -283,15 +288,15 @@ a,
 }
 
 #kc-info {
-  margin: 22px -30px -30px;
+  margin: 18px -22px -22px;
   border-top: 1px solid var(--mn-border-subtle);
   background: var(--mn-surface-subtle);
 }
 
 #kc-info-wrapper {
   display: grid;
-  gap: 18px;
-  padding: 22px 30px 26px;
+  gap: 12px;
+  padding: 16px 22px 18px;
   background: transparent;
   color: var(--mn-text-muted);
   text-align: left;
@@ -308,7 +313,7 @@ a,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
+  min-height: 42px;
   width: 100%;
   margin-top: 10px;
   border: 1px solid var(--mn-border);
@@ -325,7 +330,7 @@ a,
 
 #kc-info::after {
   display: block;
-  padding: 0 30px 24px;
+  padding: 0 22px 18px;
   color: var(--mn-text-muted);
   content: 'Powered by Keycloak\A Theme-level customization only. MCP Nexus does not collect or proxy passwords.';
   font-size: 13px;
@@ -336,16 +341,16 @@ a,
 @media (max-width: 640px) {
   .login-pf-page,
   .pine-connect-login {
-    padding: 16px;
+    padding: 14px;
   }
 
   .login-pf-header,
   #kc-content-wrapper {
-    padding: 22px;
+    padding: 18px;
   }
 
   #kc-info {
-    margin: 20px -22px -22px;
+    margin: 18px -18px -18px;
   }
 
   #kc-info-wrapper,
@@ -355,6 +360,6 @@ a,
   }
 
   #kc-page-title::after {
-    font-size: 15px;
+    font-size: 22px;
   }
 }
