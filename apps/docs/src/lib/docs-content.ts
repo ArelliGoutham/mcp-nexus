@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { cwd } from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { slugifyDocsHeading } from './docs-heading-ids';
 import { parseDocsFrontmatter, type DocsFrontmatter } from './markdoc-schema';
 
 const docsRoot = resolveDocsRoot();
@@ -230,7 +231,7 @@ function collectHeadings(source: string): DocsHeading[] {
   const headings: DocsHeading[] = [];
   for (const match of source.matchAll(/^(#{2,3})\s+(.+)$/gm)) {
     const text = match[2].replace(/[`*_]/g, '').trim();
-    headings.push({ id: slugify(text), depth: match[1].length, text });
+    headings.push({ id: slugifyDocsHeading(text), depth: match[1].length, text });
   }
   return headings;
 }
@@ -241,14 +242,6 @@ function listMarkdocFiles(directory: string): string[] {
     if (entry.isDirectory()) return listMarkdocFiles(fullPath);
     return statSync(fullPath).isFile() && entry.name.endsWith('.mdoc') ? [fullPath] : [];
   });
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
 }
 
 function resolveDocsRoot(): string {

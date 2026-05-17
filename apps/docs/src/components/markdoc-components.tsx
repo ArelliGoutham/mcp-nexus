@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { headingIdFromChildren } from '../lib/docs-heading-ids';
 import type { ReactNode } from 'react';
 
 type ChildrenProps = {
@@ -87,12 +88,13 @@ export function Heading({
   id,
   children,
 }: ChildrenProps & { level?: 1 | 2 | 3 | 4 | 5 | 6; id?: string }) {
-  if (level === 1) return <h1 id={id}>{children}</h1>;
-  if (level === 3) return <h3 id={id}>{children}</h3>;
-  if (level === 4) return <h4 id={id}>{children}</h4>;
-  if (level === 5) return <h5 id={id}>{children}</h5>;
-  if (level === 6) return <h6 id={id}>{children}</h6>;
-  return <h2 id={id}>{children}</h2>;
+  const headingId = id ?? headingIdFromChildren(children);
+  if (level === 1) return <h1 id={headingId}>{children}</h1>;
+  if (level === 3) return <h3 id={headingId}>{children}</h3>;
+  if (level === 4) return <h4 id={headingId}>{children}</h4>;
+  if (level === 5) return <h5 id={headingId}>{children}</h5>;
+  if (level === 6) return <h6 id={headingId}>{children}</h6>;
+  return <h2 id={headingId}>{children}</h2>;
 }
 
 export function MarkdocLink({ href, children }: ChildrenProps & { href: string }) {
