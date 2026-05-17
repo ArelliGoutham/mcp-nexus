@@ -5,12 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 3002",
-    "build": "next build",
+    "build": "pnpm run check && next build",
     "serve": "next start --hostname 0.0.0.0 --port 3002",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "pnpm run check:routes && pnpm run check:links && pnpm run check:secrets && pnpm run check:schema && pnpm run check:platform && pnpm run check:inventory && pnpm run check:shell && pnpm run check:headings",
     "check:routes": "node scripts/check-docs-routes.mjs",
     "check:links": "node scripts/check-docs-links.mjs",
-    "check:secrets": "node scripts/check-docs-secrets.mjs"
+    "check:secrets": "node scripts/check-docs-secrets.mjs",
+    "check:schema": "node scripts/check-markdoc-schema.mjs",
+    "check:platform": "node scripts/check-docs-platform.mjs",
+    "check:inventory": "node scripts/check-docs-content-inventory.mjs",
+    "check:shell": "node scripts/check-docs-shell.mjs",
+    "check:headings": "node scripts/check-docs-heading-anchors.mjs"
   },
   "dependencies": {
     "@markdoc/markdoc": "0.5.0",
