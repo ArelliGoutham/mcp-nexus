@@ -12,8 +12,10 @@ import {
   setConnectorToolPermission,
   startConnectorOAuth,
   type ConnectorConnectionStatusResponse,
+  type ConnectorDetailResponse,
   type ConnectorPermissionTool,
   type ConnectorPermissionsResponse,
+  type ConnectorTool,
   type ConnectorToolPermission,
   type ConsumeDeepLinkResponse,
   type SessionResponse,
@@ -33,6 +35,7 @@ export function ConnectorActionView(props: {
   const [result, setResult] = useState<ConsumeDeepLinkResponse | null>(null);
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectorConnectionStatusResponse | null>(null);
+  const [permissionDetails, setPermissionDetails] = useState<ConnectorDetailResponse | null>(null);
   const [permissions, setPermissions] = useState<ConnectorPermissionsResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -61,9 +64,11 @@ export function ConnectorActionView(props: {
           }
 
           if (props.action === 'manage_permissions') {
-            void getConnectorPermissions(props.providerSlug, props.mcpServerSlug)
-              .then((nextPermissions) => {
-                if (!cancelled) setPermissions(nextPermissions);
+            void loadPermissionReview(props.providerSlug, props.mcpServerSlug)
+              .then(({ details, permissions: nextPermissions }) => {
+                if (cancelled) return;
+                setPermissionDetails(details);
+                setPermissions(nextPermissions);
               })
               .catch((error: unknown) => {
                 if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
@@ -95,9 +100,11 @@ export function ConnectorActionView(props: {
                   });
               }
               if (props.action === 'manage_permissions' && nextResult.valid) {
-                void getConnectorPermissions(props.providerSlug, props.mcpServerSlug)
-                  .then((nextPermissions) => {
-                    if (!cancelled) setPermissions(nextPermissions);
+                void loadPermissionReview(props.providerSlug, props.mcpServerSlug)
+                  .then(({ details, permissions: nextPermissions }) => {
+                    if (cancelled) return;
+                    setPermissionDetails(details);
+                    setPermissions(nextPermissions);
                   })
                   .catch((error: unknown) => {
                     if (!cancelled) setErrorMessage(getConnectorApiErrorMessage(error));
@@ -117,6 +124,21 @@ export function ConnectorActionView(props: {
       cancelled = true;
     };
   }, [props.action, props.providerSlug, props.mcpServerSlug, props.sessionToken]);
+
+  async function loadPermissionReview(
+    providerSlug: string,
+    mcpServerSlug: string,
+  ): Promise<{
+    readonly details: ConnectorDetailResponse;
+    readonly permissions: ConnectorPermissionsResponse;
+  }> {
+    const [details, nextPermissions] = await Promise.all([
+      getConnectorDetails(providerSlug, mcpServerSlug),
+      getConnectorPermissions(providerSlug, mcpServerSlug),
+    ]);
+
+    return { details, permissions: nextPermissions };
+  }
 
   async function completeConnectorConnection(
     providerSlug: string,
@@ -145,6 +167,7 @@ export function ConnectorActionView(props: {
       props.sessionToken,
       props.action,
       connectionStatus,
+      permissionDetails,
       permissions,
     );
 
@@ -215,55 +238,36 @@ export function ConnectorActionView(props: {
       activeSection={props.action === 'manage_permissions' ? 'permissions' : 'connectors'}
       currentUser={session?.user}
     >
-      <header className="workspace-header">
-        <p className="eyebrow">
-          {props.providerSlug}/{props.mcpServerSlug}
-        </p>
-        <h2>{title}</h2>
-      </header>
+      {props.action === 'manage_permissions' && permissionDetails !== null ? (
+        <header className="pc-detail-hero">
+          <p className="eyebrow">{permissionDetails.connector.providerDisplayName}</p>
+          <h2>Review {permissionDetails.connector.mcpServerDisplayName} permissions</h2>
+          <p>
+            Tool permission changes apply immediately. Use defaults to return a tool to the
+            connector policy.
+          </p>
+        </header>
+      ) : (
+        <header className="workspace-header">
+          <p className="eyebrow">
+            {props.providerSlug}/{props.mcpServerSlug}
+          </p>
+          <h2>{title}</h2>
+        </header>
+      )}
       <section className="pc-action-panel">
         <section className="status-panel">
           <span>Status</span>
           <strong>{statusMessage}</strong>
         </section>
-        {props.action === 'manage_permissions' && permissions !== null ? (
-          <section className="tool-table" aria-label="Tool permissions">
-            <h3>Tools</h3>
-            {permissions.tools.map((tool) => (
-              <article className="tool-row pc-permission-row" key={tool.toolId}>
-                <strong>{tool.displayName}</strong>
-                <span>
-                  {tool.permission} - {tool.source}
-                </span>
-                <small>
-                  {tool.riskLevel} - {tool.defaultPermission}
-                </small>
-                <div className="connector-actions">
-                  <button
-                    className="auth-secondary-action"
-                    type="button"
-                    onClick={() => void handlePermissionChange(tool, 'allow')}
-                  >
-                    Allow {tool.displayName}
-                  </button>
-                  <button
-                    className="auth-secondary-action"
-                    type="button"
-                    onClick={() => void handlePermissionChange(tool, 'deny')}
-                  >
-                    Deny {tool.displayName}
-                  </button>
-                  <button
-                    className="auth-secondary-action"
-                    type="button"
-                    onClick={() => void handlePermissionChange(tool, null)}
-                  >
-                    Revoke {tool.displayName}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </section>
+        {props.action === 'manage_permissions' &&
+        permissions !== null &&
+        permissionDetails !== null ? (
+          <PermissionReview
+            details={permissionDetails}
+            permissions={permissions}
+            onPermissionChange={handlePermissionChange}
+          />
         ) : null}
       </section>
       <a
@@ -289,13 +293,14 @@ function getConsumeStatusMessage(
   sessionToken: string | undefined,
   action: 'connect_connector' | 'manage_permissions',
   connectionStatus: ConnectorConnectionStatusResponse | null,
+  permissionDetails: ConnectorDetailResponse | null,
   permissions: ConnectorPermissionsResponse | null,
 ): string {
   if (action === 'connect_connector' && connectionStatus !== null) {
     return connectionStatus.connected ? 'Connected' : 'Reconnect required';
   }
 
-  if (action === 'manage_permissions' && permissions !== null) {
+  if (action === 'manage_permissions' && permissions !== null && permissionDetails !== null) {
     return 'Permissions loaded';
   }
 
@@ -308,4 +313,162 @@ function getConsumeStatusMessage(
   }
 
   return getConnectorApiErrorMessage(null);
+}
+
+function PermissionReview(props: {
+  readonly details: ConnectorDetailResponse;
+  readonly permissions: ConnectorPermissionsResponse;
+  readonly onPermissionChange: (
+    tool: ConnectorPermissionTool,
+    permission: ConnectorToolPermission | null,
+  ) => Promise<void>;
+}) {
+  const toolDetailsByKey = new Map<string, ConnectorTool>();
+
+  for (const tool of props.details.tools) {
+    toolDetailsByKey.set(tool.wireName, tool);
+    toolDetailsByKey.set(tool.name, tool);
+  }
+
+  const groups = groupPermissionTools(props.permissions.tools);
+
+  return (
+    <section className="pc-permission-review" aria-label="Tool permissions">
+      <div className="section-head">
+        <div>
+          <h3>Tool permissions</h3>
+          <p>Changes apply immediately after each action.</p>
+        </div>
+      </div>
+      {groups.map((group) => (
+        <section className="pc-permission-group" key={group.groupLabel}>
+          <h4>{group.groupLabel}</h4>
+          <div className="pc-permission-group-list">
+            {group.tools.map((tool) => {
+              const matchingTool = toolDetailsByKey.get(tool.wireName) ?? toolDetailsByKey.get(tool.name);
+
+              return (
+                <article className="pc-permission-row" key={tool.toolId}>
+                  <div className="pc-permission-row-main">
+                    <strong>{tool.displayName}</strong>
+                    <span>{matchingTool?.description ?? getToolDescriptionFallback(tool)}</span>
+                  </div>
+                  <div className="pc-permission-row-metadata">
+                    <span className={getRiskBadgeClassName(tool.riskLevel)}>
+                      {getRiskLabel(tool.riskLevel)}
+                    </span>
+                    <span className="pc-badge">
+                      Effective permission: {getEffectivePermissionLabel(tool.permission)}
+                    </span>
+                    <span className="pc-badge">Source: {getPermissionSourceLabel(tool.source)}</span>
+                    <span className="pc-badge">
+                      Default: {getPermissionLabel(tool.defaultPermission)}
+                    </span>
+                  </div>
+                  <div className="connector-actions">
+                    <button
+                      className="auth-secondary-action"
+                      type="button"
+                      onClick={() => void props.onPermissionChange(tool, 'allow')}
+                    >
+                      Allow {tool.displayName}
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      type="button"
+                      onClick={() => void props.onPermissionChange(tool, 'deny')}
+                    >
+                      Deny {tool.displayName}
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      type="button"
+                      onClick={() => void props.onPermissionChange(tool, null)}
+                    >
+                      Use default {tool.displayName}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </section>
+  );
+}
+
+function groupPermissionTools(tools: readonly ConnectorPermissionTool[]): readonly {
+  readonly groupLabel: string;
+  readonly tools: readonly ConnectorPermissionTool[];
+}[] {
+  const groups = new Map<string, ConnectorPermissionTool[]>();
+
+  for (const tool of tools) {
+    const groupLabel = `${getRiskLabel(tool.riskLevel)} / Default ${getPermissionLabel(
+      tool.defaultPermission,
+    ).toLowerCase()}`;
+    groups.set(groupLabel, [...(groups.get(groupLabel) ?? []), tool]);
+  }
+
+  return Array.from(groups.entries()).map(([groupLabel, groupedTools]) => ({
+    groupLabel,
+    tools: groupedTools,
+  }));
+}
+
+function getToolDescriptionFallback(tool: ConnectorPermissionTool): string {
+  return `Controls whether AI clients can use ${tool.displayName}.`;
+}
+
+function getRiskBadgeClassName(riskLevel: string): string {
+  const normalizedRisk = riskLevel.trim().toLowerCase();
+
+  if (normalizedRisk === 'high') return 'pc-badge pc-badge-warning';
+  if (normalizedRisk === 'low') return 'pc-badge pc-badge-success';
+
+  return 'pc-badge';
+}
+
+function getRiskLabel(riskLevel: string): string {
+  const normalizedRisk = riskLevel.trim().toLowerCase();
+
+  if (normalizedRisk === 'high') return 'High risk';
+  if (normalizedRisk === 'medium') return 'Medium risk';
+  if (normalizedRisk === 'low') return 'Low risk';
+
+  return 'Risk not classified';
+}
+
+function getEffectivePermissionLabel(permission: ConnectorToolPermission): string {
+  if (permission === 'allow') return 'Allowed';
+
+  return 'Denied';
+}
+
+function getPermissionLabel(permission: string): string {
+  const normalizedPermission = permission.trim().toLowerCase();
+
+  if (normalizedPermission === 'allow') return 'Allowed';
+  if (normalizedPermission === 'deny') return 'Deny';
+  if (normalizedPermission === 'ask_user') return 'Ask first';
+  if (normalizedPermission === 'ask') return 'Ask first';
+
+  return 'Review required';
+}
+
+function getPermissionSourceLabel(source: string): string {
+  if (source.startsWith('explicit_')) {
+    return 'Your setting';
+  }
+
+  if (source.startsWith('default_')) {
+    return 'Connector default';
+  }
+
+  if (source.includes('policy')) {
+    return 'Pine Connect policy';
+  }
+
+  return 'Connector rule';
 }

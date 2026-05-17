@@ -17,11 +17,11 @@ function mockConnectorDetailsResponse() {
         connector: {
           providerSlug: 'swiggy',
           providerDisplayName: 'Swiggy',
-          mcpServerSlug: 'instamart',
-          mcpServerDisplayName: 'Instamart',
+          mcpServerSlug: 'food',
+          mcpServerDisplayName: 'Food MCP',
           description: 'Search grocery products.',
           categorySlug: 'quick_commerce',
-          authBoundary: 'mcp_server',
+          authBoundary: 'provider_oauth',
           authType: 'oauth2',
           transport: 'streamable_http',
           toolCount: 1,
@@ -75,29 +75,62 @@ describe('ConnectorDetailView', () => {
         }),
     );
 
-    const { container } = render(
-      <ConnectorDetailView providerSlug="swiggy" mcpServerSlug="instamart" />,
-    );
+    const { container } = render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="food" />);
 
-    expect(await screen.findByRole('heading', { name: 'Instamart' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Food MCP' })).toBeTruthy();
     expect(container.querySelector('.pc-detail-hero')).toBeTruthy();
-    expect(container.querySelector('.pc-status-grid')).toBeTruthy();
+    expect(container.querySelector('.pc-connection-summary')).toBeTruthy();
     expect(container.querySelector('.pc-tool-row')).toBeTruthy();
-    expect(screen.getByText('Visible tools')).toBeTruthy();
-    const connectorMetadata = screen.getByLabelText('Connector metadata');
+    expect(screen.getByText('Capability summary')).toBeTruthy();
+    const connectorMetadata = screen.getByLabelText('Connection summary');
     expect(within(connectorMetadata).getByText('Connected')).toBeTruthy();
     expect(screen.getByText('Search products')).toBeTruthy();
+    expect(screen.getByText('Low risk')).toBeTruthy();
+    expect(screen.getByText('Default: Ask first')).toBeTruthy();
     const connectorActions = screen.getByLabelText('Connector actions');
-    expect(within(connectorActions).getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe(
-      '/connectors/swiggy/instamart/connect',
-    );
     expect(
-      within(connectorActions).getByRole('link', { name: 'Permissions' }).getAttribute('href'),
-    ).toBe('/connectors/swiggy/instamart/permissions');
+      within(connectorActions).getByRole('link', { name: 'Review permissions' }).getAttribute(
+        'href',
+      ),
+    ).toBe('/connectors/swiggy/food/permissions');
+    expect(screen.getByRole('link', { name: 'Open full permissions' }).getAttribute('href')).toBe(
+      '/connectors/swiggy/food/permissions',
+    );
+    expect(screen.getByRole('button', { name: 'Disconnect Food MCP' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('raw-provider-token');
     expect(document.body.textContent).not.toContain('encrypted-token-value');
     expect(document.body.textContent).not.toContain('unexpected-secret');
     expect(document.body.textContent).not.toContain('refresh-token-value');
+    expect(document.body.textContent).not.toContain('provider_oauth');
+    expect(document.body.textContent).not.toContain('Auth boundary');
+    expect(document.body.textContent).not.toContain('streamable_http');
+    expect(document.body.textContent).not.toContain('Transport');
+  });
+
+  it('links directly to connect and permission review when the connector is not connected', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(mockSessionResponse())
+        .mockResolvedValueOnce(mockConnectorDetailsResponse())
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ connected: false }),
+        }),
+    );
+
+    render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="food" />);
+
+    expect(await screen.findByRole('heading', { name: /Food MCP/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Connect Food MCP/i }).getAttribute('href')).toBe(
+      '/connectors/swiggy/food/connect',
+    );
+    expect(screen.getByRole('link', { name: /Review permissions/i }).getAttribute('href')).toBe(
+      '/connectors/swiggy/food/permissions',
+    );
+    expect(screen.queryByRole('button', { name: /Disconnect/i })).toBeNull();
+    expect(document.body.textContent).not.toContain('provider_oauth');
   });
 
   it.each([
@@ -116,7 +149,7 @@ describe('ConnectorDetailView', () => {
         }),
     );
 
-    render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="instamart" />);
+    render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="food" />);
 
     expect(await screen.findByText(expectedStatus)).toBeTruthy();
   });
@@ -141,12 +174,12 @@ describe('ConnectorDetailView', () => {
         }),
     );
 
-    render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="instamart" />);
+    render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="food" />);
 
     expect(
       await screen.findByText('Pine Connect could not load this data. Please try again.'),
     ).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Instamart' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Food MCP' })).toBeNull();
     expect(document.body.textContent).not.toContain('raw-provider-token');
   });
 });

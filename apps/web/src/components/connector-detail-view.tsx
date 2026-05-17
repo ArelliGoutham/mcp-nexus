@@ -100,6 +100,11 @@ export function ConnectorDetailView(props: {
 
   const connector = detailResponse.connector;
   const connectionLabel = getConnectionStatusLabel(currentConnectionStatus);
+  const connectorHref = `/connectors/${connector.providerSlug}/${connector.mcpServerSlug}`;
+  const connectHref = `${connectorHref}/connect`;
+  const permissionsHref = `${connectorHref}/permissions`;
+  const visibleTools = detailResponse.tools;
+  const previewTools = visibleTools.slice(0, 5);
 
   async function handleDisconnect(): Promise<void> {
     setErrorMessage(null);
@@ -118,57 +123,71 @@ export function ConnectorDetailView(props: {
         <p>{connector.description ?? 'No description available'}</p>
       </header>
       <section className="connector-actions" aria-label="Connector actions">
-        <a
-          className="auth-primary-action"
-          href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}/connect`}
-        >
-          Connect
-        </a>
-        <a
-          className="auth-secondary-action"
-          href={`/connectors/${connector.providerSlug}/${connector.mcpServerSlug}/permissions`}
-        >
-          Permissions
+        {!currentConnectionStatus.connected ? (
+          <a className="auth-primary-action" href={connectHref}>
+            Connect {connector.mcpServerDisplayName}
+          </a>
+        ) : null}
+        <a className="auth-secondary-action" href={permissionsHref}>
+          Review permissions
         </a>
         {currentConnectionStatus.connected ? (
           <button
             className="auth-secondary-action"
             type="button"
+            aria-label={`Disconnect ${connector.mcpServerDisplayName}`}
             onClick={() => void handleDisconnect()}
           >
-            Disconnect
+            Disconnect {connector.mcpServerDisplayName}
           </button>
         ) : null}
       </section>
-      <section className="pc-status-grid" aria-label="Connector metadata">
+      <section className="pc-connection-summary" aria-label="Connection summary">
         <div className="pc-status-card">
           <span>Connection</span>
           <strong>{connectionLabel}</strong>
         </div>
         <div className="pc-status-card">
-          <span>Auth boundary</span>
-          <strong>{connector.authBoundary}</strong>
+          <span>Provider</span>
+          <strong>{connector.providerDisplayName}</strong>
         </div>
         <div className="pc-status-card">
-          <span>Auth type</span>
-          <strong>{connector.authType}</strong>
-        </div>
-        <div className="pc-status-card">
-          <span>Transport</span>
-          <strong>{connector.transport}</strong>
+          <span>Tools visible</span>
+          <strong>{formatToolCount(visibleTools.length)}</strong>
         </div>
       </section>
-      <section className="pc-tool-list" aria-label="Visible tools">
-        <h3>Visible tools</h3>
-        {detailResponse.tools.map((tool) => (
+      <section className="pc-card-section" aria-label="Capability summary">
+        <div className="section-head">
+          <div>
+            <h3>Capability summary</h3>
+            <p>{getCapabilitySummary(visibleTools.length)}</p>
+          </div>
+          <a className="auth-secondary-action pc-action-fit" href={permissionsHref}>
+            Open full permissions
+          </a>
+        </div>
+      </section>
+      <section className="pc-tool-list" aria-label="Tool preview">
+        <div className="section-head">
+          <div>
+            <h3>Tool preview</h3>
+            <p>Review the default behavior before an AI client uses these tools.</p>
+          </div>
+        </div>
+        {previewTools.map((tool) => (
           <article className="pc-tool-row" key={tool.wireName}>
             <strong>{tool.displayName}</strong>
             <span>{tool.description ?? tool.name}</span>
-            <small>
-              {tool.riskLevel} - {tool.defaultPermission}
-            </small>
+            <small>{getRiskLabel(tool.riskLevel)}</small>
+            <small>Default: {getPermissionLabel(tool.defaultPermission)}</small>
           </article>
         ))}
+        {visibleTools.length > previewTools.length ? (
+          <p className="muted">
+            {visibleTools.length - previewTools.length} more tools are available in the full
+            permissions review.
+          </p>
+        ) : null}
       </section>
     </UserPortalShell>
   );
@@ -184,4 +203,41 @@ function getConnectionStatusLabel(status: ConnectorConnectionStatusResponse): st
   }
 
   return 'Not connected';
+}
+
+function formatToolCount(toolCount: number): string {
+  return toolCount === 1 ? '1 tool' : `${toolCount} tools`;
+}
+
+function getCapabilitySummary(toolCount: number): string {
+  if (toolCount === 0) {
+    return 'No tools are currently visible for this connector.';
+  }
+
+  if (toolCount === 1) {
+    return '1 visible tool can be reviewed and controlled from permissions.';
+  }
+
+  return `${toolCount} visible tools can be reviewed and controlled from permissions.`;
+}
+
+function getRiskLabel(riskLevel: string): string {
+  const normalizedRisk = riskLevel.trim().toLowerCase();
+
+  if (normalizedRisk === 'high') return 'High risk';
+  if (normalizedRisk === 'medium') return 'Medium risk';
+  if (normalizedRisk === 'low') return 'Low risk';
+
+  return 'Risk not classified';
+}
+
+function getPermissionLabel(permission: string): string {
+  const normalizedPermission = permission.trim().toLowerCase();
+
+  if (normalizedPermission === 'allow') return 'Allowed';
+  if (normalizedPermission === 'deny') return 'Denied';
+  if (normalizedPermission === 'ask_user') return 'Ask first';
+  if (normalizedPermission === 'ask') return 'Ask first';
+
+  return 'Review required';
 }
