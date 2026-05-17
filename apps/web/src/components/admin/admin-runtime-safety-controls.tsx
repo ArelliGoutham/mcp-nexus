@@ -207,7 +207,12 @@ export function AdminRuntimeSafetyControls() {
   const capability = canActivate || canDeactivate || canUpdate ? 'Security controls' : 'Read-only';
 
   return (
-    <AdminShell activeSection="security" currentUser={session.user} role={session.adminAccess.role}>
+    <AdminShell
+      activeSection="security"
+      adminAccess={session.adminAccess}
+      currentUser={session.user}
+      role={session.adminAccess.role}
+    >
       <header className="workspace-header">
         <p className="eyebrow">Runtime controls</p>
         <h2>Runtime safety</h2>

@@ -5,65 +5,72 @@ import {
 } from '../mcp-nexus/product-shell.js';
 import { MnChip } from '../mcp-nexus/primitives.js';
 import type { AdminSessionResponse } from '../../lib/admin-api-client.js';
+import { buildAdminNavigationGroups } from './admin-view-model.js';
 
 interface AdminShellProps {
+  readonly adminAccess?: AdminSessionResponse['adminAccess'];
   readonly children: ReactNode;
   readonly currentUser?: AdminSessionResponse['user'];
   readonly role?: string | null;
   readonly activeSection?: AdminSection;
 }
 
-const adminNavigationLinks = [
-  { id: 'registry', label: 'Registry', href: '/admin', sidebarLabel: 'Dashboard' },
-  { id: 'providers', label: 'Providers', href: '/admin/providers' },
-  { id: 'mcp-servers', label: 'MCP Servers', href: '/admin/mcp-servers' },
-  { id: 'tool-policy', label: 'Tool Policy', href: '/admin/tool-policy' },
-  {
-    id: 'organization-policy',
-    label: 'Organization Policy',
-    href: '/admin/organization-policy',
-  },
-  { id: 'marketplace', label: 'Marketplace', href: '/admin/marketplace' },
-  { id: 'commercial', label: 'Commercial', href: '/admin/commercial' },
-  { id: 'operations', label: 'Operations', href: '/admin/operations' },
-  { id: 'security', label: 'Security', href: '/admin/security' },
-  { id: 'audit', label: 'Audit', href: '/admin/audit' },
-] as const;
-
-export type AdminSection = (typeof adminNavigationLinks)[number]['id'];
-
-const topNavigation: readonly McpNexusNavItem[] = adminNavigationLinks.map((link) => ({
-  id: link.id,
-  label: link.label,
-  href: link.href,
-}));
-
-const sidebarNavigation: readonly McpNexusNavItem[] = [
-  ...adminNavigationLinks.map((link) => ({
-    id: link.id,
-    label: 'sidebarLabel' in link ? link.sidebarLabel : link.label,
-    href: link.href,
-  })),
-  { id: 'account', label: 'Account', href: '/account', ariaLabel: 'Admin account' },
-  { id: 'developer', label: 'Developer portal', href: '/developer', ariaLabel: 'Developer portal' },
-  { id: 'customer', label: 'Customer portal', href: '/connectors', ariaLabel: 'Customer portal' },
-];
-
-const mobileNavigation: readonly McpNexusNavItem[] = [
-  { id: 'registry', label: 'Dashboard', href: '/admin' },
-  { id: 'providers', label: 'Providers', href: '/admin/providers' },
-  { id: 'mcp-servers', label: 'MCP Servers', href: '/admin/mcp-servers' },
-  { id: 'operations', label: 'Operations', href: '/admin/operations' },
-  { id: 'audit', label: 'Audit', href: '/admin/audit' },
-];
+export type AdminSection =
+  | 'registry'
+  | 'providers'
+  | 'mcp-servers'
+  | 'tool-policy'
+  | 'organization-policy'
+  | 'marketplace'
+  | 'commercial'
+  | 'operations'
+  | 'security'
+  | 'audit';
 
 /** Full-page Pine Connect admin portal shell shared by admin access and registry views. */
 export function AdminShell({
   activeSection = 'registry',
+  adminAccess,
   children,
   currentUser,
   role,
 }: AdminShellProps) {
+  const session =
+    adminAccess === undefined
+      ? null
+      : {
+          authenticated: true as const,
+          user: currentUser ?? { roles: [] },
+          adminAccess,
+        };
+  const navigationGroups = buildAdminNavigationGroups(session, activeSection);
+  const navigationItems = navigationGroups.flatMap((group) => group.items);
+  const topNavigation: readonly McpNexusNavItem[] = navigationItems
+    .filter((item) => item.id !== 'account' && item.id !== 'developer' && item.id !== 'customer')
+    .map((item) => ({
+      id: item.id,
+      label: item.label,
+      href: item.href,
+    }));
+  const sidebarNavigation: readonly McpNexusNavItem[] = navigationGroups.flatMap((group) =>
+    group.items.map((item) => ({
+      id: item.id,
+      label: item.label,
+      href: item.href,
+      groupLabel: group.label,
+      ...(item.disabledReason === undefined ? {} : { disabledReason: item.disabledReason }),
+      ...(item.id === 'account' ? { ariaLabel: 'Admin account' } : {}),
+      ...(item.id === 'developer' ? { ariaLabel: 'Developer portal' } : {}),
+      ...(item.id === 'customer' ? { ariaLabel: 'Customer portal' } : {}),
+    })),
+  );
+  const mobileNavigation: readonly McpNexusNavItem[] = navigationItems
+    .filter((item) => item.mobilePriority)
+    .map((item) => ({
+      id: item.id,
+      label: item.label,
+      href: item.href,
+    }));
   const displayName = currentUser?.displayName ?? currentUser?.email ?? 'Admin account';
   const profile = {
     displayName,
@@ -86,7 +93,7 @@ export function AdminShell({
       profile={profile}
       sidebarNavigation={sidebarNavigation}
       sidebarNavigationLabel="Admin management links"
-      sidebarTitle="Management"
+      sidebarTitle="MCP Nexus Admin"
       topActions={
         <>
           {role === undefined || role === null ? null : <MnChip tone="accent">{role}</MnChip>}
