@@ -3,11 +3,18 @@ import type { PineEnvironment } from '@pine-connect/config';
 import type {
   FindUserMarketplaceListingInput,
   ListUserMarketplaceListingsInput,
+  OrganizationMarketplacePolicyForUser,
   UserMarketplaceListing,
   UserMarketplaceListingPage,
   UserMarketplaceVerificationBadge,
 } from '@pine-connect/db';
-import type { EndpointEnvironment } from '@pine-connect/registry';
+import {
+  evaluateOrganizationMarketplacePolicy,
+  type EndpointEnvironment,
+  type OrganizationMarketplacePolicyDecision,
+  type OrganizationMarketplacePolicyRules,
+  type OrganizationMarketplaceRiskClass,
+} from '@pine-connect/registry';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import {
   hasUnsafeMarketplaceAssetRef,
@@ -37,6 +44,16 @@ export interface MarketplaceVisibilityPolicy {
     readonly user: CurrentUserDetails;
     readonly environment: EndpointEnvironment;
   }): MarketplaceVisibilityPolicyResult;
+}
+
+/**
+ * Organization policy resolver used to filter marketplace discovery server-side.
+ */
+export interface UserMarketplaceOrganizationPolicyResolver {
+  readonly findPolicyForUser: (input: {
+    readonly userId: string;
+    readonly environment: EndpointEnvironment;
+  }) => Promise<OrganizationMarketplacePolicyForUser | null>;
 }
 
 /**
@@ -124,11 +141,19 @@ export interface UserMarketplaceListResponseDto {
 
 export type UserMarketplaceListResult =
   | { readonly status: 'allowed'; readonly response: UserMarketplaceListResponseDto }
-  | { readonly status: 'denied'; readonly reason: 'insufficient_role' };
+  | {
+      readonly status: 'denied';
+      readonly reason: 'insufficient_role' | 'organization_policy_blocked';
+    }
+  | { readonly status: 'unavailable'; readonly reason: 'organization_policy_unavailable' };
 
 export type UserMarketplaceDetailResult =
   | { readonly status: 'allowed'; readonly listing: UserMarketplaceDetailDto }
-  | { readonly status: 'denied'; readonly reason: 'insufficient_role' }
+  | {
+      readonly status: 'denied';
+      readonly reason: 'insufficient_role' | 'organization_policy_blocked';
+    }
+  | { readonly status: 'unavailable'; readonly reason: 'organization_policy_unavailable' }
   | { readonly status: 'not_found'; readonly reason: 'not_found_or_not_visible' };
 
 /**
@@ -137,6 +162,7 @@ export type UserMarketplaceDetailResult =
 export interface UserMarketplaceServiceDependencies {
   readonly repository: UserMarketplaceListingRepository;
   readonly auditWriter: AuditEventWriter;
+  readonly organizationPolicyResolver?: UserMarketplaceOrganizationPolicyResolver;
   readonly visibilityPolicy?: MarketplaceVisibilityPolicy;
 }
 
@@ -146,6 +172,7 @@ export interface UserMarketplaceServiceDependencies {
 export class UserMarketplaceService {
   private readonly repository: UserMarketplaceListingRepository;
   private readonly auditWriter: AuditEventWriter;
+  private readonly organizationPolicyResolver: UserMarketplaceOrganizationPolicyResolver | undefined;
   private readonly visibilityPolicy: MarketplaceVisibilityPolicy;
 
   /**
@@ -154,6 +181,7 @@ export class UserMarketplaceService {
   constructor(dependencies: UserMarketplaceServiceDependencies) {
     this.repository = dependencies.repository;
     this.auditWriter = dependencies.auditWriter;
+    this.organizationPolicyResolver = dependencies.organizationPolicyResolver;
     this.visibilityPolicy =
       dependencies.visibilityPolicy ?? new DefaultMarketplaceVisibilityPolicy();
   }
@@ -189,7 +217,21 @@ export class UserMarketplaceService {
       return { status: 'denied', reason: visibility.reason };
     }
 
-    const page = await this.repository.listForUserMarketplace({
+    const organizationPolicy = await this.resolveOrganizationPolicy({
+      user: input.user,
+      requestId: input.requestId,
+      environment: input.environment,
+    });
+
+    if (organizationPolicy.status === 'blocked') {
+      return { status: 'denied', reason: 'organization_policy_blocked' };
+    }
+
+    if (organizationPolicy.status === 'unavailable') {
+      return { status: 'unavailable', reason: 'organization_policy_unavailable' };
+    }
+
+    const pageInput = {
       environment: input.environment,
       ...(input.query !== undefined ? { query: input.query } : {}),
       ...(input.categorySlug !== undefined ? { categorySlug: input.categorySlug } : {}),
@@ -197,17 +239,35 @@ export class UserMarketplaceService {
       ...(input.providerSlug !== undefined ? { providerSlug: input.providerSlug } : {}),
       limit: input.limit,
       offset: input.offset,
-    });
+    } satisfies ListUserMarketplaceListingsInput;
+    const resolvedPolicy = organizationPolicy.resolved.policy;
+    if (resolvedPolicy === null) {
+      return { status: 'denied', reason: 'organization_policy_blocked' };
+    }
+
+    const organizationPolicyRules = toOrganizationPolicyRules(resolvedPolicy);
+    const page = await this.repository.listForUserMarketplace(
+      isOrganizationPolicyUnfiltered(resolvedPolicy)
+        ? pageInput
+        : { ...pageInput, organizationPolicy: organizationPolicyRules },
+    );
+    const policyFilteredItems = page.items.filter(
+      (listing) =>
+        evaluateListingOrganizationPolicy(organizationPolicy.resolved, listing).allowed,
+    );
+    const repositoryReturnedBlockedRows = policyFilteredItems.length !== page.items.length;
 
     return {
       status: 'allowed',
       response: {
-        listings: page.items.map(toListItemDto),
+        listings: policyFilteredItems.map(toListItemDto),
         pagination: {
           limit: page.limit,
           offset: page.offset,
-          totalVisible: page.totalVisible,
-          hasMore: page.hasMore,
+          totalVisible: repositoryReturnedBlockedRows
+            ? input.offset + policyFilteredItems.length
+            : page.totalVisible,
+          hasMore: repositoryReturnedBlockedRows ? false : page.hasMore,
         },
       },
     };
@@ -242,6 +302,22 @@ export class UserMarketplaceService {
       return { status: 'denied', reason: visibility.reason };
     }
 
+    const organizationPolicy = await this.resolveOrganizationPolicy({
+      user: input.user,
+      requestId: input.requestId,
+      environment: input.environment,
+      providerSlug: input.providerSlug,
+      mcpServerSlug: input.mcpServerSlug,
+    });
+
+    if (organizationPolicy.status === 'blocked') {
+      return { status: 'denied', reason: 'organization_policy_blocked' };
+    }
+
+    if (organizationPolicy.status === 'unavailable') {
+      return { status: 'unavailable', reason: 'organization_policy_unavailable' };
+    }
+
     const listing = await this.repository.findForUserMarketplace({
       environment: input.environment,
       providerSlug: input.providerSlug,
@@ -262,7 +338,132 @@ export class UserMarketplaceService {
       return { status: 'not_found', reason: 'not_found_or_not_visible' };
     }
 
+    const listingPolicyDecision = evaluateListingOrganizationPolicy(
+      organizationPolicy.resolved,
+      listing,
+    );
+    if (!listingPolicyDecision.allowed) {
+      await this.writeOrganizationPolicyAccessDeniedAudit({
+        requestId: input.requestId,
+        environment: input.environment,
+        actorUserId: input.user.id,
+        resolved: organizationPolicy.resolved,
+        reason: listingPolicyDecision.reason,
+        providerSlug: listing.providerSlug,
+        mcpServerSlug: listing.mcpServerSlug,
+        riskClass: listingRiskClass(listing),
+      });
+      return { status: 'not_found', reason: 'not_found_or_not_visible' };
+    }
+
     return { status: 'allowed', listing: toDetailDto(listing) };
+  }
+
+  private async resolveOrganizationPolicy(input: {
+    readonly user: CurrentUserDetails;
+    readonly requestId: string;
+    readonly environment: EndpointEnvironment;
+    readonly providerSlug?: string;
+    readonly mcpServerSlug?: string;
+  }): Promise<
+    | { readonly status: 'allowed'; readonly resolved: OrganizationMarketplacePolicyForUser }
+    | { readonly status: 'blocked' }
+    | { readonly status: 'unavailable' }
+  > {
+    if (this.organizationPolicyResolver === undefined) {
+      await this.writeOrganizationPolicyAccessDeniedAudit({
+        requestId: input.requestId,
+        environment: input.environment,
+        actorUserId: input.user.id,
+        resolved: null,
+        reason: 'organization_policy_access_denied',
+        ...(input.providerSlug === undefined ? {} : { providerSlug: input.providerSlug }),
+        ...(input.mcpServerSlug === undefined ? {} : { mcpServerSlug: input.mcpServerSlug }),
+      });
+      return { status: 'blocked' };
+    }
+
+    try {
+      const resolved = await this.organizationPolicyResolver.findPolicyForUser({
+        userId: input.user.id,
+        environment: input.environment,
+      });
+
+      if (resolved === null) {
+        await this.writeOrganizationPolicyAccessDeniedAudit({
+          requestId: input.requestId,
+          environment: input.environment,
+          actorUserId: input.user.id,
+          resolved: null,
+          reason: 'organization_policy_access_denied',
+          ...(input.providerSlug === undefined ? {} : { providerSlug: input.providerSlug }),
+          ...(input.mcpServerSlug === undefined
+            ? {}
+            : { mcpServerSlug: input.mcpServerSlug }),
+        });
+        return { status: 'blocked' };
+      }
+
+      if (resolved.policy === null) {
+        await this.writeOrganizationPolicyAccessDeniedAudit({
+          requestId: input.requestId,
+          environment: input.environment,
+          actorUserId: input.user.id,
+          resolved,
+          reason: 'organization_policy_access_denied',
+          ...(input.providerSlug === undefined ? {} : { providerSlug: input.providerSlug }),
+          ...(input.mcpServerSlug === undefined
+            ? {}
+            : { mcpServerSlug: input.mcpServerSlug }),
+        });
+        return { status: 'blocked' };
+      }
+
+      return { status: 'allowed', resolved };
+    } catch {
+      return { status: 'unavailable' };
+    }
+  }
+
+  private async writeOrganizationPolicyAccessDeniedAudit(input: {
+    readonly requestId: string;
+    readonly environment: EndpointEnvironment;
+    readonly actorUserId: string;
+    readonly resolved: OrganizationMarketplacePolicyForUser | null;
+    readonly reason: Exclude<
+      OrganizationMarketplacePolicyDecision,
+      { readonly allowed: true }
+    >['reason'] | 'organization_policy_access_denied';
+    readonly providerSlug?: string;
+    readonly mcpServerSlug?: string;
+    readonly riskClass?: OrganizationMarketplaceRiskClass;
+  }): Promise<void> {
+    const organizationId = input.resolved?.organization.id ?? null;
+    const organizationSlug = input.resolved?.organization.slug;
+
+    await this.auditWriter.write({
+      eventType: 'organization.marketplace_policy_access_denied',
+      actorUserId: input.actorUserId,
+      targetType: 'organization_marketplace_policy',
+      targetId: organizationId,
+      requestId: input.requestId,
+      environment: input.environment,
+      decision: 'deny',
+      reason: input.reason,
+      metadata: {
+        organizationResolved: organizationId !== null,
+        organizationId,
+        ...(organizationSlug === undefined ? {} : { organizationSlug }),
+        environment: input.environment,
+        ...(input.providerSlug !== undefined ? { providerSlug: input.providerSlug } : {}),
+        ...(input.mcpServerSlug !== undefined
+          ? { mcpServerSlug: input.mcpServerSlug }
+          : {}),
+        ...(input.riskClass !== undefined ? { riskClass: input.riskClass } : {}),
+        decision: 'deny',
+        reasonCode: input.reason,
+      },
+    });
   }
 }
 
@@ -270,6 +471,87 @@ function requireUserIdentity(user: CurrentUserDetails): void {
   if (user.id.length === 0) {
     throw new Error('Authenticated marketplace user identity is required.');
   }
+}
+
+function isOrganizationPolicyUnfiltered(
+  policy: OrganizationMarketplacePolicyForUser['policy'],
+): boolean {
+  return (
+    policy !== null &&
+    policy.status === 'active' &&
+    policy.defaultListingAvailability === 'allow' &&
+    isEmptyPolicyRule(policy.allowedCategorySlugs) &&
+    isEmptyPolicyRule(policy.blockedCategorySlugs) &&
+    isEmptyPolicyRule(policy.allowedProviderSlugs) &&
+    isEmptyPolicyRule(policy.blockedProviderSlugs) &&
+    isEmptyPolicyRule(policy.allowedMcpServerRefs) &&
+    isEmptyPolicyRule(policy.blockedMcpServerRefs) &&
+    isEmptyPolicyRule(policy.allowedRiskClasses) &&
+    isEmptyPolicyRule(policy.blockedRiskClasses)
+  );
+}
+
+function isEmptyPolicyRule(rule: readonly unknown[] | undefined): boolean {
+  return rule === undefined || rule.length === 0;
+}
+
+function evaluateListingOrganizationPolicy(
+  resolved: OrganizationMarketplacePolicyForUser,
+  listing: UserMarketplaceListing,
+): OrganizationMarketplacePolicyDecision {
+  if (resolved.policy === null) {
+    return {
+      allowed: false,
+      reason: 'organization_policy_default_block',
+    };
+  }
+
+  return evaluateOrganizationMarketplacePolicy({
+    policy: toOrganizationPolicyRules(resolved.policy),
+    target: {
+      providerSlug: listing.providerSlug,
+      mcpServerRef: `${listing.providerSlug}/${listing.mcpServerSlug}`,
+      categorySlugs: listing.categorySlugs,
+      riskClass: listingRiskClass(listing),
+    },
+  });
+}
+
+function toOrganizationPolicyRules(
+  policy: NonNullable<OrganizationMarketplacePolicyForUser['policy']>,
+): OrganizationMarketplacePolicyRules {
+  return {
+    defaultListingAvailability: policy.defaultListingAvailability,
+    status: policy.status,
+    ...(policy.allowedCategorySlugs === undefined
+      ? {}
+      : { allowedCategorySlugs: policy.allowedCategorySlugs }),
+    ...(policy.blockedCategorySlugs === undefined
+      ? {}
+      : { blockedCategorySlugs: policy.blockedCategorySlugs }),
+    ...(policy.allowedProviderSlugs === undefined
+      ? {}
+      : { allowedProviderSlugs: policy.allowedProviderSlugs }),
+    ...(policy.blockedProviderSlugs === undefined
+      ? {}
+      : { blockedProviderSlugs: policy.blockedProviderSlugs }),
+    ...(policy.allowedMcpServerRefs === undefined
+      ? {}
+      : { allowedMcpServerRefs: policy.allowedMcpServerRefs }),
+    ...(policy.blockedMcpServerRefs === undefined
+      ? {}
+      : { blockedMcpServerRefs: policy.blockedMcpServerRefs }),
+    ...(policy.allowedRiskClasses === undefined
+      ? {}
+      : { allowedRiskClasses: policy.allowedRiskClasses }),
+    ...(policy.blockedRiskClasses === undefined
+      ? {}
+      : { blockedRiskClasses: policy.blockedRiskClasses }),
+  };
+}
+
+function listingRiskClass(listing: UserMarketplaceListing): OrganizationMarketplaceRiskClass {
+  return listing.riskClass ?? 'restricted';
 }
 
 function toListItemDto(listing: UserMarketplaceListing): UserMarketplaceListItemDto {

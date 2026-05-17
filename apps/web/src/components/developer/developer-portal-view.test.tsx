@@ -546,7 +546,7 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView activeSection="analytics" />);
 
     await screen.findByRole('heading', { name: 'Provider analytics' });
-    fireEvent.click(screen.getByRole('button', { name: 'Load report summary' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Load report summary' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pinecommerce' }));
     resolveReport(createProviderAnalyticsReport());
 

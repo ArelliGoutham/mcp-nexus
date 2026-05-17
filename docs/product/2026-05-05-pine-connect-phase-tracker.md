@@ -336,3 +336,11 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   guidance, user-facing listing badge rendering, admin controls, and provider
   onboarding docs for safe evidence summaries. Residual boundary: organization
   marketplace policy templates remain Slice 50.
+- [x] Complete Slice 50 Organization Marketplace Controls And Policy Templates.
+  Slice 50 added organization-admin identity support, organization marketplace
+  policy persistence, code-owned templates, server-side marketplace list/detail
+  policy enforcement, runtime MCP tool exposure policy enforcement, safe admin
+  policy APIs, customer/admin policy UI states, generated OpenAPI reference
+  pages, Docusaurus operations guidance, and safe audit events for policy
+  changes and policy denies. Residual boundary: commercial usage reporting
+  remains Slice 51.

@@ -391,6 +391,8 @@ describe('admin MCP tool preview routes', () => {
         canActivateRuntimeSafetyKillSwitch: false,
         canDeactivateRuntimeSafetyKillSwitch: false,
         canUpdateRuntimeSafetyPolicy: false,
+        canReadOrganizationMarketplacePolicy: true,
+        canMutateOrganizationMarketplacePolicy: false,
         role: 'pine_admin',
       },
       previewRunId,

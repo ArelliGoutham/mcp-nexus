@@ -376,7 +376,7 @@ function getAvailabilityLabel(status: MarketplaceListingSummary['availability'][
   }
 
   if (status === 'blocked_by_policy') {
-    return 'Blocked by policy';
+    return 'Blocked by organization policy';
   }
 
   return 'Temporarily unavailable';

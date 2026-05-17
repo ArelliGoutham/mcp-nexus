@@ -22,6 +22,10 @@
         "description": "Read-only administrator"
       },
       {
+        "name": "organization_admin",
+        "description": "Organization marketplace policy administrator"
+      },
+      {
         "name": "provider_developer",
         "description": "External provider developer"
       }
@@ -135,6 +139,22 @@
         }
       ],
       "realmRoles": ["pine_readonly_admin"]
+    },
+    {
+      "username": "local-organization-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "local-organization-admin@pineconnect.local",
+      "firstName": "Local",
+      "lastName": "Organization Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-organization-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["organization_admin"]
     },
     {
       "username": "local-developer",

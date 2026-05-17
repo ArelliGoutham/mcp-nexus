@@ -5,15 +5,17 @@ import type {
   McpServerRecord,
   McpServerWithTools,
   McpToolRecord,
+  OrganizationMarketplacePolicyRules,
   ProviderRecord,
   RegistryRepository,
 } from '@pine-connect/registry';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   RuntimePolicyService,
   type RuntimePolicyServiceOptions,
   type RuntimeSafetyEvaluator,
+  type RuntimeToolVisibilityDecision,
 } from '../runtime-policy-service.js';
 import type { RuntimeDenialReason } from '../router-schemas.js';
 
@@ -104,9 +106,15 @@ class RuntimePolicyHarness {
   record: McpServerWithTools | null = { provider, server, categorySlug: null, endpoints: [endpoint], tools: [tool] };
   connection: UserConnection | null = { ...connection };
   activePermission: UserToolPermission | null = null;
+  organizationPolicy: OrganizationMarketplacePolicyRules | null = {
+    status: 'active',
+    defaultListingAvailability: 'allow',
+  };
+  organizationPolicyResolutionAvailable = true;
   registryLookupCount = 0;
   connectionLookupCount = 0;
   permissionLookupCount = 0;
+  organizationPolicyLookupCount = 0;
   runtimeSafetyEvaluator?: RuntimeSafetyEvaluator;
 
   readonly registryRepository: Pick<RegistryRepository, 'getMcpServerWithTools'> = {
@@ -135,20 +143,43 @@ class RuntimePolicyHarness {
     },
   };
 
+  readonly organizationPolicyResolver = {
+    resolveForUser: ({ userId, environment }: { readonly userId: string; readonly environment: string }) => {
+      this.organizationPolicyLookupCount += 1;
+      expect(userId).toBe(context.user.id);
+      expect(['local', 'dev', 'uat', 'prod']).toContain(environment);
+
+      return Promise.resolve(
+        !this.organizationPolicyResolutionAvailable
+          ? null
+          : {
+              organization: {
+                id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                slug: 'acme',
+              },
+              policy: this.organizationPolicy,
+            },
+      );
+    },
+  };
+
   createService() {
-    return new RuntimePolicyService({
+    const options = {
       config: { environment: 'dev', allowNoAuthMcp: true },
       registryRepository: this.registryRepository,
       connectionRepository: this.connectionRepository,
       permissionRepository: this.permissionRepository,
       runtimeSafetyEvaluator: this.runtimeSafetyEvaluator ?? allowRuntimeSafetyEvaluator(),
+      organizationPolicyResolver: this.organizationPolicyResolver,
       now: () => now,
-    });
+    } satisfies RuntimePolicyServiceOptions;
+
+    return new RuntimePolicyService(options);
   }
 }
 
 const expectDeniedWithSafeTarget = (
-  decision: RuntimePolicyDecision,
+  decision: RuntimePolicyDecision | RuntimeToolVisibilityDecision,
   reason: RuntimeDenialReason,
   expectedSafeTarget: Record<string, unknown> = {},
 ) => {
@@ -320,6 +351,134 @@ describe('RuntimePolicyService', () => {
     expect(harness.permissionLookupCount).toBe(0);
   });
 
+  it('denies organization policy blocked tools before connection lookup', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.organizationPolicy = {
+      status: 'active',
+      defaultListingAvailability: 'allow',
+      blockedProviderSlugs: [provider.slug],
+    };
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'organization_policy_blocked', {
+      endpointId: endpoint.id,
+      riskClass: 'low',
+      organizationPolicyReason: 'organization_policy_provider_blocked',
+      organizationId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      organizationSlug: 'acme',
+    });
+    expect(harness.organizationPolicyLookupCount).toBe(1);
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+  });
+
+  it('denies default-block organization policy when no allow rule matches', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.organizationPolicy = {
+      status: 'active',
+      defaultListingAvailability: 'block',
+      allowedCategorySlugs: ['finance'],
+    };
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'organization_policy_blocked', {
+      endpointId: endpoint.id,
+      riskClass: 'low',
+      organizationPolicyReason: 'organization_policy_default_block',
+    });
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+  });
+
+  it.each(['medium', 'restricted'] as const)(
+    'denies %s-risk tools through organization policy before connection lookup',
+    async (riskLevel) => {
+      const harness = new RuntimePolicyHarness();
+      const riskTool = { ...tool, riskLevel };
+      harness.record = {
+        provider,
+        server,
+        categorySlug: null,
+        endpoints: [endpoint],
+        tools: [riskTool],
+      };
+      harness.organizationPolicy = {
+        status: 'active',
+        defaultListingAvailability: 'allow',
+        blockedRiskClasses: [riskLevel],
+      };
+
+      const decision = await harness.createService().decide({
+        ...context,
+        toolName: riskTool.wireName,
+      });
+
+      expectDeniedWithSafeTarget(decision, 'organization_policy_blocked', {
+        endpointId: endpoint.id,
+        riskClass: riskLevel,
+        organizationPolicyReason: 'organization_policy_risk_class_blocked',
+      });
+      expect(harness.connectionLookupCount).toBe(0);
+      expect(harness.permissionLookupCount).toBe(0);
+    },
+  );
+
+  it('fails closed when organization policy cannot be resolved', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.organizationPolicyResolutionAvailable = false;
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'organization_policy_blocked', {
+      endpointId: endpoint.id,
+      riskClass: 'low',
+      organizationPolicyReason: 'organization_policy_default_block',
+    });
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+  });
+
+  it('fails closed before connection lookup when no organization policy resolver is injected', async () => {
+    const harness = new RuntimePolicyHarness();
+    const service = new RuntimePolicyService({
+      config: { environment: 'dev', allowNoAuthMcp: true },
+      registryRepository: harness.registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      now: () => now,
+    });
+
+    const decision = await service.decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'organization_policy_blocked', {
+      endpointId: endpoint.id,
+      riskClass: 'low',
+      organizationPolicyReason: 'organization_policy_default_block',
+    });
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+  });
+
+  it('fails closed with organization attribution when membership has no active policy', async () => {
+    const harness = new RuntimePolicyHarness();
+    harness.organizationPolicy = null;
+
+    const decision = await harness.createService().decide(context);
+
+    expectDeniedWithSafeTarget(decision, 'organization_policy_blocked', {
+      endpointId: endpoint.id,
+      riskClass: 'low',
+      organizationId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      organizationSlug: 'acme',
+      organizationPolicyReason: 'organization_policy_default_block',
+    });
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+  });
+
   it('blocks no-auth MCP endpoints when runtime config disallows them', async () => {
     const harness = new RuntimePolicyHarness();
     harness.record = {
@@ -336,6 +495,7 @@ describe('RuntimePolicyService', () => {
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
       runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 
@@ -366,6 +526,7 @@ describe('RuntimePolicyService', () => {
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
       runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 
@@ -404,6 +565,7 @@ describe('RuntimePolicyService', () => {
         connectionRepository: harness.connectionRepository,
         permissionRepository: harness.permissionRepository,
         runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+        organizationPolicyResolver: harness.organizationPolicyResolver,
         now: () => now,
       });
 
@@ -489,6 +651,7 @@ describe('RuntimePolicyService', () => {
       registryRepository: harness.registryRepository,
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     } satisfies Omit<RuntimePolicyServiceOptions, 'runtimeSafetyEvaluator'>;
     const service = new RuntimePolicyService(
@@ -649,6 +812,7 @@ describe('RuntimePolicyService', () => {
             },
           }),
       },
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 
@@ -696,6 +860,7 @@ describe('RuntimePolicyService', () => {
           return Promise.resolve({ allowed: true });
         },
       },
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 
@@ -731,6 +896,72 @@ describe('RuntimePolicyService', () => {
 
     expect(decision).toMatchObject({ allowed: true, reason: 'runtime_policy_allowed' });
     expect(harness.connectionLookupCount).toBe(1);
+  });
+
+  it('lists an already-resolved visible tool without registry re-resolution or runtime safety consumption', async () => {
+    const harness = new RuntimePolicyHarness();
+    const evaluateRuntimeSafety = vi.fn(() => Promise.resolve({ allowed: true } as const));
+    const runtimeSafetyEvaluator: RuntimeSafetyEvaluator = {
+      evaluate: evaluateRuntimeSafety,
+    };
+    harness.connection = null;
+    harness.runtimeSafetyEvaluator = runtimeSafetyEvaluator;
+
+    const decision = await harness.createService().decideListVisibleTool({
+      requestId: context.requestId,
+      user: context.user,
+      target: {
+        provider,
+        server,
+        categorySlug: null,
+        activeEndpoint: endpoint,
+        tool,
+      },
+    });
+
+    expect(decision).toEqual({
+      allowed: true,
+      reason: 'runtime_policy_visible',
+    });
+    expect(harness.registryLookupCount).toBe(0);
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+    expect(evaluateRuntimeSafety).not.toHaveBeenCalled();
+  });
+
+  it('fails closed for visible tool listing when no organization policy resolver is injected', async () => {
+    const harness = new RuntimePolicyHarness();
+    const evaluateRuntimeSafety = vi.fn(() => Promise.resolve({ allowed: true } as const));
+    const service = new RuntimePolicyService({
+      config: { environment: 'dev', allowNoAuthMcp: true },
+      registryRepository: harness.registryRepository,
+      connectionRepository: harness.connectionRepository,
+      permissionRepository: harness.permissionRepository,
+      runtimeSafetyEvaluator: { evaluate: evaluateRuntimeSafety },
+      now: () => now,
+    });
+
+    const decision = await service.decideListVisibleTool({
+      requestId: context.requestId,
+      user: context.user,
+      target: {
+        provider,
+        server,
+        categorySlug: null,
+        activeEndpoint: endpoint,
+        tool,
+      },
+    });
+
+    expectDeniedWithSafeTarget(decision, 'organization_policy_blocked', {
+      endpointId: endpoint.id,
+      riskClass: 'low',
+      organizationPolicyReason: 'organization_policy_default_block',
+    });
+    expect(harness.registryLookupCount).toBe(0);
+    expect(harness.connectionLookupCount).toBe(0);
+    expect(harness.permissionLookupCount).toBe(0);
+    expect(evaluateRuntimeSafety).not.toHaveBeenCalled();
   });
 
   it('continues ambiguous connector slug candidates until the record owns the wire name', async () => {
@@ -797,6 +1028,7 @@ describe('RuntimePolicyService', () => {
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
       runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 
@@ -863,6 +1095,7 @@ describe('RuntimePolicyService', () => {
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
       runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 
@@ -961,6 +1194,7 @@ describe('RuntimePolicyService', () => {
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
       runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 
@@ -1058,6 +1292,7 @@ describe('RuntimePolicyService', () => {
       connectionRepository: harness.connectionRepository,
       permissionRepository: harness.permissionRepository,
       runtimeSafetyEvaluator: allowRuntimeSafetyEvaluator(),
+      organizationPolicyResolver: harness.organizationPolicyResolver,
       now: () => now,
     });
 

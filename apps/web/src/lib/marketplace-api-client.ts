@@ -9,6 +9,7 @@ const safeMarketplaceApiErrorMessages = new Set([
   'Pine Connect could not find that marketplace listing.',
   'Pine Connect could not verify your session. Try again shortly.',
   'Pine Connect could not load marketplace data. Please try again.',
+  'Your organization policy does not allow marketplace access.',
 ]);
 
 const safeMarketplaceSlugPattern = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/u;

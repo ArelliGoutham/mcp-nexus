@@ -71,6 +71,22 @@ const unavailableListing = {
   permissionsHref: '/connectors/pinecommerce/paused/permissions',
 };
 
+const organizationPolicyBlockedListing = {
+  ...availableListing,
+  listingId: 'listing-3',
+  listingSlug: 'pinecommerce-policy-blocked',
+  mcpServerSlug: 'policy-blocked',
+  mcpServerDisplayName: 'Policy Blocked MCP',
+  title: 'Policy Blocked MCP',
+  availability: {
+    status: 'blocked_by_policy',
+    reason: 'organization_policy_blocked',
+  },
+  connectorHref: '/connectors/pinecommerce/policy-blocked',
+  connectHref: '/connectors/pinecommerce/policy-blocked/connect',
+  permissionsHref: '/connectors/pinecommerce/policy-blocked/permissions',
+};
+
 describe('MarketplaceListingGridView', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
@@ -185,6 +201,41 @@ describe('MarketplaceListingGridView', () => {
     expect(document.body.textContent).not.toContain('endpointUrl');
     expect(document.body.textContent).not.toContain('authConfigRef');
     expect(document.body.textContent).not.toContain('rawReviewNotes');
+  });
+
+  it('renders organization-policy blocked listings without exposing policy internals', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve(authenticatedSession),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              listings: [organizationPolicyBlockedListing],
+              pagination: {
+                limit: 50,
+                offset: 0,
+                totalVisible: 1,
+                hasMore: false,
+              },
+            }),
+        }),
+    );
+
+    render(<MarketplaceListingGridView />);
+
+    const blockedCard = await screen.findByLabelText('Marketplace listing Policy Blocked MCP');
+    expect(within(blockedCard).getByText('Blocked by organization policy')).toBeTruthy();
+    expect(within(blockedCard).queryByRole('link', { name: 'Connect' })).toBeNull();
+    expect(within(blockedCard).getByText('Connect unavailable')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('organization_policy_blocked');
+    expect(document.body.textContent).not.toContain('blockedProviderSlugs');
+    expect(document.body.textContent).not.toContain('blockedRiskClasses');
   });
 
   it('does not render lower-environment badges as production-ready trust', async () => {
