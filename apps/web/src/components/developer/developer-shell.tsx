@@ -20,7 +20,7 @@ interface DeveloperShellProps {
   readonly children: ReactNode;
 }
 
-/** Full-page Pine Connect developer portal shell. */
+/** Full-page MCP Nexus developer portal shell. */
 export function DeveloperShell({
   activeSection = 'overview',
   currentUser,
@@ -37,7 +37,7 @@ export function DeveloperShell({
             <span className="pc-brand-mark" aria-hidden="true">
               PC
             </span>
-            <span>Pine Connect Developer</span>
+            <span>MCP Nexus Developer</span>
           </a>
         </h1>
         <nav className="pc-topnav" aria-label="Developer sections">

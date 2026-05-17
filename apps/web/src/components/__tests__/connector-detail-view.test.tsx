@@ -84,7 +84,8 @@ describe('ConnectorDetailView', () => {
     expect(container.querySelector('.pc-status-grid')).toBeTruthy();
     expect(container.querySelector('.pc-tool-row')).toBeTruthy();
     expect(screen.getByText('Visible tools')).toBeTruthy();
-    expect(screen.getByText('Connected')).toBeTruthy();
+    const connectorMetadata = screen.getByLabelText('Connector metadata');
+    expect(within(connectorMetadata).getByText('Connected')).toBeTruthy();
     expect(screen.getByText('Search products')).toBeTruthy();
     const connectorActions = screen.getByLabelText('Connector actions');
     expect(within(connectorActions).getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe(

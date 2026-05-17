@@ -108,7 +108,7 @@ describe('MarketplaceListingGridView', () => {
 
     render(<MarketplaceListingGridView />);
 
-    expect(await screen.findByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href'),
     ).toBe('/auth/pine-connect');

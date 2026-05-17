@@ -11,13 +11,14 @@ import {
 import { UserPortalShell } from './user-portal-shell.js';
 
 /**
- * Customer account page for the current Pine Connect browser session.
+ * Customer account page for the current MCP Nexus browser session.
  */
 export function AccountView() {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isResettingLoginSession, setIsResettingLoginSession] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +34,13 @@ export function AccountView() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const storedTheme = window.localStorage.getItem('pine-connect-theme');
+    const nextTheme = storedTheme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = nextTheme;
+    setTheme(nextTheme);
   }, []);
 
   async function handleLogout(): Promise<void> {
@@ -82,7 +90,7 @@ export function AccountView() {
       <UserPortalShell activeSection="account">
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
-          <h2>Connect Pine Connect</h2>
+          <h2>Connect MCP Nexus</h2>
         </header>
         <a className="auth-primary-action" href="/auth/pine-connect">
           Sign in or create account
@@ -92,8 +100,17 @@ export function AccountView() {
   }
 
   const user = session.user;
-  const displayName = user?.displayName ?? user?.email ?? 'Pine Connect user';
+  const displayName = user?.displayName ?? user?.email ?? 'MCP Nexus user';
   const email = user?.email ?? 'Email unavailable';
+  const authProvider = process.env.NEXT_PUBLIC_AUTH_MODE === 'dev' ? 'Local development' : 'Keycloak';
+  const roles = user?.roles ?? [];
+
+  function handleThemePreference(): void {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    window.localStorage.setItem('pine-connect-theme', nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    setTheme(nextTheme);
+  }
 
   return (
     <UserPortalShell activeSection="account" currentUser={user}>
@@ -111,32 +128,79 @@ export function AccountView() {
             <span>{email}</span>
           </div>
         </div>
-        <section className="pc-account-roles" aria-label="Roles">
-          <span>Roles</span>
-          <div className="connector-actions">
-            {(user?.roles ?? []).map((role) => (
-              <span className="pc-badge" key={role}>
-                {role}
-              </span>
-            ))}
-          </div>
+        <section className="mn-account-grid" aria-label="Profile and security settings">
+          <article className="mn-account-card">
+            <p className="mn-eyebrow">Profile</p>
+            <h3>Identity</h3>
+            <dl>
+              <div>
+                <dt>Name</dt>
+                <dd>{displayName}</dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd>{email}</dd>
+              </div>
+            </dl>
+          </article>
+          <article className="mn-account-card">
+            <p className="mn-eyebrow">Workspace</p>
+            <h3>Organization</h3>
+            <p>Local MCP Nexus workspace</p>
+            <div className="connector-actions">
+              {roles.length === 0 ? (
+                <span className="mn-chip">no roles</span>
+              ) : (
+                roles.map((role) => (
+                  <span className="mn-chip" key={role}>
+                    {role}
+                  </span>
+                ))
+              )}
+            </div>
+          </article>
+          <article className="mn-account-card">
+            <p className="mn-eyebrow">Sign-in</p>
+            <h3>Authentication provider</h3>
+            <p>{authProvider}</p>
+          </article>
+          <article className="mn-account-card">
+            <p className="mn-eyebrow">Session</p>
+            <h3>Sessions</h3>
+            <p>Browser session active</p>
+          </article>
+          <article className="mn-account-card" id="security">
+            <p className="mn-eyebrow">Controls</p>
+            <h3>Security</h3>
+            <button
+              className="mn-button mn-button-secondary"
+              disabled={isResettingLoginSession}
+              onClick={() => void handleResetLoginSession()}
+              type="button"
+            >
+              {isResettingLoginSession ? 'Resetting login session' : 'Reset login session'}
+            </button>
+            <button
+              className="mn-button mn-button-secondary"
+              disabled={isLoggingOut}
+              onClick={() => void handleLogout()}
+              type="button"
+            >
+              {isLoggingOut ? 'Signing out' : 'Sign out'}
+            </button>
+          </article>
+          <article className="mn-account-card">
+            <p className="mn-eyebrow">Display</p>
+            <h3>Preferences</h3>
+            <button
+              className="mn-button mn-button-secondary"
+              onClick={handleThemePreference}
+              type="button"
+            >
+              {theme === 'dark' ? 'Use light theme' : 'Use dark theme'}
+            </button>
+          </article>
         </section>
-        <button
-          className="auth-secondary-action"
-          disabled={isLoggingOut}
-          onClick={() => void handleLogout()}
-          type="button"
-        >
-          {isLoggingOut ? 'Signing out' : 'Sign out'}
-        </button>
-        <button
-          className="auth-secondary-action"
-          disabled={isResettingLoginSession}
-          onClick={() => void handleResetLoginSession()}
-          type="button"
-        >
-          {isResettingLoginSession ? 'Resetting login session' : 'Reset login session'}
-        </button>
       </section>
     </UserPortalShell>
   );

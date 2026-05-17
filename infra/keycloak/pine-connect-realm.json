@@ -2,6 +2,7 @@
   "realm": "pine-connect",
   "enabled": true,
   "sslRequired": "none",
+  "loginTheme": "pine-connect",
   "registrationAllowed": true,
   "roles": {
     "realm": [

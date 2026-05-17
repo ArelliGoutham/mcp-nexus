@@ -35,9 +35,18 @@ describe('AccountView', () => {
 
     expect(await screen.findByRole('heading', { name: 'Account' })).toBeTruthy();
     const accountDetails = screen.getByLabelText('Account details');
-    expect(within(accountDetails).getByText('user@example.com')).toBeTruthy();
-    expect(within(accountDetails).getByText('User Example')).toBeTruthy();
+    expect(within(accountDetails).getAllByText('user@example.com')).not.toHaveLength(0);
+    expect(within(accountDetails).getAllByText('User Example')).not.toHaveLength(0);
     expect(within(accountDetails).getByText('end_user')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Identity' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Organization' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Authentication provider' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Sessions' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Security' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Preferences' })).toBeTruthy();
+    expect(screen.getByText('Keycloak')).toBeTruthy();
+    expect(screen.getByText('Browser session active')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Use dark theme' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('pine_connect_session');
   });
 

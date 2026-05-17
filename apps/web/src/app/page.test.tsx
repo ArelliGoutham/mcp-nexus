@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HomePage from './page.js';
@@ -61,8 +61,9 @@ describe('HomePage', () => {
 
     render(createElement(HomePage));
 
-    expect(screen.getByRole('heading', { name: 'Pine Connect' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Connectors' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('heading', { name: 'MCP Nexus' })).toBeTruthy();
+    const topNav = screen.getByRole('navigation', { name: 'Customer sections' });
+    expect(within(topNav).getByRole('link', { name: 'Connectors' }).getAttribute('href')).toBe(
       '/connectors',
     );
     expect(await screen.findByRole('heading', { name: 'Commerce connectors' })).toBeTruthy();
@@ -71,7 +72,7 @@ describe('HomePage', () => {
     );
   });
 
-  it('renders the Pine Connect design-system customer shell', async () => {
+  it('renders the MCP Nexus design-system customer shell', async () => {
     vi.stubGlobal(
       'fetch',
       vi
@@ -94,8 +95,8 @@ describe('HomePage', () => {
 
     expect(await screen.findByRole('banner')).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Customer sections' })).toBeTruthy();
-    expect(container.querySelector('.pc-app-shell')).toBeTruthy();
-    expect(container.querySelector('.pc-topbar')).toBeTruthy();
-    expect(container.querySelector('.pc-sidebar-panel')).toBeTruthy();
+    expect(container.querySelector('.mn-product-shell')).toBeTruthy();
+    expect(container.querySelector('.mn-product-topbar')).toBeTruthy();
+    expect(container.querySelector('.mn-product-sidebar-panel')).toBeTruthy();
   });
 });

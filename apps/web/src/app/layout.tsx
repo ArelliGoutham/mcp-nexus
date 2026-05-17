@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Pine Connect',
-  description: 'Secure MCP connector management for Pine Connect users and admins.',
+  title: 'MCP Nexus',
+  description: 'Secure MCP connector management for MCP Nexus users and admins.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

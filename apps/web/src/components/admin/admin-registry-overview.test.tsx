@@ -170,7 +170,7 @@ describe('AdminRegistryOverview', () => {
     const { container } = render(<AdminRegistryOverview />);
 
     expect(await screen.findByRole('heading', { name: 'Registry overview' })).toBeTruthy();
-    expect(container.querySelector('.pc-app-shell-full-bleed')).toBeTruthy();
+    expect(container.querySelector('.mn-product-shell-admin')).toBeTruthy();
     expect(screen.getByText('readonly-admin@example.com')).toBeTruthy();
     expect(screen.getByText('pine_readonly_admin')).toBeTruthy();
     expect(screen.getByText('Read-only')).toBeTruthy();

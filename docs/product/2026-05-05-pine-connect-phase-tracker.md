@@ -361,4 +361,11 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Complete Slice 53 Phase 6 Design System Foundation. Slice 53 establishes
   MCP Nexus tokens, reusable primitives, contract tests, and visual QA
   checklist before screen replacement begins. Focused design-system smoke
-  verification passed locally; local main merge remains pending.
+  verification passed locally; the slice was merged to local main.
+- [x] Complete Slice 54 Product Shell, Profile, Auth Theme, And Navigation.
+  Slice 54 rebrands visible website chrome to MCP Nexus while preserving
+  backend Pine Connect-compatible contracts, adds the shared customer/admin
+  product shell, mobile navigation, profile menu, safe account/security/theme
+  sections, MCP Nexus auth-context screen, and local Keycloak theme CSS/config.
+  Full web tests, typecheck, lint, no-secret shell/theme scan, and Phase 6
+  smoke contracts passed locally; local main merge remains pending.

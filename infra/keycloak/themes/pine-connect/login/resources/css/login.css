@@ -1,0 +1,112 @@
+:root {
+  --mn-bg: #f7f9fb;
+  --mn-surface: #ffffff;
+  --mn-surface-raised: #ffffff;
+  --mn-surface-subtle: #f3f6f8;
+  --mn-text: #111827;
+  --mn-text-strong: #0b1220;
+  --mn-text-muted: #475467;
+  --mn-text-soft: #667085;
+  --mn-border: #d0d7de;
+  --mn-border-subtle: #e5e7eb;
+  --mn-accent: #007c89;
+  --mn-accent-hover: #006b75;
+  --mn-accent-soft: #e6f7f9;
+  --mn-accent-contrast: #ffffff;
+  --mn-focus: #0ea5e9;
+  --mn-shadow-md: 0 12px 28px rgba(16, 24, 40, 0.08);
+  --mn-font-sans:
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--mn-text);
+  background:
+    radial-gradient(circle at top right, var(--mn-accent-soft), transparent 34rem),
+    linear-gradient(180deg, var(--mn-bg), var(--mn-surface));
+  font-family: var(--mn-font-sans);
+}
+
+.login-pf-page,
+.pine-connect-login {
+  min-height: 100vh;
+}
+
+.login-pf body,
+.login-pf-page {
+  background: transparent;
+}
+
+.card-pf,
+#kc-content {
+  border: 1px solid var(--mn-border-subtle);
+  border-radius: 18px;
+  background: var(--mn-surface-raised);
+  box-shadow: var(--mn-shadow-md);
+}
+
+#kc-header-wrapper,
+#kc-page-title {
+  color: var(--mn-text-strong);
+  font-family: var(--mn-font-sans);
+  font-weight: 850;
+}
+
+#kc-header-wrapper::before {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 10px;
+  border-radius: 10px;
+  color: var(--mn-accent);
+  background: #101828;
+  content: 'PC';
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.form-control,
+.pf-c-form-control {
+  border-color: var(--mn-border);
+  border-radius: 10px;
+  color: var(--mn-text);
+  background: var(--mn-surface);
+}
+
+.form-control:focus,
+.pf-c-form-control:focus {
+  border-color: var(--mn-accent);
+  outline: 2px solid var(--mn-focus);
+  outline-offset: 1px;
+}
+
+.btn-primary,
+.pf-c-button.pf-m-primary {
+  border-color: var(--mn-accent);
+  border-radius: 999px;
+  color: var(--mn-accent-contrast);
+  background: var(--mn-accent);
+  font-weight: 750;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.pf-c-button.pf-m-primary:hover,
+.pf-c-button.pf-m-primary:focus {
+  border-color: var(--mn-accent-hover);
+  background: var(--mn-accent-hover);
+}
+
+a,
+.pf-c-button.pf-m-link {
+  color: var(--mn-accent);
+}
+
+.instruction,
+.subtitle,
+.pf-c-form__helper-text,
+#kc-info-wrapper {
+  color: var(--mn-text-muted);
+}

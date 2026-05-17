@@ -103,27 +103,35 @@ Residual boundary:
 
 ### Slice 54: Product Shell, Profile, Auth Theme, And Navigation
 
+Status: Implemented in `codex/slice-54-product-shell-profile-auth-theme`; local main merge pending.
+
+Implementation plan: `docs/superpowers/plans/2026-05-17-slice-54-product-shell-profile-auth-theme.md`.
+
+Design spec: `docs/superpowers/specs/2026-05-17-slice-54-product-shell-profile-auth-theme-design.md`
+
 Goal: Implement the new MCP Nexus shell before replacing individual screen content.
 
 Deliverables:
 
-- [ ] Product top navigation and mobile bottom navigation.
-- [ ] Profile avatar dropdown with view profile, security, theme toggle, and logout actions.
-- [ ] Profile/account page with identity, organization, auth provider, sessions, security, and
+- [x] Product top navigation and mobile bottom navigation.
+- [x] Profile avatar dropdown with view profile, security, theme toggle, and logout actions.
+- [x] Profile/account page with identity, organization, auth provider, sessions, security, and
   preferences.
-- [ ] Light/dark theme persistence.
-- [ ] Keycloak theme matching MCP Nexus visuals for login, registration, forgot password, MFA,
+- [x] Light/dark theme persistence.
+- [x] Keycloak theme matching MCP Nexus visuals for login, registration, forgot password, MFA,
   required action, and error states.
-- [ ] Auth context screen for "sign in before connector approval" flows.
+- [x] Auth context screen for "sign in before connector approval" flows.
+- [x] Visible customer, admin, developer, auth, and page metadata brand labels use MCP Nexus while
+  backend contracts remain Pine Connect-compatible.
 
 Verification:
 
-- [ ] Keycloak still owns credential collection, validation, MFA, password reset, required actions,
+- [x] Keycloak still owns credential collection, validation, MFA, password reset, required actions,
   and session cookies.
-- [ ] MCP Nexus never proxies passwords or captures Keycloak credential fields outside the Keycloak
+- [x] MCP Nexus never proxies passwords or captures Keycloak credential fields outside the Keycloak
   theme.
-- [ ] Profile dropdown and theme switch are keyboard accessible.
-- [ ] Logout path still clears MCP Nexus and Keycloak sessions as designed.
+- [x] Profile dropdown and theme switch are keyboard accessible.
+- [x] Logout path still clears MCP Nexus and Keycloak sessions as designed.
 
 Residual boundary:
 

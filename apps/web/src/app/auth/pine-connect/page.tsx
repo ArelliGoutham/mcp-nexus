@@ -143,16 +143,20 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
 
   return (
     <main className="auth-shell">
-      <section className="auth-workspace pc-auth-card" aria-label="Pine Connect authorization">
+      <section
+        className="auth-workspace pc-auth-card mn-auth-context-card"
+        aria-label="MCP Nexus authorization"
+      >
         <header className="auth-header">
           <p className="eyebrow">Secure MCP authorization</p>
-          <h1>Connect Pine Connect</h1>
+          <h1>Connect MCP Nexus</h1>
           <p>
-            Continue with Pine Connect to review this request and choose how to authenticate.
+            Continue with MCP Nexus to review this request and choose how to authenticate.
           </p>
         </header>
 
         <section className="pc-auth-summary" aria-label="Authorization request summary">
+          <p className="mn-auth-context-title">Authorization request</p>
           <article>
             <span>Client</span>
             <strong>{clientName}</strong>
@@ -162,6 +166,9 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
             <strong>{scope}</strong>
           </article>
         </section>
+        <p className="mn-auth-context-note">
+          Keycloak keeps credentials, MFA, and password reset outside MCP Nexus.
+        </p>
 
         {publicAuthMode === 'keycloak' ? (
           <section className="auth-actions" aria-label="Account actions">
