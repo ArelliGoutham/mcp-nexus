@@ -72,7 +72,7 @@ Out of scope:
 
 ### Slice 53: Phase 6 Design System Foundation
 
-Status: Implemented in `codex/slice-53-phase-6-design-system`; local main merge pending.
+Status: Implemented and merged to local `main`.
 
 Implementation plan: `docs/superpowers/plans/2026-05-17-slice-53-phase-6-design-system-foundation.md`.
 
@@ -103,7 +103,7 @@ Residual boundary:
 
 ### Slice 54: Product Shell, Profile, Auth Theme, And Navigation
 
-Status: Implemented in `codex/slice-54-product-shell-profile-auth-theme`; local main merge pending.
+Status: Implemented and merged to local `main`.
 
 Implementation plan: `docs/superpowers/plans/2026-05-17-slice-54-product-shell-profile-auth-theme.md`.
 
@@ -118,18 +118,17 @@ Deliverables:
 - [x] Profile/account page with identity, organization, auth provider, sessions, security, and
   preferences.
 - [x] Light/dark theme persistence.
-- [x] Keycloak theme matching MCP Nexus visuals for login, registration, forgot password, MFA,
-  required action, and error states.
 - [x] Auth context screen for "sign in before connector approval" flows.
 - [x] Visible customer, admin, developer, auth, and page metadata brand labels use MCP Nexus while
   backend contracts remain Pine Connect-compatible.
+- [x] Default Keycloak remains active for credential screens after local review. Custom Keycloak
+  theme assets are not active in the local realm or Docker defaults.
 
 Verification:
 
-- [x] Keycloak still owns credential collection, validation, MFA, password reset, required actions,
-  and session cookies.
-- [x] MCP Nexus never proxies passwords or captures Keycloak credential fields outside the Keycloak
-  theme.
+- [x] Default Keycloak still owns credential collection, validation, MFA, password reset, required
+  actions, and session cookies.
+- [x] MCP Nexus never proxies passwords or captures Keycloak credential fields in the product app.
 - [x] Profile dropdown and theme switch are keyboard accessible.
 - [x] Logout path still clears MCP Nexus and Keycloak sessions as designed.
 
@@ -138,6 +137,12 @@ Residual boundary:
 - Connector and admin screen content remains existing until Slices 55 and 56.
 
 ### Slice 55: Customer UI Redesign
+
+Status: Design spec and implementation plan ready for review.
+
+Implementation plan: `docs/superpowers/plans/2026-05-17-slice-55-customer-ui-redesign.md`.
+
+Design spec: `docs/superpowers/specs/2026-05-17-slice-55-customer-ui-redesign-design.md`
 
 Goal: Replace the customer portal with the approved simple, compact, mobile-friendly connector
 experience.
