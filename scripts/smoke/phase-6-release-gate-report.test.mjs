@@ -102,6 +102,25 @@ test('builds a pass report when every required group has sanitized pass evidence
   }
 });
 
+test('blocks required command evidence when command checks are empty', () => {
+  const report = buildPhase6ReleaseGateReport({
+    now: () => new Date(defaultPhase6ReleaseGeneratedAt),
+    evidenceGroups: allEvidenceGroups({
+      command_evidence: {
+        status: 'blocked',
+        evidence: 'No command evidence was supplied.',
+        checks: [],
+      },
+    }),
+    commandChecks: [],
+  });
+
+  assert.equal(report.phase6ReleaseStatus, 'blocked');
+  assert.equal(report.commandStatus, 'blocked');
+  assert.deepEqual(report.commandChecks, []);
+  assert.match(report.markdown, /Command evidence status: blocked/u);
+});
+
 test('blocks missing, unexpected, pending Markdoc, and pending Scalar evidence', () => {
   const missing = buildPhase6ReleaseGateReport({
     evidenceGroups: allEvidenceGroups().filter((group) => group.id !== 'release_notes'),
@@ -301,6 +320,66 @@ test('accepts sanitized optional route, accessibility, and visual evidence JSON'
   assert.equal(report.evidenceGroupsById.customer_surface_route_rendering.status, 'pass');
   assert.equal(report.evidenceGroupsById.accessibility_evidence.status, 'pass');
   assert.equal(report.evidenceGroupsById.dark_mobile_visual_qa.status, 'pass');
+});
+
+test('runner lets sanitized manual command evidence override default pending command evidence', async () => {
+  const sourceRoot = '/tmp/pine-connect';
+  const requiredSafeSource =
+    'MCP Nexus tokens primitives profile account Keycloak admin audit operations withMarkdoc @markdoc/next.js build Scalar openapi tryIt redirects /docs /api-reference connected permissions';
+  const fileSystem = {
+    async mkdir() {},
+    async readFile(filePath) {
+      const relativePath = path.relative(sourceRoot, String(filePath));
+      if (relativePath === 'package.json') {
+        return JSON.stringify({
+          scripts: {
+            'smoke:phase6:release-gate': 'node scripts/smoke/phase-6-release-gate-report.mjs',
+            'smoke:phase6:design-system': 'node scripts/smoke/phase-6-design-system-contract.test.mjs',
+            'smoke:phase6:shell-auth-theme':
+              'node scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs',
+            'build:docs': 'pnpm --filter @pine-connect/docs build',
+            'docs:openapi': 'node scripts/docs/openapi.mjs',
+          },
+        });
+      }
+      if (relativePath === 'docs/design/phase-6-release-gate-visual-checklist.md') {
+        return requiredChecklistFixture();
+      }
+      if (relativePath === 'docs/release-notes/phase-6-ui-docs-modernization.md') {
+        return requiredReleaseNotesFixture();
+      }
+      return `${relativePath} ${requiredSafeSource}`;
+    },
+    async stat() {
+      return { isDirectory: () => false };
+    },
+    async writeFile() {},
+  };
+  const commandChecks = defaultPhase6CommandChecks.map((check) => ({
+    ...check,
+    status: 'pass',
+    evidence: `${check.id} completed with sanitized command evidence`,
+  }));
+
+  const report = await runPhase6ReleaseGateReport({
+    fileSystem,
+    logger: { log() {} },
+    sourceRoot,
+    now: () => new Date(defaultPhase6ReleaseGeneratedAt),
+    manualEvidenceJson: JSON.stringify([
+      evidenceGroup('command_evidence', {
+        evidence: 'All release-gate commands completed with sanitized command summaries.',
+        checks: commandChecks,
+      }),
+    ]),
+  });
+
+  assert.equal(report.commandStatus, 'pass');
+  assert.equal(report.evidenceGroupsById.command_evidence.status, 'pass');
+  assert.equal(report.phase6ReleaseStatus, 'pass');
+  assert.equal(report.commandChecks.every((check) => check.status === 'pass'), true);
+  assert.match(report.markdown, /Command evidence status: pass/u);
+  assert.doesNotMatch(report.markdown, /Operator has not supplied sanitized command evidence/u);
 });
 
 test('checklist and release notes contain required safe release-gate language', async () => {
