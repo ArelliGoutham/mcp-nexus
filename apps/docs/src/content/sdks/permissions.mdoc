@@ -14,10 +14,13 @@ Verify connector permissions before calling tools. Permission state can change w
 ## Verify connector permissions before calling tools
 
 ```ts
-export async function readConnectorPermissions(apiBaseUrl: string, connectorId: string) {
-  const response = await fetch(new URL(`/connectors/${connectorId}/permissions`, apiBaseUrl), {
-    credentials: 'include',
-  });
+export async function readConnectorPermissions(apiBaseUrl: string, providerSlug: string, mcpServerSlug: string) {
+  const response = await fetch(
+    new URL(`/connectors/${providerSlug}/${mcpServerSlug}/permissions`, apiBaseUrl),
+    {
+      credentials: 'include',
+    },
+  );
 
   if (!response.ok) {
     throw new Error(`Permission lookup failed with ${response.status}`);

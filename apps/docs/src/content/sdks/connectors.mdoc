@@ -15,7 +15,7 @@ List connectors before starting authorization so the user sees the current catal
 
 ```ts
 export async function listConnectors(apiBaseUrl: string) {
-  const response = await fetch(new URL('/connectors', apiBaseUrl), {
+  const response = await fetch(new URL('/connectors/catalog', apiBaseUrl), {
     credentials: 'include',
   });
 
@@ -34,11 +34,14 @@ Use the API reference for the exact response schema. Do not cache connector avai
 Start authorization from the connector detail or catalog state. The user should complete the flow in MCP Nexus, where provider consent, policy checks, and backend token vaulting happen.
 
 ```ts
-export async function startAuthorization(apiBaseUrl: string, connectorId: string) {
-  const response = await fetch(new URL(`/connectors/${connectorId}/authorize`, apiBaseUrl), {
-    method: 'POST',
-    credentials: 'include',
-  });
+export async function startAuthorization(apiBaseUrl: string, providerSlug: string, mcpServerSlug: string) {
+  const response = await fetch(
+    new URL(`/connectors/${providerSlug}/${mcpServerSlug}/connection/oauth/start`, apiBaseUrl),
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
 
   if (!response.ok) {
     throw new Error(`Start authorization failed with ${response.status}`);
