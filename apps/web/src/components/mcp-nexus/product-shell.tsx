@@ -147,9 +147,7 @@ export function McpNexusProductShell({
       <header className="mn-product-topbar" role="banner">
         <h1 className="mn-product-brand-heading">
           <a className="mn-product-brand" href={brandHref}>
-            <span className="mn-product-brand-mark" aria-hidden="true">
-              PC
-            </span>
+            <McpNexusBrandIcon />
             <span>{brandLabel}</span>
           </a>
         </h1>
@@ -192,31 +190,63 @@ export function McpNexusProductShell({
                   {profile.roleLabel === undefined || profile.roleLabel === null ? null : (
                     <MnChip tone="accent">{profile.roleLabel}</MnChip>
                   )}
-                  <a href={accountHref} onClick={() => setProfileMenuOpen(false)} role="menuitem">
-                    View profile
+                  <a
+                    className="mn-profile-menu-item"
+                    href={accountHref}
+                    onClick={() => setProfileMenuOpen(false)}
+                    role="menuitem"
+                  >
+                    <ProfileMenuIcon path="profile" />
+                    <span className="mn-profile-menu-item-label">View profile</span>
                   </a>
                   <a
+                    className="mn-profile-menu-item"
                     href={profile.securityHref}
                     onClick={() => setProfileMenuOpen(false)}
                     role="menuitem"
                   >
-                    Security
+                    <ProfileMenuIcon path="security" />
+                    <span className="mn-profile-menu-item-label">Security</span>
                   </a>
                   {(profile.extraActions ?? []).map((action) => (
                     <a
+                      className="mn-profile-menu-item"
                       href={action.href}
                       key={action.href}
                       onClick={() => setProfileMenuOpen(false)}
                       role="menuitem"
                     >
-                      {action.label}
+                      <ProfileMenuIcon path="link" />
+                      <span className="mn-profile-menu-item-label">{action.label}</span>
                     </a>
                   ))}
-                  <button onClick={handleThemeToggle} role="menuitem" type="button">
-                    {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                  <button
+                    className="mn-profile-menu-item"
+                    onClick={handleThemeToggle}
+                    role="menuitem"
+                    type="button"
+                  >
+                    <span className="mn-profile-menu-item-label">
+                      {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                    </span>
+                    <span className="mn-theme-switch" aria-hidden="true">
+                      <span
+                        className={
+                          theme === 'dark'
+                            ? 'mn-theme-switch-thumb mn-theme-switch-thumb-on'
+                            : 'mn-theme-switch-thumb'
+                        }
+                      />
+                    </span>
                   </button>
-                  <a href={signOutHref} onClick={() => setProfileMenuOpen(false)} role="menuitem">
-                    Sign out
+                  <a
+                    className="mn-profile-menu-item"
+                    href={signOutHref}
+                    onClick={() => setProfileMenuOpen(false)}
+                    role="menuitem"
+                  >
+                    <ProfileMenuIcon path="signout" />
+                    <span className="mn-profile-menu-item-label">Sign out</span>
                   </a>
                 </div>
               ) : null}
@@ -281,6 +311,42 @@ export function McpNexusProductShell({
 
 function applyTheme(theme: McpNexusTheme): void {
   document.documentElement.dataset.theme = theme;
+}
+
+function McpNexusBrandIcon() {
+  return (
+    <span className="mn-product-brand-mark" aria-hidden="true">
+      <svg
+        className="mn-product-brand-icon"
+        focusable="false"
+        viewBox="0 0 24 24"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <rect x="5" y="3" width="6" height="6" rx="1.2" />
+        <rect x="13" y="3" width="6" height="6" rx="1.2" />
+        <rect x="9" y="9" width="6" height="6" rx="1.2" />
+        <rect x="5" y="15" width="6" height="6" rx="1.2" />
+        <rect x="13" y="15" width="6" height="6" rx="1.2" />
+      </svg>
+    </span>
+  );
+}
+
+function ProfileMenuIcon({ path }: { readonly path: 'link' | 'profile' | 'security' | 'signout' }) {
+  const pathData = {
+    link: 'M8.5 12.5 6 15a3 3 0 0 1-4.2-4.2l3-3A3 3 0 0 1 9 7.7M7 13.3a3 3 0 0 0 4.2-.1l3-3A3 3 0 0 0 10 6l-2.5 2.5',
+    profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
+    security: 'M12 21s7-3.5 7-10V5l-7-3-7 3v6c0 6.5 7 10 7 10Zm-2.5-9 1.7 1.7 3.8-4',
+    signout: 'M10 17l5-5-5-5M15 12H3M21 3v18h-8',
+  } as const;
+
+  return (
+    <span className="mn-profile-menu-icon" aria-hidden="true">
+      <svg focusable="false" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d={pathData[path]} />
+      </svg>
+    </span>
+  );
 }
 
 function resolveInitialTheme(storedTheme: string | null): McpNexusTheme {
