@@ -395,12 +395,22 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   authored docs into guarded Markdoc content, preserves generated OpenAPI source
   artifacts, and adds route, link, schema, inventory, shell, heading-anchor, and
   no-secret checks to the docs build path.
-- [~] Start Slice 58 Scalar API Reference And SDK Docs implementation. Slice 58
-  Task 2 is complete: generated OpenAPI remains source-owned, includes
-  source-generated `x-tagGroups`, preserves `PineConnectSession` and
-  `PineConnectMcpBearer`, and protects the tracked OpenAPI artifact with focused
-  tests and no-secret generation checks. Scalar rendering and SDK docs remain
-  pending after the Markdoc shell integration point.
+- [x] Complete Slice 58 Scalar API Reference And SDK Docs implementation. Slice
+  58 renders Scalar at `/api-reference` from the generated OpenAPI artifact at
+  `/openapi/pine-connect-api.json`, keeps request execution read-only by
+  default with local-only opt-in gating, redirects legacy generated API pages,
+  and adds authored SDK guidance for auth, connectors, permissions, tool calls,
+  reconnect, and user-actionable errors. Verification passed for
+  `pnpm docs:openapi`, `pnpm smoke:phase6:scalar-api-reference`, docs tests,
+  docs typecheck/build, focused OpenAPI generation tests, API typecheck, lint,
+  and `git diff --check`. The package-level `pnpm --filter @pine-connect/api
+  test -- openapi` command still ran unrelated health-route tests and failed
+  without local Postgres; the focused OpenAPI test file passed directly.
+  A short-lived docs server and Chrome CDP session captured sanitized visual QA
+  evidence under `/tmp/pine-connect-phase6-slice58-cdp/`, and checked the API
+  reference plus all SDK routes for mobile light/dark horizontal overflow before
+  shutting services down. Full Phase 6 release remains governed by the Slice 59
+  release gate.
 - [x] Implement Slice 59 Phase 6 Release Gate. Slice 59 adds
   `pnpm smoke:phase6:release-gate`, deterministic sanitized evidence generation
   at `docs/templates/phase-6-release-gate-evidence.md`, the tracked visual QA

@@ -1,0 +1,45 @@
+---
+title: Auth And Tokens
+description: Safe handling guidance for MCP Nexus browser sessions and MCP access tokens.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-18
+---
+
+# Auth And Tokens
+
+MCP Nexus supports browser-session docs flows and MCP OAuth access-token flows. SDK-style clients should treat every token as sensitive and short lived.
+
+## Access-token handling
+
+Short-lived MCP access tokens are bearer credentials. Keep them in process memory for server-side jobs or in a secure server-side secret store when persistence is required by your application.
+
+Browser apps must not store long-lived secrets in localStorage. Browser examples should either rely on the MCP Nexus browser session flow or keep short-lived values in memory only.
+
+```ts
+type RequestOptions = {
+  apiBaseUrl: string;
+  accessToken: string;
+};
+
+export async function callMcpNexus(path: string, options: RequestOptions) {
+  const response = await fetch(new URL(path, options.apiBaseUrl), {
+    headers: {
+      Authorization: `Bearer ${options.accessToken}`,
+    },
+  });
+
+  return response;
+}
+```
+
+The example above is application-local pseudocode. It is not an install command and does not represent a published SDK package.
+
+## Backend-only provider credentials
+
+MCP Nexus provider tokens never leave the backend vault. SDK callers receive connector state, permission state, and MCP results after server-side policy checks, not provider OAuth credentials.
+
+## Reconnect
+
+Reconnect sends the user back through MCP Nexus connector authorization. Do not try to refresh provider access directly from an SDK caller.

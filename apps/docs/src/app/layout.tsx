@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import '@scalar/api-reference-react/style.css';
+import '../components/api-reference/scalar-theme.css';
 import '../styles/docs.css';
 
 export const metadata: Metadata = {

@@ -7,6 +7,7 @@
     "dev": "next dev --hostname 0.0.0.0 --port 3002",
     "build": "pnpm run check && next build",
     "serve": "next start --hostname 0.0.0.0 --port 3002",
+    "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "pnpm run check:routes && pnpm run check:links && pnpm run check:secrets && pnpm run check:schema && pnpm run check:platform && pnpm run check:inventory && pnpm run check:shell && pnpm run check:headings",
     "check:routes": "node scripts/check-docs-routes.mjs",
@@ -21,7 +22,8 @@
   "dependencies": {
     "@markdoc/markdoc": "0.5.0",
     "@markdoc/next.js": "0.5.0",
-    "next": "^15.0.0",
+    "@scalar/api-reference-react": "^0.9.38",
+    "next": "^15.5.18",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
