@@ -1,5 +1,6 @@
-/* eslint-disable @next/next/no-html-link-for-pages */
 import type { ReactNode } from 'react';
+import { McpNexusProductShell, type McpNexusNavItem } from '../mcp-nexus/product-shell.js';
+import { MnChip } from '../mcp-nexus/primitives.js';
 import type { DeveloperSessionUser } from '../../lib/developer-api-client.js';
 
 const developerNavigationLinks = [
@@ -14,6 +15,27 @@ const developerNavigationLinks = [
 
 export type DeveloperSection = (typeof developerNavigationLinks)[number]['key'];
 
+const topNavigation: readonly McpNexusNavItem[] = developerNavigationLinks.map((link) => ({
+  id: link.key,
+  label: link.label,
+  href: link.href,
+}));
+
+const baseSidebarNavigation: readonly McpNexusNavItem[] = developerNavigationLinks.map((link) => ({
+  id: link.key,
+  label: link.label,
+  href: link.href,
+  groupLabel: link.key === 'overview' ? 'Portal' : 'Workspace',
+}));
+
+const mobileNavigation: readonly McpNexusNavItem[] = developerNavigationLinks
+  .filter((link) => link.key !== 'analytics' && link.key !== 'marketplace')
+  .map((link) => ({
+    id: link.key,
+    label: link.label,
+    href: link.href,
+  }));
+
 interface DeveloperShellProps {
   readonly activeSection?: DeveloperSection;
   readonly currentUser?: DeveloperSessionUser | undefined;
@@ -26,74 +48,60 @@ export function DeveloperShell({
   currentUser,
   children,
 }: DeveloperShellProps) {
-  const userLabel = currentUser?.email ?? currentUser?.displayName ?? 'Developer account';
+  const displayName = currentUser?.displayName ?? currentUser?.email ?? 'Developer account';
   const canViewAdmin = currentUser?.roles.some(isPineAdminRole) ?? false;
+  const sidebarNavigation: readonly McpNexusNavItem[] = [
+    ...baseSidebarNavigation,
+    {
+      id: 'customer',
+      label: 'Customer portal',
+      href: '/connectors',
+      ariaLabel: 'Developer customer portal',
+      groupLabel: 'Switch',
+    },
+    ...(canViewAdmin
+      ? [
+          {
+            id: 'admin',
+            label: 'Admin dashboard',
+            href: '/admin',
+            ariaLabel: 'Developer admin dashboard',
+            groupLabel: 'Switch',
+          },
+        ]
+      : []),
+  ];
+  const profile = {
+    displayName,
+    ...(currentUser?.email === undefined ? {} : { email: currentUser.email }),
+    ...(currentUser?.roles === undefined ? {} : { roles: currentUser.roles }),
+    securityHref: '/developer/account#security',
+    signOutHref: '/account',
+    extraActions: [
+      { label: 'Customer portal', href: '/connectors' },
+      ...(canViewAdmin ? [{ label: 'Admin dashboard', href: '/admin' }] : []),
+    ],
+  };
 
   return (
-    <div className="pc-app-shell pc-app-shell-full-bleed pc-developer-shell">
-      <header className="pc-topbar" role="banner">
-        <h1 className="pc-brand-heading">
-          <a className="pc-brand" href="/developer">
-            <span className="pc-brand-mark" aria-hidden="true">
-              PC
-            </span>
-            <span>MCP Nexus Developer</span>
-          </a>
-        </h1>
-        <nav className="pc-topnav" aria-label="Developer sections">
-          {developerNavigationLinks.map((link) => (
-            <a
-              className={link.key === activeSection ? 'active' : undefined}
-              href={link.href}
-              key={link.href}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-        <div className="pc-top-actions" aria-label="Developer session tools">
-          <span className="pc-search-pill">Provider workspace</span>
-          <a className="auth-secondary-action" href="/developer/account">
-            {userLabel}
-          </a>
-        </div>
-      </header>
-      <main className="pc-app-body">
-        <aside className="pc-sidebar sidebar" aria-label="Developer workspace">
-          <nav className="pc-sidebar-panel" aria-label="Developer workspace links">
-            <span className="pc-sidebar-title">Developer workspace</span>
-            {developerNavigationLinks.map((link) => (
-              <a
-                className={link.key === activeSection ? 'pc-sidebar-link active' : 'pc-sidebar-link'}
-                href={link.href}
-                key={link.href}
-              >
-                {link.label}
-              </a>
-            ))}
-            <a
-              className="pc-sidebar-link"
-              href="/connectors"
-              aria-label="Developer customer portal"
-            >
-              Customer portal
-            </a>
-            {canViewAdmin ? (
-              <a
-                className="pc-sidebar-link"
-                href="/admin"
-                aria-label="Developer admin dashboard"
-              >
-                Admin dashboard
-              </a>
-            ) : null}
-          </nav>
-        </aside>
-        <section className="pc-workspace workspace" aria-label="Developer onboarding workspace">
-          {children}
-        </section>
-      </main>
-    </div>
+    <McpNexusProductShell
+      activeId={activeSection}
+      brandHref="/developer"
+      brandLabel="MCP Nexus Developer"
+      mobileNavigation={mobileNavigation}
+      mobileNavigationLabel="Developer mobile navigation"
+      navigation={topNavigation}
+      profile={profile}
+      sidebarNavigation={sidebarNavigation}
+      sidebarNavigationLabel="Developer workspace links"
+      sidebarTitle="MCP Nexus Developer"
+      topActions={<MnChip>Provider workspace</MnChip>}
+      topNavigationLabel="Developer sections"
+      variant="developer"
+      workspaceLabel="Developer onboarding workspace"
+    >
+      {children}
+    </McpNexusProductShell>
   );
 }
 
