@@ -130,10 +130,24 @@ Expected result for each route:
 - No tokens, cookies, auth codes, API keys, client secrets, endpoint auth references, provider
   credentials, raw provider payloads, private URLs, or generated credential snippets render.
 
-Slice 58 controller note: long-running docs servers were intentionally not started for this
-implementation run. Static Next build, docs route/link/schema/secrets checks, focused Scalar config
-tests, SDK content checks, and the Scalar API reference smoke report passed locally. Screenshot-based
-browser QA remains pending for the Phase 6 release gate.
+Slice 58 controller note: a short-lived docs server and Chrome CDP session were started for visual
+QA, then shut down. Evidence screenshots were captured under
+`/tmp/pine-connect-phase6-slice58-cdp/` for `/api-reference` and `/sdks` in desktop/mobile and
+light/dark combinations:
+
+- `/tmp/pine-connect-phase6-slice58-cdp/api-reference-desktop-light.png`
+- `/tmp/pine-connect-phase6-slice58-cdp/api-reference-desktop-dark.png`
+- `/tmp/pine-connect-phase6-slice58-cdp/api-reference-mobile-light.png`
+- `/tmp/pine-connect-phase6-slice58-cdp/sdks-desktop-light.png`
+- `/tmp/pine-connect-phase6-slice58-cdp/sdks-mobile-light.png`
+- `/tmp/pine-connect-phase6-slice58-cdp/sdks-mobile-dark.png`
+
+CDP layout metrics checked `/api-reference`, `/sdks`, `/sdks/auth`, `/sdks/connectors`,
+`/sdks/permissions`, `/sdks/tool-calls`, and `/sdks/reconnect-and-errors` at 390px in light and dark
+themes, plus `/api-reference` and `/sdks` at 1200px in light and dark themes. Each checked route
+reported `scrollWidth <= innerWidth`. Static Next build, docs route/link/schema/secrets checks,
+focused Scalar config tests, SDK content checks, and the Scalar API reference smoke report passed
+locally.
 
 ## Slice Boundary
 

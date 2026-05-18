@@ -406,8 +406,11 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   and `git diff --check`. The package-level `pnpm --filter @pine-connect/api
   test -- openapi` command still ran unrelated health-route tests and failed
   without local Postgres; the focused OpenAPI test file passed directly.
-  Long-running docs servers were intentionally not started, so screenshot-based
-  browser QA remains a Phase 6 release-gate evidence item.
+  A short-lived docs server and Chrome CDP session captured sanitized visual QA
+  evidence under `/tmp/pine-connect-phase6-slice58-cdp/`, and checked the API
+  reference plus all SDK routes for mobile light/dark horizontal overflow before
+  shutting services down. Full Phase 6 release remains governed by the Slice 59
+  release gate.
 - [x] Implement Slice 59 Phase 6 Release Gate. Slice 59 adds
   `pnpm smoke:phase6:release-gate`, deterministic sanitized evidence generation
   at `docs/templates/phase-6-release-gate-evidence.md`, the tracked visual QA
