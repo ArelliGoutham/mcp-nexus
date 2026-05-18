@@ -9,17 +9,18 @@ describe('UserPortalShell', () => {
     cleanup();
   });
 
-  it('renders marketplace navigation links in customer portal shell', () => {
+  it('renders marketplace in sidebar and mobile navigation without duplicating it in the top bar', () => {
     render(
       <UserPortalShell activeSection="marketplace">
         <p>Body</p>
       </UserPortalShell>,
     );
 
-    expect(screen.getAllByRole('link', { name: /Marketplace/u })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: /Marketplace/u })).toHaveLength(2);
     const topNav = screen.getByRole('navigation', { name: 'Customer sections' });
-    expect(within(topNav).getByRole('link', { name: 'Marketplace' }).getAttribute('href')).toBe(
-      '/marketplace',
+    expect(within(topNav).queryByRole('link', { name: 'Marketplace' })).toBeNull();
+    expect(within(topNav).getByRole('link', { name: 'Activity' }).getAttribute('href')).toBe(
+      '/activity',
     );
     expect(existsSync(join(process.cwd(), 'src/app/marketplace/page.tsx'))).toBe(true);
   });

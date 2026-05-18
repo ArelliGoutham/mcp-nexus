@@ -413,15 +413,19 @@ describe('ConnectorCatalogView', () => {
     });
 
     const customerNav = screen.getByRole('navigation', { name: 'Customer sections' });
-    expect(within(customerNav).getByRole('link', { name: 'Permissions' }).getAttribute('href')).toBe(
-      '/permissions',
-    );
+    expect(within(customerNav).queryByRole('link', { name: 'Permissions' })).toBeNull();
     expect(within(customerNav).getByRole('link', { name: 'Activity' }).getAttribute('href')).toBe(
       '/activity',
     );
-    expect(within(customerNav).getByRole('link', { name: 'Account' }).getAttribute('href')).toBe(
-      '/account',
-    );
+    expect(within(customerNav).queryByRole('link', { name: 'Account' })).toBeNull();
+
+    const sidebar = screen.getByRole('navigation', { name: 'Workspace' });
+    expect(
+      within(sidebar).getByRole('link', { name: 'Workspace permissions' }).getAttribute('href'),
+    ).toBe('/permissions');
+    expect(
+      within(sidebar).getByRole('link', { name: 'Workspace account' }).getAttribute('href'),
+    ).toBe('/account');
     expect(
       screen.getByRole('link', { name: 'Workspace connected connectors' }).getAttribute('href'),
     ).toBe('/connected');
