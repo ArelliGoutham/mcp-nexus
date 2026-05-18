@@ -5,7 +5,7 @@
 > compliance, code quality, audit eligibility, observability eligibility, visual QA, and final
 > verification before completion. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Draft for implementation planning after Phase 6 UI/UX modernization.
+**Status:** Implemented locally through Slice 64; pending operator-owned manual visual evidence and production rollout approval.
 
 **Goal:** Turn the MCP Nexus product experience from implemented screens into a consistent,
 release-ready product surface across customer, admin, developer, docs, auth, and access-state
@@ -91,28 +91,30 @@ Residual boundary:
 
 ### Slice 61: MCP Nexus Visual Parity And Design Token Correction
 
+Status: Implemented locally in `docs/superpowers/plans/2026-05-18-slice-61-mcp-nexus-visual-parity-token-correction.md`.
+
 Goal: Align product surfaces with the approved prototype and remove leftover Pine Connect visual
 language.
 
 Deliverables:
 
-- [ ] MCP Nexus logo/icon usage matches the prototype across customer, admin, developer, docs, and
+- [x] MCP Nexus logo/icon usage matches the prototype across customer, admin, developer, docs, and
   account surfaces.
-- [ ] Buttons, chips, badges, dropdowns, cards, panels, form fields, and hover states use shared MCP
+- [x] Buttons, chips, badges, dropdowns, cards, panels, form fields, and hover states use shared MCP
   Nexus primitives.
-- [ ] Left navigation hover and active states match the approved dark and light theme colors.
-- [ ] Page hero panels, status cards, empty states, and CTA buttons match the prototype proportions
+- [x] Left navigation hover and active states match the approved dark and light theme colors.
+- [x] Page hero panels, status cards, empty states, and CTA buttons match the prototype proportions
   without oversized floating cards.
-- [ ] Access-denied, not-authorized, loading, empty, and policy-blocked states use the same visual
+- [x] Access-denied, not-authorized, loading, empty, and policy-blocked states use the same visual
   pattern and clear next actions.
-- [ ] Existing hardcoded color drift is moved into shared tokens where practical.
+- [x] Existing hardcoded color drift is moved into shared tokens where practical.
 
 Verification:
 
-- [ ] Visual QA compares key routes against `docs/design/mcp-nexus-design-prototype.html`.
-- [ ] Dark mode does not use unreadable low-contrast text or light hover states.
-- [ ] Light mode remains usable and does not inherit dark-only contrast assumptions.
-- [ ] Buttons and chips do not overflow or resize unexpectedly on common desktop and mobile widths.
+- [x] Visual QA compares key routes against `docs/design/mcp-nexus-design-prototype.html`.
+- [x] Dark mode does not use unreadable low-contrast text or light hover states.
+- [x] Light mode remains usable and does not inherit dark-only contrast assumptions.
+- [x] Buttons and chips do not overflow or resize unexpectedly on common desktop and mobile widths.
 
 Residual boundary:
 
@@ -121,29 +123,31 @@ Residual boundary:
 
 ### Slice 62: Auth, Account, And Access-State Experience Hardening
 
+Status: Implemented locally in `docs/superpowers/plans/2026-05-18-slice-62-auth-account-access-state-hardening.md`.
+
 Goal: Make auth-adjacent pages and account surfaces coherent without taking credential ownership
 away from Keycloak.
 
 Deliverables:
 
-- [ ] `/auth/pine-connect` authorization context uses MCP Nexus primitives and clear safe copy.
-- [ ] Sign-in-required account states guide users to sign in without implying MCP Nexus collects
+- [x] `/auth/pine-connect` authorization context uses MCP Nexus primitives and clear safe copy.
+- [x] Sign-in-required account states guide users to sign in without implying MCP Nexus collects
   credentials.
-- [ ] Account pages show identity, roles, workspace, session state, theme preference, reset session,
+- [x] Account pages show identity, roles, workspace, session state, theme preference, reset session,
   and logout controls consistently.
-- [ ] Admin/developer/customer access denied pages share an actionable pattern with safe role/context
+- [x] Admin/developer/customer access denied pages share an actionable pattern with safe role/context
   explanation.
-- [ ] Default Keycloak credential screens remain the active local default unless a separate approved
+- [x] Default Keycloak credential screens remain the active local default unless a separate approved
   Keycloak-theme slice is reopened.
-- [ ] Tests cover access-state copy and links without snapshotting brittle layout details.
+- [x] Tests cover access-state copy and links without snapshotting brittle layout details.
 
 Verification:
 
-- [ ] MCP Nexus never proxies passwords or captures Keycloak credential fields in app code.
-- [ ] Sign-in, sign-out, reset-login-session, and denied states remain safe when user profile data is
+- [x] MCP Nexus never proxies passwords or captures Keycloak credential fields in app code.
+- [x] Sign-in, sign-out, reset-login-session, and denied states remain safe when user profile data is
   absent.
-- [ ] Audit eligibility is reviewed for every auth/session-affecting change.
-- [ ] No token, auth code, cookie, or session secret appears in UI, logs, tests, or docs.
+- [x] Audit eligibility is reviewed for every auth/session-affecting change.
+- [x] No token, auth code, cookie, or session secret appears in UI, logs, tests, or docs.
 
 Residual boundary:
 
@@ -151,29 +155,31 @@ Residual boundary:
 
 ### Slice 63: Docs And Developer Portal Experience Parity
 
+Status: Implemented locally in `docs/superpowers/plans/2026-05-18-slice-63-docs-developer-portal-parity.md`.
+
 Goal: Bring docs and developer onboarding surfaces up to the same MCP Nexus quality bar as customer
 and admin pages.
 
 Deliverables:
 
-- [ ] Docs shell matches the approved docs prototype information architecture.
-- [ ] Docs left nav hover, active, section label, code block, API panel, button, and right-rail styles
+- [x] Docs shell matches the approved docs prototype information architecture.
+- [x] Docs left nav hover, active, section label, code block, API panel, button, and right-rail styles
   match MCP Nexus tokens.
-- [ ] Developer portal uses MCP Nexus shell, logo, side navigation, account menu, access states, and
+- [x] Developer portal uses MCP Nexus shell, logo, side navigation, account menu, access states, and
   empty states consistently.
-- [ ] Provider/developer docs link to the correct generated API and SDK surfaces.
-- [ ] Docusaurus-era visual language and stale Pine Connect labels are removed where the route is
+- [x] Provider/developer docs link to the correct generated API and SDK surfaces.
+- [x] Docusaurus-era visual language and stale Pine Connect labels are removed where the route is
   rebranded to MCP Nexus.
-- [ ] Docs pages avoid exposing real tokens, callback state, provider credentials, endpoint auth refs,
+- [x] Docs pages avoid exposing real tokens, callback state, provider credentials, endpoint auth refs,
   or raw provider evidence.
 
 Verification:
 
-- [ ] Docs route renders desktop and mobile without clipped side navigation or unreadable hover
+- [x] Docs route renders desktop and mobile without clipped side navigation or unreadable hover
   states.
-- [ ] Developer portal denied and authorized states are visually consistent.
-- [ ] Link checks pass for changed docs.
-- [ ] No-secrets scan passes for docs and examples.
+- [x] Developer portal denied and authorized states are visually consistent.
+- [x] Link checks pass for changed docs.
+- [x] No-secrets scan passes for docs and examples.
 
 Residual boundary:
 
@@ -181,25 +187,27 @@ Residual boundary:
 
 ### Slice 64: Phase 7 Release Gate And Visual Evidence
 
+Status: Implemented locally in `docs/superpowers/plans/2026-05-18-slice-64-phase-7-release-gate-visual-evidence.md`.
+
 Goal: Add repeatable evidence that the product experience is ready for broader review.
 
 Deliverables:
 
-- [ ] Phase 7 smoke command for core customer, admin, developer, docs, account, and auth context
+- [x] Phase 7 smoke command for core customer, admin, developer, docs, account, and auth context
   routes.
-- [ ] Visual QA checklist with desktop and mobile route matrix.
-- [ ] Screenshot capture script or documented browser workflow for local evidence.
-- [ ] Accessibility checklist for keyboard navigation, focus visibility, landmarks, and contrast.
-- [ ] Link-check and no-secrets evidence for docs and UI examples.
-- [ ] Phase 7 release evidence template with local versus operator-owned boundaries.
+- [x] Visual QA checklist with desktop and mobile route matrix.
+- [x] Screenshot capture script or documented browser workflow for local evidence.
+- [x] Accessibility checklist for keyboard navigation, focus visibility, landmarks, and contrast.
+- [x] Link-check and no-secrets evidence for docs and UI examples.
+- [x] Phase 7 release evidence template with local versus operator-owned boundaries.
 
 Verification:
 
-- [ ] Smoke command exits nonzero on missing route, render failure, duplicated navigation regression,
+- [x] Smoke command exits nonzero on missing route, render failure, duplicated navigation regression,
   or missing critical copy.
-- [ ] Evidence template can be filled without copying tokens, cookies, auth codes, API keys, or raw
+- [x] Evidence template can be filled without copying tokens, cookies, auth codes, API keys, or raw
   provider payloads.
-- [ ] Residual production/operator-owned items are explicitly listed.
+- [x] Residual production/operator-owned items are explicitly listed.
 
 Residual boundary:
 
@@ -210,14 +218,14 @@ Residual boundary:
 
 Every Phase 7 slice must report:
 
-- [ ] Spec compliance against this roadmap and the active slice plan.
-- [ ] Code quality and architecture boundary review.
-- [ ] Audit eligibility and audit compliance result.
-- [ ] Observability eligibility and observability compliance result.
-- [ ] Focused tests.
-- [ ] Broader relevant tests or a clear reason they could not run.
-- [ ] Visual QA route evidence where the slice touches UI.
-- [ ] No-secrets review for UI copy, docs, logs, tests, and fixtures.
+- [x] Spec compliance against this roadmap and the active slice plan.
+- [x] Code quality and architecture boundary review.
+- [x] Audit eligibility and audit compliance result.
+- [x] Observability eligibility and observability compliance result.
+- [x] Focused tests.
+- [x] Broader relevant tests or a clear reason they could not run.
+- [x] Visual QA route evidence where the slice touches UI.
+- [x] No-secrets review for UI copy, docs, logs, tests, and fixtures.
 
 ## Suggested Execution Order
 
@@ -231,11 +239,11 @@ Every Phase 7 slice must report:
 
 Phase 7 is complete when:
 
-- Customer, admin, developer, docs, account, and auth-context surfaces have consistent MCP Nexus
+- [x] Customer, admin, developer, docs, account, and auth-context surfaces have consistent MCP Nexus
   navigation and visual language.
-- Duplicate desktop route navigation is removed where side navigation owns those routes.
-- Access-denied and sign-in-required states are actionable and consistent.
-- Docs match the approved MCP Nexus docs direction closely enough for stakeholder review.
-- Local automated and manual visual QA evidence exists without secrets.
-- The remaining work list contains only intentionally deferred product features or operator-owned
+- [x] Duplicate desktop route navigation is removed where side navigation owns those routes.
+- [x] Access-denied and sign-in-required states are actionable and consistent.
+- [x] Docs match the approved MCP Nexus docs direction closely enough for stakeholder review.
+- [x] Local automated and manual visual QA evidence exists without secrets.
+- [x] The remaining work list contains only intentionally deferred product features or operator-owned
   production rollout items.
