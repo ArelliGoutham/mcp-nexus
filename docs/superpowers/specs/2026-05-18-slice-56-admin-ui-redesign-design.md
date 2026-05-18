@@ -323,4 +323,3 @@ Each implementation task must include a review note covering:
 - No changing operational values are hardcoded.
 - Focused tests, typecheck, lint, design smoke checks, visual QA, dark-mode checks, mobile checks,
   and a no-secret scan pass before final merge.
-
