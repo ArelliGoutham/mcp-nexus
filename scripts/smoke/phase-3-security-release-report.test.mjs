@@ -5,6 +5,7 @@ import {
   assertNoSensitivePhase3SecurityReleaseEvidence,
   buildPhase3SecurityReleaseReport,
   defaultPhase3SecurityCommandChecks,
+  defaultPhase3SecuritySourceManifest,
   formatSafePhase3SecurityReleaseError,
   requiredPhase3SecurityEvidenceIds,
   runPhase3SecurityReleaseReport,
@@ -185,10 +186,35 @@ test('package script exists in the local workspace manifest', async () => {
   );
 });
 
-test('Docusaurus validation sidebar includes the Phase 3 release gate', async () => {
-  const sidebarSource = await import('node:fs/promises').then((fs) =>
-    fs.readFile('apps/docs/sidebars.ts', 'utf8'),
+test('Markdoc changelog route exposes the Phase 3 release gate', async () => {
+  const manifestPaths = defaultPhase3SecuritySourceManifest.flatMap((entry) => entry.paths);
+
+  assert.equal(manifestPaths.some((path) => path === 'apps/docs/sidebars.ts'), false);
+  assert.equal(manifestPaths.some((path) => path.startsWith('apps/docs/docs/')), false);
+  assert.equal(
+    manifestPaths.includes('apps/docs/src/content/docs/changelog/phase-3-security-release-gate.mdoc'),
+    true,
   );
 
-  assert.match(sidebarSource, /validation\/phase-3-security-release-gate/u);
+  const fs = await import('node:fs/promises');
+  const [routes, validationGuide] = await Promise.all([
+    fs.readFile('apps/docs/src/lib/docs-routes.json', 'utf8'),
+    fs.readFile(
+      'apps/docs/src/content/docs/changelog/phase-3-security-release-gate.mdoc',
+      'utf8',
+    ),
+  ]);
+
+  assert.deepEqual(
+    JSON.parse(routes).find((route) => route.source === '/validation/:slug'),
+    {
+      source: '/validation/:slug',
+      destination: '/docs/changelog/:slug',
+      permanent: true,
+    },
+  );
+  assert.match(validationGuide, /sourceRoute: \/validation\/phase-3-security-release-gate/u);
+  assert.match(validationGuide, /pnpm smoke:phase3:security-release/u);
+  assert.match(validationGuide, /docs\/templates\/phase-3-security-release-evidence\.md/u);
+  assert.match(validationGuide, /Sensitive Evidence Boundary/u);
 });

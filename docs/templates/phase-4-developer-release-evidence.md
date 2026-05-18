@@ -17,7 +17,7 @@ Phase 4 command evidence status: pending
 | review_approval_control | pass | 5 source artifact(s) checked; markers required: approve, changes_requested, security |
 | provider_docs_sandbox | pass | 4 source artifact(s) checked; markers required: provider onboarding, sandbox, production no-auth |
 | audit_masking | pass | 6 source artifact(s) checked; markers required: sensitive, masked, audit |
-| docs_openapi | pass | 4 source artifact(s) checked; markers required: openapi, developer, validation |
+| docs_openapi | pass | 7 source artifact(s) checked; markers required: openapi, developer, validation |
 
 ## Group Check Details
 
@@ -100,9 +100,9 @@ Phase 4 command evidence status: pending
 
 ### Provider documentation and sandbox evidence
 
-- pass: apps/docs/docs/developer-guide/provider-onboarding/overview.md exists - apps/docs/docs/developer-guide/provider-onboarding/overview.md source artifact present
-- pass: apps/docs/docs/developer-guide/provider-onboarding/sandbox-validation.md exists - apps/docs/docs/developer-guide/provider-onboarding/sandbox-validation.md source artifact present
-- pass: apps/docs/docs/developer-guide/provider-onboarding/submission-checklist.md exists - apps/docs/docs/developer-guide/provider-onboarding/submission-checklist.md source artifact present
+- pass: apps/docs/src/content/docs/connectors/provider-onboarding.mdoc exists - apps/docs/src/content/docs/connectors/provider-onboarding.mdoc source artifact present
+- pass: apps/docs/src/content/docs/connectors/sandbox-validation.mdoc exists - apps/docs/src/content/docs/connectors/sandbox-validation.mdoc source artifact present
+- pass: apps/docs/src/content/docs/connectors/submission-checklist.mdoc exists - apps/docs/src/content/docs/connectors/submission-checklist.mdoc source artifact present
 - pass: docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md exists - docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md source artifact present
 - pass: provider_docs_sandbox marker provider onboarding - provider_docs_sandbox marker present: provider onboarding
 - pass: provider_docs_sandbox marker sandbox - provider_docs_sandbox marker present: sandbox
@@ -123,8 +123,11 @@ Phase 4 command evidence status: pending
 ### Docs and OpenAPI evidence
 
 - pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json source artifact present
-- pass: apps/docs/sidebars.ts exists - apps/docs/sidebars.ts source artifact present
-- pass: apps/docs/docs/validation/overview.md exists - apps/docs/docs/validation/overview.md source artifact present
+- pass: apps/docs/src/lib/docs-routes.json exists - apps/docs/src/lib/docs-routes.json source artifact present
+- pass: apps/docs/src/content/docs/changelog/overview.mdoc exists - apps/docs/src/content/docs/changelog/overview.mdoc source artifact present
+- pass: apps/docs/src/content/docs/changelog/phase-4-developer-release-gate.mdoc exists - apps/docs/src/content/docs/changelog/phase-4-developer-release-gate.mdoc source artifact present
+- pass: apps/docs/src/content/docs/connectors/provider-onboarding.mdoc exists - apps/docs/src/content/docs/connectors/provider-onboarding.mdoc source artifact present
+- pass: apps/docs/src/content/docs/connectors/sandbox-validation.mdoc exists - apps/docs/src/content/docs/connectors/sandbox-validation.mdoc source artifact present
 - pass: docs/product/2026-05-05-pine-connect-phase-tracker.md exists - docs/product/2026-05-05-pine-connect-phase-tracker.md source artifact present
 - pass: docs_openapi marker openapi - docs_openapi marker present: openapi
 - pass: docs_openapi marker developer - docs_openapi marker present: developer

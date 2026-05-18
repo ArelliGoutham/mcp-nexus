@@ -91,7 +91,13 @@ export const defaultPhase6SourceManifest = [
   {
     id: 'docs_markdoc_build',
     label: 'Markdoc docs build',
-    paths: ['apps/docs/next.config.mjs', 'apps/docs/src/app/page.md', 'apps/docs/package.json'],
+    paths: [
+      'apps/docs/next.config.mjs',
+      'apps/docs/src/app/page.tsx',
+      'apps/docs/src/content/docs/index.mdoc',
+      'apps/docs/src/components/markdoc-renderer.tsx',
+      'apps/docs/package.json',
+    ],
     markers: ['withMarkdoc', '@markdoc/next.js', 'build'],
   },
   {
@@ -105,30 +111,30 @@ export const defaultPhase6SourceManifest = [
     ],
     markers: ['Scalar', 'openapi', 'tryIt'],
   },
-  {
-    id: 'docs_redirects_and_links',
-    label: 'Docs redirects and link checks',
-    paths: ['apps/docs/next.config.mjs', 'apps/docs/package.json'],
-    markers: ['redirects', '/docs', '/api-reference'],
-  },
-  {
-    id: 'visual_checklist_artifact',
-    label: 'Phase 6 release-gate visual checklist artifact',
-    paths: ['docs/design/phase-6-release-gate-visual-checklist.md'],
-    markers: ['320px', 'Dark theme', 'Scalar API reference'],
-  },
-  {
-    id: 'accessibility_evidence',
-    label: 'Accessibility evidence',
-    paths: ['docs/design/phase-6-release-gate-visual-checklist.md'],
-    markers: ['keyboard navigation', 'visible focus', 'accessible names', 'contrast'],
-  },
-  {
-    id: 'dark_mobile_visual_qa',
-    label: 'Dark and mobile visual QA',
-    paths: ['docs/design/phase-6-release-gate-visual-checklist.md'],
-    markers: ['dark-mode hover rows', 'no horizontal scroll', 'mobile agent-entry'],
-  },
+	  {
+	    id: 'docs_redirects_and_links',
+	    label: 'Docs redirects and link checks',
+    paths: [
+      'apps/docs/next.config.mjs',
+      'apps/docs/src/lib/docs-routes.json',
+      'apps/docs/src/content/docs/index.mdoc',
+      'apps/docs/src/components/docs-shell.tsx',
+      'apps/docs/package.json',
+      'apps/docs/scripts/check-docs-routes.mjs',
+      'apps/docs/scripts/check-docs-links.mjs',
+    ],
+	    markers: [
+	      'redirects',
+	      '/docs',
+	      '/api-reference',
+	      'check:routes',
+	      'check:links',
+	    ],
+	    pathMarkers: {
+	      'apps/docs/scripts/check-docs-routes.mjs': ['Missing redirect'],
+	      'apps/docs/scripts/check-docs-links.mjs': ['missing internal page'],
+	    },
+	  },
   {
     id: 'release_notes',
     label: 'Phase 6 UI and docs modernization release notes',
@@ -145,10 +151,48 @@ const manualEvidenceEnvNames = [
   'PHASE6_RELEASE_GATE_ACCESSIBILITY_EVIDENCE_JSON',
   'PHASE6_RELEASE_GATE_VISUAL_EVIDENCE_JSON',
 ];
+const strictGeneratedEvidenceGroupIds = new Set(['visual_checklist_artifact', 'release_notes']);
+const sourceRequiredEvidenceGroupIds = new Set([
+	  ...defaultPhase6SourceManifest.map((entry) => entry.id),
+	  'no_secret_scan',
+]);
+const protectedGeneratedEvidenceGroupIds = new Set([
+  ...sourceRequiredEvidenceGroupIds,
+  ...strictGeneratedEvidenceGroupIds,
+]);
+const requiredManualEvidenceChecks = new Map([
+  [
+    'accessibility_evidence',
+    [
+      ['accessibility_keyboard_navigation', 'Keyboard navigation'],
+      ['accessibility_visible_focus', 'Visible focus'],
+      ['accessibility_accessible_names', 'Accessible names'],
+      ['accessibility_contrast', 'Contrast'],
+      ['accessibility_touch_targets', 'Touch targets'],
+      ['accessibility_mobile_disclosure', 'Mobile disclosure behavior'],
+    ],
+  ],
+  [
+    'dark_mobile_visual_qa',
+    [
+      ['visual_dark_rows', 'Dark rows'],
+      ['visual_icon_alignment', 'Icon alignment'],
+      ['visual_chips_and_code_panels', 'Chips and code panels'],
+      ['visual_drawers', 'Drawers'],
+      ['visual_no_horizontal_scroll', 'No horizontal scroll'],
+      ['visual_mobile_authorization_actions', 'Mobile authorization actions'],
+      ['visual_docs_api_usability', 'Docs and API usability'],
+    ],
+  ],
+]);
 const sensitiveKeyPattern =
   /^(?:token|access[-_]?token|refresh[-_]?token|provider[-_]?token|auth[-_]?code|authorization[-_]?code|callback[-_]?state|authorization[-_]?header|cookie|session|password|api[-_]?key|client[-_]?secret|private[-_]?key|credential[-_]?reference|credential[-_]?ref|endpoint[-_]?auth[-_]?reference|endpoint[-_]?auth[-_]?ref|endpoint[-_]?url|database[-_]?url|redis[-_]?url|provider[-_]?payload|provider[-_]?response[-_]?body|raw[-_]?prompt|raw[-_]?tool(?:[-_]?call)?[-_]?arguments?|user[-_]?id|customer[-_]?id|tenant[-_]?id|account[-_]?id|organization[-_]?id|payment[-_]?credential|card[-_]?number)$/iu;
 const sensitiveValuePattern =
   /\b(?:bearer\s+[A-Za-z0-9._~+/=-]+|basic\s+[A-Za-z0-9+/=]+|postgres(?:ql)?:\/\/|redis:\/\/|rediss:\/\/|(?:client_secret|refresh_token|access_token|provider_token|api_key|password|session|state|code)\s*[:=]|authorization:\s*(?:bearer|basic)|provider payload\s*[:=]|provider response body\s*[:=]|raw prompt\s*[:=]|raw tool(?:-call)? arguments?\s*[:=]|https?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*|-----BEGIN (?:RSA |EC |OPENSSH |)?PRIVATE KEY-----|(?:\d[ -]?){13,19})/iu;
+const sensitiveFileValuePattern =
+  /\b(?:bearer\s+[A-Za-z0-9._~+/=-]{20,}|basic\s+[A-Za-z0-9+/=]{16,}|postgres(?:ql)?:\/\/|redis:\/\/|rediss:\/\/|(?:client_secret|refresh_token|access_token|provider_token|api_key|password|session)\s*=\s*["']?[^\s"']{8,}|(?:^|[\s,{])(?:state|code)\s*[:=]\s*["']?(?=[A-Za-z0-9._~+/=-]{12,})(?=[A-Za-z0-9._~+/=-]*[\d._~+/=-])[A-Za-z0-9._~+/=-]+|authorization:\s*(?:bearer|basic)|provider payload\s*[:=]|provider response body\s*[:=]|raw prompt\s*[:=]|raw tool(?:-call)? arguments?\s*[:=]|https?:\/\/[^\s"'<>|`]*\?[^\s"'<>|`]*|-----BEGIN (?:RSA |EC |OPENSSH |)?PRIVATE KEY-----|(?:\d[ -]?){13,19})/iu;
+const sensitiveStructuredAssignmentPattern =
+  /["']?(?:client[-_]?secret|clientSecret|refresh[-_]?token|refreshToken|access[-_]?token|accessToken|provider[-_]?token|providerToken|api[-_]?key|apiKey|password|session|auth[-_]?code|authCode|authorization[-_]?code|authorizationCode|callback[-_]?state|callbackState)["']?\s*[:=]\s*(?:"[^"\r\n]{8,}"|'[^'\r\n]{8,}'|[A-Za-z0-9._~+/=-]{8,})/iu;
 
 /**
  * Builds a deterministic, sanitized Phase 6 release-gate report.
@@ -162,10 +206,12 @@ export function buildPhase6ReleaseGateReport({
     groupType: 'Phase 6 release evidence group',
     allowed: evidenceStatuses,
   });
-  const normalizedCommandChecks = normalizeChecks(commandChecks ?? [], {
-    checkType: 'Phase 6 command check',
-    allowed: evidenceStatuses,
-  });
+  const normalizedCommandChecks = ensureRequiredCommandChecks(
+    normalizeChecks(commandChecks ?? [], {
+      checkType: 'Phase 6 command check',
+      allowed: evidenceStatuses,
+    }),
+  );
   const commandStatus = resolveCheckStatus(normalizedCommandChecks);
   const normalizedEvidenceGroups = evidenceGroupsWithCommandStatus.map((group) =>
     group.id === 'command_evidence'
@@ -245,7 +291,7 @@ export function assertNoSensitivePhase6ReleaseEvidence(value) {
   function visit(current) {
     if (current === null || current === undefined) return;
     if (typeof current === 'string') {
-      if (sensitiveValuePattern.test(current)) {
+      if (sensitiveValuePattern.test(current) || sensitiveStructuredAssignmentPattern.test(current)) {
         throw new Error(safePhase6ReleaseErrorMessage);
       }
       return;
@@ -271,12 +317,23 @@ export function assertNoSensitivePhase6ReleaseEvidence(value) {
   visit(value);
 }
 
+function assertNoSensitivePhase6FileContent(value) {
+  if (typeof value !== 'string') throw new Error(safePhase6ReleaseErrorMessage);
+  if (sensitiveFileValuePattern.test(value) || sensitiveStructuredAssignmentPattern.test(value)) {
+    throw new Error(safePhase6ReleaseErrorMessage);
+  }
+}
+
 /**
  * Formats CLI errors without echoing unsafe operator evidence.
  */
 export function formatSafePhase6ReleaseError(error) {
   const message = error instanceof Error ? error.message : String(error);
-  if (sensitiveValuePattern.test(message) || sensitiveKeyPattern.test(message)) {
+  if (
+    sensitiveValuePattern.test(message) ||
+    sensitiveStructuredAssignmentPattern.test(message) ||
+    sensitiveKeyPattern.test(message)
+  ) {
     return safePhase6ReleaseErrorMessage;
   }
   return message;
@@ -300,29 +357,43 @@ export async function runPhase6ReleaseGateReport({
     new Date(process.env.PHASE6_RELEASE_GATE_GENERATED_AT ?? defaultPhase6ReleaseGeneratedAt),
 } = {}) {
   const packageScripts = await readPackageScripts({ fileSystem, sourceRoot });
-  const sourceGroups = await buildEvidenceGroupsFromSourceManifest({
-    fileSystem,
-    sourceRoot,
-    sourceManifest,
-    packageScripts,
-  });
+  const sourceGroups = (
+    await buildEvidenceGroupsFromSourceManifest({
+      fileSystem,
+      sourceRoot,
+      sourceManifest,
+      packageScripts,
+    })
+  ).filter((group) => !strictGeneratedEvidenceGroupIds.has(group.id));
   const checklistGroup = await buildChecklistEvidenceGroup({ fileSystem, sourceRoot });
   const releaseNotesGroup = await buildReleaseNotesEvidenceGroup({ fileSystem, sourceRoot });
   const noSecretGroup = await buildNoSecretScanEvidenceGroup({ fileSystem, sourceRoot });
+  const defaultAccessibilityGroup = buildManualEvidenceRequiredGroup(
+    'accessibility_evidence',
+    'Accessibility evidence',
+    'Accessibility evidence requires sanitized manual or automated evidence for keyboard navigation, focus, names, contrast, touch targets, and mobile disclosure.',
+  );
+  const defaultDarkMobileGroup = buildManualEvidenceRequiredGroup(
+    'dark_mobile_visual_qa',
+    'Dark and mobile visual QA',
+    'Dark and mobile visual QA requires sanitized manual or automated evidence for dark rows, icon alignment, code panels, drawers, and horizontal scroll.',
+  );
   const defaultCommandEvidenceGroup = buildCommandEvidenceGroup(
     commandChecks ?? buildDefaultCommandChecks(packageScripts),
   );
-  const optionalGroups = [
-    ...parseEvidenceJsonArray(manualEvidenceJson, manualEvidenceEnvNames[0]),
-    ...parseEvidenceJsonArray(routeEvidenceJson, manualEvidenceEnvNames[1]),
-    ...parseEvidenceJsonArray(accessibilityEvidenceJson, manualEvidenceEnvNames[2]),
-    ...parseEvidenceJsonArray(visualEvidenceJson, manualEvidenceEnvNames[3]),
-  ];
+	  const optionalGroups = completeManualEvidenceRequirements([
+	    ...parseEvidenceJsonArray(manualEvidenceJson, manualEvidenceEnvNames[0]),
+	    ...parseEvidenceJsonArray(routeEvidenceJson, manualEvidenceEnvNames[1]),
+	    ...parseEvidenceJsonArray(accessibilityEvidenceJson, manualEvidenceEnvNames[2]),
+	    ...parseEvidenceJsonArray(visualEvidenceJson, manualEvidenceEnvNames[3]),
+	  ]);
   const evidenceGroups = mergeEvidenceGroups([
     ...sourceGroups,
     checklistGroup,
     releaseNotesGroup,
     noSecretGroup,
+    defaultAccessibilityGroup,
+    defaultDarkMobileGroup,
     defaultCommandEvidenceGroup,
     ...optionalGroups,
   ]);
@@ -373,6 +444,40 @@ function buildDefaultCommandChecks(packageScripts) {
   });
 }
 
+function buildManualEvidenceRequiredGroup(id, label, evidence) {
+  return {
+    id,
+    label,
+    status: 'blocked',
+    evidence,
+    checks: [
+      {
+        id: `${id}_sanitized_manual_or_automated_evidence`,
+        label: `${label} sanitized evidence`,
+        status: 'blocked',
+        evidence,
+      },
+    ],
+  };
+}
+
+function ensureRequiredCommandChecks(checks) {
+  const checksById = new Map(checks.map((check) => [check.id, check]));
+  const completedChecks = defaultPhase6CommandChecks.map((defaultCheck) => {
+    const providedCheck = checksById.get(defaultCheck.id);
+    if (providedCheck) return providedCheck;
+    return {
+      ...defaultCheck,
+      status: 'blocked',
+      evidence: `Required command evidence for ${defaultCheck.label} was not supplied.`,
+    };
+  });
+  const defaultIds = new Set(defaultPhase6CommandChecks.map((check) => check.id));
+  const extraChecks = checks.filter((check) => !defaultIds.has(check.id));
+
+  return [...completedChecks, ...extraChecks];
+}
+
 async function readPackageScripts({ fileSystem, sourceRoot }) {
   try {
     const packageJson = JSON.parse(
@@ -401,13 +506,16 @@ async function buildEvidenceGroupsFromSourceManifest({
     const label = normalizeRequiredString(entry?.label, `${id} label`);
     const paths = normalizeStringArray(entry?.paths, `${id} paths`);
     const markers = normalizeStringArray(entry?.markers, `${id} markers`);
+    const pathMarkers = normalizePathMarkerMap(entry?.pathMarkers ?? {}, `${id} path markers`);
     const combinedSource = [];
+    const sourceByPath = new Map();
     const checks = [];
 
     for (const relativePath of paths) {
       try {
         const content = await fileSystem.readFile(path.resolve(sourceRoot, relativePath), 'utf8');
         combinedSource.push(content.toLocaleLowerCase());
+        sourceByPath.set(relativePath, content.toLocaleLowerCase());
         checks.push(passCheck(id, relativePath, `${relativePath} source artifact present`));
       } catch {
         checks.push(blockedCheck(id, relativePath, `${relativePath} source artifact missing`));
@@ -424,6 +532,20 @@ async function buildEvidenceGroupsFromSourceManifest({
         evidence: found ? `${id} marker present: ${marker}` : `${id} marker missing: ${marker}`,
       });
     }
+    for (const [relativePath, requiredMarkers] of pathMarkers) {
+      const sourceText = sourceByPath.get(relativePath) ?? '';
+      for (const marker of requiredMarkers) {
+        const found = sourceText.includes(marker.toLocaleLowerCase());
+        checks.push({
+          id: `${id}_${slugForId(relativePath)}_${slugForId(marker)}_path_marker`,
+          label: `${id} ${relativePath} marker ${marker}`,
+          status: found ? 'pass' : 'blocked',
+          evidence: found
+            ? `${id} ${relativePath} marker present: ${marker}`
+            : `${id} ${relativePath} marker missing: ${marker}`,
+        });
+      }
+    }
 
     applyPackageScriptChecks({ id, checks, packageScripts });
     groups.push({
@@ -432,10 +554,12 @@ async function buildEvidenceGroupsFromSourceManifest({
       status: checks.every((check) => check.status === 'pass') ? 'pass' : 'blocked',
       evidence: sourceGroupEvidence({
         id,
-        pass: checks.every((check) => check.status === 'pass'),
-        pathCount: paths.length,
-        markerCount: markers.length,
-      }),
+	        pass: checks.every((check) => check.status === 'pass'),
+	        pathCount: paths.length,
+	        markerCount:
+	          markers.length +
+	          [...pathMarkers.values()].reduce((total, requiredMarkers) => total + requiredMarkers.length, 0),
+	      }),
       checks,
     });
   }
@@ -525,13 +649,13 @@ async function buildReleaseNotesEvidenceGroup({ fileSystem, sourceRoot }) {
     relativePath: 'docs/release-notes/phase-6-ui-docs-modernization.md',
     requiredMarkers: [
       'Summary',
-      'What changed',
-      'Docs migration',
-      'API reference',
+      'What Changed',
+      'Docs Migration',
+      'API Reference',
       'Redirects',
-      'Security boundaries unchanged',
-      'Operator rollout',
-      'Validation evidence',
+      'Security Boundaries Unchanged',
+      'Operator Rollout',
+      'Validation Evidence',
       'MCP Nexus UI refresh',
       'Markdoc-authored docs replace Docusaurus',
       'Scalar-backed API reference',
@@ -584,7 +708,7 @@ async function buildNoSecretScanEvidenceGroup({ fileSystem, sourceRoot }) {
     defaultPhase6ReleaseOutputPath,
     'docs/design/phase-6-release-gate-visual-checklist.md',
     'docs/release-notes/phase-6-ui-docs-modernization.md',
-    'apps/docs/content',
+    'apps/docs/src/content',
     'apps/docs/src',
     'apps/docs/static/openapi/pine-connect-api.json',
   ];
@@ -594,16 +718,22 @@ async function buildNoSecretScanEvidenceGroup({ fileSystem, sourceRoot }) {
     try {
       const stat = await maybeStat(fileSystem, path.resolve(sourceRoot, relativePath));
       if (stat?.isDirectory?.() === true) {
-        checks.push({
-          id: `no_secret_scan_${slugForId(relativePath)}`,
-          label: `${relativePath} scan scope`,
-          status: 'pending',
-          evidence: `${relativePath} directory scan requires operator command evidence.`,
+        const scannedFileCount = await assertNoSensitivePhase6Directory({
+          fileSystem,
+          sourceRoot,
+          relativePath,
         });
+        checks.push(
+          passCheck(
+            'no_secret_scan',
+            relativePath,
+            `${relativePath} recursively scanned ${scannedFileCount} file(s) with no unsafe values`,
+          ),
+        );
         continue;
       }
       const content = await fileSystem.readFile(path.resolve(sourceRoot, relativePath), 'utf8');
-      assertNoSensitivePhase6ReleaseEvidence(content);
+      assertNoSensitivePhase6FileContent(content);
       checks.push(
         passCheck('no_secret_scan', relativePath, `${relativePath} scanned with no unsafe values`),
       );
@@ -635,9 +765,46 @@ async function buildNoSecretScanEvidenceGroup({ fileSystem, sourceRoot }) {
         ? 'pending'
         : 'pass',
     evidence:
-      'Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned or queued for sanitized scan evidence.',
+      'Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned for unsafe values.',
     checks,
   };
+}
+
+async function assertNoSensitivePhase6Directory({ fileSystem, sourceRoot, relativePath }) {
+  if (typeof fileSystem.readdir !== 'function') {
+    throw new Error('Directory scanning is not available.');
+  }
+
+  const absolutePath = path.resolve(sourceRoot, relativePath);
+  const entries = await fileSystem.readdir(absolutePath, { withFileTypes: true });
+  let scannedFileCount = 0;
+
+  for (const entry of entries) {
+    const entryName = typeof entry === 'string' ? entry : entry.name;
+    if (entryName.startsWith('.')) continue;
+
+    const childRelativePath = path.posix.join(relativePath, entryName);
+    const childAbsolutePath = path.resolve(sourceRoot, childRelativePath);
+    const childIsDirectory =
+      typeof entry === 'string'
+        ? (await maybeStat(fileSystem, childAbsolutePath))?.isDirectory?.() === true
+        : entry.isDirectory();
+
+    if (childIsDirectory) {
+      scannedFileCount += await assertNoSensitivePhase6Directory({
+        fileSystem,
+        sourceRoot,
+        relativePath: childRelativePath,
+      });
+      continue;
+    }
+
+    const content = await fileSystem.readFile(childAbsolutePath, 'utf8');
+    assertNoSensitivePhase6FileContent(content);
+    scannedFileCount += 1;
+  }
+
+  return scannedFileCount;
 }
 
 async function maybeStat(fileSystem, filePath) {
@@ -681,7 +848,42 @@ function parseEvidenceJsonArray(evidenceJson, envName) {
     });
   } catch (error) {
     throw new Error(formatSafePhase6ReleaseError(error));
-  }
+	  }
+	}
+
+function completeManualEvidenceRequirements(groups) {
+  return groups.map((group) => {
+    const requiredChecks = requiredManualEvidenceChecks.get(group.id);
+    if (!requiredChecks) return group;
+
+    const checksById = new Map(group.checks.map((check) => [check.id, check]));
+    const required = requiredChecks.map(([id, label]) => {
+      const provided = checksById.get(id);
+      if (provided) return provided;
+      return {
+        id,
+        label,
+        status: 'blocked',
+        evidence: `${label} requires explicit sanitized evidence.`,
+      };
+    });
+    const requiredIds = new Set(requiredChecks.map(([id]) => id));
+    const extra = group.checks.filter((check) => !requiredIds.has(check.id));
+    const checks = [...required, ...extra];
+    const requiredStatus = required.every((check) => check.status === 'pass') ? 'pass' : 'blocked';
+    const status =
+      group.status === 'unsafe' || checks.some((check) => check.status === 'unsafe')
+        ? 'unsafe'
+        : group.status === 'pass' && requiredStatus === 'pass'
+          ? 'pass'
+          : 'blocked';
+
+    return {
+      ...group,
+      status,
+      checks,
+    };
+  });
 }
 
 function mergeEvidenceGroups(groups) {
@@ -692,6 +894,12 @@ function mergeEvidenceGroups(groups) {
       continue;
     }
     const existing = merged.get(group.id);
+	    if (existing && protectedGeneratedEvidenceGroupIds.has(group.id)) {
+	      if (statusSeverityRank(group.status) > statusSeverityRank(existing.status)) {
+	        merged.set(group.id, group);
+	      }
+      continue;
+    }
     if (!existing || statusRank(group.status) >= statusRank(existing.status)) {
       merged.set(group.id, group);
     }
@@ -701,6 +909,10 @@ function mergeEvidenceGroups(groups) {
 
 function statusRank(status) {
   return { unsafe: 4, pass: 3, blocked: 2, pending: 1 }[status] ?? 0;
+}
+
+function statusSeverityRank(status) {
+  return { unsafe: 4, blocked: 3, pending: 2, pass: 1 }[status] ?? 0;
 }
 
 function passCheck(groupId, label, evidence) {
@@ -772,6 +984,19 @@ function normalizeStringArray(value, fieldName) {
   }
   return value.map((entry, index) =>
     normalizeRequiredString(entry, `${fieldName} entry ${index + 1}`),
+	  );
+	}
+
+function normalizePathMarkerMap(value, fieldName) {
+  if (value === undefined || value === null) return new Map();
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${fieldName} must be an object.`);
+  }
+  return new Map(
+    Object.entries(value).map(([relativePath, markers]) => [
+      normalizeRequiredString(relativePath, `${fieldName} path`),
+      normalizeStringArray(markers, `${fieldName} ${relativePath}`),
+    ]),
   );
 }
 

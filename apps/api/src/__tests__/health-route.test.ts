@@ -4,9 +4,23 @@ import { createApiTestConfig } from './api-test-config.js';
 
 const config = createApiTestConfig();
 
+function buildHealthApp() {
+  return buildApiApp(config, {
+    authServiceFactory: () => ({
+      continueAsLocalUser: () =>
+        Promise.reject(new Error('Health route test must not call continueAsLocalUser.')),
+      continueWithIdentity: () =>
+        Promise.reject(new Error('Health route test must not call continueWithIdentity.')),
+      resolveSession: () =>
+        Promise.reject(new Error('Health route test must not call resolveSession.')),
+      logout: () => Promise.reject(new Error('Health route test must not call logout.')),
+    }),
+  });
+}
+
 describe('GET /health', () => {
   it('allows credentialed browser requests from the configured web origin', async () => {
-    const app = await buildApiApp(config);
+    const app = await buildHealthApp();
 
     const response = await app.inject({
       method: 'OPTIONS',
@@ -25,7 +39,7 @@ describe('GET /health', () => {
   });
 
   it('returns runtime health without secrets', async () => {
-    const app = await buildApiApp(config);
+    const app = await buildHealthApp();
 
     const response = await app.inject({
       method: 'GET',
@@ -53,7 +67,7 @@ describe('GET /health', () => {
   });
 
   it('preserves a valid incoming request ID', async () => {
-    const app = await buildApiApp(config);
+    const app = await buildHealthApp();
     const requestIds: string[] = [];
 
     app.addHook('onRequest', (request, _reply, done) => {
@@ -75,7 +89,7 @@ describe('GET /health', () => {
   });
 
   it('replaces blank incoming request IDs', async () => {
-    const app = await buildApiApp(config);
+    const app = await buildHealthApp();
     const requestIds: string[] = [];
 
     app.addHook('onRequest', (request, _reply, done) => {
@@ -101,7 +115,7 @@ describe('GET /health', () => {
   });
 
   it('replaces overly long incoming request IDs', async () => {
-    const app = await buildApiApp(config);
+    const app = await buildHealthApp();
     const requestIds: string[] = [];
     const overlyLongRequestId = 'a'.repeat(129);
 

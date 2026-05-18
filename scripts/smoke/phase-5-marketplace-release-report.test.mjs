@@ -9,6 +9,7 @@ import {
   defaultPhase5MarketplaceCommandChecks,
   defaultPhase5MarketplaceReleaseGeneratedAt,
   defaultPhase5MarketplaceReleaseOutputPath,
+  defaultPhase5MarketplaceSourceManifest,
   formatSafePhase5MarketplaceReleaseError,
   requiredPhase5MarketplaceProductionEvidenceIds,
   requiredPhase5MarketplaceReleaseEvidenceIds,
@@ -101,21 +102,47 @@ test('package.json exposes the Phase 5 marketplace release smoke script', async 
   );
 });
 
-test('Docusaurus docs expose the Phase 5 marketplace release validation guide', async () => {
-  const [sidebars, overview, validationGuide] = await Promise.all([
-    fs.readFile(new URL('../../apps/docs/sidebars.ts', import.meta.url), 'utf8'),
-    fs.readFile(new URL('../../apps/docs/docs/validation/overview.md', import.meta.url), 'utf8'),
+test('Markdoc docs expose the Phase 5 marketplace release validation guide', async () => {
+  const manifestPaths = defaultPhase5MarketplaceSourceManifest.flatMap((entry) => entry.paths);
+
+  assert.equal(manifestPaths.some((path) => path === 'apps/docs/sidebars.ts'), false);
+  assert.equal(manifestPaths.some((path) => path.startsWith('apps/docs/docs/')), false);
+  assert.equal(
+    manifestPaths.includes('apps/docs/src/content/docs/admin/marketplace-review.mdoc'),
+    true,
+  );
+  assert.equal(
+    manifestPaths.includes(
+      'apps/docs/src/content/docs/changelog/phase-5-marketplace-release-gate.mdoc',
+    ),
+    true,
+  );
+
+  const [routes, overview, validationGuide] = await Promise.all([
+    fs.readFile(new URL('../../apps/docs/src/lib/docs-routes.json', import.meta.url), 'utf8'),
+    fs.readFile(
+      new URL('../../apps/docs/src/content/docs/changelog/overview.mdoc', import.meta.url),
+      'utf8',
+    ),
     fs.readFile(
       new URL(
-        '../../apps/docs/docs/validation/phase-5-marketplace-release-gate.md',
+        '../../apps/docs/src/content/docs/changelog/phase-5-marketplace-release-gate.mdoc',
         import.meta.url,
       ),
       'utf8',
     ),
   ]);
 
-  assert.match(sidebars, /validation\/phase-5-marketplace-release-gate/u);
-  assert.match(overview, /\/validation\/phase-5-marketplace-release-gate/u);
+  assert.deepEqual(
+    JSON.parse(routes).find((route) => route.source === '/validation/:slug'),
+    {
+      source: '/validation/:slug',
+      destination: '/docs/changelog/:slug',
+      permanent: true,
+    },
+  );
+  assert.match(overview, /\/docs\/changelog\/phase-5-marketplace-release-gate/u);
+  assert.match(validationGuide, /sourceRoute: \/validation\/phase-5-marketplace-release-gate/u);
   assert.match(validationGuide, /pnpm smoke:phase5:marketplace-release/u);
   assert.match(
     validationGuide,

@@ -47,6 +47,12 @@ const secretPatterns: readonly SecretPattern[] = [
     pattern: /\bendpoint_auth_ref\s*[:=]\s*([A-Za-z0-9_.=-]{8,})/gi,
     allow: (match) => /<endpoint-auth-ref>|redacted|placeholder/i.test(match),
   },
+  {
+    label: 'structured secret value',
+    pattern:
+      /["']?(?:client[-_]?secret|clientSecret|refresh[-_]?token|refreshToken|access[-_]?token|accessToken|provider[-_]?token|providerToken|api[-_]?key|apiKey|password|session|auth[-_]?code|authCode|authorization[-_]?code|authorizationCode|callback[-_]?state|callbackState)["']?\s*[:=]\s*(?:"[^"\r\n]{8,}"|'[^'\r\n]{8,}'|[A-Za-z0-9._~+/=-]{8,})/gi,
+    allow: (match) => /<[^>]+>|redacted|placeholder|example/i.test(match),
+  },
 ];
 
 export type SecretScanError = string;
