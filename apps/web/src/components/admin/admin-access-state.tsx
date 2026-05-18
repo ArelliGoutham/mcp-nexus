@@ -1,3 +1,4 @@
+import { McpNexusAccessStateCard } from '../mcp-nexus/access-state-card.js';
 import { AdminShell, type AdminSection } from './admin-shell.js';
 
 interface AdminAccessStateProps {
@@ -15,18 +16,25 @@ const stateCopy = {
   'sign-in': {
     eyebrow: 'Admin portal',
     heading: 'Admin sign-in required',
-    body: 'Sign in with a Pine Connect admin account to view registry management.',
+    body: 'Sign in with an MCP Nexus admin account to view registry management.',
   },
   denied: {
     eyebrow: 'Admin portal',
     heading: 'Admin access denied',
-    body: 'Your Pine Connect account cannot access admin management.',
+    body: 'Your MCP Nexus account cannot access admin management.',
   },
   error: {
     eyebrow: 'Admin portal',
     heading: 'Admin registry unavailable',
-    body: 'Pine Connect could not load admin registry data. Please try again.',
+    body: 'MCP Nexus could not load admin registry data. Please try again.',
   },
+} as const;
+
+const toneByKind = {
+  denied: 'denied',
+  error: 'error',
+  loading: 'loading',
+  'sign-in': 'sign-in',
 } as const;
 
 /** Renders safe loading, sign-in, denied, and unavailable states for admin pages. */
@@ -36,19 +44,34 @@ export function AdminAccessState({
   message,
 }: AdminAccessStateProps) {
   const copy = stateCopy[kind];
+  const actions =
+    kind === 'sign-in'
+      ? [{ href: '/auth/pine-connect', label: 'Sign in to admin', variant: 'primary' as const }]
+      : kind === 'denied'
+        ? [{ href: '/connectors', label: 'Open customer portal', variant: 'secondary' as const }]
+        : kind === 'error'
+          ? [{ href: '/admin', label: 'Retry admin dashboard', variant: 'secondary' as const }]
+          : [];
+  const detail =
+    kind === 'denied'
+      ? { label: 'Required access', value: 'Admin role' }
+      : kind === 'loading'
+        ? { label: 'Status', value: 'Checking session' }
+        : undefined;
+  const detailProps =
+    detail === undefined ? {} : { detailLabel: detail.label, detailValue: detail.value };
 
   return (
     <AdminShell activeSection={activeSection}>
-      <header className="workspace-header">
-        <p className="eyebrow">{copy.eyebrow}</p>
-        <h2>{copy.heading}</h2>
-      </header>
-      <p className="muted">{message ?? copy.body}</p>
-      {kind === 'sign-in' ? (
-        <a className="auth-primary-action pc-action-fit" href="/auth/pine-connect">
-          Sign in to admin
-        </a>
-      ) : null}
+      <McpNexusAccessStateCard
+        actions={actions}
+        description={message ?? copy.body}
+        {...detailProps}
+        eyebrow={copy.eyebrow}
+        keycloakCredentialNote={kind === 'sign-in'}
+        title={copy.heading}
+        tone={toneByKind[kind]}
+      />
     </AdminShell>
   );
 }

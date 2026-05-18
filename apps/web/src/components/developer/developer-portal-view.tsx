@@ -49,6 +49,7 @@ import {
   logoutKeycloakSession,
   logoutSession,
 } from '../../lib/connector-api-client.js';
+import { McpNexusAccessStateCard } from '../mcp-nexus/access-state-card.js';
 import { DeveloperShell, type DeveloperSection } from './developer-shell.js';
 
 interface DeveloperPortalViewProps {
@@ -112,7 +113,14 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   if (loadState.status === 'loading') {
     return (
       <DeveloperShell activeSection={activeSection}>
-        <p className="muted">Loading developer portal</p>
+        <McpNexusAccessStateCard
+          description="Checking your developer workspace access and provider memberships."
+          detailLabel="Status"
+          detailValue="Checking session"
+          eyebrow="Developer portal"
+          title="Loading developer portal"
+          tone="loading"
+        />
       </DeveloperShell>
     );
   }
@@ -120,31 +128,47 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   if (loadState.status === 'sign-in') {
     return (
       <DeveloperShell activeSection={activeSection}>
-        <header className="workspace-header">
-          <p className="eyebrow">Developer portal</p>
-          <h2>Developer sign-in required</h2>
-          <p>{loadState.message}</p>
-        </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
-          Sign in to developer portal
-        </a>
+        <McpNexusAccessStateCard
+          actions={[
+            {
+              href: '/auth/pine-connect',
+              label: 'Sign in to developer portal',
+              variant: 'primary',
+            },
+          ]}
+          description={loadState.message}
+          eyebrow="Developer portal"
+          keycloakCredentialNote
+          title="Developer sign-in required"
+          tone="sign-in"
+        />
       </DeveloperShell>
     );
   }
 
   if (loadState.status === 'denied') {
+    const requiredAccess =
+      loadState.reason === 'active_provider_membership_required'
+        ? 'Active provider membership'
+        : 'Provider developer role';
+
     return (
       <DeveloperShell activeSection={activeSection}>
-        <header className="workspace-header">
-          <p className="eyebrow">Developer portal</p>
-          <h2>Developer access denied</h2>
-          <p>{loadState.message}</p>
+        <McpNexusAccessStateCard
+          actions={[{ href: '/connectors', label: 'Open customer portal', variant: 'secondary' }]}
+          description={loadState.message}
+          detailLabel="Required access"
+          detailValue={requiredAccess}
+          eyebrow="Developer portal"
+          title="Developer access denied"
+          tone="denied"
+        >
           {loadState.reason === 'active_provider_membership_required' ? (
-            <p className="muted">
-              Ask a Pine Connect admin to activate your provider membership before continuing.
+            <p className="mn-access-state-note">
+              Ask an MCP Nexus admin to activate your provider membership before continuing.
             </p>
           ) : null}
-        </header>
+        </McpNexusAccessStateCard>
       </DeveloperShell>
     );
   }
@@ -152,11 +176,13 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   if (loadState.status === 'unavailable') {
     return (
       <DeveloperShell activeSection={activeSection}>
-        <header className="workspace-header">
-          <p className="eyebrow">Developer portal</p>
-          <h2>Developer portal unavailable</h2>
-          <p>{loadState.message}</p>
-        </header>
+        <McpNexusAccessStateCard
+          actions={[{ href: '/developer', label: 'Retry developer portal', variant: 'secondary' }]}
+          description={loadState.message}
+          eyebrow="Developer portal"
+          title="Developer portal unavailable"
+          tone="error"
+        />
       </DeveloperShell>
     );
   }

@@ -1247,9 +1247,13 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView />);
 
     expect(await screen.findByRole('heading', { name: 'Developer sign-in required' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Sign in to developer portal' }).getAttribute('href')).toBe(
-      '/auth/pine-connect',
-    );
+    const card = screen.getByRole('region', { name: 'Developer sign-in required' });
+    expect(
+      within(card).getByText('Keycloak handles credentials, MFA, and session cookies.'),
+    ).toBeTruthy();
+    expect(
+      within(card).getByRole('link', { name: 'Sign in to developer portal' }).getAttribute('href'),
+    ).toBe('/auth/pine-connect');
   });
 
   it('renders a safe denied state for non-developer users', async () => {
@@ -1264,7 +1268,15 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView />);
 
     expect(await screen.findByRole('heading', { name: 'Developer access denied' })).toBeTruthy();
-    expect(screen.getByText('Your Pine Connect account cannot access developer onboarding.')).toBeTruthy();
+    const card = screen.getByRole('region', { name: 'Developer access denied' });
+    expect(
+      within(card).getByText('Your Pine Connect account cannot access developer onboarding.'),
+    ).toBeTruthy();
+    expect(within(card).getByText('Required access')).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Open customer portal' })).toHaveAttribute(
+      'href',
+      '/connectors',
+    );
   });
 
   it('renders a safe retry state when developer access cannot be verified', async () => {

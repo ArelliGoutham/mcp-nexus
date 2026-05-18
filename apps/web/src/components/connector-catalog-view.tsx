@@ -16,6 +16,7 @@ import {
   filterCustomerConnectorSummaries,
   getConnectorKey,
 } from './customer/customer-portal-view-model.js';
+import { McpNexusAccessStateCard } from './mcp-nexus/access-state-card.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
 export function ConnectorCatalogView() {
@@ -88,13 +89,16 @@ export function ConnectorCatalogView() {
   if (!session.authenticated) {
     return (
       <UserPortalShell>
-        <header className="workspace-header">
-          <p className="eyebrow">Account</p>
-          <h2>Connect MCP Nexus</h2>
-        </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
-          Sign in or create account
-        </a>
+        <McpNexusAccessStateCard
+          actions={[
+            { href: '/auth/pine-connect', label: 'Sign in or create account', variant: 'primary' },
+          ]}
+          description="Sign in before reviewing connector access, permissions, and approved MCP services."
+          eyebrow="Account"
+          keycloakCredentialNote
+          title="Connect MCP Nexus"
+          tone="sign-in"
+        />
       </UserPortalShell>
     );
   }
