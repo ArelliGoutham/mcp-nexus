@@ -16,6 +16,8 @@ primary routes.
 
 **Tech Stack:** Next.js/React, shared MCP Nexus shell primitives, Vitest, Testing Library, TypeScript.
 
+**Status:** Implemented
+
 ---
 
 ## Product Requirements
@@ -50,7 +52,7 @@ primary routes.
 - Modify: `apps/web/src/components/developer/developer-shell.tsx`
 - Test through portal shell/page tests listed in Tasks 2-4.
 
-- [ ] **Step 1: Add top-navigation filtering in the shared shell**
+- [x] **Step 1: Add top-navigation filtering in the shared shell**
 
 Add this calculation after `signOutHref` is resolved:
 
@@ -62,7 +64,7 @@ const uniqueTopNavigation = navigation.filter(
 );
 ```
 
-- [ ] **Step 2: Render top tabs only when they contain non-sidebar items**
+- [x] **Step 2: Render top tabs only when they contain non-sidebar items**
 
 Replace the unconditional `<MnTabs />` with:
 
@@ -81,7 +83,7 @@ Replace the unconditional `<MnTabs />` with:
 )}
 ```
 
-- [ ] **Step 3: Run focused shell tests after Tasks 2-4 exist**
+- [x] **Step 3: Run focused shell tests after Tasks 2-4 exist**
 
 Before running the tests, confirm every portal that expects shared navigation behavior is using
 `McpNexusProductShell`. If `DeveloperShell` still renders a custom `pc-topnav`, replace it with the
@@ -110,7 +112,7 @@ return (
 );
 ```
 
-- [ ] **Step 4: Run focused shell tests after Tasks 2-4 exist**
+- [x] **Step 4: Run focused shell tests after Tasks 2-4 exist**
 
 Run:
 
@@ -132,7 +134,7 @@ Expected: all selected tests pass.
 - Modify: `apps/web/src/components/admin/admin-access-state.test.tsx`
 - Modify: `apps/web/src/components/admin/admin-registry-overview.test.tsx`
 
-- [ ] **Step 1: Assert admin route tabs are not duplicated**
+- [x] **Step 1: Assert admin route tabs are not duplicated**
 
 In `admin-shell.test.tsx`, replace expectations that route links exist in `Admin sections` with:
 
@@ -151,7 +153,7 @@ expect(within(sidebar).getByRole('link', { name: 'Providers' })).toHaveAttribute
 );
 ```
 
-- [ ] **Step 2: Assert developer route tabs are not duplicated**
+- [x] **Step 2: Assert developer route tabs are not duplicated**
 
 In `developer-shell.test.tsx`, replace expectations that route links exist in `Developer sections`
 with:
@@ -174,7 +176,7 @@ expect(within(sidebar).getByRole('link', { name: 'Submissions' })).toHaveAttribu
 );
 ```
 
-- [ ] **Step 3: Update admin access-state and registry tests**
+- [x] **Step 3: Update admin access-state and registry tests**
 
 In admin access-state tests, query the side navigation:
 
@@ -194,7 +196,7 @@ within(screen.getByRole('navigation', { name: 'Admin management links' })).getBy
 });
 ```
 
-- [ ] **Step 4: Run focused tests**
+- [x] **Step 4: Run focused tests**
 
 Run:
 
@@ -216,7 +218,7 @@ Expected: all selected tests pass.
 - Modify: `apps/web/src/components/__tests__/connector-catalog-view.test.tsx`
 - Modify: `apps/web/src/app/page.test.tsx`
 
-- [ ] **Step 1: Assert customer route links are side-nav owned**
+- [x] **Step 1: Assert customer route links are side-nav owned**
 
 In `user-portal-shell.test.tsx`, assert marketplace is no longer duplicated in the top bar:
 
@@ -230,7 +232,7 @@ expect(within(topNav).getByRole('link', { name: 'Activity' })).toHaveAttribute(
 );
 ```
 
-- [ ] **Step 2: Assert connector catalog side nav owns account and permission routes**
+- [x] **Step 2: Assert connector catalog side nav owns account and permission routes**
 
 In `connector-catalog-view.test.tsx`, assert top nav does not contain duplicated side-nav routes:
 
@@ -254,7 +256,7 @@ expect(within(sidebar).getByRole('link', { name: 'Workspace account' })).toHaveA
 );
 ```
 
-- [ ] **Step 3: Update home page route reachability expectation**
+- [x] **Step 3: Update home page route reachability expectation**
 
 In `page.test.tsx`, assert home uses the workspace side navigation for connector access:
 
@@ -266,7 +268,7 @@ expect(within(sidebar).getByRole('link', { name: 'Workspace connector catalog' }
 );
 ```
 
-- [ ] **Step 4: Run focused tests**
+- [x] **Step 4: Run focused tests**
 
 Run:
 
@@ -285,7 +287,7 @@ Expected: all selected tests pass.
 
 - Verify: all modified files from Tasks 1-3.
 
-- [ ] **Step 1: Run full focused slice test set**
+- [x] **Step 1: Run full focused slice test set**
 
 Run:
 
@@ -302,7 +304,7 @@ pnpm --filter @pine-connect/web exec vitest run \
 
 Expected: all selected tests pass.
 
-- [ ] **Step 2: Run typecheck**
+- [x] **Step 2: Run typecheck**
 
 Run:
 
@@ -312,7 +314,7 @@ pnpm --filter @pine-connect/web typecheck
 
 Expected: TypeScript exits cleanly.
 
-- [ ] **Step 3: Run diff hygiene**
+- [x] **Step 3: Run diff hygiene**
 
 Run:
 
@@ -322,7 +324,7 @@ git diff --check
 
 Expected: no whitespace errors.
 
-- [ ] **Step 4: Compliance review**
+- [x] **Step 4: Compliance review**
 
 Record in final notes:
 
@@ -338,7 +340,7 @@ Code quality: passed; shared shell owns generic top-nav de-duplication instead o
 hand filtering.
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Run:
 
