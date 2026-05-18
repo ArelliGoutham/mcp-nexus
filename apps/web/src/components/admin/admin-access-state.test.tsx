@@ -10,12 +10,14 @@ describe('AdminAccessState', () => {
   it('keeps the requested admin route active while session state is loading', () => {
     render(<AdminAccessState activeSection="audit" kind="loading" />);
 
-    const topNav = screen.getByRole('navigation', { name: 'Admin sections' });
-    expect(within(topNav).getByRole('link', { name: 'Audit' })).toHaveAttribute(
+    expect(screen.queryByRole('navigation', { name: 'Admin sections' })).toBeNull();
+
+    const sidebar = screen.getByRole('navigation', { name: 'Admin management links' });
+    expect(within(sidebar).getByRole('link', { name: 'Audit' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(within(topNav).getByRole('link', { name: 'Overview' })).not.toHaveAttribute(
+    expect(within(sidebar).getByRole('link', { name: 'Overview' })).not.toHaveAttribute(
       'aria-current',
     );
   });

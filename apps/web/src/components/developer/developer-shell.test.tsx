@@ -22,31 +22,30 @@ describe('DeveloperShell', () => {
       </DeveloperShell>,
     );
 
-    const topNav = screen.getByRole('navigation', { name: 'Developer sections' });
-    expect(within(topNav).getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
-      '/developer',
-    );
-    expect(within(topNav).getByRole('link', { name: 'Providers' }).getAttribute('href')).toBe(
-      '/developer/providers',
-    );
-    expect(within(topNav).getByRole('link', { name: 'Submissions' }).getAttribute('href')).toBe(
-      '/developer/submissions',
-    );
-    expect(within(topNav).getByRole('link', { name: 'Validation' }).getAttribute('href')).toBe(
-      '/developer/validation',
-    );
-    expect(within(topNav).getByRole('link', { name: 'Analytics' }).getAttribute('href')).toBe(
-      '/developer/analytics',
-    );
-    expect(within(topNav).getByRole('link', { name: 'Marketplace' }).getAttribute('href')).toBe(
-      '/developer/marketplace',
-    );
-    expect(within(topNav).getByRole('link', { name: 'Account' }).getAttribute('href')).toBe(
-      '/developer/account',
-    );
-    expect(topNav.textContent).not.toContain('#');
+    expect(screen.queryByRole('navigation', { name: 'Developer sections' })).toBeNull();
 
     const sidebar = screen.getByRole('navigation', { name: 'Developer workspace links' });
+    expect(within(sidebar).getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
+      '/developer',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Providers' }).getAttribute('href')).toBe(
+      '/developer/providers',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Submissions' }).getAttribute('href')).toBe(
+      '/developer/submissions',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Validation' }).getAttribute('href')).toBe(
+      '/developer/validation',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Analytics' }).getAttribute('href')).toBe(
+      '/developer/analytics',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Marketplace' }).getAttribute('href')).toBe(
+      '/developer/marketplace',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Account' }).getAttribute('href')).toBe(
+      '/developer/account',
+    );
     expect(
       within(sidebar).getByRole('link', { name: 'Developer customer portal' }).getAttribute('href'),
     ).toBe('/connectors');

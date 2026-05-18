@@ -293,7 +293,7 @@ describe('AdminRegistryOverview', () => {
     expect(screen.getAllByText('runtime.tool_call_denied').length).toBeGreaterThan(0);
     expect(screen.getAllByText('policy_denied').length).toBeGreaterThan(0);
     expect(
-      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('link', {
+      within(screen.getByRole('navigation', { name: 'Admin management links' })).getByRole('link', {
         name: 'Operations',
       }),
     ).toBeTruthy();

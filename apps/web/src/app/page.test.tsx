@@ -69,10 +69,10 @@ describe('HomePage', () => {
     render(createElement(HomePage));
 
     expect(screen.getByRole('heading', { name: 'MCP Nexus' })).toBeTruthy();
-    const topNav = screen.getByRole('navigation', { name: 'Customer sections' });
-    expect(within(topNav).getByRole('link', { name: 'Connectors' }).getAttribute('href')).toBe(
-      '/connectors',
-    );
+    const sidebar = screen.getByRole('navigation', { name: 'Workspace' });
+    expect(
+      within(sidebar).getByRole('link', { name: 'Workspace connector catalog' }),
+    ).toHaveAttribute('href', '/connectors');
     expect(
       await screen.findByRole('heading', { name: 'Connect approved MCP services' }),
     ).toBeTruthy();

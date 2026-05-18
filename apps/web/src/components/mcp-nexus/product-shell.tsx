@@ -93,6 +93,11 @@ export function McpNexusProductShell({
   const profileEmail = profile?.email ?? profile?.displayName ?? 'Not signed in';
   const accountHref = profile?.accountHref ?? '/account';
   const signOutHref = profile?.signOutHref ?? accountHref;
+  const sidebarNavigationIds = new Set(sidebarNavigation.map((item) => item.id));
+  const sidebarNavigationHrefs = new Set(sidebarNavigation.map((item) => item.href));
+  const uniqueTopNavigation = navigation.filter(
+    (item) => !sidebarNavigationIds.has(item.id) && !sidebarNavigationHrefs.has(item.href),
+  );
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -148,16 +153,18 @@ export function McpNexusProductShell({
             <span>{brandLabel}</span>
           </a>
         </h1>
-        <MnTabs
-          activeId={activeId}
-          ariaLabel={topNavigationLabel}
-          items={navigation.map((item) => ({
-            href: item.href,
-            icon: item.icon,
-            id: item.id,
-            label: item.label,
-          }))}
-        />
+        {uniqueTopNavigation.length === 0 ? null : (
+          <MnTabs
+            activeId={activeId}
+            ariaLabel={topNavigationLabel}
+            items={uniqueTopNavigation.map((item) => ({
+              href: item.href,
+              icon: item.icon,
+              id: item.id,
+              label: item.label,
+            }))}
+          />
+        )}
         <div className="mn-product-top-actions" aria-label={`${brandLabel} session tools`}>
           {topActions}
           {profile === undefined ? null : (
