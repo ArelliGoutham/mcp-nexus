@@ -1,0 +1,40 @@
+---
+title: Permissions
+description: Verify connector tool permissions before calling MCP tools.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-18
+---
+
+# Permissions
+
+Verify connector permissions before calling tools. Permission state can change when users revoke access, admins update organization policy, or MCP Nexus classifies a tool as high risk.
+
+## Verify connector permissions before calling tools
+
+```ts
+export async function readConnectorPermissions(apiBaseUrl: string, providerSlug: string, mcpServerSlug: string) {
+  const response = await fetch(
+    new URL(`/connectors/${providerSlug}/${mcpServerSlug}/permissions`, apiBaseUrl),
+    {
+      credentials: 'include',
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Permission lookup failed with ${response.status}`);
+  }
+
+  return response.json();
+}
+```
+
+Only call a tool when the effective permission is clearly allowed. Treat denied, revoked, missing, or unknown states as blocked. If a tool requires high-risk confirmation, pause the call and send the user through the MCP Nexus confirmation handoff.
+
+## Client rules
+
+- Check permissions close to the tool call.
+- Surface policy blocked states as user-actionable errors.
+- Do not infer permission from UI visibility.
+- Preserve request IDs when you report blocked calls to support or operations teams.

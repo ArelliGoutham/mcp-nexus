@@ -1,0 +1,64 @@
+---
+title: Tool Calls
+description: Call MCP tools through the MCP Nexus transport with safe request handling.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-18
+---
+
+# Tool Calls
+
+Call MCP tools through the MCP Nexus transport after connector state and permissions have been checked.
+
+## Discover tools
+
+Use `tools/list` to discover currently available tools for an authorized connector. Tool availability can change after reconnect, marketplace review, admin policy updates, or provider changes.
+
+```ts
+export async function listMcpTools(apiBaseUrl: string, accessToken: string) {
+  const response = await fetch(new URL('/mcp', apiBaseUrl), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 'tools-list-request',
+      method: 'tools/list',
+    }),
+  });
+
+  return response.json();
+}
+```
+
+## Call a tool
+
+Use `tools/call` only after permission verification. Keep request bodies scoped to the tool schema and avoid logging raw provider response details.
+
+```ts
+export async function callMcpTool(apiBaseUrl: string, accessToken: string, name: string, args: unknown) {
+  const response = await fetch(new URL('/mcp', apiBaseUrl), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 'tools-call-request',
+      method: 'tools/call',
+      params: {
+        name,
+        arguments: args,
+      },
+    }),
+  });
+
+  return response.json();
+}
+```
+
+High-risk confirmation responses mean the user must complete the MCP Nexus confirmation flow before retrying. Preserve request IDs and show safe, user-actionable messages.

@@ -29,7 +29,7 @@
     "@pine-connect/registry": "workspace:*",
     "@pine-connect/security": "workspace:*",
     "@pine-connect/vault": "workspace:*",
-    "kysely": "^0.27.0",
+    "kysely": "^0.28.17",
     "pg": "^8.13.0"
   },
   "devDependencies": {
