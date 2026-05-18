@@ -3,7 +3,7 @@
 > **Process:** Follow `docs/engineering/agent-development-process.md`. Auth-adjacent work must pass
 > explicit audit, observability, and no-secrets review before completion.
 
-**Status:** Ready for implementation  
+**Status:** Implemented  
 **Parent roadmap:** `docs/superpowers/plans/2026-05-18-phase-7-product-experience-release-hardening-roadmap.md`  
 **Design source:** `docs/design/mcp-nexus-design-prototype.html`
 
@@ -23,23 +23,30 @@ Nexus owns credentials.
 
 ## Tasks
 
-- [ ] Spec check: identify every changed sign-in-required, access-denied, loading, and error surface.
-- [ ] Red: add failing tests for actionable denied and sign-in-required copy.
-- [ ] Green: add a reusable MCP Nexus access-state card primitive with icon, title, description,
+- [x] Spec check: identified admin access states, developer loading/sign-in/denied/unavailable
+  states, and the customer connector sign-in-required state as the Slice 62 scope.
+- [x] Red: added failing tests for actionable denied and sign-in-required copy.
+- [x] Green: add a reusable MCP Nexus access-state card primitive with icon, title, description,
   details, and actions.
-- [ ] Green: migrate admin access denied, developer access denied, and sign-in-required account
-  states to the shared pattern.
-- [ ] Green: keep default Keycloak credential screens active; do not add custom login capture or
+- [x] Green: migrated admin access denied/sign-in, developer access denied/sign-in/loading/error,
+  and customer connector sign-in-required states to the shared pattern.
+- [x] Green: keep default Keycloak credential screens active; do not add custom login capture or
   password proxy behavior.
-- [ ] Security review after task: verify no token, auth code, cookie, session secret, password field,
+- [x] Security review after task: verify no token, auth code, cookie, session secret, password field,
   or provider credential appears in app code, tests, logs, or docs.
-- [ ] Audit eligibility check after task: applicable for auth/session-adjacent UX; verify no new
+- [x] Audit eligibility check after task: applicable for auth/session-adjacent UX; verify no new
   audit event is required because no auth decision or mutation behavior changes.
-- [ ] Observability eligibility check after task: not applicable unless request/session handling is
+- [x] Observability eligibility check after task: not applicable unless request/session handling is
   changed.
-- [ ] Code quality check: avoid duplicating denied/sign-in markup across portals.
-- [ ] Focused verification: affected component tests and web typecheck.
-- [ ] Final verification: `git diff --check`.
+- [x] Code quality check: denied/sign-in markup now lives in `McpNexusAccessStateCard`.
+- [x] Focused verification: affected component tests and web typecheck.
+- [x] Final verification: `git diff --check`.
+
+## Verification
+
+- `pnpm --filter @pine-connect/web exec vitest run src/components/admin/admin-access-state.test.tsx src/components/developer/developer-portal-view.test.tsx src/components/__tests__/connector-catalog-view.test.tsx`
+- `pnpm --filter @pine-connect/web typecheck`
+- `git diff --check`
 
 ## Acceptance Criteria
 

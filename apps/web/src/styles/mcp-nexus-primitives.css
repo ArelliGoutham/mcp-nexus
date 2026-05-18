@@ -759,6 +759,116 @@
   overflow-wrap: anywhere;
 }
 
+.mn-access-state {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--mn-space-4);
+  width: min(820px, 100%);
+  padding: var(--mn-space-5);
+  border: 1px solid var(--mn-border);
+  border-radius: var(--mn-radius-sheet);
+  color: var(--mn-text);
+  background:
+    radial-gradient(circle at top right, var(--mn-accent-soft), transparent 20rem),
+    var(--mn-surface-raised);
+  box-shadow: var(--mn-shadow-sm);
+}
+
+.mn-access-state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--mn-accent-border);
+  border-radius: var(--mn-radius-lg);
+  color: var(--mn-accent);
+  background: var(--mn-accent-soft);
+}
+
+.mn-access-state-denied .mn-access-state-icon,
+.mn-access-state-error .mn-access-state-icon {
+  color: var(--mn-danger);
+  border-color: color-mix(in srgb, var(--mn-danger) 34%, transparent);
+  background: var(--mn-danger-soft);
+}
+
+.mn-access-state-loading .mn-access-state-icon {
+  color: var(--mn-info);
+  border-color: color-mix(in srgb, var(--mn-info) 34%, transparent);
+  background: var(--mn-info-soft);
+}
+
+.mn-access-state-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.mn-access-state-content {
+  display: grid;
+  gap: var(--mn-space-3);
+  min-width: 0;
+}
+
+.mn-access-state h2,
+.mn-access-state p,
+.mn-access-state dl {
+  margin: 0;
+}
+
+.mn-access-state h2 {
+  color: var(--mn-text-strong);
+  font: 800 24px/1.15 var(--mn-font-sans);
+  letter-spacing: 0;
+}
+
+.mn-access-state p {
+  color: var(--mn-text);
+  font: 550 15px/1.55 var(--mn-font-sans);
+}
+
+.mn-access-state-note {
+  color: var(--mn-text-muted) !important;
+}
+
+.mn-access-state-details {
+  display: grid;
+  width: fit-content;
+  min-width: min(320px, 100%);
+  padding: var(--mn-space-3);
+  border: 1px solid var(--mn-border-subtle);
+  border-radius: var(--mn-radius-md);
+  background: var(--mn-surface-subtle);
+}
+
+.mn-access-state-details div {
+  display: grid;
+  gap: 3px;
+}
+
+.mn-access-state-details dt {
+  color: var(--mn-text-soft);
+  font: 750 12px/1.2 var(--mn-font-sans);
+  text-transform: uppercase;
+}
+
+.mn-access-state-details dd {
+  margin: 0;
+  color: var(--mn-text-strong);
+  font: 700 14px/1.4 var(--mn-font-sans);
+}
+
+.mn-access-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-space-3);
+  margin-top: var(--mn-space-1);
+}
+
 .mn-auth-context-card {
   color: var(--mn-text);
   background:
@@ -831,6 +941,10 @@
   }
 
   .mn-account-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mn-access-state {
     grid-template-columns: 1fr;
   }
 

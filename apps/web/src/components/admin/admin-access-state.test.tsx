@@ -21,4 +21,35 @@ describe('AdminAccessState', () => {
       'aria-current',
     );
   });
+
+  it('renders denied states as actionable MCP Nexus access cards', () => {
+    render(
+      <AdminAccessState
+        activeSection="audit"
+        kind="denied"
+        message="Your MCP Nexus account cannot access admin management."
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: 'Admin access denied' });
+    expect(within(card).getByText('Your MCP Nexus account cannot access admin management.')).toBeTruthy();
+    expect(within(card).getByText('Required access')).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Open customer portal' })).toHaveAttribute(
+      'href',
+      '/connectors',
+    );
+  });
+
+  it('renders sign-in states with Keycloak credential ownership copy', () => {
+    render(<AdminAccessState activeSection="registry" kind="sign-in" />);
+
+    const card = screen.getByRole('region', { name: 'Admin sign-in required' });
+    expect(
+      within(card).getByText('Keycloak handles credentials, MFA, and session cookies.'),
+    ).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Sign in to admin' })).toHaveAttribute(
+      'href',
+      '/auth/pine-connect',
+    );
+  });
 });
