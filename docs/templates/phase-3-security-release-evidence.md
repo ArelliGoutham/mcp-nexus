@@ -1,6 +1,6 @@
 # Phase 3 Security Release Evidence
 
-Generated at: 2026-05-13T19:34:25.177Z
+Generated at: 2026-05-18T04:13:06.142Z
 Phase 3 security release status: pass
 Phase 3 command evidence status: pending
 
@@ -16,7 +16,7 @@ Phase 3 command evidence status: pending
 | alerting | pass | 4 source artifact(s) checked; markers required: alert, security, sink |
 | high_risk_confirmation | pass | 4 source artifact(s) checked; markers required: confirmation, high, risk |
 | masking | pass | 5 source artifact(s) checked; markers required: sensitive, masked, token |
-| docs_openapi | pass | 4 source artifact(s) checked; markers required: openapi, validation, phase |
+| docs_openapi | pass | 5 source artifact(s) checked; markers required: openapi, validation, phase |
 
 ## Group Check Details
 
@@ -108,8 +108,9 @@ Phase 3 command evidence status: pending
 ### Docs and OpenAPI evidence
 
 - pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json source artifact present
-- pass: apps/docs/sidebars.ts exists - apps/docs/sidebars.ts source artifact present
-- pass: apps/docs/docs/validation/overview.md exists - apps/docs/docs/validation/overview.md source artifact present
+- pass: apps/docs/src/lib/docs-routes.json exists - apps/docs/src/lib/docs-routes.json source artifact present
+- pass: apps/docs/src/content/docs/changelog/overview.mdoc exists - apps/docs/src/content/docs/changelog/overview.mdoc source artifact present
+- pass: apps/docs/src/content/docs/changelog/phase-3-security-release-gate.mdoc exists - apps/docs/src/content/docs/changelog/phase-3-security-release-gate.mdoc source artifact present
 - pass: docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md exists - docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md source artifact present
 - pass: docs_openapi marker openapi - docs_openapi marker present: openapi
 - pass: docs_openapi marker validation - docs_openapi marker present: validation

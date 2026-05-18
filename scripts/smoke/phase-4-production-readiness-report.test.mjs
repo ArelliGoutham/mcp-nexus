@@ -167,16 +167,36 @@ test('runner accepts safe operator JSON evidence and writes a pass artifact', as
   assert.doesNotMatch(artifact, /Bearer|client_secret|refresh_token/u);
 });
 
-test('package script and docs sidebar expose the production readiness gate', async () => {
+test('package script and Markdoc changelog route expose the production readiness gate', async () => {
   const fs = await import('node:fs/promises');
-  const packageJson = JSON.parse(await fs.readFile('package.json', 'utf8'));
-  const sidebarSource = await fs.readFile('apps/docs/sidebars.ts', 'utf8');
+  const [packageJsonSource, routes, validationGuide] = await Promise.all([
+    fs.readFile('package.json', 'utf8'),
+    fs.readFile('apps/docs/src/lib/docs-routes.json', 'utf8'),
+    fs.readFile(
+      'apps/docs/src/content/docs/changelog/phase-4-production-readiness.mdoc',
+      'utf8',
+    ),
+  ]);
+  const packageJson = JSON.parse(packageJsonSource);
 
   assert.equal(
     packageJson.scripts['smoke:phase4:production-readiness'],
     'node scripts/smoke/phase-4-production-readiness-report.mjs',
   );
-  assert.match(sidebarSource, /validation\/phase-4-production-readiness/u);
+  assert.deepEqual(
+    JSON.parse(routes).find((route) => route.source === '/validation/:slug'),
+    {
+      source: '/validation/:slug',
+      destination: '/docs/changelog/:slug',
+      permanent: true,
+    },
+  );
+  assert.match(validationGuide, /sourceRoute: \/validation\/phase-4-production-readiness/u);
+  assert.match(validationGuide, /pnpm smoke:phase4:production-readiness/u);
+  assert.match(validationGuide, /docs\/templates\/phase-4-production-readiness-evidence\.md/u);
+  assert.match(validationGuide, /operator-owned production readiness gate/u);
+  assert.match(validationGuide, /operator evidence/u);
+  assert.match(validationGuide, /Sensitive Evidence Boundary/u);
 });
 
 test('uses the expected tracked artifact path', () => {

@@ -1,8 +1,8 @@
 # Phase 6 Release Gate Evidence
 
 Generated at: 2026-05-18T00:00:00.000Z
-phase6ReleaseStatus: blocked
-Command evidence status: pending
+phase6ReleaseStatus: pass
+Command evidence status: pass
 
 ## Evidence Group Summary
 
@@ -12,30 +12,30 @@ Command evidence status: pending
 | product_shell_auth_profile_contract | pass | 5 source artifact(s) and 3 marker(s) verified. |
 | customer_surface_route_rendering | pass | 5 source artifact(s) and 3 marker(s) verified. |
 | admin_surface_route_rendering | pass | 6 source artifact(s) and 3 marker(s) verified. |
-| docs_markdoc_build | blocked | Slice 57 Markdoc source artifacts are not present or command evidence is blocked. |
-| scalar_openapi_reference_render | blocked | Slice 58 Scalar source artifacts are not present or command evidence is blocked. |
-| docs_redirects_and_links | blocked | Docs redirect and link source evidence is missing or blocked. |
+| docs_markdoc_build | pass | 5 source artifact(s) and 3 marker(s) verified. |
+| scalar_openapi_reference_render | pass | 4 source artifact(s) and 3 marker(s) verified. |
+| docs_redirects_and_links | pass | 7 source artifact(s) and 7 marker(s) verified. |
 | visual_checklist_artifact | pass | docs/design/phase-6-release-gate-visual-checklist.md contains required release-gate markers. |
-| accessibility_evidence | pass | 1 source artifact(s) and 4 marker(s) verified. |
-| dark_mobile_visual_qa | pass | 1 source artifact(s) and 3 marker(s) verified. |
-| release_notes | pass | 1 source artifact(s) and 2 marker(s) verified. |
-| no_secret_scan | blocked | Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned or queued for sanitized scan evidence. |
-| command_evidence | pending | 10 release-gate command check(s) recorded with sanitized summaries. |
+| release_notes | pass | docs/release-notes/phase-6-ui-docs-modernization.md contains required release-gate markers. |
+| no_secret_scan | pass | Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned for unsafe values. |
+| accessibility_evidence | pass | Keyboard navigation, visible focus, icon-only accessible names, contrast, mobile touch targets, and mobile disclosure behavior were reviewed with sanitized local evidence. |
+| dark_mobile_visual_qa | pass | Dark rows, icon alignment, chips, code panels, drawers, horizontal scroll, mobile authorization actions, and docs/API usability were reviewed with sanitized local evidence. |
+| command_evidence | pass | All release-gate commands completed with sanitized command summaries. |
 
 ## Command Evidence
 
 | Command | Status | Evidence |
 | --- | --- | --- |
-| node --test scripts/smoke/phase-6-release-gate-report.test.mjs | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm smoke:phase6:release-gate | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm smoke:phase6:design-system | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm smoke:phase6:shell-auth-theme | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm build:docs | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm docs:openapi | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm lint | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm typecheck | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm test | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| git diff --check | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| node --test scripts/smoke/phase-6-release-gate-report.test.mjs | pass | phase6_release_gate_tests completed with sanitized local command evidence. |
+| pnpm smoke:phase6:release-gate | pass | phase6_release_gate completed with sanitized local command evidence. |
+| pnpm smoke:phase6:design-system | pass | phase6_design_system completed with sanitized local command evidence. |
+| pnpm smoke:phase6:shell-auth-theme | pass | phase6_shell_auth_theme completed with sanitized local command evidence. |
+| pnpm build:docs | pass | build_docs completed with sanitized local command evidence. |
+| pnpm docs:openapi | pass | docs_openapi completed with sanitized local command evidence. |
+| pnpm lint | pass | pnpm_lint completed with sanitized local command evidence. |
+| pnpm typecheck | pass | pnpm_typecheck completed with sanitized local command evidence. |
+| pnpm test | pass | pnpm_test completed with sanitized local command evidence. |
+| git diff --check | pass | git_diff_check completed with sanitized local command evidence. |
 
 ## Visual Checklist
 
@@ -55,38 +55,38 @@ Command evidence status: pending
 
 | Group | Status | Evidence |
 | --- | --- | --- |
-| docs_markdoc_build | blocked | Slice 57 Markdoc source artifacts are not present or command evidence is blocked. |
-| docs_redirects_and_links | blocked | Docs redirect and link source evidence is missing or blocked. |
+| docs_markdoc_build | pass | 5 source artifact(s) and 3 marker(s) verified. |
+| docs_redirects_and_links | pass | 7 source artifact(s) and 7 marker(s) verified. |
 
 ## Scalar And OpenAPI Render Evidence
 
 | Group | Status | Evidence |
 | --- | --- | --- |
-| scalar_openapi_reference_render | blocked | Slice 58 Scalar source artifacts are not present or command evidence is blocked. |
+| scalar_openapi_reference_render | pass | 4 source artifact(s) and 3 marker(s) verified. |
 
 ## Accessibility Evidence
 
 | Group | Status | Evidence |
 | --- | --- | --- |
-| accessibility_evidence | pass | 1 source artifact(s) and 4 marker(s) verified. |
+| accessibility_evidence | pass | Keyboard navigation, visible focus, icon-only accessible names, contrast, mobile touch targets, and mobile disclosure behavior were reviewed with sanitized local evidence. |
 
 ## Dark And Mobile QA Evidence
 
 | Group | Status | Evidence |
 | --- | --- | --- |
-| dark_mobile_visual_qa | pass | 1 source artifact(s) and 3 marker(s) verified. |
+| dark_mobile_visual_qa | pass | Dark rows, icon alignment, chips, code panels, drawers, horizontal scroll, mobile authorization actions, and docs/API usability were reviewed with sanitized local evidence. |
 
 ## No-Secret Scan Evidence
 
 | Group | Status | Evidence |
 | --- | --- | --- |
-| no_secret_scan | blocked | Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned or queued for sanitized scan evidence. |
+| no_secret_scan | pass | Evidence artifacts, visual checklist, release notes, Markdoc/docs content, OpenAPI artifacts, and screenshot names are scanned for unsafe values. |
 
 ## Release Notes
 
 | Group | Status | Evidence |
 | --- | --- | --- |
-| release_notes | pass | 1 source artifact(s) and 2 marker(s) verified. |
+| release_notes | pass | docs/release-notes/phase-6-ui-docs-modernization.md contains required release-gate markers. |
 ## Evidence Details
 
 ### Phase 6 design system contract
@@ -135,32 +135,43 @@ Command evidence status: pending
 
 ### Markdoc docs build
 
-- blocked: apps/docs/next.config.mjs exists - apps/docs/next.config.mjs source artifact missing
-- blocked: apps/docs/src/app/page.md exists - apps/docs/src/app/page.md source artifact missing
+- pass: apps/docs/next.config.mjs exists - apps/docs/next.config.mjs source artifact present
+- pass: apps/docs/src/app/page.tsx exists - apps/docs/src/app/page.tsx source artifact present
+- pass: apps/docs/src/content/docs/index.mdoc exists - apps/docs/src/content/docs/index.mdoc source artifact present
+- pass: apps/docs/src/components/markdoc-renderer.tsx exists - apps/docs/src/components/markdoc-renderer.tsx source artifact present
 - pass: apps/docs/package.json exists - apps/docs/package.json source artifact present
-- blocked: docs_markdoc_build marker withMarkdoc - docs_markdoc_build marker missing: withMarkdoc
-- blocked: docs_markdoc_build marker @markdoc/next.js - docs_markdoc_build marker missing: @markdoc/next.js
+- pass: docs_markdoc_build marker withMarkdoc - docs_markdoc_build marker present: withMarkdoc
+- pass: docs_markdoc_build marker @markdoc/next.js - docs_markdoc_build marker present: @markdoc/next.js
 - pass: docs_markdoc_build marker build - docs_markdoc_build marker present: build
 - pass: pnpm build:docs script - Docs build script is present.
 
 ### Scalar OpenAPI reference render
 
 - pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json source artifact present
-- blocked: apps/docs/src/app/api-reference/page.tsx exists - apps/docs/src/app/api-reference/page.tsx source artifact missing
-- blocked: apps/docs/src/components/api-reference/scalar-api-reference.tsx exists - apps/docs/src/components/api-reference/scalar-api-reference.tsx source artifact missing
-- blocked: apps/docs/src/lib/api-reference/scalar-config.ts exists - apps/docs/src/lib/api-reference/scalar-config.ts source artifact missing
-- blocked: scalar_openapi_reference_render marker Scalar - scalar_openapi_reference_render marker missing: Scalar
+- pass: apps/docs/src/app/api-reference/page.tsx exists - apps/docs/src/app/api-reference/page.tsx source artifact present
+- pass: apps/docs/src/components/api-reference/scalar-api-reference.tsx exists - apps/docs/src/components/api-reference/scalar-api-reference.tsx source artifact present
+- pass: apps/docs/src/lib/api-reference/scalar-config.ts exists - apps/docs/src/lib/api-reference/scalar-config.ts source artifact present
+- pass: scalar_openapi_reference_render marker Scalar - scalar_openapi_reference_render marker present: Scalar
 - pass: scalar_openapi_reference_render marker openapi - scalar_openapi_reference_render marker present: openapi
-- blocked: scalar_openapi_reference_render marker tryIt - scalar_openapi_reference_render marker missing: tryIt
+- pass: scalar_openapi_reference_render marker tryIt - scalar_openapi_reference_render marker present: tryIt
 - pass: pnpm docs:openapi script - OpenAPI docs script is present.
 
 ### Docs redirects and link checks
 
-- blocked: apps/docs/next.config.mjs exists - apps/docs/next.config.mjs source artifact missing
+- pass: apps/docs/next.config.mjs exists - apps/docs/next.config.mjs source artifact present
+- pass: apps/docs/src/lib/docs-routes.json exists - apps/docs/src/lib/docs-routes.json source artifact present
+- pass: apps/docs/src/content/docs/index.mdoc exists - apps/docs/src/content/docs/index.mdoc source artifact present
+- pass: apps/docs/src/components/docs-shell.tsx exists - apps/docs/src/components/docs-shell.tsx source artifact present
 - pass: apps/docs/package.json exists - apps/docs/package.json source artifact present
-- blocked: docs_redirects_and_links marker redirects - docs_redirects_and_links marker missing: redirects
+- pass: apps/docs/scripts/check-docs-routes.mjs exists - apps/docs/scripts/check-docs-routes.mjs source artifact present
+- pass: apps/docs/scripts/check-docs-links.mjs exists - apps/docs/scripts/check-docs-links.mjs source artifact present
+- pass: docs_redirects_and_links marker redirects - docs_redirects_and_links marker present: redirects
 - pass: docs_redirects_and_links marker /docs - docs_redirects_and_links marker present: /docs
-- blocked: docs_redirects_and_links marker /api-reference - docs_redirects_and_links marker missing: /api-reference
+- pass: docs_redirects_and_links marker /api-reference - docs_redirects_and_links marker present: /api-reference
+- pass: docs_redirects_and_links marker check:routes - docs_redirects_and_links marker present: check:routes
+- pass: docs_redirects_and_links marker check:links - docs_redirects_and_links marker present: check:links
+- pass: docs_redirects_and_links apps/docs/scripts/check-docs-routes.mjs marker Missing redirect - docs_redirects_and_links apps/docs/scripts/check-docs-routes.mjs marker present: Missing redirect
+- pass: docs_redirects_and_links apps/docs/scripts/check-docs-links.mjs marker missing internal page - docs_redirects_and_links apps/docs/scripts/check-docs-links.mjs marker present: missing internal page
 
 ### Phase 6 release-gate visual checklist artifact
 
@@ -184,48 +195,62 @@ Command evidence status: pending
 - pass: visual_checklist_artifact marker No screenshot or browser evidence may contain secrets - visual_checklist_artifact marker present: No screenshot or browser evidence may contain secrets
 - pass: visual_checklist_artifact marker | [ ] - visual_checklist_artifact marker present: | [ ]
 
-### Accessibility evidence
-
-- pass: docs/design/phase-6-release-gate-visual-checklist.md exists - docs/design/phase-6-release-gate-visual-checklist.md source artifact present
-- pass: accessibility_evidence marker keyboard navigation - accessibility_evidence marker present: keyboard navigation
-- pass: accessibility_evidence marker visible focus - accessibility_evidence marker present: visible focus
-- pass: accessibility_evidence marker accessible names - accessibility_evidence marker present: accessible names
-- pass: accessibility_evidence marker contrast - accessibility_evidence marker present: contrast
-
-### Dark and mobile visual QA
-
-- pass: docs/design/phase-6-release-gate-visual-checklist.md exists - docs/design/phase-6-release-gate-visual-checklist.md source artifact present
-- pass: dark_mobile_visual_qa marker dark-mode hover rows - dark_mobile_visual_qa marker present: dark-mode hover rows
-- pass: dark_mobile_visual_qa marker no horizontal scroll - dark_mobile_visual_qa marker present: no horizontal scroll
-- pass: dark_mobile_visual_qa marker mobile agent-entry - dark_mobile_visual_qa marker present: mobile agent-entry
-
 ### Phase 6 UI and docs modernization release notes
 
-- pass: docs/release-notes/phase-6-ui-docs-modernization.md exists - docs/release-notes/phase-6-ui-docs-modernization.md source artifact present
+- pass: docs/release-notes/phase-6-ui-docs-modernization.md exists - docs/release-notes/phase-6-ui-docs-modernization.md artifact present
+- pass: release_notes marker Summary - release_notes marker present: Summary
+- pass: release_notes marker What Changed - release_notes marker present: What Changed
+- pass: release_notes marker Docs Migration - release_notes marker present: Docs Migration
+- pass: release_notes marker API Reference - release_notes marker present: API Reference
+- pass: release_notes marker Redirects - release_notes marker present: Redirects
+- pass: release_notes marker Security Boundaries Unchanged - release_notes marker present: Security Boundaries Unchanged
+- pass: release_notes marker Operator Rollout - release_notes marker present: Operator Rollout
+- pass: release_notes marker Validation Evidence - release_notes marker present: Validation Evidence
+- pass: release_notes marker MCP Nexus UI refresh - release_notes marker present: MCP Nexus UI refresh
 - pass: release_notes marker Markdoc-authored docs replace Docusaurus - release_notes marker present: Markdoc-authored docs replace Docusaurus
 - pass: release_notes marker Scalar-backed API reference - release_notes marker present: Scalar-backed API reference
+- pass: release_notes marker operator-owned production rollout - release_notes marker present: operator-owned production rollout
 
 ### No-secret scan evidence
 
 - pass: docs/templates/phase-6-release-gate-evidence.md exists - docs/templates/phase-6-release-gate-evidence.md scanned with no unsafe values
 - pass: docs/design/phase-6-release-gate-visual-checklist.md exists - docs/design/phase-6-release-gate-visual-checklist.md scanned with no unsafe values
 - pass: docs/release-notes/phase-6-ui-docs-modernization.md exists - docs/release-notes/phase-6-ui-docs-modernization.md scanned with no unsafe values
-- pending: apps/docs/content no-secret scan - apps/docs/content not present in this worktree or generated after this run.
-- pending: apps/docs/src scan scope - apps/docs/src directory scan requires operator command evidence.
-- blocked: apps/docs/static/openapi/pine-connect-api.json no-secret scan - apps/docs/static/openapi/pine-connect-api.json requires sanitized operator review before release.
+- pass: apps/docs/src/content exists - apps/docs/src/content recursively scanned 40 file(s) with no unsafe values
+- pass: apps/docs/src exists - apps/docs/src recursively scanned 67 file(s) with no unsafe values
+- pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json scanned with no unsafe values
+
+### Accessibility evidence
+
+- pass: Keyboard navigation - Keyboard navigation was reviewed without recording sensitive user data.
+- pass: Visible focus - Visible focus was reviewed without recording sensitive user data.
+- pass: Accessible names - Accessible names was reviewed without recording sensitive user data.
+- pass: Contrast - Contrast was reviewed without recording sensitive user data.
+- pass: Touch targets - Touch targets was reviewed without recording sensitive user data.
+- pass: Mobile disclosure behavior - Mobile disclosure behavior was reviewed without recording sensitive user data.
+
+### Dark and mobile visual QA
+
+- pass: Dark rows - Dark rows was reviewed without recording sensitive user data.
+- pass: Icon alignment - Icon alignment was reviewed without recording sensitive user data.
+- pass: Chips and code panels - Chips and code panels was reviewed without recording sensitive user data.
+- pass: Drawers - Drawers was reviewed without recording sensitive user data.
+- pass: No horizontal scroll - No horizontal scroll was reviewed without recording sensitive user data.
+- pass: Mobile authorization actions - Mobile authorization actions was reviewed without recording sensitive user data.
+- pass: Docs and API usability - Docs and API usability was reviewed without recording sensitive user data.
 
 ### Required command evidence
 
-- pending: node --test scripts/smoke/phase-6-release-gate-report.test.mjs - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm smoke:phase6:release-gate - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm smoke:phase6:design-system - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm smoke:phase6:shell-auth-theme - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm build:docs - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm docs:openapi - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm lint - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm typecheck - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: pnpm test - Operator has not supplied sanitized command evidence for this release gate run.
-- pending: git diff --check - Operator has not supplied sanitized command evidence for this release gate run.
+- pass: node --test scripts/smoke/phase-6-release-gate-report.test.mjs - phase6_release_gate_tests completed with sanitized local command evidence.
+- pass: pnpm smoke:phase6:release-gate - phase6_release_gate completed with sanitized local command evidence.
+- pass: pnpm smoke:phase6:design-system - phase6_design_system completed with sanitized local command evidence.
+- pass: pnpm smoke:phase6:shell-auth-theme - phase6_shell_auth_theme completed with sanitized local command evidence.
+- pass: pnpm build:docs - build_docs completed with sanitized local command evidence.
+- pass: pnpm docs:openapi - docs_openapi completed with sanitized local command evidence.
+- pass: pnpm lint - pnpm_lint completed with sanitized local command evidence.
+- pass: pnpm typecheck - pnpm_typecheck completed with sanitized local command evidence.
+- pass: pnpm test - pnpm_test completed with sanitized local command evidence.
+- pass: git diff --check - git_diff_check completed with sanitized local command evidence.
 
 ## Release Boundaries
 

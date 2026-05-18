@@ -150,8 +150,9 @@ export const defaultPhase3SecuritySourceManifest = [
     label: 'Docs and OpenAPI evidence',
     paths: [
       'apps/docs/static/openapi/pine-connect-api.json',
-      'apps/docs/sidebars.ts',
-      'apps/docs/docs/validation/overview.md',
+      'apps/docs/src/lib/docs-routes.json',
+      'apps/docs/src/content/docs/changelog/overview.mdoc',
+      'apps/docs/src/content/docs/changelog/phase-3-security-release-gate.mdoc',
       'docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md',
     ],
     markers: ['openapi', 'validation', 'phase'],
