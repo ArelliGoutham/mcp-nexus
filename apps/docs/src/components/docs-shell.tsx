@@ -15,9 +15,7 @@ export function DocsShell({
     <div className="docs-shell">
       <header className="docs-topbar">
         <Link className="docs-brand" href="/docs">
-          <span className="docs-brand-mark" aria-hidden="true">
-            MN
-          </span>
+          <DocsBrandIcon />
           <span>MCP Nexus</span>
         </Link>
         <nav className="docs-topnav" aria-label="Primary documentation navigation">
@@ -37,6 +35,21 @@ export function DocsShell({
             ))}
           </nav>
         </details>
+        <form className="docs-search" role="search">
+          <label className="docs-sr-only" htmlFor="docs-search-input">
+            Search connectors
+          </label>
+          <input id="docs-search-input" placeholder="Search connectors" type="search" />
+        </form>
+        <div className="docs-top-actions" aria-label="Documentation actions">
+          <button className="docs-action-button docs-action-secondary" type="button">
+            <span aria-hidden="true">▣</span>
+            Copy install
+          </button>
+          <Link className="docs-action-button docs-action-primary" href="/api-reference">
+            Try API
+          </Link>
+        </div>
       </header>
 
       <div className="docs-layout">
@@ -56,10 +69,29 @@ export function DocsShell({
           <MobileDocsToc headings={headings} />
           <article className="docs-article">{children}</article>
         </main>
-        <aside className="docs-right-rail">
+        <aside className="docs-right-rail" aria-label="On this page">
           <DocsToc headings={headings} />
         </aside>
       </div>
     </div>
+  );
+}
+
+function DocsBrandIcon() {
+  return (
+    <span className="docs-brand-mark" aria-hidden="true">
+      <svg
+        className="docs-brand-icon"
+        focusable="false"
+        viewBox="0 0 24 24"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <rect x="5" y="3" width="6" height="6" rx="1.2" />
+        <rect x="13" y="3" width="6" height="6" rx="1.2" />
+        <rect x="9" y="9" width="6" height="6" rx="1.2" />
+        <rect x="5" y="15" width="6" height="6" rx="1.2" />
+        <rect x="13" y="15" width="6" height="6" rx="1.2" />
+      </svg>
+    </span>
   );
 }
