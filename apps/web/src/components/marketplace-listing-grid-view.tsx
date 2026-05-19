@@ -10,6 +10,7 @@ import {
   type MarketplaceListingListResponse,
   type MarketplaceListingSummary,
 } from '../lib/marketplace-api-client.js';
+import { McpNexusAccessStateCard } from './mcp-nexus/access-state-card.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
 const MARKETPLACE_PAGE_SIZE = 50;
@@ -38,15 +39,17 @@ export function MarketplaceListingGridView() {
           void getMarketplaceListings({
             limit: MARKETPLACE_PAGE_SIZE,
             offset: 0,
-          }).then((nextListings) => {
-            if (!cancelled && isLatestListingRequest(listingRequestSequence, requestId)) {
-              setListings(nextListings);
-            }
-          }).catch((error: unknown) => {
-            if (!cancelled && isLatestListingRequest(listingRequestSequence, requestId)) {
-              setErrorMessage(getMarketplaceApiErrorMessage(error));
-            }
-          });
+          })
+            .then((nextListings) => {
+              if (!cancelled && isLatestListingRequest(listingRequestSequence, requestId)) {
+                setListings(nextListings);
+              }
+            })
+            .catch((error: unknown) => {
+              if (!cancelled && isLatestListingRequest(listingRequestSequence, requestId)) {
+                setErrorMessage(getMarketplaceApiErrorMessage(error));
+              }
+            });
         }
       })
       .catch((error: unknown) => {
@@ -92,6 +95,26 @@ export function MarketplaceListingGridView() {
   }
 
   if (errorMessage !== null) {
+    if (isMarketplaceAccessDeniedMessage(errorMessage)) {
+      return (
+        <UserPortalShell activeSection="marketplace" currentUser={session?.user}>
+          <McpNexusAccessStateCard
+            actions={[
+              { href: '/account', label: 'Switch account', variant: 'primary' },
+              { href: '/connectors', label: 'Connector catalog' },
+            ]}
+            details={[
+              { label: 'Required access', value: 'Marketplace access for this organization' },
+              { label: 'Current surface', value: 'Marketplace listings' },
+            ]}
+            eyebrow="Marketplace"
+            message={errorMessage}
+            title="Marketplace access denied"
+          />
+        </UserPortalShell>
+      );
+    }
+
     return (
       <UserPortalShell activeSection="marketplace" currentUser={session?.user}>
         <p className="muted">{errorMessage}</p>
@@ -267,10 +290,7 @@ function MarketplaceListingCard({ listing }: { readonly listing: MarketplaceList
   const isConnectable = listing.availability.status === 'available';
 
   return (
-    <article
-      className="pc-connector-card"
-      aria-label={`Marketplace listing ${listing.title}`}
-    >
+    <article className="pc-connector-card" aria-label={`Marketplace listing ${listing.title}`}>
       <span className="pc-card-top pc-card-top-between">
         <span className="pc-card-top">
           <span className="pc-entity-icon" aria-hidden="true">
@@ -342,19 +362,28 @@ function nextListingRequestId(sequence: { current: number }): number {
   return sequence.current;
 }
 
-function isLatestListingRequest(
-  sequence: { current: number },
-  requestId: number,
-): boolean {
+function isLatestListingRequest(sequence: { current: number }, requestId: number): boolean {
   return sequence.current === requestId;
 }
 
-function toListingFilters(filters: {
-  readonly query: string;
-  readonly providerSlug: string;
-  readonly categorySlug: string;
-  readonly tag: string;
-}, offset: number): MarketplaceListingFilters {
+function isMarketplaceAccessDeniedMessage(message: string): boolean {
+  const normalizedMessage = message.toLowerCase();
+  return (
+    normalizedMessage.includes('cannot access') ||
+    normalizedMessage.includes('does not allow') ||
+    normalizedMessage.includes('access denied')
+  );
+}
+
+function toListingFilters(
+  filters: {
+    readonly query: string;
+    readonly providerSlug: string;
+    readonly categorySlug: string;
+    readonly tag: string;
+  },
+  offset: number,
+): MarketplaceListingFilters {
   const query = filters.query.trim();
   const categorySlug = filters.categorySlug.trim();
   const tag = filters.tag.trim();

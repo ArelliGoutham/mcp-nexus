@@ -71,6 +71,26 @@ export function ConnectorCatalogView() {
   }, []);
 
   if (errorMessage !== null) {
+    if (isAccessDeniedMessage(errorMessage)) {
+      return (
+        <UserPortalShell>
+          <McpNexusAccessStateCard
+            actions={[
+              { href: '/account', label: 'Switch account', variant: 'primary' },
+              { href: '/developer', label: 'Developer portal' },
+            ]}
+            details={[
+              { label: 'Required access', value: 'End-user connector portal access' },
+              { label: 'Current surface', value: 'Connector catalog' },
+            ]}
+            eyebrow="User portal"
+            message={errorMessage}
+            title="Customer portal access denied"
+          />
+        </UserPortalShell>
+      );
+    }
+
     return (
       <UserPortalShell>
         <p className="muted">{errorMessage}</p>
@@ -244,6 +264,15 @@ function SummaryCard({ label, value }: { readonly label: string; readonly value:
       <span>{label}</span>
       <strong>{value}</strong>
     </div>
+  );
+}
+
+function isAccessDeniedMessage(message: string): boolean {
+  const normalizedMessage = message.toLowerCase();
+  return (
+    normalizedMessage.includes('cannot access') ||
+    normalizedMessage.includes('does not allow') ||
+    normalizedMessage.includes('access denied')
   );
 }
 

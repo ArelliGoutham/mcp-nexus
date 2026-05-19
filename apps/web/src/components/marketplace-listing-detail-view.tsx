@@ -8,6 +8,7 @@ import {
   type MarketplaceListingDetail,
   type MarketplaceListingDetailResponse,
 } from '../lib/marketplace-api-client.js';
+import { McpNexusAccessStateCard } from './mcp-nexus/access-state-card.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
 export function MarketplaceListingDetailView(props: {
@@ -17,7 +18,8 @@ export function MarketplaceListingDetailView(props: {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [detail, setDetail] = useState<LoadedMarketplaceListingDetail | null>(null);
   const [errorState, setErrorState] = useState<MarketplaceListingDetailError | null>(null);
-  const routeDetail = detail !== null && matchesListingRoute(detail, props) ? detail.response : null;
+  const routeDetail =
+    detail !== null && matchesListingRoute(detail, props) ? detail.response : null;
   const errorMessage =
     errorState !== null && matchesListingRoute(errorState, props) ? errorState.message : null;
 
@@ -77,6 +79,26 @@ export function MarketplaceListingDetailView(props: {
   }, [props.providerSlug, props.mcpServerSlug]);
 
   if (errorMessage !== null) {
+    if (isMarketplaceAccessDeniedMessage(errorMessage)) {
+      return (
+        <UserPortalShell activeSection="marketplace" currentUser={session?.user}>
+          <McpNexusAccessStateCard
+            actions={[
+              { href: '/account', label: 'Switch account', variant: 'primary' },
+              { href: '/marketplace', label: 'Marketplace' },
+            ]}
+            details={[
+              { label: 'Required access', value: 'Marketplace access for this organization' },
+              { label: 'Current surface', value: 'Marketplace listing detail' },
+            ]}
+            eyebrow="Marketplace"
+            message={errorMessage}
+            title="Marketplace access denied"
+          />
+        </UserPortalShell>
+      );
+    }
+
     return (
       <UserPortalShell activeSection="marketplace" currentUser={session?.user}>
         <p className="muted">{errorMessage}</p>
@@ -248,6 +270,15 @@ function matchesListingRoute(
     value !== null &&
     value.providerSlug === route.providerSlug &&
     value.mcpServerSlug === route.mcpServerSlug
+  );
+}
+
+function isMarketplaceAccessDeniedMessage(message: string): boolean {
+  const normalizedMessage = message.toLowerCase();
+  return (
+    normalizedMessage.includes('cannot access') ||
+    normalizedMessage.includes('does not allow') ||
+    normalizedMessage.includes('access denied')
   );
 }
 

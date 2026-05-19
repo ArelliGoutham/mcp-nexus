@@ -150,9 +150,7 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
         <header className="auth-header">
           <p className="eyebrow">Secure MCP authorization</p>
           <h1>Connect MCP Nexus</h1>
-          <p>
-            Continue with MCP Nexus to review this request and choose how to authenticate.
-          </p>
+          <p>Continue with MCP Nexus to review this request and choose how to authenticate.</p>
         </header>
 
         <section className="pc-auth-summary" aria-label="Authorization request summary">
@@ -176,13 +174,15 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
               className="auth-primary-action"
               href={buildKeycloakStartUrl(apiBaseUrl, 'login', preservedFields)}
             >
-              Sign in
+              <AuthActionIcon name="lock" />
+              <span>Sign in</span>
             </a>
             <a
               className="auth-secondary-action"
               href={buildKeycloakStartUrl(apiBaseUrl, 'register', preservedFields)}
             >
-              Create account
+              <AuthActionIcon name="user-plus" />
+              <span>Create account</span>
             </a>
           </section>
         ) : null}
@@ -194,10 +194,37 @@ export default async function PineConnectAuthPage({ searchParams }: PineConnectA
             <input type="hidden" name="clientType" value={localDevClientType} />
             <input type="hidden" name="requestedScopes" value={scope} />
             {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
-            <button type="submit">Continue as local test user</button>
+            <button type="submit">
+              <AuthActionIcon name="arrow" />
+              <span>Continue as local test user</span>
+            </button>
           </form>
         ) : null}
       </section>
     </main>
+  );
+}
+
+function AuthActionIcon({ name }: { readonly name: 'arrow' | 'lock' | 'user-plus' }) {
+  if (name === 'lock') {
+    return (
+      <svg aria-hidden="true" className="auth-action-icon" viewBox="0 0 24 24">
+        <path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h1Zm2 0h6V8a3 3 0 0 0-6 0v2Zm2 4v3h2v-3h-2Z" />
+      </svg>
+    );
+  }
+
+  if (name === 'user-plus') {
+    return (
+      <svg aria-hidden="true" className="auth-action-icon" viewBox="0 0 24 24">
+        <path d="M15 10a4 4 0 1 0-4 4 4 4 0 0 0 4-4Zm-8 8c0-2.2 2.7-4 6-4s6 1.8 6 4v1H7v-1Zm12-7V8h-3V6h3V3h2v3h3v2h-3v3h-2Z" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" className="auth-action-icon" viewBox="0 0 24 24">
+      <path d="M13.6 5.4 20.2 12l-6.6 6.6-1.4-1.4 4.2-4.2H4v-2h12.4l-4.2-4.2 1.4-1.4Z" />
+    </svg>
   );
 }
