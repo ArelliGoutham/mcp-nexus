@@ -630,7 +630,7 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView activeSection="analytics" />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Pine Connect could not load developer portal data. Please try again.',
+      'MCP Nexus could not load developer portal data. Please try again.',
     );
     expect(document.body.textContent).not.toContain('https://mcp.provider.example/sse');
     expect(document.body.textContent).not.toContain('request-analytics-unsafe');
@@ -1240,7 +1240,7 @@ describe('DeveloperPortalView', () => {
     vi.mocked(getDeveloperSession).mockRejectedValueOnce(
       new DeveloperApiError({
         statusCode: 401,
-        userMessage: 'Sign in to access Pine Connect developer onboarding.',
+        userMessage: 'Sign in to access MCP Nexus developer onboarding.',
       }),
     );
 
@@ -1260,7 +1260,7 @@ describe('DeveloperPortalView', () => {
     vi.mocked(getDeveloperSession).mockRejectedValueOnce(
       new DeveloperApiError({
         statusCode: 403,
-        userMessage: 'Your Pine Connect account cannot access developer onboarding.',
+        userMessage: 'Your MCP Nexus account cannot access developer onboarding.',
         reason: 'provider_developer_role_required',
       }),
     );
@@ -1270,7 +1270,7 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Developer access denied' })).toBeTruthy();
     const card = screen.getByRole('region', { name: 'Developer access denied' });
     expect(
-      within(card).getByText('Your Pine Connect account cannot access developer onboarding.'),
+      within(card).getByText('Your MCP Nexus account cannot access developer onboarding.'),
     ).toBeTruthy();
     expect(within(card).getByText('Required access')).toBeTruthy();
     expect(within(card).getByRole('link', { name: 'Open customer portal' })).toHaveAttribute(
@@ -1283,14 +1283,14 @@ describe('DeveloperPortalView', () => {
     vi.mocked(getDeveloperSession).mockRejectedValueOnce(
       new DeveloperApiError({
         statusCode: 503,
-        userMessage: 'Pine Connect could not verify developer access. Try again shortly.',
+        userMessage: 'MCP Nexus could not verify developer access. Try again shortly.',
       }),
     );
 
     render(<DeveloperPortalView />);
 
     expect(await screen.findByRole('heading', { name: 'Developer portal unavailable' })).toBeTruthy();
-    expect(screen.getByText('Pine Connect could not verify developer access. Try again shortly.')).toBeTruthy();
+    expect(screen.getByText('MCP Nexus could not verify developer access. Try again shortly.')).toBeTruthy();
   });
 
   it('renders marketplace listing drafts, submits editable listings, and hides publish controls', async () => {
@@ -1364,7 +1364,7 @@ describe('DeveloperPortalView', () => {
     );
 
     await expect(actual.listDeveloperMarketplaceListingBadges('listing-1')).rejects.toMatchObject({
-      userMessage: 'Pine Connect could not load developer portal data. Please try again.',
+      userMessage: 'MCP Nexus could not load developer portal data. Please try again.',
     });
   });
 
@@ -1410,7 +1410,7 @@ describe('DeveloperPortalView', () => {
     );
 
     await expect(actual.listDeveloperMarketplaceListingBadges('listing-1')).rejects.toMatchObject({
-      userMessage: 'Pine Connect could not load developer portal data. Please try again.',
+      userMessage: 'MCP Nexus could not load developer portal data. Please try again.',
     });
   });
 

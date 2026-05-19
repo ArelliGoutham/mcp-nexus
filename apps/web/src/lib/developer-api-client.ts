@@ -1,16 +1,16 @@
 import { getPublicApiBaseUrl } from './public-runtime-config.js';
 
 const genericDeveloperApiErrorMessage =
-  'Pine Connect could not load developer portal data. Please try again.';
+  'MCP Nexus could not load developer portal data. Please try again.';
 
 const safeDeveloperApiErrorMessages = new Set([
-  'Sign in to access Pine Connect developer onboarding.',
-  'Your Pine Connect account cannot access developer onboarding.',
+  'Sign in to access MCP Nexus developer onboarding.',
+  'Your MCP Nexus account cannot access developer onboarding.',
   'Your Pine Connect account cannot manage that provider submission.',
   'Your Pine Connect account cannot manage that MCP server submission.',
   'Pine Connect could not find that provider submission.',
   'Pine Connect could not find that MCP server submission.',
-  'Pine Connect could not verify developer access. Try again shortly.',
+  'MCP Nexus could not verify developer access. Try again shortly.',
   'Pine Connect could not verify provider submission access. Try again shortly.',
   'Pine Connect could not verify MCP server submission access. Try again shortly.',
   'Pine Connect could not verify your session. Try again shortly.',

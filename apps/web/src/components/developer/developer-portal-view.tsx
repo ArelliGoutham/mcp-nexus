@@ -277,7 +277,7 @@ function DeveloperProvidersSection({ session }: { readonly session: DeveloperSes
       <header className="workspace-header">
         <p className="eyebrow">Developer portal</p>
         <h2>Provider memberships</h2>
-        <p>These provider memberships are active for your Pine Connect developer account.</p>
+        <p>These provider memberships are active for your MCP Nexus developer account.</p>
       </header>
       <section className="pc-connector-grid" aria-label="Provider memberships">
         {session.memberships.map((membership) => (

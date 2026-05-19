@@ -28,6 +28,12 @@ if (!html.includes(`id="${heading.id}"`)) {
 
 for (const candidatePage of getAllDocsPages()) {
   const candidateHtml = renderToStaticMarkup(React.createElement(MarkdocRenderer, { page: candidatePage }));
+  if (/<p>(?:(?!<\/p>).)*<(?:aside|section|div)\b/su.test(candidateHtml)) {
+    throw new Error(
+      `Rendered docs page ${candidatePage.route} nests a block Markdoc component inside a paragraph.`,
+    );
+  }
+
   const ids = [...candidateHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   const duplicateIds = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
   if (duplicateIds.length > 0) {
