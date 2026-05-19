@@ -113,14 +113,7 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   if (loadState.status === 'loading') {
     return (
       <DeveloperShell activeSection={activeSection}>
-        <McpNexusAccessStateCard
-          description="Checking your developer workspace access and provider memberships."
-          detailLabel="Status"
-          detailValue="Checking session"
-          eyebrow="Developer portal"
-          title="Loading developer portal"
-          tone="loading"
-        />
+        <p className="muted">Loading developer portal</p>
       </DeveloperShell>
     );
   }
@@ -147,28 +140,29 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   }
 
   if (loadState.status === 'denied') {
-    const requiredAccess =
+    const nextStep =
       loadState.reason === 'active_provider_membership_required'
-        ? 'Active provider membership'
-        : 'Provider developer role';
+        ? 'Ask a Pine Connect admin to activate your provider membership before continuing.'
+        : 'Sign in with a provider developer account or ask an admin to grant developer access.';
 
     return (
       <DeveloperShell activeSection={activeSection}>
         <McpNexusAccessStateCard
-          actions={[{ href: '/connectors', label: 'Open customer portal', variant: 'secondary' }]}
-          description={loadState.message}
-          detailLabel="Required access"
-          detailValue={requiredAccess}
+          actions={[
+            { href: '/account', label: 'Switch account', variant: 'primary' },
+            { href: '/connectors', label: 'Open customer portal' },
+          ]}
+          details={[
+            {
+              label: 'Required access',
+              value: 'Provider developer role and active provider membership',
+            },
+            { label: 'What to do next', value: nextStep },
+          ]}
           eyebrow="Developer portal"
+          message={loadState.message}
           title="Developer access denied"
-          tone="denied"
-        >
-          {loadState.reason === 'active_provider_membership_required' ? (
-            <p className="mn-access-state-note">
-              Ask an MCP Nexus admin to activate your provider membership before continuing.
-            </p>
-          ) : null}
-        </McpNexusAccessStateCard>
+        />
       </DeveloperShell>
     );
   }
@@ -176,13 +170,11 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   if (loadState.status === 'unavailable') {
     return (
       <DeveloperShell activeSection={activeSection}>
-        <McpNexusAccessStateCard
-          actions={[{ href: '/developer', label: 'Retry developer portal', variant: 'secondary' }]}
-          description={loadState.message}
-          eyebrow="Developer portal"
-          title="Developer portal unavailable"
-          tone="error"
-        />
+        <header className="workspace-header">
+          <p className="eyebrow">Developer portal</p>
+          <h2>Developer portal unavailable</h2>
+          <p>{loadState.message}</p>
+        </header>
       </DeveloperShell>
     );
   }
@@ -247,9 +239,7 @@ function DeveloperOverviewSection({ session }: { readonly session: DeveloperSess
         <div className="section-head">
           <div>
             <h3>Active provider membership</h3>
-            <p>
-              Switch between providers you are currently authorized to prepare for onboarding.
-            </p>
+            <p>Switch between providers you are currently authorized to prepare for onboarding.</p>
           </div>
         </div>
         <div className="connector-actions">
@@ -300,7 +290,10 @@ function DeveloperProvidersSection({ session }: { readonly session: DeveloperSes
               </span>
               <span className="pc-badge pc-badge-success">{membership.status}</span>
             </span>
-            <span className="pc-card-top" aria-label={`${membership.providerDisplayName} membership`}>
+            <span
+              className="pc-card-top"
+              aria-label={`${membership.providerDisplayName} membership`}
+            >
               <span className="pc-badge">{membership.membershipRole}</span>
             </span>
           </article>
@@ -494,7 +487,10 @@ function ProviderAnalyticsDashboard({
             value={formatCount(summary.totals.reconnectRequiredCount)}
           />
           <MetricCard label="Listing views" value={formatCount(summary.totals.listingViewCount)} />
-          <MetricCard label="Connect starts" value={formatCount(summary.totals.connectStartCount)} />
+          <MetricCard
+            label="Connect starts"
+            value={formatCount(summary.totals.connectStartCount)}
+          />
         </section>
 
         <div className="connector-actions">
@@ -572,14 +568,8 @@ function ProviderAnalyticsDashboard({
             </span>
           </span>
           <section className="pc-stat-grid" aria-label="Validation health totals">
-            <MetricCard
-              label="Passed"
-              value={formatCount(summary.validationHealth.passedCount)}
-            />
-            <MetricCard
-              label="Failed"
-              value={formatCount(summary.validationHealth.failedCount)}
-            />
+            <MetricCard label="Passed" value={formatCount(summary.validationHealth.passedCount)} />
+            <MetricCard label="Failed" value={formatCount(summary.validationHealth.failedCount)} />
           </section>
           <p className="pc-card-description">
             Last run: {formatNullableAnalyticsDate(summary.validationHealth.lastRunAt)}
@@ -591,7 +581,9 @@ function ProviderAnalyticsDashboard({
         <div className="section-head">
           <div>
             <h3>Trend buckets</h3>
-            <p>Recent aggregate rows only. Raw users, payloads, prompts, and endpoints are omitted.</p>
+            <p>
+              Recent aggregate rows only. Raw users, payloads, prompts, and endpoints are omitted.
+            </p>
           </div>
         </div>
         {latestBuckets.length > 0 ? (
@@ -817,15 +809,16 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
     }
   }
 
-  const submissions =
-    submissionState.status === 'ready' ? submissionState.providerSubmissions : [];
+  const submissions = submissionState.status === 'ready' ? submissionState.providerSubmissions : [];
   const mcpServerSubmissions =
     submissionState.status === 'ready' ? submissionState.mcpServerSubmissions : [];
   const validationRunsBySubmissionId =
     submissionState.status === 'ready' ? submissionState.validationRunsBySubmissionId : {};
   const reviewFeedbackByResource =
     submissionState.status === 'ready' ? submissionState.reviewFeedbackByResource : {};
-  const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
+  const activeMemberships = session.memberships.filter(
+    (membership) => membership.status === 'active',
+  );
 
   return (
     <>
@@ -1099,7 +1092,10 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
     try {
       if (
         formState.mode === 'create' &&
-        !isValidMarketplaceServerSelection(formState, state.status === 'ready' ? state.mcpServerSubmissions : [])
+        !isValidMarketplaceServerSelection(
+          formState,
+          state.status === 'ready' ? state.mcpServerSubmissions : [],
+        )
       ) {
         setMutationError('Provider and MCP server must match.');
         return;
@@ -1143,7 +1139,9 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
 
   const listings = state.status === 'ready' ? state.listings : [];
   const badgesByListingId = state.status === 'ready' ? state.badgesByListingId : {};
-  const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
+  const activeMemberships = session.memberships.filter(
+    (membership) => membership.status === 'active',
+  );
   const mcpServerSubmissions = state.status === 'ready' ? state.mcpServerSubmissions : [];
 
   return (
@@ -1336,7 +1334,10 @@ function DeveloperMarketplaceBadgeStatus({
       {badges
         .filter((badge) => badge.status !== 'active')
         .map((badge) => (
-          <p className="pc-card-description" key={`${badge.badgeKey}:${badge.environment}:guidance`}>
+          <p
+            className="pc-card-description"
+            key={`${badge.badgeKey}:${badge.environment}:guidance`}
+          >
             {badge.guidance}
           </p>
         ))}
@@ -1473,7 +1474,9 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
     }
   }
 
-  const activeMemberships = session.memberships.filter((membership) => membership.status === 'active');
+  const activeMemberships = session.memberships.filter(
+    (membership) => membership.status === 'active',
+  );
   const submissions =
     state.status === 'ready'
       ? state.submissions.filter((submission) =>
@@ -1481,9 +1484,7 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
         )
       : [];
   const validationRuns =
-    state.status === 'ready'
-      ? Object.values(state.validationRunsBySubmissionId).flat()
-      : [];
+    state.status === 'ready' ? Object.values(state.validationRunsBySubmissionId).flat() : [];
   const failedOrBlockedCount = validationRuns.filter(
     (run) => run.status === 'failed' || run.status === 'blocked',
   ).length;
@@ -1497,8 +1498,8 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
         <p className="eyebrow">Developer portal</p>
         <h2>Validation</h2>
         <p>
-          Request endpoint validation for owned MCP server submissions and review sanitized
-          evidence before Pine review.
+          Request endpoint validation for owned MCP server submissions and review sanitized evidence
+          before Pine review.
         </p>
       </header>
       <div className="connector-actions" aria-label="Provider validation filters">
@@ -1557,9 +1558,9 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
                 state.validationRunsBySubmissionId[submission.id] ?? [],
                 endpoint.id,
               );
-              const previewRuns = (
-                state.toolPreviewRunsBySubmissionId[submission.id] ?? []
-              ).filter((previewRun) => previewRun.endpointSubmissionId === endpoint.id);
+              const previewRuns = (state.toolPreviewRunsBySubmissionId[submission.id] ?? []).filter(
+                (previewRun) => previewRun.endpointSubmissionId === endpoint.id,
+              );
               return (
                 <article
                   className="pc-connector-card"
@@ -1597,7 +1598,9 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
                         }}
                         type="button"
                       >
-                        {runningEndpointId === endpoint.id ? 'Queueing validation' : 'Run validation'}
+                        {runningEndpointId === endpoint.id
+                          ? 'Queueing validation'
+                          : 'Run validation'}
                       </button>
                     ) : null}
                     {latestRun?.status === 'passed' ? (
@@ -1616,7 +1619,10 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
                     ) : null}
                   </div>
                   {latestRun === undefined ? null : (
-                    <section className="pc-card-stack" aria-label={`${submission.mcpServerDisplayName} validation checks`}>
+                    <section
+                      className="pc-card-stack"
+                      aria-label={`${submission.mcpServerDisplayName} validation checks`}
+                    >
                       {latestRun.checks.map((check) => (
                         <span className="pc-inline-detail" key={check.id}>
                           <strong>{check.checkType}</strong>
@@ -1639,9 +1645,7 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
                             <span>{previewRun.toolCount} tool(s)</span>
                           </span>
                           {previewRun.safeFailureMessage === null ? null : (
-                            <p className="pc-card-description">
-                              {previewRun.safeFailureMessage}
-                            </p>
+                            <p className="pc-card-description">{previewRun.safeFailureMessage}</p>
                           )}
                           {previewRun.items.map((item) => (
                             <section
@@ -1871,7 +1875,9 @@ function DeveloperSubmissionStatus({
   readonly submissions?: readonly ProviderSubmission[];
 }) {
   const draftCount = submissions.filter((submission) => submission.status === 'draft').length;
-  const submittedCount = submissions.filter((submission) => submission.status === 'submitted').length;
+  const submittedCount = submissions.filter(
+    (submission) => submission.status === 'submitted',
+  ).length;
   const changesRequestedCount = submissions.filter(
     (submission) => submission.status === 'changes_requested',
   ).length;
@@ -1972,7 +1978,9 @@ function MarketplaceListingForm({
               onChange({
                 ...formState,
                 providerId,
-                mcpServerId: getMarketplaceServerOptions(mcpServerSubmissions, providerId)[0]?.mcpServerId ?? '',
+                mcpServerId:
+                  getMarketplaceServerOptions(mcpServerSubmissions, providerId)[0]?.mcpServerId ??
+                  '',
               });
             }}
           >
@@ -2097,7 +2105,9 @@ function MarketplaceListingForm({
           Logo asset ref
           <input
             value={formState.logoAssetRef}
-            onChange={(event) => onChange({ ...formState, logoAssetRef: event.currentTarget.value })}
+            onChange={(event) =>
+              onChange({ ...formState, logoAssetRef: event.currentTarget.value })
+            }
           />
         </label>
         <label>
@@ -2152,7 +2162,11 @@ function ProviderSubmissionForm({
       <div className="section-head">
         <div>
           <p className="eyebrow">Provider profile</p>
-          <h3>{formState.mode === 'create' ? 'Create provider submission' : 'Edit provider submission'}</h3>
+          <h3>
+            {formState.mode === 'create'
+              ? 'Create provider submission'
+              : 'Edit provider submission'}
+          </h3>
         </div>
       </div>
       <div className="pc-admin-form-grid">
@@ -2171,7 +2185,7 @@ function ProviderSubmissionForm({
                 providerDisplayName:
                   formState.providerDisplayName.trim().length > 0
                     ? formState.providerDisplayName
-                    : membership?.providerDisplayName ?? '',
+                    : (membership?.providerDisplayName ?? ''),
               });
             }}
           >
@@ -2196,9 +2210,7 @@ function ProviderSubmissionForm({
           Description
           <textarea
             value={formState.description}
-            onChange={(event) =>
-              onChange({ ...formState, description: event.currentTarget.value })
-            }
+            onChange={(event) => onChange({ ...formState, description: event.currentTarget.value })}
           />
         </label>
         <label>
@@ -2280,7 +2292,10 @@ function DeveloperReviewFeedbackPanel({
   );
 
   return (
-    <section className="pc-inline-detail" aria-label={`${reviewFeedback.item.title} Pine review feedback`}>
+    <section
+      className="pc-inline-detail"
+      aria-label={`${reviewFeedback.item.title} Pine review feedback`}
+    >
       <strong>Latest Pine feedback</strong>
       <span>Review status: {formatSubmissionStatus(reviewFeedback.item.status)}</span>
       <span>Validation: {reviewFeedback.validationSummary.status}</span>
@@ -2327,7 +2342,9 @@ function McpServerSubmissionCard({
         <span className="pc-card-copy">
           <span className="eyebrow">{submission.providerSlug}</span>
           <h3>{submission.mcpServerDisplayName}</h3>
-          <span className="pc-card-description">{submission.description ?? 'No MCP description yet.'}</span>
+          <span className="pc-card-description">
+            {submission.description ?? 'No MCP description yet.'}
+          </span>
         </span>
         <span className={getSubmissionBadgeClassName(submission.status)}>
           {formatSubmissionStatus(submission.status)}
@@ -2340,7 +2357,10 @@ function McpServerSubmissionCard({
           <span className="pc-badge">{submission.categorySlug}</span>
         )}
       </span>
-      <section className="pc-card-stack" aria-label={`${submission.mcpServerDisplayName} endpoints`}>
+      <section
+        className="pc-card-stack"
+        aria-label={`${submission.mcpServerDisplayName} endpoints`}
+      >
         {submission.endpoints.map((endpoint) => {
           const latestRun = getLatestValidationRun(validationRuns, endpoint.id);
           return (
@@ -2355,9 +2375,15 @@ function McpServerSubmissionCard({
                   Validation: {latestRun.status}
                 </span>
               )}
-              {endpoint.hasAuthConfigRef ? <span className="pc-badge">auth config masked</span> : null}
-              {endpoint.hasAuthMetadata ? <span className="pc-badge">auth metadata masked</span> : null}
-              {endpoint.hasAuthSecret ? <span className="pc-badge pc-badge-warning">secret present</span> : null}
+              {endpoint.hasAuthConfigRef ? (
+                <span className="pc-badge">auth config masked</span>
+              ) : null}
+              {endpoint.hasAuthMetadata ? (
+                <span className="pc-badge">auth metadata masked</span>
+              ) : null}
+              {endpoint.hasAuthSecret ? (
+                <span className="pc-badge pc-badge-warning">secret present</span>
+              ) : null}
               {isValidatableEndpoint(submission, endpoint) ? (
                 <button
                   className="auth-secondary-action"
@@ -2383,7 +2409,12 @@ function McpServerSubmissionCard({
           </button>
         ) : null}
         {isEditableMcpSubmission(submission) ? (
-          <button className="auth-primary-action" disabled={submitting} onClick={onSubmit} type="button">
+          <button
+            className="auth-primary-action"
+            disabled={submitting}
+            onClick={onSubmit}
+            type="button"
+          >
             {submitting ? 'Submitting MCP' : 'Submit MCP for Pine review'}
           </button>
         ) : null}
@@ -2431,7 +2462,11 @@ function McpServerSubmissionForm({
       <div className="section-head">
         <div>
           <p className="eyebrow">MCP server</p>
-          <h3>{formState.mode === 'create' ? 'Create MCP server submission' : 'Edit MCP server submission'}</h3>
+          <h3>
+            {formState.mode === 'create'
+              ? 'Create MCP server submission'
+              : 'Edit MCP server submission'}
+          </h3>
           {formState.mode === 'edit' ? (
             <p>Endpoint URL is write-only. Re-enter it before saving endpoint changes.</p>
           ) : null}
@@ -2457,7 +2492,9 @@ function McpServerSubmissionForm({
           <input
             required
             value={formState.mcpServerSlug}
-            onChange={(event) => onChange({ ...formState, mcpServerSlug: event.currentTarget.value })}
+            onChange={(event) =>
+              onChange({ ...formState, mcpServerSlug: event.currentTarget.value })
+            }
           />
         </label>
         <label>
@@ -2481,7 +2518,9 @@ function McpServerSubmissionForm({
           MCP category slug
           <input
             value={formState.categorySlug}
-            onChange={(event) => onChange({ ...formState, categorySlug: event.currentTarget.value })}
+            onChange={(event) =>
+              onChange({ ...formState, categorySlug: event.currentTarget.value })
+            }
           />
         </label>
         <label>
@@ -2491,7 +2530,8 @@ function McpServerSubmissionForm({
             onChange={(event) =>
               onChange({
                 ...formState,
-                authBoundary: event.currentTarget.value === 'mcp_server' ? 'mcp_server' : 'provider',
+                authBoundary:
+                  event.currentTarget.value === 'mcp_server' ? 'mcp_server' : 'provider',
               })
             }
           >
@@ -2531,8 +2571,7 @@ function McpServerSubmissionForm({
             onChange={(event) =>
               onChange({
                 ...formState,
-                endpointTransport:
-                  event.currentTarget.value === 'sse' ? 'sse' : 'streamable_http',
+                endpointTransport: event.currentTarget.value === 'sse' ? 'sse' : 'streamable_http',
               })
             }
           >
@@ -2633,9 +2672,7 @@ function isValidMarketplaceServerSelection(
 
 function emptyMarketplaceListingForm(
   membership: DeveloperSessionResponse['memberships'][number] | undefined,
-  mcpServerSubmission:
-    | (McpServerSubmission & { readonly mcpServerId: string })
-    | undefined,
+  mcpServerSubmission: (McpServerSubmission & { readonly mcpServerId: string }) | undefined,
 ): MarketplaceListingFormState {
   return {
     mode: 'create',
@@ -2773,9 +2810,7 @@ function toProviderSubmissionInput(
   };
 }
 
-function toMarketplaceListingInput(
-  formState: MarketplaceListingFormState,
-):
+function toMarketplaceListingInput(formState: MarketplaceListingFormState):
   | {
       readonly status: 'valid';
       readonly input:
@@ -2793,7 +2828,10 @@ function toMarketplaceListingInput(
     categorySlugs.length === 0 ||
     targetEnvironments.length === 0
   ) {
-    return { status: 'invalid', message: 'Marketplace listing title, copy, category, and environment are required.' };
+    return {
+      status: 'invalid',
+      message: 'Marketplace listing title, copy, category, and environment are required.',
+    };
   }
 
   const draftInput: DeveloperMarketplaceListingDraftInput = {
@@ -2868,12 +2906,12 @@ function toMcpServerSubmissionInput(
   };
 }
 
-function parseBusinessMetadata(
-  value: string,
-): { readonly status: 'valid'; readonly value: Record<string, unknown> } | {
-  readonly status: 'invalid';
-  readonly message: string;
-} {
+function parseBusinessMetadata(value: string):
+  | { readonly status: 'valid'; readonly value: Record<string, unknown> }
+  | {
+      readonly status: 'invalid';
+      readonly message: string;
+    } {
   try {
     const parsed: unknown = JSON.parse(value.trim().length === 0 ? '{}' : value);
     if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
@@ -2889,12 +2927,12 @@ function parseBusinessMetadata(
   };
 }
 
-function parseAuthMetadata(
-  value: string,
-): { readonly status: 'valid'; readonly value: Record<string, unknown> } | {
-  readonly status: 'invalid';
-  readonly message: string;
-} {
+function parseAuthMetadata(value: string):
+  | { readonly status: 'valid'; readonly value: Record<string, unknown> }
+  | {
+      readonly status: 'invalid';
+      readonly message: string;
+    } {
   try {
     const parsed: unknown = JSON.parse(value.trim().length === 0 ? '{}' : value);
     if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
@@ -3036,7 +3074,9 @@ function getMarketplaceListingBadgeClassName(
   return 'pc-badge';
 }
 
-function getValidationBadgeClassName(status: McpEndpointValidationRun['status'] | 'not run'): string {
+function getValidationBadgeClassName(
+  status: McpEndpointValidationRun['status'] | 'not run',
+): string {
   if (status === 'passed') return 'pc-badge pc-badge-success';
   if (status === 'failed' || status === 'blocked') return 'pc-badge pc-badge-warning';
   return 'pc-badge';

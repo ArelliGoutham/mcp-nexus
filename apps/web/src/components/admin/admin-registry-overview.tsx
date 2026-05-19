@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  type FormEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import {
   addAdminSubmissionReviewComment,
   AdminApiError,
@@ -85,6 +78,7 @@ import {
   type AdminSubmissionReviewQueueItem,
   type AdminSubmissionReviewResourceType,
 } from '../../lib/admin-api-client.js';
+import { McpNexusAccessStateCard } from '../mcp-nexus/access-state-card.js';
 import { AdminAccessState } from './admin-access-state.js';
 import { AdminShell, type AdminSection } from './admin-shell.js';
 import { buildAdminGovernanceSummary } from './admin-view-model.js';
@@ -114,10 +108,7 @@ interface LoadedAdminRegistry {
     readonly AdminMcpEndpointValidationRun[]
   >;
   readonly validationEvidenceError: string | null;
-  readonly toolPreviewRunsByMcpSubmissionId: ReadonlyMap<
-    string,
-    readonly AdminMcpToolPreviewRun[]
-  >;
+  readonly toolPreviewRunsByMcpSubmissionId: ReadonlyMap<string, readonly AdminMcpToolPreviewRun[]>;
   readonly toolPreviewEvidenceError: string | null;
   readonly submissionReviews: readonly AdminSubmissionReviewQueueItem[];
   readonly submissionReviewError: string | null;
@@ -125,11 +116,11 @@ interface LoadedAdminRegistry {
   readonly submissionReviewDetailError: string | null;
   readonly marketplaceListings: readonly AdminMarketplaceListing[];
   readonly marketplaceListingError: string | null;
-  readonly marketplaceListingDetailsById: ReadonlyMap<string, AdminMarketplaceListingDetailResponse>;
-  readonly marketplaceBadgesByListingId: ReadonlyMap<
+  readonly marketplaceListingDetailsById: ReadonlyMap<
     string,
-    AdminMarketplaceVerificationBadgeList
+    AdminMarketplaceListingDetailResponse
   >;
+  readonly marketplaceBadgesByListingId: ReadonlyMap<string, AdminMarketplaceVerificationBadgeList>;
   readonly marketplaceListingDetailError: string | null;
   readonly organizationPolicyTemplates: readonly AdminOrganizationMarketplacePolicyTemplate[];
   readonly organizationPolicyTemplateError: string | null;
@@ -362,12 +353,17 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       (mcpServerSubmissionResult.data?.submissions ?? []).map(async (submission) => {
         try {
           const result = await listAdminMcpEndpointValidationRuns(submission.id);
-          return { submissionId: submission.id, validationRuns: result.validationRuns, error: null } as const;
+          return {
+            submissionId: submission.id,
+            validationRuns: result.validationRuns,
+            error: null,
+          } as const;
         } catch {
           return {
             submissionId: submission.id,
             validationRuns: [],
-            error: 'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+            error:
+              'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
           } as const;
         }
       }),
@@ -376,7 +372,11 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       (mcpServerSubmissionResult.data?.submissions ?? []).map(async (submission) => {
         try {
           const result = await listAdminMcpToolPreviewRuns(submission.id);
-          return { submissionId: submission.id, previewRuns: result.previewRuns, error: null } as const;
+          return {
+            submissionId: submission.id,
+            previewRuns: result.previewRuns,
+            error: null,
+          } as const;
         } catch {
           return {
             submissionId: submission.id,
@@ -410,13 +410,12 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     const shouldLoadMarketplaceListings =
       activeSection === 'registry' || activeSection === 'marketplace';
     const shouldLoadMarketplaceListingDetails = activeSection === 'marketplace';
-    const marketplaceListingResult =
-      shouldLoadMarketplaceListings
-        ? await loadSafeAdminSection(
-            listAdminMarketplaceListings,
-            'Pine Connect could not complete that marketplace listing action right now.',
-          )
-        : { data: null, error: null };
+    const marketplaceListingResult = shouldLoadMarketplaceListings
+      ? await loadSafeAdminSection(
+          listAdminMarketplaceListings,
+          'Pine Connect could not complete that marketplace listing action right now.',
+        )
+      : { data: null, error: null };
     const marketplaceListingDetailResults = await Promise.all(
       shouldLoadMarketplaceListingDetails
         ? (marketplaceListingResult.data?.listings ?? []).map(async (listing) => {
@@ -853,9 +852,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       await reviewAdminMcpServerSubmission(submission.id, {
         decision,
         reviewComment,
-        ...(validationOverrideReason === undefined
-          ? {}
-          : { validationOverrideReason }),
+        ...(validationOverrideReason === undefined ? {} : { validationOverrideReason }),
       });
       setMutationMessage(
         decision === 'approve'
@@ -1172,7 +1169,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     const organizationId = getLoadedOrganizationId(organizationPolicy);
     if (
       organizationId === null ||
-      !doesLoadedOrganizationPolicyMatchInput(organizationPolicy, organizationPolicyOrganizationId) ||
+      !doesLoadedOrganizationPolicyMatchInput(
+        organizationPolicy,
+        organizationPolicyOrganizationId,
+      ) ||
       organizationPolicy?.policy === null ||
       organizationPolicyDraft === null
     ) {
@@ -1207,7 +1207,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       commercialProfileForm ??
       (registry === null
         ? null
-        : createCommercialProfileForm(registry.commercialProfiles[0] ?? null, registry.summary.environment));
+        : createCommercialProfileForm(
+            registry.commercialProfiles[0] ?? null,
+            registry.summary.environment,
+          ));
     if (effectiveCommercialProfileForm === null) return;
 
     setSubmittingMutation(true);
@@ -1240,7 +1243,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       commercialReportForm ??
       (registry === null
         ? null
-        : createCommercialReportForm(registry.commercialProfiles[0] ?? null, registry.summary.environment));
+        : createCommercialReportForm(
+            registry.commercialProfiles[0] ?? null,
+            registry.summary.environment,
+          ));
     if (effectiveCommercialReportForm === null) return;
 
     setSubmittingMutation(true);
@@ -1278,7 +1284,9 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     );
   }
 
-  const capability = registry.session.adminAccess.canMutateRegistry ? 'Registry editor' : 'Read-only';
+  const capability = registry.session.adminAccess.canMutateRegistry
+    ? 'Registry editor'
+    : 'Read-only';
   const canMutateRegistry = registry.session.adminAccess.canMutateRegistry;
   const canMutateSecurityBadges = registry.session.user.roles.includes('pine_security_admin');
   const showRegistryOverview = activeSection === 'registry';
@@ -1454,9 +1462,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           <div className="section-head">
             <div>
               <p className="eyebrow">{mcpServerForm.providerSlug}</p>
-              <h3>
-                {mcpServerForm.mode === 'create' ? 'Create MCP server' : 'Edit MCP server'}
-              </h3>
+              <h3>{mcpServerForm.mode === 'create' ? 'Create MCP server' : 'Edit MCP server'}</h3>
             </div>
           </div>
           <div className="pc-admin-form-grid">
@@ -1820,8 +1826,14 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
             <span className="pc-badge">{governanceSummary.pendingReviewCount} pending</span>
           </header>
           <div className="pc-stat-grid">
-            <RegistryStat label="Provider submissions" value={registry.providerSubmissions.length} />
-            <RegistryStat label="MCP server submissions" value={registry.mcpServerSubmissions.length} />
+            <RegistryStat
+              label="Provider submissions"
+              value={registry.providerSubmissions.length}
+            />
+            <RegistryStat
+              label="MCP server submissions"
+              value={registry.mcpServerSubmissions.length}
+            />
             <RegistryStat label="Submission reviews" value={registry.submissionReviews.length} />
             <RegistryStat
               label="Marketplace listing reviews"
@@ -2033,28 +2045,28 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                       <button
                         className="auth-secondary-action"
                         type="button"
-                          onClick={() => {
-                            setProviderForm(providerEditForm(provider));
-                            setMcpServerForm(null);
-                            setMcpEndpointForm(null);
-                            setMcpToolForm(null);
-                            setMutationError(null);
-                            setMutationMessage(null);
-                          }}
+                        onClick={() => {
+                          setProviderForm(providerEditForm(provider));
+                          setMcpServerForm(null);
+                          setMcpEndpointForm(null);
+                          setMcpToolForm(null);
+                          setMutationError(null);
+                          setMutationMessage(null);
+                        }}
                       >
                         Edit provider
                       </button>
                       <button
                         className="auth-primary-action"
                         type="button"
-                          onClick={() => {
-                            setMcpServerForm(emptyMcpServerForm(provider.providerSlug));
-                            setProviderForm(null);
-                            setMcpEndpointForm(null);
-                            setMcpToolForm(null);
-                            setMutationError(null);
-                            setMutationMessage(null);
-                          }}
+                        onClick={() => {
+                          setMcpServerForm(emptyMcpServerForm(provider.providerSlug));
+                          setProviderForm(null);
+                          setMcpEndpointForm(null);
+                          setMcpToolForm(null);
+                          setMutationError(null);
+                          setMutationMessage(null);
+                        }}
                       >
                         New MCP server
                       </button>
@@ -2073,271 +2085,296 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                 </span>
               </div>
               {showProviderRegistry ? null : (
-              <div className="pc-connector-grid">
-                {(registry.mcpServersByProvider.get(provider.providerSlug) ?? []).map((server) => (
-                  <article className="pc-connector-card pc-admin-card" key={server.mcpServerSlug}>
-                    {(() => {
-                      const serverKey = getServerKey(server.providerSlug, server.mcpServerSlug);
-                      const endpoints = registry.endpointsByServer.get(serverKey) ?? [];
-                      const tools = registry.toolsByServer.get(serverKey) ?? [];
-                      const loadErrors = registry.loadErrorsByServer.get(serverKey);
-                      const selectedDiscoveryEnvironment =
-                        discoveryEnvironmentByServer[serverKey] ??
-                        endpoints[0]?.environment ??
-                        'dev';
+                <div className="pc-connector-grid">
+                  {(registry.mcpServersByProvider.get(provider.providerSlug) ?? []).map(
+                    (server) => (
+                      <article
+                        className="pc-connector-card pc-admin-card"
+                        key={server.mcpServerSlug}
+                      >
+                        {(() => {
+                          const serverKey = getServerKey(server.providerSlug, server.mcpServerSlug);
+                          const endpoints = registry.endpointsByServer.get(serverKey) ?? [];
+                          const tools = registry.toolsByServer.get(serverKey) ?? [];
+                          const loadErrors = registry.loadErrorsByServer.get(serverKey);
+                          const selectedDiscoveryEnvironment =
+                            discoveryEnvironmentByServer[serverKey] ??
+                            endpoints[0]?.environment ??
+                            'dev';
 
-                      return (
-                        <>
-                    <div className="pc-card-top pc-card-top-between">
-                      <div className="pc-card-top">
-                        <span className="pc-entity-icon" aria-hidden="true">
-                          {getInitials(server.mcpServerDisplayName)}
-                        </span>
-                        <div className="pc-card-copy">
-                          <h4 className="pc-entity-title">{server.mcpServerDisplayName}</h4>
-                          <p className="pc-card-description">
-                            {server.providerSlug} / {server.mcpServerSlug}
-                          </p>
-                        </div>
-                      </div>
-                      <StatusControl
-                        canMutateRegistry={canMutateRegistry}
-                        disabled={submittingMutation}
-                        isSubmitting={
-                          statusMutationKey ===
-                          `mcp-server:${server.providerSlug}:${server.mcpServerSlug}`
-                        }
-                        label={`Status control for MCP server ${server.mcpServerDisplayName}`}
-                        status={server.status}
-                        onChange={(status) => {
-                          void changeMcpServerStatus(server, status);
-                        }}
-                      />
-                    </div>
-                    <p className="pc-card-description">
-                      {server.description ?? 'No MCP server description available.'}
-                    </p>
-                    <div
-                      className="pc-card-top"
-                      aria-label={`${server.mcpServerDisplayName} metadata`}
-                    >
-                      <span className="pc-badge">{server.authBoundary}</span>
-                      {server.categorySlug === null ? null : (
-                        <span className="pc-badge">{server.categorySlug}</span>
-                      )}
-                    </div>
-                    <div
-                      className="pc-card-top"
-                      aria-label={`${server.mcpServerDisplayName} counts`}
-                    >
-                      <span className="pc-badge">{server.endpointCount} endpoints</span>
-                      <span className="pc-badge pc-badge-success">
-                        {server.activeEndpointCount} active endpoint
-                      </span>
-                      <span className="pc-badge">{server.toolCount} tools</span>
-                      <span className="pc-badge pc-badge-warning">
-                        {server.highRiskToolCount} high risk
-                      </span>
-                      <span className="pc-badge pc-badge-warning">
-                        {server.restrictedToolCount} restricted
-                      </span>
-                    </div>
-                    {showEndpointRegistry ? (
-                    <div aria-label={`${server.mcpServerDisplayName} endpoints`}>
-                      <p className="eyebrow">Endpoint environments</p>
-                      {loadErrors?.endpoints === undefined ? null : (
-                        <p className="auth-error">{loadErrors.endpoints}</p>
-                      )}
-                      {loadErrors?.endpoints !== undefined ? null : endpoints.length === 0 ? (
-                        <p className="pc-card-description">No endpoint environments configured.</p>
-                      ) : (
-                        <div className="pc-card-top">
-                          {endpoints.map((endpoint) => (
-                            <div className="pc-stat-card" key={endpoint.environment}>
-                              <span>{endpoint.environment}</span>
-                              <strong>{endpoint.endpointHost}</strong>
-                              <span>{endpoint.endpointPath}</span>
-                              <span>{endpoint.transport}</span>
-                              <span>{endpoint.authType}</span>
-                              <span>
-                                {endpoint.hasAuthConfigRef ? 'auth config' : 'no auth config'}
-                              </span>
-                              <StatusControl
-                                canMutateRegistry={canMutateRegistry}
-                                disabled={submittingMutation}
-                                isSubmitting={
-                                  statusMutationKey ===
-                                  `endpoint:${endpoint.providerSlug}:${endpoint.mcpServerSlug}:${endpoint.environment}`
-                                }
-                                label={`Status control for endpoint ${endpoint.environment}`}
-                                status={endpoint.status}
-                                onChange={(status) => {
-                                  void changeMcpEndpointStatus(endpoint, status);
-                                }}
-                              />
-                              {canMutateRegistry ? (
-                                <button
-                                  className="auth-secondary-action"
-                                  type="button"
-                                  onClick={() => {
-                                    setMcpEndpointForm(mcpEndpointEditForm(endpoint));
-                                    setProviderForm(null);
-                                    setMcpServerForm(null);
-                                    setMcpToolForm(null);
-                                    setMutationError(null);
-                                    setMutationMessage(null);
+                          return (
+                            <>
+                              <div className="pc-card-top pc-card-top-between">
+                                <div className="pc-card-top">
+                                  <span className="pc-entity-icon" aria-hidden="true">
+                                    {getInitials(server.mcpServerDisplayName)}
+                                  </span>
+                                  <div className="pc-card-copy">
+                                    <h4 className="pc-entity-title">
+                                      {server.mcpServerDisplayName}
+                                    </h4>
+                                    <p className="pc-card-description">
+                                      {server.providerSlug} / {server.mcpServerSlug}
+                                    </p>
+                                  </div>
+                                </div>
+                                <StatusControl
+                                  canMutateRegistry={canMutateRegistry}
+                                  disabled={submittingMutation}
+                                  isSubmitting={
+                                    statusMutationKey ===
+                                    `mcp-server:${server.providerSlug}:${server.mcpServerSlug}`
+                                  }
+                                  label={`Status control for MCP server ${server.mcpServerDisplayName}`}
+                                  status={server.status}
+                                  onChange={(status) => {
+                                    void changeMcpServerStatus(server, status);
                                   }}
-                                >
-                                  Edit endpoint
-                                </button>
-                              ) : null}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    ) : null}
-                    {showToolRegistry ? (
-                    <div aria-label={`${server.mcpServerDisplayName} tools`}>
-                      <div className="pc-card-top pc-card-top-between">
-                        <p className="eyebrow">Discovered tools</p>
-                        {canMutateRegistry ? (
-                          <div className="connector-actions">
-                            <label>
-                              <span className="sr-only">Discovery environment</span>
-                              <select
-                                value={selectedDiscoveryEnvironment}
-                                onChange={(event) =>
-                                  setDiscoveryEnvironmentByServer({
-                                    ...discoveryEnvironmentByServer,
-                                    [serverKey]: event.currentTarget.value,
-                                  })
-                                }
+                                />
+                              </div>
+                              <p className="pc-card-description">
+                                {server.description ?? 'No MCP server description available.'}
+                              </p>
+                              <div
+                                className="pc-card-top"
+                                aria-label={`${server.mcpServerDisplayName} metadata`}
                               >
-                                {(endpoints.length === 0
-                                  ? ['dev']
-                                  : endpoints.map((endpoint) => endpoint.environment)
-                                ).map((environment) => (
-                                  <option key={environment} value={environment}>
-                                    {environment}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <button
-                              className="auth-primary-action"
-                              disabled={submittingMutation}
-                              type="button"
-                              onClick={() => {
-                                void discoverTools(
-                                  server.providerSlug,
-                                  server.mcpServerSlug,
-                                  selectedDiscoveryEnvironment,
-                                );
-                              }}
-                            >
-                              Discover tools
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-                      {loadErrors?.tools === undefined ? null : (
-                        <p className="auth-error">{loadErrors.tools}</p>
-                      )}
-                      {loadErrors?.tools !== undefined ? null : tools.length === 0 ? (
-                        <p className="pc-card-description">No tools discovered for this server.</p>
-                      ) : (
-                        <div className="pc-card-top">
-                          {tools.map((tool) => (
-                            <div className="pc-stat-card" key={tool.id}>
-                              <span>{tool.name}</span>
-                              <strong>{tool.displayName}</strong>
-                              <span>{tool.wireName}</span>
-                              {tool.description === null ? null : <span>{tool.description}</span>}
-                              <span className="pc-badge pc-badge-warning">
-                                {formatStatus(tool.riskLevel)} risk
-                              </span>
-                              <span>{formatStatus(tool.defaultPermission)}</span>
-                              <span>{formatStatus(tool.defaultVisibility)}</span>
-                              <StatusControl
-                                canMutateRegistry={canMutateRegistry}
-                                disabled={submittingMutation}
-                                isSubmitting={statusMutationKey === `tool:${tool.id}`}
-                                label={`Status control for tool ${tool.displayName}`}
-                                status={tool.status}
-                                onChange={(status) => {
-                                  void changeMcpToolStatus(tool, status);
-                                }}
-                              />
-                              <span>{formatSchemaSummary(tool.inputSchema, 'input')}</span>
-                              <span>{formatSchemaSummary(tool.outputSchema, 'output')}</span>
-                              {tool.discoveredAt === null ? null : (
-                                <span>Discovered {formatDiscoveredAt(tool.discoveredAt)}</span>
-                              )}
-                              {canMutateRegistry ? (
-                                <button
-                                  className="auth-secondary-action"
-                                  type="button"
-                                  onClick={() => {
-                                    setMcpToolForm(mcpToolEditForm(tool));
-                                    setProviderForm(null);
-                                    setMcpServerForm(null);
-                                    setMcpEndpointForm(null);
-                                    setMutationError(null);
-                                    setMutationMessage(null);
-                                  }}
-                                >
-                                  Edit tool
-                                </button>
+                                <span className="pc-badge">{server.authBoundary}</span>
+                                {server.categorySlug === null ? null : (
+                                  <span className="pc-badge">{server.categorySlug}</span>
+                                )}
+                              </div>
+                              <div
+                                className="pc-card-top"
+                                aria-label={`${server.mcpServerDisplayName} counts`}
+                              >
+                                <span className="pc-badge">{server.endpointCount} endpoints</span>
+                                <span className="pc-badge pc-badge-success">
+                                  {server.activeEndpointCount} active endpoint
+                                </span>
+                                <span className="pc-badge">{server.toolCount} tools</span>
+                                <span className="pc-badge pc-badge-warning">
+                                  {server.highRiskToolCount} high risk
+                                </span>
+                                <span className="pc-badge pc-badge-warning">
+                                  {server.restrictedToolCount} restricted
+                                </span>
+                              </div>
+                              {showEndpointRegistry ? (
+                                <div aria-label={`${server.mcpServerDisplayName} endpoints`}>
+                                  <p className="eyebrow">Endpoint environments</p>
+                                  {loadErrors?.endpoints === undefined ? null : (
+                                    <p className="auth-error">{loadErrors.endpoints}</p>
+                                  )}
+                                  {loadErrors?.endpoints !== undefined ? null : endpoints.length ===
+                                    0 ? (
+                                    <p className="pc-card-description">
+                                      No endpoint environments configured.
+                                    </p>
+                                  ) : (
+                                    <div className="pc-card-top">
+                                      {endpoints.map((endpoint) => (
+                                        <div className="pc-stat-card" key={endpoint.environment}>
+                                          <span>{endpoint.environment}</span>
+                                          <strong>{endpoint.endpointHost}</strong>
+                                          <span>{endpoint.endpointPath}</span>
+                                          <span>{endpoint.transport}</span>
+                                          <span>{endpoint.authType}</span>
+                                          <span>
+                                            {endpoint.hasAuthConfigRef
+                                              ? 'auth config'
+                                              : 'no auth config'}
+                                          </span>
+                                          <StatusControl
+                                            canMutateRegistry={canMutateRegistry}
+                                            disabled={submittingMutation}
+                                            isSubmitting={
+                                              statusMutationKey ===
+                                              `endpoint:${endpoint.providerSlug}:${endpoint.mcpServerSlug}:${endpoint.environment}`
+                                            }
+                                            label={`Status control for endpoint ${endpoint.environment}`}
+                                            status={endpoint.status}
+                                            onChange={(status) => {
+                                              void changeMcpEndpointStatus(endpoint, status);
+                                            }}
+                                          />
+                                          {canMutateRegistry ? (
+                                            <button
+                                              className="auth-secondary-action"
+                                              type="button"
+                                              onClick={() => {
+                                                setMcpEndpointForm(mcpEndpointEditForm(endpoint));
+                                                setProviderForm(null);
+                                                setMcpServerForm(null);
+                                                setMcpToolForm(null);
+                                                setMutationError(null);
+                                                setMutationMessage(null);
+                                              }}
+                                            >
+                                              Edit endpoint
+                                            </button>
+                                          ) : null}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
                               ) : null}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    ) : null}
-                    {canMutateRegistry ? (
-                      <div className="connector-actions">
-                        {showEndpointRegistry ? (
-                          <button
-                            className="auth-primary-action"
-                            type="button"
-                            onClick={() => {
-                              setMcpEndpointForm(
-                                emptyMcpEndpointForm(server.providerSlug, server.mcpServerSlug),
-                              );
-                              setProviderForm(null);
-                              setMcpServerForm(null);
-                              setMcpToolForm(null);
-                              setMutationError(null);
-                              setMutationMessage(null);
-                            }}
-                          >
-                            New endpoint
-                          </button>
-                        ) : null}
-                        <button
-                          className="auth-secondary-action"
-                          type="button"
-                          onClick={() => {
-                            setMcpServerForm(mcpServerEditForm(server));
-                            setProviderForm(null);
-                            setMcpEndpointForm(null);
-                            setMcpToolForm(null);
-                            setMutationError(null);
-                            setMutationMessage(null);
-                          }}
-                        >
-                          Edit MCP server
-                        </button>
-                      </div>
-                    ) : null}
-                        </>
-                      );
-                    })()}
-                  </article>
-                ))}
-              </div>
+                              {showToolRegistry ? (
+                                <div aria-label={`${server.mcpServerDisplayName} tools`}>
+                                  <div className="pc-card-top pc-card-top-between">
+                                    <p className="eyebrow">Discovered tools</p>
+                                    {canMutateRegistry ? (
+                                      <div className="connector-actions">
+                                        <label>
+                                          <span className="sr-only">Discovery environment</span>
+                                          <select
+                                            value={selectedDiscoveryEnvironment}
+                                            onChange={(event) =>
+                                              setDiscoveryEnvironmentByServer({
+                                                ...discoveryEnvironmentByServer,
+                                                [serverKey]: event.currentTarget.value,
+                                              })
+                                            }
+                                          >
+                                            {(endpoints.length === 0
+                                              ? ['dev']
+                                              : endpoints.map((endpoint) => endpoint.environment)
+                                            ).map((environment) => (
+                                              <option key={environment} value={environment}>
+                                                {environment}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </label>
+                                        <button
+                                          className="auth-primary-action"
+                                          disabled={submittingMutation}
+                                          type="button"
+                                          onClick={() => {
+                                            void discoverTools(
+                                              server.providerSlug,
+                                              server.mcpServerSlug,
+                                              selectedDiscoveryEnvironment,
+                                            );
+                                          }}
+                                        >
+                                          Discover tools
+                                        </button>
+                                      </div>
+                                    ) : null}
+                                  </div>
+                                  {loadErrors?.tools === undefined ? null : (
+                                    <p className="auth-error">{loadErrors.tools}</p>
+                                  )}
+                                  {loadErrors?.tools !== undefined ? null : tools.length === 0 ? (
+                                    <p className="pc-card-description">
+                                      No tools discovered for this server.
+                                    </p>
+                                  ) : (
+                                    <div className="pc-card-top">
+                                      {tools.map((tool) => (
+                                        <div className="pc-stat-card" key={tool.id}>
+                                          <span>{tool.name}</span>
+                                          <strong>{tool.displayName}</strong>
+                                          <span>{tool.wireName}</span>
+                                          {tool.description === null ? null : (
+                                            <span>{tool.description}</span>
+                                          )}
+                                          <span className="pc-badge pc-badge-warning">
+                                            {formatStatus(tool.riskLevel)} risk
+                                          </span>
+                                          <span>{formatStatus(tool.defaultPermission)}</span>
+                                          <span>{formatStatus(tool.defaultVisibility)}</span>
+                                          <StatusControl
+                                            canMutateRegistry={canMutateRegistry}
+                                            disabled={submittingMutation}
+                                            isSubmitting={statusMutationKey === `tool:${tool.id}`}
+                                            label={`Status control for tool ${tool.displayName}`}
+                                            status={tool.status}
+                                            onChange={(status) => {
+                                              void changeMcpToolStatus(tool, status);
+                                            }}
+                                          />
+                                          <span>
+                                            {formatSchemaSummary(tool.inputSchema, 'input')}
+                                          </span>
+                                          <span>
+                                            {formatSchemaSummary(tool.outputSchema, 'output')}
+                                          </span>
+                                          {tool.discoveredAt === null ? null : (
+                                            <span>
+                                              Discovered {formatDiscoveredAt(tool.discoveredAt)}
+                                            </span>
+                                          )}
+                                          {canMutateRegistry ? (
+                                            <button
+                                              className="auth-secondary-action"
+                                              type="button"
+                                              onClick={() => {
+                                                setMcpToolForm(mcpToolEditForm(tool));
+                                                setProviderForm(null);
+                                                setMcpServerForm(null);
+                                                setMcpEndpointForm(null);
+                                                setMutationError(null);
+                                                setMutationMessage(null);
+                                              }}
+                                            >
+                                              Edit tool
+                                            </button>
+                                          ) : null}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : null}
+                              {canMutateRegistry ? (
+                                <div className="connector-actions">
+                                  {showEndpointRegistry ? (
+                                    <button
+                                      className="auth-primary-action"
+                                      type="button"
+                                      onClick={() => {
+                                        setMcpEndpointForm(
+                                          emptyMcpEndpointForm(
+                                            server.providerSlug,
+                                            server.mcpServerSlug,
+                                          ),
+                                        );
+                                        setProviderForm(null);
+                                        setMcpServerForm(null);
+                                        setMcpToolForm(null);
+                                        setMutationError(null);
+                                        setMutationMessage(null);
+                                      }}
+                                    >
+                                      New endpoint
+                                    </button>
+                                  ) : null}
+                                  <button
+                                    className="auth-secondary-action"
+                                    type="button"
+                                    onClick={() => {
+                                      setMcpServerForm(mcpServerEditForm(server));
+                                      setProviderForm(null);
+                                      setMcpEndpointForm(null);
+                                      setMcpToolForm(null);
+                                      setMutationError(null);
+                                      setMutationMessage(null);
+                                    }}
+                                  >
+                                    Edit MCP server
+                                  </button>
+                                </div>
+                              ) : null}
+                            </>
+                          );
+                        })()}
+                      </article>
+                    ),
+                  )}
+                </div>
               )}
             </section>
           ))}
@@ -2530,7 +2567,9 @@ function mcpToolEditForm(tool: AdminMcpToolSummary): McpToolFormState {
 async function loadSafeAdminSection<T>(
   load: () => Promise<T>,
   error: string,
-): Promise<{ readonly data: T; readonly error: null } | { readonly data: null; readonly error: string }> {
+): Promise<
+  { readonly data: T; readonly error: null } | { readonly data: null; readonly error: string }
+> {
   try {
     return { data: await load(), error: null };
   } catch {
@@ -2682,7 +2721,13 @@ function toOrganizationPolicyUpdateInput(
   };
 }
 
-function RegistryStat({ label, value }: { readonly label: string; readonly value: number | string }) {
+function RegistryStat({
+  label,
+  value,
+}: {
+  readonly label: string;
+  readonly value: number | string;
+}) {
   return (
     <div className="pc-stat-card">
       <span>{label}</span>
@@ -2744,9 +2789,16 @@ function OrganizationMarketplacePolicySection({
         </div>
       </header>
       {!canReadPolicy ? (
-        <p className="auth-error">
-          Your Pine Connect account cannot access that organization policy.
-        </p>
+        <McpNexusAccessStateCard
+          details={[
+            { label: 'Required access', value: 'Organization policy reader or operator role' },
+            { label: 'Current surface', value: 'Marketplace policy controls' },
+          ]}
+          eyebrow="Policy controls"
+          message="Your Pine Connect account cannot access that organization policy."
+          statusLabel="Restricted"
+          title="Organization policy access required"
+        />
       ) : (
         <>
           {canMutatePolicy ? null : (
@@ -2783,9 +2835,7 @@ function OrganizationMarketplacePolicySection({
                   <p className="pc-card-description">{template.summary}</p>
                 </div>
                 <div className="pc-card-top" aria-label={`${template.name} rules`}>
-                  <span className="pc-badge">
-                    Default {template.defaultListingAvailability}
-                  </span>
+                  <span className="pc-badge">Default {template.defaultListingAvailability}</span>
                   {formatOptionalRuleList(
                     'Template allowed category',
                     template.allowedCategorySlugs,
@@ -2810,7 +2860,10 @@ function OrganizationMarketplacePolicySection({
                 <button
                   className="auth-secondary-action"
                   disabled={
-                    !canMutatePolicy || !policyMatchesInput || currentPolicy === null || isSubmitting
+                    !canMutatePolicy ||
+                    !policyMatchesInput ||
+                    currentPolicy === null ||
+                    isSubmitting
                   }
                   type="button"
                   onClick={() => onApplyTemplate(template)}
@@ -2838,13 +2891,13 @@ function OrganizationMarketplacePolicySection({
                 </div>
               </div>
               {loadedPolicy === null ? (
-                <p className="pc-card-description">No active policy is stored for this organization.</p>
+                <p className="pc-card-description">
+                  No active policy is stored for this organization.
+                </p>
               ) : (
                 <>
                   <div className="pc-card-top" aria-label="Current organization policy rules">
-                    <span className="pc-badge pc-badge-success">
-                      Status {loadedPolicy.status}
-                    </span>
+                    <span className="pc-badge pc-badge-success">Status {loadedPolicy.status}</span>
                     <span className="pc-badge">Environment {currentPolicy.environment}</span>
                     <span className="pc-badge">
                       Default {loadedPolicy.defaultListingAvailability}
@@ -2864,7 +2917,10 @@ function OrganizationMarketplacePolicySection({
                     {formatRuleList('Blocked risk', loadedPolicy.blockedRiskClasses)}
                   </div>
                   {draft === null || !canMutatePolicy ? null : (
-                    <fieldset className="pc-admin-form-grid" disabled={!canEditLoadedPolicy || isSubmitting}>
+                    <fieldset
+                      className="pc-admin-form-grid"
+                      disabled={!canEditLoadedPolicy || isSubmitting}
+                    >
                       <label>
                         Default listing availability
                         <select
@@ -2979,10 +3035,7 @@ function OrganizationMarketplacePolicySection({
   );
 }
 
-function formatOptionalRuleList(
-  label: string,
-  values: readonly string[] | undefined,
-): ReactNode {
+function formatOptionalRuleList(label: string, values: readonly string[] | undefined): ReactNode {
   if (values === undefined) return null;
 
   return formatRuleList(label, values);
@@ -3093,9 +3146,7 @@ function SubmissionReviewWorkflowSection({
         <div>
           <p className="eyebrow">Review workflow</p>
           <h3>Submission review workflow</h3>
-          <p>
-            Review provider and MCP server submissions through one checklist-backed workflow.
-          </p>
+          <p>Review provider and MCP server submissions through one checklist-backed workflow.</p>
         </div>
       </header>
       {error === null ? null : <p className="auth-error">{error}</p>}
@@ -3183,9 +3234,7 @@ function SubmissionReviewWorkflowSection({
                           <span className="pc-badge">{event.visibility}</span>
                         </div>
                         {event.safeMessage === null ? null : <span>{event.safeMessage}</span>}
-                        {event.safeReasonCode === null ? null : (
-                          <span>{event.safeReasonCode}</span>
-                        )}
+                        {event.safeReasonCode === null ? null : <span>{event.safeReasonCode}</span>}
                         {formatReviewMetadata(event.metadata).map((entry) => (
                           <span key={entry}>{entry}</span>
                         ))}
@@ -3306,7 +3355,8 @@ function ProviderSubmissionReviewQueue({
                 <div className="pc-card-copy">
                   <h4 className="pc-entity-title">{submission.providerDisplayName}</h4>
                   <p className="pc-card-description">
-                    {submission.providerSlug} submitted {formatNullableTimestamp(submission.submittedAt)}
+                    {submission.providerSlug} submitted{' '}
+                    {formatNullableTimestamp(submission.submittedAt)}
                   </p>
                 </div>
                 <span className={getSubmissionStatusClassName(submission.status)}>
@@ -3316,7 +3366,10 @@ function ProviderSubmissionReviewQueue({
               <p className="pc-card-description">
                 {submission.description ?? 'No provider description supplied.'}
               </p>
-              <div className="pc-card-top" aria-label={`${submission.providerDisplayName} submission details`}>
+              <div
+                className="pc-card-top"
+                aria-label={`${submission.providerDisplayName} submission details`}
+              >
                 <span className="pc-badge">{submission.supportEmail}</span>
                 {submission.categorySlug === null ? null : (
                   <span className="pc-badge">{submission.categorySlug}</span>
@@ -3386,10 +3439,7 @@ function McpServerSubmissionReviewQueue({
   readonly isSubmitting: boolean;
   readonly submissions: readonly AdminMcpServerSubmission[];
   readonly toolPreviewError: string | null;
-  readonly toolPreviewRunsBySubmissionId: ReadonlyMap<
-    string,
-    readonly AdminMcpToolPreviewRun[]
-  >;
+  readonly toolPreviewRunsBySubmissionId: ReadonlyMap<string, readonly AdminMcpToolPreviewRun[]>;
   readonly validationError: string | null;
   readonly validationRunsBySubmissionId: ReadonlyMap<
     string,
@@ -3447,158 +3497,164 @@ function McpServerSubmissionReviewQueue({
               (!validationPassed && (!canOverrideValidation || overrideReason.length === 0));
 
             return (
-            <article className="pc-connector-card pc-admin-card" key={submission.id}>
-              <div className="pc-card-top pc-card-top-between">
-                <div className="pc-card-copy">
-                  <h4 className="pc-entity-title">{submission.mcpServerDisplayName}</h4>
-                  <p className="pc-card-description">
-                    {submission.providerSlug} / {submission.mcpServerSlug} submitted{' '}
-                    {formatNullableTimestamp(submission.submittedAt)}
-                  </p>
+              <article className="pc-connector-card pc-admin-card" key={submission.id}>
+                <div className="pc-card-top pc-card-top-between">
+                  <div className="pc-card-copy">
+                    <h4 className="pc-entity-title">{submission.mcpServerDisplayName}</h4>
+                    <p className="pc-card-description">
+                      {submission.providerSlug} / {submission.mcpServerSlug} submitted{' '}
+                      {formatNullableTimestamp(submission.submittedAt)}
+                    </p>
+                  </div>
+                  <span className={getSubmissionStatusClassName(submission.status)}>
+                    {formatStatus(submission.status)}
+                  </span>
                 </div>
-                <span className={getSubmissionStatusClassName(submission.status)}>
-                  {formatStatus(submission.status)}
-                </span>
-              </div>
-              <p className="pc-card-description">
-                {submission.description ?? 'No MCP server description supplied.'}
-              </p>
-              <div
-                className="pc-card-top"
-                aria-label={`${submission.mcpServerDisplayName} submission details`}
-              >
-                <span className="pc-badge">{submission.authBoundary}</span>
-                {submission.categorySlug === null ? null : (
-                  <span className="pc-badge">{submission.categorySlug}</span>
-                )}
-                <span className="pc-badge">{submission.endpoints.length} endpoint drafts</span>
-              </div>
-              <div aria-label={`${submission.mcpServerDisplayName} endpoint drafts`}>
-                <p className="eyebrow">Endpoint drafts</p>
-                <div className="pc-card-top">
-                  {submission.endpoints.map((endpoint) => (
-                    <div className="pc-stat-card" key={endpoint.environment}>
-                      <span>{endpoint.environment}</span>
-                      <strong>{endpoint.endpointHost}</strong>
-                      <span>{endpoint.endpointPath}</span>
-                      <span>{endpoint.transport}</span>
-                      <span>{endpoint.authType}</span>
-                      <span>{submission.authBoundary}</span>
-                      <span>{endpoint.hasAuthConfigRef ? 'auth config masked' : 'no auth config'}</span>
-                      <span>{endpoint.hasAuthMetadata ? 'auth metadata masked' : 'no auth metadata'}</span>
-                      <span>{endpoint.hasAuthSecret ? 'secret present' : 'no secret'}</span>
-                      <span className={getStatusClassName(endpoint.status)}>
-                        {formatStatus(endpoint.status)}
-                      </span>
-                    </div>
-                  ))}
+                <p className="pc-card-description">
+                  {submission.description ?? 'No MCP server description supplied.'}
+                </p>
+                <div
+                  className="pc-card-top"
+                  aria-label={`${submission.mcpServerDisplayName} submission details`}
+                >
+                  <span className="pc-badge">{submission.authBoundary}</span>
+                  {submission.categorySlug === null ? null : (
+                    <span className="pc-badge">{submission.categorySlug}</span>
+                  )}
+                  <span className="pc-badge">{submission.endpoints.length} endpoint drafts</span>
                 </div>
-              </div>
-              <section
-                className="pc-card-stack"
-                aria-label={`${submission.mcpServerDisplayName} validation evidence`}
-              >
-                <p className="eyebrow">Validation evidence</p>
-                {submission.endpoints.map((endpoint) => {
-                  const latestRun = getLatestAdminValidationRun(validationRuns, endpoint.id);
-                  return (
-                    <div className="pc-inline-detail" key={endpoint.id}>
-                      <strong>
-                        {endpoint.environment} {endpoint.endpointHost}
-                        {endpoint.endpointPath}
-                      </strong>
-                      {latestRun === undefined ? (
-                        <span>No validation evidence has been recorded yet.</span>
-                      ) : (
-                        <>
-                          <span className={getValidationStatusClassName(latestRun.status)}>
-                            {latestRun.status}
-                          </span>
-                          <span>
-                            {latestRun.safeFailureMessage ??
-                              latestRun.safeSummary ??
-                              'Validation evidence has no summary.'}
-                          </span>
-                          <span>
-                            {latestRun.checks.length} validation check
-                            {latestRun.checks.length === 1 ? '' : 's'}
-                          </span>
-                          {latestRun.checks.map((check) => (
-                            <span className="pc-inline-detail" key={check.id}>
-                              <strong>{check.checkType}</strong>
-                              <span>{check.status}</span>
-                              {check.safeMessage === null ? null : <span>{check.safeMessage}</span>}
+                <div aria-label={`${submission.mcpServerDisplayName} endpoint drafts`}>
+                  <p className="eyebrow">Endpoint drafts</p>
+                  <div className="pc-card-top">
+                    {submission.endpoints.map((endpoint) => (
+                      <div className="pc-stat-card" key={endpoint.environment}>
+                        <span>{endpoint.environment}</span>
+                        <strong>{endpoint.endpointHost}</strong>
+                        <span>{endpoint.endpointPath}</span>
+                        <span>{endpoint.transport}</span>
+                        <span>{endpoint.authType}</span>
+                        <span>{submission.authBoundary}</span>
+                        <span>
+                          {endpoint.hasAuthConfigRef ? 'auth config masked' : 'no auth config'}
+                        </span>
+                        <span>
+                          {endpoint.hasAuthMetadata ? 'auth metadata masked' : 'no auth metadata'}
+                        </span>
+                        <span>{endpoint.hasAuthSecret ? 'secret present' : 'no secret'}</span>
+                        <span className={getStatusClassName(endpoint.status)}>
+                          {formatStatus(endpoint.status)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <section
+                  className="pc-card-stack"
+                  aria-label={`${submission.mcpServerDisplayName} validation evidence`}
+                >
+                  <p className="eyebrow">Validation evidence</p>
+                  {submission.endpoints.map((endpoint) => {
+                    const latestRun = getLatestAdminValidationRun(validationRuns, endpoint.id);
+                    return (
+                      <div className="pc-inline-detail" key={endpoint.id}>
+                        <strong>
+                          {endpoint.environment} {endpoint.endpointHost}
+                          {endpoint.endpointPath}
+                        </strong>
+                        {latestRun === undefined ? (
+                          <span>No validation evidence has been recorded yet.</span>
+                        ) : (
+                          <>
+                            <span className={getValidationStatusClassName(latestRun.status)}>
+                              {latestRun.status}
                             </span>
-                          ))}
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </section>
-              <McpToolPreviewEvidenceSection
-                canImport={canMutateRegistry}
-                isSubmitting={isSubmitting}
-                previewRuns={toolPreviewRuns}
-                submissionDisplayName={submission.mcpServerDisplayName}
-                onImport={onImportToolPreview}
-              />
-              {validationPassed ? null : (
-                <p className="pc-card-description">Validation must pass before approval.</p>
-              )}
-              {canOverrideValidation ? (
-                <label className="pc-field">
-                  <span>Validation override reason</span>
-                  <textarea
-                    value={overrideReasons[submission.id] ?? ''}
-                    onChange={(event) =>
-                      setOverrideReasons((current) => ({
-                        ...current,
-                        [submission.id]: event.currentTarget.value,
-                      }))
-                    }
-                    rows={3}
-                  />
-                </label>
-              ) : null}
-              {submission.reviewComment === null ? null : (
-                <p className="pc-card-description">Review note: {submission.reviewComment}</p>
-              )}
-              {canMutateRegistry ? (
-                <div className="connector-actions">
-                  <button
-                    className="auth-primary-action"
-                    disabled={approveDisabled}
-                    type="button"
-                    onClick={() =>
-                      onReview(
-                        submission,
-                        'approve',
-                        canOverrideValidation ? overrideReason : undefined,
-                      )
-                    }
-                  >
-                    Approve MCP server submission
-                  </button>
-                  <button
-                    className="auth-secondary-action"
-                    disabled={isSubmitting}
-                    type="button"
-                    onClick={() => onReview(submission, 'request_changes')}
-                  >
-                    Request MCP server changes
-                  </button>
-                  <button
-                    className="auth-secondary-action"
-                    disabled={isSubmitting}
-                    type="button"
-                    onClick={() => onReview(submission, 'reject')}
-                  >
-                    Reject MCP server submission
-                  </button>
-                </div>
-              ) : null}
-            </article>
+                            <span>
+                              {latestRun.safeFailureMessage ??
+                                latestRun.safeSummary ??
+                                'Validation evidence has no summary.'}
+                            </span>
+                            <span>
+                              {latestRun.checks.length} validation check
+                              {latestRun.checks.length === 1 ? '' : 's'}
+                            </span>
+                            {latestRun.checks.map((check) => (
+                              <span className="pc-inline-detail" key={check.id}>
+                                <strong>{check.checkType}</strong>
+                                <span>{check.status}</span>
+                                {check.safeMessage === null ? null : (
+                                  <span>{check.safeMessage}</span>
+                                )}
+                              </span>
+                            ))}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </section>
+                <McpToolPreviewEvidenceSection
+                  canImport={canMutateRegistry}
+                  isSubmitting={isSubmitting}
+                  previewRuns={toolPreviewRuns}
+                  submissionDisplayName={submission.mcpServerDisplayName}
+                  onImport={onImportToolPreview}
+                />
+                {validationPassed ? null : (
+                  <p className="pc-card-description">Validation must pass before approval.</p>
+                )}
+                {canOverrideValidation ? (
+                  <label className="pc-field">
+                    <span>Validation override reason</span>
+                    <textarea
+                      value={overrideReasons[submission.id] ?? ''}
+                      onChange={(event) =>
+                        setOverrideReasons((current) => ({
+                          ...current,
+                          [submission.id]: event.currentTarget.value,
+                        }))
+                      }
+                      rows={3}
+                    />
+                  </label>
+                ) : null}
+                {submission.reviewComment === null ? null : (
+                  <p className="pc-card-description">Review note: {submission.reviewComment}</p>
+                )}
+                {canMutateRegistry ? (
+                  <div className="connector-actions">
+                    <button
+                      className="auth-primary-action"
+                      disabled={approveDisabled}
+                      type="button"
+                      onClick={() =>
+                        onReview(
+                          submission,
+                          'approve',
+                          canOverrideValidation ? overrideReason : undefined,
+                        )
+                      }
+                    >
+                      Approve MCP server submission
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      disabled={isSubmitting}
+                      type="button"
+                      onClick={() => onReview(submission, 'request_changes')}
+                    >
+                      Request MCP server changes
+                    </button>
+                    <button
+                      className="auth-secondary-action"
+                      disabled={isSubmitting}
+                      type="button"
+                      onClick={() => onReview(submission, 'reject')}
+                    >
+                      Reject MCP server submission
+                    </button>
+                  </div>
+                ) : null}
+              </article>
             );
           })}
         </div>
@@ -3688,11 +3744,14 @@ function McpToolPreviewEvidenceSection({
                           <span>{item.suggestion.suggestedCategorySlug}</span>
                         )}
                         {item.suggestion.suggestedRiskLevel === null ? null : (
-                          <span>{formatStatus(item.suggestion.suggestedRiskLevel)} risk suggestion</span>
+                          <span>
+                            {formatStatus(item.suggestion.suggestedRiskLevel)} risk suggestion
+                          </span>
                         )}
                         {item.suggestion.suggestedDefaultPermission === null ? null : (
                           <span>
-                            {formatStatus(item.suggestion.suggestedDefaultPermission)} default permission
+                            {formatStatus(item.suggestion.suggestedDefaultPermission)} default
+                            permission
                           </span>
                         )}
                       </div>
@@ -3792,7 +3851,9 @@ function MarketplaceListingReviewSection({
               className="pc-card-stack"
               key={group.label}
             >
-              <h4>{group.label} ({group.listings.length})</h4>
+              <h4>
+                {group.label} ({group.listings.length})
+              </h4>
               {group.listings.length === 0 ? (
                 <p className="pc-card-description">No listings in this status group.</p>
               ) : (
@@ -3865,8 +3926,7 @@ function MarketplaceListingReviewCard({
   const canRenderPublish = listing.status === 'approved' || listing.status === 'unpublished';
   const securityRequired =
     detailListing.securityReviewRequired || eligibility?.requiresSecurityAdmin === true;
-  const canPublishMarketplaceListing =
-    canMutateRegistry || (canViewSecurity && securityRequired);
+  const canPublishMarketplaceListing = canMutateRegistry || (canViewSecurity && securityRequired);
   const canRenderPublishAction = canRenderPublish && canPublishMarketplaceListing;
   const publishDisabled = isSubmitting || eligibility?.eligible !== true;
   const safeLinks = [
@@ -3875,10 +3935,9 @@ function MarketplaceListingReviewCard({
     detailListing.termsUrl,
     detailListing.privacyUrl,
   ].filter((value): value is string => value !== null);
-  const assetRefs = [
-    detailListing.logoAssetRef,
-    ...detailListing.screenshotAssetRefs,
-  ].filter((value): value is string => value !== null);
+  const assetRefs = [detailListing.logoAssetRef, ...detailListing.screenshotAssetRefs].filter(
+    (value): value is string => value !== null,
+  );
 
   return (
     <article className="pc-connector-card pc-admin-card">
@@ -3925,7 +3984,13 @@ function MarketplaceListingReviewCard({
           aria-label={`${detailListing.title} safe listing URLs`}
         >
           {safeLinks.map((url) => (
-            <a className="pc-admin-safe-value" href={url} key={url} rel="noreferrer" target="_blank">
+            <a
+              className="pc-admin-safe-value"
+              href={url}
+              key={url}
+              rel="noreferrer"
+              target="_blank"
+            >
               {url}
             </a>
           ))}
@@ -4374,13 +4439,17 @@ function CommercialReadinessSection({
         className="connector-section"
         id="commercial-readiness"
       >
-        <header className="section-head">
-          <div>
-            <p className="eyebrow">Commercial</p>
-            <h3>Commercial access required</h3>
-            <p>Your Pine Connect account cannot access commercial readiness data.</p>
-          </div>
-        </header>
+        <McpNexusAccessStateCard
+          actions={[{ href: '/account', label: 'Switch account', variant: 'primary' }]}
+          details={[
+            { label: 'Required access', value: 'Commercial readiness role' },
+            { label: 'Current surface', value: 'Commercial reporting' },
+          ]}
+          eyebrow="Commercial"
+          message="Your Pine Connect account cannot access commercial readiness data."
+          statusLabel="Restricted"
+          title="Commercial access required"
+        />
       </section>
     );
   }
@@ -4502,8 +4571,8 @@ function CommercialReadinessSection({
                 onChange={(event) =>
                   onProfileFormChange({
                     ...resolvedProfileForm,
-                    commercialStatus:
-                      event.currentTarget.value as CommercialProfileFormState['commercialStatus'],
+                    commercialStatus: event.currentTarget
+                      .value as CommercialProfileFormState['commercialStatus'],
                   })
                 }
               >
@@ -4697,7 +4766,9 @@ function CommercialUsageReportPreview({ report }: { readonly report: AdminCommer
         <span className="pc-badge">
           User-level data: {artifact.containsUserLevelData ? 'Yes' : 'No'}
         </span>
-        <span className="pc-badge">Raw payloads: {artifact.containsRawPayloads ? 'Yes' : 'No'}</span>
+        <span className="pc-badge">
+          Raw payloads: {artifact.containsRawPayloads ? 'Yes' : 'No'}
+        </span>
         <span className="pc-badge">Secrets: {artifact.containsSecrets ? 'Yes' : 'No'}</span>
         <span className="pc-badge">
           Payment credentials: {artifact.containsPaymentCredentials ? 'Yes' : 'No'}
@@ -4712,7 +4783,9 @@ function CommercialUsageReportPreview({ report }: { readonly report: AdminCommer
         </span>
         <span className="pc-badge">
           Retention:{' '}
-          {artifact.window === undefined ? 'not available' : `${artifact.window.retentionDays} days`}
+          {artifact.window === undefined
+            ? 'not available'
+            : `${artifact.window.retentionDays} days`}
         </span>
       </div>
       {artifact.denialReasons === undefined || artifact.denialReasons.length === 0 ? null : (
@@ -4803,7 +4876,9 @@ function getStatusClassName(status: string): string {
   return status === 'active' ? 'pc-badge pc-badge-success' : 'pc-badge pc-badge-warning';
 }
 
-function getOperationsStatusClassName(status: AdminOperationsSummary['providers'][number]['status']): string {
+function getOperationsStatusClassName(
+  status: AdminOperationsSummary['providers'][number]['status'],
+): string {
   if (status === 'healthy') return 'pc-badge pc-badge-success';
   if (status === 'degraded') return 'pc-badge pc-badge-warning';
 
@@ -4873,7 +4948,9 @@ function getPreviewStatusClassName(run: AdminMcpToolPreviewRun): string {
   return 'pc-badge';
 }
 
-function getMaskingStatusClassName(status: AdminMcpToolPreviewRun['items'][number]['maskingStatus']): string {
+function getMaskingStatusClassName(
+  status: AdminMcpToolPreviewRun['items'][number]['maskingStatus'],
+): string {
   if (status === 'clean') return 'pc-badge pc-badge-success';
   return 'pc-badge pc-badge-warning';
 }
