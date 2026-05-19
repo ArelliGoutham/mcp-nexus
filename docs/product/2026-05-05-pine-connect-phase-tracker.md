@@ -421,3 +421,12 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   cache invalidation, domain promotion, and release communications remain
   operator-owned, and local route/browser evidence may be attached manually as
   sanitized evidence when local services are unavailable.
+- [x] Plan Phase 8 Production Deployment And Public Connector Readiness. Phase 8
+  is documented in
+  `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+  and keeps Phase 7 manual visual QA deferred/operator-owned while starting
+  production deployment readiness work.
+- [x] Create Slice 66 Production Deployment Configuration And Environment
+  Contract implementation plan.
+- [ ] Complete Slice 66 Production Deployment Configuration And Environment
+  Contract.
