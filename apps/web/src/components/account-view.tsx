@@ -93,7 +93,8 @@ export function AccountView() {
           <h2>Connect MCP Nexus</h2>
         </header>
         <a className="auth-primary-action" href="/auth/pine-connect">
-          Sign in or create account
+          <SignInActionIcon />
+          <span>Sign in or create account</span>
         </a>
       </UserPortalShell>
     );
@@ -102,7 +103,8 @@ export function AccountView() {
   const user = session.user;
   const displayName = user?.displayName ?? user?.email ?? 'MCP Nexus user';
   const email = user?.email ?? 'Email unavailable';
-  const authProvider = process.env.NEXT_PUBLIC_AUTH_MODE === 'dev' ? 'Local development' : 'Keycloak';
+  const authProvider =
+    process.env.NEXT_PUBLIC_AUTH_MODE === 'dev' ? 'Local development' : 'Keycloak';
   const roles = user?.roles ?? [];
 
   function handleThemePreference(): void {
@@ -213,4 +215,12 @@ function getInitials(label: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
+}
+
+function SignInActionIcon() {
+  return (
+    <svg aria-hidden="true" className="auth-action-icon" viewBox="0 0 24 24">
+      <path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h1Zm2 0h6V8a3 3 0 0 0-6 0v2Zm2 4v3h2v-3h-2Z" />
+    </svg>
+  );
 }
