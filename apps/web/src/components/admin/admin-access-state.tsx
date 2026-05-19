@@ -1,3 +1,4 @@
+import { McpNexusAccessStateCard } from '../mcp-nexus/access-state-card.js';
 import { AdminShell, type AdminSection } from './admin-shell.js';
 
 interface AdminAccessStateProps {
@@ -36,6 +37,29 @@ export function AdminAccessState({
   message,
 }: AdminAccessStateProps) {
   const copy = stateCopy[kind];
+
+  if (kind === 'denied') {
+    return (
+      <AdminShell activeSection={activeSection}>
+        <McpNexusAccessStateCard
+          actions={[
+            { href: '/account', label: 'Switch account', variant: 'primary' },
+            { href: '/connectors', label: 'Customer portal' },
+          ]}
+          details={[
+            {
+              label: 'Required access',
+              value: 'Pine admin, security admin, or read-only admin role',
+            },
+            { label: 'Current surface', value: 'Admin management' },
+          ]}
+          eyebrow={copy.eyebrow}
+          message={message ?? copy.body}
+          title={copy.heading}
+        />
+      </AdminShell>
+    );
+  }
 
   return (
     <AdminShell activeSection={activeSection}>

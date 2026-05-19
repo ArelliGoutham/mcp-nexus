@@ -8,8 +8,27 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <McpNexusThemeScript />
+        {children}
+      </body>
     </html>
   );
+}
+
+function McpNexusThemeScript() {
+  const script = `
+try {
+  var theme = window.localStorage.getItem('pine-connect-theme');
+  if (theme !== 'light' && theme !== 'dark') {
+    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  }
+  document.documentElement.dataset.theme = theme;
+} catch (_) {}
+`;
+
+  return <script dangerouslySetInnerHTML={{ __html: script }} />;
 }

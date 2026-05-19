@@ -7,6 +7,7 @@ import { MnAvatar, MnChip, MnMobileBottomNav, MnTabs } from './primitives.js';
 const THEME_STORAGE_KEY = 'pine-connect-theme';
 
 type McpNexusTheme = 'light' | 'dark';
+type ProductShellIconName = 'link' | 'log-out' | 'moon' | 'shield' | 'sun' | 'user';
 
 export interface McpNexusNavItem {
   readonly id: string;
@@ -139,7 +140,6 @@ export function McpNexusProductShell({
     window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     applyTheme(nextTheme);
     setTheme(nextTheme);
-    setProfileMenuOpen(false);
   }
 
   return (
@@ -148,7 +148,7 @@ export function McpNexusProductShell({
         <h1 className="mn-product-brand-heading">
           <a className="mn-product-brand" href={brandHref}>
             <span className="mn-product-brand-mark" aria-hidden="true">
-              PC
+              <McpNexusBrandIcon />
             </span>
             <span>{brandLabel}</span>
           </a>
@@ -193,14 +193,20 @@ export function McpNexusProductShell({
                     <MnChip tone="accent">{profile.roleLabel}</MnChip>
                   )}
                   <a href={accountHref} onClick={() => setProfileMenuOpen(false)} role="menuitem">
-                    View profile
+                    <span className="mn-profile-menu-item-label">
+                      <ProductShellIcon name="user" />
+                      <span>View profile</span>
+                    </span>
                   </a>
                   <a
                     href={profile.securityHref}
                     onClick={() => setProfileMenuOpen(false)}
                     role="menuitem"
                   >
-                    Security
+                    <span className="mn-profile-menu-item-label">
+                      <ProductShellIcon name="shield" />
+                      <span>Security</span>
+                    </span>
                   </a>
                   {(profile.extraActions ?? []).map((action) => (
                     <a
@@ -209,14 +215,28 @@ export function McpNexusProductShell({
                       onClick={() => setProfileMenuOpen(false)}
                       role="menuitem"
                     >
-                      {action.label}
+                      <span className="mn-profile-menu-item-label">
+                        <ProductShellIcon name="link" />
+                        <span>{action.label}</span>
+                      </span>
                     </a>
                   ))}
                   <button onClick={handleThemeToggle} role="menuitem" type="button">
-                    {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                    <span className="mn-profile-menu-item-label">
+                      <ProductShellIcon name={theme === 'dark' ? 'sun' : 'moon'} />
+                      <span>
+                        {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                      </span>
+                    </span>
+                    <span className="mn-theme-switch" aria-hidden="true">
+                      <span className="mn-theme-switch-track" />
+                    </span>
                   </button>
                   <a href={signOutHref} onClick={() => setProfileMenuOpen(false)} role="menuitem">
-                    Sign out
+                    <span className="mn-profile-menu-item-label">
+                      <ProductShellIcon name="log-out" />
+                      <span>Sign out</span>
+                    </span>
                   </a>
                 </div>
               ) : null}
@@ -251,9 +271,7 @@ export function McpNexusProductShell({
                   >
                     <span>{item.label}</span>
                     {item.disabledReason === undefined ? null : (
-                      <span className="mn-product-sidebar-link-helper">
-                        {item.disabledReason}
-                      </span>
+                      <span className="mn-product-sidebar-link-helper">{item.disabledReason}</span>
                     )}
                   </a>
                 </Fragment>
@@ -296,4 +314,65 @@ function resolveInitialTheme(storedTheme: string | null): McpNexusTheme {
   }
 
   return 'light';
+}
+
+function McpNexusBrandIcon() {
+  return (
+    <svg aria-hidden="true" className="mn-product-brand-icon" viewBox="0 0 24 24" fill="none">
+      <path d="M8 4h4v4H8z" />
+      <path d="M12 8h4v4h-4z" />
+      <path d="M4 8h4v4H4z" />
+      <path d="M8 12h4v4H8z" />
+      <path d="M16 12h4v4h-4z" />
+      <path d="M12 16h4v4h-4z" />
+    </svg>
+  );
+}
+
+function ProductShellIcon({ name }: { readonly name: ProductShellIconName }) {
+  if (name === 'user') {
+    return (
+      <svg aria-hidden="true" className="mn-profile-menu-icon" viewBox="0 0 24 24">
+        <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z" />
+      </svg>
+    );
+  }
+
+  if (name === 'shield') {
+    return (
+      <svg aria-hidden="true" className="mn-profile-menu-icon" viewBox="0 0 24 24">
+        <path d="M12 3 5 6v5.1c0 4.3 2.8 8.3 7 9.9 4.2-1.6 7-5.6 7-9.9V6l-7-3Zm3.6 7.1-4.2 4.2-2-2 1.4-1.4.6.6 2.8-2.8 1.4 1.4Z" />
+      </svg>
+    );
+  }
+
+  if (name === 'link') {
+    return (
+      <svg aria-hidden="true" className="mn-profile-menu-icon" viewBox="0 0 24 24">
+        <path d="M10.6 13.4a1 1 0 0 1 0-1.4l1.4-1.4a1 1 0 0 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0ZM8 17a4 4 0 0 1-2.8-6.8l2.5-2.5 1.4 1.4-2.5 2.5a2 2 0 1 0 2.8 2.8l2.5-2.5 1.4 1.4-2.5 2.5A4 4 0 0 1 8 17Zm8-10a4 4 0 0 1 2.8 6.8l-2.5 2.5-1.4-1.4 2.5-2.5a2 2 0 1 0-2.8-2.8l-2.5 2.5-1.4-1.4 2.5-2.5A4 4 0 0 1 16 7Z" />
+      </svg>
+    );
+  }
+
+  if (name === 'sun') {
+    return (
+      <svg aria-hidden="true" className="mn-profile-menu-icon" viewBox="0 0 24 24">
+        <path d="M12 7a5 5 0 1 0 5 5 5 5 0 0 0-5-5Zm0-4 1 2h-2l1-2Zm0 18-1-2h2l-1 2ZM3 12l2-1v2l-2-1Zm18 0-2 1v-2l2 1ZM5.6 4.2l2.1.7-1.4 1.4-.7-2.1Zm12.8 15.6-2.1-.7 1.4-1.4.7 2.1Zm1.4-14.2-.7 2.1-1.4-1.4 2.1-.7ZM4.2 18.4l2.1-.7 1.4 1.4-2.1.7Z" />
+      </svg>
+    );
+  }
+
+  if (name === 'moon') {
+    return (
+      <svg aria-hidden="true" className="mn-profile-menu-icon" viewBox="0 0 24 24">
+        <path d="M20 15.4A8 8 0 0 1 8.6 4a8.6 8.6 0 1 0 11.4 11.4Z" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" className="mn-profile-menu-icon" viewBox="0 0 24 24">
+      <path d="M6 21h8v-2H6V5h8V3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2Zm9.6-5.4L19.2 12l-3.6-3.6-1.4 1.4 1.2 1.2H9v2h6.4l-1.2 1.2 1.4 1.4Z" />
+    </svg>
+  );
 }
