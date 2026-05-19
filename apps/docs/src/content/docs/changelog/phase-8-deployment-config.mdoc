@@ -1,0 +1,79 @@
+---
+title: Phase 8 Deployment Config
+description: Phase 8 deployment configuration validation guidance for local defaults, production requirements, smoke evidence, and sanitized operator rollout evidence.
+section: changelog
+audience: operator
+status: archive
+---
+
+# Phase 8 Deployment Config
+
+Phase 8 deployment config validation proves the source-level production environment contract without committing real production hosts, secrets, tokens, callback query strings, or raw operator evidence.
+
+The local defaults in `.env.example` are for developer machines only. Production deployments must provide operator-owned values through the deployment environment or secret manager.
+
+## Validation Expectations
+
+Production config validation expects:
+
+- `PINE_ENV=prod` and `NODE_ENV=production`.
+- Keycloak-backed authentication with `AUTH_MODE=keycloak`.
+- HTTPS public origins for the API and app.
+- `MCP_PUBLIC_URL` on the public API host with the `/mcp` path.
+- UAT public URL safety checks for pre-production validation while still allowing explicitly
+  lower-environment adapters.
+- KMS-backed token encryption with an operator-owned provider and key reference.
+- Managed non-local database and Redis endpoints in production.
+- Provider OAuth runtime URLs that use HTTPS public hosts, with managed client secrets.
+- Database-backed runtime safety policies.
+- Redis-backed counters and high-risk confirmation storage.
+- BullMQ-backed MCP endpoint validation queues.
+- Durable immutable audit and alert sinks that fail closed where required.
+
+Unsafe local defaults, plaintext production hosts, non-HTTPS production public URLs, memory-backed production stores, and local token encryption are not production-ready.
+
+## Local Defaults Versus Production
+
+| Area | Local default | Production requirement |
+| --- | --- | --- |
+| Environment | `PINE_ENV=local` | `PINE_ENV=prod` and `NODE_ENV=production` |
+| Auth | `AUTH_MODE=dev` | `AUTH_MODE=keycloak` |
+| Public URLs | Loopback HTTP origins | HTTPS operator-owned hosts only |
+| MCP URL | Local `/mcp` URL | HTTPS API public host plus `/mcp` |
+| Database and Redis | Local docker/loopback endpoints | Managed non-local endpoints |
+| Provider OAuth | Local fixtures and mock credentials | HTTPS public provider hosts and managed client secrets |
+| Token encryption | Local development secret | KMS provider and key reference |
+| Runtime counters | Memory | Redis |
+| High-risk confirmations | Memory | Redis |
+| MCP endpoint validation | Memory queue adapter | BullMQ |
+| Audit and alerts | Memory sinks | Durable file paths or deployment-provided immutable and alert adapters |
+
+The `.env.example` production checklist intentionally uses placeholder API and app hosts plus a placeholder secret-manager reference or key alias. Replace those placeholders only in approved deployment systems.
+
+## Smoke Command
+
+Run the Phase 8 deployment config smoke report with:
+
+```bash
+pnpm smoke:phase8:deployment-config
+```
+
+The command writes the source-derived evidence template:
+
+```text
+docs/templates/phase-8-deployment-config-evidence.md
+```
+
+The source contract can pass while production rollout evidence remains blocked.
+
+## Production Evidence Boundary
+
+Production evidence remains blocked until operators provide sanitized evidence from approved deployment, identity, secret-management, database, Redis, KMS, observability, audit, alerting, rollout, and rollback systems.
+
+Docs and evidence must not contain:
+
+- Real secrets, API keys, passwords, private keys, session values, auth codes, or tokens.
+- Raw production URLs, database URLs, Redis URLs, callback URLs with query strings, or authorization headers.
+- Provider response bodies, raw prompts, raw tool-call arguments, or unmasked user data.
+
+Use sanitized references such as environment labels, approval ticket IDs, evidence bundle names, checklist IDs, and pass/fail summaries.
