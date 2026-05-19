@@ -1,0 +1,185 @@
+# Phase 8 Production Deployment And Public Connector Readiness Roadmap
+
+> **For agentic workers:** Phase 8 work must follow `docs/engineering/agent-development-process.md`.
+> Use focused implementation slices with explicit write ownership. Every implementation task must
+> include spec compliance, code quality, audit eligibility, observability eligibility, security
+> review, and final verification before completion. Steps use checkbox (`- [ ]`) syntax for
+> tracking.
+
+**Status:** Draft for implementation planning.
+
+**Goal:** Make MCP Nexus deployable as a production-grade remote MCP gateway and OAuth resource
+server for controlled private connector testing and later public connector distribution.
+
+**Product doc:** `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+
+**Architecture:** Phase 8 is a deployment and external-client readiness phase. It keeps product
+features stable while enforcing environment-driven configuration, public HTTPS OAuth/MCP metadata,
+safe health/readiness reporting, managed observability routing, CI/CD promotion evidence, and
+private remote MCP client compatibility.
+
+**Tech Stack:** TypeScript, Zod config validation, Fastify health/readiness routes, MCP OAuth
+metadata routes, Node smoke scripts, Next.js/Markdoc docs, generated OpenAPI/Scalar docs, Docker
+Compose lower-environment references, managed Postgres/Redis/KMS assumptions, Vitest, no-secrets
+scans, and sanitized release evidence templates.
+
+---
+
+## Scope Decision
+
+Phase 8 does not deploy production infrastructure by itself. It makes the application and docs
+ready for production deployment by contract.
+
+In scope:
+
+- Environment matrix and production fail-fast config validation.
+- Public URL and OAuth/MCP metadata consistency checks.
+- Production checks for auth mode, KMS, audit sinks, alert sinks, runtime stores, queue adapters,
+  rate-limit stores, and no-auth MCP blocks.
+- Safe health/readiness routes and release evidence scripts.
+- Deployment and rollback runbooks.
+- Private remote MCP client testing guidance.
+- CI/promotion gate scripts and evidence artifacts.
+
+Out of scope:
+
+- Cloud-provider-specific Terraform or Kubernetes manifests.
+- Public app-directory submission.
+- Payment execution or x402 routing.
+- Provider-owned embedded UI apps.
+- Custom Keycloak credential screens.
+- Completing Phase 7 manual visual QA.
+
+## Implementation Slices
+
+### Slice 66: Production Deployment Configuration And Environment Contract
+
+Status: Planned in `docs/superpowers/plans/2026-05-19-slice-66-production-deployment-configuration-environment-contract.md`.
+
+Goal: Define and enforce the deployment configuration contract before public metadata and readiness
+are hardened.
+
+Deliverables:
+
+- [ ] Production config policy extracted into a named domain helper.
+- [ ] Production rejects local-only public URLs, dev auth, no-auth MCP, local/fake KMS, memory-only
+  stores, non-durable audit/alert settings, and missing production observability hooks.
+- [ ] Lower environments keep explicit local/dev allowances.
+- [ ] `.env.example` separates local defaults from production examples without secrets.
+- [ ] Docs include a complete environment matrix and operator-owned secret inventory.
+- [ ] `pnpm smoke:phase8:deployment-config` generates sanitized deployment config evidence.
+
+Verification:
+
+- [ ] Config tests cover production rejections and lower-environment allowances.
+- [ ] Smoke report rejects secret-looking evidence and local production URLs.
+- [ ] Docs checks pass.
+- [ ] No raw credentials, callback query strings, database URLs with passwords, Redis URLs with
+  passwords, auth codes, cookies, provider secrets, or token values appear in evidence.
+
+### Slice 67: Public OAuth And MCP Metadata Conformance
+
+Status: Not started.
+
+Goal: Ensure public OAuth and MCP metadata is standards-compatible, externally reachable by
+configuration, and free of local/internal URLs in production evidence.
+
+Deliverables:
+
+- [ ] Metadata builder tests for protected-resource and authorization-server endpoints.
+- [ ] `WWW-Authenticate` challenge tests for `/mcp`.
+- [ ] Public resource and issuer consistency checks.
+- [ ] Remote MCP client metadata smoke script.
+- [ ] Docs for private ChatGPT/Claude-style remote MCP setup.
+
+### Slice 68: Runtime Health, Readiness, And Deployment Artifacts
+
+Status: Not started.
+
+Goal: Add safe readiness behavior and deployment artifact/runbook foundations.
+
+Deliverables:
+
+- [ ] `/ready` endpoint with safe dependency summaries.
+- [ ] Readiness adapter boundaries for database, Redis, Keycloak discovery, audit/alert sinks, and
+  config contract.
+- [ ] Deployment runbook for local, staging, and production promotion.
+- [ ] Container/runtime startup checklist.
+
+### Slice 69: Managed Observability And Incident Runbooks
+
+Status: Not started.
+
+Goal: Make production diagnostic signals explicit without exposing secrets.
+
+Deliverables:
+
+- [ ] Logs/metrics/traces/alerts configuration matrix.
+- [ ] Safe request/correlation ID guidance across API and MCP paths.
+- [ ] Incident runbooks for OAuth discovery, MCP auth challenge, token exchange, provider routing,
+  emergency disable, and rollback.
+- [ ] Observability smoke evidence.
+
+### Slice 70: CI/CD Promotion Gates And Release Evidence
+
+Status: Not started.
+
+Goal: Make environment promotion repeatable through CI-friendly commands and sanitized release
+artifacts.
+
+Deliverables:
+
+- [ ] CI command matrix for typecheck, lint, tests, OpenAPI, docs, smoke, no-secrets, and release
+  evidence.
+- [ ] Promotion evidence template with blocked-by-default production groups.
+- [ ] Release artifact integrity checks.
+- [ ] Rollback decision checklist.
+
+### Slice 71: Private Remote MCP Client Readiness
+
+Status: Not started.
+
+Goal: Prepare MCP Nexus for private remote MCP client testing before public distribution.
+
+Deliverables:
+
+- [ ] Private ChatGPT connector testing guide.
+- [ ] Claude Desktop / `mcp-remote` testing guide.
+- [ ] Generic remote MCP client conformance checklist.
+- [ ] Safe evidence template for private client connection tests.
+
+### Slice 72: Phase 8 Production Readiness Closure
+
+Status: Not started.
+
+Goal: Close Phase 8 with a sanitized local evidence report and explicit operator-owned production
+approval gate.
+
+Deliverables:
+
+- [ ] `pnpm smoke:phase8:release-readiness`.
+- [ ] `docs/templates/phase-8-production-readiness-evidence.md`.
+- [ ] Phase tracker updates.
+- [ ] Residual operator-owned production actions list.
+
+## Cross-Slice Gates
+
+Every Phase 8 implementation slice must report:
+
+- [ ] Spec compliance against the Phase 8 product doc and active slice plan.
+- [ ] Code quality and architecture boundary review.
+- [ ] Audit eligibility and audit compliance result.
+- [ ] Observability eligibility and observability compliance result.
+- [ ] Security review for config, secrets, metadata, and evidence.
+- [ ] Focused tests.
+- [ ] Relevant broader tests or a clear reason they could not run.
+- [ ] No-secrets evidence for docs, scripts, generated artifacts, and release templates.
+
+## Completion Rule
+
+Phase 8 local completion does not mean production is live. Phase 8 is locally complete only when the
+codebase can prove that a production deployment would fail closed on unsafe config, publish correct
+public metadata from environment-only values, expose safe health/readiness signals, and generate
+sanitized release evidence. Actual infrastructure provisioning, DNS/TLS, secrets manager setup,
+managed observability, live remote client testing, public app directory submission, and Phase 7
+manual visual QA remain operator-owned until explicitly completed.
