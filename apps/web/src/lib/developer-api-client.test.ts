@@ -103,7 +103,7 @@ describe('developer-api-client', () => {
           json: () =>
             Promise.resolve({
               error: 'unauthenticated',
-              message: 'Sign in to access Pine Connect developer onboarding.',
+              message: 'Sign in to access MCP Nexus developer onboarding.',
               cookie: 'pine_connect_session=secret',
             }),
         }),
@@ -112,7 +112,7 @@ describe('developer-api-client', () => {
 
     await expect(getDeveloperSession()).rejects.toMatchObject({
       statusCode: 401,
-      userMessage: 'Sign in to access Pine Connect developer onboarding.',
+      userMessage: 'Sign in to access MCP Nexus developer onboarding.',
     });
   });
 
@@ -126,7 +126,7 @@ describe('developer-api-client', () => {
           json: () =>
             Promise.resolve({
               error: 'developer_access_denied',
-              message: 'Your Pine Connect account cannot access developer onboarding.',
+              message: 'Your MCP Nexus account cannot access developer onboarding.',
               reason: 'active_provider_membership_required',
               token: 'raw-token',
             }),
@@ -137,7 +137,7 @@ describe('developer-api-client', () => {
     await expect(getDeveloperSession()).rejects.toMatchObject({
       statusCode: 403,
       reason: 'active_provider_membership_required',
-      userMessage: 'Your Pine Connect account cannot access developer onboarding.',
+      userMessage: 'Your MCP Nexus account cannot access developer onboarding.',
     });
   });
 
@@ -151,7 +151,7 @@ describe('developer-api-client', () => {
           json: () =>
             Promise.resolve({
               error: 'developer_session_unavailable',
-              message: 'Pine Connect could not verify developer access. Try again shortly.',
+              message: 'MCP Nexus could not verify developer access. Try again shortly.',
               providerToken: 'secret',
             }),
         }),
@@ -160,7 +160,7 @@ describe('developer-api-client', () => {
 
     await expect(getDeveloperSession()).rejects.toMatchObject({
       statusCode: 503,
-      userMessage: 'Pine Connect could not verify developer access. Try again shortly.',
+      userMessage: 'MCP Nexus could not verify developer access. Try again shortly.',
     });
   });
 
@@ -177,7 +177,7 @@ describe('developer-api-client', () => {
     );
 
     await expect(getDeveloperSession()).rejects.toThrow(
-      'Pine Connect could not load developer portal data. Please try again.',
+      'MCP Nexus could not load developer portal data. Please try again.',
     );
   });
 
@@ -190,12 +190,12 @@ describe('developer-api-client', () => {
   it('returns safe messages from DeveloperApiError only', () => {
     const error = new DeveloperApiError({
       statusCode: 403,
-      userMessage: 'Your Pine Connect account cannot access developer onboarding.',
+      userMessage: 'Your MCP Nexus account cannot access developer onboarding.',
       reason: 'provider_developer_role_required',
     });
 
     expect(getDeveloperApiErrorMessage(error)).toBe(
-      'Your Pine Connect account cannot access developer onboarding.',
+      'Your MCP Nexus account cannot access developer onboarding.',
     );
   });
 
@@ -1309,7 +1309,7 @@ describe('developer-api-client', () => {
 
     await expect(
       getProviderAnalyticsSummary('018f3a1a-0000-7000-9000-000000000003'),
-    ).rejects.toThrow('Pine Connect could not load developer portal data. Please try again.');
+    ).rejects.toThrow('MCP Nexus could not load developer portal data. Please try again.');
   });
 
   it('rejects malformed provider analytics dates, bucket values, and report booleans', async () => {
@@ -1358,13 +1358,13 @@ describe('developer-api-client', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(getProviderAnalyticsSummary('provider-1')).rejects.toThrow(
-      'Pine Connect could not load developer portal data. Please try again.',
+      'MCP Nexus could not load developer portal data. Please try again.',
     );
     await expect(getProviderAnalyticsSummary('provider-1')).rejects.toThrow(
-      'Pine Connect could not load developer portal data. Please try again.',
+      'MCP Nexus could not load developer portal data. Please try again.',
     );
     await expect(getProviderAnalyticsReport('provider-1')).rejects.toThrow(
-      'Pine Connect could not load developer portal data. Please try again.',
+      'MCP Nexus could not load developer portal data. Please try again.',
     );
   });
 

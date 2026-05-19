@@ -164,7 +164,7 @@ describe('developer session route', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({
       error: 'unauthenticated',
-      message: 'Sign in to access Pine Connect developer onboarding.',
+      message: 'Sign in to access MCP Nexus developer onboarding.',
     });
   });
 
@@ -284,7 +284,7 @@ describe('developer session route', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'developer_session_unavailable',
-      message: 'Pine Connect could not verify developer access. Try again shortly.',
+      message: 'MCP Nexus could not verify developer access. Try again shortly.',
     });
     expect(response.body).not.toContain('raw-token');
   });

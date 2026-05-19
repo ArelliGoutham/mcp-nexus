@@ -542,7 +542,7 @@ export function registerDeveloperRoute(
       if (!currentUser.authenticated) {
         return reply.code(401).send({
           error: 'unauthenticated',
-          message: 'Sign in to access Pine Connect developer onboarding.',
+          message: 'Sign in to access MCP Nexus developer onboarding.',
         });
       }
 
@@ -558,7 +558,7 @@ export function registerDeveloperRoute(
       if (result.status === 'denied') {
         return reply.code(403).send({
           error: 'developer_access_denied',
-          message: 'Your Pine Connect account cannot access developer onboarding.',
+          message: 'Your MCP Nexus account cannot access developer onboarding.',
           reason: result.reason,
         });
       }
@@ -573,7 +573,7 @@ export function registerDeveloperRoute(
 
       return reply.code(503).send({
         error: 'developer_session_unavailable',
-        message: 'Pine Connect could not verify developer access. Try again shortly.',
+        message: 'MCP Nexus could not verify developer access. Try again shortly.',
       });
     },
   );
@@ -1601,7 +1601,7 @@ async function resolveDeveloperUser(
     if (!currentUser.authenticated) {
       await reply.code(401).send({
         error: 'unauthenticated',
-        message: 'Sign in to access Pine Connect developer onboarding.',
+        message: 'Sign in to access MCP Nexus developer onboarding.',
       });
       return null;
     }
