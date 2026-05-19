@@ -23,6 +23,48 @@ const validEnv = {
   LOGGING_ENABLED: 'false',
 };
 
+function buildProductionEnv(
+  overrides: Record<string, string | undefined> = {},
+): Record<string, string | undefined> {
+  return {
+    PINE_ENV: 'prod',
+    NODE_ENV: 'production',
+    API_HOST: '0.0.0.0',
+    API_PORT: '4000',
+    API_PUBLIC_URL: 'https://api.example.com',
+    APP_BASE_URL: 'https://app.example.com',
+    MCP_PUBLIC_URL: 'https://api.example.com/mcp',
+    DATABASE_URL: 'postgres://pine_user:pine_password@db.example.com:5432/pine_connect',
+    REDIS_URL: 'rediss://redis.example.com:6379',
+    KEYCLOAK_ISSUER_URL: 'https://idp.example.com/realms/mcp-nexus',
+    KEYCLOAK_CLIENT_ID: 'mcp-nexus-api',
+    KEYCLOAK_CLIENT_SECRET: 'synthetic-client-credential-value',
+    AUTH_MODE: 'keycloak',
+    LOG_LEVEL: 'info',
+    LOGGING_ENABLED: 'true',
+    SESSION_SECRET: 'synthetic-session-credential-value-32chars',
+    SESSION_COOKIE_SECURE: 'true',
+    TOKEN_ENCRYPTION_MODE: 'kms',
+    TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
+    TOKEN_ENCRYPTION_KMS_KEY_ID: 'alias/mcp-nexus-prod',
+    TOKEN_ENCRYPTION_KEY_VERSION: '2026-05',
+    IMMUTABLE_AUDIT_SINK: 'file',
+    IMMUTABLE_AUDIT_FAIL_CLOSED: 'true',
+    IMMUTABLE_AUDIT_FILE_PATH: '/var/log/mcp-nexus/immutable-audit.jsonl',
+    ALERT_SINK: 'file',
+    ALERT_FILE_PATH: '/var/log/mcp-nexus/alerts.jsonl',
+    ALLOW_NO_AUTH_MCP: 'false',
+    RUNTIME_SAFETY_POLICY_SOURCE: 'database',
+    RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
+    HIGH_RISK_CONFIRMATION_ENABLED: 'true',
+    HIGH_RISK_CONFIRMATION_STORE: 'redis',
+    HIGH_RISK_CONFIRMATION_BASE_URL: 'https://app.example.com',
+    MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER: 'bullmq',
+    PROVIDER_OAUTH_CONFIGS_JSON: '{}',
+    ...overrides,
+  };
+}
+
 const nonLocalHttpsUrls = {
   MCP_PUBLIC_URL: 'https://api.pineconnect.example/mcp',
   KEYCLOAK_ISSUER_URL: 'https://auth.pineconnect.example/realms/pine-connect',
@@ -32,7 +74,13 @@ const prodRuntimeSafetyEnv = {
   ...validEnv,
   PINE_ENV: 'prod',
   NODE_ENV: 'production',
+  DATABASE_URL: 'postgres://pine_user:pine_password@db.pineconnect.example:5432/pine_connect',
+  REDIS_URL: 'rediss://redis.pineconnect.example:6379',
   AUTH_MODE: 'keycloak',
+  KEYCLOAK_CLIENT_SECRET: 'synthetic-keycloak-credential-value',
+  LOG_LEVEL: 'info',
+  LOGGING_ENABLED: 'true',
+  SESSION_SECRET: 'synthetic-session-credential-value-32chars',
   SESSION_COOKIE_SECURE: 'true',
   APP_BASE_URL: 'https://app.pineconnect.example',
   API_PUBLIC_URL: 'https://api.pineconnect.example',
@@ -68,6 +116,720 @@ describe('loadConfigFromEnv', () => {
     expect(config.auth.mode).toBe('dev');
     expect(config.logging.enabled).toBe(false);
     expect(config.urls.appBaseUrl).toBe('http://localhost:3000');
+  });
+
+  it('accepts safe production deployment configuration', () => {
+    const config = loadConfigFromEnv(buildProductionEnv());
+
+    expect(config.environment).toBe('prod');
+    expect(config.auth.mode).toBe('keycloak');
+    expect(config.urls.apiPublicUrl).toBe('https://api.example.com');
+    expect(config.urls.mcpPublicUrl).toBe('https://api.example.com/mcp');
+  });
+
+  it('accepts public production DNS names that start with fd', () => {
+    const config = loadConfigFromEnv(
+      buildProductionEnv({
+        API_PUBLIC_URL: 'https://fd-api.example.com',
+        MCP_PUBLIC_URL: 'https://fd-api.example.com/mcp',
+      }),
+    );
+
+    expect(config.urls.apiPublicUrl).toBe('https://fd-api.example.com');
+    expect(config.urls.mcpPublicUrl).toBe('https://fd-api.example.com/mcp');
+  });
+
+  it('accepts safe production secret values that contain non-placeholder words', () => {
+    const config = loadConfigFromEnv(
+      buildProductionEnv({
+        KEYCLOAK_CLIENT_SECRET: 'generated-your-service-credential-value',
+        SESSION_SECRET: 'generated-your-service-session-credential-value-32chars',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'alias/prod-kms-key-id',
+      }),
+    );
+
+    expect(config.keycloak.clientSecret).toBe('generated-your-service-credential-value');
+    expect(config.session.secret).toBe('generated-your-service-session-credential-value-32chars');
+    expect(config.vault.kms?.keyId).toBe('alias/prod-kms-key-id');
+
+    const configWithReferenceNames = loadConfigFromEnv(
+      buildProductionEnv({
+        KEYCLOAK_CLIENT_SECRET: 'prod-keycloak-client-secret-reference-32',
+        TOKEN_ENCRYPTION_KMS_KEY_ID: 'alias/prod-your-service-key',
+      }),
+    );
+
+    expect(configWithReferenceNames.keycloak.clientSecret).toBe(
+      'prod-keycloak-client-secret-reference-32',
+    );
+    expect(configWithReferenceNames.vault.kms?.keyId).toBe('alias/prod-your-service-key');
+  });
+
+  it('accepts safe UAT deployment public URLs with lower-environment adapters', () => {
+    const config = loadConfigFromEnv(
+      buildProductionEnv({
+        PINE_ENV: 'uat',
+        IMMUTABLE_AUDIT_SINK: 'memory',
+        IMMUTABLE_AUDIT_FAIL_CLOSED: 'false',
+        IMMUTABLE_AUDIT_FILE_PATH: undefined,
+        ALERT_SINK: 'memory',
+        ALERT_FILE_PATH: undefined,
+        MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER: 'memory',
+        RUNTIME_SAFETY_POLICY_SOURCE: 'none',
+      }),
+    );
+
+    expect(config.environment).toBe('uat');
+    expect(config.urls.apiPublicUrl).toBe('https://api.example.com');
+    expect(config.urls.mcpPublicUrl).toBe('https://api.example.com/mcp');
+    expect(config.audit.immutable.sink).toBe('memory');
+  });
+
+  const unsafeProductionCases: ReadonlyArray<{
+    readonly name: string;
+    readonly overrides: Record<string, string | undefined>;
+    readonly expectedMessage: RegExp;
+  }> = [
+    {
+      name: 'dev auth',
+      overrides: { AUTH_MODE: 'dev' },
+      expectedMessage: /AUTH_MODE must use production authentication/u,
+    },
+    {
+      name: 'localhost API public URL',
+      overrides: { API_PUBLIC_URL: 'https://localhost:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'private API public URL',
+      overrides: { API_PUBLIC_URL: 'https://10.0.0.5:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'loopback IPv4 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://127.0.0.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'wildcard bind API public URL',
+      overrides: { API_PUBLIC_URL: 'https://0.0.0.0:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'loopback IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'local TLD API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.local' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'test TLD API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.test' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'container-only API public URL',
+      overrides: { API_PUBLIC_URL: 'https://host.docker.internal:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'single-label API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'single-label app URL',
+      overrides: { APP_BASE_URL: 'https://app' },
+      expectedMessage: /APP_BASE_URL must use a public production hostname/u,
+    },
+    {
+      name: 'single-label MCP public URL',
+      overrides: { MCP_PUBLIC_URL: 'https://mcp/mcp' },
+      expectedMessage: /MCP_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'single-label Keycloak issuer URL',
+      overrides: { KEYCLOAK_ISSUER_URL: 'https://keycloak/realms/mcp-nexus' },
+      expectedMessage: /KEYCLOAK_ISSUER_URL must use a public production hostname/u,
+    },
+    {
+      name: 'single-label high-risk confirmation URL',
+      overrides: { HIGH_RISK_CONFIRMATION_BASE_URL: 'https://confirm' },
+      expectedMessage: /HIGH_RISK_CONFIRMATION_BASE_URL must use a public production hostname/u,
+    },
+    {
+      name: 'invalid TLD API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.invalid' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'credential-bearing API public URL',
+      overrides: { API_PUBLIC_URL: 'https://user:pass@api.example.com' },
+      expectedMessage: /API_PUBLIC_URL must not include credentials in production/u,
+    },
+    {
+      name: 'credential-bearing app URL',
+      overrides: { APP_BASE_URL: 'https://user:pass@app.example.com' },
+      expectedMessage: /APP_BASE_URL must not include credentials in production/u,
+    },
+    {
+      name: 'credential-bearing MCP public URL',
+      overrides: { MCP_PUBLIC_URL: 'https://user:pass@api.example.com/mcp' },
+      expectedMessage: /MCP_PUBLIC_URL must not include credentials in production/u,
+    },
+    {
+      name: 'credential-bearing Keycloak issuer URL',
+      overrides: { KEYCLOAK_ISSUER_URL: 'https://user:pass@idp.example.com/realms/mcp-nexus' },
+      expectedMessage: /KEYCLOAK_ISSUER_URL must not include credentials in production/u,
+    },
+    {
+      name: 'credential-bearing high-risk confirmation URL',
+      overrides: { HIGH_RISK_CONFIRMATION_BASE_URL: 'https://user:pass@app.example.com' },
+      expectedMessage: /HIGH_RISK_CONFIRMATION_BASE_URL must not include credentials in production/u,
+    },
+    {
+      name: 'query-bearing API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.com?code=abc123' },
+      expectedMessage: /API_PUBLIC_URL must not include query strings or fragments in production/u,
+    },
+    {
+      name: 'fragment-bearing app URL',
+      overrides: { APP_BASE_URL: 'https://app.example.com#callback' },
+      expectedMessage: /APP_BASE_URL must not include query strings or fragments in production/u,
+    },
+    {
+      name: 'query-bearing Keycloak issuer URL',
+      overrides: { KEYCLOAK_ISSUER_URL: 'https://idp.example.com/realms/mcp-nexus?token=abc123' },
+      expectedMessage:
+        /KEYCLOAK_ISSUER_URL must not include query strings or fragments in production/u,
+    },
+    {
+      name: 'multiple trailing-dot invalid TLD API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.invalid..:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'double-dot API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api..example.com:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'leading-dot API public URL',
+      overrides: { API_PUBLIC_URL: 'https://.api.example.com:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'trailing-dot container-only API public URL',
+      overrides: { API_PUBLIC_URL: 'https://host.docker.internal.:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'localhost subdomain API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.localhost' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'trailing-dot localhost subdomain API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.localhost.:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'localhost localdomain API public URL',
+      overrides: { API_PUBLIC_URL: 'https://localhost.localdomain' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'trailing-dot localhost API public URL',
+      overrides: { API_PUBLIC_URL: 'https://localhost.:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'trailing-dot local TLD API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.local.:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'multiple trailing-dot local TLD API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.local..:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'trailing-dot test TLD API public URL',
+      overrides: { API_PUBLIC_URL: 'https://api.example.test.:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'carrier-grade NAT API public URL',
+      overrides: { API_PUBLIC_URL: 'https://100.64.0.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'test-net 1 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://192.0.2.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IETF protocol assignment API public URL',
+      overrides: { API_PUBLIC_URL: 'https://192.0.0.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IETF protocol assignment mid-range API public URL',
+      overrides: { API_PUBLIC_URL: 'https://192.0.0.2:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IETF protocol assignment all-zero API public URL',
+      overrides: { API_PUBLIC_URL: 'https://192.0.0.0:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'non-global 192.0.0.8 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://192.0.0.8:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'NAT64 discovery API public URL',
+      overrides: { API_PUBLIC_URL: 'https://192.0.0.170:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'benchmarking API public URL',
+      overrides: { API_PUBLIC_URL: 'https://198.18.0.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: '6to4 relay anycast API public URL',
+      overrides: { API_PUBLIC_URL: 'https://192.88.99.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'test-net 2 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://198.51.100.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'test-net 3 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://203.0.113.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'multicast API public URL',
+      overrides: { API_PUBLIC_URL: 'https://224.0.0.1:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'ULA IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[fd00::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'link-local IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[fe80::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'non-fe80 link-local IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[fe90::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'documentation IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[2001:db8::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'multicast IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[ff02::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'site-local IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[fec0::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'discard-only IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[100::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'benchmarking IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[2001:2::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: '6to4 IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[2002::1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IPv4-mapped loopback API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::ffff:127.0.0.1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IPv4-mapped private class A API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::ffff:10.0.0.5]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IPv4-mapped private class C API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::ffff:192.168.1.1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IPv4-mapped carrier-grade NAT API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::ffff:6440:1]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IPv4-compatible private API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::c0a8:101]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'unspecified-adjacent IPv6 API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::2]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'IPv4-mapped zero-word private API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[::ffff:0:10.0.0.5]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'NAT64 embedded private API public URL',
+      overrides: { API_PUBLIC_URL: 'https://[64:ff9b::10.0.0.5]:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'multiple trailing-dot container-only API public URL',
+      overrides: { API_PUBLIC_URL: 'https://host.docker.internal..:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'non-HTTPS API public URL',
+      overrides: { API_PUBLIC_URL: 'http://api.example.invalid' },
+      expectedMessage: /API_PUBLIC_URL must use https in production/u,
+    },
+    {
+      name: 'non-HTTPS app URL',
+      overrides: { APP_BASE_URL: 'http://app.example.invalid' },
+      expectedMessage: /APP_BASE_URL must use https in production/u,
+    },
+    {
+      name: 'non-HTTPS MCP public URL',
+      overrides: { MCP_PUBLIC_URL: 'http://api.example.invalid/mcp' },
+      expectedMessage: /MCP_PUBLIC_URL must use https in production/u,
+    },
+    {
+      name: 'non-HTTPS Keycloak issuer URL',
+      overrides: { KEYCLOAK_ISSUER_URL: 'http://idp.example.invalid/realms/mcp-nexus' },
+      expectedMessage: /KEYCLOAK_ISSUER_URL must use https in production/u,
+    },
+    {
+      name: 'non-HTTPS high-risk confirmation URL',
+      overrides: { HIGH_RISK_CONFIRMATION_BASE_URL: 'http://app.example.invalid' },
+      expectedMessage: /HIGH_RISK_CONFIRMATION_BASE_URL must use https in production/u,
+    },
+    {
+      name: 'MCP URL without mcp path',
+      overrides: { MCP_PUBLIC_URL: 'https://api.example.invalid' },
+      expectedMessage: /MCP_PUBLIC_URL must end with \/mcp in production/u,
+    },
+    {
+      name: 'MCP URL with trailing slash after mcp path',
+      overrides: { MCP_PUBLIC_URL: 'https://api.example.com/mcp/' },
+      expectedMessage: /MCP_PUBLIC_URL must end with \/mcp in production/u,
+    },
+    {
+      name: 'MCP URL with query after mcp path',
+      overrides: { MCP_PUBLIC_URL: 'https://api.example.com/mcp?debug=1' },
+      expectedMessage: /MCP_PUBLIC_URL must end with \/mcp in production/u,
+    },
+    {
+      name: 'MCP URL with fragment after mcp path',
+      overrides: { MCP_PUBLIC_URL: 'https://api.example.com/mcp#debug' },
+      expectedMessage: /MCP_PUBLIC_URL must end with \/mcp in production/u,
+    },
+    {
+      name: 'MCP URL origin mismatch',
+      overrides: { MCP_PUBLIC_URL: 'https://mcp.example.invalid/mcp' },
+      expectedMessage: /MCP_PUBLIC_URL must use the same origin as API_PUBLIC_URL in production/u,
+    },
+    {
+      name: 'no-auth MCP exposure',
+      overrides: { ALLOW_NO_AUTH_MCP: 'true' },
+      expectedMessage: /ALLOW_NO_AUTH_MCP must be disabled in prod/u,
+    },
+    {
+      name: 'non-production node environment',
+      overrides: { NODE_ENV: undefined },
+      expectedMessage: /NODE_ENV must be production in prod/u,
+    },
+    {
+      name: 'disabled production logging',
+      overrides: { LOGGING_ENABLED: 'false' },
+      expectedMessage: /LOGGING_ENABLED must be true in prod/u,
+    },
+    {
+      name: 'silent production logging',
+      overrides: { LOG_LEVEL: 'silent' },
+      expectedMessage: /LOG_LEVEL must not be silent in prod/u,
+    },
+    {
+      name: 'local token encryption',
+      overrides: { TOKEN_ENCRYPTION_MODE: 'local' },
+      expectedMessage: /TOKEN_ENCRYPTION_MODE must be kms in prod/u,
+    },
+    {
+      name: 'fake KMS provider',
+      overrides: { TOKEN_ENCRYPTION_KMS_PROVIDER: 'local-fake' },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_PROVIDER must use a managed provider in prod/u,
+    },
+    {
+      name: 'missing KMS key ID',
+      overrides: { TOKEN_ENCRYPTION_KMS_KEY_ID: undefined },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_KEY_ID is required in prod/u,
+    },
+    {
+      name: 'placeholder KMS key ID',
+      overrides: { TOKEN_ENCRYPTION_KMS_KEY_ID: 'replace-me-kms-key-id' },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_KEY_ID must not use placeholder values in prod/u,
+    },
+    {
+      name: 'documented placeholder KMS key ID',
+      overrides: {
+        TOKEN_ENCRYPTION_KMS_KEY_ID: '<secret-manager-reference-or-key-alias>',
+      },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_KEY_ID must not use placeholder values in prod/u,
+    },
+    {
+      name: 'local fake KMS key ID',
+      overrides: { TOKEN_ENCRYPTION_KMS_KEY_ID: 'local-fake-key' },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_KEY_ID must not use placeholder values in prod/u,
+    },
+    {
+      name: 'dummy KMS key ID',
+      overrides: { TOKEN_ENCRYPTION_KMS_KEY_ID: 'dummy-kms-key-id' },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_KEY_ID must not use placeholder values in prod/u,
+    },
+    {
+      name: 'template variable KMS key ID',
+      overrides: { TOKEN_ENCRYPTION_KMS_KEY_ID: 'YOUR_KMS_KEY_ID' },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_KEY_ID must not use placeholder values in prod/u,
+    },
+    {
+      name: 'env-var-name KMS key ID placeholder',
+      overrides: { TOKEN_ENCRYPTION_KMS_KEY_ID: 'TOKEN_ENCRYPTION_KMS_KEY_ID' },
+      expectedMessage: /TOKEN_ENCRYPTION_KMS_KEY_ID must not use placeholder values in prod/u,
+    },
+    {
+      name: 'placeholder Keycloak client secret',
+      overrides: { KEYCLOAK_CLIENT_SECRET: 'placeholder-client-secret-value' },
+      expectedMessage: /KEYCLOAK_CLIENT_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'generic Keycloak client secret placeholder',
+      overrides: { KEYCLOAK_CLIENT_SECRET: 'CLIENT_SECRET' },
+      expectedMessage: /KEYCLOAK_CLIENT_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'dummy Keycloak client secret placeholder',
+      overrides: { KEYCLOAK_CLIENT_SECRET: 'dummy' },
+      expectedMessage: /KEYCLOAK_CLIENT_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'fake Keycloak client secret placeholder',
+      overrides: { KEYCLOAK_CLIENT_SECRET: 'fake-client-secret-value' },
+      expectedMessage: /KEYCLOAK_CLIENT_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'local Keycloak client secret placeholder',
+      overrides: { KEYCLOAK_CLIENT_SECRET: 'local-secret' },
+      expectedMessage: /KEYCLOAK_CLIENT_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'env-var-name Keycloak client secret placeholder',
+      overrides: { KEYCLOAK_CLIENT_SECRET: 'KEYCLOAK_CLIENT_SECRET' },
+      expectedMessage: /KEYCLOAK_CLIENT_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'placeholder session secret',
+      overrides: { SESSION_SECRET: 'replace-me-session-credential-value-32chars' },
+      expectedMessage: /SESSION_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'fake session secret placeholder',
+      overrides: { SESSION_SECRET: 'fake-session-credential-value-32chars' },
+      expectedMessage: /SESSION_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'env-var-name session secret placeholder',
+      overrides: { SESSION_SECRET: 'SESSION_SECRET'.repeat(4) },
+      expectedMessage: /SESSION_SECRET must not use placeholder values in prod/u,
+    },
+    {
+      name: 'localhost database URL',
+      overrides: { DATABASE_URL: 'postgres://pine_user:pine_password@localhost:5432/pine_connect' },
+      expectedMessage: /DATABASE_URL must not use local or container-only hosts in prod/u,
+    },
+    {
+      name: 'container database URL',
+      overrides: {
+        DATABASE_URL: 'postgres://pine_user:pine_password@host.docker.internal:5432/pine_connect',
+      },
+      expectedMessage: /DATABASE_URL must not use local or container-only hosts in prod/u,
+    },
+    {
+      name: 'single-label database URL',
+      overrides: { DATABASE_URL: 'postgres://pine_user:pine_password@postgres:5432/pine_connect' },
+      expectedMessage: /DATABASE_URL must not use local or container-only hosts in prod/u,
+    },
+    {
+      name: 'localhost Redis URL',
+      overrides: { REDIS_URL: 'redis://localhost:6379' },
+      expectedMessage: /REDIS_URL must not use local or container-only hosts in prod/u,
+    },
+    {
+      name: 'container Redis URL',
+      overrides: { REDIS_URL: 'rediss://host.docker.internal:6379' },
+      expectedMessage: /REDIS_URL must not use local or container-only hosts in prod/u,
+    },
+    {
+      name: 'single-label Redis URL',
+      overrides: { REDIS_URL: 'rediss://redis:6379' },
+      expectedMessage: /REDIS_URL must not use local or container-only hosts in prod/u,
+    },
+    {
+      name: 'disabled runtime safety policy source',
+      overrides: { RUNTIME_SAFETY_POLICY_SOURCE: 'none' },
+      expectedMessage: /RUNTIME_SAFETY_POLICY_SOURCE must be database in prod/u,
+    },
+    {
+      name: 'memory rate limit counter',
+      overrides: { RUNTIME_SAFETY_COUNTER_ADAPTER: 'memory' },
+      expectedMessage: /RUNTIME_SAFETY_COUNTER_ADAPTER must be redis in prod/u,
+    },
+    {
+      name: 'memory high-risk confirmation store',
+      overrides: { HIGH_RISK_CONFIRMATION_STORE: 'memory' },
+      expectedMessage: /HIGH_RISK_CONFIRMATION_STORE must be redis in prod/u,
+    },
+    {
+      name: 'memory endpoint validation queue',
+      overrides: { MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER: 'memory' },
+      expectedMessage: /MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER must be bullmq in prod/u,
+    },
+    {
+      name: 'non-durable immutable audit',
+      overrides: { IMMUTABLE_AUDIT_SINK: 'memory' },
+      expectedMessage: /IMMUTABLE_AUDIT_SINK must be durable in prod/u,
+    },
+    {
+      name: 'disabled immutable audit',
+      overrides: { IMMUTABLE_AUDIT_SINK: 'disabled' },
+      expectedMessage: /IMMUTABLE_AUDIT_SINK must be durable in prod/u,
+    },
+    {
+      name: 'audit fail-closed disabled',
+      overrides: { IMMUTABLE_AUDIT_FAIL_CLOSED: 'false' },
+      expectedMessage: /IMMUTABLE_AUDIT_FAIL_CLOSED must be true in prod/u,
+    },
+    {
+      name: 'non-durable alert sink',
+      overrides: { ALERT_SINK: 'memory' },
+      expectedMessage: /ALERT_SINK must be durable in prod/u,
+    },
+    {
+      name: 'disabled alert sink',
+      overrides: { ALERT_SINK: 'disabled' },
+      expectedMessage: /ALERT_SINK must be durable in prod/u,
+    },
+    {
+      name: 'high-risk confirmation URL origin mismatch',
+      overrides: { HIGH_RISK_CONFIRMATION_BASE_URL: 'https://confirm.example.invalid' },
+      expectedMessage:
+        /HIGH_RISK_CONFIRMATION_BASE_URL must use the same origin as APP_BASE_URL in production/u,
+    },
+  ];
+
+  it.each(unsafeProductionCases)(
+    'rejects unsafe production config: $name',
+    ({ overrides, expectedMessage }) => {
+      expect(() => loadConfigFromEnv(buildProductionEnv(overrides))).toThrow(expectedMessage);
+    },
+  );
+
+  const unsafeUatPublicUrlCases: ReadonlyArray<{
+    readonly name: string;
+    readonly overrides: Record<string, string | undefined>;
+    readonly expectedMessage: RegExp;
+  }> = [
+    {
+      name: 'localhost API public URL',
+      overrides: { API_PUBLIC_URL: 'https://localhost:4000' },
+      expectedMessage: /API_PUBLIC_URL must use a public production hostname/u,
+    },
+    {
+      name: 'credential-bearing app URL',
+      overrides: { APP_BASE_URL: 'https://user:pass@app.example.com' },
+      expectedMessage: /APP_BASE_URL must not include credentials in production/u,
+    },
+    {
+      name: 'fragment-bearing MCP public URL',
+      overrides: { MCP_PUBLIC_URL: 'https://api.example.com/mcp#debug' },
+      expectedMessage: /MCP_PUBLIC_URL must end with \/mcp in production/u,
+    },
+    {
+      name: 'MCP URL origin mismatch',
+      overrides: { MCP_PUBLIC_URL: 'https://mcp.example.com/mcp' },
+      expectedMessage: /MCP_PUBLIC_URL must use the same origin as API_PUBLIC_URL in production/u,
+    },
+    {
+      name: 'high-risk confirmation URL origin mismatch',
+      overrides: { HIGH_RISK_CONFIRMATION_BASE_URL: 'https://confirm.example.com' },
+      expectedMessage:
+        /HIGH_RISK_CONFIRMATION_BASE_URL must use the same origin as APP_BASE_URL in production/u,
+    },
+    {
+      name: 'localhost Keycloak issuer URL',
+      overrides: { KEYCLOAK_ISSUER_URL: 'https://localhost:8080/realms/mcp-nexus' },
+      expectedMessage: /KEYCLOAK_ISSUER_URL must use a public production hostname/u,
+    },
+  ];
+
+  it.each(unsafeUatPublicUrlCases)(
+    'rejects unsafe UAT public URL config: $name',
+    ({ overrides, expectedMessage }) => {
+      expect(() =>
+        loadConfigFromEnv(
+          buildProductionEnv({
+            PINE_ENV: 'uat',
+            IMMUTABLE_AUDIT_SINK: 'memory',
+            IMMUTABLE_AUDIT_FAIL_CLOSED: 'false',
+            IMMUTABLE_AUDIT_FILE_PATH: undefined,
+            ALERT_SINK: 'memory',
+            ALERT_FILE_PATH: undefined,
+            MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER: 'memory',
+            RUNTIME_SAFETY_POLICY_SOURCE: 'none',
+            ...overrides,
+          }),
+        ),
+      ).toThrow(expectedMessage);
+    },
+  );
+
+  it('keeps local dev-auth and local public URLs available for local development', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.environment).toBe('local');
+    expect(config.auth.mode).toBe('dev');
+    expect(config.urls.apiPublicUrl).toBe('http://localhost:4000');
   });
 
   it('loads provider runtime and audit settings with defaults', () => {
@@ -335,7 +1097,7 @@ describe('loadConfigFromEnv', () => {
         ...prodEnvWithRuntimeSafety,
         HIGH_RISK_CONFIRMATION_STORE: 'memory',
       }),
-    ).toThrow(/HIGH_RISK_CONFIRMATION_STORE=memory/u);
+    ).toThrow(/HIGH_RISK_CONFIRMATION_STORE must use durable storage/u);
   });
 
   it('rejects NODE_ENV production high-risk confirmation memory storage when enabled', () => {
@@ -346,7 +1108,7 @@ describe('loadConfigFromEnv', () => {
         HIGH_RISK_CONFIRMATION_ENABLED: 'true',
         HIGH_RISK_CONFIRMATION_STORE: 'memory',
       }),
-    ).toThrow(/HIGH_RISK_CONFIRMATION_STORE=memory/u);
+    ).toThrow(/HIGH_RISK_CONFIRMATION_STORE must use durable storage/u);
   });
 
   it('parses configured high-risk confirmation risk levels', () => {
@@ -596,7 +1358,8 @@ describe('loadConfigFromEnv', () => {
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.uat.pineconnect.example',
         API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
-        ...nonLocalHttpsUrls,
+        MCP_PUBLIC_URL: 'https://api.uat.pineconnect.example/mcp',
+        KEYCLOAK_ISSUER_URL: 'https://auth.uat.pineconnect.example/realms/pine-connect',
         PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
           'provider-auth-config:swiggy': {
             clientId: 'swiggy-client-id',
@@ -626,6 +1389,61 @@ describe('loadConfigFromEnv', () => {
         }),
       }),
     ).toThrow(/PROVIDER_OAUTH_CONFIGS_JSON/u);
+  });
+
+  it('rejects private provider OAuth runtime URLs in production', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+          'provider-auth-config:swiggy': {
+            clientId: 'swiggy-client-id',
+            clientSecret: 'swiggy-live-credential-value',
+            authorizationUrl: 'https://localhost/oauth/authorize',
+            tokenUrl: 'https://127.0.0.1/oauth/token',
+            revocationUrl: 'https://10.0.0.5/oauth/revoke',
+            scopes: ['products.read'],
+          },
+        }),
+      }),
+    ).toThrow(/PROVIDER_OAUTH_CONFIGS_JSON URLs must use public production hostnames/u);
+  });
+
+  it('rejects provider OAuth placeholder client secrets in production', () => {
+    const unsafeSecretValues = ['placeholder-client-secret-value', 'local', 'template'];
+
+    for (const clientSecret of unsafeSecretValues) {
+      expect(() =>
+        loadConfigFromEnv({
+          ...prodEnvWithRuntimeSafety,
+          PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
+            'provider-auth-config:swiggy': {
+              clientId: 'swiggy-client-id',
+              clientSecret,
+              authorizationUrl: 'https://auth.swiggy.example/oauth/authorize',
+              tokenUrl: 'https://auth.swiggy.example/oauth/token',
+              scopes: ['products.read'],
+            },
+          }),
+        }),
+      ).toThrow(/PROVIDER_OAUTH_CONFIGS_JSON client secrets must not use placeholder values/u);
+    }
+  });
+
+  it('rejects localhost.localdomain DB and Redis endpoints in production', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        DATABASE_URL: 'postgres://pine:pine@localhost.localdomain:5432/pine_connect',
+      }),
+    ).toThrow(/DATABASE_URL must (?:not use local or container-only hosts|use a managed non-local production host)/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...prodEnvWithRuntimeSafety,
+        REDIS_URL: 'rediss://localhost.localdomain:6379',
+      }),
+    ).toThrow(/REDIS_URL must (?:not use local or container-only hosts|use a managed non-local production host)/u);
   });
 
   it('allows local no-auth MCP exposure and disabled audit only in local', () => {
@@ -676,7 +1494,7 @@ describe('loadConfigFromEnv', () => {
         TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
         ALLOW_NO_AUTH_MCP: 'true',
       }),
-    ).toThrow(/No-auth MCP exposure is not allowed in prod/u);
+    ).toThrow(/ALLOW_NO_AUTH_MCP must be disabled outside local or dev/u);
   });
 
   it('rejects disabled audit outside local', () => {
@@ -695,7 +1513,7 @@ describe('loadConfigFromEnv', () => {
         TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/uat-key',
         AUDIT_ENABLED: 'false',
       }),
-    ).toThrow(/AUDIT_ENABLED=false is allowed only in local/u);
+    ).toThrow(/AUDIT_ENABLED must remain enabled outside local development/u);
   });
 
   it('rejects provider call timeout and retry values outside supported ranges', () => {
@@ -832,7 +1650,7 @@ describe('loadConfigFromEnv', () => {
         TOKEN_ENCRYPTION_KMS_PROVIDER: 'local-fake',
         TOKEN_ENCRYPTION_KMS_KEY_ID: 'fake-prod-key',
       }),
-    ).toThrow(/local-fake/u);
+    ).toThrow(/TOKEN_ENCRYPTION_KMS_PROVIDER must use a managed provider/u);
   });
 
   it('rejects fake KMS provider in UAT', () => {
@@ -851,7 +1669,7 @@ describe('loadConfigFromEnv', () => {
         TOKEN_ENCRYPTION_KMS_PROVIDER: 'local-fake',
         TOKEN_ENCRYPTION_KMS_KEY_ID: 'fake-uat-key',
       }),
-    ).toThrow(/local-fake/u);
+    ).toThrow(/TOKEN_ENCRYPTION_KMS_PROVIDER must use a managed provider/u);
   });
 
   it('loads fake KMS config in local for deterministic tests', () => {
@@ -890,7 +1708,7 @@ describe('loadConfigFromEnv', () => {
         TOKEN_ENCRYPTION_LOCAL_SECRET: 'local-development-vault-secret-change-me-0001',
         TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
       }),
-    ).toThrow(/TOKEN_ENCRYPTION_MODE=local/);
+    ).toThrow(/TOKEN_ENCRYPTION_MODE must use managed encryption outside local or dev/);
   });
 
   it('does not include a too-short local vault secret in parse errors', () => {
@@ -1039,7 +1857,7 @@ describe('loadConfigFromEnv', () => {
         ...nonLocalHttpsUrls,
         SESSION_COOKIE_SECURE: 'false',
       }),
-    ).toThrow(/SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local/);
+    ).toThrow(/SESSION_COOKIE_SECURE must be enabled outside local development/);
   });
 
   it('rejects mixed loopback hostnames for local insecure browser sessions', () => {
@@ -1155,6 +1973,6 @@ describe('loadConfigFromEnv', () => {
         TOKEN_ENCRYPTION_KMS_PROVIDER: 'aws',
         TOKEN_ENCRYPTION_KMS_KEY_ID: 'arn:aws:kms:ap-south-1:123456789012:key/prod-key',
       }),
-    ).toThrow(/AUTH_MODE=dev is allowed only when PINE_ENV=local/);
+    ).toThrow(/AUTH_MODE must use production authentication/);
   });
 });

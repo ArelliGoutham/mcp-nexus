@@ -146,6 +146,14 @@ const providerOAuthConfigRefPattern =
   /^(provider-auth-config|mcp-auth-config):[a-z0-9]+([_-][a-z0-9]+)*$/u;
 const sensitiveProviderOAuthQueryKeyPattern =
   /(^|[_-])(access[_-]?token|auth[_-]?code|client[_-]?secret|code|password|refresh[_-]?token|secret|token)([_-]|$)/iu;
+const productionSecretPlaceholderPattern =
+  /<[^>]+>|placeholder|changeme|change[-_]?me|replace[-_]?me|todo|dummy|fake|local[-_]?secret|(?:^|[/\s:=])(?:local|template|client[-_]?secret|keycloak[-_]?client[-_]?secret|session[-_]?secret|token[-_]?encryption[-_]?kms[-_]?key[-_]?id)(?:$|[/\s:=])|(?:session[-_]?secret){2,}|(?:^|[/\s:=])your(?:[-_](?:kms[-_]?key[-_]?id|client[-_]?secret|session[-_]?secret|secret|token|password))?(?:$|[/\s:=])|example[-_]?secret|test[-_]?secret/iu;
+const containerOnlyProductionHostnames = new Set([
+  'docker.for.mac.localhost',
+  'docker.for.win.localhost',
+  'host.docker.internal',
+  'kubernetes.docker.internal',
+]);
 
 const providerOAuthRuntimeConfigSchema = z.object({
   clientId: z.string().min(1),
@@ -240,7 +248,7 @@ const rawConfigSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['AUTH_MODE'],
-        message: 'AUTH_MODE=dev is allowed only when PINE_ENV=local',
+        message: 'AUTH_MODE must use production authentication outside local development',
       });
     }
 
@@ -252,7 +260,7 @@ const rawConfigSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['TOKEN_ENCRYPTION_MODE'],
-        message: 'TOKEN_ENCRYPTION_MODE=local is allowed only when PINE_ENV is local or dev',
+        message: 'TOKEN_ENCRYPTION_MODE must use managed encryption outside local or dev',
       });
     }
 
@@ -301,7 +309,7 @@ const rawConfigSchema = z
         code: z.ZodIssueCode.custom,
         path: ['TOKEN_ENCRYPTION_KMS_PROVIDER'],
         message:
-          'TOKEN_ENCRYPTION_KMS_PROVIDER=local-fake is allowed only when PINE_ENV is local or dev',
+          'TOKEN_ENCRYPTION_KMS_PROVIDER must use a managed provider outside local or dev',
       });
     }
 
@@ -309,7 +317,7 @@ const rawConfigSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['SESSION_COOKIE_SECURE'],
-        message: 'SESSION_COOKIE_SECURE=false is allowed only when PINE_ENV=local',
+        message: 'SESSION_COOKIE_SECURE must be enabled outside local development',
       });
     }
 
@@ -376,7 +384,7 @@ const rawConfigSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['AUDIT_ENABLED'],
-        message: 'AUDIT_ENABLED=false is allowed only in local',
+        message: 'AUDIT_ENABLED must remain enabled outside local development',
       });
     }
 
@@ -450,7 +458,7 @@ const rawConfigSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['ALLOW_NO_AUTH_MCP'],
-        message: `No-auth MCP exposure is not allowed in ${value.PINE_ENV}`,
+        message: 'ALLOW_NO_AUTH_MCP must be disabled outside local or dev',
       });
     }
 
@@ -479,7 +487,7 @@ const rawConfigSchema = z
         code: z.ZodIssueCode.custom,
         path: ['RUNTIME_SAFETY_COUNTER_ADAPTER'],
         message:
-          'RUNTIME_SAFETY_COUNTER_ADAPTER=memory is allowed only when PINE_ENV is local or dev',
+          'RUNTIME_SAFETY_COUNTER_ADAPTER must use durable counters outside local or dev',
       });
     }
 
@@ -500,7 +508,7 @@ const rawConfigSchema = z
         code: z.ZodIssueCode.custom,
         path: ['HIGH_RISK_CONFIRMATION_STORE'],
         message:
-          'HIGH_RISK_CONFIRMATION_STORE=memory is not allowed when NODE_ENV=production or PINE_ENV=prod and high-risk confirmation is enabled',
+          'HIGH_RISK_CONFIRMATION_STORE must use durable storage when production runtime is active',
       });
     }
 
@@ -522,9 +530,11 @@ const rawConfigSchema = z
         code: z.ZodIssueCode.custom,
         path: ['MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION'],
         message:
-          'MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION=true is allowed only when PINE_ENV is local or dev',
+          'MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION is allowed only when PINE_ENV is local or dev',
       });
     }
+
+    validateProductionDeploymentContract(value, ctx);
   });
 
 /**
@@ -840,6 +850,529 @@ function isLoopbackHostname(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 }
 
+function addConfigIssue(ctx: z.RefinementCtx, path: string, message: string): void {
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    path: [path],
+    message,
+  });
+}
+
+function requireHttpsPublicUrlInProduction(
+  ctx: z.RefinementCtx,
+  path: string,
+  value: string | undefined,
+): URL | null {
+  if (value === undefined) {
+    return null;
+  }
+
+  const url = new URL(value);
+
+  if (url.protocol !== 'https:') {
+    addConfigIssue(ctx, path, `${path} must use https in production`);
+  }
+
+  if (!isPublicProductionHostname(url.hostname)) {
+    addConfigIssue(ctx, path, `${path} must use a public production hostname`);
+  }
+
+  if (url.username !== '' || url.password !== '') {
+    addConfigIssue(ctx, path, `${path} must not include credentials in production`);
+  }
+
+  if (url.search !== '' || url.hash !== '') {
+    addConfigIssue(ctx, path, `${path} must not include query strings or fragments in production`);
+  }
+
+  return url;
+}
+
+function requireNoLocalProductionEndpoint(
+  ctx: z.RefinementCtx,
+  path: string,
+  value: string,
+): void {
+  const url = new URL(value);
+  if (isLocalOrContainerOnlyProductionEndpointHostname(url.hostname)) {
+    addConfigIssue(ctx, path, `${path} must not use local or container-only hosts in prod`);
+  }
+}
+
+function isPublicProductionHostname(hostname: string): boolean {
+  const isIpv6Literal = hostname.startsWith('[') && hostname.endsWith(']');
+  const normalized = normalizeProductionHostname(hostname);
+  if (normalized === null) {
+    return false;
+  }
+
+  if (
+    normalized === 'localhost' ||
+    normalized === 'localhost.localdomain' ||
+    normalized === '0.0.0.0' ||
+    normalized === '::' ||
+    normalized === '::1' ||
+    normalized.endsWith('.localhost') ||
+    normalized === 'invalid' ||
+    normalized.endsWith('.invalid') ||
+    normalized.endsWith('.local') ||
+    normalized.endsWith('.test') ||
+    normalized === 'localhost.localdomain' ||
+    containerOnlyProductionHostnames.has(normalized)
+  ) {
+    return false;
+  }
+
+  const ipv4Octets = parseIpv4Octets(normalized);
+  if (ipv4Octets !== null) {
+    return !isNonPublicIpv4Address(ipv4Octets);
+  }
+
+  const mappedIpv4Octets = parseIpv4MappedIpv6Octets(normalized);
+  if (mappedIpv4Octets !== null) {
+    return !isNonPublicIpv4Address(mappedIpv4Octets);
+  }
+
+  const compatibleIpv4Octets = parseIpv4CompatibleIpv6Octets(normalized);
+  if (compatibleIpv4Octets !== null) {
+    return !isNonPublicIpv4Address(compatibleIpv4Octets);
+  }
+
+  if (isIpv6Literal) {
+    return !isNonPublicIpv6Literal(normalized);
+  }
+
+  if (!isValidProductionDnsHostname(normalized)) {
+    return false;
+  }
+
+  return true;
+}
+
+function isLocalOrContainerOnlyProductionEndpointHostname(hostname: string): boolean {
+  const isIpv6Literal = hostname.startsWith('[') && hostname.endsWith(']');
+  const normalized = normalizeProductionHostname(hostname);
+  if (normalized === null) {
+    return true;
+  }
+
+  if (
+    normalized === 'localhost' ||
+    normalized === 'localhost.localdomain' ||
+    normalized === '0.0.0.0' ||
+    normalized === '::' ||
+    normalized === '::1' ||
+    normalized.endsWith('.localhost') ||
+    normalized.endsWith('.local') ||
+    normalized.endsWith('.test') ||
+    normalized.endsWith('.invalid') ||
+    containerOnlyProductionHostnames.has(normalized)
+  ) {
+    return true;
+  }
+
+  const ipv4Octets = parseIpv4Octets(normalized);
+  if (ipv4Octets !== null) {
+    return isLocalOrContainerOnlyIpv4Address(ipv4Octets);
+  }
+
+  const mappedIpv4Octets = parseIpv4MappedIpv6Octets(normalized);
+  if (mappedIpv4Octets !== null) {
+    return isLocalOrContainerOnlyIpv4Address(mappedIpv4Octets);
+  }
+
+  const compatibleIpv4Octets = parseIpv4CompatibleIpv6Octets(normalized);
+  if (compatibleIpv4Octets !== null) {
+    return isLocalOrContainerOnlyIpv4Address(compatibleIpv4Octets);
+  }
+
+  if (isIpv6Literal) {
+    return isLocalOrContainerOnlyIpv6Literal(normalized);
+  }
+
+  return !normalized.includes('.');
+}
+
+function isLocalOrContainerOnlyIpv4Address(
+  octets: readonly [number, number, number, number],
+): boolean {
+  const [first, second] = octets;
+  return first === 0 || first === 127 || (first === 169 && second === 254) || first >= 224;
+}
+
+function isLocalOrContainerOnlyIpv6Literal(hostname: string): boolean {
+  if (!hostname.includes(':')) {
+    return false;
+  }
+
+  const embeddedIpv4Octets = parseEmbeddedIpv4Suffix(hostname);
+  if (
+    embeddedIpv4Octets !== null &&
+    isLocalOrContainerOnlyIpv4Address(embeddedIpv4Octets)
+  ) {
+    return true;
+  }
+
+  if (hostname === '::' || hostname === '::1' || hostname.startsWith('::')) {
+    return true;
+  }
+
+  const firstHextet = Number.parseInt(hostname.split(':', 1)[0] ?? '', 16);
+  if (!Number.isInteger(firstHextet)) {
+    return false;
+  }
+
+  return (firstHextet & 0xffc0) === 0xfe80 || (firstHextet & 0xff00) === 0xff00;
+}
+
+function normalizeProductionHostname(hostname: string): string | null {
+  const normalized = hostname.toLowerCase().replace(/^\[|\]$/gu, '');
+  const withoutTrailingRoot = normalized.endsWith('.') ? normalized.slice(0, -1) : normalized;
+
+  if (
+    withoutTrailingRoot.length === 0 ||
+    withoutTrailingRoot.startsWith('.') ||
+    withoutTrailingRoot.endsWith('.') ||
+    withoutTrailingRoot.includes('..')
+  ) {
+    return null;
+  }
+
+  return withoutTrailingRoot;
+}
+
+function isValidProductionDnsHostname(hostname: string): boolean {
+  if (!hostname.includes('.') || hostname.length > 253) {
+    return false;
+  }
+
+  return hostname
+    .split('.')
+    .every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u.test(label));
+}
+
+function isNonPublicIpv4Address(octets: readonly [number, number, number, number]): boolean {
+  const [first, second] = octets;
+  return (
+    first === 10 ||
+    first === 127 ||
+    first === 0 ||
+    first >= 224 ||
+    (first === 100 && second >= 64 && second <= 127) ||
+    (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 0 && octets[2] === 0) ||
+    (first === 192 && second === 0 && octets[2] === 2) ||
+    (first === 192 && second === 88 && octets[2] === 99) ||
+    (first === 192 && second === 168) ||
+    (first === 198 && (second === 18 || second === 19)) ||
+    (first === 198 && second === 51 && octets[2] === 100) ||
+    (first === 203 && second === 0 && octets[2] === 113) ||
+    (first === 169 && second === 254)
+  );
+}
+
+function isNonPublicIpv6Literal(hostname: string): boolean {
+  const embeddedIpv4Octets = parseEmbeddedIpv4Suffix(hostname);
+  if (embeddedIpv4Octets !== null && isNonPublicIpv4Address(embeddedIpv4Octets)) {
+    return true;
+  }
+
+  if (
+    hostname === '::' ||
+    hostname === '::1' ||
+    hostname.startsWith('::') ||
+    hostname.startsWith('64:ff9b:')
+  ) {
+    return true;
+  }
+
+  const firstHextet = Number.parseInt(hostname.split(':', 1)[0] ?? '', 16);
+  if (!Number.isInteger(firstHextet)) {
+    return false;
+  }
+
+  const secondHextet = Number.parseInt(hostname.split(':', 2)[1] ?? '', 16);
+  return (
+    (firstHextet & 0xfe00) === 0xfc00 ||
+    (firstHextet & 0xffc0) === 0xfe80 ||
+    (firstHextet & 0xffc0) === 0xfec0 ||
+    hostname.startsWith('100::') ||
+    (firstHextet === 0x2001 && secondHextet === 0x0000) ||
+    (firstHextet === 0x2001 && secondHextet === 0x0002) ||
+    (firstHextet === 0x2001 && secondHextet === 0x0db8) ||
+    firstHextet === 0x2002 ||
+    (firstHextet & 0xff00) === 0xff00
+  );
+}
+
+function parseIpv4MappedIpv6Octets(
+  hostname: string,
+): readonly [number, number, number, number] | null {
+  const mappedPrefix = '::ffff:';
+  if (!hostname.startsWith(mappedPrefix)) {
+    return null;
+  }
+
+  const suffix = hostname.slice(mappedPrefix.length);
+  const dottedOctets = parseIpv4Octets(suffix);
+  if (dottedOctets !== null) {
+    return dottedOctets;
+  }
+
+  const hextets = suffix.split(':');
+  if (hextets.length !== 2) {
+    return null;
+  }
+
+  const [highRaw, lowRaw] = hextets;
+  if (highRaw === undefined || lowRaw === undefined) {
+    return null;
+  }
+
+  const high = parseIpv6Hextet(highRaw);
+  const low = parseIpv6Hextet(lowRaw);
+  if (high === null || low === null) {
+    return null;
+  }
+
+  return [(high >> 8) & 0xff, high & 0xff, (low >> 8) & 0xff, low & 0xff];
+}
+
+function parseIpv4CompatibleIpv6Octets(
+  hostname: string,
+): readonly [number, number, number, number] | null {
+  const compatiblePrefix = '::';
+  if (!hostname.startsWith(compatiblePrefix)) {
+    return null;
+  }
+
+  const suffix = hostname.slice(compatiblePrefix.length);
+  const hextets = suffix.split(':');
+  if (hextets.length !== 2) {
+    return null;
+  }
+
+  const [highRaw, lowRaw] = hextets;
+  if (highRaw === undefined || lowRaw === undefined) {
+    return null;
+  }
+
+  const high = parseIpv6Hextet(highRaw);
+  const low = parseIpv6Hextet(lowRaw);
+  if (high === null || low === null) {
+    return null;
+  }
+
+  return [(high >> 8) & 0xff, high & 0xff, (low >> 8) & 0xff, low & 0xff];
+}
+
+function parseEmbeddedIpv4Suffix(hostname: string): readonly [number, number, number, number] | null {
+  const lastSegment = hostname.slice(hostname.lastIndexOf(':') + 1);
+  if (!lastSegment.includes('.')) {
+    return null;
+  }
+
+  return parseIpv4Octets(lastSegment);
+}
+
+function parseIpv6Hextet(value: string): number | null {
+  if (!/^[0-9a-f]{1,4}$/iu.test(value)) {
+    return null;
+  }
+
+  return Number.parseInt(value, 16);
+}
+
+function parseIpv4Octets(hostname: string): readonly [number, number, number, number] | null {
+  const segments = hostname.split('.');
+  if (segments.length !== 4) {
+    return null;
+  }
+
+  const octets = segments.map((segment) => Number(segment));
+  if (
+    octets.some(
+      (octet, index) =>
+        !Number.isInteger(octet) ||
+        octet < 0 ||
+        octet > 255 ||
+        String(octet) !== segments[index],
+    )
+  ) {
+    return null;
+  }
+
+  return octets as [number, number, number, number];
+}
+
+function validateProductionDeploymentContract(
+  value: z.infer<typeof rawConfigSchema>,
+  ctx: z.RefinementCtx,
+): void {
+  if (value.PINE_ENV === 'uat' || value.PINE_ENV === 'prod') {
+    const apiUrl = requireHttpsPublicUrlInProduction(ctx, 'API_PUBLIC_URL', value.API_PUBLIC_URL);
+    const appUrl = requireHttpsPublicUrlInProduction(ctx, 'APP_BASE_URL', value.APP_BASE_URL);
+    const mcpUrl = requireHttpsPublicUrlInProduction(ctx, 'MCP_PUBLIC_URL', value.MCP_PUBLIC_URL);
+    requireHttpsPublicUrlInProduction(ctx, 'KEYCLOAK_ISSUER_URL', value.KEYCLOAK_ISSUER_URL);
+    const confirmationUrl = requireHttpsPublicUrlInProduction(
+      ctx,
+      'HIGH_RISK_CONFIRMATION_BASE_URL',
+      value.HIGH_RISK_CONFIRMATION_BASE_URL,
+    );
+
+    if (
+      mcpUrl !== null &&
+      (mcpUrl.pathname !== '/mcp' || mcpUrl.search !== '' || mcpUrl.hash !== '')
+    ) {
+      addConfigIssue(ctx, 'MCP_PUBLIC_URL', 'MCP_PUBLIC_URL must end with /mcp in production');
+    }
+
+    if (apiUrl !== null && mcpUrl !== null && apiUrl.origin !== mcpUrl.origin) {
+      addConfigIssue(
+        ctx,
+        'MCP_PUBLIC_URL',
+        'MCP_PUBLIC_URL must use the same origin as API_PUBLIC_URL in production',
+      );
+    }
+
+    if (appUrl !== null && confirmationUrl !== null && confirmationUrl.origin !== appUrl.origin) {
+      addConfigIssue(
+        ctx,
+        'HIGH_RISK_CONFIRMATION_BASE_URL',
+        'HIGH_RISK_CONFIRMATION_BASE_URL must use the same origin as APP_BASE_URL in production',
+      );
+    }
+  }
+
+  if (value.PINE_ENV !== 'prod') {
+    return;
+  }
+
+  if (value.NODE_ENV !== 'production') {
+    addConfigIssue(ctx, 'NODE_ENV', 'NODE_ENV must be production in prod');
+  }
+
+  if (!value.LOGGING_ENABLED) {
+    addConfigIssue(ctx, 'LOGGING_ENABLED', 'LOGGING_ENABLED must be true in prod');
+  }
+
+  if (value.LOG_LEVEL === 'silent') {
+    addConfigIssue(ctx, 'LOG_LEVEL', 'LOG_LEVEL must not be silent in prod');
+  }
+
+  requireNoLocalProductionEndpoint(ctx, 'DATABASE_URL', value.DATABASE_URL);
+  requireNoLocalProductionEndpoint(ctx, 'REDIS_URL', value.REDIS_URL);
+
+  if (value.AUTH_MODE === 'dev') {
+    addConfigIssue(
+      ctx,
+      'AUTH_MODE',
+      'AUTH_MODE must use production authentication in prod',
+    );
+  }
+
+  if (value.ALLOW_NO_AUTH_MCP) {
+    addConfigIssue(ctx, 'ALLOW_NO_AUTH_MCP', 'ALLOW_NO_AUTH_MCP must be disabled in prod');
+  }
+
+  if (value.TOKEN_ENCRYPTION_MODE !== 'kms') {
+    addConfigIssue(ctx, 'TOKEN_ENCRYPTION_MODE', 'TOKEN_ENCRYPTION_MODE must be kms in prod');
+  }
+
+  if (value.TOKEN_ENCRYPTION_KMS_PROVIDER === 'local-fake') {
+    addConfigIssue(
+      ctx,
+      'TOKEN_ENCRYPTION_KMS_PROVIDER',
+      'TOKEN_ENCRYPTION_KMS_PROVIDER must use a managed provider in prod',
+    );
+  }
+
+  if (value.TOKEN_ENCRYPTION_KMS_KEY_ID === undefined) {
+    addConfigIssue(
+      ctx,
+      'TOKEN_ENCRYPTION_KMS_KEY_ID',
+      'TOKEN_ENCRYPTION_KMS_KEY_ID is required in prod',
+    );
+  } else if (productionSecretPlaceholderPattern.test(value.TOKEN_ENCRYPTION_KMS_KEY_ID)) {
+    addConfigIssue(
+      ctx,
+      'TOKEN_ENCRYPTION_KMS_KEY_ID',
+      'TOKEN_ENCRYPTION_KMS_KEY_ID must not use placeholder values in prod',
+    );
+  }
+
+  if (productionSecretPlaceholderPattern.test(value.KEYCLOAK_CLIENT_SECRET)) {
+    addConfigIssue(
+      ctx,
+      'KEYCLOAK_CLIENT_SECRET',
+      'KEYCLOAK_CLIENT_SECRET must not use placeholder values in prod',
+    );
+  }
+
+  if (productionSecretPlaceholderPattern.test(value.SESSION_SECRET)) {
+    addConfigIssue(
+      ctx,
+      'SESSION_SECRET',
+      'SESSION_SECRET must not use placeholder values in prod',
+    );
+  }
+
+  if (value.RUNTIME_SAFETY_POLICY_SOURCE !== 'database') {
+    addConfigIssue(
+      ctx,
+      'RUNTIME_SAFETY_POLICY_SOURCE',
+      'RUNTIME_SAFETY_POLICY_SOURCE must be database in prod',
+    );
+  }
+
+  if (value.RUNTIME_SAFETY_COUNTER_ADAPTER !== 'redis') {
+    addConfigIssue(
+      ctx,
+      'RUNTIME_SAFETY_COUNTER_ADAPTER',
+      'RUNTIME_SAFETY_COUNTER_ADAPTER must be redis in prod',
+    );
+  }
+
+  const highRiskConfirmationStore = value.HIGH_RISK_CONFIRMATION_STORE ?? 'redis';
+  const endpointValidationQueueAdapter = value.MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER ?? 'bullmq';
+
+  if (highRiskConfirmationStore !== 'redis') {
+    addConfigIssue(
+      ctx,
+      'HIGH_RISK_CONFIRMATION_STORE',
+      'HIGH_RISK_CONFIRMATION_STORE must be redis in prod',
+    );
+  }
+
+  if (endpointValidationQueueAdapter !== 'bullmq') {
+    addConfigIssue(
+      ctx,
+      'MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER',
+      'MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER must be bullmq in prod',
+    );
+  }
+
+  if (value.IMMUTABLE_AUDIT_SINK !== 'file') {
+    addConfigIssue(
+      ctx,
+      'IMMUTABLE_AUDIT_SINK',
+      'IMMUTABLE_AUDIT_SINK must be durable in prod',
+    );
+  }
+
+  if (!value.IMMUTABLE_AUDIT_FAIL_CLOSED) {
+    addConfigIssue(
+      ctx,
+      'IMMUTABLE_AUDIT_FAIL_CLOSED',
+      'IMMUTABLE_AUDIT_FAIL_CLOSED must be true in prod',
+    );
+  }
+
+  if (value.ALERT_SINK !== 'file') {
+    addConfigIssue(ctx, 'ALERT_SINK', 'ALERT_SINK must be durable in prod');
+  }
+}
+
 function parseProviderOAuthConfigs(
   rawJson: string,
   environment: PineEnvironment,
@@ -866,6 +1399,15 @@ function parseProviderOAuthConfigs(
     const config = providerOAuthRuntimeConfigSchema.safeParse(rawConfig);
     if (!config.success) {
       throw new Error('PROVIDER_OAUTH_CONFIGS_JSON contains an invalid provider OAuth config');
+    }
+
+    if (
+      environment === 'prod' &&
+      productionSecretPlaceholderPattern.test(config.data.clientSecret)
+    ) {
+      throw new Error(
+        'PROVIDER_OAUTH_CONFIGS_JSON client secrets must not use placeholder values',
+      );
     }
 
     validateProviderOAuthUrl(config.data.authorizationUrl, environment);
@@ -910,5 +1452,12 @@ function validateProviderOAuthUrl(value: string, environment: PineEnvironment): 
     if (sensitiveProviderOAuthQueryKeyPattern.test(key)) {
       throw new Error('PROVIDER_OAUTH_CONFIGS_JSON URLs must not include secret query parameters');
     }
+  }
+
+  if (
+    (environment === 'uat' || environment === 'prod') &&
+    !isPublicProductionHostname(url.hostname)
+  ) {
+    throw new Error('PROVIDER_OAUTH_CONFIGS_JSON URLs must use public production hostnames');
   }
 }

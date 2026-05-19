@@ -6,7 +6,8 @@
 > review, and final verification before completion. Steps use checkbox (`- [ ]`) syntax for
 > tracking.
 
-**Status:** Draft for implementation planning.
+**Status:** In progress. Slice 66 is implemented locally; production rollout remains blocked until
+operator-owned deployment evidence is supplied and reviewed.
 
 **Goal:** Make MCP Nexus deployable as a production-grade remote MCP gateway and OAuth resource
 server for controlled private connector testing and later public connector distribution.
@@ -54,28 +55,42 @@ Out of scope:
 
 ### Slice 66: Production Deployment Configuration And Environment Contract
 
-Status: Planned in `docs/superpowers/plans/2026-05-19-slice-66-production-deployment-configuration-environment-contract.md`.
+Status: Implemented locally in `codex/slice-66-production-deployment-config`. Production rollout
+evidence remains blocked by default until operators supply sanitized evidence for the required
+production groups.
 
 Goal: Define and enforce the deployment configuration contract before public metadata and readiness
 are hardened.
 
 Deliverables:
 
-- [ ] Production config policy extracted into a named domain helper.
-- [ ] Production rejects local-only public URLs, dev auth, no-auth MCP, local/fake KMS, memory-only
+- [x] Production config policy extracted into a named domain helper.
+- [x] Production rejects local-only public URLs, dev auth, no-auth MCP, local/fake KMS, memory-only
   stores, non-durable audit/alert settings, and missing production observability hooks.
-- [ ] Lower environments keep explicit local/dev allowances.
-- [ ] `.env.example` separates local defaults from production examples without secrets.
-- [ ] Docs include a complete environment matrix and operator-owned secret inventory.
-- [ ] `pnpm smoke:phase8:deployment-config` generates sanitized deployment config evidence.
+- [x] Lower environments keep explicit local/dev allowances.
+- [x] `.env.example` separates local defaults from production examples without secrets.
+- [x] Docs include a complete environment matrix and operator-owned secret inventory.
+- [x] `pnpm smoke:phase8:deployment-config` generates sanitized deployment config evidence.
 
 Verification:
 
-- [ ] Config tests cover production rejections and lower-environment allowances.
-- [ ] Smoke report rejects secret-looking evidence and local production URLs.
-- [ ] Docs checks pass.
-- [ ] No raw credentials, callback query strings, database URLs with passwords, Redis URLs with
+- [x] Config tests cover production rejections and lower-environment allowances.
+- [x] Smoke report rejects secret-looking evidence and local production URLs.
+- [x] Docs checks pass.
+- [x] No raw credentials, callback query strings, database URLs with passwords, Redis URLs with
   passwords, auth codes, cookies, provider secrets, or token values appear in evidence.
+
+Command evidence:
+
+- `pnpm --filter @pine-connect/config test -- config-schema`
+- `node --test scripts/smoke/phase-8-deployment-config-report.test.mjs`
+- `pnpm smoke:phase8:deployment-config`
+- `pnpm --filter @pine-connect/docs check`
+- `pnpm --filter @pine-connect/docs typecheck`
+- `pnpm --filter @pine-connect/config typecheck`
+- `pnpm --filter @pine-connect/config lint`
+- `pnpm verify`
+- `git diff --check`
 
 ### Slice 67: Public OAuth And MCP Metadata Conformance
 
