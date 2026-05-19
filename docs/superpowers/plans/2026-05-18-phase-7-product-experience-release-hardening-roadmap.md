@@ -5,7 +5,7 @@
 > compliance, code quality, audit eligibility, observability eligibility, visual QA, and final
 > verification before completion. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Implemented locally through Slice 64; pending operator-owned manual visual evidence and production rollout approval.
+**Status:** Implemented locally through Slice 65; pending operator-owned manual visual evidence capture and production rollout approval.
 
 **Goal:** Turn the MCP Nexus product experience from implemented screens into a consistent,
 release-ready product surface across customer, admin, developer, docs, auth, and access-state
@@ -214,6 +214,39 @@ Residual boundary:
 - Phase 7 local evidence does not replace live third-party provider validation, production
   allow-list changes, managed observability routing, or production rollout approval.
 
+### Slice 65: Phase 7 Visual QA Release Closeout
+
+Status: Implemented locally in `docs/superpowers/plans/2026-05-19-slice-65-phase-7-visual-qa-release-closeout.md`.
+
+Goal: Convert the Phase 7 evidence template into a sanitized manual visual/accessibility evidence
+collector with optional strict release gating.
+
+Deliverables:
+
+- [x] Phase 7 smoke report accepts optional sanitized manual visual QA evidence JSON.
+- [x] Phase 7 smoke report accepts optional sanitized accessibility QA evidence JSON.
+- [x] Manual evidence parser rejects callback URLs, token-like values, unknown routes, duplicate
+  rows, invalid statuses, and malformed JSON.
+- [x] Default smoke command remains source-gate compatible and records manual QA as pending.
+- [x] `PHASE7_REQUIRE_MANUAL_EVIDENCE=true` blocks release closeout until every manual visual and
+  accessibility row passes.
+- [x] Evidence markdown records source, manual visual, accessibility, strict release, no-secrets, and
+  residual operator-owned boundaries.
+
+Verification:
+
+- [x] Focused report tests cover source-gate compatibility, strict release mode, manual evidence
+  success, and secret rejection.
+- [x] Default smoke command regenerates deterministic evidence without requiring browser artifacts.
+- [x] Strict mode can be used after operator browser QA to prove every manual route and accessibility
+  row has sanitized pass evidence.
+
+Residual boundary:
+
+- Browser screenshot capture and live third-party provider validation remain operator-owned.
+- Strict release mode proves the evidence JSON is complete and sanitized; it does not itself perform
+  browser automation or production rollout approval.
+
 ## Cross-Slice Gates
 
 Every Phase 7 slice must report:
@@ -233,7 +266,9 @@ Every Phase 7 slice must report:
 2. Slice 61 second, because visual primitives and parity fixes reduce later page-by-page churn.
 3. Slice 62 third, because account/auth/access-state pages are the highest-risk UX boundaries.
 4. Slice 63 fourth, because docs and developer portal parity should consume the corrected tokens.
-5. Slice 64 last, because it codifies the evidence after the pages stabilize.
+5. Slice 64 after the pages stabilize, because it codifies the initial evidence template.
+6. Slice 65 last, because it closes the local release gate with sanitized manual visual and
+   accessibility evidence handling.
 
 ## Phase Completion Criteria
 
@@ -244,6 +279,7 @@ Phase 7 is complete when:
 - [x] Duplicate desktop route navigation is removed where side navigation owns those routes.
 - [x] Access-denied and sign-in-required states are actionable and consistent.
 - [x] Docs match the approved MCP Nexus docs direction closely enough for stakeholder review.
-- [x] Local automated and manual visual QA evidence exists without secrets.
+- [x] Local automated evidence exists and strict manual visual/accessibility evidence mode is
+  available without allowing secrets into the repository.
 - [x] The remaining work list contains only intentionally deferred product features or operator-owned
   production rollout items.
