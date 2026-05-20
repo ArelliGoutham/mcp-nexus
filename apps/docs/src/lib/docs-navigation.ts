@@ -42,7 +42,10 @@ export const docsNavigation: readonly DocsNavGroup[] = [
   },
   {
     label: 'Auth',
-    items: [{ label: 'OAuth requirements', href: '/docs/auth/oauth-requirements' }],
+    items: [
+      { label: 'OAuth requirements', href: '/docs/auth/oauth-requirements' },
+      { label: 'Private remote MCP setup', href: '/docs/auth/private-remote-mcp-client-setup' },
+    ],
   },
   {
     label: 'SDKs',

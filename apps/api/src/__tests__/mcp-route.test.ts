@@ -51,6 +51,10 @@ function expectedMcpChallenge(scope = 'mcp:tools.read mcp:tools.call'): string {
   return `Bearer resource_metadata="http://127.0.0.1:4000/.well-known/oauth-protected-resource", scope="${scope}"`;
 }
 
+function expectedPublicMcpChallenge(scope = 'mcp:tools.read mcp:tools.call'): string {
+  return `Bearer resource_metadata="https://api.mcp-nexus.example.com/.well-known/oauth-protected-resource", scope="${scope}"`;
+}
+
 function mcpBearerHeaders(token = signedMcpAccessToken): Record<string, string> {
   return {
     authorization: `Bearer ${token}`,
@@ -374,6 +378,95 @@ describe('/mcp route', () => {
       }),
     );
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain(config.urls.mcpPublicUrl);
+
+    await app.close();
+  });
+
+  it('uses configured public protected-resource metadata URL in MCP bearer challenges', async () => {
+    const publicConfig = createApiTestConfig({
+      urls: {
+        apiPublicUrl: 'https://api.mcp-nexus.example.com',
+        appBaseUrl: 'https://app.mcp-nexus.example.com',
+        mcpPublicUrl: 'https://api.mcp-nexus.example.com/mcp',
+      },
+    });
+    const app = await buildApiApp(publicConfig, {
+      serviceFactory: () => createServices(),
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      payload: { jsonrpc: '2.0', id: 'public-challenge', method: 'tools/list', params: {} },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.headers['www-authenticate']).toBe(expectedPublicMcpChallenge());
+
+    const metadata = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-protected-resource',
+    });
+    const metadataBody = metadata.json<{
+      readonly authorization_servers: readonly string[];
+    }>();
+    const challenge = String(response.headers['www-authenticate']);
+    const resourceMetadataUrl = challenge.match(/resource_metadata="([^"]+)"/u)?.[1];
+
+    expect(resourceMetadataUrl).toBe(
+      'https://api.mcp-nexus.example.com/.well-known/oauth-protected-resource',
+    );
+    expect(resourceMetadataUrl === undefined ? undefined : new URL(resourceMetadataUrl).origin).toBe(
+      metadataBody.authorization_servers[0],
+    );
+
+    await app.close();
+  });
+
+  it('returns a bearer challenge for unauthenticated MCP GET probes', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices(),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/mcp',
+    });
+
+    expect(response.statusCode).toBe(405);
+    expect(response.headers['www-authenticate']).toBe(expectedMcpChallenge());
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: null,
+      error: {
+        code: -32000,
+        message: 'Method not allowed.',
+      },
+    });
+
+    await app.close();
+  });
+
+  it('returns a bearer challenge for unauthenticated MCP DELETE probes', async () => {
+    const app = await buildApiApp(config, {
+      serviceFactory: () => createServices(),
+    });
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/mcp',
+    });
+
+    expect(response.statusCode).toBe(405);
+    expect(response.headers['www-authenticate']).toBe(expectedMcpChallenge());
+    expect(response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: null,
+      error: {
+        code: -32000,
+        message: 'Method not allowed.',
+      },
+    });
 
     await app.close();
   });
