@@ -77,6 +77,36 @@ MCP Nexus should model target AI-client expectations as distribution profiles. A
 the expected public URL shape, auth mode, metadata checks, scope strategy, app metadata, submission
 status, test evidence, and manual validation status.
 
+## Distribution Profile Vocabulary
+
+Phase 9 uses explicit distribution profile IDs so automated checks, SDK docs, operator evidence,
+and later public submission work speak the same language.
+
+- `generic_remote_mcp`: portable MCP remote-server compatibility that does not assume ChatGPT,
+  Claude, or another proprietary app surface.
+- `chatgpt_private`: private ChatGPT/OpenAI Apps SDK validation path for controlled local or
+  workspace testing.
+- `chatgpt_workspace`: ChatGPT/OpenAI Apps SDK workspace distribution readiness after private
+  validation.
+- `chatgpt_public_review`: ChatGPT/OpenAI public review readiness. This remains blocked in Phase 9
+  until live private/workspace evidence and support readiness exist.
+- `claude_style_remote`: Claude Desktop or `mcp-remote`-style remote MCP client readiness.
+
+Distribution profiles use these status IDs:
+
+- `not_started`: the profile contract has not been prepared.
+- `automated_ready`: local source, docs, and smoke evidence are ready without live manual testing.
+- `manual_validation_blocked`: live validation is required but intentionally blocked until
+  operator-owned evidence is supplied.
+- `manual_validation_passed`: sanitized operator evidence proves the live validation step passed.
+- `public_submission_blocked`: public directory/app review remains blocked and out of local
+  completion scope.
+
+Phase 9 must distinguish portable MCP behavior from ChatGPT/OpenAI-specific Apps SDK behavior. The
+portable MCP path remains the gateway baseline, while ChatGPT/OpenAI-specific Apps SDK behavior is
+treated as profile-specific readiness and not as a replacement for the MCP Nexus gateway contract.
+Public submission remains blocked until a later phase or an explicit operator/user approval.
+
 ### Automated Evidence First
 
 Every Phase 9 slice must be verifiable without the user manually opening ChatGPT, Claude, or a live
