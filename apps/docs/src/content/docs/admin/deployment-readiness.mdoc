@@ -1,0 +1,125 @@
+---
+title: Deployment readiness
+description: Use health, readiness, runtime checks, and sanitized evidence to promote MCP Nexus across local, staging, and production.
+section: admin
+audience: operator
+sourceRoute: /operations/deployment-readiness
+status: current
+---
+
+# Deployment readiness
+
+MCP Nexus exposes two operational endpoints:
+
+- `GET /health` proves the API process is alive.
+- `GET /ready` summarizes whether the configured deployment can safely receive traffic.
+
+Readiness responses are safe summaries only. They do not include database URLs, Redis URLs,
+Keycloak client secrets, KMS key IDs, bearer tokens, auth codes, callback query strings, cookies,
+provider payloads, prompts, tool arguments, passwords, private keys, or session identifiers.
+
+## Readiness response
+
+`/ready` returns `200` for `ready` and `degraded`, and `503` for `blocked`.
+
+Statuses:
+
+- `ready`: every readiness check passed.
+- `degraded`: lower-environment or optional-adapter warnings are present, but traffic may continue.
+- `blocked`: at least one deployment gate is not safe for traffic.
+
+Each check includes:
+
+- `id`: stable check identifier.
+- `component`: safe component category.
+- `status`: `pass`, `warn`, or `blocked`.
+- `summary`: sanitized operator guidance.
+
+## Local promotion checklist
+
+Before local validation:
+
+- Start Postgres and Redis with local development configuration.
+- Run `pnpm db:migrate`.
+- Run `pnpm --filter @pine-connect/api test -- health-route`.
+- Confirm `GET /health` returns `ok`.
+- Confirm `GET /ready` returns either `ready` or `degraded`.
+- Treat `degraded` as expected when local-only adapters are selected.
+
+## Staging promotion checklist
+
+Before staging traffic:
+
+- Use the same build artifact intended for production.
+- Configure public HTTPS `APP_BASE_URL`, `API_PUBLIC_URL`, and `MCP_PUBLIC_URL`.
+- Use Keycloak authentication mode.
+- Run database migrations against the staging database.
+- Configure Redis-backed adapters for runtime safety, high-risk confirmations, and validation queues
+  when the staging environment mirrors production.
+- Configure KMS token encryption when staging validates production-like secrets.
+- Configure durable audit and alert sinks for staging evidence.
+- Run `pnpm smoke:phase8:deployment-config`.
+- Run `pnpm smoke:phase8:metadata`.
+- Run `pnpm smoke:phase8:readiness`.
+- Commit only sanitized evidence summaries.
+
+## Production promotion checklist
+
+Production promotion is blocked until operator-owned evidence confirms:
+
+- DNS resolves the public app, API, and MCP origins.
+- TLS is valid for public origins.
+- Keycloak discovery is reachable from the runtime environment.
+- Database migrations are current.
+- Managed Redis is reachable for required adapters.
+- Managed KMS is configured for token encryption.
+- Durable audit sink is enabled and fail-closed.
+- Alert sink is durable and monitored.
+- Runtime safety policy source is database-backed.
+- Endpoint validation uses BullMQ.
+- No-auth MCP is disabled.
+- Release rollback instructions are available.
+
+## Container startup checklist
+
+Container startup should fail before traffic when unsafe production configuration is supplied.
+
+At startup:
+
+- Load configuration from environment variables or secret manager injection.
+- Validate production configuration before registering traffic.
+- Run database migrations as a controlled deployment step, not from public request handlers.
+- Start API replicas only after migration success.
+- Verify `/health` for liveness.
+- Verify `/ready` for readiness.
+- Keep load balancers pointed away from replicas returning `503` from `/ready`.
+
+## Dependency readiness boundaries
+
+Current readiness checks are adapter-boundary summaries. They intentionally avoid secret-bearing
+network calls in the request path.
+
+Use deployment smoke tests and platform monitors for live dependency checks:
+
+- Database: migration command and managed database health.
+- Redis: managed Redis health and adapter startup checks.
+- Keycloak: discovery metadata reachability.
+- KMS: secret-manager or cloud-provider KMS key access checks.
+- Audit: durable sink write test using sanitized evidence.
+- Alerts: alert sink delivery test using sanitized evidence.
+
+## Evidence rules
+
+Allowed evidence:
+
+- Environment name.
+- Pass, warn, blocked, or pending status.
+- Sanitized summaries.
+- Command names.
+- Timestamped release decisions.
+
+Forbidden evidence:
+
+- Tokens, cookies, auth codes, callback URLs with query strings, passwords, API keys, provider
+  secrets, database URLs, Redis URLs, private keys, raw provider payloads, raw logs, raw prompts,
+  and raw tool arguments.

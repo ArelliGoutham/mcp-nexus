@@ -170,6 +170,8 @@ describe('OpenAPI generation', () => {
       );
       expect(document.paths).toHaveProperty('/health');
       expect(document.paths['/health']?.get?.tags).toEqual(['Health']);
+      expect(document.paths).toHaveProperty('/ready');
+      expect(document.paths['/ready']?.get?.tags).toEqual(['Health']);
       expect(document.paths['/.well-known/oauth-protected-resource']?.get?.tags).toEqual(['OAuth']);
       expect(document.paths['/.well-known/oauth-authorization-server']?.get?.tags).toEqual([
         'OAuth',
