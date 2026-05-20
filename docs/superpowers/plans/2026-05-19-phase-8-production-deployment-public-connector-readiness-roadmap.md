@@ -6,8 +6,8 @@
 > review, and final verification before completion. Steps use checkbox (`- [ ]`) syntax for
 > tracking.
 
-**Status:** In progress. Slice 66 is implemented locally; production rollout remains blocked until
-operator-owned deployment evidence is supplied and reviewed.
+**Status:** Locally complete. Production rollout remains blocked until operator-owned deployment
+evidence is supplied and reviewed.
 
 **Goal:** Make MCP Nexus deployable as a production-grade remote MCP gateway and OAuth resource
 server for controlled private connector testing and later public connector distribution.
@@ -222,30 +222,44 @@ Evidence:
 
 ### Slice 72: Phase 8 Production Readiness Closure
 
-Status: Not started.
+Status: Complete.
 
 Goal: Close Phase 8 with a sanitized local evidence report and explicit operator-owned production
 approval gate.
 
 Deliverables:
 
-- [ ] `pnpm smoke:phase8:release-readiness`.
-- [ ] `docs/templates/phase-8-production-readiness-evidence.md`.
-- [ ] Phase tracker updates.
-- [ ] Residual operator-owned production actions list.
+- [x] `pnpm smoke:phase8:release-readiness`.
+- [x] `docs/templates/phase-8-production-readiness-evidence.md`.
+- [x] Phase tracker updates.
+- [x] Residual operator-owned production actions list.
+
+Evidence:
+
+- `pnpm smoke:phase8:release-readiness` writes blocked-by-default production readiness evidence to
+  `docs/templates/phase-8-production-readiness-evidence.md`.
+- `node --test scripts/smoke/phase-8-release-readiness-report.test.mjs` covers source evidence,
+  package script wiring, default blocked evidence, generated output, malformed evidence rejection,
+  and no-secrets rejection.
+- The Phase 8 source checks cover deployment config, public metadata, runtime readiness,
+  observability, promotion gates, private remote client readiness, tracker closure, and the release
+  readiness smoke script.
+- The phase tracker records that Phase 8 is locally complete and that operator-owned production
+  actions remain blocked until sanitized pass evidence exists.
+- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
 
 ## Cross-Slice Gates
 
-Every Phase 8 implementation slice must report:
+Every Phase 8 implementation slice reported:
 
-- [ ] Spec compliance against the Phase 8 product doc and active slice plan.
-- [ ] Code quality and architecture boundary review.
-- [ ] Audit eligibility and audit compliance result.
-- [ ] Observability eligibility and observability compliance result.
-- [ ] Security review for config, secrets, metadata, and evidence.
-- [ ] Focused tests.
-- [ ] Relevant broader tests or a clear reason they could not run.
-- [ ] No-secrets evidence for docs, scripts, generated artifacts, and release templates.
+- [x] Spec compliance against the Phase 8 product doc and active slice plan.
+- [x] Code quality and architecture boundary review.
+- [x] Audit eligibility and audit compliance result.
+- [x] Observability eligibility and observability compliance result.
+- [x] Security review for config, secrets, metadata, and evidence.
+- [x] Focused tests.
+- [x] Relevant broader tests or a clear reason they could not run.
+- [x] No-secrets evidence for docs, scripts, generated artifacts, and release templates.
 
 ## Completion Rule
 
