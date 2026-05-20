@@ -1,0 +1,141 @@
+---
+title: Private remote MCP client setup
+description: Configure ChatGPT, Claude, or another private remote MCP client against MCP Nexus before public connector directory submission.
+section: auth
+audience: developer
+status: current
+---
+
+# Private remote MCP client setup
+
+Use this guide when testing MCP Nexus with a private ChatGPT, Claude, or enterprise remote MCP
+client before any public marketplace or connector directory submission.
+
+Private testing proves that the AI client can discover MCP Nexus OAuth metadata, complete the
+authorization code flow, and call approved MCP tools. It is not public listing approval.
+
+## MCP Nexus values
+
+Configure the AI client with the MCP resource URL for the target environment:
+
+```text
+https://api.example.com/mcp
+```
+
+The MCP resource URL must match the configured `MCP_PUBLIC_URL`. MCP Nexus advertises protected
+resource metadata and authorization server metadata from the configured public API origin.
+
+| Item | Expected shape |
+| --- | --- |
+| MCP resource | `https://api.example.com/mcp` |
+| Protected resource metadata | `https://api.example.com/.well-known/oauth-protected-resource` |
+| Authorization server metadata | `https://api.example.com/.well-known/oauth-authorization-server` |
+| Authorization endpoint | `https://api.example.com/oauth/authorize` |
+| Token endpoint | `https://api.example.com/oauth/token` |
+| Dynamic registration endpoint | `https://api.example.com/oauth/register` |
+
+## AI client steps
+
+The AI client performs these steps:
+
+1. Connect to the MCP resource URL.
+2. Read the `WWW-Authenticate` challenge from MCP Nexus.
+3. Fetch the protected resource metadata URL from the challenge.
+4. Discover the authorization server metadata.
+5. Register as a public OAuth client with PKCE and no client secret.
+6. Open the browser authorization URL.
+7. Receive the authorization code on its own callback listener.
+8. Exchange the code for an MCP Nexus access token.
+9. Call MCP `tools/list` and `tools/call` with the bearer token.
+
+The AI client should request only the scopes it needs:
+
+```text
+mcp:tools.read mcp:tools.call
+```
+
+## MCP Nexus steps
+
+MCP Nexus performs these steps:
+
+1. Serves protected resource metadata for the configured MCP resource.
+2. Serves authorization server metadata for its public OAuth endpoints.
+3. Redirects the user to the configured sign-in flow when no MCP Nexus session exists.
+4. Uses Keycloak or the configured identity provider to authenticate the user.
+5. Issues an MCP Nexus authorization code and access token after successful authorization.
+6. Filters visible tools by user, connector, permission, runtime safety, and organization policy.
+7. Keeps provider OAuth and provider tokens server-side.
+
+MCP Nexus OAuth authenticates the AI client to MCP Nexus. It does not replace provider OAuth for
+provider-owned accounts, consent, or payment flows.
+
+## Expected redirect behavior
+
+During private testing, the browser may move across three systems:
+
+1. AI client local callback listener.
+2. MCP Nexus OAuth authorization endpoint.
+3. Identity provider sign-in page.
+
+After sign-in, MCP Nexus redirects back to the AI client callback. The callback URL may contain an
+authorization code and state value in the browser address bar. Treat that URL as sensitive and do
+not copy it into docs, chat, tickets, logs, screenshots, or review comments.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| AI client cannot discover OAuth | Confirm the `WWW-Authenticate` challenge contains `resource_metadata`. |
+| Issuer mismatch | Confirm protected resource `authorization_servers[0]` equals authorization server `issuer`. |
+| Resource mismatch | Confirm protected resource `resource` equals `MCP_PUBLIC_URL`. |
+| Redirect blocked | Confirm the AI client registered the exact callback origin it is listening on. |
+| Tools list is empty | Confirm the signed-in user has connector access and tool permissions. |
+| Repeated sign-in prompt | Reset the AI client OAuth cache and retry dynamic registration. |
+
+## Private testing versus public submission
+
+Private remote MCP testing proves an environment-specific connection. Public directory submission is
+a separate review process. Public submission may require provider ownership proof, production
+identity provider approval, marketplace content review, public support contacts, operational
+runbooks, and sanitized release evidence.
+
+Do not use a private test pass as approval to publish connector metadata publicly.
+
+## Never share
+
+Never paste these into docs, tickets, screenshots, chat messages, pull requests, audit evidence, or
+support channels:
+
+- MCP access tokens.
+- authorization codes.
+- callback URLs with query strings.
+- cookies or session IDs.
+- OAuth client secrets.
+- provider tokens.
+- provider credentials.
+- API keys.
+- passwords or OTPs.
+- raw provider payloads.
+- raw prompts.
+- raw tool arguments.
+- database or Redis URLs.
+
+Use sanitized evidence instead: environment label, endpoint path, status code, metadata field
+presence, timestamp, request ID, checklist ID, and pass/fail summary.
+
+## Smoke evidence
+
+Run the metadata source smoke report with:
+
+```bash
+pnpm smoke:phase8:metadata
+```
+
+The command writes:
+
+```text
+docs/templates/phase-8-metadata-evidence.md
+```
+
+The report can pass source checks while remote client evidence remains blocked until operators add
+sanitized private testing summaries.

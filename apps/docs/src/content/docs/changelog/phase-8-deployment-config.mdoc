@@ -66,6 +66,22 @@ docs/templates/phase-8-deployment-config-evidence.md
 
 The source contract can pass while production rollout evidence remains blocked.
 
+Run the Phase 8 public OAuth and MCP metadata smoke report with:
+
+```bash
+pnpm smoke:phase8:metadata
+```
+
+The command writes:
+
+```text
+docs/templates/phase-8-metadata-evidence.md
+```
+
+The metadata source contract can pass while private remote MCP client evidence remains blocked.
+Use [Private remote MCP client setup](/docs/auth/private-remote-mcp-client-setup) for
+ChatGPT, Claude, or enterprise AI client testing before public connector directory submission.
+
 ## Production Evidence Boundary
 
 Production evidence remains blocked until operators provide sanitized evidence from approved deployment, identity, secret-management, database, Redis, KMS, observability, audit, alerting, rollout, and rollback systems.

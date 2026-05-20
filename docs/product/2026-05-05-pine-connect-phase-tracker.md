@@ -432,3 +432,9 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   Contract. Slice 66 added production fail-closed config validation,
   deployment environment matrix docs, sanitized deployment config smoke
   evidence, and blocked-by-default operator-owned production evidence groups.
+- [x] Complete Slice 67 Public OAuth And MCP Metadata Conformance. Slice 67
+  added public HTTPS protected-resource and authorization-server metadata tests,
+  MCP `WWW-Authenticate` challenge regression coverage for unauthenticated
+  `POST`, `GET`, and `DELETE /mcp`, public issuer/resource consistency checks,
+  `pnpm smoke:phase8:metadata`, blocked-by-default remote MCP evidence, and
+  private ChatGPT/Claude-style remote MCP setup docs.

@@ -94,18 +94,28 @@ Command evidence:
 
 ### Slice 67: Public OAuth And MCP Metadata Conformance
 
-Status: Not started.
+Status: Complete.
 
 Goal: Ensure public OAuth and MCP metadata is standards-compatible, externally reachable by
 configuration, and free of local/internal URLs in production evidence.
 
 Deliverables:
 
-- [ ] Metadata builder tests for protected-resource and authorization-server endpoints.
-- [ ] `WWW-Authenticate` challenge tests for `/mcp`.
-- [ ] Public resource and issuer consistency checks.
-- [ ] Remote MCP client metadata smoke script.
-- [ ] Docs for private ChatGPT/Claude-style remote MCP setup.
+- [x] Metadata builder tests for protected-resource and authorization-server endpoints.
+- [x] `WWW-Authenticate` challenge tests for `/mcp`.
+- [x] Public resource and issuer consistency checks.
+- [x] Remote MCP client metadata smoke script.
+- [x] Docs for private ChatGPT/Claude-style remote MCP setup.
+
+Evidence:
+
+- Public HTTPS metadata tests cover protected-resource and authorization-server fields without
+  local URL leakage.
+- MCP challenge tests cover unauthenticated `POST`, `GET`, and `DELETE /mcp` behavior.
+- `pnpm smoke:phase8:metadata` writes blocked-by-default remote MCP evidence to
+  `docs/templates/phase-8-metadata-evidence.md`.
+- Private remote MCP setup docs describe ChatGPT/Claude-style testing boundaries without live
+  tokens, auth codes, callback query strings, provider payloads, prompts, or tool arguments.
 
 ### Slice 68: Runtime Health, Readiness, And Deployment Artifacts
 

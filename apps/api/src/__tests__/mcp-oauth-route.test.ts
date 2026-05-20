@@ -168,6 +168,96 @@ describe('MCP OAuth routes', () => {
     await app.close();
   });
 
+  it('serves public HTTPS OAuth metadata without local URL leakage', async () => {
+    const publicConfig = createApiTestConfig({
+      urls: {
+        apiPublicUrl: 'https://api.mcp-nexus.example.com',
+        appBaseUrl: 'https://app.mcp-nexus.example.com',
+        mcpPublicUrl: 'https://api.mcp-nexus.example.com/mcp',
+      },
+    });
+    const app = await buildApiApp(publicConfig, {
+      serviceFactory: () => createServices(),
+    });
+
+    const protectedResource = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-protected-resource',
+    });
+    const authorizationServer = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-authorization-server',
+    });
+
+    expect(protectedResource.statusCode).toBe(200);
+    expect(protectedResource.json()).toEqual({
+      resource: 'https://api.mcp-nexus.example.com/mcp',
+      authorization_servers: ['https://api.mcp-nexus.example.com'],
+      bearer_methods_supported: ['header'],
+      scopes_supported: ['mcp:tools.read', 'mcp:tools.call'],
+    });
+    expect(authorizationServer.statusCode).toBe(200);
+    expect(authorizationServer.json()).toEqual({
+      issuer: 'https://api.mcp-nexus.example.com',
+      authorization_endpoint: 'https://api.mcp-nexus.example.com/oauth/authorize',
+      token_endpoint: 'https://api.mcp-nexus.example.com/oauth/token',
+      registration_endpoint: 'https://api.mcp-nexus.example.com/oauth/register',
+      jwks_uri: 'https://api.mcp-nexus.example.com/oauth/jwks',
+      response_types_supported: ['code'],
+      grant_types_supported: ['authorization_code'],
+      token_endpoint_auth_methods_supported: ['none'],
+      code_challenge_methods_supported: ['S256'],
+      scopes_supported: ['mcp:tools.read', 'mcp:tools.call'],
+    });
+    expect(JSON.stringify([protectedResource.json(), authorizationServer.json()])).not.toMatch(
+      /localhost|127\.0\.0\.1|0\.0\.0\.0|host\.docker\.internal|\.local|\.test|http:\/\//iu,
+    );
+
+    await app.close();
+  });
+
+  it('keeps protected resource, authorization server issuer, and MCP resource consistent', async () => {
+    const publicConfig = createApiTestConfig({
+      urls: {
+        apiPublicUrl: 'https://api.mcp-nexus.example.com',
+        appBaseUrl: 'https://app.mcp-nexus.example.com',
+        mcpPublicUrl: 'https://api.mcp-nexus.example.com/mcp',
+      },
+    });
+    const app = await buildApiApp(publicConfig, {
+      serviceFactory: () => createServices(),
+    });
+
+    const protectedResource = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-protected-resource',
+    });
+    const authorizationServer = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-authorization-server',
+    });
+    const protectedResourceBody = protectedResource.json<{
+      readonly authorization_servers: readonly string[];
+      readonly resource: string;
+    }>();
+    const authorizationServerBody = authorizationServer.json<{
+      readonly issuer: string;
+      readonly authorization_endpoint: string;
+      readonly token_endpoint: string;
+    }>();
+
+    expect(protectedResourceBody.resource).toBe(publicConfig.urls.mcpPublicUrl);
+    expect(protectedResourceBody.authorization_servers).toEqual([authorizationServerBody.issuer]);
+    expect(new URL(authorizationServerBody.authorization_endpoint).origin).toBe(
+      authorizationServerBody.issuer,
+    );
+    expect(new URL(authorizationServerBody.token_endpoint).origin).toBe(
+      authorizationServerBody.issuer,
+    );
+
+    await app.close();
+  });
+
   it('serves protected resource metadata aliases matching the canonical metadata', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices(),

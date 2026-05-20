@@ -179,7 +179,10 @@ export function registerMcpRoute(
     },
   }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');
-    return reply.code(405).send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
+    return reply
+      .header('WWW-Authenticate', createMcpAuthenticateChallenge(config))
+      .code(405)
+      .send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
   });
   app.delete('/mcp', {
     config: {
@@ -194,7 +197,10 @@ export function registerMcpRoute(
     },
   }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');
-    return reply.code(405).send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
+    return reply
+      .header('WWW-Authenticate', createMcpAuthenticateChallenge(config))
+      .code(405)
+      .send(jsonRpcError(request.body, -32000, 'Method not allowed.'));
   });
 
   return Promise.resolve();
