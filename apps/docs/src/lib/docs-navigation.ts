@@ -63,6 +63,7 @@ export const docsNavigation: readonly DocsNavGroup[] = [
     items: [
       { label: 'Operations', href: '/docs/admin/operations' },
       { label: 'Deployment readiness', href: '/docs/admin/deployment-readiness' },
+      { label: 'Observability and incidents', href: '/docs/admin/observability-and-incidents' },
       { label: 'Dashboard', href: '/docs/admin/dashboard' },
       { label: 'Marketplace review', href: '/docs/admin/marketplace-review' },
       { label: 'Organization policy', href: '/docs/admin/organization-policy' },
