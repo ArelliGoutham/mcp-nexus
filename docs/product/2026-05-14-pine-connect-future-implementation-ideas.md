@@ -14,6 +14,17 @@ The ideas below extend Pine Connect from a secure MCP gateway and registry into 
 
 Pine Connect should support being added to ChatGPT as a remote MCP app or connector so users can access approved Pine Connect tools from ChatGPT without manually wiring every downstream MCP provider.
 
+Reference context:
+
+- OpenAI Apps SDK overview: https://developers.openai.com/apps-sdk
+- OpenAI Apps SDK quickstart: https://developers.openai.com/apps-sdk/quickstart
+- OpenAI MCP Apps compatibility in ChatGPT: https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt
+- OpenAI Apps SDK MCP server concept: https://developers.openai.com/apps-sdk/concepts/mcp-server
+- OpenAI Apps SDK security and privacy guidance: https://developers.openai.com/apps-sdk/guides/security-privacy
+- OpenAI Apps SDK reference: https://developers.openai.com/apps-sdk/reference
+
+The OpenAI Apps SDK is the relevant ChatGPT-specific packaging and distribution reference. It treats an MCP server as the required backend surface and optionally renders a web component UI inside ChatGPT. Pine Connect should use this as the ChatGPT target while keeping the underlying gateway contract portable across MCP-capable clients.
+
 Candidate capabilities:
 
 - Public HTTPS remote MCP endpoint for Pine Connect, such as `https://mcp.pineconnect.com/mcp`.
@@ -30,6 +41,7 @@ Open decisions:
 - Whether the first ChatGPT distribution target should be private developer-mode testing, workspace-only publishing, or public app-directory review.
 - Whether Pine Connect should expose only operational MCP tools or also expose search/fetch-style tools for knowledge and deep-research use cases.
 - How much of the connector-management experience should happen inside ChatGPT versus redirecting to the Pine Connect web app.
+- Which ChatGPT-specific Apps SDK extensions are worth supporting beyond the portable MCP Apps host bridge.
 
 ## Pine Connect SDK Platform
 
@@ -186,6 +198,21 @@ Open decisions:
 Pine Connect should support provider-owned UI experiences that can be rendered inside ChatGPT, Claude, or future MCP-capable clients when those clients support embedded app UI surfaces.
 
 The goal is not to force every provider into a Pine Connect-designed generic UI. Instead, providers should be able to submit their own branded, purpose-built UI components, while Pine Connect remains the approval, hosting, policy, audit, and security boundary.
+
+Reference context:
+
+- MCP Apps overview: https://modelcontextprotocol.io/extensions/apps/overview
+- Official MCP Apps documentation: https://apps.extensions.modelcontextprotocol.io
+- MCP Apps extension support matrix: https://modelcontextprotocol.io/extensions/support-matrix
+- MCP Apps examples and starter templates: https://github.com/modelcontextprotocol/extension-apps
+- OpenAI Apps SDK overview: https://developers.openai.com/apps-sdk
+- OpenAI MCP Apps compatibility in ChatGPT: https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt
+- OpenAI Apps SDK quickstart: https://developers.openai.com/apps-sdk/quickstart
+- OpenAI Apps SDK reference: https://developers.openai.com/apps-sdk/reference
+
+The MCP Apps model maps directly to this idea. A tool can declare a UI resource with `_meta.ui.resourceUri`, the host fetches that `ui://` resource, and the UI renders in a sandboxed iframe inside the conversation. The app communicates with the host over a JSON-RPC `postMessage` bridge, can call MCP tools through the host, and remains isolated from the host DOM, cookies, local storage, and parent context. Pine Connect should treat this as the preferred reference architecture for future embedded provider UI rather than inventing a custom chat UI protocol.
+
+For ChatGPT specifically, Pine Connect should study the OpenAI Apps SDK as the host-specific implementation path. The portable design should be based on MCP Apps first, then ChatGPT-only extensions can be layered where they materially improve the ChatGPT experience, such as host bridge compatibility, app metadata, commerce flows, or submission requirements.
 
 Example model:
 

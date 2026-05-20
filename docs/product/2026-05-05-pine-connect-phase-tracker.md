@@ -438,3 +438,12 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   `POST`, `GET`, and `DELETE /mcp`, public issuer/resource consistency checks,
   `pnpm smoke:phase8:metadata`, blocked-by-default remote MCP evidence, and
   private ChatGPT/Claude-style remote MCP setup docs.
+- [x] Plan Phase 9 AI Client App Distribution And SDK Foundation. Phase 9 is
+  documented in
+  `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
+  and
+  `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`.
+  It starts only after Phase 8 Slice 72 is locally complete and keeps live
+  ChatGPT/Claude validation, production rollout, public app submission,
+  payments, provider-owned embedded UI apps, and manual acceptance
+  deferred/operator-owned until explicitly scheduled.
