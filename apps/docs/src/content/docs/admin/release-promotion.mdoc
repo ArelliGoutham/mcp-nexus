@@ -1,0 +1,116 @@
+---
+title: Release promotion
+description: Run CI/CD promotion gates, release evidence checks, artifact integrity checks, and rollback decisions without exposing secrets.
+section: admin
+audience: operator
+sourceRoute: /operations/release-promotion
+status: current
+---
+
+# Release promotion
+
+MCP Nexus production promotion must be repeatable, reviewable, and blocked by default until
+operator-owned deployment evidence is supplied. CI/CD checks should prove that the application is
+safe to promote; release evidence should prove the target environment was prepared without exposing
+credential material.
+
+This runbook defines the command matrix, production evidence groups, artifact integrity checks, and
+rollback decision checklist for Phase 8 production readiness.
+
+## CI command matrix
+
+Run these commands from the repository root in CI before promoting a release artifact.
+
+| Gate | Command | Required result | Evidence boundary |
+| --- | --- | --- | --- |
+| TypeScript checks | `pnpm typecheck` | Pass | Command name, commit, status |
+| Lint checks | `pnpm lint` | Pass | Command name, commit, status |
+| Unit and smoke tests | `pnpm test` | Pass | Command name, commit, status |
+| OpenAPI generation | `pnpm docs:openapi` | Pass and artifact updated when API changes | Artifact path and checksum summary |
+| Docs verification | `pnpm --filter @pine-connect/docs check` | Pass | Page count and command status |
+| Deployment config smoke | `pnpm smoke:phase8:deployment-config` | Source pass, production evidence blocked or pass | Sanitized status only |
+| Metadata smoke | `pnpm smoke:phase8:metadata` | Source pass, remote evidence blocked or pass | Sanitized status only |
+| Readiness smoke | `pnpm smoke:phase8:readiness` | Source pass, operator evidence blocked or pass | Sanitized status only |
+| Observability smoke | `pnpm smoke:phase8:observability` | Source pass, operator evidence blocked or pass | Sanitized status only |
+| Promotion gates smoke | `pnpm smoke:phase8:promotion-gates` | Source pass, production evidence blocked or pass | Sanitized status only |
+| Diff hygiene | `git diff --check` | Pass | Command status only |
+
+Lower environments may keep production evidence blocked while validating source contracts. Production
+promotion requires the operator-owned production evidence groups below to pass.
+
+## Promotion evidence groups
+
+Production promotion remains blocked until sanitized evidence is supplied for every group.
+
+| Evidence group | Required summary |
+| --- | --- |
+| `ci_typecheck_lint_tests` | Typecheck, lint, unit, and smoke test gate results for the release commit. |
+| `ci_openapi_docs_build` | OpenAPI generation and docs verification result for the release commit. |
+| `ci_phase8_smoke_suite` | Phase 8 deployment config, metadata, readiness, observability, and promotion gates smoke status. |
+| `ci_no_secrets_scan` | No-secrets scan result for docs, generated evidence, scripts, and release artifacts. |
+| `release_artifact_checksums` | Artifact names and checksum status, without embedding credential-bearing content. |
+| `migration_plan_review` | Migration plan owner, approval state, and rollback safety summary. |
+| `pre_promotion_readiness` | Pre-promotion readiness status and blocked/degraded reasons if any. |
+| `post_promotion_metadata_probe` | Public OAuth and MCP metadata probe result after promotion. |
+| `post_promotion_remote_client_probe` | Private remote MCP client probe result after promotion. |
+| `rollback_rehearsal` | Latest rollback rehearsal status and recovery time objective summary. |
+
+## Release artifact integrity checks
+
+Before promotion:
+
+- Build once and promote the same artifact across environments.
+- Record artifact name, build identifier, commit SHA, and checksum status.
+- Verify generated OpenAPI and docs artifacts match the release commit.
+- Verify database migration files are included in the release plan.
+- Verify release notes point to sanitized evidence files.
+- Verify no generated artifact contains tokens, cookies, auth codes, callback query strings,
+  provider payloads, raw logs, prompts, tool arguments, database URLs, Redis URLs, KMS key IDs, or
+  stack traces with secrets.
+
+After promotion:
+
+- Verify `/health` returns alive status.
+- Verify `/ready` is ready or intentionally degraded with safe summaries.
+- Verify protected-resource metadata and authorization-server metadata are reachable over public
+  HTTPS.
+- Verify unauthenticated `POST /mcp` returns a bearer challenge.
+- Verify remote MCP client discovery uses the promoted public MCP resource URL.
+
+## Rollback decision checklist
+
+Rollback immediately when one of these conditions is true:
+
+- Production config validation fails or allows local-only URLs.
+- `/ready` returns blocked for a required dependency.
+- OAuth metadata points to the wrong issuer, resource, or token endpoint.
+- MCP bearer challenge is missing protected-resource metadata.
+- Tool discovery exposes disabled or unauthorized tools.
+- Provider routing sends calls to the wrong provider, MCP server, endpoint, or environment.
+- Audit or alert sinks fail closed and prevent safe operation.
+- A release artifact checksum does not match the reviewed artifact.
+- Secret-looking values appear in logs, traces, metrics, docs, evidence, screenshots, or tickets.
+
+Rollback evidence should include only release identifier, environment, command names, pass/blocked
+status, safe reason code, and opaque correlation ID.
+
+## Evidence rules
+
+Allowed evidence:
+
+- Release identifier.
+- Commit SHA.
+- Command name.
+- Environment name.
+- Artifact name.
+- Checksum status.
+- Pass, pending, blocked, or unsafe status.
+- Sanitized reason code.
+- Opaque correlation ID.
+- Timestamp.
+
+Forbidden evidence:
+
+- Tokens, cookies, auth codes, callback query strings, provider tokens, raw provider payloads, raw
+  logs, raw traces, raw metrics, prompts, tool arguments, request bodies, response bodies, database
+  URLs, Redis URLs, KMS key IDs, private keys, passwords, API keys, and stack traces with secrets.
