@@ -39,6 +39,7 @@
     "smoke:phase7:experience-release": "node scripts/smoke/phase-7-experience-release-report.mjs",
     "smoke:phase8:deployment-config": "node scripts/smoke/phase-8-deployment-config-report.mjs",
     "smoke:phase8:metadata": "node scripts/smoke/phase-8-metadata-report.mjs",
+    "smoke:phase8:readiness": "node scripts/smoke/phase-8-readiness-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",

@@ -2230,6 +2230,48 @@ export const healthResponseSchema = {
   },
 } as const;
 
+export const readinessCheckResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'component', 'status', 'summary'],
+  properties: {
+    id: { type: 'string', minLength: 1, maxLength: 120 },
+    component: {
+      type: 'string',
+      enum: [
+        'alerts',
+        'audit',
+        'config',
+        'database',
+        'identity_provider',
+        'kms',
+        'metadata',
+        'redis',
+        'runtime',
+        'validation_queue',
+      ],
+    },
+    status: { type: 'string', enum: ['pass', 'warn', 'blocked'] },
+    summary: { type: 'string', minLength: 1, maxLength: 240 },
+  },
+} as const;
+
+export const readinessResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['status', 'service', 'environment', 'checks'],
+  properties: {
+    status: { type: 'string', enum: ['ready', 'degraded', 'blocked'] },
+    service: { type: 'string', const: 'pine-connect-api' },
+    environment: pineEnvironmentJsonSchema,
+    checks: {
+      type: 'array',
+      minItems: 1,
+      items: readinessCheckResponseSchema,
+    },
+  },
+} as const;
+
 export const oauthScopeSchema = {
   type: 'string',
   description: 'Space-delimited MCP OAuth scopes.',

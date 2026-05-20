@@ -119,17 +119,26 @@ Evidence:
 
 ### Slice 68: Runtime Health, Readiness, And Deployment Artifacts
 
-Status: Not started.
+Status: Complete.
 
 Goal: Add safe readiness behavior and deployment artifact/runbook foundations.
 
 Deliverables:
 
-- [ ] `/ready` endpoint with safe dependency summaries.
-- [ ] Readiness adapter boundaries for database, Redis, Keycloak discovery, audit/alert sinks, and
+- [x] `/ready` endpoint with safe dependency summaries.
+- [x] Readiness adapter boundaries for database, Redis, Keycloak discovery, audit/alert sinks, and
   config contract.
-- [ ] Deployment runbook for local, staging, and production promotion.
-- [ ] Container/runtime startup checklist.
+- [x] Deployment runbook for local, staging, and production promotion.
+- [x] Container/runtime startup checklist.
+
+Evidence:
+
+- `GET /ready` is covered by API tests for local degraded readiness, production-ready
+  configuration, blocked probe behavior, OpenAPI registration, and no secret leakage.
+- `scripts/smoke/phase-8-readiness-report.mjs` writes blocked-by-default operator evidence to
+  `docs/templates/phase-8-readiness-evidence.md`.
+- Admin docs include deployment readiness guidance for `/health` versus `/ready`, local/staging/prod
+  promotion, container startup, and operator-owned evidence boundaries.
 
 ### Slice 69: Managed Observability And Incident Runbooks
 
