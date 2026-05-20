@@ -12,7 +12,8 @@ Use this guide when testing MCP Nexus with a private ChatGPT, Claude, or enterpr
 client before any public marketplace or connector directory submission.
 
 Private testing proves that the AI client can discover MCP Nexus OAuth metadata, complete the
-authorization code flow, and call approved MCP tools. It is not public listing approval.
+authorization code flow, and call approved MCP tools. It does not approve MCP Nexus for a public
+connector listing.
 
 ## MCP Nexus values
 
@@ -33,6 +34,93 @@ resource metadata and authorization server metadata from the configured public A
 | Authorization endpoint | `https://api.example.com/oauth/authorize` |
 | Token endpoint | `https://api.example.com/oauth/token` |
 | Dynamic registration endpoint | `https://api.example.com/oauth/register` |
+
+## Private ChatGPT connector testing
+
+Private ChatGPT connector testing is a controlled private connector configuration test for an
+environment-specific MCP Nexus deployment. It proves the connector can start OAuth, return to the
+ChatGPT callback, discover tools, and enforce MCP Nexus permissions before any public directory submission.
+
+Configure ChatGPT with:
+
+- MCP resource URL: `https://api.example.com/mcp`.
+- OAuth discovery through the `WWW-Authenticate` challenge returned by unauthenticated `POST /mcp`.
+- Dynamic client registration at `/oauth/register`.
+- Authorization code flow with PKCE.
+- Scopes: `mcp:tools.read mcp:tools.call`.
+- Tool discovery through MCP `tools/list`.
+- Tool execution through MCP `tools/call` only after user, connector, permission, runtime safety,
+  and organization policy checks pass.
+
+Expected private ChatGPT sequence:
+
+1. ChatGPT opens the MCP resource URL.
+2. MCP Nexus returns a bearer challenge with `resource_metadata`.
+3. ChatGPT fetches protected-resource metadata and authorization-server metadata.
+4. ChatGPT registers a public OAuth client with PKCE and no client secret.
+5. ChatGPT opens the authorization URL in the browser.
+6. MCP Nexus sends the user to the configured identity provider when no session exists.
+7. MCP Nexus returns an authorization code to the ChatGPT callback listener.
+8. ChatGPT exchanges the code for an MCP Nexus access token.
+9. ChatGPT calls `tools/list` and receives only approved tools.
+
+Record only sanitized evidence: environment label, public route family, status code, metadata field
+presence, scope names, tool count, timestamp, and opaque request ID. Do not record callback URLs
+with query strings or browser screenshots containing authorization details.
+
+## Claude Desktop and mcp-remote testing
+
+Claude Desktop private testing usually runs MCP Nexus through a local `mcp-remote` bridge that
+turns a remote streamable HTTP MCP server into a local stdio server for Claude.
+
+Use this command shape for a private HTTPS environment:
+
+```bash
+npx -y mcp-remote https://api.example.com/mcp --transport http-first
+```
+
+For local development, use a public HTTPS tunnel that terminates TLS outside your laptop and points
+to the local API. The remote client must be able to reach the MCP resource from the internet; a
+loopback-only URL is not sufficient for external private testing.
+
+Expected Claude Desktop / `mcp-remote` sequence:
+
+1. Claude starts the configured local MCP server command.
+2. `mcp-remote` probes the remote MCP resource URL.
+3. MCP Nexus returns a bearer challenge with `resource_metadata`.
+4. `mcp-remote` discovers OAuth metadata and starts dynamic client registration.
+5. The browser opens the MCP Nexus authorization URL.
+6. The user signs in with the configured identity provider.
+7. The callback listener receives the authorization response.
+8. `mcp-remote` reconnects with an MCP Nexus access token.
+9. Claude calls `initialize`, `tools/list`, and permitted `tools/call` requests through the bridge.
+
+Record only sanitized evidence: command family, transport mode, callback listener status,
+authorization completion status, `initialize` status, `tools/list` status, approved tool count, and
+opaque request ID. Do not record bearer tokens, auth codes, callback query strings, or raw client
+logs.
+
+## Generic remote MCP client conformance checklist
+
+Use this checklist for enterprise AI clients or future remote MCP clients.
+
+| Check | Required behavior |
+| --- | --- |
+| Protected-resource discovery | Unauthenticated MCP requests fail closed and include `resource_metadata`. |
+| Authorization-server metadata | Metadata advertises issuer, authorization endpoint, token endpoint, scopes, and dynamic registration endpoint from the public API origin. |
+| Dynamic client registration | Client registers as a public OAuth client with redirect URI and PKCE metadata. |
+| PKCE authorization | Authorization request includes `code_challenge` and `code_challenge_method=S256`. |
+| Scopes | Client requests only `mcp:tools.read` and `mcp:tools.call` unless a future scope is approved. |
+| Callback handling | Client receives the authorization response on its own callback listener and immediately exchanges the code. |
+| Token exchange | Client uses the token endpoint without exposing access tokens to browser JavaScript, logs, traces, or evidence. |
+| Tool discovery | `tools/list` returns only tools visible to the signed-in user and approved connector state. |
+| Tool call | `tools/call` is allowed only after permission, runtime safety, and organization policy checks pass. |
+| Deny behavior | Missing, expired, under-scoped, or invalid tokens fail closed with safe MCP/OAuth errors. |
+| Evidence boundary | Test evidence contains statuses and field-presence summaries only. |
+
+The generic client test is complete only when metadata discovery, dynamic registration, PKCE
+authorization, token exchange, `tools/list`, one approved `tools/call`, and one expected deny path
+have sanitized pass or blocked summaries.
 
 ## AI client steps
 
@@ -73,13 +161,48 @@ provider-owned accounts, consent, or payment flows.
 
 During private testing, the browser may move across three systems:
 
-1. AI client local callback listener.
+1. AI client callback listener.
 2. MCP Nexus OAuth authorization endpoint.
 3. Identity provider sign-in page.
 
 After sign-in, MCP Nexus redirects back to the AI client callback. The callback URL may contain an
 authorization code and state value in the browser address bar. Treat that URL as sensitive and do
 not copy it into docs, chat, tickets, logs, screenshots, or review comments.
+
+## Safe private client evidence
+
+Allowed evidence:
+
+- Environment label.
+- AI client family, such as ChatGPT, Claude Desktop, or enterprise client.
+- Public route family, such as MCP resource, protected-resource metadata, authorization-server
+  metadata, dynamic registration, authorization, token exchange, `tools/list`, or `tools/call`.
+- Status code or pass, pending, blocked, or unsafe status.
+- Metadata field presence summary.
+- Scope names.
+- Approved tool count.
+- Safe deny reason code.
+- Timestamp.
+- Opaque request ID or correlation ID generated by MCP Nexus.
+
+Forbidden evidence:
+
+- Tokens, cookies, auth codes, callback query strings, client secrets, provider credentials, raw
+  provider payloads, raw logs, raw traces, raw metrics, prompts, tool arguments, request bodies,
+  response bodies, screenshots containing secrets, database URLs, Redis URLs, private keys,
+  passwords, API keys, stack traces with secrets, and session identifiers.
+
+Use the private remote client smoke report to generate a blocked-by-default evidence template:
+
+```bash
+pnpm smoke:phase8:private-remote-client
+```
+
+The command writes:
+
+```text
+docs/templates/phase-8-private-remote-client-evidence.md
+```
 
 ## Troubleshooting
 
@@ -91,15 +214,19 @@ not copy it into docs, chat, tickets, logs, screenshots, or review comments.
 | Redirect blocked | Confirm the AI client registered the exact callback origin it is listening on. |
 | Tools list is empty | Confirm the signed-in user has connector access and tool permissions. |
 | Repeated sign-in prompt | Reset the AI client OAuth cache and retry dynamic registration. |
+| Local URL appears in private evidence | Remove the evidence and rerun with a public HTTPS route summary only. |
+| Raw client logs are required to debug | Keep them in the operator-controlled system and commit only sanitized summaries. |
 
 ## Private testing versus public submission
 
 Private remote MCP testing proves an environment-specific connection. Public directory submission is
 a separate review process. Public submission may require provider ownership proof, production
 identity provider approval, marketplace content review, public support contacts, operational
-runbooks, and sanitized release evidence.
+runbooks, sanitized release evidence, brand assets, privacy policy links, support SLAs, and
+third-party review.
 
-Do not use a private test pass as approval to publish connector metadata publicly.
+Do not use a private test pass as approval to publish connector metadata publicly. Public listing
+submission remains out of scope for Phase 8 unless an operator explicitly starts that review.
 
 ## Never share
 
@@ -107,18 +234,23 @@ Never paste these into docs, tickets, screenshots, chat messages, pull requests,
 support channels:
 
 - MCP access tokens.
-- authorization codes.
-- callback URLs with query strings.
-- cookies or session IDs.
+- Authorization codes.
+- Callback URLs with query strings.
+- Cookies or session IDs.
 - OAuth client secrets.
-- provider tokens.
-- provider credentials.
+- Provider tokens.
+- Provider credentials.
 - API keys.
-- passwords or OTPs.
-- raw provider payloads.
-- raw prompts.
-- raw tool arguments.
-- database or Redis URLs.
+- Passwords or OTPs.
+- Raw provider payloads.
+- Raw logs.
+- Raw traces.
+- Raw metrics.
+- Raw prompts.
+- Raw tool arguments.
+- Request or response bodies.
+- Database or Redis URLs.
+- Private keys.
 
 Use sanitized evidence instead: environment label, endpoint path, status code, metadata field
 presence, timestamp, request ID, checklist ID, and pass/fail summary.
@@ -137,5 +269,17 @@ The command writes:
 docs/templates/phase-8-metadata-evidence.md
 ```
 
-The report can pass source checks while remote client evidence remains blocked until operators add
+Run the private client evidence smoke report with:
+
+```bash
+pnpm smoke:phase8:private-remote-client
+```
+
+The command writes:
+
+```text
+docs/templates/phase-8-private-remote-client-evidence.md
+```
+
+Both reports can pass source checks while remote client evidence remains blocked until operators add
 sanitized private testing summaries.

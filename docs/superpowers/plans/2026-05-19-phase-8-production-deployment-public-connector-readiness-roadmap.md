@@ -193,16 +193,32 @@ Evidence:
 
 ### Slice 71: Private Remote MCP Client Readiness
 
-Status: Not started.
+Status: Complete.
 
 Goal: Prepare MCP Nexus for private remote MCP client testing before public distribution.
 
 Deliverables:
 
-- [ ] Private ChatGPT connector testing guide.
-- [ ] Claude Desktop / `mcp-remote` testing guide.
-- [ ] Generic remote MCP client conformance checklist.
-- [ ] Safe evidence template for private client connection tests.
+- [x] Private ChatGPT connector testing guide.
+- [x] Claude Desktop / `mcp-remote` testing guide.
+- [x] Generic remote MCP client conformance checklist.
+- [x] Safe evidence template for private client connection tests.
+
+Evidence:
+
+- Private remote MCP client docs include private ChatGPT connector configuration, OAuth discovery,
+  PKCE redirect behavior, tool discovery, and private-versus-public submission boundaries.
+- Claude Desktop docs include `mcp-remote` command shape, callback expectations, and safe
+  tool-list validation steps.
+- Generic remote client checklist covers protected-resource metadata, authorization-server
+  metadata, dynamic client registration, PKCE, scopes, fail-closed challenges, `tools/list`,
+  `tools/call`, and permission filtering.
+- `pnpm smoke:phase8:private-remote-client` writes blocked-by-default private client evidence to
+  `docs/templates/phase-8-private-remote-client-evidence.md`.
+- `node --test scripts/smoke/phase-8-private-remote-client-report.test.mjs` covers source evidence,
+  package script wiring, default blocked evidence, malformed evidence rejection, generated output,
+  and private-client no-secrets rejection.
+- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
 
 ### Slice 72: Phase 8 Production Readiness Closure
 
