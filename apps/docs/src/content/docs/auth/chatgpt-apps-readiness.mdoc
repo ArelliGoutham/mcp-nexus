@@ -1,0 +1,108 @@
+---
+title: ChatGPT Apps readiness
+description: Prepare MCP Nexus for private and workspace ChatGPT Apps distribution without public submission.
+section: auth
+audience: operator
+status: preview
+---
+
+# ChatGPT Apps readiness
+
+Use this guide to prepare MCP Nexus for ChatGPT or OpenAI Apps SDK private and workspace
+distribution. This is a readiness contract only. It does not submit MCP Nexus for public review and
+does not prove that a live ChatGPT connection has passed.
+
+## Profile boundary
+
+Phase 9 keeps the MCP Nexus gateway as the runtime source of truth. ChatGPT/OpenAI-specific Apps SDK
+behavior is profile-specific distribution readiness, not a replacement for the portable remote MCP
+contract.
+
+| Profile | Phase 9 status | Boundary |
+| --- | --- | --- |
+| `generic_remote_mcp` | automated ready | Source and docs can prove portable remote MCP readiness locally. |
+| `chatgpt_private` | manual validation blocked | Private ChatGPT connection evidence must be supplied by an operator. |
+| `chatgpt_workspace` | manual validation blocked | Workspace publication evidence must be supplied by an operator. |
+| `chatgpt_public_review` | public submission blocked | Public review is deferred until support, policy, and live evidence are ready. |
+
+## Metadata checklist
+
+Every ChatGPT/OpenAI Apps SDK readiness review must describe these fields without copying secrets or
+environment-specific callback query strings.
+
+| Field | MCP Nexus requirement |
+| --- | --- |
+| `app_name` | Use the configured product name for the target environment. |
+| `app_description` | Explain MCP Nexus as a secure approved-tool gateway, not as a provider credential store. |
+| `privacy_policy` | Link to the environment-approved privacy policy. |
+| `terms_of_service` | Link to the environment-approved terms. |
+| `support_contact` | Provide the operator-owned support channel for the environment. |
+| `mcp_resource_url` | Use the public HTTPS MCP resource URL for the environment. |
+| `oauth_authorization_url` | Use the public MCP Nexus OAuth authorization endpoint. |
+| `oauth_token_url` | Use the public MCP Nexus OAuth token endpoint. |
+| `dynamic_client_registration` | Dynamic registration must create public OAuth clients with PKCE and no client secret. |
+| `scopes` | Use only `mcp:tools.read` and `mcp:tools.call` unless a future scope is approved. |
+| `tool_discovery` | Tool discovery must use MCP `tools/list` and return only approved tools. |
+| `safe_evidence` | Evidence must contain status summaries, field presence, timestamps, and opaque request IDs only. |
+
+## OAuth and scopes
+
+ChatGPT must discover MCP Nexus through the MCP resource URL, the bearer challenge, protected
+resource metadata, authorization server metadata, dynamic client registration, and PKCE
+authorization. MCP Nexus issues MCP Nexus tokens only. Provider OAuth tokens stay server-side.
+
+Required scopes:
+
+```text
+mcp:tools.read mcp:tools.call
+```
+
+## Private and workspace readiness
+
+Private and workspace readiness can be locally prepared with source evidence, docs, and sanitized
+metadata. It is not complete until an operator supplies sanitized live evidence for:
+
+- private ChatGPT connection;
+- workspace publication;
+- OAuth callback completion without copying callback query strings;
+- MCP `tools/list` discovery;
+- at least one approved tool call and one safe deny path.
+
+## Public review boundary
+
+Public app review is blocked in Phase 9. Do not treat a private connection or workspace validation
+as public directory approval. Public submission requires a later explicit product decision, support
+readiness, privacy and terms approval, production public URL validation, release evidence, and
+operator-owned manual acceptance.
+
+## Never include
+
+Do not put these values in docs, issues, support tickets, screenshots, generated evidence, or
+comments:
+
+- access tokens;
+- refresh tokens;
+- cookies;
+- authorization codes;
+- callback URLs with query strings;
+- client secrets;
+- provider credentials;
+- raw provider payloads;
+- raw prompts;
+- raw tool arguments;
+- request bodies;
+- response bodies;
+- logs, metrics, traces, or spans containing secrets;
+- database URLs, Redis URLs, private keys, passwords, or API keys.
+
+Use:
+
+```bash
+pnpm smoke:phase9:apps-readiness
+```
+
+The command writes sanitized blocked-by-default evidence to:
+
+```text
+docs/templates/phase-9-apps-readiness-evidence.md
+```

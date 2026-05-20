@@ -45,6 +45,8 @@ export const docsNavigation: readonly DocsNavGroup[] = [
     items: [
       { label: 'OAuth requirements', href: '/docs/auth/oauth-requirements' },
       { label: 'Private remote MCP setup', href: '/docs/auth/private-remote-mcp-client-setup' },
+      { label: 'ChatGPT Apps readiness', href: '/docs/auth/chatgpt-apps-readiness' },
+      { label: 'MCP Apps compatibility', href: '/docs/auth/mcp-apps-compatibility' },
     ],
   },
   {
