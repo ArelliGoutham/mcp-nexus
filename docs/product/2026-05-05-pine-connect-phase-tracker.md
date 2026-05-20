@@ -438,6 +438,35 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   `POST`, `GET`, and `DELETE /mcp`, public issuer/resource consistency checks,
   `pnpm smoke:phase8:metadata`, blocked-by-default remote MCP evidence, and
   private ChatGPT/Claude-style remote MCP setup docs.
+- [x] Complete Slice 68 Runtime Health, Readiness, And Deployment Artifacts.
+  Slice 68 added safe `/ready` behavior, dependency readiness summaries,
+  deployment runbook guidance, container/runtime startup checks, and
+  blocked-by-default operator readiness evidence through
+  `pnpm smoke:phase8:readiness`.
+- [x] Complete Slice 69 Managed Observability And Incident Runbooks. Slice 69
+  documented logs, metrics, traces, alert routing, correlation ID guidance,
+  incident runbooks, rollback boundaries, safe diagnostic evidence, and
+  blocked-by-default operator observability evidence through
+  `pnpm smoke:phase8:observability`.
+- [x] Complete Slice 70 CI/CD Promotion Gates And Release Evidence. Slice 70
+  added CI command matrix guidance, release artifact integrity checks,
+  rollback decision criteria, promotion evidence groups, and
+  blocked-by-default production promotion evidence through
+  `pnpm smoke:phase8:promotion-gates`.
+- [x] Complete Slice 71 Private Remote MCP Client Readiness. Slice 71 added
+  private ChatGPT connector testing guidance, Claude Desktop `mcp-remote`
+  testing guidance, generic remote MCP client conformance checks, safe private
+  client evidence boundaries, and blocked-by-default private client evidence
+  through `pnpm smoke:phase8:private-remote-client`.
+- [x] Complete Slice 72 Phase 8 Production Readiness Closure. Phase 8 is locally complete:
+  production deployment config, public OAuth/MCP metadata, readiness, observability, promotion
+  gates, private remote client readiness, and closure evidence can be validated with deterministic
+  local smoke commands. Operator-owned production actions remain blocked until DNS/TLS,
+  managed secrets, production Keycloak, managed Postgres/Redis/KMS, audit and
+  alert sinks, managed observability routing, live private ChatGPT/Claude
+  testing, public directory submission, Phase 7 visual QA, live provider
+  validation, rollback rehearsal, and final release approval have sanitized
+  pass evidence.
 - [x] Plan Phase 9 AI Client App Distribution And SDK Foundation. Phase 9 is
   documented in
   `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`

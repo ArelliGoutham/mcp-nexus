@@ -43,6 +43,7 @@
     "smoke:phase8:observability": "node scripts/smoke/phase-8-observability-report.mjs",
     "smoke:phase8:promotion-gates": "node scripts/smoke/phase-8-promotion-gates-report.mjs",
     "smoke:phase8:private-remote-client": "node scripts/smoke/phase-8-private-remote-client-report.mjs",
+    "smoke:phase8:release-readiness": "node scripts/smoke/phase-8-release-readiness-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",
