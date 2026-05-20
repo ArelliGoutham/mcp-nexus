@@ -476,3 +476,11 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   ChatGPT/Claude validation, production rollout, public app submission,
   payments, provider-owned embedded UI apps, and manual acceptance
   deferred/operator-owned until explicitly scheduled.
+- [x] Complete Slice 73 Phase 9 Product And Distribution Contract Foundation.
+  Slice 73 added the `generic_remote_mcp`, `chatgpt_private`,
+  `chatgpt_workspace`, `chatgpt_public_review`, and `claude_style_remote`
+  distribution profile vocabulary, the `not_started`, `automated_ready`,
+  `manual_validation_blocked`, `manual_validation_passed`, and
+  `public_submission_blocked` status model, `pnpm smoke:phase9:distribution-contract` evidence,
+  and the rule that Phase 9 manual/live validation remains blocked until sanitized operator-owned
+  evidence exists.

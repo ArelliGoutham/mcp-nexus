@@ -55,28 +55,28 @@ Out of scope:
 
 ### Slice 73: Phase 9 Product And Distribution Contract Foundation
 
-Status: Planned.
+Status: Complete.
 
 Goal: Establish the Phase 9 product contract, profile vocabulary, and automated evidence boundaries
 before SDK or app-distribution implementation begins.
 
 Deliverables:
 
-- [ ] Phase 9 product doc and roadmap linked from the phase tracker.
-- [ ] AI-client distribution profile vocabulary:
+- [x] Phase 9 product doc and roadmap linked from the phase tracker.
+- [x] AI-client distribution profile vocabulary:
   - `generic_remote_mcp`
   - `chatgpt_private`
   - `chatgpt_workspace`
   - `chatgpt_public_review`
   - `claude_style_remote`
-- [ ] Distribution profile status model:
+- [x] Distribution profile status model:
   - `not_started`
   - `automated_ready`
   - `manual_validation_blocked`
   - `manual_validation_passed`
   - `public_submission_blocked`
-- [ ] No-secrets evidence rules for app-distribution and SDK docs.
-- [ ] Initial `pnpm smoke:phase9:distribution-contract` report.
+- [x] No-secrets evidence rules for app-distribution and SDK docs.
+- [x] Initial `pnpm smoke:phase9:distribution-contract` report.
 
 Evidence:
 
@@ -84,6 +84,13 @@ Evidence:
 - Docs distinguish portable MCP behavior from ChatGPT/OpenAI-specific Apps SDK behavior.
 - No live AI-client, production, OAuth callback query, token, cookie, provider payload, or raw tool
   argument appears in generated evidence.
+- `node --test scripts/smoke/phase-9-distribution-contract-report.test.mjs` covers vocabulary,
+  package script wiring, default blocked manual evidence, generated output, malformed evidence
+  rejection, and no-secrets rejection.
+- `pnpm smoke:phase9:distribution-contract` writes
+  `docs/templates/phase-9-distribution-contract-evidence.md` with source status `pass` and manual
+  validation status `blocked`.
+- `pnpm --filter @pine-connect/docs check` passes for the updated product and roadmap docs.
 
 ### Slice 74: ChatGPT And MCP Apps Distribution Readiness
 
