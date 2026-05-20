@@ -142,17 +142,28 @@ Evidence:
 
 ### Slice 69: Managed Observability And Incident Runbooks
 
-Status: Not started.
+Status: Complete.
 
 Goal: Make production diagnostic signals explicit without exposing secrets.
 
 Deliverables:
 
-- [ ] Logs/metrics/traces/alerts configuration matrix.
-- [ ] Safe request/correlation ID guidance across API and MCP paths.
-- [ ] Incident runbooks for OAuth discovery, MCP auth challenge, token exchange, provider routing,
+- [x] Logs/metrics/traces/alerts configuration matrix.
+- [x] Safe request/correlation ID guidance across API and MCP paths.
+- [x] Incident runbooks for OAuth discovery, MCP auth challenge, token exchange, provider routing,
   emergency disable, and rollback.
-- [ ] Observability smoke evidence.
+- [x] Observability smoke evidence.
+
+Evidence:
+
+- Admin docs include `Observability and incidents` with logs, metrics, traces, alerts, correlation
+  ID rules, incident runbooks, and safe evidence boundaries.
+- `pnpm smoke:phase8:observability` writes blocked-by-default operator evidence to
+  `docs/templates/phase-8-observability-evidence.md`.
+- `node --test scripts/smoke/phase-8-observability-report.test.mjs` covers source evidence,
+  package script wiring, default blocked evidence, malformed evidence rejection, and no-secrets
+  rejection.
+- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
 
 ### Slice 70: CI/CD Promotion Gates And Release Evidence
 
