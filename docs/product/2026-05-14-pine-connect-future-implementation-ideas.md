@@ -250,6 +250,15 @@ Pine Connect should evaluate a commerce extension for MCP tools that need to cre
 
 The first version should not require Pine Connect to become the payment owner. The safest starting point is provider checkout handoff, where a provider MCP creates an order or cart draft and Pine Connect returns a verified provider checkout URL to the user.
 
+Reference context:
+
+- Stripe Agentic Commerce MCP Apps: https://docs.stripe.com/agentic-commerce/apps
+- Stripe-hosted Checkout for MCP apps: https://docs.stripe.com/agentic-commerce/apps/accept-payment?platform=web&ui=stripe-hosted
+- Stripe Instant Checkout / direct API flow: https://docs.stripe.com/agentic-commerce/apps/accept-payment?platform=web&ui=direct-api
+- MCP Apps extension context: https://modelcontextprotocol.io/extensions/apps/overview
+
+Stripe's current MCP app commerce guidance maps well to this idea. The safe first Pine Connect path should look like Stripe-hosted Checkout or provider-hosted checkout: the MCP app creates a checkout session, redirects the user to a trusted hosted payment page, and relies on signed webhooks for fulfillment and reconciliation. A later ChatGPT-specific path can evaluate Instant Checkout, where the chat host returns a shared payment token to a dedicated completion tool and the backend creates or confirms the payment without exposing payment credentials to the model or browser UI.
+
 Candidate evolution:
 
 ```text
