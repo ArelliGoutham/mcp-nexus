@@ -107,6 +107,33 @@ portable MCP path remains the gateway baseline, while ChatGPT/OpenAI-specific Ap
 treated as profile-specific readiness and not as a replacement for the MCP Nexus gateway contract.
 Public submission remains blocked until a later phase or an explicit operator/user approval.
 
+## App Readiness Contract
+
+ChatGPT/OpenAI Apps SDK readiness is a distribution profile, not a runtime replacement. The
+`generic_remote_mcp` profile proves portable MCP gateway behavior. ChatGPT/OpenAI Apps SDK readiness
+adds app metadata and client-specific review fields while still routing every tool discovery and
+tool call through MCP Nexus.
+
+### Portable MCP versus ChatGPT/OpenAI Apps SDK
+
+| Area | Portable MCP | ChatGPT/OpenAI Apps SDK |
+| --- | --- | --- |
+| Runtime source of truth | MCP Nexus gateway, OAuth, permissions, masking, audit, and runtime safety. | MCP Nexus gateway remains source of truth; app-specific metadata is layered on top. |
+| UI/component behavior | No client-specific component requirement. | App/component behavior is profile-specific and requires manual validation. |
+| Public submission | Not implied by local readiness. | Public review remains blocked until a later explicit release gate. |
+| Provider UI | Not hosted by MCP Nexus in Phase 9. | provider-owned embedded UI apps remain out of scope. |
+| Checkout/payment | Provider-owned approved handoff only. | payment execution remains out of scope. |
+
+### App metadata checklist
+
+Every private or workspace app-readiness review must describe app name, app description, privacy
+policy, terms of service, support contact, MCP resource URL, OAuth authorization URL, OAuth token
+URL, dynamic client registration, scopes, tool discovery, and safe evidence. These values must be
+environment-driven and sanitized. Evidence must not include live tokens, cookies, authorization
+codes, callback query strings, provider credentials, raw provider payloads, raw prompts, raw tool
+arguments, request bodies, response bodies, database URLs, Redis URLs, private keys, passwords, or
+API keys.
+
 ### Automated Evidence First
 
 Every Phase 9 slice must be verifiable without the user manually opening ChatGPT, Claude, or a live

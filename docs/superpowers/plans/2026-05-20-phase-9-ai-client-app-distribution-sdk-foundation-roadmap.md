@@ -94,21 +94,21 @@ Evidence:
 
 ### Slice 74: ChatGPT And MCP Apps Distribution Readiness
 
-Status: Planned.
+Status: Complete.
 
 Goal: Prepare MCP Nexus for ChatGPT/OpenAI Apps SDK and MCP Apps-compatible distribution without
 public submission or provider-owned embedded UI execution.
 
 Deliverables:
 
-- [ ] ChatGPT/OpenAI Apps SDK readiness guide.
-- [ ] MCP Apps compatibility guide.
-- [ ] App metadata checklist for name, description, privacy, support, terms, scopes, auth, and
+- [x] ChatGPT/OpenAI Apps SDK readiness guide.
+- [x] MCP Apps compatibility guide.
+- [x] App metadata checklist for name, description, privacy, support, terms, scopes, auth, and
   public URLs.
-- [ ] Portable MCP versus ChatGPT-specific capability matrix.
-- [ ] Automated source-level checks that required public metadata, scopes, and OAuth endpoints can
+- [x] Portable MCP versus ChatGPT-specific capability matrix.
+- [x] Automated source-level checks that required public metadata, scopes, and OAuth endpoints can
   be described for each distribution profile.
-- [ ] `pnpm smoke:phase9:apps-readiness` evidence.
+- [x] `pnpm smoke:phase9:apps-readiness` evidence.
 
 Evidence:
 
@@ -117,6 +117,13 @@ Evidence:
 - The compatibility guide references OpenAI Apps SDK and MCP Apps docs, but implementation remains
   anchored in MCP Nexus gateway behavior.
 - No provider-owned UI app hosting, payment execution, or public app submission is included.
+- `node --test scripts/smoke/phase-9-apps-readiness-report.test.mjs` covers profile vocabulary,
+  metadata checklist IDs, capability matrix IDs, blocked manual groups, generated output, malformed
+  evidence rejection, and no-secrets rejection.
+- `pnpm smoke:phase9:apps-readiness` writes
+  `docs/templates/phase-9-apps-readiness-evidence.md` with source status `pass` and manual/live app
+  validation status `blocked`.
+- `pnpm --filter @pine-connect/docs check` passes for the added authored docs pages.
 
 ### Slice 75: Consumer TypeScript SDK Foundation
 

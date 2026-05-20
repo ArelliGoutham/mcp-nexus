@@ -1,0 +1,82 @@
+---
+title: MCP Apps compatibility
+description: Define portable MCP compatibility versus client-specific app surfaces for MCP Nexus distribution.
+section: auth
+audience: developer
+status: preview
+---
+
+# MCP Apps compatibility
+
+MCP Nexus supports portable remote MCP behavior first. Client-specific app surfaces, including
+OpenAI Apps SDK component behavior, are distribution-profile capabilities layered on top of the MCP
+gateway contract.
+
+## Compatibility matrix
+
+| Capability | Phase 9 status | Rule |
+| --- | --- | --- |
+| `mcp_gateway_runtime` | automated ready | MCP Nexus remains the runtime gateway for OAuth, permissions, masking, audit, and runtime safety. |
+| `openai_apps_sdk_components` | manual validation blocked | Component or app metadata readiness is documented but live validation is operator-owned. |
+| `provider_owned_embedded_ui` | blocked | Provider-owned custom UI apps are a future product decision and are not hosted in Phase 9. |
+| `payments_and_x402` | blocked | Payment routing and x402-style checkout are future product decisions and are not executed in Phase 9. |
+| `public_directory_submission` | blocked | Public app directory submission is deferred until a later release gate. |
+
+## Portable remote MCP baseline
+
+The portable baseline is:
+
+1. the AI client reaches the public MCP resource URL;
+2. MCP Nexus returns a bearer challenge with protected-resource metadata;
+3. the client discovers authorization server metadata;
+4. the client registers dynamically as a public PKCE client;
+5. the user authorizes through MCP Nexus and the configured identity provider;
+6. the client calls MCP `tools/list`;
+7. MCP Nexus returns only tools allowed by connector, permission, runtime safety, and organization
+   policy;
+8. permitted `tools/call` requests are routed through MCP Nexus.
+
+This baseline does not require a ChatGPT/OpenAI-specific component surface.
+
+## OpenAI Apps SDK-specific behavior
+
+OpenAI Apps SDK-specific behavior can require additional app metadata, component resources, or
+review expectations. Treat those fields as profile-specific distribution readiness. Do not move
+provider code, provider checkout, raw provider responses, or provider-owned UI execution into MCP
+Nexus without a later approval.
+
+## Provider-owned UI apps
+
+Provider-owned embedded UI apps are out of scope for Phase 9. If a provider later wants to show a
+custom UI inside a chat client, MCP Nexus must first add a separate approval workflow for:
+
+- provider ownership;
+- UI security review;
+- content security policy and sandbox constraints;
+- data flow review;
+- support and abuse handling;
+- revocation and version rollback.
+
+## Payments and checkout
+
+Payments, x402-style checkout routing, payment gateway selection, settlement, and revenue share are
+out of scope for Phase 9. Checkout-capable tools must continue to use provider-owned approved
+handoff behavior until a future commercial/payment phase defines an audited runtime path.
+
+## Evidence boundary
+
+Compatibility evidence is source-derived by default and manual/live validation remains blocked.
+Allowed evidence includes:
+
+- profile ID;
+- field presence;
+- status code family;
+- scope names;
+- tool count;
+- safe deny reason;
+- timestamp;
+- opaque MCP Nexus request ID.
+
+Forbidden evidence includes tokens, cookies, auth codes, callback query strings, provider secrets,
+raw prompts, raw tool arguments, raw provider payloads, logs with secrets, traces with secrets,
+database URLs, Redis URLs, private keys, passwords, and API keys.

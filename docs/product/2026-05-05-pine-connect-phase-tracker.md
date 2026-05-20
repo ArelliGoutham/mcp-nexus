@@ -484,3 +484,8 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   `public_submission_blocked` status model, `pnpm smoke:phase9:distribution-contract` evidence,
   and the rule that Phase 9 manual/live validation remains blocked until sanitized operator-owned
   evidence exists.
+- [x] Complete Slice 74 ChatGPT And MCP Apps Distribution Readiness.
+  Slice 74 added ChatGPT/OpenAI Apps SDK readiness and MCP Apps compatibility docs, the
+  app metadata checklist, portable MCP versus ChatGPT-specific capability matrix,
+  `pnpm smoke:phase9:apps-readiness` evidence, and the rule that public submission remains blocked
+  while manual/live app validation remains blocked until sanitized operator-owned evidence exists.
