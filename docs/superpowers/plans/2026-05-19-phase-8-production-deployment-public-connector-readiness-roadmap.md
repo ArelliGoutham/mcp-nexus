@@ -167,18 +167,29 @@ Evidence:
 
 ### Slice 70: CI/CD Promotion Gates And Release Evidence
 
-Status: Not started.
+Status: Complete.
 
 Goal: Make environment promotion repeatable through CI-friendly commands and sanitized release
 artifacts.
 
 Deliverables:
 
-- [ ] CI command matrix for typecheck, lint, tests, OpenAPI, docs, smoke, no-secrets, and release
+- [x] CI command matrix for typecheck, lint, tests, OpenAPI, docs, smoke, no-secrets, and release
   evidence.
-- [ ] Promotion evidence template with blocked-by-default production groups.
-- [ ] Release artifact integrity checks.
-- [ ] Rollback decision checklist.
+- [x] Promotion evidence template with blocked-by-default production groups.
+- [x] Release artifact integrity checks.
+- [x] Rollback decision checklist.
+
+Evidence:
+
+- Admin docs include `Release promotion` with CI command matrix, production evidence groups,
+  artifact integrity checks, rollback decisions, and safe evidence boundaries.
+- `pnpm smoke:phase8:promotion-gates` writes blocked-by-default production promotion evidence to
+  `docs/templates/phase-8-promotion-gates-evidence.md`.
+- `node --test scripts/smoke/phase-8-promotion-gates-report.test.mjs` covers source evidence,
+  package script wiring, default blocked evidence, malformed evidence rejection, and no-secrets
+  rejection.
+- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
 
 ### Slice 71: Private Remote MCP Client Readiness
 
