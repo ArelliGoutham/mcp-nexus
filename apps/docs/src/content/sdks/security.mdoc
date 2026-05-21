@@ -44,9 +44,9 @@ const requestId = normalizeSdkRequestId(incomingRequestId);
 Rejected request IDs are ignored rather than repaired because request IDs should be correlation
 labels, not user data.
 
-## Raw payload policy
+## Unredacted payload policy
 
-Do not log raw tool arguments, provider responses, provider payloads, prompts, authorization
+Do not log unredacted tool inputs, provider responses, provider exchange bodies, prompts, authorization
 callback queries, or cookies from SDK integrations. Store business evidence as sanitized summaries:
 connector slug, tool name, safe error code, request ID, and a user-actionable reason.
 
