@@ -21,8 +21,11 @@ const unsafeEvidencePattern =
 
 export async function buildPhase10OauthProtocolValidationReport(options = {}) {
   const baseUrl = normalizeBaseUrl(options.baseUrl ?? process.env.PHASE10_VALIDATION_BASE_URL);
+  const allowDcrMutation =
+    options.allowDcrMutation ?? process.env.PHASE10_ALLOW_DCR_MUTATION === 'true';
   const generatedAt = options.generatedAt ?? defaultGeneratedAt;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const redirectUri = options.redirectUri ?? process.env.PHASE10_VALIDATION_REDIRECT_URI ?? '';
 
   if (!baseUrl) {
     const checks = phase10OauthProtocolCheckIds.map((id) => ({
@@ -52,16 +55,19 @@ export async function buildPhase10OauthProtocolValidationReport(options = {}) {
   const protectedResource = await validateProtectedResourceMetadata(fetchImpl, baseUrl);
   checks.push(protectedResource.check);
 
-  const authorizationServer = await validateAuthorizationServerMetadata(fetchImpl, baseUrl);
+  const authorizationServer = await validateAuthorizationServerMetadata(fetchImpl, protectedResource.metadata);
   checks.push(authorizationServer.check);
 
   checks.push(await validateMcpChallenge(fetchImpl, baseUrl));
-  checks.push(await validateDynamicClientRegistration(fetchImpl, authorizationServer.metadata));
+  checks.push(
+    await validateDynamicClientRegistration(fetchImpl, authorizationServer.metadata, {
+      allowDcrMutation,
+      redirectUri,
+    }),
+  );
   checks.push(await validateTokenEndpointSafety(fetchImpl, authorizationServer.metadata));
 
-  const status = checks.every((check) => check.status === 'automated_pass')
-    ? 'automated_pass'
-    : 'automated_fail';
+  const status = deriveOauthValidationStatus(checks);
   const markdown = renderReport({ checks, generatedAt, status });
   assertNoSensitivePhase10OauthProtocolEvidence(markdown);
 
@@ -107,8 +113,20 @@ async function validateProtectedResourceMetadata(fetchImpl, baseUrl) {
   };
 }
 
-async function validateAuthorizationServerMetadata(fetchImpl, baseUrl) {
-  const response = await fetchImpl(`${baseUrl}/.well-known/oauth-authorization-server`, {
+async function validateAuthorizationServerMetadata(fetchImpl, protectedResourceMetadata) {
+  const authorizationServerUrl = protectedResourceMetadata?.authorization_servers?.[0];
+  if (typeof authorizationServerUrl !== 'string' || authorizationServerUrl.trim() === '') {
+    return {
+      check: {
+        id: 'authorization_server_metadata',
+        status: 'automated_fail',
+        evidence: 'Protected resource metadata does not expose an authorization server reference.',
+      },
+      metadata: {},
+    };
+  }
+
+  const response = await fetchImpl(buildAuthorizationServerMetadataUrl(authorizationServerUrl), {
     headers: { accept: 'application/json' },
   });
   const metadata = await safeJson(response);
@@ -155,7 +173,7 @@ async function validateMcpChallenge(fetchImpl, baseUrl) {
   };
 }
 
-async function validateDynamicClientRegistration(fetchImpl, metadata) {
+async function validateDynamicClientRegistration(fetchImpl, metadata, options) {
   const registrationEndpoint = metadata?.registration_endpoint;
   if (typeof registrationEndpoint !== 'string' || registrationEndpoint.length === 0) {
     return {
@@ -165,10 +183,29 @@ async function validateDynamicClientRegistration(fetchImpl, metadata) {
     };
   }
 
+  if (!options.allowDcrMutation) {
+    return {
+      id: 'dynamic_client_registration',
+      status: blockedStatus,
+      evidence:
+        'Set PHASE10_ALLOW_DCR_MUTATION=true to run dynamic client registration against a validation target.',
+    };
+  }
+
+  if (!isSafeLoopbackRedirectUri(options.redirectUri)) {
+    return {
+      id: 'dynamic_client_registration',
+      status: blockedStatus,
+      evidence:
+        'Set PHASE10_VALIDATION_REDIRECT_URI to a sanitized loopback OAuth callback before running dynamic client registration.',
+    };
+  }
+
   const response = await fetchImpl(registrationEndpoint, {
     body: JSON.stringify({
       client_name: 'MCP Nexus automated validation client',
       grant_types: ['authorization_code'],
+      redirect_uris: [options.redirectUri],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
     }),
@@ -224,6 +261,37 @@ async function safeJson(response) {
 function normalizeBaseUrl(value) {
   if (typeof value !== 'string' || value.trim() === '') return '';
   return value.trim().replace(/\/$/u, '');
+}
+
+function buildAuthorizationServerMetadataUrl(value) {
+  const normalized = normalizeBaseUrl(value);
+  if (normalized.endsWith('/.well-known/oauth-authorization-server')) {
+    return normalized;
+  }
+  return `${normalized}/.well-known/oauth-authorization-server`;
+}
+
+function deriveOauthValidationStatus(checks) {
+  if (checks.some((check) => check.status === 'automated_fail')) return 'automated_fail';
+  if (checks.some((check) => check.status === blockedStatus)) return blockedStatus;
+  return 'automated_pass';
+}
+
+function isSafeLoopbackRedirectUri(value) {
+  if (typeof value !== 'string' || value.trim() === '') return false;
+  try {
+    const url = new URL(value);
+    const loopbackHosts = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+    return (
+      url.protocol === 'http:' &&
+      loopbackHosts.has(url.hostname) &&
+      url.pathname.length > 1 &&
+      url.search === '' &&
+      url.hash === ''
+    );
+  } catch {
+    return false;
+  }
 }
 
 function safeOrigin(value) {

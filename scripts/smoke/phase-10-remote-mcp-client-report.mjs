@@ -98,7 +98,7 @@ export async function buildPhase10RemoteMcpClientReport(options = {}) {
       params: {},
     });
     const tools = Array.isArray(toolsList.body?.result?.tools) ? toolsList.body.result.tools : [];
-    const resolvedToolName = safeToolName || tools[0]?.name || '';
+    const resolvedToolName = safeToolName;
     checks.push({
       id: 'remote_mcp_tools_list',
       status: toolsList.response.status === 200 && tools.length > 0 ? 'protocol_boundary_pass' : 'automated_fail',
@@ -110,7 +110,7 @@ export async function buildPhase10RemoteMcpClientReport(options = {}) {
 
     const safeToolCall =
       resolvedToolName === ''
-        ? { response: new Response('', { status: 424 }), body: {} }
+        ? null
         : await sendMcpRequest(fetchImpl, mcpUrl, bearerToken, {
             id: 3,
             jsonrpc: '2.0',
@@ -120,13 +120,17 @@ export async function buildPhase10RemoteMcpClientReport(options = {}) {
     checks.push({
       id: 'remote_mcp_safe_tool_call',
       status:
-        safeToolCall.response.status === 200 && Array.isArray(safeToolCall.body?.result?.content)
+        safeToolCall?.response.status === 200 && Array.isArray(safeToolCall.body?.result?.content)
           ? 'protocol_boundary_pass'
-          : 'automated_fail',
+          : resolvedToolName === ''
+            ? 'blocked_missing_config'
+            : 'automated_fail',
       evidence:
-        safeToolCall.response.status === 200
+        safeToolCall?.response.status === 200
           ? 'Safe tool-call probe returned MCP content without raw arguments.'
-          : `Safe tool-call probe returned HTTP ${safeToolCall.response.status}.`,
+          : resolvedToolName === ''
+            ? 'Set PHASE10_REMOTE_MCP_SAFE_TOOL_NAME before running a tool-call probe.'
+            : `Safe tool-call probe returned HTTP ${safeToolCall.response.status}.`,
     });
   } else {
     checks.push(

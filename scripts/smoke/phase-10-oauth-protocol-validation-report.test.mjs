@@ -42,17 +42,17 @@ test('passes against a standards-shaped mocked OAuth and MCP target', async () =
       'https://api.mcp-nexus.test/.well-known/oauth-protected-resource',
       jsonResponse({
         resource: 'https://api.mcp-nexus.test/mcp',
-        authorization_servers: ['https://api.mcp-nexus.test'],
+        authorization_servers: ['https://auth.mcp-nexus.test'],
         scopes_supported: ['mcp:tools.read', 'mcp:tools.call'],
       }),
     ],
     [
-      'https://api.mcp-nexus.test/.well-known/oauth-authorization-server',
+      'https://auth.mcp-nexus.test/.well-known/oauth-authorization-server',
       jsonResponse({
-        issuer: 'https://api.mcp-nexus.test',
-        authorization_endpoint: 'https://api.mcp-nexus.test/oauth/authorize',
-        token_endpoint: 'https://api.mcp-nexus.test/oauth/token',
-        registration_endpoint: 'https://api.mcp-nexus.test/oauth/register',
+        issuer: 'https://auth.mcp-nexus.test',
+        authorization_endpoint: 'https://auth.mcp-nexus.test/oauth/authorize',
+        token_endpoint: 'https://auth.mcp-nexus.test/oauth/token',
+        registration_endpoint: 'https://auth.mcp-nexus.test/oauth/register',
         response_types_supported: ['code'],
         code_challenge_methods_supported: ['S256'],
       }),
@@ -68,21 +68,25 @@ test('passes against a standards-shaped mocked OAuth and MCP target', async () =
       }),
     ],
     [
-      'https://api.mcp-nexus.test/oauth/register',
+      'https://auth.mcp-nexus.test/oauth/register',
       jsonResponse({ client_id: 'generated-client-id' }, { status: 201 }),
     ],
     [
-      'https://api.mcp-nexus.test/oauth/token',
+      'https://auth.mcp-nexus.test/oauth/token',
       jsonResponse({ error: 'invalid_request' }, { status: 400 }),
     ],
   ]);
 
   const report = await buildPhase10OauthProtocolValidationReport({
+    allowDcrMutation: true,
     baseUrl: 'https://api.mcp-nexus.test',
     fetchImpl: async (url, init) => {
       const requestUrl = typeof url === 'string' ? url : url.url;
       if (requestUrl.endsWith('/oauth/register')) {
         assert.equal(init?.method, 'POST');
+        assert.deepEqual(JSON.parse(String(init?.body)).redirect_uris, [
+          'http://127.0.0.1:11206/oauth/callback',
+        ]);
       }
       if (requestUrl.endsWith('/oauth/token')) {
         assert.equal(init?.method, 'POST');
@@ -93,12 +97,152 @@ test('passes against a standards-shaped mocked OAuth and MCP target', async () =
       }
       return response.clone();
     },
+    redirectUri: 'http://127.0.0.1:11206/oauth/callback',
   });
 
   assert.equal(report.status, 'automated_pass');
   assert.equal(report.checks.every((check) => check.status === 'automated_pass'), true);
   assert.match(report.markdown, /Dynamic client registration accepted sanitized metadata/u);
   assert.match(report.markdown, /Token endpoint rejected malformed request safely/u);
+});
+
+test('blocks dynamic client registration unless mutation guard and safe redirect are configured', async () => {
+  const report = await buildPhase10OauthProtocolValidationReport({
+    baseUrl: 'https://api.mcp-nexus.test',
+    fetchImpl: async (url) => {
+      const requestUrl = typeof url === 'string' ? url : url.url;
+      if (requestUrl.endsWith('/.well-known/oauth-protected-resource')) {
+        return jsonResponse({
+          resource: 'https://api.mcp-nexus.test/mcp',
+          authorization_servers: ['https://auth.mcp-nexus.test'],
+        });
+      }
+      if (requestUrl === 'https://auth.mcp-nexus.test/.well-known/oauth-authorization-server') {
+        return jsonResponse({
+          issuer: 'https://auth.mcp-nexus.test',
+          authorization_endpoint: 'https://auth.mcp-nexus.test/oauth/authorize',
+          token_endpoint: 'https://auth.mcp-nexus.test/oauth/token',
+          registration_endpoint: 'https://auth.mcp-nexus.test/oauth/register',
+          response_types_supported: ['code'],
+          code_challenge_methods_supported: ['S256'],
+        });
+      }
+      if (requestUrl.endsWith('/mcp')) {
+        return new Response('', {
+          status: 401,
+          headers: {
+            'www-authenticate':
+              'Bearer resource_metadata="https://api.mcp-nexus.test/.well-known/oauth-protected-resource"',
+          },
+        });
+      }
+      if (requestUrl.endsWith('/oauth/register')) {
+        throw new Error('DCR should not run without explicit mutation guard');
+      }
+      if (requestUrl.endsWith('/oauth/token')) {
+        return jsonResponse({ error: 'invalid_request' }, { status: 400 });
+      }
+      return new Response('not found', { status: 404 });
+    },
+  });
+
+  assert.equal(report.status, 'blocked_missing_config');
+  assert.equal(
+    report.checks.find((check) => check.id === 'dynamic_client_registration')?.status,
+    'blocked_missing_config',
+  );
+  assert.match(report.markdown, /PHASE10_ALLOW_DCR_MUTATION/u);
+});
+
+test('accepts IPv6 loopback redirect URIs for guarded dynamic client registration', async () => {
+  const requests = [];
+  const fetchImpl = async (url, options = {}) => {
+    requests.push({ body: options.body, url });
+    if (url === 'https://api.mcp-nexus.test/.well-known/oauth-protected-resource') {
+      return jsonResponse({
+        authorization_servers: ['https://auth.mcp-nexus.test'],
+        resource: 'https://api.mcp-nexus.test/mcp',
+      });
+    }
+    if (url === 'https://auth.mcp-nexus.test/.well-known/oauth-authorization-server') {
+      return jsonResponse({
+        authorization_endpoint: 'https://auth.mcp-nexus.test/oauth/authorize',
+        code_challenge_methods_supported: ['S256'],
+        issuer: 'https://auth.mcp-nexus.test',
+        registration_endpoint: 'https://auth.mcp-nexus.test/oauth/register',
+        response_types_supported: ['code'],
+        token_endpoint: 'https://auth.mcp-nexus.test/oauth/token',
+      });
+    }
+    if (url === 'https://api.mcp-nexus.test/mcp') {
+      return new Response('', {
+        status: 401,
+        headers: {
+          'www-authenticate':
+            'Bearer resource_metadata="https://api.mcp-nexus.test/.well-known/oauth-protected-resource"',
+        },
+      });
+    }
+    if (url === 'https://auth.mcp-nexus.test/oauth/register') {
+      return jsonResponse({ client_id: 'validation-client' }, { status: 201 });
+    }
+    if (url === 'https://auth.mcp-nexus.test/oauth/token') {
+      return jsonResponse({ error: 'invalid_request' }, { status: 400 });
+    }
+    throw new Error(`Unexpected URL ${url}`);
+  };
+
+  const report = await buildPhase10OauthProtocolValidationReport({
+    allowDcrMutation: true,
+    baseUrl: 'https://api.mcp-nexus.test',
+    fetchImpl,
+    redirectUri: 'http://[::1]:11206/oauth/callback',
+  });
+
+  assert.equal(report.status, 'automated_pass');
+  assert.equal(
+    JSON.parse(requests.find((request) => request.url.endsWith('/oauth/register')).body).redirect_uris[0],
+    'http://[::1]:11206/oauth/callback',
+  );
+});
+
+test('uses protected-resource authorization server discovery for metadata lookup', async () => {
+  const requestedUrls = [];
+  const report = await buildPhase10OauthProtocolValidationReport({
+    allowDcrMutation: true,
+    baseUrl: 'https://api.mcp-nexus.test',
+    fetchImpl: async (url) => {
+      const requestUrl = typeof url === 'string' ? url : url.url;
+      requestedUrls.push(requestUrl);
+      if (requestUrl.endsWith('/.well-known/oauth-protected-resource')) {
+        return jsonResponse({
+          resource: 'https://api.mcp-nexus.test/mcp',
+          authorization_servers: ['https://auth.mcp-nexus.test'],
+        });
+      }
+      if (requestUrl === 'https://auth.mcp-nexus.test/.well-known/oauth-authorization-server') {
+        return jsonResponse({
+          issuer: 'https://auth.mcp-nexus.test',
+          authorization_endpoint: 'https://auth.mcp-nexus.test/oauth/authorize',
+          token_endpoint: 'https://auth.mcp-nexus.test/oauth/token',
+          registration_endpoint: 'https://auth.mcp-nexus.test/oauth/register',
+          response_types_supported: ['code'],
+          code_challenge_methods_supported: ['S256'],
+        });
+      }
+      return new Response('not found', { status: 404 });
+    },
+    redirectUri: 'http://127.0.0.1:11206/oauth/callback',
+  });
+
+  assert.equal(
+    requestedUrls.includes('https://api.mcp-nexus.test/.well-known/oauth-authorization-server'),
+    false,
+  );
+  assert.equal(
+    report.checks.find((check) => check.id === 'authorization_server_metadata')?.status,
+    'automated_pass',
+  );
 });
 
 test('writes deterministic OAuth protocol evidence', async () => {

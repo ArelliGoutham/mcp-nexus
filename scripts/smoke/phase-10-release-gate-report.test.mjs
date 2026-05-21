@@ -23,15 +23,35 @@ test('exports stable Phase 10 release-gate evidence IDs', () => {
   ]);
 });
 
-test('builds a passing release gate with hosted UI explicitly not validated', async () => {
+test('builds a local-completion release gate with hosted UI explicitly not validated', async () => {
   const report = await buildPhase10ReleaseGateReport();
 
-  assert.equal(report.status, 'pass');
+  assert.equal(report.status, 'local_completion_pass_with_blocked_live_targets');
   assert.equal(report.hostedUiStatus, 'not_validated');
   assert.equal(report.evidenceChecks.length, phase10ReleaseGateEvidenceIds.length);
-  assert.match(report.markdown, /Phase 10 release-gate status: pass/u);
+  assert.match(
+    report.markdown,
+    /Phase 10 release-gate status: local_completion_pass_with_blocked_live_targets/u,
+  );
   assert.match(report.markdown, /Hosted AI-client UI status: not_validated/u);
   assert.match(report.markdown, /local completion accepts blocked_missing_config for unconfigured live targets/u);
+});
+
+test('fails release gate when child protocol evidence has automated failures', async () => {
+  const report = await buildPhase10ReleaseGateReport({
+    evidenceManifest: [
+      {
+        id: 'oauth_protocol_validation',
+        content:
+          '# OAuth\n\nPhase 10 OAuth protocol validation status: automated_fail\n\nHosted AI-client UI status: not_validated\n',
+        markers: ['Phase 10 OAuth protocol validation status:'],
+      },
+    ],
+  });
+
+  assert.equal(report.status, 'fail');
+  assert.equal(report.evidenceChecks[0]?.status, 'fail');
+  assert.match(report.evidenceChecks[0]?.evidence ?? '', /automated_fail/u);
 });
 
 test('writes deterministic release-gate evidence', async () => {

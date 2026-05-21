@@ -99,6 +99,51 @@ test('passes remote MCP client simulation against a mocked authenticated MCP tar
   assert.match(report.markdown, /Safe tool-call probe returned MCP content without raw arguments/u);
 });
 
+test('blocks authenticated safe tool call when no explicit safe tool name is configured', async () => {
+  const requests = [];
+  const report = await buildPhase10RemoteMcpClientReport({
+    bearerToken: 'test-bearer-token',
+    fetchImpl: async (url, init) => {
+      requests.push({ body: init?.body, headers: init?.headers, url: String(url) });
+      if (!init?.headers?.authorization) {
+        return new Response('', {
+          status: 401,
+          headers: {
+            'www-authenticate':
+              'Bearer resource_metadata="https://api.mcp-nexus.test/.well-known/oauth-protected-resource"',
+          },
+        });
+      }
+      const parsed = JSON.parse(String(init?.body ?? '{}'));
+      if (parsed.method === 'initialize') {
+        return jsonRpcResponse(parsed.id, {
+          capabilities: { tools: { listChanged: true } },
+          protocolVersion: '2025-11-25',
+          serverInfo: { name: 'mcp-nexus', version: 'test' },
+        });
+      }
+      if (parsed.method === 'tools/list') {
+        return jsonRpcResponse(parsed.id, {
+          tools: [{ name: 'first_tool_is_not_implicitly_safe', inputSchema: { type: 'object' } }],
+        });
+      }
+      if (parsed.method === 'tools/call') {
+        throw new Error('tools/call must not run without PHASE10_REMOTE_MCP_SAFE_TOOL_NAME');
+      }
+      return jsonRpcResponse(parsed.id ?? 0, {});
+    },
+    mcpUrl: 'https://api.mcp-nexus.test/mcp',
+  });
+
+  assert.equal(report.status, 'blocked_missing_config');
+  assert.equal(
+    report.checks.find((check) => check.id === 'remote_mcp_safe_tool_call')?.status,
+    'blocked_missing_config',
+  );
+  assert.match(report.markdown, /PHASE10_REMOTE_MCP_SAFE_TOOL_NAME/u);
+  assert.equal(requests.length, 3);
+});
+
 test('writes deterministic remote MCP client evidence', async () => {
   const outputDir = await mkdtemp(path.join(tmpdir(), 'phase-10-remote-mcp-'));
   const outputPath = path.join(outputDir, 'phase-10-remote-mcp-client-evidence.md');

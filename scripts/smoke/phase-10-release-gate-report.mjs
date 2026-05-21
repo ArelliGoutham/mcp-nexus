@@ -55,13 +55,14 @@ const unsafeEvidencePattern =
 
 export async function buildPhase10ReleaseGateReport(options = {}) {
   const generatedAt = options.generatedAt ?? defaultGeneratedAt;
+  const manifest = options.evidenceManifest ?? evidenceManifest;
   const evidenceChecks = [];
 
-  for (const entry of evidenceManifest) {
+  for (const entry of manifest) {
     evidenceChecks.push(await collectEvidenceCheck(entry));
   }
 
-  const status = evidenceChecks.every((check) => check.status === 'pass') ? 'pass' : 'fail';
+  const status = deriveReleaseGateStatus(evidenceChecks);
   const hostedUiStatus = 'not_validated';
   const markdown = renderReport({ evidenceChecks, generatedAt, hostedUiStatus, status });
   assertNoSensitivePhase10ReleaseGateEvidence(markdown);
@@ -87,16 +88,45 @@ export function assertNoSensitivePhase10ReleaseGateEvidence(value) {
 }
 
 async function collectEvidenceCheck(entry) {
-  const content = await readFile(entry.file, 'utf8');
+  const evidenceLabel = entry.file ?? entry.id;
+  const content = entry.content ?? (await readFile(entry.file, 'utf8'));
   const missingMarkers = entry.markers.filter((marker) => !content.includes(marker));
+  const childStatus = extractChildStatus(content);
+  const childFailure = childStatus !== '' && isFailingChildStatus(childStatus);
+  const childBlocked = childStatus !== '' && isBlockedChildStatus(childStatus);
+
   return {
     id: entry.id,
-    status: missingMarkers.length === 0 ? 'pass' : 'fail',
+    childStatus,
+    status: missingMarkers.length === 0 && !childFailure ? (childBlocked ? 'blocked_missing_config' : 'pass') : 'fail',
     evidence:
-      missingMarkers.length === 0
-        ? `${entry.file} contains required Phase 10 markers.`
-        : `${entry.file} is missing ${missingMarkers.join(', ')}.`,
+      missingMarkers.length === 0 && !childFailure
+        ? `${evidenceLabel} contains required Phase 10 markers.`
+        : childFailure
+          ? `${evidenceLabel} contains failing child status ${childStatus}.`
+          : `${evidenceLabel} is missing ${missingMarkers.join(', ')}.`,
   };
+}
+
+function deriveReleaseGateStatus(evidenceChecks) {
+  if (evidenceChecks.some((check) => check.status === 'fail')) return 'fail';
+  if (evidenceChecks.some((check) => check.status === 'blocked_missing_config')) {
+    return 'local_completion_pass_with_blocked_live_targets';
+  }
+  return 'pass';
+}
+
+function extractChildStatus(content) {
+  const match = content.match(/Phase 10 [^\n]* status: ([a-z_]+)/iu);
+  return match?.[1] ?? '';
+}
+
+function isFailingChildStatus(status) {
+  return status === 'automated_fail' || status === 'fail';
+}
+
+function isBlockedChildStatus(status) {
+  return status === 'blocked_missing_config';
 }
 
 function renderReport(input) {
