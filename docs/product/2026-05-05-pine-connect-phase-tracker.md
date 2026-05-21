@@ -489,3 +489,10 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   app metadata checklist, portable MCP versus ChatGPT-specific capability matrix,
   `pnpm smoke:phase9:apps-readiness` evidence, and the rule that public submission remains blocked
   while manual/live app validation remains blocked until sanitized operator-owned evidence exists.
+- [x] Complete Slice 75 Consumer TypeScript SDK Foundation.
+  Slice 75 added the internal `@pine-connect/client` workspace package with
+  `McpNexusClient`, caller-supplied bearer token support, request ID propagation,
+  timeout handling, typed connector/session/permission/tool-call methods, safe typed
+  SDK errors, mock-fetch unit tests, and package test/typecheck/lint/build wiring.
+  The SDK does not acquire credentials, store provider secrets, or serialize raw
+  bearer tokens or tool arguments in errors.
