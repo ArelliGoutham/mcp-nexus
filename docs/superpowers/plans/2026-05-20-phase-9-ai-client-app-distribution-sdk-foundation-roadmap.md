@@ -222,18 +222,18 @@ Evidence:
 
 ### Slice 78: SDK Authentication, Error, Audit, And Observability Safety Review
 
-Status: Planned.
+Status: Complete.
 
 Goal: Harden cross-SDK behavior before the SDK surfaces expand.
 
 Deliverables:
 
-- [ ] Shared SDK redaction helper for tokens, cookies, auth codes, provider secrets, and callback
+- [x] Shared SDK redaction helper for tokens, cookies, auth codes, provider secrets, and callback
   query strings.
-- [ ] Shared SDK error shape and safe serialization policy.
-- [ ] Request/correlation ID propagation tests for SDK client calls.
-- [ ] SDK security guide for access-token management and logging.
-- [ ] `pnpm smoke:phase9:sdk-safety` evidence.
+- [x] Shared SDK error shape and safe serialization policy.
+- [x] Request/correlation ID propagation tests for SDK client calls.
+- [x] SDK security guide for access-token management and logging.
+- [x] `pnpm smoke:phase9:sdk-safety` evidence.
 
 Evidence:
 
@@ -242,6 +242,10 @@ Evidence:
 - Audit eligibility is reviewed for any new API behavior; documentation-only SDK guidance is marked
   not audit-eligible when it does not change runtime behavior.
 - Observability eligibility is reviewed for SDK request/correlation ID behavior.
+- `pnpm --filter @pine-connect/sdk-safety test` covers redaction, JSON masking, error
+  serialization, request ID normalization, and sensitive evidence rejection.
+- `node --test scripts/smoke/phase-9-sdk-safety-report.test.mjs` and
+  `pnpm smoke:phase9:sdk-safety` pass.
 
 ### Slice 79: AI Client And SDK Automated Conformance Harness
 

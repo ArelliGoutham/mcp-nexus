@@ -1,0 +1,62 @@
+---
+title: SDK security and observability
+description: How MCP Nexus SDK users handle tokens, errors, request IDs, and logging safely.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-21
+---
+
+# SDK security and observability
+
+MCP Nexus SDKs keep credential ownership outside the SDK. Applications supply short-lived MCP
+Nexus access tokens, and SDK helpers only send those tokens to MCP Nexus over configured API
+origins.
+
+## Access token handling
+
+- Keep access tokens in your server-side session, worker secret store, or AI-client runtime vault.
+- Do not write access tokens into browser local storage, logs, traces, analytics metadata, support
+  tickets, or screenshots.
+- Rotate tokens through MCP Nexus OAuth flows instead of adding provider credentials to SDK
+  configuration.
+- Pass tokens through the SDK constructor or request callback only at call time.
+
+## Safe errors
+
+SDK errors use safe codes such as `unauthenticated`, `forbidden`, `permission_denied`,
+`provider_reconnect_required`, `high_risk_confirmation_required`, `rate_limited`, and
+`unavailable`.
+
+When logging errors, serialize them through the SDK safe serializer. It redacts authorization
+headers, credential URLs, private-key markers, callback URLs with sensitive query strings, and
+known secret fields.
+
+## Request IDs
+
+Set a request ID when your service already has one. MCP Nexus SDK helpers only propagate request
+IDs that use safe characters and fit header limits.
+
+```ts
+const requestId = normalizeSdkRequestId(incomingRequestId);
+```
+
+Rejected request IDs are ignored rather than repaired because request IDs should be correlation
+labels, not user data.
+
+## Raw payload policy
+
+Do not log raw tool arguments, provider responses, provider payloads, prompts, authorization
+callback queries, or cookies from SDK integrations. Store business evidence as sanitized summaries:
+connector slug, tool name, safe error code, request ID, and a user-actionable reason.
+
+## Local validation
+
+Run the SDK safety smoke report after SDK or docs changes:
+
+```bash
+pnpm smoke:phase9:sdk-safety
+```
+
+The report is source-level only. Live AI-client validation and package publication remain separate
+operator-owned steps.
