@@ -14,6 +14,7 @@ hide_title: true
     <a className="pc-doc-secondary" href="/validation/phase-4-developer-release-gate">Phase 4 developer release gate</a>
     <a className="pc-doc-secondary" href="/validation/phase-4-production-readiness">Phase 4 production readiness</a>
     <a className="pc-doc-secondary" href="/validation/phase-5-marketplace-release-gate">Phase 5 marketplace release gate</a>
+    <a className="pc-doc-secondary" href="/validation/phase-10-live-ai-client-validation">Phase 10 AI client validation</a>
     <a className="pc-doc-secondary" href="/validation/demo-readiness">Demo readiness</a>
     <a className="pc-doc-secondary" href="/validation/slice-11b-runbook">Slice 11B runbook</a>
   </div>
@@ -43,6 +44,10 @@ hide_title: true
   <a className="pc-doc-card" href="/validation/phase-5-marketplace-release-gate">
     <strong>Phase 5 marketplace release gate</strong>
     <span>Package marketplace listing review, discovery, analytics, badges, policy, commercial usage, docs, OpenAPI, and operator-owned production rollout evidence.</span>
+  </a>
+  <a className="pc-doc-card" href="/validation/phase-10-live-ai-client-validation">
+    <strong>Phase 10 AI client validation</strong>
+    <span>Validate OAuth and remote MCP protocol boundaries while keeping hosted ChatGPT and Claude UI acceptance explicitly not validated.</span>
   </a>
   <a className="pc-doc-card" href="/validation/demo-readiness">
     <strong>Demo readiness</strong>
@@ -94,6 +99,10 @@ Use the [Phase 4 Production Readiness](/validation/phase-4-production-readiness)
 
 Use the [Phase 5 Marketplace Release Gate](/validation/phase-5-marketplace-release-gate) to package source-derived local marketplace/commercialization evidence while keeping production marketplace rollout blocked until sanitized operator-owned evidence is supplied.
 
+## Phase 10 AI Client Validation
+
+Use the [Phase 10 Live AI Client Validation](/validation/phase-10-live-ai-client-validation) runbook to validate automated OAuth and remote MCP protocol-boundary evidence while hosted AI-client UI acceptance remains outside local automation.
+
 ## Validation coverage
 
 - Local no-auth MCP: verifies the gateway can route to local fixtures in local/dev environments only.
@@ -106,6 +115,7 @@ Use the [Phase 5 Marketplace Release Gate](/validation/phase-5-marketplace-relea
 - Phase 4 developer validation: checks developer identity and provider membership, portal boundaries, provider submissions, MCP endpoint validation, tool preview handoff, Pine approval control, provider docs, audit masking, and OpenAPI evidence.
 - Phase 4 production readiness: checks operator-owned live provider validation, allow-listing, credential provisioning, managed observability routing, and rollout or rollback evidence.
 - Phase 5 marketplace release gate: checks marketplace listing review, user discovery, provider analytics, verification badges, organization policy enforcement, commercial usage reporting, audit/observability masking, docs/OpenAPI coverage, and operator-owned production rollout evidence.
+- Phase 10 AI client validation: checks automated OAuth metadata, MCP challenge behavior, dynamic client registration, token endpoint safety, remote MCP initialization, tool discovery, safe tool-call probes, denied paths, and hosted UI not validated boundaries.
 - Audit/observability checks: confirms each validation path has an explicit audit and observability eligibility decision.
 
 Use the

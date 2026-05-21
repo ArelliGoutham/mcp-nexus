@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import {
+  assertNoSensitivePhase10ReleaseGateEvidence,
+  buildPhase10ReleaseGateReport,
+  defaultPhase10ReleaseGateOutputPath,
+  phase10ReleaseGateEvidenceIds,
+  runPhase10ReleaseGateReport,
+} from './phase-10-release-gate-report.mjs';
+
+test('exports stable Phase 10 release-gate evidence IDs', () => {
+  assert.deepEqual(phase10ReleaseGateEvidenceIds, [
+    'validation_contract',
+    'oauth_protocol_validation',
+    'remote_mcp_client_simulation',
+    'validation_docs',
+    'release_notes',
+    'phase_tracker_closure',
+  ]);
+});
+
+test('builds a passing release gate with hosted UI explicitly not validated', async () => {
+  const report = await buildPhase10ReleaseGateReport();
+
+  assert.equal(report.status, 'pass');
+  assert.equal(report.hostedUiStatus, 'not_validated');
+  assert.equal(report.evidenceChecks.length, phase10ReleaseGateEvidenceIds.length);
+  assert.match(report.markdown, /Phase 10 release-gate status: pass/u);
+  assert.match(report.markdown, /Hosted AI-client UI status: not_validated/u);
+  assert.match(report.markdown, /local completion accepts blocked_missing_config for unconfigured live targets/u);
+});
+
+test('writes deterministic release-gate evidence', async () => {
+  const outputDir = await mkdtemp(path.join(tmpdir(), 'phase-10-release-gate-'));
+  const outputPath = path.join(outputDir, 'phase-10-release-gate-evidence.md');
+
+  try {
+    const report = await runPhase10ReleaseGateReport({ outputPath });
+    const written = await readFile(outputPath, 'utf8');
+
+    assert.equal(written, report.markdown);
+    assert.match(written, /# Phase 10 Release Gate Evidence/u);
+    assert.doesNotMatch(written, /Bearer|client_secret|access_token|refresh_token|KEYCLOAK_SESSION/u);
+  } finally {
+    await rm(outputDir, { force: true, recursive: true });
+  }
+});
+
+test('default output path stays under docs templates', () => {
+  assert.equal(defaultPhase10ReleaseGateOutputPath, 'docs/templates/phase-10-release-gate-evidence.md');
+});
+
+test('rejects sensitive release-gate evidence', () => {
+  assert.throws(
+    () => assertNoSensitivePhase10ReleaseGateEvidence('client_secret=not-for-evidence'),
+    /sensitive Phase 10 release-gate evidence/u,
+  );
+});
