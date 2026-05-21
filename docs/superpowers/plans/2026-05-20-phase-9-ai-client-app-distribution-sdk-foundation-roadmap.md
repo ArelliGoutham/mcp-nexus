@@ -127,23 +127,23 @@ Evidence:
 
 ### Slice 75: Consumer TypeScript SDK Foundation
 
-Status: Planned.
+Status: Complete.
 
 Goal: Create the first typed SDK surface for applications that call MCP Nexus-approved tools.
 
 Deliverables:
 
-- [ ] Workspace package, likely `packages/sdk-client`, published internally as
+- [x] Workspace package, likely `packages/sdk-client`, published internally as
   `@pine-connect/client` until the final package name is chosen.
-- [ ] `McpNexusClient` constructor with `baseUrl`, caller-supplied `accessToken`, optional
+- [x] `McpNexusClient` constructor with `baseUrl`, caller-supplied `accessToken`, optional
   `fetch`, timeout, and request ID options.
-- [ ] Typed methods for:
+- [x] Typed methods for:
   - connector listing;
   - connected connector listing;
   - permission state lookup;
   - approved tool call;
   - current session/profile lookup when a stable API exists.
-- [ ] Typed SDK outcomes for:
+- [x] Typed SDK outcomes for:
   - unauthenticated;
   - forbidden;
   - permission denied;
@@ -152,8 +152,8 @@ Deliverables:
   - rate limited;
   - unavailable;
   - unknown safe error.
-- [ ] Unit tests using a mock fetch adapter.
-- [ ] SDK package typecheck, lint, and build wiring.
+- [x] Unit tests using a mock fetch adapter.
+- [x] SDK package typecheck, lint, and build wiring.
 
 Evidence:
 
@@ -161,6 +161,7 @@ Evidence:
   thrown error messages or debug metadata.
 - Tests cover typed errors and request ID propagation.
 - SDK examples use placeholder token variables only, not live-looking token values.
+- `pnpm --filter @pine-connect/client test`, `typecheck`, `lint`, and `build` pass.
 
 ### Slice 76: Consumer SDK Docs, Examples, And Contract Tests
 
