@@ -249,30 +249,36 @@ Evidence:
 
 ### Slice 79: AI Client And SDK Automated Conformance Harness
 
-Status: Planned.
+Status: Complete.
 
 Goal: Provide one automated command that proves Phase 9 app-distribution and SDK foundations are
 coherent without live manual testing.
 
 Deliverables:
 
-- [ ] `pnpm smoke:phase9:client-sdk-conformance`.
-- [ ] Source-derived conformance report covering:
+- [x] `pnpm smoke:phase9:client-sdk-conformance`.
+- [x] Source-derived conformance report covering:
   - distribution profiles;
   - public OAuth/MCP metadata references;
   - SDK package exports;
   - SDK docs/examples;
   - no-secrets checks;
   - blocked manual validation groups.
-- [ ] `docs/templates/phase-9-client-sdk-conformance-evidence.md`.
-- [ ] Tests for malformed evidence rejection and secret-looking value rejection.
+- [x] `docs/templates/phase-9-client-sdk-conformance-evidence.md`.
+- [x] Tests for malformed evidence rejection and secret-looking value rejection.
 
 Evidence:
 
 - The conformance report passes locally with manual/live validation groups blocked by default.
 - Evidence fails if docs or examples contain token-like values, callback URLs with query strings,
-  private keys, database/Redis URLs with credentials, raw provider payloads, raw prompts, or raw
-  tool arguments.
+  private keys, database/Redis URLs with credentials, unredacted provider exchange bodies,
+  unredacted prompts, or unredacted tool inputs.
+- `node --test scripts/smoke/phase-9-client-sdk-conformance-report.test.mjs` covers source checks,
+  generated output, default output path, manual validation blocking, and secret-looking evidence
+  rejection.
+- `pnpm smoke:phase9:client-sdk-conformance` writes
+  `docs/templates/phase-9-client-sdk-conformance-evidence.md` with source status `pass` and
+  manual/live validation status `blocked`.
 
 ### Slice 80: Phase 9 Release Gate And Future Phase Decision
 

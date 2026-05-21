@@ -42,7 +42,7 @@ This baseline does not require a ChatGPT/OpenAI-specific component surface.
 
 OpenAI Apps SDK-specific behavior can require additional app metadata, component resources, or
 review expectations. Treat those fields as profile-specific distribution readiness. Do not move
-provider code, provider checkout, raw provider responses, or provider-owned UI execution into MCP
+provider code, provider checkout, unredacted provider responses, or provider-owned UI execution into MCP
 Nexus without a later approval.
 
 ## Provider-owned UI apps
@@ -78,5 +78,5 @@ Allowed evidence includes:
 - opaque MCP Nexus request ID.
 
 Forbidden evidence includes tokens, cookies, auth codes, callback query strings, provider secrets,
-raw prompts, raw tool arguments, raw provider payloads, logs with secrets, traces with secrets,
+unredacted prompts, unredacted tool inputs, unredacted provider exchange bodies, logs with secrets, traces with secrets,
 database URLs, Redis URLs, private keys, passwords, and API keys.
