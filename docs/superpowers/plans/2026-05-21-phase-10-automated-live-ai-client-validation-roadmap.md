@@ -45,7 +45,8 @@ Tasks:
 - Add a source-tested protocol validator for protected resource metadata.
 - Validate authorization-server metadata.
 - Validate unauthenticated MCP requests return the expected challenge.
-- Validate dynamic client registration behavior where exposed.
+- Validate dynamic client registration behavior where exposed, behind an explicit mutation guard and
+  a safe loopback redirect URI.
 - Validate token endpoint safety for malformed or rejected requests.
 - Add blocked-by-default behavior when `PHASE10_VALIDATION_BASE_URL` is not configured or not
   reachable.
@@ -53,7 +54,8 @@ Tasks:
 Acceptance criteria:
 
 - No credentials are required for the safe baseline checks.
-- Reports distinguish `automated_pass`, `automated_fail`, and `blocked_missing_config`.
+- Reports distinguish `automated_pass`, `automated_fail`, `blocked_missing_config`, and the
+  aggregate `local_completion_pass_with_blocked_live_targets` release-gate status.
 - Evidence redacts URLs with query strings and any token-like values.
 
 ## Slice 83: Remote MCP Client Simulation Harness
@@ -92,7 +94,8 @@ Tasks:
 Acceptance criteria:
 
 - The release gate fails when required automated evidence is missing or failed.
-- The release gate can pass with hosted UI marked `hosted_ui_not_validated`.
+- The release gate can reach local completion with hosted UI marked `hosted_ui_not_validated` and
+  live targets explicitly blocked by missing configuration.
 - Residual risk is explicit and does not block local completion.
 
 ## Development Process

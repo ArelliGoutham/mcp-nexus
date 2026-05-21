@@ -26,6 +26,9 @@ Phase 10 uses these validation status values:
 - `automated_fail`: the check ran and failed.
 - `blocked_missing_config`: the check could not run because required environment configuration was
   absent.
+- `local_completion_pass_with_blocked_live_targets`: the release gate found deterministic local
+  evidence and no automated failures, while one or more live-target checks remained blocked by
+  missing operator configuration.
 - `protocol_boundary_pass`: a standards-compatible MCP/OAuth client simulation passed without
   relying on hosted AI-client UI.
 - `hosted_ui_not_validated`: hosted ChatGPT, Claude, or public directory UI acceptance was not
@@ -36,9 +39,11 @@ Phase 10 uses these validation status values:
 - OAuth protected-resource metadata validation.
 - Authorization-server metadata validation.
 - `WWW-Authenticate` challenge validation for unauthenticated MCP access.
-- Dynamic client registration validation where the configured target exposes it.
+- Dynamic client registration validation where the configured target exposes it, only when the
+  operator explicitly enables the mutation guard and supplies a safe loopback redirect URI.
 - Token endpoint safety validation for malformed, missing, or rejected credentials.
-- Remote MCP client simulation for `initialize`, `tools/list`, and one safe tool call.
+- Remote MCP client simulation for `initialize`, `tools/list`, and one explicitly named safe tool
+  call.
 - Negative cases for invalid credentials, missing scopes, denied tools, and unavailable targets.
 - Sanitized Markdown and JSON evidence that never includes credentials, callback query strings,
   cookies, provider payloads, raw prompts, raw tool arguments, database URLs, Redis URLs, or private

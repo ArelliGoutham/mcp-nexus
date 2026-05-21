@@ -21,3 +21,9 @@ validation.
 
 Live target checks are optional and environment-driven. When no target is supplied, reports use
 `blocked_missing_config` and remain safe for local completion.
+
+The release gate now fails on child automated failures and reports
+`local_completion_pass_with_blocked_live_targets` when live targets are intentionally unconfigured.
+Dynamic client registration requires `PHASE10_ALLOW_DCR_MUTATION=true` plus a safe loopback
+`PHASE10_VALIDATION_REDIRECT_URI`, and remote MCP safe tool calls require an explicit
+`PHASE10_REMOTE_MCP_SAFE_TOOL_NAME`.
