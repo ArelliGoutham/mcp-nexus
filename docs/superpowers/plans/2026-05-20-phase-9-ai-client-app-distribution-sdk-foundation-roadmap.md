@@ -165,18 +165,18 @@ Evidence:
 
 ### Slice 76: Consumer SDK Docs, Examples, And Contract Tests
 
-Status: Planned.
+Status: Complete.
 
 Goal: Make the consumer SDK understandable and verifiable without live production accounts.
 
 Deliverables:
 
-- [ ] Markdoc SDK docs for installation, initialization, connector listing, permission checks, tool
+- [x] Markdoc SDK docs for installation, initialization, connector listing, permission checks, tool
   calls, reconnect handling, high-risk confirmation handling, and rate-limit handling.
-- [ ] Example files under a safe examples directory that run against a mock or local API endpoint.
-- [ ] SDK/OpenAPI drift smoke check so SDK examples stay aligned with generated API contracts.
-- [ ] Docs inventory and Scalar links from the SDK guide.
-- [ ] `pnpm smoke:phase9:sdk-docs` evidence.
+- [x] Example files under a safe examples directory that run against a mock or local API endpoint.
+- [x] SDK/OpenAPI drift smoke check so SDK examples stay aligned with generated API contracts.
+- [x] Docs inventory and Scalar links from the SDK guide.
+- [x] `pnpm smoke:phase9:sdk-docs` evidence.
 
 Evidence:
 
@@ -184,6 +184,12 @@ Evidence:
 - Smoke evidence proves example files avoid tokens, cookies, callback query strings, provider
   credentials, and raw prompt/tool payloads.
 - Manual npm publishing remains blocked by default.
+- `node --test scripts/smoke/phase-9-sdk-docs-report.test.mjs` covers vocabulary, package script
+  wiring, source checks, default blocked manual evidence, generated output, malformed manual evidence,
+  and no-secrets rejection.
+- `pnpm smoke:phase9:sdk-docs` writes `docs/templates/phase-9-sdk-docs-evidence.md` with source
+  status `pass` and SDK publication evidence status `blocked`.
+- Example files under `examples/sdk-client` run against mock fetch adapters only.
 
 ### Slice 77: Provider SDK Foundation
 

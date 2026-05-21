@@ -1,0 +1,128 @@
+---
+title: Consumer TypeScript SDK
+description: Use the MCP Nexus TypeScript client to list connectors, check permissions, call tools, and handle safe errors.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-21
+---
+
+# Consumer TypeScript SDK
+
+The consumer TypeScript SDK is a typed client for applications that already have a short-lived MCP Nexus access token. MCP Nexus still owns OAuth, provider token vaulting, policy checks, audit, masking, and runtime safety.
+
+## Installation boundary
+
+The package is workspace-local while Phase 9 validation continues. Do not publish it to npm or document a public install command until the release gate approves SDK publication.
+
+Applications should import `McpNexusClient` from `@pine-connect/client` inside this repository or from a private package build approved by the deployment owner.
+
+## Initialize the client
+
+Initialize the client with an environment-provided API origin and a caller-owned access-token provider. The SDK never persists, logs, or refreshes provider credentials.
+
+```ts
+import { McpNexusClient } from '@pine-connect/client';
+
+const client = new McpNexusClient({
+  baseUrl: process.env.MCP_NEXUS_API_BASE_URL ?? 'https://api.example.invalid',
+  accessToken: async () => getShortLivedMcpNexusToken(),
+  requestId: () => crypto.randomUUID(),
+});
+```
+
+Use `/api-reference` for the HTTP response shapes behind the SDK methods. Keep production origins in configuration, not source code.
+
+## List connectors
+
+Use `listConnectors()` to read the catalog visible to the current token.
+
+```ts
+const catalog = await client.listConnectors();
+```
+
+Use `listConnectedConnectors()` when the application only needs connectors with an active current-user connection.
+
+```ts
+const connected = await client.listConnectedConnectors();
+```
+
+## Check connection and permissions
+
+Read connection status before showing a connector as usable. Read permissions close to the tool call because admins, users, and policy updates can change effective access.
+
+```ts
+const status = await client.getConnectionStatus('provider-slug', 'mcp-server-slug');
+const permissions = await client.getPermissions('provider-slug', 'mcp-server-slug');
+
+const allowed = permissions.tools.some(
+  (tool) => tool.wireName === 'provider_tool_name' && tool.effectivePermission === 'allow',
+);
+```
+
+Denied, missing, unknown, or revoked permission states must be treated as blocked. UI visibility is not authorization.
+
+## Call tools
+
+Call MCP tools through MCP Nexus after permission checks. The gateway applies policy, confirmation, rate limits, masking, audit, and provider routing.
+
+```ts
+const result = await client.callTool({
+  toolName: 'provider_slug__tool_name',
+  arguments: {
+    query: 'sanitized user request',
+  },
+});
+```
+
+Do not log tool input bodies, provider response details, callback query strings, cookies, or access credential material. Log only safe request IDs, safe error codes, and high-level operation names.
+
+## Handle reconnect
+
+`provider_reconnect_required` means the user must reconnect through MCP Nexus. The SDK does not refresh provider credentials and must not call provider OAuth endpoints directly.
+
+```ts
+import { McpNexusError } from '@pine-connect/client';
+
+try {
+  await client.getPermissions('provider-slug', 'mcp-server-slug');
+} catch (error) {
+  if (error instanceof McpNexusError && error.code === 'provider_reconnect_required') {
+    showReconnectLink('/connectors/provider-slug/mcp-server-slug');
+  }
+}
+```
+
+## Handle high-risk confirmation
+
+`high_risk_confirmation_required` means the user must approve the high-risk action in MCP Nexus before retrying. Retry only after a fresh permission or confirmation status shows that the user approved the action.
+
+```ts
+try {
+  await client.callTool({ toolName: 'provider_slug__checkout', arguments: { cartId: 'cart-ref' } });
+} catch (error) {
+  if (error instanceof McpNexusError && error.code === 'high_risk_confirmation_required') {
+    pauseToolCallUntilUserConfirms();
+  }
+}
+```
+
+## Handle rate limits
+
+`rate_limited` includes `retryAfterMs` when the gateway provides `Retry-After`. Back off and retry only idempotent reads. Do not automatically retry mutating tool calls unless that tool contract explicitly says the operation is idempotent.
+
+```ts
+try {
+  await client.listConnectors();
+} catch (error) {
+  if (error instanceof McpNexusError && error.code === 'rate_limited') {
+    scheduleRetryAfter(error.retryAfterMs ?? 1000);
+  }
+}
+```
+
+## Examples and contract evidence
+
+The local examples in `examples/sdk-client` use a mock fetch adapter and do not require live credentials. Run `pnpm smoke:phase9:sdk-docs` to verify the documentation contract, safe examples, and API route alignment.
+
+Manual npm publication and production SDK consumer validation remain blocked until sanitized operator-owned evidence is supplied.

@@ -182,6 +182,19 @@ importers:
         specifier: ^25.0.0
         version: 25.0.1
 
+  examples/sdk-client:
+    dependencies:
+      '@pine-connect/client':
+        specifier: workspace:*
+        version: link:../../packages/sdk-client
+    devDependencies:
+      tsx:
+        specifier: ^4.21.0
+        version: 4.21.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/audit:
     dependencies:
       zod:
