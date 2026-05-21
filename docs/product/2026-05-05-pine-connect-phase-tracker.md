@@ -517,3 +517,10 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   SDK package exports, SDK docs/examples, no-secrets checks, and blocked manual/live
   validation groups. Phase 9 app and SDK readiness remains local automated evidence,
   not live ChatGPT, Claude, production, package publication, or customer acceptance.
+- [x] Complete Slice 80 Phase 9 Release Gate And Future Phase Decision. Phase 9 is locally complete:
+  automated readiness exists for distribution profiles, app-readiness docs, MCP Apps compatibility,
+  consumer SDK docs/examples, provider SDK foundations, SDK safety helpers, client/SDK conformance,
+  release notes, and `pnpm smoke:phase9:release-gate`. Operator-owned evidence remains required for
+  live ChatGPT connection, live Claude connection, production rollout, public app submission,
+  payments and checkout routing, provider-owned embedded UI apps, SDK package publication, and
+  customer beta acceptance.
