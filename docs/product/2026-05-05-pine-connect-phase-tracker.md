@@ -496,3 +496,8 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   SDK errors, mock-fetch unit tests, and package test/typecheck/lint/build wiring.
   The SDK does not acquire credentials, store provider secrets, or serialize raw
   bearer tokens or tool arguments in errors.
+- [x] Complete Slice 76 Consumer SDK Docs, Examples, And Contract Tests.
+  Slice 76 added the consumer TypeScript SDK guide, navigation entry, safe
+  mock-fetch examples, and `pnpm smoke:phase9:sdk-docs` evidence. The smoke
+  report source-checks SDK docs, examples, SDK client methods, and API route
+  alignment while manual npm publishing remains blocked by default.

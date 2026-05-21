@@ -46,6 +46,7 @@
     "smoke:phase8:release-readiness": "node scripts/smoke/phase-8-release-readiness-report.mjs",
     "smoke:phase9:distribution-contract": "node scripts/smoke/phase-9-distribution-contract-report.mjs",
     "smoke:phase9:apps-readiness": "node scripts/smoke/phase-9-apps-readiness-report.mjs",
+    "smoke:phase9:sdk-docs": "node scripts/smoke/phase-9-sdk-docs-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",

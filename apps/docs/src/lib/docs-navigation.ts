@@ -53,6 +53,7 @@ export const docsNavigation: readonly DocsNavGroup[] = [
     label: 'SDKs',
     items: [
       { label: 'SDK overview', href: '/sdks' },
+      { label: 'Consumer TypeScript SDK', href: '/sdks/consumer-typescript-sdk' },
       { label: 'Auth and tokens', href: '/sdks/auth' },
       { label: 'Connectors', href: '/sdks/connectors' },
       { label: 'Permissions', href: '/sdks/permissions' },

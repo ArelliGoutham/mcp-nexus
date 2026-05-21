@@ -1,0 +1,19 @@
+{
+  "name": "@pine-connect/sdk-client-examples",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "connector-listing": "tsx mock-connector-listing.ts",
+    "permission-check": "tsx mock-permission-check.ts",
+    "tool-call": "tsx mock-tool-call.ts",
+    "error-handling": "tsx mock-error-handling.ts"
+  },
+  "dependencies": {
+    "@pine-connect/client": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
