@@ -59,6 +59,7 @@ export const docsNavigation: readonly DocsNavGroup[] = [
       { label: 'Permissions', href: '/sdks/permissions' },
       { label: 'Tool calls', href: '/sdks/tool-calls' },
       { label: 'Reconnect and errors', href: '/sdks/reconnect-and-errors' },
+      { label: 'Security and observability', href: '/sdks/security' },
     ],
   },
   {

@@ -507,3 +507,7 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   for slug, endpoint URL/auth, prod no-auth, tool risk, permission group, and
   high-risk confirmation rules; sanitized submission artifact export; and tests
   proving unsafe metadata fails before export.
+- [x] Complete Slice 78 SDK Authentication, Error, Audit, And Observability Safety Review.
+  Slice 78 added the shared `@pine-connect/sdk-safety` package, safe SDK error
+  serialization and redaction helpers, request ID normalization, SDK security
+  docs, and `pnpm smoke:phase9:sdk-safety` evidence.
