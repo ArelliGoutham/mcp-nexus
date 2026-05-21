@@ -335,6 +335,8 @@ importers:
 
   packages/sdk-client: {}
 
+  packages/sdk-provider: {}
+
   packages/security:
     dependencies:
       zod:

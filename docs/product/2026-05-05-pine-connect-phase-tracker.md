@@ -501,3 +501,9 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   mock-fetch examples, and `pnpm smoke:phase9:sdk-docs` evidence. The smoke
   report source-checks SDK docs, examples, SDK client methods, and API route
   alignment while manual npm publishing remains blocked by default.
+- [x] Complete Slice 77 Provider SDK Foundation.
+  Slice 77 added the internal `@pine-connect/provider` workspace package with
+  provider, MCP server, endpoint, and tool metadata builders; local validation
+  for slug, endpoint URL/auth, prod no-auth, tool risk, permission group, and
+  high-risk confirmation rules; sanitized submission artifact export; and tests
+  proving unsafe metadata fails before export.

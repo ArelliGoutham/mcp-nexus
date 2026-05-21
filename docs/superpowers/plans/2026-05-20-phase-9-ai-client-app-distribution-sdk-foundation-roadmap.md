@@ -193,20 +193,20 @@ Evidence:
 
 ### Slice 77: Provider SDK Foundation
 
-Status: Planned.
+Status: Complete.
 
 Goal: Create local provider helper APIs for describing and validating provider MCP submissions
 before they reach MCP Nexus review.
 
 Deliverables:
 
-- [ ] Workspace package, likely `packages/sdk-provider`, published internally as
+- [x] Workspace package, likely `packages/sdk-provider`, published internally as
   `@pine-connect/provider` until the final package name is chosen.
-- [ ] Provider, MCP server, endpoint, and tool metadata builders.
-- [ ] Local validation for provider slug, MCP server slug, endpoint URL policy, tool name,
+- [x] Provider, MCP server, endpoint, and tool metadata builders.
+- [x] Local validation for provider slug, MCP server slug, endpoint URL policy, tool name,
   description, input schema presence, risk class, permission group, and confirmation requirement.
-- [ ] Sanitized submission artifact export.
-- [ ] Unit tests proving invalid metadata fails locally and exported artifacts do not include
+- [x] Sanitized submission artifact export.
+- [x] Unit tests proving invalid metadata fails locally and exported artifacts do not include
   secrets.
 
 Evidence:
@@ -215,6 +215,10 @@ Evidence:
 - Validation aligns with existing developer submission concepts and does not weaken server-side
   review.
 - Exported examples contain only sanitized metadata and safe placeholder URLs.
+- `pnpm --filter @pine-connect/provider test` covers sanitized artifact export, unsafe endpoint
+  URL rejection, endpoint auth-boundary rules, production no-auth guardrails, high-risk
+  confirmation metadata, and secret-like schema/metadata stripping.
+- `pnpm --filter @pine-connect/provider typecheck`, `lint`, and `build` pass.
 
 ### Slice 78: SDK Authentication, Error, Audit, And Observability Safety Review
 
