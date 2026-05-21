@@ -6,8 +6,8 @@
 > review, focused verification, and no-secrets evidence before completion. Steps use checkbox
 > (`- [ ]`) syntax for tracking.
 
-**Status:** Planned. Starts only after Phase 8 Slice 72 is locally complete. Manual AI-client,
-production, and customer validation remain deferred/operator-owned until explicitly scheduled.
+**Status:** Locally complete. Manual AI-client, production, and customer validation remain
+deferred/operator-owned until explicitly scheduled.
 
 **Goal:** Prepare MCP Nexus for private/workspace AI-client app distribution and first SDK adoption
 without weakening the gateway, OAuth, vault, permission, masking, audit, and runtime safety
@@ -282,17 +282,17 @@ Evidence:
 
 ### Slice 80: Phase 9 Release Gate And Future Phase Decision
 
-Status: Planned.
+Status: Complete.
 
 Goal: Close Phase 9 with local release evidence and a clear next-phase decision.
 
 Deliverables:
 
-- [ ] `pnpm smoke:phase9:release-gate`.
-- [ ] `docs/templates/phase-9-release-gate-evidence.md`.
-- [ ] Phase tracker updates.
-- [ ] Release notes for AI-client app distribution and SDK foundation.
-- [ ] Future phase recommendation:
+- [x] `pnpm smoke:phase9:release-gate`.
+- [x] `docs/templates/phase-9-release-gate-evidence.md`.
+- [x] Phase tracker updates.
+- [x] Release notes for AI-client app distribution and SDK foundation.
+- [x] Future phase recommendation:
   - provider-owned embedded UI apps;
   - payments and checkout handoff;
   - public app-directory submission;
@@ -305,6 +305,10 @@ Evidence:
 - Manual/live validation, production rollout, public submission, payments, and provider-owned UI apps
   remain explicit blocked/deferred evidence groups.
 - Phase tracker records that Phase 9 local completion is automated readiness, not manual acceptance.
+- `node --test scripts/smoke/phase-9-release-gate-report.test.mjs` covers release-gate source IDs,
+  deferred evidence groups, generated output, default output path, and sensitive evidence rejection.
+- `pnpm smoke:phase9:release-gate` writes `docs/templates/phase-9-release-gate-evidence.md` with
+  source status `pass` and deferred evidence status `blocked`.
 
 ## Cross-Slice Gates
 

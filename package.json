@@ -49,6 +49,7 @@
     "smoke:phase9:sdk-docs": "node scripts/smoke/phase-9-sdk-docs-report.mjs",
     "smoke:phase9:sdk-safety": "node scripts/smoke/phase-9-sdk-safety-report.mjs",
     "smoke:phase9:client-sdk-conformance": "node scripts/smoke/phase-9-client-sdk-conformance-report.mjs",
+    "smoke:phase9:release-gate": "node scripts/smoke/phase-9-release-gate-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",
