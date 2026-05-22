@@ -24,7 +24,7 @@ test('exports the Slice 86 package target contract', () => {
   );
   assert.equal(
     defaultPhase11SdkPackDryRunOutputPath,
-    'docs/templates/phase-11-sdk-pack-dry-run-evidence.md',
+    '.tmp/phase-11-sdk-pack-dry-run-evidence.md',
   );
   assert.equal(defaultPhase11SdkPackDryRunGeneratedAt, '2026-05-22T00:00:00.000Z');
 });

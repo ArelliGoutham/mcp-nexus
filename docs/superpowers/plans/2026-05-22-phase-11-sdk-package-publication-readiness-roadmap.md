@@ -51,15 +51,14 @@ Out of scope:
 
 ## Current Blockers
 
-- Packages are `private: true`.
-- Packages use version `0.0.0`.
-- Package `files` allowlists are missing.
-- `publishConfig` is missing.
-- README and LICENSE coverage has not been decided for each package.
-- Package metadata has not been reviewed for public npm consumption.
-- Tarball contents have not been inspected.
-- Install-from-tarball behavior has not been proven.
-- CI does not yet capture package publication readiness evidence.
+- Slice 87 install-from-tarball conformance has not proven clean consumer installs, ESM runtime
+  imports, public `exports`/`types` resolution, or dependency boundary behavior from generated
+  tarballs.
+- Slice 88 public docs handoff has not finalized installation, versioning, safe token handling,
+  package boundary, support, and publication-status wording.
+- Slice 89 final release gate has not aggregated metadata, pack, tarball inspection,
+  install-from-tarball, docs, no-secrets, SemVer, provenance, audit, observability, and CI evidence
+  before any operator-owned npm publication.
 
 ## Required Process
 

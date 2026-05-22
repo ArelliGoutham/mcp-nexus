@@ -19,7 +19,52 @@ evidence does not claim that the package is already available from the public np
 ## Usage
 
 ```ts
-import { createProviderSubmissionArtifact } from '@pine-connect/provider';
+import {
+  createEndpointMetadata,
+  createMcpServerMetadata,
+  createProviderMetadata,
+  createProviderSubmissionArtifact,
+  createToolMetadata,
+} from '@pine-connect/provider';
+
+const provider = createProviderMetadata({
+  slug: 'demo-provider',
+  displayName: 'Demo Provider',
+  supportEmail: 'support@example.com',
+  documentationUrl: 'https://example.com/docs',
+});
+
+const endpoint = createEndpointMetadata({
+  environment: 'dev',
+  endpointUrl: 'https://mcp.example.com/mcp',
+  transport: 'streamable_http',
+  authType: 'oauth2',
+  authConfigRef: 'provider-auth-config:demo-provider',
+});
+
+const tool = createToolMetadata({
+  name: 'orders.search',
+  displayName: 'Search orders',
+  description: 'Searches orders visible to the connected account.',
+  inputSchema: { type: 'object', properties: {} },
+  riskLevel: 'low',
+  defaultPermission: 'allow_after_connection',
+  permissionGroup: 'Orders',
+  requiresConfirmation: false,
+});
+
+const artifact = createProviderSubmissionArtifact({
+  provider,
+  mcpServers: [
+    createMcpServerMetadata({
+      slug: 'demo-mcp',
+      displayName: 'Demo MCP',
+      authBoundary: 'provider',
+      endpoints: [endpoint],
+      tools: [tool],
+    }),
+  ],
+});
 ```
 
 The SDK validates provider, MCP endpoint, MCP server, and tool metadata while rejecting secret-like

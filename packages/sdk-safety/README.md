@@ -20,6 +20,11 @@ evidence does not claim that the package is already available from the public np
 
 ```ts
 import { assertNoSdkSensitiveEvidence, redactSdkSensitiveString } from '@pine-connect/sdk-safety';
+
+const message = redactSdkSensitiveString('Request failed with status 503.');
+assertNoSdkSensitiveEvidence(message);
+
+console.log(message);
 ```
 
 Use these helpers to keep SDK evidence, errors, and diagnostics free of tokens, credential URLs,
