@@ -4,16 +4,17 @@ description: Safe handling guidance for MCP Nexus browser sessions and MCP acces
 section: sdk
 audience: developer
 status: preview
-updated: 2026-05-18
+updated: 2026-05-22
 ---
 
 # Auth And Tokens
 
-MCP Nexus supports browser-session docs flows and MCP OAuth access-token flows. SDK-style clients should treat every token as sensitive and short lived.
+MCP Nexus supports browser-session docs flows and MCP OAuth access-token flows. SDK callers provide
+short-lived MCP Nexus tokens and should treat every token as sensitive.
 
 ## Access-token handling
 
-Short-lived MCP access tokens are bearer credentials. Keep them in process memory for server-side jobs or in a secure server-side secret store when persistence is required by your application.
+Short-lived MCP Nexus tokens are bearer credentials. Keep them in process memory for server-side jobs or in a secure server-side secret store when persistence is required by your application.
 
 Browser apps must not store long-lived secrets in localStorage. Browser examples should either rely on the MCP Nexus browser session flow or keep short-lived values in memory only.
 
@@ -34,11 +35,15 @@ export async function callMcpNexus(path: string, options: RequestOptions) {
 }
 ```
 
-The example above is application-local pseudocode. It is not an install command and does not represent a published SDK package.
+The example above is application-local pseudocode for the token boundary. Use
+[SDK installation handoff](/sdks/installation) for package install commands.
 
 ## Backend-only provider credentials
 
-MCP Nexus provider tokens never leave the backend vault. SDK callers receive connector state, permission state, and MCP results after server-side policy checks, not provider OAuth credentials.
+Provider tokens stay backend-only. SDK callers receive connector state, permission state, and MCP
+results after server-side policy checks, not provider OAuth credentials.
+
+SDKs do not acquire, refresh, persist, vault, or log credentials. Provider OAuth access tokens, refresh tokens, raw provider responses, and raw MCP tool arguments must not be passed into SDK constructors, SDK configuration, support logs, or evidence files.
 
 ## Reconnect
 
