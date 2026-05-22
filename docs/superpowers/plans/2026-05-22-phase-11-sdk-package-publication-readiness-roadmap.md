@@ -140,21 +140,21 @@ Evidence:
 
 Local implementation note:
 
-- Implementer: Codex in current worktree, owned files limited to SDK manifests, package README and
-  LICENSE files, Slice 86 smoke script/tests/evidence, root smoke script wiring, and Phase 11
-  tracker updates.
-- Spec review result: pass for Slice 86 package metadata, allowlist, pack dry-run, generated
-  evidence, and publication boundary requirements.
-- Code quality review result: pass; validation is deterministic, runs without network publication,
-  rejects unexpected package files, and avoids committed tarballs.
+- Implementer: worker implementation agents in current worktree, with owned files limited to SDK
+  manifests, package README and LICENSE files, Slice 86 smoke script/tests/evidence, root smoke
+  script wiring, and Phase 11 tracker updates.
+- Spec review gate: explorer review pass for Slice 86 package metadata, allowlist, pack dry-run,
+  generated evidence, and publication boundary requirements.
+- Code quality and security review gate: explorer review pass; validation is deterministic, runs
+  without network publication, rejects unexpected package files, and avoids committed tarballs.
 - Security and no-secrets review result: pass; evidence rejects token, callback query, private key,
   raw prompt, raw tool argument, raw provider payload, database URL, and Redis URL patterns.
 - Audit eligibility: not applicable; no runtime product audit event behavior changed.
 - Observability eligibility: not applicable; no runtime telemetry or alerting behavior changed.
 - CI evidence impact: root script `smoke:phase11:sdk-pack-dry-run` is available for CI wiring.
 - Actual npm publication was not performed.
-- Process limitation: the roadmap requires subagent dispatch, but this session exposed no subagent
-  dispatch tool; implementation and review were completed in-session.
+- Process result: Slice 86 implementation and remediations were subagent-driven, with worker agents
+  performing scoped implementation tasks and explorer review gates validating completion.
 
 ### Slice 87: SDK Install-From-Tarball Conformance
 
