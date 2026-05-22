@@ -633,3 +633,10 @@ test -- openapi` command still ran unrelated health-route tests and failed
       sanitized evidence fields with forbidden secret values. Slice 90 does not publish packages, log
       in to npm, create npm tokens, or mutate npm/GitHub settings. Actual npm publication remains
       blocked until a separate operator-owned release action records sanitized publication evidence.
+- [x] Complete Slice 91 Trusted Publishing And Provenance Readiness. Slice 91 adds
+      `docs/operations/sdk-trusted-publishing-provenance-runbook.md` and
+      `docs/templates/phase-12-sdk-trusted-publishing-evidence.md` as readiness
+      documentation/template only. It prefers GitHub identity-based npm trusted publishing with
+      package mappings, manual approval before publish jobs, and provenance where supported; it treats
+      short-lived human-created npm tokens as a non-recommended fallback requiring security reviewer
+      approval and revocation. Slice 91 does not publish packages or mutate npm/GitHub settings.
