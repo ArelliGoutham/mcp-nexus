@@ -1,10 +1,37 @@
 {
   "name": "@pine-connect/sdk-safety",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Shared TypeScript safety helpers for Pine Connect SDK error serialization and redaction.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Arelli-Goutham_pinegit/pine-connect.git",
+    "directory": "packages/sdk-safety"
+  },
+  "homepage": "https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/packages/sdk-safety#readme",
+  "bugs": {
+    "url": "https://github.com/Arelli-Goutham_pinegit/pine-connect/issues"
+  },
+  "keywords": [
+    "pine-connect",
+    "mcp-nexus",
+    "sdk",
+    "typescript",
+    "safety",
+    "redaction"
+  ],
+  "sideEffects": false,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
