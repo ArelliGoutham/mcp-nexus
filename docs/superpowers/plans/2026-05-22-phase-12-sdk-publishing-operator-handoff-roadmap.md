@@ -1,0 +1,433 @@
+# Phase 12 SDK Publishing Operator Handoff Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` only.
+> Phase 12 tasks must be dispatched to narrow implementation subagents. Each task must include
+> implementer output, spec review, code quality review, security review, SDK impact review, audit
+> eligibility, observability eligibility, no-secrets review, and focused verification before
+> completion. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Convert Phase 11 SDK publication readiness into a secure operator-owned npm publication
+handoff without publishing packages from repository automation.
+
+**Architecture:** Phase 12 is a release-operations layer on top of Phase 11. It uses runbooks,
+sanitized evidence templates, and deterministic smoke checks to prove that publication can be
+performed by a human release owner while preserving the hard boundary that local and CI automation
+must not call `npm publish`, `npm login`, `npm token`, or equivalent registry mutation commands.
+
+**Tech Stack:** Markdown runbooks, Node.js smoke scripts, `node:test`, pnpm scripts, Phase 11 SDK
+release-gate commands, sanitized Markdown/JSON evidence, npm trusted publishing documentation,
+GitHub Actions readiness documentation, and no-secrets scanning.
+
+---
+
+## Scope Decision
+
+Phase 12 prepares the SDK publication operation; it does not publish to npm.
+
+In scope:
+
+- `@pine-connect/client`
+- `@pine-connect/provider`
+- `@pine-connect/sdk-safety`
+- npm organization and access runbooks.
+- trusted publishing and provenance readiness.
+- release-candidate evidence aggregation.
+- manual publish procedure and rollback guidance.
+- post-publication docs activation gate.
+- security and no-secrets review for every slice.
+
+Out of scope:
+
+- Actual npm publication.
+- npm login, npm token creation, npm token rotation, or npm token storage.
+- GitHub/npm settings mutation from local automation.
+- Public registry availability claims without operator evidence.
+- Runtime SDK API changes.
+- Production deployment or public URL validation.
+
+## Required Process
+
+Phase 12 implementation is subagent-driven only:
+
+- [ ] Dispatch one implementation subagent per implementation task.
+- [ ] Keep each implementation subagent scoped to the active slice and owned files.
+- [ ] Run a spec review after each implementation task against the Phase 12 product doc, this
+      roadmap, and the active slice section.
+- [ ] Run a code quality review after each implementation task.
+- [ ] Run a security review after each implementation task.
+- [ ] Run an SDK impact review after each implementation task.
+- [ ] Record audit eligibility and observability eligibility for each task.
+- [ ] Run focused verification before marking any task complete.
+- [ ] Reject completion if generated docs, scripts, logs, package data, or evidence include
+      secrets.
+- [ ] Reject completion if repository automation can publish, log in to npm, create npm tokens, or
+      mutate registry state.
+
+## Implementation Slices
+
+### Slice 90: npm Organization And Access Runbook
+
+Status: Planned.
+
+Goal: Document exactly who can publish SDK packages and what npm/GitHub access must exist before a
+human operator can perform the first public SDK release.
+
+Owned files:
+
+- Create `docs/operations/sdk-npm-organization-access-runbook.md`
+- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
+
+Tasks:
+
+- [ ] Create a runbook section for npm scope ownership:
+      - scope: `@pine-connect`
+      - packages: `@pine-connect/client`, `@pine-connect/provider`, `@pine-connect/sdk-safety`
+      - expected access level: publish-capable maintainer or automation trusted publisher.
+- [ ] Define release roles:
+      - release owner;
+      - security reviewer;
+      - package reviewer;
+      - docs reviewer;
+      - rollback owner.
+- [ ] Define pre-publish account requirements:
+      - npm account with 2FA enabled;
+      - npm organization access approved;
+      - recovery-code ownership outside the repository;
+      - no npm token committed or pasted into docs, tickets, logs, or evidence.
+- [ ] Define access verification commands that are safe to run manually:
+      - `npm whoami`
+      - `npm org ls @pine-connect`
+      - `npm access ls-packages @pine-connect`
+      These commands are documented only; Phase 12 automation must not require them.
+- [ ] Define sanitized evidence fields:
+      - operator name or role, not personal secrets;
+      - npm username redacted or reduced to an approved alias;
+      - package names;
+      - verification timestamp;
+      - pass/block status;
+      - no tokens, cookies, one-time passwords, recovery codes, or npm session details.
+- [ ] Add Phase 12 tracker notes that Slice 90 is a runbook and does not publish packages.
+- [ ] Run verification:
+      - `rg -n "npm publish|npm login|npm token|Actual npm publication|operator-owned" docs/operations docs/superpowers/plans docs/product/2026-05-05-pine-connect-phase-tracker.md`
+      - `git diff --check`
+
+Security compliance:
+
+- Must explicitly prohibit npm tokens, OTPs, recovery codes, cookies, and session output in
+  committed docs or generated evidence.
+- Must not add scripts that run npm registry mutation commands.
+
+SDK impact:
+
+- Applicable because the slice governs SDK publication access.
+- Compliance requires package names and package boundaries to match Phase 11.
+
+Audit eligibility:
+
+- Not applicable to runtime product audit events because this is a release runbook.
+
+Observability eligibility:
+
+- Applicable as release-operational evidence. The runbook must define safe statuses and blocked
+  evidence states.
+
+### Slice 91: Trusted Publishing And Provenance Readiness
+
+Status: Planned.
+
+Goal: Define a trusted publishing and provenance path that prefers identity-based publishing over
+long-lived npm tokens, while keeping actual npm/GitHub settings changes operator-owned.
+
+Owned files:
+
+- Create `docs/operations/sdk-trusted-publishing-provenance-runbook.md`
+- Create `docs/templates/phase-12-sdk-trusted-publishing-evidence.md`
+- Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
+- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+
+Tasks:
+
+- [ ] Document the recommended trusted publishing model:
+      - GitHub repository identity;
+      - npm trusted publisher package mapping;
+      - manual approval before publish jobs;
+      - provenance enabled where supported.
+- [ ] Document the non-recommended fallback:
+      - short-lived npm token created by a human operator only;
+      - token never stored in repo, docs, logs, screenshots, evidence, or local shell history;
+      - token revoked after use;
+      - security reviewer approval required.
+- [ ] Define required provenance evidence fields:
+      - source commit;
+      - package name;
+      - package version;
+      - workflow name or manual operator path;
+      - provenance status;
+      - publish status remains `blocked_operator_owned` before real publication.
+- [ ] Add a committed evidence template with placeholders only.
+- [ ] Add a no-publication boundary section explaining that this slice does not create GitHub
+      Actions secrets, npm tokens, or npm trusted publisher settings.
+- [ ] Run verification:
+      - `rg -n "token|secret|provenance|trusted|publish" docs/operations docs/templates/phase-12-sdk-trusted-publishing-evidence.md`
+      - `git diff --check`
+
+Security compliance:
+
+- Must prefer trusted publishing over long-lived npm tokens.
+- Must treat fallback token use as operator-owned and revocable.
+- Must not add a real token, secret name containing a value, or publish job.
+
+SDK impact:
+
+- Applicable because the slice defines package provenance and publication identity.
+
+Audit eligibility:
+
+- Not applicable to runtime product audit events.
+
+Observability eligibility:
+
+- Applicable as release evidence. The evidence template must support clear pass/block statuses.
+
+### Slice 92: Release Candidate Evidence Bundle
+
+Status: Planned.
+
+Goal: Add a deterministic release-candidate evidence command that aggregates Phase 11 readiness,
+package metadata, runbook presence, and no-secrets checks without publishing.
+
+Owned files:
+
+- Create `scripts/smoke/phase-12-sdk-release-candidate-report.mjs`
+- Create `scripts/smoke/phase-12-sdk-release-candidate-report.test.mjs`
+- Create `docs/templates/phase-12-sdk-release-candidate-evidence.md`
+- Modify `package.json`
+- Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
+- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+
+Tasks:
+
+- [ ] Write a failing `node:test` test that expects a release-candidate report contract with:
+      - status `release_candidate_ready`;
+      - `published_to_npm: blocked_operator_owned`;
+      - package names and versions;
+      - source commit;
+      - Phase 11 release gate status;
+      - Slice 90 and Slice 91 runbook presence;
+      - no-secrets result;
+      - operator-owned publication blockers.
+- [ ] Implement the report builder using `execFile`, not shell string execution.
+- [ ] The report may call only safe commands:
+      - `git rev-parse HEAD`
+      - `pnpm smoke:phase11:sdk-publication-release-gate`
+      - package manifest reads through `fs`
+      - docs/template presence checks through `fs`
+- [ ] The report must reject command output or evidence containing:
+      - bearer tokens;
+      - npm tokens;
+      - client secrets;
+      - auth codes;
+      - cookies;
+      - passwords;
+      - private keys;
+      - database URLs;
+      - Redis URLs;
+      - raw prompts;
+      - raw MCP tool arguments;
+      - raw provider payloads.
+- [ ] Add root script:
+      - `smoke:phase12:sdk-release-candidate`
+- [ ] Write the generated runtime evidence only to ignored `.tmp/phase-12-sdk-release-candidate-evidence.md`.
+- [ ] Keep the committed `docs/templates/phase-12-sdk-release-candidate-evidence.md` as a placeholder template.
+- [ ] Run verification:
+      - `node --test scripts/smoke/phase-12-sdk-release-candidate-report.test.mjs`
+      - `pnpm smoke:phase12:sdk-release-candidate`
+      - `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'`
+      - `git diff --check`
+
+Security compliance:
+
+- The command must not run `npm publish`, `npm login`, `npm token`, or registry mutation commands.
+- Evidence must be sanitized before writing.
+
+SDK impact:
+
+- Applicable because the report validates SDK package readiness and metadata.
+
+Audit eligibility:
+
+- Not applicable to runtime product audit events.
+
+Observability eligibility:
+
+- Applicable because this is a release-diagnostic command. It must emit deterministic statuses and
+  safe failure reasons.
+
+### Slice 93: Manual Publish Procedure And Rollback Runbook
+
+Status: Planned.
+
+Goal: Document the exact human-operated first-publication procedure and the response plan for a bad
+SDK release.
+
+Owned files:
+
+- Create `docs/operations/sdk-manual-publish-and-rollback-runbook.md`
+- Create `docs/templates/phase-12-sdk-operator-publication-evidence.md`
+- Modify `apps/docs/src/content/sdks/installation.mdoc`
+- Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
+- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+
+Tasks:
+
+- [ ] Document pre-publish commands:
+      - `pnpm smoke:phase11:sdk-publication-release-gate`
+      - `pnpm smoke:phase12:sdk-release-candidate`
+      - `pnpm --filter @pine-connect/client typecheck`
+      - `pnpm --filter @pine-connect/provider typecheck`
+      - `pnpm --filter @pine-connect/sdk-safety typecheck`
+- [ ] Document manual publish commands as operator-only examples:
+      - `npm publish --access public --provenance`
+      - one command per package from its package directory;
+      - explicit instruction that Codex, local smoke scripts, and CI readiness checks must not run
+        these commands.
+- [ ] Document post-publish verification:
+      - `npm view @pine-connect/client version`
+      - `npm view @pine-connect/provider version`
+      - `npm view @pine-connect/sdk-safety version`
+      - clean temp install from public registry;
+      - import/typecheck smoke in a new consumer project.
+- [ ] Document rollback choices:
+      - patch release preferred for normal defects;
+      - `npm deprecate` with safe message for harmful versions;
+      - unpublish only if npm policy allows and security reviewer approves;
+      - revoke leaked token if a token was involved.
+- [ ] Add sanitized operator publication evidence template with fields:
+      - package name;
+      - version;
+      - source commit;
+      - publish operator role;
+      - publish timestamp;
+      - provenance status;
+      - npm view status;
+      - public install status;
+      - rollback decision.
+- [ ] Update SDK installation docs to link this runbook while preserving the statement that actual
+      npm publication has not been performed until operator evidence exists.
+- [ ] Run verification:
+      - `pnpm --filter @pine-connect/docs check`
+      - `pnpm --filter @pine-connect/docs test`
+      - `rg -n "Actual npm publication has not been performed|operator-owned|npm publish" apps/docs/src/content/sdks docs/operations docs/templates`
+      - `git diff --check`
+
+Security compliance:
+
+- Manual publish commands must be clearly labeled operator-only.
+- Evidence template must reject or warn against tokens, OTPs, cookies, session output, npm auth
+  config, and recovery codes.
+
+SDK impact:
+
+- Applicable because SDK installation docs and release procedure change.
+
+Audit eligibility:
+
+- Not applicable to runtime product audit events.
+
+Observability eligibility:
+
+- Applicable as release-operational documentation and evidence.
+
+### Slice 94: Post-Publish Docs Activation Gate
+
+Status: Planned.
+
+Goal: Add a blocked-by-default post-publication activation gate so public docs can switch from
+readiness wording to registry-available wording only after sanitized operator evidence exists.
+
+Owned files:
+
+- Create `scripts/smoke/phase-12-sdk-post-publish-activation-report.mjs`
+- Create `scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs`
+- Create `docs/templates/phase-12-sdk-post-publish-activation-evidence.md`
+- Modify `package.json`
+- Modify `apps/docs/src/content/sdks/installation.mdoc`
+- Modify `apps/docs/src/content/sdk-content.test.ts`
+- Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
+- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+
+Tasks:
+
+- [ ] Write a failing test for the default state:
+      - status `blocked_operator_evidence_required`;
+      - `published_to_npm: blocked_operator_owned`;
+      - docs must not claim public registry availability.
+- [ ] Write a failing test for sanitized operator evidence input:
+      - accepts package/version/source commit/provenance/public install status;
+      - rejects secrets and auth material;
+      - returns status `post_publish_docs_ready` only when all three packages have pass evidence.
+- [ ] Implement a report builder that reads optional operator evidence from an explicit file path
+      argument or environment variable.
+- [ ] The report must not call npm registry commands itself; it only validates sanitized evidence
+      that a human attached.
+- [ ] Add root script:
+      - `smoke:phase12:sdk-post-publish-activation`
+- [ ] Update SDK docs to describe the blocked activation gate and the evidence required before
+      public-registry wording can be used.
+- [ ] Run verification:
+      - `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs`
+      - `pnpm smoke:phase12:sdk-post-publish-activation`
+      - `pnpm --filter @pine-connect/docs check`
+      - `pnpm --filter @pine-connect/docs test`
+      - `git diff --check`
+
+Security compliance:
+
+- Must reject sanitized evidence containing tokens, cookies, OTPs, npm auth config, authorization
+  headers, private keys, database URLs, Redis URLs, provider payloads, raw prompts, or raw MCP tool
+  arguments.
+- Must keep docs in blocked readiness wording unless evidence is present and sanitized.
+
+SDK impact:
+
+- Applicable because public SDK docs and package availability status are affected.
+
+Audit eligibility:
+
+- Not applicable to runtime product audit events.
+
+Observability eligibility:
+
+- Applicable because the activation gate is a release-diagnostic command with blocked/pass statuses.
+
+## Phase 12 Completion Gate
+
+Phase 12 can be called locally complete when:
+
+- [ ] Slice 90 npm organization and access runbook is complete.
+- [ ] Slice 91 trusted publishing and provenance readiness runbook is complete.
+- [ ] Slice 92 release-candidate evidence bundle passes locally.
+- [ ] Slice 93 manual publish and rollback runbook is complete.
+- [ ] Slice 94 post-publish docs activation gate is blocked by default and pass-capable only with
+      sanitized operator evidence.
+- [ ] `pnpm smoke:phase11:sdk-publication-release-gate` passes.
+- [ ] `pnpm smoke:phase12:sdk-release-candidate` passes.
+- [ ] `pnpm smoke:phase12:sdk-post-publish-activation` passes in blocked-by-default mode.
+- [ ] `pnpm --filter @pine-connect/docs check` passes.
+- [ ] `pnpm --filter @pine-connect/docs test` passes.
+- [ ] `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'` returns no tracked generated artifacts.
+- [ ] `git diff --check` passes.
+
+## Non-Negotiable Publication Boundary
+
+Phase 12 local automation must never run:
+
+- `npm publish`
+- `npm login`
+- `npm token`
+- `pnpm publish`
+- registry mutation commands that publish, unpublish, deprecate, tag, or transfer packages
+
+Those commands may appear only in operator runbooks as manually executed commands, clearly labeled as
+operator-owned and not run by Codex, smoke tests, CI readiness checks, or local automation.
