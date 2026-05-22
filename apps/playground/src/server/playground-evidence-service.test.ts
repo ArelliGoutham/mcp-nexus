@@ -149,6 +149,23 @@ describe('playground evidence service', () => {
     expectCode(() => evidenceService.getEvidencePreview('unknown-run'), 'playground_not_found');
   });
 
+  it('allows evidence previews for simulation and sandbox modes', () => {
+    const { store, runId } = createSeededStore();
+
+    expect(
+      createPlaygroundEvidenceService({
+        config: enabledConfig,
+        store,
+      }).getEvidencePreview(runId).evidence.format,
+    ).toBe('playground-sanitized-json');
+    expect(
+      createPlaygroundEvidenceService({
+        config: { ...enabledConfig, executionMode: 'sandbox' },
+        store,
+      }).getEvidencePreview(runId).evidence.format,
+    ).toBe('playground-sanitized-json');
+  });
+
   it('fails closed when evidence preview config gates are not satisfied', () => {
     const { store, runId } = createSeededStore();
 
@@ -159,14 +176,6 @@ describe('playground evidence service', () => {
           store,
         }).getEvidencePreview(runId),
       'playground_disabled',
-    );
-    expectCode(
-      () =>
-        createPlaygroundEvidenceService({
-          config: { ...enabledConfig, executionMode: 'sandbox' },
-          store,
-        }).getEvidencePreview(runId),
-      'playground_unsafe_mode',
     );
     expectCode(
       () =>

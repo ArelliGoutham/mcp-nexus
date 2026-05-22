@@ -410,4 +410,3 @@ Residual risk:
 - Sandbox execution is mock/local only and intentionally does not start external MCP processes,
   Docker containers, or network calls in this slice.
 ```
-

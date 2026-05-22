@@ -285,6 +285,8 @@ describe('playground runtime config', () => {
       { ...validSandboxTarget, timeoutMs: 5001 },
       { ...validSandboxTarget, clientSecret: 'do-not-load' },
       { ...validSandboxTarget, headers: { authorization: 'Bearer token' } },
+      { ...validSandboxTarget, label: 'Bearer abcdefghijklmnop' },
+      { ...validSandboxTarget, allowedTools: ['access_token'] },
     ];
 
     for (const target of invalidTargets) {
