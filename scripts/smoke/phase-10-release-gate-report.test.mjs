@@ -36,6 +36,19 @@ test('builds a local-completion release gate with hosted UI explicitly not valid
   assert.match(report.markdown, /Hosted AI-client UI status: hosted_ui_not_validated/u);
   assert.match(report.markdown, /local completion accepts blocked_missing_config for unconfigured live targets/u);
   assert.doesNotMatch(report.markdown, /\bnot_validated\b/u);
+  assert.doesNotMatch(report.markdown, /\|\s*(?:pass|fail)\s*\|/u);
+  assert.equal(
+    report.evidenceChecks.every((check) =>
+      [
+        'automated_pass',
+        'automated_fail',
+        'blocked_missing_config',
+        'protocol_boundary_pass',
+        'hosted_ui_not_validated',
+      ].includes(check.status),
+    ),
+    true,
+  );
 });
 
 test('fails release gate when child protocol evidence has automated failures', async () => {
@@ -50,8 +63,50 @@ test('fails release gate when child protocol evidence has automated failures', a
     ],
   });
 
-  assert.equal(report.status, 'fail');
-  assert.equal(report.evidenceChecks[0]?.status, 'fail');
+  assert.equal(report.status, 'automated_fail');
+  assert.equal(report.evidenceChecks[0]?.status, 'automated_fail');
+  assert.match(report.evidenceChecks[0]?.evidence ?? '', /automated_fail/u);
+});
+
+test('uses local completion aggregate instead of aggregate pass when every artifact is automated', async () => {
+  const report = await buildPhase10ReleaseGateReport({
+    evidenceManifest: [
+      {
+        id: 'validation_contract',
+        content:
+          '# Validation\n\nPhase 10 validation contract status: automated_pass\n\nHosted AI-client UI status: hosted_ui_not_validated\n',
+        markers: ['Phase 10 validation contract status: automated_pass'],
+      },
+    ],
+  });
+
+  assert.equal(report.status, 'local_completion_pass_with_blocked_live_targets');
+  assert.equal(report.evidenceChecks[0]?.status, 'automated_pass');
+  assert.doesNotMatch(report.markdown, /Phase 10 release-gate status: pass/u);
+});
+
+test('fails release gate when nested Phase 10 evidence rows contain automated failures', async () => {
+  const report = await buildPhase10ReleaseGateReport({
+    evidenceManifest: [
+      {
+        id: 'validation_contract',
+        content: [
+          '# Validation',
+          '',
+          'Phase 10 validation contract status: automated_pass',
+          '',
+          '| Check | Status | Evidence |',
+          '| --- | --- | --- |',
+          '| sanitized_evidence | automated_fail | Unsafe failed Phase 10 row. |',
+          '',
+        ].join('\n'),
+        markers: ['Phase 10 validation contract status: automated_pass'],
+      },
+    ],
+  });
+
+  assert.equal(report.status, 'automated_fail');
+  assert.equal(report.evidenceChecks[0]?.status, 'automated_fail');
   assert.match(report.evidenceChecks[0]?.evidence ?? '', /automated_fail/u);
 });
 
@@ -88,11 +143,17 @@ const sensitiveEvidenceSamples = [
   'Authorization: Bearer abcdefghijklmnopqrstuvwxyz',
   'Cookie: KEYCLOAK_SESSION=secret-session',
   'client_secret=not-for-evidence',
+  '{"clientSecret":"not-for-evidence"}',
   'api_key=secret-api-key',
   '{"apiKey":"secret-api-key"}',
+  'accessToken=secret-access-token',
+  '{"refreshToken":"secret-refresh-token"}',
   'password=hunter2',
   'provider_token=secret-provider-token',
   '{"providerToken":"secret-provider-token"}',
+  'session=plain-session-value',
+  'state=plain-state-value',
+  'code=plain-code-value',
   'https://user:password@example.test/oauth/callback',
   'https://localhost/oauth/callback?code=abc&state=secret',
 ];

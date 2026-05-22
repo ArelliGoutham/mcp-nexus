@@ -17,6 +17,7 @@ export const defaultPhase10OauthProtocolValidationOutputPath =
 
 const defaultGeneratedAt = '2026-05-21T00:00:00.000Z';
 const blockedStatus = 'blocked_missing_config';
+const mcpProtocolVersion = '2025-11-25';
 
 export async function buildPhase10OauthProtocolValidationReport(options = {}) {
   const baseUrl = normalizeBaseUrl(options.baseUrl ?? process.env.PHASE10_VALIDATION_BASE_URL);
@@ -162,7 +163,11 @@ async function validateAuthorizationServerMetadata(fetchImpl, protectedResourceM
 async function validateMcpChallenge(fetchImpl, baseUrl) {
   const response = await fetchImpl(`${baseUrl}/mcp`, {
     body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'initialize', params: {} }),
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      accept: 'application/json, text/event-stream',
+      'content-type': 'application/json',
+      'mcp-protocol-version': mcpProtocolVersion,
+    },
     method: 'POST',
   });
   const challenge = response.headers.get('www-authenticate') ?? '';

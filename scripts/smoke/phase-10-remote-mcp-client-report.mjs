@@ -78,102 +78,123 @@ export async function buildPhase10RemoteMcpClientReport(options = {}) {
 
   let sessionId = '';
   if (bearerToken) {
-    const initialize = await sendMcpRequest(fetchImpl, mcpUrl, bearerToken, {
-      id: 1,
-      jsonrpc: '2.0',
-      method: 'initialize',
-      params: {
-        capabilities: {},
-        clientInfo: { name: 'mcp-nexus-phase-10-validator', version: '0.0.0' },
-        protocolVersion: mcpProtocolVersion,
-      },
-    });
-    sessionId = initialize.response.headers.get('mcp-session-id') ?? '';
-    const initializedNotification =
-      initialize.response.status === 200
-        ? await sendMcpNotification(
-            fetchImpl,
-            mcpUrl,
-            bearerToken,
-            {
-              jsonrpc: '2.0',
-              method: 'notifications/initialized',
-              params: {},
-            },
-            { sessionId },
-          )
-        : null;
-    const initializedNotificationAccepted =
-      initializedNotification === null ||
-      (initializedNotification.response.status >= 200 && initializedNotification.response.status < 400);
-    checks.push({
-      id: 'remote_mcp_initialize',
-      status:
-        initialize.response.status === 200 &&
-        typeof initialize.body?.result?.protocolVersion === 'string' &&
-        typeof initialize.body?.result?.serverInfo?.name === 'string' &&
-        initializedNotificationAccepted
-          ? 'protocol_boundary_pass'
-          : 'automated_fail',
-      evidence:
-        initialize.response.status === 200 && initializedNotificationAccepted
-          ? 'Remote MCP initialize returned protocol version and server info.'
-          : `Remote MCP initialize returned HTTP ${initialize.response.status}.`,
-    });
-
-    const toolsList = await sendMcpRequest(
-      fetchImpl,
-      mcpUrl,
-      bearerToken,
-      {
-        id: 2,
+    try {
+      const initialize = await sendMcpRequest(fetchImpl, mcpUrl, bearerToken, {
+        id: 1,
         jsonrpc: '2.0',
-        method: 'tools/list',
-        params: {},
-      },
-      { sessionId },
-    );
-    const tools = Array.isArray(toolsList.body?.result?.tools) ? toolsList.body.result.tools : [];
-    const resolvedToolName = safeToolName;
-    checks.push({
-      id: 'remote_mcp_tools_list',
-      status: toolsList.response.status === 200 && tools.length > 0 ? 'protocol_boundary_pass' : 'automated_fail',
-      evidence:
-        toolsList.response.status === 200 && tools.length > 0
-          ? `Remote MCP tools/list returned ${tools.length} tool descriptor(s).`
-          : `Remote MCP tools/list returned HTTP ${toolsList.response.status} or no tools.`,
-    });
-
-    const safeToolCall =
-      resolvedToolName === ''
-        ? null
-        : await sendMcpRequest(
-            fetchImpl,
-            mcpUrl,
-            bearerToken,
-            {
-              id: 3,
-              jsonrpc: '2.0',
-              method: 'tools/call',
-              params: { arguments: {}, name: resolvedToolName },
-            },
-            { sessionId },
-          );
-    checks.push({
-      id: 'remote_mcp_safe_tool_call',
-      status:
-        safeToolCall?.response.status === 200 && Array.isArray(safeToolCall.body?.result?.content)
-          ? 'protocol_boundary_pass'
-          : resolvedToolName === ''
-            ? 'blocked_missing_config'
+        method: 'initialize',
+        params: {
+          capabilities: {},
+          clientInfo: { name: 'mcp-nexus-phase-10-validator', version: '0.0.0' },
+          protocolVersion: mcpProtocolVersion,
+        },
+      });
+      sessionId = initialize.response.headers.get('mcp-session-id') ?? '';
+      const initializedNotification =
+        initialize.response.status === 200
+          ? await sendMcpNotification(
+              fetchImpl,
+              mcpUrl,
+              bearerToken,
+              {
+                jsonrpc: '2.0',
+                method: 'notifications/initialized',
+                params: {},
+              },
+              { sessionId },
+            )
+          : null;
+      const initializedNotificationAccepted =
+        initializedNotification === null ||
+        (initializedNotification.response.status >= 200 && initializedNotification.response.status < 400);
+      checks.push({
+        id: 'remote_mcp_initialize',
+        status:
+          initialize.response.status === 200 &&
+          typeof initialize.body?.result?.protocolVersion === 'string' &&
+          typeof initialize.body?.result?.serverInfo?.name === 'string' &&
+          initializedNotificationAccepted
+            ? 'protocol_boundary_pass'
             : 'automated_fail',
-      evidence:
-        safeToolCall?.response.status === 200
-          ? 'Safe tool-call probe returned MCP content without raw arguments.'
-          : resolvedToolName === ''
-            ? 'Set PHASE10_REMOTE_MCP_SAFE_TOOL_NAME before running a tool-call probe.'
-            : `Safe tool-call probe returned HTTP ${safeToolCall.response.status}.`,
-    });
+        evidence:
+          initialize.response.status === 200 && initializedNotificationAccepted
+            ? 'Remote MCP initialize returned protocol version and server info.'
+            : `Remote MCP initialize returned HTTP ${initialize.response.status}.`,
+      });
+
+      const toolsList = await sendMcpRequest(
+        fetchImpl,
+        mcpUrl,
+        bearerToken,
+        {
+          id: 2,
+          jsonrpc: '2.0',
+          method: 'tools/list',
+          params: {},
+        },
+        { sessionId },
+      );
+      const tools = Array.isArray(toolsList.body?.result?.tools) ? toolsList.body.result.tools : [];
+      const resolvedToolName = safeToolName;
+      checks.push({
+        id: 'remote_mcp_tools_list',
+        status: toolsList.response.status === 200 && tools.length > 0 ? 'protocol_boundary_pass' : 'automated_fail',
+        evidence:
+          toolsList.response.status === 200 && tools.length > 0
+            ? `Remote MCP tools/list returned ${tools.length} tool descriptor(s).`
+            : `Remote MCP tools/list returned HTTP ${toolsList.response.status} or no tools.`,
+      });
+
+      const safeToolCall =
+        resolvedToolName === ''
+          ? null
+          : await sendMcpRequest(
+              fetchImpl,
+              mcpUrl,
+              bearerToken,
+              {
+                id: 3,
+                jsonrpc: '2.0',
+                method: 'tools/call',
+                params: { arguments: {}, name: resolvedToolName },
+              },
+              { sessionId },
+            );
+      checks.push({
+        id: 'remote_mcp_safe_tool_call',
+        status:
+          safeToolCall?.response.status === 200 && Array.isArray(safeToolCall.body?.result?.content)
+            ? 'protocol_boundary_pass'
+            : resolvedToolName === ''
+              ? 'blocked_missing_config'
+              : 'automated_fail',
+        evidence:
+          safeToolCall?.response.status === 200
+            ? 'Safe tool-call probe returned MCP content without raw arguments.'
+            : resolvedToolName === ''
+              ? 'Set PHASE10_REMOTE_MCP_SAFE_TOOL_NAME before running a tool-call probe.'
+              : `Safe tool-call probe returned HTTP ${safeToolCall.response.status}.`,
+      });
+    } catch (error) {
+      if (!isConnectivityError(error)) {
+        throw error;
+      }
+      const blockedChecks = buildUnreachablePrimaryTargetChecks();
+      const markdown = renderReport({
+        checks: blockedChecks,
+        generatedAt,
+        hostedUiStatus: hostedUiStatusValue,
+        status: 'blocked_missing_config',
+      });
+      assertNoSensitivePhase10RemoteMcpEvidence(markdown);
+      return {
+        checks: blockedChecks,
+        generatedAt,
+        hostedUiStatus: hostedUiStatusValue,
+        markdown,
+        status: 'blocked_missing_config',
+      };
+    }
   } else {
     checks.push(
       {
@@ -414,6 +435,19 @@ function normalizeUrl(value) {
   } catch {
     return value.trim().replace(/[?#].*$/u, '').replace(/\/$/u, '');
   }
+}
+
+function buildUnreachablePrimaryTargetChecks() {
+  return phase10RemoteMcpCheckIds.map((id) => ({
+    id,
+    status: id === 'hosted_ai_client_ui_boundary' ? hostedUiStatusValue : 'blocked_missing_config',
+    evidence:
+      id === 'target_configuration'
+        ? 'The configured remote MCP target was not reachable; verify PHASE10_REMOTE_MCP_URL and network access.'
+        : id === 'hosted_ai_client_ui_boundary'
+          ? 'Hosted ChatGPT and Claude UI acceptance is not validated by this simulation.'
+          : 'Blocked because the configured remote MCP target was not reachable.',
+  }));
 }
 
 function isConnectivityError(error) {

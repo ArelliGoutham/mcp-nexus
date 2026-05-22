@@ -54,6 +54,7 @@ test('blocks safely when configured OAuth validation target is unreachable', asy
 });
 
 test('passes against a standards-shaped mocked OAuth and MCP target', async () => {
+  const requests = [];
   const responses = new Map([
     [
       'https://api.mcp-nexus.test/.well-known/oauth-protected-resource',
@@ -99,6 +100,7 @@ test('passes against a standards-shaped mocked OAuth and MCP target', async () =
     baseUrl: 'https://api.mcp-nexus.test',
     fetchImpl: async (url, init) => {
       const requestUrl = typeof url === 'string' ? url : url.url;
+      requests.push({ headers: init?.headers, method: init?.method, url: requestUrl });
       if (requestUrl.endsWith('/oauth/register')) {
         assert.equal(init?.method, 'POST');
         assert.deepEqual(JSON.parse(String(init?.body)).redirect_uris, [
@@ -119,6 +121,9 @@ test('passes against a standards-shaped mocked OAuth and MCP target', async () =
 
   assert.equal(report.status, 'automated_pass');
   assert.equal(report.checks.every((check) => check.status === 'automated_pass'), true);
+  const mcpChallengeRequest = requests.find((request) => request.url === 'https://api.mcp-nexus.test/mcp');
+  assert.equal(mcpChallengeRequest?.headers?.accept, 'application/json, text/event-stream');
+  assert.equal(mcpChallengeRequest?.headers?.['mcp-protocol-version'], '2025-11-25');
   assert.match(report.markdown, /Dynamic client registration accepted sanitized metadata/u);
   assert.match(report.markdown, /Token endpoint rejected malformed request safely/u);
 });
