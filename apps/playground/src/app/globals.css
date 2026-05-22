@@ -1,0 +1,316 @@
+:root {
+  color-scheme: dark;
+  --playground-bg: #0b1220;
+  --playground-bg-soft: #101828;
+  --playground-panel: #182230;
+  --playground-border: #344054;
+  --playground-text: #e5e7eb;
+  --playground-text-strong: #f9fafb;
+  --playground-muted: #98a2b3;
+  --playground-accent: #32c6d4;
+  --playground-accent-hover: #21a8b5;
+  --playground-accent-soft: rgba(50, 198, 212, 0.14);
+  --playground-accent-border: rgba(50, 198, 212, 0.42);
+  --playground-focus: #0ea5e9;
+  --playground-shadow: 0 18px 44px rgba(0, 0, 0, 0.34);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--playground-bg);
+  color: var(--playground-text);
+  font-family:
+    Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    linear-gradient(180deg, rgba(16, 24, 40, 0.92), rgba(11, 18, 32, 0.98) 300px),
+    var(--playground-bg);
+}
+
+button {
+  cursor: pointer;
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--playground-focus);
+  outline-offset: 2px;
+}
+
+.playground-shell {
+  min-height: 100vh;
+  padding-bottom: 24px;
+}
+
+.playground-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 20px;
+  padding: 0 28px;
+  border-bottom: 1px solid rgba(52, 64, 84, 0.82);
+  background: rgba(16, 24, 40, 0.92);
+  backdrop-filter: blur(14px);
+}
+
+.playground-brand {
+  display: inline-flex;
+  min-width: 220px;
+  align-items: center;
+  gap: 10px;
+  color: var(--playground-text-strong);
+  font-size: 15px;
+  font-weight: 760;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.playground-brand-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--playground-accent-border);
+  border-radius: 8px;
+  color: var(--playground-accent);
+  background: var(--playground-accent-soft);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.playground-nav {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.playground-nav a,
+.playground-account-pill {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--playground-muted);
+  font-size: 13px;
+  font-weight: 640;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.playground-nav a {
+  padding: 0 12px;
+}
+
+.playground-nav a:hover,
+.playground-nav a[aria-current='page'] {
+  border-color: var(--playground-accent-border);
+  color: var(--playground-accent);
+  background: var(--playground-accent-soft);
+}
+
+.playground-account-pill {
+  padding: 0 12px;
+  border-color: var(--playground-border);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.playground-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  gap: 16px;
+  width: min(1180px, calc(100% - 48px));
+  margin: 24px auto 0;
+}
+
+.playground-hero,
+.playground-status-grid div,
+.playground-panel {
+  border: 1px solid var(--playground-border);
+  background: linear-gradient(180deg, #111827, var(--playground-panel));
+  box-shadow: var(--playground-shadow);
+}
+
+.playground-hero {
+  min-height: 410px;
+  padding: 40px;
+  border-radius: 16px;
+}
+
+.playground-eyebrow {
+  margin: 0 0 14px;
+  color: var(--playground-accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.playground-hero h1 {
+  max-width: 720px;
+  margin: 0;
+  color: var(--playground-text-strong);
+  font-size: clamp(42px, 5vw, 68px);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.playground-copy {
+  max-width: 760px;
+  margin: 22px 0 0;
+  color: var(--playground-muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.playground-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.playground-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--playground-accent);
+  border-radius: 8px;
+  color: #06121b;
+  background: var(--playground-accent);
+  font-weight: 760;
+}
+
+.playground-actions button:hover {
+  background: var(--playground-accent-hover);
+  border-color: var(--playground-accent-hover);
+}
+
+.playground-actions button.secondary {
+  color: var(--playground-text);
+  background: transparent;
+  border-color: var(--playground-border);
+}
+
+.playground-actions button.secondary:hover {
+  border-color: rgba(148, 163, 184, 0.48);
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.playground-status-grid {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.playground-status-grid div {
+  min-height: 126px;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.playground-status-grid dt {
+  color: var(--playground-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.playground-status-grid dd {
+  margin: 8px 0 0;
+  color: var(--playground-text-strong);
+  font-size: 22px;
+  font-weight: 760;
+  text-transform: capitalize;
+}
+
+.playground-panel-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.playground-panel {
+  min-height: 180px;
+  padding: 22px;
+  border-radius: 12px;
+}
+
+.playground-panel-kicker {
+  margin: 0 0 12px;
+  color: var(--playground-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.playground-panel h2 {
+  margin: 0;
+  color: var(--playground-text-strong);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.playground-panel p:not(.playground-panel-kicker) {
+  margin: 14px 0 0;
+  color: var(--playground-muted);
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .playground-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+  }
+
+  .playground-brand {
+    min-width: 0;
+  }
+
+  .playground-nav {
+    justify-content: flex-start;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .playground-workbench,
+  .playground-panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .playground-workbench {
+    width: min(100% - 32px, 1180px);
+    margin-top: 16px;
+  }
+
+  .playground-hero {
+    min-height: auto;
+    padding: 28px;
+  }
+
+  .playground-hero h1 {
+    font-size: 42px;
+  }
+}

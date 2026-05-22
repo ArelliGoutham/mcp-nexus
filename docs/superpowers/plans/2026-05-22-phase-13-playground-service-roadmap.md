@@ -74,6 +74,21 @@ Out of scope:
 
 ### Slice 95: Playground Service Foundation
 
+Status: Complete locally.
+
+Evidence:
+
+- Added standalone `apps/playground` workspace app on port 3003.
+- Added isolated `packages/playground` domain/config package.
+- Added environment-driven playground config defaults in `.env.example`.
+- Added lockfile workspace importers for playground app/package reproducibility.
+- Added `pnpm smoke:phase13:playground-boundary` to verify required files, no Dockerfiles under
+  `apps/playground`, and no reverse runtime imports from existing apps or non-playground runtime
+  packages.
+- Verified MCP Nexus-aligned starter workbench shell with dark app styling, logo mark treatment,
+  cyan actions, bordered panels, and muted metadata labels.
+- No portal links, Dockerfiles, production image definitions, or live MCP execution were added.
+
 Goal: Create the standalone playground service and domain package boundary without adding runtime
 links from existing portals.
 
@@ -92,9 +107,9 @@ Owned files:
 
 Tasks:
 
-- [ ] Add `apps/playground` as an independently runnable workspace app.
-- [ ] Add `packages/playground` with `src/index.ts` as the only public package entry point.
-- [ ] Add playground config parsing:
+- [x] Add `apps/playground` as an independently runnable workspace app.
+- [x] Add `packages/playground` with `src/index.ts` as the only public package entry point.
+- [x] Add playground config parsing:
       - `PLAYGROUND_ENABLED`
       - `PLAYGROUND_PUBLIC_BASE_URL`
       - `PLAYGROUND_API_BASE_URL`
@@ -105,10 +120,10 @@ Tasks:
       - `PLAYGROUND_MAX_RUN_STEPS`
       - `PLAYGROUND_MAX_EVIDENCE_BYTES`
       - `PLAYGROUND_SERVICE_AUDIENCE`
-- [ ] Add tests proving disabled-by-default behavior and production execution blocked by default.
-- [ ] Do not add Dockerfiles in this phase; document that container image creation is deferred to
+- [x] Add tests proving disabled-by-default behavior and production execution blocked by default.
+- [x] Do not add Dockerfiles in this phase; document that container image creation is deferred to
       the final deployment phase.
-- [ ] Add verification that `apps/api`, `apps/web`, and `apps/docs` do not import
+- [x] Add verification that existing apps and non-playground runtime packages do not import
       `packages/playground`.
 
 Required verification:

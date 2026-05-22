@@ -62,6 +62,20 @@ Out of scope:
 - Navigation links from existing portals to playground.
 - Production deployment or hostname provisioning.
 
+## Slice 95 Review Reconciliation
+
+The final implementation intentionally tightens the initial runtime-config sketch below:
+
+- `PLAYGROUND_PUBLIC_BASE_URL`, `PLAYGROUND_API_BASE_URL`, and
+  `PLAYGROUND_SERVICE_AUDIENCE` are required environment inputs and fail closed when missing,
+  empty, malformed, or unsupported.
+- Localhost examples remain only in `.env.example` and app tests. Package source must not carry
+  localhost, API host, or audience defaults.
+- `PLAYGROUND_ALLOW_PRODUCTION_EXECUTION=true` is rejected in Slice 95. A later production
+  execution slice must introduce a separate product gate before this can be enabled.
+- The playground home route must opt out of static prerendering so runtime environment values are
+  read per service request.
+
 ## Visual And UX Standards
 
 The playground must not introduce a new product look. Its foundation shell must align with the MCP
@@ -263,38 +277,48 @@ import {
 } from './config.js';
 
 describe('playground runtime config', () => {
-  it('is disabled and simulation-only by default', () => {
-    expect(loadPlaygroundRuntimeConfig({})).toEqual(defaultPlaygroundRuntimeConfig);
-    expect(loadPlaygroundRuntimeConfig({}).enabled).toBe(false);
-    expect(loadPlaygroundRuntimeConfig({}).executionMode).toBe('simulation');
-    expect(loadPlaygroundRuntimeConfig({}).allowProductionExecution).toBe(false);
+  it('keeps defaults only for non-deployment values', () => {
+    expect(defaultPlaygroundRuntimeConfig).not.toHaveProperty('publicBaseUrl');
+    expect(defaultPlaygroundRuntimeConfig).not.toHaveProperty('apiBaseUrl');
+    expect(defaultPlaygroundRuntimeConfig).not.toHaveProperty('serviceAudience');
+    expect(
+      loadPlaygroundRuntimeConfig({
+        PLAYGROUND_PUBLIC_BASE_URL: 'https://playground.example.com',
+        PLAYGROUND_API_BASE_URL: 'https://api.example.com',
+        PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground',
+      }),
+    ).toMatchObject(defaultPlaygroundRuntimeConfig);
   });
 
-  it('loads explicit local playground values from env', () => {
+  it('fails closed when required deployment values are missing', () => {
+    expect(() => loadPlaygroundRuntimeConfig({})).toThrow(/PLAYGROUND_PUBLIC_BASE_URL/u);
+  });
+
+  it('loads explicit playground values from env', () => {
     expect(
       loadPlaygroundRuntimeConfig({
         PLAYGROUND_ENABLED: 'true',
-        PLAYGROUND_PUBLIC_BASE_URL: 'http://localhost:3003',
-        PLAYGROUND_API_BASE_URL: 'http://localhost:4000',
+        PLAYGROUND_PUBLIC_BASE_URL: 'https://playground.dev.example.com/',
+        PLAYGROUND_API_BASE_URL: 'https://api.dev.example.com/',
         PLAYGROUND_AUTH_MODE: 'oauth',
         PLAYGROUND_EXECUTION_MODE: 'sandbox',
         PLAYGROUND_ALLOW_PRODUCTION_EXECUTION: 'false',
         PLAYGROUND_EVIDENCE_TTL_DAYS: '3',
         PLAYGROUND_MAX_RUN_STEPS: '25',
         PLAYGROUND_MAX_EVIDENCE_BYTES: '131072',
-        PLAYGROUND_SERVICE_AUDIENCE: 'mcp-nexus-playground-local',
+        PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground-dev',
       }),
     ).toEqual({
       enabled: true,
-      publicBaseUrl: 'http://localhost:3003',
-      apiBaseUrl: 'http://localhost:4000',
+      publicBaseUrl: 'https://playground.dev.example.com',
+      apiBaseUrl: 'https://api.dev.example.com',
       authMode: 'oauth',
       executionMode: 'sandbox',
       allowProductionExecution: false,
       evidenceTtlDays: 3,
       maxRunSteps: 25,
       maxEvidenceBytes: 131072,
-      serviceAudience: 'mcp-nexus-playground-local',
+      serviceAudience: 'pine-connect-playground-dev',
     });
   });
 
@@ -385,17 +409,19 @@ export interface PlaygroundRuntimeConfig {
   serviceAudience: string;
 }
 
-export const defaultPlaygroundRuntimeConfig: PlaygroundRuntimeConfig = {
+export type PlaygroundRuntimeConfigDefaults = Omit<
+  PlaygroundRuntimeConfig,
+  'publicBaseUrl' | 'apiBaseUrl' | 'serviceAudience'
+>;
+
+export const defaultPlaygroundRuntimeConfig: PlaygroundRuntimeConfigDefaults = {
   enabled: false,
-  publicBaseUrl: 'http://localhost:3003',
-  apiBaseUrl: 'http://localhost:4000',
   authMode: 'disabled',
   executionMode: 'simulation',
   allowProductionExecution: false,
   evidenceTtlDays: 7,
   maxRunSteps: 50,
   maxEvidenceBytes: 262_144,
-  serviceAudience: 'mcp-nexus-playground',
 };
 
 const authModeSchema = z.enum(['disabled', 'oauth', 'service-token']);
@@ -463,6 +489,31 @@ function parseStringValue(
   return value;
 }
 
+function parseRequiredStringValue(rawValue: string | undefined, variableName: string): string {
+  const value = rawValue?.trim() ?? '';
+
+  if (value.length === 0) {
+    throw new Error(`${variableName} is required.`);
+  }
+
+  if (/\\s/u.test(value)) {
+    throw new Error(`${variableName} must not contain whitespace.`);
+  }
+
+  return value;
+}
+
+function parseOriginValue(rawValue: string | undefined, variableName: string): string {
+  const value = parseRequiredStringValue(rawValue, variableName);
+  const url = new URL(value);
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`${variableName} must use http or https.`);
+  }
+
+  return url.origin;
+}
+
 export function loadPlaygroundRuntimeConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): PlaygroundRuntimeConfig {
@@ -496,14 +547,12 @@ export function loadPlaygroundRuntimeConfig(
       defaultPlaygroundRuntimeConfig.enabled,
       'PLAYGROUND_ENABLED',
     ),
-    publicBaseUrl: parseStringValue(
+    publicBaseUrl: parseOriginValue(
       env.PLAYGROUND_PUBLIC_BASE_URL,
-      defaultPlaygroundRuntimeConfig.publicBaseUrl,
       'PLAYGROUND_PUBLIC_BASE_URL',
     ),
-    apiBaseUrl: parseStringValue(
+    apiBaseUrl: parseOriginValue(
       env.PLAYGROUND_API_BASE_URL,
-      defaultPlaygroundRuntimeConfig.apiBaseUrl,
       'PLAYGROUND_API_BASE_URL',
     ),
     authMode: authMode.data,
@@ -534,14 +583,16 @@ export function loadPlaygroundRuntimeConfig(
       1024,
       1_048_576,
     ),
-    serviceAudience: parseStringValue(
+    serviceAudience: parseRequiredStringValue(
       env.PLAYGROUND_SERVICE_AUDIENCE,
-      defaultPlaygroundRuntimeConfig.serviceAudience,
       'PLAYGROUND_SERVICE_AUDIENCE',
     ),
   };
 }
 ```
+
+Final implementation also assigns the parsed production-execution value to a local constant and
+throws when it is `true`, because Slice 95 has no production execution approval gate.
 
 - [ ] **Step 4: Add local defaults to `.env.example`**
 
