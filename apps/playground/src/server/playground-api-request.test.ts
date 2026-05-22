@@ -31,9 +31,17 @@ describe('createPlaygroundRequestContext', () => {
     expect(context.requestId).toBe('pgreq_safe_generated_id');
   });
 
-  it.each(['Bearer', 'api_key', 'access_token'])(
-    'replaces secret-bearing but pattern-safe inbound x-request-id value %s',
-    (requestId) => {
+  it.each([
+    'Bearer',
+    'api_key',
+    'req_api_key_abc',
+    'access_token',
+    'req_access_token_abc',
+    'auth_code',
+    'req_auth_code_abc',
+    'authorization_code',
+    'run_authorization_code_1',
+  ])('replaces secret-bearing but pattern-safe inbound x-request-id value %s', (requestId) => {
       const request = new Request('https://playground.local/api/playground/runs', {
         headers: {
           'x-request-id': requestId,
@@ -45,8 +53,7 @@ describe('createPlaygroundRequestContext', () => {
       });
 
       expect(context.requestId).toBe('pgreq_safe_generated_id');
-    },
-  );
+  });
 
   it('generates pgreq-prefixed request IDs when no inbound ID is present', () => {
     const request = new Request('https://playground.local/api/playground/runs');

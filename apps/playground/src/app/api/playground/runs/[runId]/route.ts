@@ -11,6 +11,8 @@ import {
   assertPlaygroundRouteRuntimeAvailable,
   createPlaygroundRouteRunService,
 } from '../../../../../server/playground-route-runtime.js';
+import { createPlaygroundUnsupportedMethodResponse } from '../../../../../server/playground-route-methods.js';
+import { assertNoPlaygroundSecretBearingInput } from '../../../../../server/playground-secret-redaction.js';
 
 const playgroundRequestIdHeader = 'x-playground-request-id';
 
@@ -26,6 +28,7 @@ export const GET = async (request: Request, routeContext: RouteContext): Promise
   try {
     const config = assertPlaygroundRouteRuntimeAvailable();
     const { runId } = await routeContext.params;
+    assertNoPlaygroundSecretBearingInput(runId);
     const service = createPlaygroundRouteRunService(config);
     const body: PlaygroundApiSuccess<PlaygroundRunResponse> = {
       ok: true,
@@ -47,3 +50,9 @@ export const GET = async (request: Request, routeContext: RouteContext): Promise
     throw error;
   }
 };
+
+export const POST = createPlaygroundUnsupportedMethodResponse;
+export const PUT = createPlaygroundUnsupportedMethodResponse;
+export const PATCH = createPlaygroundUnsupportedMethodResponse;
+export const DELETE = createPlaygroundUnsupportedMethodResponse;
+export const OPTIONS = createPlaygroundUnsupportedMethodResponse;

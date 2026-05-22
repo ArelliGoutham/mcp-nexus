@@ -9,6 +9,7 @@ import {
 } from '../../../../server/playground-api-errors.js';
 import { createPlaygroundRequestContext } from '../../../../server/playground-api-request.js';
 import { loadPlaygroundRouteConfig } from '../../../../server/playground-route-config.js';
+import { createPlaygroundUnsupportedMethodResponse } from '../../../../server/playground-route-methods.js';
 import {
   assertPlaygroundRouteRuntimeAvailable,
   createPlaygroundRouteRunService,
@@ -43,3 +44,9 @@ export const POST = async (request: Request): Promise<Response> => {
     throw error;
   }
 };
+
+export const GET = createPlaygroundUnsupportedMethodResponse;
+export const PUT = createPlaygroundUnsupportedMethodResponse;
+export const PATCH = createPlaygroundUnsupportedMethodResponse;
+export const DELETE = createPlaygroundUnsupportedMethodResponse;
+export const OPTIONS = createPlaygroundUnsupportedMethodResponse;
