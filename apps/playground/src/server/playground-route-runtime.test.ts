@@ -1,0 +1,75 @@
+import type { PlaygroundRuntimeConfig } from '@pine-connect/playground';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import {
+  createPlaygroundRouteRunService,
+  resetPlaygroundRouteRuntimeForTests,
+} from './playground-route-runtime.js';
+
+const enabledConfig: PlaygroundRuntimeConfig = {
+  enabled: true,
+  publicBaseUrl: 'https://playground.example.test',
+  apiBaseUrl: 'https://api.example.test',
+  authMode: 'disabled',
+  executionMode: 'simulation',
+  allowProductionExecution: false,
+  evidenceTtlDays: 7,
+  maxRunSteps: 3,
+  maxEvidenceBytes: 262_144,
+  serviceAudience: 'pine-connect-playground-test',
+};
+
+describe('playground route runtime', () => {
+  afterEach(() => {
+    resetPlaygroundRouteRuntimeForTests();
+  });
+
+  it('keeps run state in a module-local store across service instances', () => {
+    const firstService = createPlaygroundRouteRunService(enabledConfig);
+    const created = firstService.createRun({
+      scenarioId: 'allowed-tools-call',
+      clientProfileId: 'generic_mcp_client',
+    });
+
+    const secondService = createPlaygroundRouteRunService(enabledConfig);
+
+    expect(secondService.getRun(created.run.id)).toEqual(created);
+  });
+
+  it('resets route-local run state for tests without leaking runs', () => {
+    const firstService = createPlaygroundRouteRunService(enabledConfig);
+    const created = firstService.createRun({
+      scenarioId: 'allowed-tools-call',
+      clientProfileId: 'generic_mcp_client',
+    });
+
+    resetPlaygroundRouteRuntimeForTests();
+    const nextService = createPlaygroundRouteRunService(enabledConfig);
+
+    expect(() => nextService.getRun(created.run.id)).toThrow('Playground resource was not found.');
+  });
+
+  it('bounds route-local run state and evicts the oldest run', () => {
+    const firstService = createPlaygroundRouteRunService(enabledConfig, 2);
+    const firstRun = firstService.createRun({
+      scenarioId: 'allowed-tools-call',
+      clientProfileId: 'generic_mcp_client',
+    });
+    const secondRun = firstService.createRun({
+      scenarioId: 'denied-tools-call',
+      clientProfileId: 'generic_mcp_client',
+    });
+    const thirdRun = firstService.createRun({
+      scenarioId: 'high-risk-confirmation-required',
+      clientProfileId: 'generic_mcp_client',
+    });
+
+    const nextService = createPlaygroundRouteRunService(enabledConfig, 2);
+
+    expect(() => nextService.getRun(firstRun.run.id)).toThrow(
+      'Playground resource was not found.',
+    );
+    expect(nextService.getRun(secondRun.run.id)).toEqual(secondRun);
+    expect(nextService.getRun(thirdRun.run.id)).toEqual(thirdRun);
+  });
+});
