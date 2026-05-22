@@ -268,6 +268,15 @@ Implementation status note:
   Dockerfiles, no production image definitions, no portal links, and no reverse runtime imports
   from existing apps or non-playground runtime packages. Later Phase 13 slices add scenarios, MCP
   simulation, policy simulation, server routes, sandbox execution, and sanitized evidence export.
+- Slice 102 adds `pnpm smoke:phase13:playground-release`, a sanitized local release gate that writes
+  runtime evidence only to ignored `.tmp/phase-13-playground-release-evidence.md`. The gate covers
+  standalone playground app/package presence, no playground Docker/image/deployment artifacts, no
+  reverse runtime imports from existing API/web/docs/non-playground runtime packages, no forbidden
+  API/web/docs imports from playground source, simulation-first runtime defaults, sandbox target
+  default closure, public sandbox API boundary checks, tracked generated artifact checks, and
+  sensitive evidence rejection. This is local readiness evidence only, not public deployment.
+  Future Dockerfile/image creation, public hostname and deployment configuration, production
+  environment secret/config provisioning, and live/public verification remain operator-owned.
 
 ### Slice 14: Provider OAuth Connections
 
