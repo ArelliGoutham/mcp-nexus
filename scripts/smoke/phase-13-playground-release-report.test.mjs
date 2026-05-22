@@ -384,7 +384,9 @@ test('phase 13 playground release report blocks tracked generated artifacts', as
 
 test('phase 13 playground release report rejects sensitive command output before writing evidence', async () => {
   const writes = [];
-  const secretOutput = 'Authorization: Bearer sk-proj-secretsecretsecret';
+  const tokenPrefix = ['sk', 'proj'].join('-');
+  const tokenBody = ['secret', 'secret', 'secret'].join('');
+  const secretOutput = `Authorization: Bearer ${tokenPrefix}-${tokenBody}`;
 
   await assert.rejects(
     runPhase13PlaygroundReleaseReport({
