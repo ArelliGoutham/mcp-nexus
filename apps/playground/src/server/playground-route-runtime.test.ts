@@ -2,6 +2,7 @@ import type { PlaygroundRuntimeConfig } from '@pine-connect/playground';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  createPlaygroundRouteEvidenceService,
   createPlaygroundRouteRunService,
   resetPlaygroundRouteRuntimeForTests,
 } from './playground-route-runtime.js';
@@ -71,5 +72,27 @@ describe('playground route runtime', () => {
     );
     expect(nextService.getRun(secondRun.run.id)).toEqual(secondRun);
     expect(nextService.getRun(thirdRun.run.id)).toEqual(thirdRun);
+  });
+
+  it('shares the route-local store with evidence previews', () => {
+    const runService = createPlaygroundRouteRunService(enabledConfig, 2);
+    const created = runService.createRun({
+      scenarioId: 'allowed-tools-call',
+      clientProfileId: 'generic_mcp_client',
+    });
+
+    runService.simulateNextStep(created.run.id);
+
+    const evidenceService = createPlaygroundRouteEvidenceService(enabledConfig, 2);
+    const evidence = evidenceService.getEvidencePreview(created.run.id);
+
+    expect(evidence.evidence.steps).toEqual([
+      expect.objectContaining({
+        index: 0,
+        scenarioStepId: 'client-calls-low-risk-tool',
+        decision: 'allowed',
+        reasonCode: 'permission_and_scope_allowed',
+      }),
+    ]);
   });
 });
