@@ -162,7 +162,7 @@ sanitized evidence generation.
 
 Scope:
 
-- Standalone `apps/playground` deployable with its own image, pod, hostname, and URL.
+- Standalone `apps/playground` deployable with its own future image, pod, hostname, and URL.
 - New `packages/playground` domain package for scenario catalog, MCP simulation, policy-decision
   tracing, sandbox gates, and evidence sanitization.
 - No runtime imports from `apps/api`, `apps/web`, `apps/docs`, or existing portals into playground
@@ -179,7 +179,8 @@ Scope:
 Success criteria:
 
 - Playground is independently runnable and independently buildable.
-- Playground has a separate Dockerfile and deployment boundary.
+- Playground has a separate deployment boundary, while Dockerfile/image creation is deferred to the
+  final project deployment phase.
 - Existing API/web/docs runtime packages do not depend on playground code.
 - Production provider execution is blocked by default.
 - Sandbox execution is limited to safe local/mock targets.

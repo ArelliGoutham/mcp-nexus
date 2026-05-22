@@ -29,7 +29,6 @@ In scope:
 
 - `apps/playground`
 - `packages/playground`
-- playground-specific Dockerfile
 - environment-driven config
 - simulation-first MCP client playground
 - sandbox-only local/mock execution with explicit gates
@@ -45,6 +44,7 @@ Out of scope:
 - real payment execution;
 - real provider credential handling;
 - public deployment or hostname provisioning.
+- Dockerfile or final container image creation.
 
 ## Required Process
 
@@ -78,7 +78,6 @@ Owned files:
 
 - Create `apps/playground/package.json`
 - Create `apps/playground/tsconfig.json`
-- Create `apps/playground/Dockerfile`
 - Create `apps/playground/src/*`
 - Create `packages/playground/package.json`
 - Create `packages/playground/tsconfig.json`
@@ -104,7 +103,8 @@ Tasks:
       - `PLAYGROUND_MAX_EVIDENCE_BYTES`
       - `PLAYGROUND_SERVICE_AUDIENCE`
 - [ ] Add tests proving disabled-by-default behavior and production execution blocked by default.
-- [ ] Add a Dockerfile that builds only the playground app and its required workspace packages.
+- [ ] Do not add Dockerfiles in this phase; document that container image creation is deferred to
+      the final deployment phase.
 - [ ] Add verification that `apps/api`, `apps/web`, and `apps/docs` do not import
       `packages/playground`.
 
@@ -122,7 +122,7 @@ Security review:
 
 - Confirm no service token, hostname, endpoint, role, provider, connector, tool, or environment is
   hardcoded.
-- Confirm Dockerfile does not copy `.env`, `.tmp`, `outputs`, tarballs, or local caches.
+- Confirm no Dockerfile or production image build definition is added during Phase 13.
 
 SDK impact:
 
@@ -365,7 +365,7 @@ Tasks:
 - [ ] Verify service separation:
       - playground app exists;
       - playground package exists;
-      - playground Dockerfile exists;
+      - no playground Dockerfile exists;
       - existing API/web/docs runtime packages do not import playground.
 - [ ] Verify safety boundaries:
       - production execution blocked by default;
@@ -403,6 +403,7 @@ git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'
 Completion requires:
 
 - no reverse runtime imports from existing API/web/docs packages into playground;
+- no Dockerfiles or final container image build definitions added during Phase 13;
 - no tracked generated evidence artifacts;
 - no secrets in docs, scripts, configs, tests, screenshots, or evidence;
 - explicit residual operator-owned deployment work documented;
