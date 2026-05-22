@@ -154,6 +154,39 @@ Success criteria:
 - Providers can measure and manage their integrations.
 - Pine Connect can support commercial marketplace operations.
 
+## Phase 13: Playground And Simulation Service
+
+Goal: Build MCP Nexus Playground as a separate deployable service for safe MCP simulation, provider
+validation rehearsal, permission-policy exploration, sandbox-only local/mock execution, and
+sanitized evidence generation.
+
+Scope:
+
+- Standalone `apps/playground` deployable with its own image, pod, hostname, and URL.
+- New `packages/playground` domain package for scenario catalog, MCP simulation, policy-decision
+  tracing, sandbox gates, and evidence sanitization.
+- No runtime imports from `apps/api`, `apps/web`, `apps/docs`, or existing portals into playground
+  code.
+- Playground talks to MCP Nexus APIs over HTTP when runtime data is needed.
+- Environment-driven configuration for playground enablement, API base URL, auth mode, execution
+  mode, production execution block, run limits, and evidence limits.
+- Simulation-first MCP client flows for OAuth start, `initialize`, `tools/list`, and `tools/call`.
+- Permission, high-risk confirmation, rate-limit, kill-switch, reconnect-required, and denied-call
+  simulation.
+- Optional sandbox execution only for explicit local/mock safe targets.
+- Sanitized evidence export and release smoke gate.
+
+Success criteria:
+
+- Playground is independently runnable and independently buildable.
+- Playground has a separate Dockerfile and deployment boundary.
+- Existing API/web/docs runtime packages do not depend on playground code.
+- Production provider execution is blocked by default.
+- Sandbox execution is limited to safe local/mock targets.
+- Playground evidence contains no secrets, raw prompts, raw tool arguments, provider payloads, auth
+  codes, cookies, tokens, database URLs, Redis URLs, or private keys.
+- Phase 13 release smoke proves service separation and safety boundaries.
+
 ## Current Decisions
 
 - Product name: Pine Connect.
@@ -223,6 +256,11 @@ Implementation status note:
   OpenAPI docs, and Docusaurus user marketplace guidance. Residual boundary:
   provider analytics aggregation and dashboard reporting were deferred to Slice
   48 and are now complete locally.
+- Phase 13 starts MCP Nexus Playground as a standalone deployable service. The Phase 13 product
+  document is `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`; the
+  implementation roadmap is `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`.
+  Playground code must stay isolated from existing API/web/docs runtime packages and deploy through
+  its own image, pod, hostname, and URL.
 
 ### Slice 14: Provider OAuth Connections
 
