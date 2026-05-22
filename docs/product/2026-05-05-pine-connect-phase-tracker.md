@@ -262,6 +262,12 @@ Implementation status note:
   implementation roadmap is `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`.
   Playground code must stay isolated from existing API/web/docs runtime packages and deploy through
   its own image, pod, hostname, and URL.
+- Slice 95 adds the standalone `apps/playground` workspace app, isolated `packages/playground`
+  config package, environment-driven playground defaults, lockfile workspace metadata, and
+  `pnpm smoke:phase13:playground-boundary`. Local evidence proves the foundation has no
+  Dockerfiles, no production image definitions, no portal links, and no reverse runtime imports
+  from existing apps or non-playground runtime packages. Later Phase 13 slices add scenarios, MCP
+  simulation, policy simulation, server routes, sandbox execution, and sanitized evidence export.
 
 ### Slice 14: Provider OAuth Connections
 

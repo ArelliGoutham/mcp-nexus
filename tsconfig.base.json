@@ -22,6 +22,7 @@
       "@pine-connect/deep-links": ["packages/deep-links/src/index.ts"],
       "@pine-connect/db": ["packages/db/src/index.ts"],
       "@pine-connect/mcp-gateway": ["packages/mcp-gateway/src/index.ts"],
+      "@pine-connect/playground": ["packages/playground/src/index.ts"],
       "@pine-connect/registry": ["packages/registry/src/index.ts"]
     }
   }
