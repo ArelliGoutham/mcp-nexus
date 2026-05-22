@@ -51,11 +51,8 @@ Out of scope:
 
 ## Current Blockers
 
-- Slice 88 public docs handoff has not finalized installation, versioning, safe token handling,
-  package boundary, support, and publication-status wording.
-- Slice 89 final release gate has not aggregated metadata, pack, tarball inspection,
-  install-from-tarball, docs, no-secrets, SemVer, provenance, audit, observability, and CI evidence
-  before any operator-owned npm publication.
+- Phase 11 local readiness is complete through Slice 89. Actual npm publication remains
+  operator-owned and blocked until separate sanitized publication evidence exists.
 
 ## Required Process
 
@@ -274,19 +271,19 @@ Local implementation note:
 
 ### Slice 89: SDK Publication Release Gate
 
-Status: Planned.
+Status: Complete.
 
 Goal: Aggregate SDK package readiness into one release gate that separates readiness from actual npm
 publication.
 
 Deliverables:
 
-- [ ] `pnpm smoke:phase11:sdk-publication-release-gate` or equivalent package script.
-- [ ] Aggregated metadata, pack, tarball inspection, install conformance, docs, no-secrets, SemVer,
+- [x] `pnpm smoke:phase11:sdk-publication-release-gate` package script.
+- [x] Aggregated metadata, pack, tarball inspection, install conformance, docs, no-secrets, SemVer,
       provenance, audit, observability, and CI evidence.
-- [ ] Phase 11 release evidence template.
-- [ ] Phase tracker closure update.
-- [ ] Release notes or handoff note for operator-owned publication.
+- [x] Phase 11 release evidence template.
+- [x] Phase tracker closure update.
+- [x] Release handoff note for operator-owned publication.
 
 Evidence:
 
@@ -298,20 +295,53 @@ Evidence:
 - Release gate may produce `publication_ready`.
 - Release gate must not produce `published_to_npm` without separate operator-owned publication
   evidence.
+- Runtime evidence is generated into ignored `.tmp/phase-11-sdk-publication-release-gate-evidence.md`;
+  the committed `docs/templates/phase-11-sdk-publication-release-gate-evidence.md` remains a
+  placeholder template only.
+- `published_to_npm: blocked_operator_owned` is the only local completion value for publication.
+- Operator-owned publication checklist covers npm org access, trusted publishing/provenance, 2FA/token
+  handling, manual publish execution, registry visibility, post-publication install check, and
+  sanitized evidence attachment.
+- Existing docs checks are recorded in release-gate evidence as
+  `pnpm --filter @pine-connect/docs check` and `pnpm --filter @pine-connect/docs test`.
+- Actual npm publication was not performed.
+
+Local implementation note:
+
+- Implementer: current Codex implementation worker in
+  `/Users/arelligoutham/Desktop/pine-connect/.worktrees/sdk-publishing-readiness`, with owned files
+  limited to the Slice 89 release-gate smoke workflow, tests, evidence template, SDK installation
+  handoff docs, root script wiring, and Phase 11 tracker updates.
+- Spec review gate: pass; Slice 89 deliverables, publication boundary wording, child smoke
+  aggregation, package metadata, tarball policy, docs boundary, no-secrets, CI evidence, audit, and
+  observability requirements were checked against this roadmap and the Phase 11 product tracker.
+- Code quality review result: pass; the gate is deterministic, source-derived, uses existing Slice
+  86/87 smoke evidence, and does not run npm publish, pnpm publish, npm login, or npm token commands.
+- Security and no-secrets review result: pass; child smoke output, `.tmp` evidence when present,
+  docs, package metadata rows, tarball policy, and release-gate markdown are scanned for sensitive
+  evidence and unsafe publication claims.
+- Audit eligibility: not applicable; no runtime product audit event behavior changed.
+- Observability eligibility: eligible as CI logs and sanitized Markdown evidence only; no runtime
+  telemetry or alerting behavior changed.
+- Focused verification result: pass with the Slice 89 test, release-gate smoke, docs check, docs
+  tests, Slice 86 smoke, Slice 87 smoke, diff check, and tracked tarball/output check.
+- CI evidence impact: root script `smoke:phase11:sdk-publication-release-gate` is available for CI
+  wiring and records the required CI command list.
+- Actual npm publication was not performed; `published_to_npm` remains `blocked_operator_owned`.
 
 ## Cross-Slice Gates
 
 Every Phase 11 implementation slice must report:
 
-- [ ] Implementer and owned file boundary.
-- [ ] Spec review result.
-- [ ] Code quality review result.
-- [ ] Security and no-secrets review result.
-- [ ] Audit eligibility and audit result.
-- [ ] Observability eligibility and observability result.
-- [ ] Focused verification commands and results.
-- [ ] CI evidence impact.
-- [ ] Explicit statement that actual npm publication was not performed.
+- [x] Implementer and owned file boundary.
+- [x] Spec review result.
+- [x] Code quality review result.
+- [x] Security and no-secrets review result.
+- [x] Audit eligibility and audit result.
+- [x] Observability eligibility and observability result.
+- [x] Focused verification commands and results.
+- [x] CI evidence impact.
+- [x] Explicit statement that actual npm publication was not performed.
 
 ## Completion Rule
 

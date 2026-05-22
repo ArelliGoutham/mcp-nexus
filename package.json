@@ -56,6 +56,7 @@
     "smoke:phase10:release-gate": "node scripts/smoke/phase-10-release-gate-report.mjs",
     "smoke:phase11:sdk-pack-dry-run": "node scripts/smoke/phase-11-sdk-pack-dry-run-report.mjs",
     "smoke:phase11:sdk-install-from-tarball": "node scripts/smoke/phase-11-sdk-install-from-tarball-report.mjs",
+    "smoke:phase11:sdk-publication-release-gate": "node scripts/smoke/phase-11-sdk-publication-release-gate-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",
