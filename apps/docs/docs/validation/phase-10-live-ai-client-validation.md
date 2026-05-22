@@ -63,6 +63,6 @@ ChatGPT or Claude validation pass.
 
 ## Evidence rules
 
-Never paste credentials, callback query strings, cookies, provider payloads, raw prompts, raw tool
-arguments, database URLs, Redis URLs, or private keys into evidence. Reports reject sensitive-looking
-output before writing release artifacts.
+Never paste credentials, callback query strings, cookies, provider payloads, prompt contents,
+tool-call inputs, database URLs, Redis URLs, or private keys into evidence. Reports reject
+sensitive-looking output before writing release artifacts.
