@@ -7,12 +7,12 @@ Hosted AI-client UI status: hosted_ui_not_validated
 
 | Evidence | Status | Details |
 | --- | --- | --- |
-| validation_contract | pass | docs/templates/phase-10-validation-contract-evidence.md contains required Phase 10 markers. |
+| validation_contract | blocked_missing_config | docs/templates/phase-10-validation-contract-evidence.md contains required Phase 10 markers. |
 | oauth_protocol_validation | blocked_missing_config | docs/templates/phase-10-oauth-protocol-validation-evidence.md contains required Phase 10 markers. |
 | remote_mcp_client_simulation | blocked_missing_config | docs/templates/phase-10-remote-mcp-client-evidence.md contains required Phase 10 markers. |
-| validation_docs | pass | apps/docs/docs/validation/phase-10-live-ai-client-validation.md contains required Phase 10 markers. |
-| release_notes | pass | docs/release-notes/phase-10-automated-live-ai-client-validation.md contains required Phase 10 markers. |
-| phase_tracker_closure | pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required Phase 10 markers. |
+| validation_docs | automated_pass | apps/docs/docs/validation/phase-10-live-ai-client-validation.md contains required Phase 10 markers. |
+| release_notes | automated_pass | docs/release-notes/phase-10-automated-live-ai-client-validation.md contains required Phase 10 markers. |
+| phase_tracker_closure | automated_pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required Phase 10 markers. |
 
 ## Local completion rule
 

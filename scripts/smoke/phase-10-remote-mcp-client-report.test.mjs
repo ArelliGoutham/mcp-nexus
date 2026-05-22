@@ -42,6 +42,29 @@ test('blocks remote MCP simulation when target URL is missing', async () => {
   assert.doesNotMatch(report.markdown, /\bnot_validated\b/u);
 });
 
+test('blocks safely when configured remote MCP primary URL is unreachable during initialize', async () => {
+  const report = await buildPhase10RemoteMcpClientReport({
+    bearerToken: 'configured-bearer-token',
+    fetchImpl: async () => {
+      throw new Error('fetch failed: connect ECONNREFUSED api.mcp-nexus.test');
+    },
+    mcpUrl: 'https://api.mcp-nexus.test/mcp?access_token=secret-token',
+    safeToolName: 'local_test_echo__echo',
+  });
+
+  assert.equal(report.status, 'blocked_missing_config');
+  assert.equal(
+    report.checks.some((check) => check.status === 'automated_fail'),
+    false,
+  );
+  assert.equal(
+    report.checks.find((check) => check.id === 'remote_mcp_initialize')?.status,
+    'blocked_missing_config',
+  );
+  assert.match(report.markdown, /configured remote MCP target was not reachable/u);
+  assert.doesNotMatch(report.markdown, /configured-bearer-token|access_token|secret-token|\?/u);
+});
+
 test('passes remote MCP client simulation against a mocked authenticated MCP target using Streamable HTTP conventions', async () => {
   const requests = [];
   const report = await buildPhase10RemoteMcpClientReport({

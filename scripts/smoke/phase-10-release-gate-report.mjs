@@ -94,14 +94,20 @@ async function collectEvidenceCheck(entry) {
   const evidenceLabel = entry.file ?? entry.id;
   const content = entry.content ?? (await readFile(entry.file, 'utf8'));
   const missingMarkers = entry.markers.filter((marker) => !content.includes(marker));
-  const childStatus = extractChildStatus(content);
-  const childFailure = childStatus !== '' && isFailingChildStatus(childStatus);
-  const childBlocked = childStatus !== '' && isBlockedChildStatus(childStatus);
+  const childStatuses = extractChildStatuses(content);
+  const childStatus = childStatuses.find(isFailingChildStatus) ?? childStatuses.find(isBlockedChildStatus) ?? childStatuses[0] ?? '';
+  const childFailure = childStatuses.some(isFailingChildStatus);
+  const childBlocked = childStatuses.some(isBlockedChildStatus);
 
   return {
     id: entry.id,
     childStatus,
-    status: missingMarkers.length === 0 && !childFailure ? (childBlocked ? 'blocked_missing_config' : 'pass') : 'fail',
+    status:
+      missingMarkers.length === 0 && !childFailure
+        ? childBlocked
+          ? 'blocked_missing_config'
+          : derivePassingChildStatus(childStatuses)
+        : 'automated_fail',
     evidence:
       missingMarkers.length === 0 && !childFailure
         ? `${evidenceLabel} contains required Phase 10 markers.`
@@ -112,16 +118,21 @@ async function collectEvidenceCheck(entry) {
 }
 
 function deriveReleaseGateStatus(evidenceChecks) {
-  if (evidenceChecks.some((check) => check.status === 'fail')) return 'fail';
-  if (evidenceChecks.some((check) => check.status === 'blocked_missing_config')) {
-    return 'local_completion_pass_with_blocked_live_targets';
-  }
-  return 'pass';
+  if (evidenceChecks.some((check) => check.status === 'automated_fail')) return 'automated_fail';
+  return 'local_completion_pass_with_blocked_live_targets';
 }
 
-function extractChildStatus(content) {
-  const match = content.match(/Phase 10 [^\n]* status: ([a-z_]+)/iu);
-  return match?.[1] ?? '';
+function extractChildStatuses(content) {
+  const statuses = [];
+  for (const match of content.matchAll(/Phase 10 [^\n]* status: ([a-z_]+)/giu)) {
+    statuses.push(match[1]);
+  }
+  for (const match of content.matchAll(
+    /\|[^|\n]+\|\s*(automated_pass|automated_fail|blocked_missing_config|protocol_boundary_pass|hosted_ui_not_validated|pass|fail)\s*\|/giu,
+  )) {
+    statuses.push(match[1]);
+  }
+  return statuses;
 }
 
 function isFailingChildStatus(status) {
@@ -130,6 +141,11 @@ function isFailingChildStatus(status) {
 
 function isBlockedChildStatus(status) {
   return status === 'blocked_missing_config';
+}
+
+function derivePassingChildStatus(statuses) {
+  if (statuses.includes('protocol_boundary_pass')) return 'protocol_boundary_pass';
+  return 'automated_pass';
 }
 
 function renderReport(input) {
