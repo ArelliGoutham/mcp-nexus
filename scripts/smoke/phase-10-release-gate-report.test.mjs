@@ -110,6 +110,29 @@ test('fails release gate when nested Phase 10 evidence rows contain automated fa
   assert.match(report.evidenceChecks[0]?.evidence ?? '', /automated_fail/u);
 });
 
+test('rejects sensitive child evidence even when child reports automated pass', async () => {
+  await assert.rejects(
+    () =>
+      buildPhase10ReleaseGateReport({
+        evidenceManifest: [
+          {
+            id: 'validation_contract',
+            content: [
+              '# Validation',
+              '',
+              'Phase 10 validation contract status: automated_pass',
+              '',
+              '{"clientSecret":"not-for-evidence","accessToken":"secret-access-token","session":"plain-session-value"}',
+              '',
+            ].join('\n'),
+            markers: ['Phase 10 validation contract status: automated_pass'],
+          },
+        ],
+      }),
+    /sensitive Phase 10 release-gate evidence/u,
+  );
+});
+
 test('writes deterministic release-gate evidence', async () => {
   const outputDir = await mkdtemp(path.join(tmpdir(), 'phase-10-release-gate-'));
   const outputPath = path.join(outputDir, 'phase-10-release-gate-evidence.md');

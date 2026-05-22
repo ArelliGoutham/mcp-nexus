@@ -93,6 +93,7 @@ export function assertNoSensitivePhase10ReleaseGateEvidence(value) {
 async function collectEvidenceCheck(entry) {
   const evidenceLabel = entry.file ?? entry.id;
   const content = entry.content ?? (await readFile(entry.file, 'utf8'));
+  assertNoSensitivePhase10ReleaseGateEvidence(content);
   const missingMarkers = entry.markers.filter((marker) => !content.includes(marker));
   const childStatuses = extractChildStatuses(content);
   const childStatus = childStatuses.find(isFailingChildStatus) ?? childStatuses.find(isBlockedChildStatus) ?? childStatuses[0] ?? '';
