@@ -58,14 +58,14 @@ Out of scope:
 
 Phase 11 implementation is subagent-driven only:
 
-- [ ] Dispatch one implementation subagent per implementation task.
-- [ ] Keep each implementation subagent scoped to the active slice and owned files.
-- [ ] Run a spec review after each implementation task against the Phase 11 product doc, roadmap,
+- [x] Dispatch one implementation subagent per implementation task.
+- [x] Keep each implementation subagent scoped to the active slice and owned files.
+- [x] Run a spec review after each implementation task against the Phase 11 product doc, roadmap,
       and active slice spec.
-- [ ] Run a code quality and security review after each implementation task.
-- [ ] Record audit eligibility and observability eligibility for each task.
-- [ ] Run focused verification before marking any task complete.
-- [ ] Reject completion if generated docs, scripts, tarballs, logs, or evidence include secrets.
+- [x] Run a code quality and security review after each implementation task.
+- [x] Record audit eligibility and observability eligibility for each task.
+- [x] Run focused verification before marking any task complete.
+- [x] Reject completion if generated docs, scripts, tarballs, logs, or evidence include secrets.
 
 ## Implementation Slices
 
