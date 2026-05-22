@@ -269,7 +269,7 @@ Observability eligibility:
 
 ### Slice 92: Release Candidate Evidence Bundle
 
-Status: Planned.
+Status: Complete.
 
 Goal: Add a deterministic release-candidate evidence command that aggregates Phase 11 readiness,
 package metadata, runbook presence, and no-secrets checks without publishing.
@@ -285,7 +285,7 @@ Owned files:
 
 Tasks:
 
-- [ ] Write a failing `node:test` test that expects a release-candidate report contract with:
+- [x] Write a failing `node:test` test that expects a release-candidate report contract with:
       - status `release_candidate_ready`;
       - `published_to_npm: blocked_operator_owned`;
       - package names and versions;
@@ -294,13 +294,13 @@ Tasks:
       - Slice 90 and Slice 91 runbook presence;
       - no-secrets result;
       - operator-owned publication blockers.
-- [ ] Implement the report builder using `execFile`, not shell string execution.
-- [ ] The report may call only safe commands:
+- [x] Implement the report builder using `execFile`, not shell string execution.
+- [x] The report may call only safe commands:
       - `git rev-parse HEAD`
       - `pnpm smoke:phase11:sdk-publication-release-gate`
       - package manifest reads through `fs`
       - docs/template presence checks through `fs`
-- [ ] The report must reject command output or evidence containing:
+- [x] The report must reject command output or evidence containing:
       - bearer tokens;
       - npm tokens;
       - client secrets;
@@ -313,15 +313,62 @@ Tasks:
       - raw prompts;
       - raw MCP tool arguments;
       - raw provider payloads.
-- [ ] Add root script:
+- [x] Add root script:
       - `smoke:phase12:sdk-release-candidate`
-- [ ] Write the generated runtime evidence only to ignored `.tmp/phase-12-sdk-release-candidate-evidence.md`.
-- [ ] Keep the committed `docs/templates/phase-12-sdk-release-candidate-evidence.md` as a placeholder template.
-- [ ] Run verification:
+- [x] Write the generated runtime evidence only to ignored `.tmp/phase-12-sdk-release-candidate-evidence.md`.
+- [x] Keep the committed `docs/templates/phase-12-sdk-release-candidate-evidence.md` as a placeholder template.
+- [x] Run verification:
       - `node --test scripts/smoke/phase-12-sdk-release-candidate-report.test.mjs`
       - `pnpm smoke:phase12:sdk-release-candidate`
       - `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'`
       - `git diff --check`
+
+Implementation notes:
+
+- [x] Created `scripts/smoke/phase-12-sdk-release-candidate-report.mjs` to build deterministic
+      Slice 92 evidence with `release_candidate_ready`, `published_to_npm: blocked_operator_owned`,
+      source commit, Phase 11 release-gate status, SDK package names/versions, runbook/template
+      presence, no-secrets result, and operator-owned publication blockers.
+- [x] Created `scripts/smoke/phase-12-sdk-release-candidate-report.test.mjs` with the TDD contract,
+      safe command allowlist expectations, deterministic `.tmp` output check, and command-output
+      secret rejection coverage.
+- [x] Added `smoke:phase12:sdk-release-candidate` to the root package scripts.
+- [x] Created `docs/templates/phase-12-sdk-release-candidate-evidence.md` as a committed
+      placeholder-only template; runtime evidence is written only to ignored
+      `.tmp/phase-12-sdk-release-candidate-evidence.md`.
+
+Process evidence:
+
+- Implementer: Codex implementation session for Slice 92.
+- Spec review: Reviewed `docs/engineering/agent-development-process.md`,
+  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  Slice 90 npm organization access runbook, Slice 91 trusted publishing/provenance runbook, and the
+  Phase 11 publication release-gate script.
+- TDD evidence: Red run of
+  `node --test scripts/smoke/phase-12-sdk-release-candidate-report.test.mjs` failed because the
+  package script was missing and the report module did not exist; green run passed after the Slice
+  92 implementation.
+- Code/security review: Self-check performed for `execFile` usage, safe command allowlist, `.tmp`
+  runtime output only, no workflow files, no generated API docs, no registry mutation automation,
+  and no npm publication commands.
+- SDK impact: Applicable because Slice 92 validates SDK package metadata and Phase 11 publication
+  readiness for `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+  SDK runtime APIs and generated API docs were not changed.
+- Security impact: Applicable because the command writes release evidence. Compliance passed by
+  scanning Phase 11 command output and generated evidence for bearer values, npm token forms, client
+  secret values, authorization-code values, cookies, passwords, private keys, database URLs, Redis
+  URLs, raw prompts, raw MCP tool arguments, and raw provider payload markers before writing.
+- Audit eligibility: Not applicable to runtime product audit events because this is a local release
+  evidence command and template.
+- Observability eligibility: Applicable as release-diagnostic evidence; the command emits
+  deterministic pass/block statuses and a sanitized Markdown evidence file.
+- Security/no-secrets result: Passed focused contract coverage and runtime evidence review; no
+  credential material or raw provider/prompt/tool payload evidence was added.
+- Focused verification:
+  - `node --test scripts/smoke/phase-12-sdk-release-candidate-report.test.mjs`
+  - `pnpm smoke:phase12:sdk-release-candidate`
+  - `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'`
+  - `git diff --check`
 
 Security compliance:
 
