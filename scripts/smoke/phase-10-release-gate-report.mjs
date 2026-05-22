@@ -1,6 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { assertNoSensitivePhase10Evidence } from './phase-10-evidence-safety.mjs';
+
 export const phase10ReleaseGateEvidenceIds = [
   'validation_contract',
   'oauth_protocol_validation',
@@ -18,7 +20,10 @@ const evidenceManifest = [
   {
     id: 'validation_contract',
     file: 'docs/templates/phase-10-validation-contract-evidence.md',
-    markers: ['Phase 10 validation contract status: pass', 'Hosted AI-client UI status: not_validated'],
+    markers: [
+      'Phase 10 validation contract status: automated_pass',
+      'Hosted AI-client UI status: hosted_ui_not_validated',
+    ],
   },
   {
     id: 'oauth_protocol_validation',
@@ -28,7 +33,10 @@ const evidenceManifest = [
   {
     id: 'remote_mcp_client_simulation',
     file: 'docs/templates/phase-10-remote-mcp-client-evidence.md',
-    markers: ['Phase 10 remote MCP client simulation status:', 'Hosted AI-client UI status: not_validated'],
+    markers: [
+      'Phase 10 remote MCP client simulation status:',
+      'Hosted AI-client UI status: hosted_ui_not_validated',
+    ],
   },
   {
     id: 'validation_docs',
@@ -50,9 +58,6 @@ const evidenceManifest = [
   },
 ];
 
-const unsafeEvidencePattern =
-  /(?:bearer\s+[A-Za-z0-9._~+/=-]{12,}|authorization:\s*(?:bearer|basic)|client_secret|access_token|refresh_token|KEYCLOAK_SESSION|postgres(?:ql)?:\/\/|redis:\/\/|rediss:\/\/|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^\s"'<>|`]*\?(?:[^"'<>|`]*)(?:code|state|token|session)=|\braw\s+(?:provider\s+payload|provider\s+response|prompts?|tool\s+arguments?)\b)/iu;
-
 export async function buildPhase10ReleaseGateReport(options = {}) {
   const generatedAt = options.generatedAt ?? defaultGeneratedAt;
   const manifest = options.evidenceManifest ?? evidenceManifest;
@@ -63,7 +68,7 @@ export async function buildPhase10ReleaseGateReport(options = {}) {
   }
 
   const status = deriveReleaseGateStatus(evidenceChecks);
-  const hostedUiStatus = 'not_validated';
+  const hostedUiStatus = 'hosted_ui_not_validated';
   const markdown = renderReport({ evidenceChecks, generatedAt, hostedUiStatus, status });
   assertNoSensitivePhase10ReleaseGateEvidence(markdown);
 
@@ -82,9 +87,7 @@ export async function runPhase10ReleaseGateReport(options = {}) {
 }
 
 export function assertNoSensitivePhase10ReleaseGateEvidence(value) {
-  if (unsafeEvidencePattern.test(value)) {
-    throw new Error('Generated content contains sensitive Phase 10 release-gate evidence.');
-  }
+  assertNoSensitivePhase10Evidence(value, 'release-gate');
 }
 
 async function collectEvidenceCheck(entry) {

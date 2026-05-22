@@ -37,12 +37,21 @@ test('exports stable Phase 10 automated validation and hosted UI boundary IDs', 
 test('builds a passing validation contract that keeps hosted UI unvalidated', async () => {
   const report = await buildPhase10ValidationContractReport();
 
-  assert.equal(report.status, 'pass');
-  assert.equal(report.hostedUiStatus, 'not_validated');
+  assert.equal(report.status, 'automated_pass');
+  assert.equal(report.hostedUiStatus, 'hosted_ui_not_validated');
   assert.equal(report.automatedChecks.length, phase10AutomatedValidationIds.length);
-  assert.match(report.markdown, /Phase 10 validation contract status: pass/u);
-  assert.match(report.markdown, /Hosted AI-client UI status: not_validated/u);
+  assert.match(report.markdown, /Phase 10 validation contract status: automated_pass/u);
+  assert.match(report.markdown, /Hosted AI-client UI status: hosted_ui_not_validated/u);
   assert.match(report.markdown, /protocol boundary validation/u);
+  assert.deepEqual(
+    new Set(report.automatedChecks.map((check) => check.status)),
+    new Set(['automated_pass', 'blocked_missing_config', 'protocol_boundary_pass']),
+  );
+  assert.equal(
+    report.hostedUiBoundaries.every((boundary) => boundary.status === 'hosted_ui_not_validated'),
+    true,
+  );
+  assert.doesNotMatch(report.markdown, /\bnot_validated\b|\bplanned\b/u);
 });
 
 test('writes deterministic Phase 10 validation contract evidence', async () => {
@@ -69,11 +78,22 @@ test('default output path stays under docs templates', () => {
 });
 
 test('rejects sensitive validation contract evidence', () => {
-  assert.throws(
-    () =>
-      assertNoSensitivePhase10ValidationContractEvidence(
-        'https://localhost/callback?code=abc&state=secret',
-      ),
-    /sensitive Phase 10 validation contract evidence/u,
-  );
+  for (const sample of sensitiveEvidenceSamples) {
+    assert.throws(
+      () => assertNoSensitivePhase10ValidationContractEvidence(sample),
+      /sensitive Phase 10 validation contract evidence/u,
+    );
+  }
 });
+
+const sensitiveEvidenceSamples = [
+  'Authorization: Bearer abcdefghijklmnopqrstuvwxyz',
+  'Cookie: KEYCLOAK_SESSION=secret-session',
+  'api_key=secret-api-key',
+  '{"apiKey":"secret-api-key"}',
+  'password=hunter2',
+  'provider_token=secret-provider-token',
+  '{"providerToken":"secret-provider-token"}',
+  'https://user:password@example.test/oauth/callback',
+  'https://localhost/callback?code=abc&state=secret',
+];

@@ -3,7 +3,7 @@
 Generated: 2026-05-21T00:00:00.000Z
 
 Phase 10 release-gate status: local_completion_pass_with_blocked_live_targets
-Hosted AI-client UI status: not_validated
+Hosted AI-client UI status: hosted_ui_not_validated
 
 | Evidence | Status | Details |
 | --- | --- | --- |
