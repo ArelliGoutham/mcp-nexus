@@ -26,6 +26,26 @@ export type {
   PlaygroundMcpToolsCallResponse,
   PlaygroundMcpToolsListRequest,
   PlaygroundMcpToolsListResponse,
+  PlaygroundPolicyActorContext,
+  PlaygroundPolicyConfirmationState,
+  PlaygroundPolicyConnectionState,
+  PlaygroundPolicyConnectorContext,
+  PlaygroundPolicyDecision,
+  PlaygroundPolicyDecisionKind,
+  PlaygroundPolicyDecisionTraceStep,
+  PlaygroundPolicyExecutionEnvironment,
+  PlaygroundPolicyExecutionMode,
+  PlaygroundPolicyGate,
+  PlaygroundPolicyInput,
+  PlaygroundPolicyKillSwitchState,
+  PlaygroundPolicyRateLimitState,
+  PlaygroundPolicyReasonCode,
+  PlaygroundPolicyRequestContext,
+  PlaygroundPolicyRequiredAction,
+  PlaygroundPolicyRiskLevel,
+  PlaygroundPolicyRuntimeContext,
+  PlaygroundPolicyToolContext,
+  PlaygroundPolicyTraceOutcome,
 } from './types.js';
 export type {
   PlaygroundActorProfile,
@@ -48,4 +68,5 @@ export {
   playgroundMcpClientProfiles,
   sanitizePlaygroundMcpJsonValue,
 } from './mcp-client-simulator.js';
+export { simulatePlaygroundPolicyDecision } from './policy-simulator.js';
 export { playgroundScenarios } from './scenarios.js';
