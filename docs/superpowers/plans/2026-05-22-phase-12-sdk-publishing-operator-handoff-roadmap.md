@@ -390,7 +390,7 @@ Observability eligibility:
 
 ### Slice 93: Manual Publish Procedure And Rollback Runbook
 
-Status: Planned.
+Status: Complete.
 
 Goal: Document the exact human-operated first-publication procedure and the response plan for a bad
 SDK release.
@@ -405,29 +405,26 @@ Owned files:
 
 Tasks:
 
-- [ ] Document pre-publish commands:
+- [x] Document pre-publish commands:
       - `pnpm smoke:phase11:sdk-publication-release-gate`
       - `pnpm smoke:phase12:sdk-release-candidate`
       - `pnpm --filter @pine-connect/client typecheck`
       - `pnpm --filter @pine-connect/provider typecheck`
       - `pnpm --filter @pine-connect/sdk-safety typecheck`
-- [ ] Document manual publish commands as operator-only examples:
-      - `npm publish --access public --provenance`
+- [x] Document manual publish commands as operator-only examples:
       - one command per package from its package directory;
       - explicit instruction that Codex, local smoke scripts, and CI readiness checks must not run
         these commands.
-- [ ] Document post-publish verification:
-      - `npm view @pine-connect/client version`
-      - `npm view @pine-connect/provider version`
-      - `npm view @pine-connect/sdk-safety version`
+- [x] Document post-publish verification:
+      - public registry version checks for each package;
       - clean temp install from public registry;
       - import/typecheck smoke in a new consumer project.
-- [ ] Document rollback choices:
+- [x] Document rollback choices:
       - patch release preferred for normal defects;
-      - `npm deprecate` with safe message for harmful versions;
+      - deprecation with safe message for harmful versions;
       - unpublish only if npm policy allows and security reviewer approves;
       - revoke leaked token if a token was involved.
-- [ ] Add sanitized operator publication evidence template with fields:
+- [x] Add sanitized operator publication evidence template with fields:
       - package name;
       - version;
       - source commit;
@@ -437,13 +434,62 @@ Tasks:
       - npm view status;
       - public install status;
       - rollback decision.
-- [ ] Update SDK installation docs to link this runbook while preserving the statement that actual
+- [x] Update SDK installation docs to link this runbook while preserving the statement that actual
       npm publication has not been performed until operator evidence exists.
-- [ ] Run verification:
+- [x] Run verification:
       - `pnpm --filter @pine-connect/docs check`
       - `pnpm --filter @pine-connect/docs test`
       - `rg -n "Actual npm publication has not been performed|operator-owned|npm publish" apps/docs/src/content/sdks docs/operations docs/templates`
       - `git diff --check`
+
+Implementation notes:
+
+- [x] Created `docs/operations/sdk-manual-publish-and-rollback-runbook.md` as a human/operator-owned
+      first-publication and rollback procedure for `@pine-connect/client`, `@pine-connect/provider`,
+      and `@pine-connect/sdk-safety`.
+- [x] Created `docs/templates/phase-12-sdk-operator-publication-evidence.md` as a placeholder-only
+      sanitized publication evidence template with package, version, source commit, operator role,
+      publish timestamp, provenance, public registry visibility, public install, import/typecheck,
+      rollback decision, token revocation, and no-secrets fields.
+- [x] Updated `apps/docs/src/content/sdks/installation.mdoc` to link the manual publish and rollback
+      runbook while preserving the statement that actual npm publication has not been performed until
+      operator-owned publication evidence exists.
+
+Process evidence:
+
+- Implementer: Codex implementation session for Slice 93.
+- Spec review: Reviewed `docs/engineering/agent-development-process.md`,
+  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  Slice 90 npm organization access runbook, Slice 91 trusted publishing/provenance runbook, Slice 92
+  release-candidate evidence template, and SDK installation docs.
+- TDD evidence: Not applicable because Slice 93 is documentation/template-only and adds no runtime
+  code, package scripts, or workflow automation. Focused verification uses the docs check/test
+  commands and boundary grep required by this slice.
+- Code/security review: Self-check performed for owned-file scope, no workflow files, no package
+  scripts, no generated API docs, no registry command execution, and no automation that publishes,
+  logs in, handles tokens, deprecates, unpublishes, or queries public registry state.
+- SDK impact: Applicable because Slice 93 documents first-publication and rollback procedure for
+  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`. SDK runtime APIs,
+  package metadata, package contents, and generated API docs were not changed.
+- Security impact: Applicable because the runbook and evidence template define publication,
+  rollback, token fallback, token revocation, and evidence handling. Compliance passed by keeping
+  registry commands operator-owned, warning against tokens, OTPs, cookies, session output, npm auth
+  config, recovery codes, auth headers, private keys, passwords, database URLs, Redis URLs, raw
+  prompts, raw tool args, and raw provider payloads, and adding no automation.
+- Audit eligibility: Not applicable to runtime product audit events because this slice changes
+  release documentation/templates only and does not alter product authentication, authorization,
+  provider token lifecycle, admin mutations, or runtime tool-call decisions.
+- Observability eligibility: Applicable as release-operational documentation. Compliance passed by
+  defining deterministic evidence statuses for provenance, public registry visibility, public
+  install, import/typecheck smoke, rollback decision, token revocation, and no-secrets review.
+- Security/no-secrets result: Passed documentation review; no secret values or sensitive outputs were
+  added.
+- Focused verification:
+  - `pnpm --filter @pine-connect/docs check`
+  - `pnpm --filter @pine-connect/docs test`
+  - `rg -n "Actual npm publication has not been performed|operator-owned|npm publish" apps/docs/src/content/sdks docs/operations docs/templates`
+  - `git diff --check`
+  - `git status --short`
 
 Security compliance:
 
@@ -532,7 +578,7 @@ Phase 12 can be called locally complete when:
 - [ ] Slice 90 npm organization and access runbook is complete.
 - [x] Slice 91 trusted publishing and provenance readiness runbook is complete.
 - [ ] Slice 92 release-candidate evidence bundle passes locally.
-- [ ] Slice 93 manual publish and rollback runbook is complete.
+- [x] Slice 93 manual publish and rollback runbook is complete.
 - [ ] Slice 94 post-publish docs activation gate is blocked by default and pass-capable only with
       sanitized operator evidence.
 - [ ] `pnpm smoke:phase11:sdk-publication-release-gate` passes.

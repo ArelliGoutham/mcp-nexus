@@ -649,3 +649,14 @@ test -- openapi` command still ran unrelated health-route tests and failed
       evidence reports `release_candidate_ready`, `published_to_npm: blocked_operator_owned`,
       no-secrets status, and operator-owned publication blockers. Slice 92 does not publish packages,
       log in to npm, create npm tokens, or mutate registry/GitHub settings.
+- [x] Complete Slice 93 Manual Publish Procedure And Rollback Runbook. Slice 93 adds
+      `docs/operations/sdk-manual-publish-and-rollback-runbook.md` and
+      `docs/templates/phase-12-sdk-operator-publication-evidence.md` as human/operator-owned
+      publication handoff documentation. It records pre-publish readiness commands, package-directory
+      publish examples, public registry visibility checks, clean public install verification,
+      import/typecheck smoke expectations, patch-release-first rollback guidance, harmful-version
+      deprecation guidance, restricted registry-removal criteria, leaked-token revocation guidance,
+      and sanitized publication evidence fields. SDK installation docs now link the runbook while
+      preserving that actual npm publication has not been performed until operator evidence exists.
+      Slice 93 does not publish packages, query the public registry, install from the public registry,
+      log in to npm, create tokens, deprecate packages, or remove registry versions.
