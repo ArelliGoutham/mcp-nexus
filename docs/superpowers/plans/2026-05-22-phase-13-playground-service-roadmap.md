@@ -1,9 +1,11 @@
 # Phase 13 Playground Service Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development`
-> only. Each slice must use focused implementation subagents plus separate spec, code quality,
-> security, SDK impact, audit, observability, and verification reviews before completion. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED PROCESS: Strictly follow
+> `docs/engineering/agent-development-process.md`. REQUIRED SUB-SKILL: Use
+> `superpowers:subagent-driven-development` only. Execute independent tasks in parallel subagents
+> only when their write sets do not overlap. Each slice must use focused implementation subagents
+> plus separate spec, code quality, security, SDK impact, audit, observability, and verification
+> reviews before completion. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build MCP Nexus Playground as a standalone deployable service and modular monolith
 package without coupling existing API/web/docs runtime packages to playground code.
@@ -46,10 +48,14 @@ Out of scope:
 
 ## Required Process
 
+- [ ] Strictly follow `docs/engineering/agent-development-process.md` for every coding task.
 - [ ] Use a dedicated worktree per slice or per tightly coupled slice group.
-- [ ] Dispatch implementation subagents only; do not implement Phase 13 inline unless the user
-      explicitly overrides the requirement.
+- [ ] Dispatch implementation subagents only; Phase 13 implementation must not be completed inline.
 - [ ] Give each subagent a single slice, owned files, and explicit non-overlap boundaries.
+- [ ] Run independent tasks in parallel subagents only when their owned files and responsibilities do
+      not overlap.
+- [ ] Run dependent tasks, shared-file changes, and integration checkpoints sequentially through
+      scoped subagents.
 - [ ] Run spec review after each slice against the Phase 13 product doc and this roadmap.
 - [ ] Run code quality review after each slice.
 - [ ] Run security review after each slice.

@@ -125,6 +125,32 @@ It does not own:
 - production audit storage;
 - production permissions.
 
+## Implementation Process Requirements
+
+All Phase 13 coding must strictly follow
+`docs/engineering/agent-development-process.md`.
+
+Implementation must use subagent-driven development for every slice. Independent
+tasks with non-overlapping write sets should run in parallel subagents. Dependent
+tasks, shared-file changes, and integration checkpoints must run sequentially to
+avoid merge conflicts and incomplete review.
+
+Every implementation subagent must complete the required process gates before a
+task is accepted:
+
+- TDD or the nearest practical test-first verification;
+- spec compliance review;
+- SDK impact review;
+- security review;
+- audit eligibility review;
+- observability eligibility review;
+- code quality and architecture boundary review;
+- final focused verification.
+
+Inline implementation is not the default execution mode for Phase 13. If a task
+cannot be safely parallelized, it should still be assigned to a scoped subagent
+and run sequentially.
+
 ## Configuration Requirements
 
 All changing behavior must be environment-driven:
