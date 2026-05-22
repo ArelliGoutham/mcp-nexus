@@ -605,6 +605,22 @@ test -- openapi` command still ran unrelated health-route tests and failed
       audit eligibility, observability eligibility, focused verification, and CI evidence impact are
       recorded in the Phase 11 roadmap. Actual npm publication was not performed and remains blocked
       until operator-owned release action.
-- [ ] Complete Slice 89 SDK Publication Release Gate. Slice 89 validates final readiness before any
-      operator-owned real npm publication and does not produce `published_to_npm` without separate
-      operator-owned publication evidence.
+- [x] Complete Slice 89 SDK Publication Release Gate. Slice 89 adds
+      `pnpm smoke:phase11:sdk-publication-release-gate`, which runs the Slice 86 pack dry-run smoke
+      and Slice 87 install-from-tarball smoke, reads generated `.tmp` evidence when present, validates
+      SDK package metadata for version `0.1.0`, public publish config, `files` allowlists, exports,
+      README/LICENSE coverage, repository/homepage/bugs/keywords/maintainers, checks docs boundaries,
+      rejects tracked tarballs or outputs, verifies generated tarballs stay under ignored outputs,
+      rejects unsafe source/test/env/cache/internal/source-map evidence, and writes sanitized runtime
+      evidence to ignored `.tmp/phase-11-sdk-publication-release-gate-evidence.md`. The committed
+      `docs/templates/phase-11-sdk-publication-release-gate-evidence.md` remains a placeholder template
+      only. Release-gate evidence records source commit, Node/pnpm/npm versions, package rows, child
+      smoke results, docs checks, package metadata checks, tarball commit policy, no-secrets result,
+      CI commands, audit/observability eligibility, `publication_ready`, and
+      `published_to_npm: blocked_operator_owned`. Operator-owned publication checklist coverage now
+      includes npm org access, trusted publishing/provenance, 2FA/token handling, manual publish
+      execution, registry visibility, post-publication install check, and sanitized evidence
+      attachment. Spec review, code quality review, security/no-secrets review, audit eligibility,
+      observability eligibility, focused verification, and CI evidence impact are recorded in the Phase
+      11 roadmap. Actual npm publication was not performed and remains blocked until a separate
+      operator-owned release action records sanitized publication evidence.

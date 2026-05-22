@@ -48,6 +48,13 @@ describe('SDK authored docs', () => {
     expect(combined).toContain(
       '[Phase 11 SDK install-from-tarball evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-install-from-tarball-evidence.md)',
     );
+    expect(combined).toContain('pnpm smoke:phase11:sdk-publication-release-gate');
+    expect(combined).toContain(
+      '[Phase 11 SDK publication release gate evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-publication-release-gate-evidence.md)',
+    );
+    expect(combined).toContain('Operator-owned publication checklist');
+    expect(combined).toContain('Trusted publishing/provenance configuration');
+    expect(combined).toContain('Post-publication install check from the public registry');
     expect(combined).not.toContain('No SDK package is published');
     expect(combined).not.toContain('Do not publish it to npm');
     expect(combined).not.toContain('Phase 9 validation continues');
