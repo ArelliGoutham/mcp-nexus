@@ -51,9 +51,6 @@ Out of scope:
 
 ## Current Blockers
 
-- Slice 87 install-from-tarball conformance has not proven clean consumer installs, ESM runtime
-  imports, public `exports`/`types` resolution, or dependency boundary behavior from generated
-  tarballs.
 - Slice 88 public docs handoff has not finalized installation, versioning, safe token handling,
   package boundary, support, and publication-status wording.
 - Slice 89 final release gate has not aggregated metadata, pack, tarball inspection,
