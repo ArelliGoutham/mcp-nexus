@@ -316,260 +316,268 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Create Slice 46 Marketplace Listing Data Model And Admin Review design and implementation plan.
 - [x] Complete Slice 46 Marketplace Listing Data Model And Admin Review. Slice 46 added marketplace listing persistence, developer-owned draft/update/submit APIs, Pine admin review/publish/unpublish APIs, security-admin publish gates, safe marketplace audit events, generated OpenAPI docs, developer/admin docs, and developer/admin marketplace UI surfaces. Residual boundary: end-user marketplace discovery and listing detail remain Slice 47.
 - [x] Complete Slice 47 User Marketplace Discovery And Listing Detail. Slice 47
-  added safe end-user marketplace repository reads, authenticated API list/detail
-  routes, OpenAPI schemas, customer portal navigation, marketplace list/detail
-  UI, connector handoff links, generated API reference pages, and user
-  marketplace docs. Residual boundary at the time: provider analytics
-  aggregation and provider-facing metrics dashboards were deferred to Slice 48;
-  commercial reporting remains Slice 51.
+      added safe end-user marketplace repository reads, authenticated API list/detail
+      routes, OpenAPI schemas, customer portal navigation, marketplace list/detail
+      UI, connector handoff links, generated API reference pages, and user
+      marketplace docs. Residual boundary at the time: provider analytics
+      aggregation and provider-facing metrics dashboards were deferred to Slice 48;
+      commercial reporting remains Slice 51.
 - [x] Complete Slice 48 Provider Analytics Aggregation And Dashboard. Slice 48
-  added environment-driven analytics retention and bucket configuration, strict
-  aggregate-only audit DTOs, provider analytics projection over masked audit
-  events, provider-scoped developer API/report endpoints, generated OpenAPI
-  reference pages, provider dashboard analytics UI, suppression-aware docs, and
-  access/export audit events. Residual boundary: commercial billing and revenue
-  reporting remain Slice 51.
+      added environment-driven analytics retention and bucket configuration, strict
+      aggregate-only audit DTOs, provider analytics projection over masked audit
+      events, provider-scoped developer API/report endpoints, generated OpenAPI
+      reference pages, provider dashboard analytics UI, suppression-aware docs, and
+      access/export audit events. Residual boundary: commercial billing and revenue
+      reporting remain Slice 51.
 - [x] Complete Slice 49 Verification Badges And Trust Evidence. Slice 49 added
-  the code-owned verification badge catalog, badge assignment persistence,
-  admin and security-admin grant/revoke APIs, safe audit events, generated
-  OpenAPI reference pages, provider-visible badge status and missing evidence
-  guidance, user-facing listing badge rendering, admin controls, and provider
-  onboarding docs for safe evidence summaries. Residual boundary: organization
-  marketplace policy templates remain Slice 50.
+      the code-owned verification badge catalog, badge assignment persistence,
+      admin and security-admin grant/revoke APIs, safe audit events, generated
+      OpenAPI reference pages, provider-visible badge status and missing evidence
+      guidance, user-facing listing badge rendering, admin controls, and provider
+      onboarding docs for safe evidence summaries. Residual boundary: organization
+      marketplace policy templates remain Slice 50.
 - [x] Complete Slice 50 Organization Marketplace Controls And Policy Templates.
-  Slice 50 added organization-admin identity support, organization marketplace
-  policy persistence, code-owned templates, server-side marketplace list/detail
-  policy enforcement, runtime MCP tool exposure policy enforcement, safe admin
-  policy APIs, customer/admin policy UI states, generated OpenAPI reference
-  pages, Docusaurus operations guidance, and safe audit events for policy
-  changes and policy denies. Residual boundary: commercial usage reporting
-  remains Slice 51.
+      Slice 50 added organization-admin identity support, organization marketplace
+      policy persistence, code-owned templates, server-side marketplace list/detail
+      policy enforcement, runtime MCP tool exposure policy enforcement, safe admin
+      policy APIs, customer/admin policy UI states, generated OpenAPI reference
+      pages, Docusaurus operations guidance, and safe audit events for policy
+      changes and policy denies. Residual boundary: commercial usage reporting
+      remains Slice 51.
 - [x] Implement Slice 51 Commercial Readiness And Usage Reporting. Slice 51
-  adds provider commercial profile persistence, commercial operator RBAC,
-  safe billing-reference placeholders, aggregate-only usage report generation,
-  commercial audit events, admin commercial UI, generated OpenAPI reference
-  pages, and operations guidance. Final focused and broad verification passed,
-  and the slice was merged to local main.
+      adds provider commercial profile persistence, commercial operator RBAC,
+      safe billing-reference placeholders, aggregate-only usage report generation,
+      commercial audit events, admin commercial UI, generated OpenAPI reference
+      pages, and operations guidance. Final focused and broad verification passed,
+      and the slice was merged to local main.
 - [x] Implement Slice 52 Phase 5 Marketplace Release Gate. Slice 52 adds
-  `pnpm smoke:phase5:marketplace-release`, source-derived local marketplace
-  and commercial release evidence, default-blocked production rollout evidence,
-  sensitive evidence rejection, `docs/templates/phase-5-marketplace-release-evidence.md`,
-  and Docusaurus validation guidance. Final focused and broad verification
-  passed, and the slice was merged to local main. Residual boundary: actual
-  public marketplace rollout, commercial launch approval, payment execution,
-  x402, settlement, and revenue share remain future/operator-owned decisions.
+      `pnpm smoke:phase5:marketplace-release`, source-derived local marketplace
+      and commercial release evidence, default-blocked production rollout evidence,
+      sensitive evidence rejection, `docs/templates/phase-5-marketplace-release-evidence.md`,
+      and Docusaurus validation guidance. Final focused and broad verification
+      passed, and the slice was merged to local main. Residual boundary: actual
+      public marketplace rollout, commercial launch approval, payment execution,
+      x402, settlement, and revenue share remain future/operator-owned decisions.
 - [x] Complete Slice 53 Phase 6 Design System Foundation. Slice 53 establishes
-  MCP Nexus tokens, reusable primitives, contract tests, and visual QA
-  checklist before screen replacement begins. Focused design-system smoke
-  verification passed locally; the slice was merged to local main.
+      MCP Nexus tokens, reusable primitives, contract tests, and visual QA
+      checklist before screen replacement begins. Focused design-system smoke
+      verification passed locally; the slice was merged to local main.
 - [x] Complete Slice 54 Product Shell, Profile, Auth Theme, And Navigation.
-  Slice 54 rebrands visible website chrome to MCP Nexus while preserving
-  backend Pine Connect-compatible contracts, adds the shared customer/admin
-  product shell, mobile navigation, profile menu, safe account/security/theme
-  sections, and MCP Nexus auth-context screen. Full web tests, typecheck, lint,
-  no-secret shell/theme scan, and Phase 6 smoke contracts passed locally; the
-  slice was merged to local main. The local realm and Docker defaults currently
-  use default Keycloak credential screens after review.
+      Slice 54 rebrands visible website chrome to MCP Nexus while preserving
+      backend Pine Connect-compatible contracts, adds the shared customer/admin
+      product shell, mobile navigation, profile menu, safe account/security/theme
+      sections, and MCP Nexus auth-context screen. Full web tests, typecheck, lint,
+      no-secret shell/theme scan, and Phase 6 smoke contracts passed locally; the
+      slice was merged to local main. The local realm and Docker defaults currently
+      use default Keycloak credential screens after review.
 - [x] Complete Slice 55 Customer UI Redesign implementation. Slice 55 replaced the customer
-  connector catalog, connected connector list, permission overview, connector
-  detail, and agent-entry approval screens with a compact list-first MCP Nexus
-  experience while keeping backend security, masking, audit, and provider OAuth
-  behavior unchanged. Full web tests, typecheck, lint, Phase 6 design-system
-  smoke, and Phase 6 shell/auth-theme smoke passed locally. The Slice 55
-  customer routes rendered HTTP 200 locally on the controller dev server; browser
-  screenshot visual QA remains a release-gate evidence item because local screen
-  capture automation was unavailable in this run.
+      connector catalog, connected connector list, permission overview, connector
+      detail, and agent-entry approval screens with a compact list-first MCP Nexus
+      experience while keeping backend security, masking, audit, and provider OAuth
+      behavior unchanged. Full web tests, typecheck, lint, Phase 6 design-system
+      smoke, and Phase 6 shell/auth-theme smoke passed locally. The Slice 55
+      customer routes rendered HTTP 200 locally on the controller dev server; browser
+      screenshot visual QA remains a release-gate evidence item because local screen
+      capture automation was unavailable in this run.
 - [x] Complete Slice 56 Admin UI Redesign implementation. Slice 56 adds pure
-  admin display view-model helpers, compact grouped admin navigation, the MCP
-  Nexus governance overview, focused Organizations and policies copy, role-aware
-  account context, and responsive navigation support
-  while preserving existing backend APIs, RBAC, audit, masking, runtime safety,
-  marketplace, commercial, and organization-policy behavior. Focused admin
-  tests, full web tests, typecheck, lint, Phase 6 design-system smoke, and Phase
-  6 shell/auth-theme smoke passed locally. Long-running dev-server screenshot QA
-  was intentionally not run in this implementation slice and remains pending
-  service restart / Phase 6 release-gate evidence.
+      admin display view-model helpers, compact grouped admin navigation, the MCP
+      Nexus governance overview, focused Organizations and policies copy, role-aware
+      account context, and responsive navigation support
+      while preserving existing backend APIs, RBAC, audit, masking, runtime safety,
+      marketplace, commercial, and organization-policy behavior. Focused admin
+      tests, full web tests, typecheck, lint, Phase 6 design-system smoke, and Phase
+      6 shell/auth-theme smoke passed locally. Long-running dev-server screenshot QA
+      was intentionally not run in this implementation slice and remains pending
+      service restart / Phase 6 release-gate evidence.
 - [x] Complete Slice 57 Markdoc Docs Platform Migration implementation. Slice
-  57 replaces the Docusaurus runtime with a standalone Next.js and Markdoc docs
-  foundation, preserves legacy route access through relative redirects, migrates
-  authored docs into guarded Markdoc content, preserves generated OpenAPI source
-  artifacts, and adds route, link, schema, inventory, shell, heading-anchor, and
-  no-secret checks to the docs build path.
+      57 replaces the Docusaurus runtime with a standalone Next.js and Markdoc docs
+      foundation, preserves legacy route access through relative redirects, migrates
+      authored docs into guarded Markdoc content, preserves generated OpenAPI source
+      artifacts, and adds route, link, schema, inventory, shell, heading-anchor, and
+      no-secret checks to the docs build path.
 - [x] Complete Slice 58 Scalar API Reference And SDK Docs implementation. Slice
-  58 renders Scalar at `/api-reference` from the generated OpenAPI artifact at
-  `/openapi/pine-connect-api.json`, keeps request execution read-only by
-  default with local-only opt-in gating, redirects legacy generated API pages,
-  and adds authored SDK guidance for auth, connectors, permissions, tool calls,
-  reconnect, and user-actionable errors. Verification passed for
-  `pnpm docs:openapi`, `pnpm smoke:phase6:scalar-api-reference`, docs tests,
-  docs typecheck/build, focused OpenAPI generation tests, API typecheck, lint,
-  and `git diff --check`. The package-level `pnpm --filter @pine-connect/api
-  test -- openapi` command still ran unrelated health-route tests and failed
-  without local Postgres; the focused OpenAPI test file passed directly.
-  A short-lived docs server and Chrome CDP session captured sanitized visual QA
-  evidence under `/tmp/pine-connect-phase6-slice58-cdp/`, and checked the API
-  reference plus all SDK routes for mobile light/dark horizontal overflow before
-  shutting services down. Full Phase 6 release remains governed by the Slice 59
-  release gate.
+      58 renders Scalar at `/api-reference` from the generated OpenAPI artifact at
+      `/openapi/pine-connect-api.json`, keeps request execution read-only by
+      default with local-only opt-in gating, redirects legacy generated API pages,
+      and adds authored SDK guidance for auth, connectors, permissions, tool calls,
+      reconnect, and user-actionable errors. Verification passed for
+      `pnpm docs:openapi`, `pnpm smoke:phase6:scalar-api-reference`, docs tests,
+      docs typecheck/build, focused OpenAPI generation tests, API typecheck, lint,
+      and `git diff --check`. The package-level `pnpm --filter @pine-connect/api
+test -- openapi` command still ran unrelated health-route tests and failed
+      without local Postgres; the focused OpenAPI test file passed directly.
+      A short-lived docs server and Chrome CDP session captured sanitized visual QA
+      evidence under `/tmp/pine-connect-phase6-slice58-cdp/`, and checked the API
+      reference plus all SDK routes for mobile light/dark horizontal overflow before
+      shutting services down. Full Phase 6 release remains governed by the Slice 59
+      release gate.
 - [x] Implement Slice 59 Phase 6 Release Gate. Slice 59 adds
-  `pnpm smoke:phase6:release-gate`, deterministic sanitized evidence generation
-  at `docs/templates/phase-6-release-gate-evidence.md`, the tracked visual QA
-  checklist at `docs/design/phase-6-release-gate-visual-checklist.md`, and
-  release notes for the UI/docs modernization. Phase 6 release remains blocked
-  unless the generated evidence status is `pass`; current blockers are recorded
-  in the evidence artifact without unsafe values. Production docs hosting, DNS,
-  cache invalidation, domain promotion, and release communications remain
-  operator-owned, and local route/browser evidence may be attached manually as
-  sanitized evidence when local services are unavailable.
+      `pnpm smoke:phase6:release-gate`, deterministic sanitized evidence generation
+      at `docs/templates/phase-6-release-gate-evidence.md`, the tracked visual QA
+      checklist at `docs/design/phase-6-release-gate-visual-checklist.md`, and
+      release notes for the UI/docs modernization. Phase 6 release remains blocked
+      unless the generated evidence status is `pass`; current blockers are recorded
+      in the evidence artifact without unsafe values. Production docs hosting, DNS,
+      cache invalidation, domain promotion, and release communications remain
+      operator-owned, and local route/browser evidence may be attached manually as
+      sanitized evidence when local services are unavailable.
 - [x] Plan Phase 8 Production Deployment And Public Connector Readiness. Phase 8
-  is documented in
-  `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
-  and keeps Phase 7 manual visual QA deferred/operator-owned while starting
-  production deployment readiness work.
+      is documented in
+      `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+      and keeps Phase 7 manual visual QA deferred/operator-owned while starting
+      production deployment readiness work.
 - [x] Create Slice 66 Production Deployment Configuration And Environment
-  Contract implementation plan.
+      Contract implementation plan.
 - [x] Complete Slice 66 Production Deployment Configuration And Environment
-  Contract. Slice 66 added production fail-closed config validation,
-  deployment environment matrix docs, sanitized deployment config smoke
-  evidence, and blocked-by-default operator-owned production evidence groups.
+      Contract. Slice 66 added production fail-closed config validation,
+      deployment environment matrix docs, sanitized deployment config smoke
+      evidence, and blocked-by-default operator-owned production evidence groups.
 - [x] Complete Slice 67 Public OAuth And MCP Metadata Conformance. Slice 67
-  added public HTTPS protected-resource and authorization-server metadata tests,
-  MCP `WWW-Authenticate` challenge regression coverage for unauthenticated
-  `POST`, `GET`, and `DELETE /mcp`, public issuer/resource consistency checks,
-  `pnpm smoke:phase8:metadata`, blocked-by-default remote MCP evidence, and
-  private ChatGPT/Claude-style remote MCP setup docs.
+      added public HTTPS protected-resource and authorization-server metadata tests,
+      MCP `WWW-Authenticate` challenge regression coverage for unauthenticated
+      `POST`, `GET`, and `DELETE /mcp`, public issuer/resource consistency checks,
+      `pnpm smoke:phase8:metadata`, blocked-by-default remote MCP evidence, and
+      private ChatGPT/Claude-style remote MCP setup docs.
 - [x] Complete Slice 68 Runtime Health, Readiness, And Deployment Artifacts.
-  Slice 68 added safe `/ready` behavior, dependency readiness summaries,
-  deployment runbook guidance, container/runtime startup checks, and
-  blocked-by-default operator readiness evidence through
-  `pnpm smoke:phase8:readiness`.
+      Slice 68 added safe `/ready` behavior, dependency readiness summaries,
+      deployment runbook guidance, container/runtime startup checks, and
+      blocked-by-default operator readiness evidence through
+      `pnpm smoke:phase8:readiness`.
 - [x] Complete Slice 69 Managed Observability And Incident Runbooks. Slice 69
-  documented logs, metrics, traces, alert routing, correlation ID guidance,
-  incident runbooks, rollback boundaries, safe diagnostic evidence, and
-  blocked-by-default operator observability evidence through
-  `pnpm smoke:phase8:observability`.
+      documented logs, metrics, traces, alert routing, correlation ID guidance,
+      incident runbooks, rollback boundaries, safe diagnostic evidence, and
+      blocked-by-default operator observability evidence through
+      `pnpm smoke:phase8:observability`.
 - [x] Complete Slice 70 CI/CD Promotion Gates And Release Evidence. Slice 70
-  added CI command matrix guidance, release artifact integrity checks,
-  rollback decision criteria, promotion evidence groups, and
-  blocked-by-default production promotion evidence through
-  `pnpm smoke:phase8:promotion-gates`.
+      added CI command matrix guidance, release artifact integrity checks,
+      rollback decision criteria, promotion evidence groups, and
+      blocked-by-default production promotion evidence through
+      `pnpm smoke:phase8:promotion-gates`.
 - [x] Complete Slice 71 Private Remote MCP Client Readiness. Slice 71 added
-  private ChatGPT connector testing guidance, Claude Desktop `mcp-remote`
-  testing guidance, generic remote MCP client conformance checks, safe private
-  client evidence boundaries, and blocked-by-default private client evidence
-  through `pnpm smoke:phase8:private-remote-client`.
+      private ChatGPT connector testing guidance, Claude Desktop `mcp-remote`
+      testing guidance, generic remote MCP client conformance checks, safe private
+      client evidence boundaries, and blocked-by-default private client evidence
+      through `pnpm smoke:phase8:private-remote-client`.
 - [x] Complete Slice 72 Phase 8 Production Readiness Closure. Phase 8 is locally complete:
-  production deployment config, public OAuth/MCP metadata, readiness, observability, promotion
-  gates, private remote client readiness, and closure evidence can be validated with deterministic
-  local smoke commands. Operator-owned production actions remain blocked until DNS/TLS,
-  managed secrets, production Keycloak, managed Postgres/Redis/KMS, audit and
-  alert sinks, managed observability routing, live private ChatGPT/Claude
-  testing, public directory submission, Phase 7 visual QA, live provider
-  validation, rollback rehearsal, and final release approval have sanitized
-  pass evidence.
+      production deployment config, public OAuth/MCP metadata, readiness, observability, promotion
+      gates, private remote client readiness, and closure evidence can be validated with deterministic
+      local smoke commands. Operator-owned production actions remain blocked until DNS/TLS,
+      managed secrets, production Keycloak, managed Postgres/Redis/KMS, audit and
+      alert sinks, managed observability routing, live private ChatGPT/Claude
+      testing, public directory submission, Phase 7 visual QA, live provider
+      validation, rollback rehearsal, and final release approval have sanitized
+      pass evidence.
 - [x] Plan Phase 9 AI Client App Distribution And SDK Foundation. Phase 9 is
-  documented in
-  `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
-  and
-  `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`.
-  It starts only after Phase 8 Slice 72 is locally complete and keeps live
-  ChatGPT/Claude validation, production rollout, public app submission,
-  payments, provider-owned embedded UI apps, and manual acceptance
-  deferred/operator-owned until explicitly scheduled.
+      documented in
+      `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
+      and
+      `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`.
+      It starts only after Phase 8 Slice 72 is locally complete and keeps live
+      ChatGPT/Claude validation, production rollout, public app submission,
+      payments, provider-owned embedded UI apps, and manual acceptance
+      deferred/operator-owned until explicitly scheduled.
 - [x] Complete Slice 73 Phase 9 Product And Distribution Contract Foundation.
-  Slice 73 added the `generic_remote_mcp`, `chatgpt_private`,
-  `chatgpt_workspace`, `chatgpt_public_review`, and `claude_style_remote`
-  distribution profile vocabulary, the `not_started`, `automated_ready`,
-  `manual_validation_blocked`, `manual_validation_passed`, and
-  `public_submission_blocked` status model, `pnpm smoke:phase9:distribution-contract` evidence,
-  and the rule that Phase 9 manual/live validation remains blocked until sanitized operator-owned
-  evidence exists.
+      Slice 73 added the `generic_remote_mcp`, `chatgpt_private`,
+      `chatgpt_workspace`, `chatgpt_public_review`, and `claude_style_remote`
+      distribution profile vocabulary, the `not_started`, `automated_ready`,
+      `manual_validation_blocked`, `manual_validation_passed`, and
+      `public_submission_blocked` status model, `pnpm smoke:phase9:distribution-contract` evidence,
+      and the rule that Phase 9 manual/live validation remains blocked until sanitized operator-owned
+      evidence exists.
 - [x] Complete Slice 74 ChatGPT And MCP Apps Distribution Readiness.
-  Slice 74 added ChatGPT/OpenAI Apps SDK readiness and MCP Apps compatibility docs, the
-  app metadata checklist, portable MCP versus ChatGPT-specific capability matrix,
-  `pnpm smoke:phase9:apps-readiness` evidence, and the rule that public submission remains blocked
-  while manual/live app validation remains blocked until sanitized operator-owned evidence exists.
+      Slice 74 added ChatGPT/OpenAI Apps SDK readiness and MCP Apps compatibility docs, the
+      app metadata checklist, portable MCP versus ChatGPT-specific capability matrix,
+      `pnpm smoke:phase9:apps-readiness` evidence, and the rule that public submission remains blocked
+      while manual/live app validation remains blocked until sanitized operator-owned evidence exists.
 - [x] Complete Slice 75 Consumer TypeScript SDK Foundation.
-  Slice 75 added the internal `@pine-connect/client` workspace package with
-  `McpNexusClient`, caller-supplied bearer token support, request ID propagation,
-  timeout handling, typed connector/session/permission/tool-call methods, safe typed
-  SDK errors, mock-fetch unit tests, and package test/typecheck/lint/build wiring.
-  The SDK does not acquire credentials, store provider secrets, or serialize raw
-  bearer tokens or tool arguments in errors.
+      Slice 75 added the internal `@pine-connect/client` workspace package with
+      `McpNexusClient`, caller-supplied bearer token support, request ID propagation,
+      timeout handling, typed connector/session/permission/tool-call methods, safe typed
+      SDK errors, mock-fetch unit tests, and package test/typecheck/lint/build wiring.
+      The SDK does not acquire credentials, store provider secrets, or serialize raw
+      bearer tokens or tool arguments in errors.
 - [x] Complete Slice 76 Consumer SDK Docs, Examples, And Contract Tests.
-  Slice 76 added the consumer TypeScript SDK guide, navigation entry, safe
-  mock-fetch examples, and `pnpm smoke:phase9:sdk-docs` evidence. The smoke
-  report source-checks SDK docs, examples, SDK client methods, and API route
-  alignment while manual npm publishing remains blocked by default.
+      Slice 76 added the consumer TypeScript SDK guide, navigation entry, safe
+      mock-fetch examples, and `pnpm smoke:phase9:sdk-docs` evidence. The smoke
+      report source-checks SDK docs, examples, SDK client methods, and API route
+      alignment while manual npm publishing remains blocked by default.
 - [x] Complete Slice 77 Provider SDK Foundation.
-  Slice 77 added the internal `@pine-connect/provider` workspace package with
-  provider, MCP server, endpoint, and tool metadata builders; local validation
-  for slug, endpoint URL/auth, prod no-auth, tool risk, permission group, and
-  high-risk confirmation rules; sanitized submission artifact export; and tests
-  proving unsafe metadata fails before export.
+      Slice 77 added the internal `@pine-connect/provider` workspace package with
+      provider, MCP server, endpoint, and tool metadata builders; local validation
+      for slug, endpoint URL/auth, prod no-auth, tool risk, permission group, and
+      high-risk confirmation rules; sanitized submission artifact export; and tests
+      proving unsafe metadata fails before export.
 - [x] Complete Slice 78 SDK Authentication, Error, Audit, And Observability Safety Review.
-  Slice 78 added the shared `@pine-connect/sdk-safety` package, safe SDK error
-  serialization and redaction helpers, request ID normalization, SDK security
-  docs, and `pnpm smoke:phase9:sdk-safety` evidence.
+      Slice 78 added the shared `@pine-connect/sdk-safety` package, safe SDK error
+      serialization and redaction helpers, request ID normalization, SDK security
+      docs, and `pnpm smoke:phase9:sdk-safety` evidence.
 - [x] Complete Slice 79 AI Client And SDK Automated Conformance Harness.
-  Slice 79 added `pnpm smoke:phase9:client-sdk-conformance`, deterministic
-  conformance evidence, source checks for distribution profiles, OAuth/MCP metadata,
-  SDK package exports, SDK docs/examples, no-secrets checks, and blocked manual/live
-  validation groups. Phase 9 app and SDK readiness remains local automated evidence,
-  not live ChatGPT, Claude, production, package publication, or customer acceptance.
+      Slice 79 added `pnpm smoke:phase9:client-sdk-conformance`, deterministic
+      conformance evidence, source checks for distribution profiles, OAuth/MCP metadata,
+      SDK package exports, SDK docs/examples, no-secrets checks, and blocked manual/live
+      validation groups. Phase 9 app and SDK readiness remains local automated evidence,
+      not live ChatGPT, Claude, production, package publication, or customer acceptance.
 - [x] Complete Slice 80 Phase 9 Release Gate And Future Phase Decision. Phase 9 is locally complete:
-  automated readiness exists for distribution profiles, app-readiness docs, MCP Apps compatibility,
-  consumer SDK docs/examples, provider SDK foundations, SDK safety helpers, client/SDK conformance,
-  release notes, and `pnpm smoke:phase9:release-gate`. Operator-owned evidence remains required for
-  live ChatGPT connection, live Claude connection, production rollout, public app submission,
-  payments and checkout routing, provider-owned embedded UI apps, SDK package publication, and
-  customer beta acceptance.
+      automated readiness exists for distribution profiles, app-readiness docs, MCP Apps compatibility,
+      consumer SDK docs/examples, provider SDK foundations, SDK safety helpers, client/SDK conformance,
+      release notes, and `pnpm smoke:phase9:release-gate`. Operator-owned evidence remains required for
+      live ChatGPT connection, live Claude connection, production rollout, public app submission,
+      payments and checkout routing, provider-owned embedded UI apps, SDK package publication, and
+      customer beta acceptance.
 - [x] Plan Phase 10 Automated Live AI Client Validation. Phase 10 is documented in
-  `docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md`
-  and
-  `docs/superpowers/plans/2026-05-21-phase-10-automated-live-ai-client-validation-roadmap.md`.
-  It converts live AI-client validation into automated protocol-boundary validation for OAuth
-  metadata, MCP challenges, dynamic client registration, token endpoint safety, remote MCP
-  initialization, tool discovery, safe tool calls, denied paths, and sanitized evidence. The hosted
-  AI-client UI remains not validated until separate operator-owned ChatGPT or Claude UI evidence
-  exists. Local completion is tracked separately from blocked live-target configuration and hosted
-  manual validation evidence.
+      `docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md`
+      and
+      `docs/superpowers/plans/2026-05-21-phase-10-automated-live-ai-client-validation-roadmap.md`.
+      It converts live AI-client validation into automated protocol-boundary validation for OAuth
+      metadata, MCP challenges, dynamic client registration, token endpoint safety, remote MCP
+      initialization, tool discovery, safe tool calls, denied paths, and sanitized evidence. The hosted
+      AI-client UI remains not validated until separate operator-owned ChatGPT or Claude UI evidence
+      exists. Local completion is tracked separately from blocked live-target configuration and hosted
+      manual validation evidence.
 - [x] Complete Slice 84 Phase 10 Automated Validation Release Gate. Phase 10 is locally complete:
-  validation scope contract evidence, OAuth protocol validation, remote MCP client simulation,
-  validation docs, release notes, and `pnpm smoke:phase10:release-gate` exist. Phase 10 local
-  completion accepts blocked_missing_config for unconfigured live targets and keeps hosted ChatGPT,
-  Claude, and public directory UI acceptance explicitly not validated until separate operator-owned
-  evidence exists.
+      validation scope contract evidence, OAuth protocol validation, remote MCP client simulation,
+      validation docs, release notes, and `pnpm smoke:phase10:release-gate` exist. Phase 10 local
+      completion accepts blocked_missing_config for unconfigured live targets and keeps hosted ChatGPT,
+      Claude, and public directory UI acceptance explicitly not validated until separate operator-owned
+      evidence exists.
 - [x] Plan Phase 11 SDK Package Publication Readiness. Phase 11 is documented in
-  `docs/product/2026-05-22-pine-connect-phase-11-sdk-package-publication-readiness.md`
-  and
-  `docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md`.
-  It prepares `@pine-connect/client`, `@pine-connect/provider`, and
-  `@pine-connect/sdk-safety` for npm/public package readiness through metadata contracts, package
-  contents allowlists, dry-run pack evidence, tarball inspection, install-from-tarball conformance,
-  public docs handoff, no-secrets checks, provenance, SemVer/versioning, audit/observability review,
-  and CI-ready release evidence. Actual npm publication, npm tokens, public registry page checks,
-  production public URLs, and customer adoption remain out of local completion scope.
+      `docs/product/2026-05-22-pine-connect-phase-11-sdk-package-publication-readiness.md`
+      and
+      `docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md`.
+      It prepares `@pine-connect/client`, `@pine-connect/provider`, and
+      `@pine-connect/sdk-safety` for npm/public package readiness through metadata contracts, package
+      contents allowlists, dry-run pack evidence, tarball inspection, install-from-tarball conformance,
+      public docs handoff, no-secrets checks, provenance, SemVer/versioning, audit/observability review,
+      and CI-ready release evidence. Actual npm publication, npm tokens, public registry page checks,
+      production public URLs, and customer adoption remain out of local completion scope.
 - [x] Complete Slice 85 SDK Package Metadata And Publication Contract. This planning slice defines
-  package names, SemVer/versioning rules, manifest metadata, `publishConfig`, `files` allowlists,
-  README/LICENSE coverage, provenance, no-secrets policy, CI evidence, audit/observability
-  eligibility, and the subagent-driven-only process before any package manifest changes. It sets
-  `0.1.0` as the first public local readiness version, requires
-  `publishConfig.access: "public"` for public npm readiness under `@pine-connect/*`, and separates
-  Slice 86 local packable metadata changes from Slice 89 final release-gate validation. The Slice 85
-  contract docs are complete and accepted.
+      package names, SemVer/versioning rules, manifest metadata, `publishConfig`, `files` allowlists,
+      README/LICENSE coverage, provenance, no-secrets policy, CI evidence, audit/observability
+      eligibility, and the subagent-driven-only process before any package manifest changes. It sets
+      `0.1.0` as the first public local readiness version, requires
+      `publishConfig.access: "public"` for public npm readiness under `@pine-connect/*`, and separates
+      Slice 86 local packable metadata changes from Slice 89 final release-gate validation. The Slice 85
+      contract docs are complete and accepted.
 - [x] Complete Slice 86 SDK Pack Dry-Run And Tarball Evidence. Slice 86 removed `private: true`,
-  set package versions to `0.1.0`, add reviewed publish metadata, add
-  `publishConfig.access: "public"`, and add `files` allowlists for local dry-run readiness without
-  waiting for Slice 89 release-gate checks. Local runtime evidence is generated by
-  `pnpm smoke:phase11:sdk-pack-dry-run` at
-  `.tmp/phase-11-sdk-pack-dry-run-evidence.md` by default; the committed
-  `docs/templates/phase-11-sdk-pack-dry-run-evidence.md` file remains a stable placeholder
-  template. Slice 86 implementation and remediations were completed by worker agents with explorer
-  review gates, matching the Phase 11 subagent-driven-only process. Actual npm publication remains
-  blocked until operator-owned release action.
-- [ ] Complete Slice 87 SDK Install-From-Tarball Conformance.
+      set package versions to `0.1.0`, add reviewed publish metadata, add
+      `publishConfig.access: "public"`, and add `files` allowlists for local dry-run readiness without
+      waiting for Slice 89 release-gate checks. Local runtime evidence is generated by
+      `pnpm smoke:phase11:sdk-pack-dry-run` at
+      `.tmp/phase-11-sdk-pack-dry-run-evidence.md` by default; the committed
+      `docs/templates/phase-11-sdk-pack-dry-run-evidence.md` file remains a stable placeholder
+      template. Slice 86 implementation and remediations were completed by worker agents with explorer
+      review gates, matching the Phase 11 subagent-driven-only process. Actual npm publication remains
+      blocked until operator-owned release action.
+- [x] Complete Slice 87 SDK Install-From-Tarball Conformance. Slice 87 adds
+      `pnpm smoke:phase11:sdk-install-from-tarball`, which builds the three SDK packages, packs real
+      local tarballs into ignored `outputs/phase-11-sdk-install-from-tarball/tarballs`, creates an
+      isolated temp consumer, installs the local tarballs with
+      `npm install --ignore-scripts --no-audit --package-lock=false`, typechecks representative consumer
+      imports, runs ESM runtime import checks, rejects workspace symlink installs, and writes sanitized
+      runtime evidence to ignored `.tmp/phase-11-sdk-install-from-tarball-evidence.md`. The committed
+      `docs/templates/phase-11-sdk-install-from-tarball-evidence.md` file remains a placeholder template
+      only. Actual npm publication remains blocked until operator-owned release action.
 - [ ] Complete Slice 88 SDK Public Docs Installation Handoff.
 - [ ] Complete Slice 89 SDK Publication Release Gate. Slice 89 validates final readiness before any
-  operator-owned real npm publication and does not produce `published_to_npm` without separate
-  operator-owned publication evidence.
+      operator-owned real npm publication and does not produce `published_to_npm` without separate
+      operator-owned publication evidence.

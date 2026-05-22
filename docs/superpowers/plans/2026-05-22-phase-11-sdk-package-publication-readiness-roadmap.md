@@ -67,7 +67,7 @@ Phase 11 implementation is subagent-driven only:
 - [ ] Dispatch one implementation subagent per implementation task.
 - [ ] Keep each implementation subagent scoped to the active slice and owned files.
 - [ ] Run a spec review after each implementation task against the Phase 11 product doc, roadmap,
-  and active slice spec.
+      and active slice spec.
 - [ ] Run a code quality and security review after each implementation task.
 - [ ] Record audit eligibility and observability eligibility for each task.
 - [ ] Run focused verification before marking any task complete.
@@ -87,15 +87,15 @@ Deliverables:
 - [x] Public package naming decision for all three SDK packages.
 - [x] First-public-version and SemVer rules.
 - [x] Package manifest field contract covering `private`, `version`, `description`, `keywords`,
-  `license`, `repository`, `homepage`, `bugs`, `author` or `maintainers`, `sideEffects`,
-  `publishConfig`, `files`, `exports`, `main`, `types`, dependency boundaries, and script
-  expectations.
+      `license`, `repository`, `homepage`, `bugs`, `author` or `maintainers`, `sideEffects`,
+      `publishConfig`, `files`, `exports`, `main`, `types`, dependency boundaries, and script
+      expectations.
 - [x] First public local readiness version fixed at `0.1.0` for all three SDK packages unless a
-  later reviewed product decision changes the value before Slice 86 implementation begins.
+      later reviewed product decision changes the value before Slice 86 implementation begins.
 - [x] Public scoped npm access contract requiring `publishConfig.access: "public"` under
-  `@pine-connect/*` unless a future product decision moves SDK distribution to a private registry.
+      `@pine-connect/*` unless a future product decision moves SDK distribution to a private registry.
 - [x] Cross-slice rule that Slice 86 may remove `private: true` for local dry-run readiness, while
-  Slice 89 validates final release readiness before any operator-owned real npm publication.
+      Slice 89 validates final release readiness before any operator-owned real npm publication.
 - [x] README and LICENSE coverage decision.
 - [x] Package contents allowlist policy.
 - [x] Provenance and CI evidence model.
@@ -121,7 +121,7 @@ Deliverables:
 - [x] Remove `private: true` for local package dry-run readiness.
 - [x] Set package versions to `0.1.0`.
 - [x] Add `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*`
-  scope.
+      scope.
 - [x] Package README and license coverage.
 - [x] Dry-run pack command wiring.
 - [x] Tarball manifest inspection script.
@@ -158,25 +158,33 @@ Local implementation note:
 
 ### Slice 87: SDK Install-From-Tarball Conformance
 
-Status: Planned.
+Status: Complete.
 
 Goal: Prove the generated SDK tarballs work from a clean consumer project.
 
 Deliverables:
 
-- [ ] Temporary consumer conformance workflow.
-- [ ] Install generated tarballs for all three SDK packages.
-- [ ] TypeScript import and typecheck examples for public exports.
-- [ ] Runtime smoke import checks for ESM package entry points.
-- [ ] Dependency and peer/development dependency boundary checks.
-- [ ] Generated conformance evidence.
+- [x] Temporary consumer conformance workflow.
+- [x] Install generated tarballs for all three SDK packages.
+- [x] TypeScript import and typecheck examples for public exports.
+- [x] Runtime smoke import checks for ESM package entry points.
+- [x] Dependency and peer/development dependency boundary checks.
+- [x] Generated conformance evidence.
 
 Evidence:
 
-- Clean consumer install succeeds without workspace links.
-- Public exports resolve through package `exports` and `types`.
+- Root script `smoke:phase11:sdk-install-from-tarball` builds the three SDK packages, packs real
+  local tarballs under ignored `outputs/phase-11-sdk-install-from-tarball/tarballs`, creates an
+  isolated temp consumer, installs the local tarballs with
+  `npm install --ignore-scripts --no-audit --package-lock=false`, typechecks representative
+  consumer imports, runs ESM runtime import checks, and rejects workspace symlink installs.
+- Runtime evidence is generated into ignored `.tmp/phase-11-sdk-install-from-tarball-evidence.md`;
+  the committed `docs/templates/phase-11-sdk-install-from-tarball-evidence.md` remains a placeholder
+  template only.
+- Public exports resolve through package `exports` and `types` for `@pine-connect/client`,
+  `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
 - SDK packages do not require monorepo-only files at runtime.
-- Evidence includes no production URL or npm registry dependency.
+- Actual npm publication was not performed.
 
 ### Slice 88: SDK Public Docs Installation Handoff
 
@@ -211,7 +219,7 @@ Deliverables:
 
 - [ ] `pnpm smoke:phase11:sdk-publication-release-gate` or equivalent package script.
 - [ ] Aggregated metadata, pack, tarball inspection, install conformance, docs, no-secrets, SemVer,
-  provenance, audit, observability, and CI evidence.
+      provenance, audit, observability, and CI evidence.
 - [ ] Phase 11 release evidence template.
 - [ ] Phase tracker closure update.
 - [ ] Release notes or handoff note for operator-owned publication.
