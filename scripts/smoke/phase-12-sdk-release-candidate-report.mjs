@@ -9,6 +9,7 @@ const execFileAsync = promisify(execFile);
 export const defaultPhase12SdkReleaseCandidateOutputPath =
   '.tmp/phase-12-sdk-release-candidate-evidence.md';
 export const defaultPhase12SdkReleaseCandidateGeneratedAt = '2026-05-22T00:00:00.000Z';
+export const phase12SdkReleaseCandidateGitTimeoutMs = 10 * 1000;
 export const phase12SdkReleaseCandidatePhase11TimeoutMs = 2 * 60 * 1000;
 export const phase12SdkReleaseCandidateEvidenceIds = [
   'source_commit',
@@ -116,7 +117,10 @@ export function assertNoSensitivePhase12SdkReleaseCandidateEvidence(value) {
 }
 
 async function readSourceCommit({ rootDir, runCommand }) {
-  const result = await runSafeCommand(runCommand, 'git', ['rev-parse', 'HEAD'], { cwd: rootDir });
+  const result = await runSafeCommand(runCommand, 'git', ['rev-parse', 'HEAD'], {
+    cwd: rootDir,
+    timeout: phase12SdkReleaseCandidateGitTimeoutMs,
+  });
   const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
   assertNoSensitivePhase12SdkReleaseCandidateEvidence(output);
   return result.stdout.trim() || 'unknown';

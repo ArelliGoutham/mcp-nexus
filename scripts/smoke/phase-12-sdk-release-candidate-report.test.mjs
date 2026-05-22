@@ -24,6 +24,7 @@ test('builds the Slice 92 release-candidate evidence contract without publishing
     buildPhase12SdkReleaseCandidateReport,
     defaultPhase12SdkReleaseCandidateOutputPath,
     phase12SdkReleaseCandidateEvidenceIds,
+    phase12SdkReleaseCandidateGitTimeoutMs,
     phase12SdkReleaseCandidatePhase11TimeoutMs,
   } = await import('./phase-12-sdk-release-candidate-report.mjs');
   const commands = [];
@@ -64,6 +65,7 @@ test('builds the Slice 92 release-candidate evidence contract without publishing
     'operator_publication_blockers',
   ]);
   assert.equal(report.status, 'release_candidate_ready');
+  assert.equal(phase12SdkReleaseCandidateGitTimeoutMs, 10 * 1000);
   assert.equal(report.publishedToNpm, 'blocked_operator_owned');
   assert.equal(report.sourceCommit, 'abc123def456');
   assert.equal(report.phase11ReleaseGate.status, 'publication_ready');
@@ -90,7 +92,12 @@ test('builds the Slice 92 release-candidate evidence contract without publishing
   assert.match(report.markdown, /No-secrets result: pass/u);
 
   assert.deepEqual(commands, [
-    { command: 'git', args: ['rev-parse', 'HEAD'], cwd: '', timeout: undefined },
+    {
+      command: 'git',
+      args: ['rev-parse', 'HEAD'],
+      cwd: '',
+      timeout: phase12SdkReleaseCandidateGitTimeoutMs,
+    },
     {
       command: 'pnpm',
       args: ['smoke:phase11:sdk-publication-release-gate'],
