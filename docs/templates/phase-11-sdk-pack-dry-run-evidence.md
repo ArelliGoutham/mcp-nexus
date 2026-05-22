@@ -12,9 +12,10 @@ Status: pass
 - Package directory: packages/sdk-client
 - Build command: `pnpm --filter @pine-connect/client build`
 - Pack command: `npm pack --dry-run --json`
-- Source commit: 36ddf70ff1919daed507415edfb989ba8b865c4e
+- Generated-local source commit: 0928592d163d5a0f55080d9bfd73a13b1b95fd2d
+- Provenance note: source commit is captured at report runtime; later commits can supersede committed evidence.
 - Dry-run tarball path: pine-connect-client-0.1.0.tgz
-- Integrity: sha512-l8/4F6iICSUL8JaqPTSt0GMgWc4e42qcXvdriJbZxBY+/qLgeql///q7ftN1T4cCuWivWee/2GHiktRG7fuxbg==
+- Integrity: sha512-GVvYliR4cHnFMBAIrscQ0J13hvZ+F45PsAWsThAVHx97AKu4jGpaJ1h7WNckHPfDiyRk1tVZlqHw8OU0HoA//Q==
 - Files:
   - LICENSE
   - README.md
@@ -31,9 +32,10 @@ Status: pass
 - Package directory: packages/sdk-provider
 - Build command: `pnpm --filter @pine-connect/provider build`
 - Pack command: `npm pack --dry-run --json`
-- Source commit: 36ddf70ff1919daed507415edfb989ba8b865c4e
+- Generated-local source commit: 0928592d163d5a0f55080d9bfd73a13b1b95fd2d
+- Provenance note: source commit is captured at report runtime; later commits can supersede committed evidence.
 - Dry-run tarball path: pine-connect-provider-0.1.0.tgz
-- Integrity: sha512-QEra1fcalsrJ7gh4hgvNCtcajHOnlg/+nJ5qZNF/ZMBfTefBhDNozmgGw57Cqlr0Mb6POzms5QRouLRIKG3b1A==
+- Integrity: sha512-v4bBkcCZbBYiaSuFRtDuqXCZgXXh4h8kmKUlYuCGKBgH6X/JUU7FTcJQ2ftmbqDPel+EvmHNmIOlBkpphpxUTg==
 - Files:
   - LICENSE
   - README.md
@@ -50,9 +52,10 @@ Status: pass
 - Package directory: packages/sdk-safety
 - Build command: `pnpm --filter @pine-connect/sdk-safety build`
 - Pack command: `npm pack --dry-run --json`
-- Source commit: 36ddf70ff1919daed507415edfb989ba8b865c4e
+- Generated-local source commit: 0928592d163d5a0f55080d9bfd73a13b1b95fd2d
+- Provenance note: source commit is captured at report runtime; later commits can supersede committed evidence.
 - Dry-run tarball path: pine-connect-sdk-safety-0.1.0.tgz
-- Integrity: sha512-db4ED+jTve/hxIdXNutB6d1AUaMtYR59y6cQWKhP0YRrsBlmcJm8Xvh398V5xkM2FaWqumhcvtwg5eoDAAXFWg==
+- Integrity: sha512-PdoIRysHI0M4BZwv0hGi8bkQ0zfIwoCgOS++XdlKxOqaqpQHgAgAhiitILRT/k3LUIKiJX4RHj0q3PpKzMW9iA==
 - Files:
   - LICENSE
   - README.md

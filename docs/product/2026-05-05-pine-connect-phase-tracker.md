@@ -550,13 +550,14 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   public docs handoff, no-secrets checks, provenance, SemVer/versioning, audit/observability review,
   and CI-ready release evidence. Actual npm publication, npm tokens, public registry page checks,
   production public URLs, and customer adoption remain out of local completion scope.
-- [ ] Complete Slice 85 SDK Package Metadata And Publication Contract. This planning slice defines
+- [x] Complete Slice 85 SDK Package Metadata And Publication Contract. This planning slice defines
   package names, SemVer/versioning rules, manifest metadata, `publishConfig`, `files` allowlists,
   README/LICENSE coverage, provenance, no-secrets policy, CI evidence, audit/observability
   eligibility, and the subagent-driven-only process before any package manifest changes. It sets
   `0.1.0` as the first public local readiness version, requires
   `publishConfig.access: "public"` for public npm readiness under `@pine-connect/*`, and separates
-  Slice 86 local packable metadata changes from Slice 89 final release-gate validation.
+  Slice 86 local packable metadata changes from Slice 89 final release-gate validation. The Slice 85
+  contract docs are complete and accepted.
 - [x] Complete Slice 86 SDK Pack Dry-Run And Tarball Evidence. Slice 86 removed `private: true`,
   set package versions to `0.1.0`, add reviewed publish metadata, add
   `publishConfig.access: "public"`, and add `files` allowlists for local dry-run readiness without

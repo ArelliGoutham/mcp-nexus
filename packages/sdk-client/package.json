@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "TypeScript client SDK for consumer applications calling Pine Connect MCP Nexus APIs.",
   "license": "UNLICENSED",
+  "maintainers": [
+    {
+      "name": "Pine Connect maintainers"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Arelli-Goutham_pinegit/pine-connect.git",
