@@ -14,7 +14,7 @@ npm install @pine-connect/client
 ```
 
 This install command documents the intended public package name. The repository-local readiness
-evidence does not claim that the package is already available from the public npm registry.
+evidence is not public registry availability evidence.
 
 ## Usage
 
@@ -23,14 +23,14 @@ import { McpNexusClient } from '@pine-connect/client';
 
 const client = new McpNexusClient({
   baseUrl: 'https://api.example.com',
-  accessToken: async () => 'replace-with-runtime-token',
+  accessToken: async () => getShortLivedMcpNexusToken(),
 });
 ```
 
 ## Authentication Boundary
 
-Callers supply access tokens at runtime. This SDK does not acquire, refresh, persist, or own
-credentials.
+Callers supply short-lived MCP Nexus tokens at runtime. This SDK does not acquire, refresh, persist,
+vault, or log credentials.
 
 ## Security
 
@@ -39,8 +39,9 @@ configuration, errors, or diagnostics.
 
 ## Docs And Support
 
-- Public docs: https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/apps/docs/docs
+- Public docs: https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/apps/docs/src/content/sdks
+- Installation handoff: https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/apps/docs/src/content/sdks/installation.mdoc
 - Support and issues: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues
 
-Build output is published from `dist`. Source files and tests are intentionally excluded from the
-package allowlist.
+Package tarballs include build output from `dist`. Source files and tests are intentionally excluded
+from the package allowlist.

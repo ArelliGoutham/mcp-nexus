@@ -1,34 +1,46 @@
 ---
 title: SDK Overview
-description: Authored SDK guidance for using MCP Nexus APIs before package publication.
+description: Authored SDK guidance for installing and using MCP Nexus SDK packages safely.
 section: sdk
 audience: developer
 status: preview
-updated: 2026-05-18
+updated: 2026-05-22
 ---
 
 # SDK Overview
 
-No SDK package is published in this slice. These guides describe safe client behavior with HTTP and application-local TypeScript helpers while the package surface remains unpublished.
+The Pine Connect SDK package names are `@pine-connect/client`, `@pine-connect/provider`, and
+`@pine-connect/sdk-safety`. Actual npm publication has not been performed. Use the
+[SDK installation handoff](/sdks/installation) for intended post-publication registry commands,
+Slice 87 local tarball commands, and evidence boundaries.
 
 Use a configured MCP Nexus API base URL from your application environment. Do not hardcode production origins in client helpers, documentation examples, or tests.
 
 ## Support status
 
-- Use generic `fetch` examples for now.
-- Treat helper functions as application-local pseudocode, not installable package APIs.
+- Use local tarball installation evidence until operator-owned npm publication evidence exists.
+- Use package-specific docs for client, provider, and safety helper APIs.
 - Keep connector authorization and reconnect flows in MCP Nexus.
 - Use the generated API reference for endpoint shapes and response schemas.
 
 ## Safe client boundary
 
-Treat token handling carefully because short-lived MCP access tokens are bearer credentials. Server-side apps should keep them in process memory or a secure server-side secret store. Browser apps must not store long-lived secrets in localStorage.
+SDK callers provide short-lived MCP Nexus tokens. Treat token handling carefully because short-lived
+MCP Nexus tokens are bearer credentials. Server-side apps should keep them in process memory or a
+secure server-side secret store. Browser apps must not store long-lived secrets in localStorage.
 
-MCP Nexus provider tokens never leave the backend vault and are never sent to SDK callers. Reconnect sends the user back through MCP Nexus connector authorization.
+SDKs do not acquire, refresh, persist, vault, or log credentials. Provider tokens stay backend-only
+and are never sent to SDK callers. Reconnect sends the user back through MCP Nexus connector
+authorization.
 
 ## Guides
 
+- [SDK installation handoff](/sdks/installation)
+- [Consumer TypeScript SDK](/sdks/consumer-typescript-sdk)
+- [Provider TypeScript SDK](/sdks/provider-typescript-sdk)
+- [SDK safety helpers](/sdks/sdk-safety)
 - [Auth and tokens](/sdks/auth)
+- [Security and observability](/sdks/security)
 - [Connectors](/sdks/connectors)
 - [Permissions](/sdks/permissions)
 - [Tool calls](/sdks/tool-calls)

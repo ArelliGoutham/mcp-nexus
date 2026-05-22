@@ -1,0 +1,94 @@
+---
+title: Provider TypeScript SDK
+description: Use the provider SDK to build safe MCP Nexus connector metadata artifacts.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-22
+---
+
+# Provider TypeScript SDK
+
+`@pine-connect/provider` helps provider teams prepare MCP Nexus metadata for providers, MCP servers,
+endpoints, and tools. Actual npm publication has not been performed; see
+[SDK installation handoff](/sdks/installation) for intended registry commands and local tarball
+commands.
+
+## Safe metadata example
+
+```ts
+import {
+  createEndpointMetadata,
+  createMcpServerMetadata,
+  createProviderMetadata,
+  createProviderSubmissionArtifact,
+  createToolMetadata,
+} from '@pine-connect/provider';
+
+const provider = createProviderMetadata({
+  slug: 'demo-provider',
+  displayName: 'Demo Provider',
+  supportEmail: 'support@example.com',
+  documentationUrl: 'https://example.com/docs',
+});
+
+const endpoint = createEndpointMetadata({
+  environment: 'dev',
+  endpointUrl: 'https://mcp.example.com/mcp',
+  transport: 'streamable_http',
+  authType: 'oauth2',
+  authConfigRef: 'provider-auth-config:demo-provider',
+  authMetadata: {
+    audience: 'demo-provider',
+  },
+});
+
+const tool = createToolMetadata({
+  name: 'orders.search',
+  displayName: 'Search orders',
+  description: 'Searches orders visible to the connected account.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string' },
+    },
+    required: ['query'],
+  },
+  riskLevel: 'low',
+  defaultPermission: 'allow_after_connection',
+  permissionGroup: 'Orders',
+  requiresConfirmation: false,
+});
+
+export const artifact = createProviderSubmissionArtifact({
+  provider,
+  mcpServers: [
+    createMcpServerMetadata({
+      slug: 'demo-mcp',
+      displayName: 'Demo MCP',
+      authBoundary: 'provider',
+      endpoints: [endpoint],
+      tools: [tool],
+    }),
+  ],
+});
+```
+
+No provider secrets or raw tokens belong in provider SDK artifacts. Use `authConfigRef` to reference
+backend-owned auth configuration by name; do not put OAuth access tokens, refresh tokens, client
+secrets, API keys, cookies, callback query strings, or raw provider responses into SDK metadata.
+
+## Auth boundary
+
+Provider tokens stay backend-only. The provider SDK validates and sanitizes metadata; it does not
+connect to provider OAuth, acquire provider credentials, refresh provider credentials, persist
+secrets, vault secrets, or log credentials.
+
+When an MCP endpoint uses OAuth, configure the provider auth boundary in MCP Nexus backend systems.
+SDK callers should submit metadata references and safe descriptive fields only.
+
+## Package-specific usage
+
+Use `@pine-connect/provider` for provider submission artifacts. Use `@pine-connect/client` when a
+consumer application calls MCP Nexus APIs. Use `@pine-connect/sdk-safety` when application code needs
+shared redaction and evidence checks.

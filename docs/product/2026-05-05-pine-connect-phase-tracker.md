@@ -588,7 +588,23 @@ test -- openapi` command still ran unrelated health-route tests and failed
       behavior changed. Focused verification passed with
       `pnpm smoke:phase11:sdk-install-from-tarball`. Actual npm publication was not performed and
       remains blocked until operator-owned release action.
-- [ ] Complete Slice 88 SDK Public Docs Installation Handoff.
+- [x] Complete Slice 88 SDK Public Docs Installation Handoff. Slice 88 adds SDK installation handoff
+      docs for `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`,
+      including intended post-publication registry install commands, Slice 87 local tarball install
+      commands, SemVer/versioning guidance, package boundaries, support links, and evidence template
+      links for `docs/templates/phase-11-sdk-pack-dry-run-evidence.md` and
+      `docs/templates/phase-11-sdk-install-from-tarball-evidence.md`. The SDK overview and client SDK
+      docs now point to installation, auth, security, examples, and evidence templates without stale
+      Phase 9/no-install wording. Provider SDK and SDK safety docs include safe package-specific
+      examples. Auth and security docs state that SDK callers provide short-lived MCP Nexus tokens;
+      SDKs do not acquire, refresh, persist, vault, or log credentials; provider tokens stay
+      backend-only; provider OAuth access tokens, refresh tokens, raw provider responses, and raw MCP
+      tool arguments must not be passed into SDK constructors, configuration, support logs, or
+      evidence files. Package README docs links now point to SDK docs and installation handoff
+      sources. Spec review, code quality review, security/package-boundary review, no-secrets review,
+      audit eligibility, observability eligibility, focused verification, and CI evidence impact are
+      recorded in the Phase 11 roadmap. Actual npm publication was not performed and remains blocked
+      until operator-owned release action.
 - [ ] Complete Slice 89 SDK Publication Release Gate. Slice 89 validates final readiness before any
       operator-owned real npm publication and does not produce `published_to_npm` without separate
       operator-owned publication evidence.
