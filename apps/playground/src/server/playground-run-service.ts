@@ -54,7 +54,7 @@ const getScenario = (scenarioId: string): PlaygroundScenario => {
   return scenario;
 };
 
-const assertRuntimeGate = (config: PlaygroundRuntimeConfig): void => {
+export const assertPlaygroundRunRuntimeGate = (config: PlaygroundRuntimeConfig): void => {
   if (!config.enabled) {
     throw new PlaygroundApiError('playground_disabled');
   }
@@ -254,7 +254,7 @@ export const createPlaygroundRunService = (
 
   return {
     listScenarios() {
-      assertRuntimeGate(options.config);
+      assertPlaygroundRunRuntimeGate(options.config);
 
       return {
         scenarios: playgroundScenarios.map((scenario) => ({
@@ -269,7 +269,7 @@ export const createPlaygroundRunService = (
     },
 
     createRun(input) {
-      assertRuntimeGate(options.config);
+      assertPlaygroundRunRuntimeGate(options.config);
       getScenario(input.scenarioId);
 
       return toRunResponse(
@@ -281,7 +281,7 @@ export const createPlaygroundRunService = (
     },
 
     getRun(runId) {
-      assertRuntimeGate(options.config);
+      assertPlaygroundRunRuntimeGate(options.config);
 
       const run = store.getRun(runId);
 
@@ -293,7 +293,7 @@ export const createPlaygroundRunService = (
     },
 
     simulateNextStep(runId) {
-      assertRuntimeGate(options.config);
+      assertPlaygroundRunRuntimeGate(options.config);
 
       const run = store.getRun(runId);
 

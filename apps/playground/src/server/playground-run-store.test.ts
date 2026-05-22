@@ -20,6 +20,17 @@ const createDeterministicStore = () => {
   });
 };
 
+const createEvictingStore = () => {
+  const ids = ['run_001', 'run_002', 'run_003'];
+
+  return createPlaygroundRunStore({
+    maxRunSteps: 2,
+    maxRuns: 2,
+    idFactory: () => ids.shift() ?? 'unexpected_id',
+    now: () => '2026-05-22T10:00:00.000Z',
+  });
+};
+
 describe('playground run store', () => {
   it('creates deterministic bounded run summaries with zero steps and evidence bytes', () => {
     const store = createDeterministicStore();
@@ -149,6 +160,26 @@ describe('playground run store', () => {
     }
   });
 
+  it('evicts the oldest run when the configured run count bound is reached', () => {
+    const store = createEvictingStore();
+    const firstRun = store.createRun({
+      scenarioId: 'scenario.first',
+      clientProfileId: 'generic_mcp_client',
+    });
+    const secondRun = store.createRun({
+      scenarioId: 'scenario.second',
+      clientProfileId: 'generic_mcp_client',
+    });
+    const thirdRun = store.createRun({
+      scenarioId: 'scenario.third',
+      clientProfileId: 'generic_mcp_client',
+    });
+
+    expect(store.getRun(firstRun.id)).toBeUndefined();
+    expect(store.getRun(secondRun.id)?.scenarioId).toBe('scenario.second');
+    expect(store.getRun(thirdRun.id)?.scenarioId).toBe('scenario.third');
+  });
+
   it('keeps stored serialized run output free of secret-bearing patterns', () => {
     const store = createDeterministicStore();
     const run = store.createRun({
@@ -257,6 +288,20 @@ describe('playground run store', () => {
       expect(() =>
         createPlaygroundRunStore({
           maxRunSteps,
+          idFactory: () => 'run_001',
+          now: () => '2026-05-22T10:00:00.000Z',
+        }),
+      ).toThrow(PlaygroundApiError);
+    },
+  );
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 10_001])(
+    'rejects invalid maxRuns option %s',
+    (maxRuns) => {
+      expect(() =>
+        createPlaygroundRunStore({
+          maxRunSteps: 2,
+          maxRuns,
           idFactory: () => 'run_001',
           now: () => '2026-05-22T10:00:00.000Z',
         }),

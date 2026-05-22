@@ -48,6 +48,7 @@ export type PlaygroundAddRunStepInput = {
 
 export type PlaygroundRunStoreOptions = {
   readonly maxRunSteps: number;
+  readonly maxRuns?: number;
   readonly idFactory?: () => string;
   readonly now?: () => string | Date;
 };
@@ -81,6 +82,8 @@ const copyRun = (run: PlaygroundStoredRun): PlaygroundStoredRun => cloneJson(run
 const maxRunFieldLength = 120;
 const maxStepFieldLength = 240;
 const maxStoredPayloadBytes = 8_192;
+const defaultMaxRuns = 1_000;
+const maxStoredRuns = 10_000;
 
 const byteLength = (value: unknown): number => Buffer.byteLength(serializeJson(value), 'utf8');
 
@@ -102,6 +105,12 @@ const assertMaxRunSteps = (value: number): void => {
   }
 };
 
+const assertMaxRuns = (value: number): void => {
+  if (!Number.isSafeInteger(value) || value < 1 || value > maxStoredRuns) {
+    throw new PlaygroundApiError('playground_invalid_input');
+  }
+};
+
 export const createPlaygroundRunStore = (
   options: PlaygroundRunStoreOptions,
 ): PlaygroundRunStore => {
@@ -109,10 +118,23 @@ export const createPlaygroundRunStore = (
   const idFactory = options.idFactory ?? randomUUID;
   const now = options.now ?? (() => new Date());
   const maxRunSteps = options.maxRunSteps;
+  const maxRuns = options.maxRuns ?? defaultMaxRuns;
 
   assertMaxRunSteps(maxRunSteps);
+  assertMaxRuns(maxRuns);
 
   const getTimestamp = (): string => toIsoTimestamp(now());
+  const evictOldestRunIfFull = (): void => {
+    if (runs.size < maxRuns) {
+      return;
+    }
+
+    const oldestRunId = runs.keys().next().value;
+
+    if (oldestRunId) {
+      runs.delete(oldestRunId);
+    }
+  };
 
   return {
     createRun(input) {
@@ -135,6 +157,7 @@ export const createPlaygroundRunStore = (
       };
 
       assertNoPlaygroundSecretBearingInput(run);
+      evictOldestRunIfFull();
       runs.set(run.id, copyRun(run));
 
       return copyRun(run);
