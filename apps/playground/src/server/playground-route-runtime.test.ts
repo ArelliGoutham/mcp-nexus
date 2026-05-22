@@ -17,6 +17,8 @@ const enabledConfig: PlaygroundRuntimeConfig = {
   evidenceTtlDays: 7,
   maxRunSteps: 3,
   maxEvidenceBytes: 262_144,
+  sandboxDefaultTimeoutMs: 250,
+  sandboxTargets: [],
   serviceAudience: 'pine-connect-playground-test',
 };
 

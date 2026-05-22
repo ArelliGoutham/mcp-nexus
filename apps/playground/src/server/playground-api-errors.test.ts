@@ -42,6 +42,16 @@ describe('playground API error mapping', () => {
       413,
       'The sanitized evidence preview exceeds the configured byte limit.',
     ],
+    [
+      'playground_sandbox_blocked',
+      409,
+      'Sandbox execution was blocked by playground safety gates.',
+    ],
+    [
+      'playground_sandbox_timeout',
+      504,
+      'Sandbox execution did not finish within the configured timeout.',
+    ],
   ] as const)(
     'maps %s to the exact safe response contract',
     async (code, status, safeReason) => {

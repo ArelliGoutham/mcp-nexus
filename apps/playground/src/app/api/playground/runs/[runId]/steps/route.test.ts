@@ -15,7 +15,22 @@ const requiredEnv = {
   PLAYGROUND_ALLOW_PRODUCTION_EXECUTION: 'false',
   PLAYGROUND_MAX_RUN_STEPS: '2',
   PLAYGROUND_MAX_EVIDENCE_BYTES: '262144',
+  PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS: '250',
+  PLAYGROUND_SANDBOX_TARGETS_JSON: '[]',
 } as const;
+
+const sandboxTargetsJson = JSON.stringify([
+  {
+    id: 'local_mock_catalog',
+    label: 'Local mock catalog',
+    providerProfile: 'mock_provider',
+    transport: 'mock',
+    sandboxSafe: true,
+    allowedTools: ['mock_record.search'],
+    restrictedTools: [],
+    timeoutMs: 250,
+  },
+]);
 
 const originalEnv = { ...process.env };
 
@@ -57,6 +72,8 @@ type ErrorBodyForTest = {
   readonly requestId: string;
   readonly error: {
     readonly code: string;
+    readonly message: string;
+    readonly safeReason: string;
   };
 };
 
@@ -175,6 +192,82 @@ describe('POST /api/playground/runs/[runId]/steps', () => {
     expect(body.ok).toBe(false);
     expect(body.requestId).toBe('step_req_2');
     expect(body.error.code).toBe('playground_invalid_input');
+    expect(JSON.stringify(body)).not.toMatch(/run_real_tool/iu);
+  });
+
+  it('runs a sandbox step in sandbox mode with a safe summary response', async () => {
+    applyEnv({
+      PLAYGROUND_EXECUTION_MODE: 'sandbox',
+      PLAYGROUND_SANDBOX_TARGETS_JSON: sandboxTargetsJson,
+    });
+    const runId = await createRun();
+
+    const response = await postStep(
+      runId,
+      {
+        action: 'run_sandbox_step',
+        targetId: 'local_mock_catalog',
+      },
+      'step_req_sandbox_1',
+    );
+    const body = await readJson<StepBodyForTest>(response);
+
+    expect(response.status).toBe(201);
+    expect(response.headers.get('x-playground-request-id')).toBe('step_req_sandbox_1');
+    expect(body.ok).toBe(true);
+    expect(body.requestId).toBe('step_req_sandbox_1');
+    expect(body.data.run).toMatchObject({
+      id: runId,
+      status: 'running',
+      stepCount: 1,
+    });
+    expect(body.data.step).toMatchObject({
+      index: 0,
+      scenarioStepId: 'client-calls-low-risk-tool',
+      label: 'sandbox step summary',
+      kind: 'sandbox_execution',
+      decision: 'allowed',
+      reasonCode: 'permission_and_scope_allowed',
+      mcpMessages: [],
+    });
+    expect(body.data.step.trace).toEqual([
+      expect.objectContaining({
+        id: 'sandbox-summary',
+        status: 'executed',
+        targetConfigured: true,
+        providerProfile: 'mock_provider',
+        toolName: 'mock_record.search',
+      }),
+    ]);
+    expect(hasPlaygroundSecretBearingInput(body)).toBe(false);
+    expect(JSON.stringify(body)).not.toMatch(
+      /local_mock_catalog|raw[_-]?prompt|raw[_-]?tool|provider[_-]?payload|Bearer|token|cookie/iu,
+    );
+  });
+
+  it('returns a safe sandbox blocked envelope when sandbox gates block execution', async () => {
+    applyEnv({ PLAYGROUND_EXECUTION_MODE: 'sandbox' });
+    const runId = await createRun();
+
+    const response = await postStep(
+      runId,
+      {
+        action: 'run_sandbox_step',
+      },
+      'step_req_sandbox_2',
+    );
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(409);
+    expect(response.headers.get('x-playground-request-id')).toBe('step_req_sandbox_2');
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('step_req_sandbox_2');
+    expect(body.error).toEqual({
+      code: 'playground_sandbox_blocked',
+      message: 'Playground sandbox execution was blocked.',
+      safeReason: 'Sandbox execution was blocked by playground safety gates.',
+    });
+    expect(JSON.stringify(body)).not.toMatch(/local_mock_catalog|mock_provider|mock_record|run_/iu);
   });
 
   it('returns playground_not_found for an unknown run', async () => {

@@ -19,7 +19,26 @@ const enabledConfig = {
   evidenceTtlDays: 7,
   maxRunSteps: 2,
   maxEvidenceBytes: 262_144,
+  sandboxDefaultTimeoutMs: 250,
+  sandboxTargets: [],
   serviceAudience: 'pine-connect-playground-test',
+} as const satisfies PlaygroundRuntimeConfig;
+
+const sandboxTarget = {
+  id: 'local_mock_catalog',
+  label: 'Local mock catalog',
+  providerProfile: 'mock_provider',
+  transport: 'mock',
+  sandboxSafe: true,
+  allowedTools: ['mock_record.search'],
+  restrictedTools: [],
+  timeoutMs: 250,
+} as const;
+
+const sandboxConfig = {
+  ...enabledConfig,
+  executionMode: 'sandbox',
+  sandboxTargets: [sandboxTarget],
 } as const satisfies PlaygroundRuntimeConfig;
 
 const createService = (
@@ -46,6 +65,21 @@ const createService = (
 const expectCode = (action: () => unknown, code: PlaygroundApiError['code']) => {
   try {
     action();
+  } catch (error) {
+    expect(error).toBeInstanceOf(PlaygroundApiError);
+    expect((error as PlaygroundApiError).code).toBe(code);
+    return;
+  }
+
+  throw new Error(`Expected ${code}`);
+};
+
+const expectCodeAsync = async (
+  action: () => Promise<unknown>,
+  code: PlaygroundApiError['code'],
+) => {
+  try {
+    await action();
   } catch (error) {
     expect(error).toBeInstanceOf(PlaygroundApiError);
     expect((error as PlaygroundApiError).code).toBe(code);
@@ -84,13 +118,27 @@ describe('playground run service', () => {
       'playground_unsafe_mode',
     );
     expectCode(
-      () => createService({ ...enabledConfig, executionMode: 'sandbox' }).getRun('run_001'),
-      'playground_unsafe_mode',
-    );
-    expectCode(
       () => createService({ ...enabledConfig, authMode: 'oauth' }).simulateNextStep('run_001'),
       'playground_unauthorized',
     );
+  });
+
+  it('continues to support list, create, get, and simulated runs when execution mode is sandbox', () => {
+    const service = createService(sandboxConfig);
+
+    expect(service.listScenarios().scenarios.length).toBeGreaterThan(0);
+
+    const run = service.createRun({ scenarioId: 'allowed-tools-call' });
+
+    expect(service.getRun(run.run.id)).toEqual(run);
+
+    const response = service.simulateNextStep(run.run.id);
+
+    expect(response.step).toMatchObject({
+      scenarioStepId: 'client-calls-low-risk-tool',
+      decision: 'allowed',
+      reasonCode: 'permission_and_scope_allowed',
+    });
   });
 
   it('returns not found for unknown scenario IDs and run IDs', () => {
@@ -194,5 +242,139 @@ describe('playground run service', () => {
     service.simulateNextStep(run.run.id);
 
     expectCode(() => service.simulateNextStep(run.run.id), 'playground_max_steps');
+  });
+
+  it('executes a configured mock sandbox target and stores only a sanitized summary', async () => {
+    const service = createService(sandboxConfig);
+    const run = service.createRun({
+      scenarioId: 'allowed-tools-call',
+      clientProfileId: 'chatgpt_connector_like',
+    });
+
+    const response = await service.runSandboxStep(run.run.id, {
+      action: 'run_sandbox_step',
+      targetId: 'local_mock_catalog',
+    });
+    const serialized = JSON.stringify(response);
+
+    expect(response.run).toMatchObject({
+      id: 'run_001',
+      status: 'running',
+      stepCount: 1,
+    });
+    expect(response.step).toMatchObject({
+      id: 'step_001',
+      index: 0,
+      scenarioStepId: 'client-calls-low-risk-tool',
+      label: 'sandbox step summary',
+      kind: 'sandbox_execution',
+      decision: 'allowed',
+      reasonCode: 'permission_and_scope_allowed',
+      mcpMessages: [],
+    });
+    expect(response.step.trace).toEqual([
+      {
+        id: 'sandbox-summary',
+        status: 'executed',
+        decision: 'allowed',
+        reasonCode: 'permission_and_scope_allowed',
+        transport: 'mock',
+        targetConfigured: true,
+        providerProfile: 'mock_provider',
+        toolName: 'mock_record.search',
+        timeoutMs: 250,
+        safeResultSummary: 'Mock sandbox target executed successfully.',
+      },
+    ]);
+    expect(serialized).not.toMatch(
+      /local_mock_catalog|Bearer|refresh[_-]?token|access[_-]?token|api[_-]?key|set-cookie\s*:|cookie\s*:|password|private\s+key|postgres(?:ql)?:\/\/|rediss?:\/\/|raw[_-]?prompt|raw[_-]?tool|provider[_-]?payload/iu,
+    );
+  });
+
+  it('returns playground_sandbox_blocked for missing targets, tool blocks, and confirmation gates', async () => {
+    const missingTargetService = createService({
+      ...sandboxConfig,
+      sandboxTargets: [],
+    });
+    const missingTargetRun = missingTargetService.createRun({ scenarioId: 'allowed-tools-call' });
+
+    await expectCodeAsync(
+      () =>
+        missingTargetService.runSandboxStep(missingTargetRun.run.id, {
+          action: 'run_sandbox_step',
+        }),
+      'playground_sandbox_blocked',
+    );
+
+    const providerBlockedService = createService({
+      ...sandboxConfig,
+      sandboxTargets: [
+        {
+          ...sandboxTarget,
+          providerProfile: 'other_mock_provider',
+        },
+      ],
+    });
+    const providerBlockedRun = providerBlockedService.createRun({ scenarioId: 'allowed-tools-call' });
+
+    await expectCodeAsync(
+      () =>
+        providerBlockedService.runSandboxStep(providerBlockedRun.run.id, {
+          action: 'run_sandbox_step',
+          targetId: 'local_mock_catalog',
+        }),
+      'playground_sandbox_blocked',
+    );
+
+    const toolBlockedService = createService({
+      ...sandboxConfig,
+      sandboxTargets: [
+        {
+          ...sandboxTarget,
+          allowedTools: ['mock_record.summarize'],
+        },
+      ],
+    });
+    const toolBlockedRun = toolBlockedService.createRun({ scenarioId: 'allowed-tools-call' });
+
+    await expectCodeAsync(
+      () =>
+        toolBlockedService.runSandboxStep(toolBlockedRun.run.id, {
+          action: 'run_sandbox_step',
+          targetId: 'local_mock_catalog',
+        }),
+      'playground_sandbox_blocked',
+    );
+
+    const confirmationService = createService({
+      ...sandboxConfig,
+      sandboxTargets: [
+        {
+          ...sandboxTarget,
+          allowedTools: ['mock_record.bulk_change'],
+          restrictedTools: ['mock_record.bulk_change'],
+        },
+      ],
+    });
+    const confirmationRun = confirmationService.createRun({
+      scenarioId: 'high-risk-confirmation-required',
+    });
+
+    await expectCodeAsync(
+      () =>
+        confirmationService.runSandboxStep(confirmationRun.run.id, {
+          action: 'run_sandbox_step',
+          targetId: 'local_mock_catalog',
+        }),
+      'playground_sandbox_blocked',
+    );
+
+    const confirmedResponse = await confirmationService.runSandboxStep(confirmationRun.run.id, {
+      action: 'run_sandbox_step',
+      targetId: 'local_mock_catalog',
+      simulateConfirmation: true,
+    });
+
+    expect(confirmedResponse.step.reasonCode).toBe('permission_and_scope_allowed');
   });
 });

@@ -30,13 +30,17 @@ export const POST = async (request: Request, routeContext: RouteContext): Promis
     const config = assertPlaygroundRouteRuntimeAvailable();
     const { runId } = await routeContext.params;
     assertNoPlaygroundSecretBearingInput(runId);
-    parsePlaygroundCreateStepRequest(await request.text());
+    const input = parsePlaygroundCreateStepRequest(await request.text());
 
     const service = createPlaygroundRouteRunService(config);
+    const stepResponse =
+      input.action === 'simulate_next_step'
+        ? service.simulateNextStep(runId)
+        : await service.runSandboxStep(runId, input);
     const body: PlaygroundApiSuccess<PlaygroundStepResponse> = {
       ok: true,
       requestId: context.requestId,
-      data: service.simulateNextStep(runId),
+      data: stepResponse,
     };
 
     return Response.json(body, {

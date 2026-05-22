@@ -47,9 +47,15 @@ export type PlaygroundRunResponse = {
   };
 };
 
-export type PlaygroundCreateStepRequest = {
-  readonly action: 'simulate_next_step';
-};
+export type PlaygroundCreateStepRequest =
+  | {
+      readonly action: 'simulate_next_step';
+    }
+  | {
+      readonly action: 'run_sandbox_step';
+      readonly targetId?: string;
+      readonly simulateConfirmation?: boolean;
+    };
 
 export type PlaygroundStepResponse = {
   readonly run: PlaygroundRunResponse['run'];
@@ -142,6 +148,40 @@ const parseScenarioId = (value: unknown): string => {
   return scenarioId;
 };
 
+const parseOptionalSandboxTargetId = (value: unknown): string | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value === 'string') {
+    const targetId = value;
+
+    if (
+      targetId.length === 0 ||
+      targetId.length > maxRouteInputStringLength ||
+      !scenarioIdPattern.test(targetId)
+    ) {
+      invalidInput();
+    }
+
+    return targetId;
+  }
+
+  invalidInput();
+};
+
+const parseOptionalSandboxConfirmation = (value: unknown): boolean | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value === 'boolean') {
+    return value;
+  }
+
+  invalidInput();
+};
+
 export const parsePlaygroundCreateRunRequest = (
   bodyText: string,
 ): ParsedPlaygroundCreateRunRequest => {
@@ -169,11 +209,30 @@ export const parsePlaygroundCreateRunRequest = (
 export const parsePlaygroundCreateStepRequest = (bodyText: string): PlaygroundCreateStepRequest => {
   const body = parseJsonObject(bodyText);
 
-  if (!hasOnlyKeys(body, ['action']) || body.action !== 'simulate_next_step') {
+  if (body.action === 'simulate_next_step') {
+    if (!hasOnlyKeys(body, ['action'])) {
+      invalidInput();
+    }
+
+    return {
+      action: 'simulate_next_step',
+    };
+  }
+
+  if (body.action !== 'run_sandbox_step') {
     invalidInput();
   }
 
+  if (!hasOnlyKeys(body, ['action', 'targetId', 'simulateConfirmation'])) {
+    invalidInput();
+  }
+
+  const targetId = parseOptionalSandboxTargetId(body.targetId);
+  const simulateConfirmation = parseOptionalSandboxConfirmation(body.simulateConfirmation);
+
   return {
-    action: 'simulate_next_step',
+    action: 'run_sandbox_step',
+    ...(targetId === undefined ? {} : { targetId }),
+    ...(simulateConfirmation === undefined ? {} : { simulateConfirmation }),
   };
 };

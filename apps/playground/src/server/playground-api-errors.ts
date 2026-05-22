@@ -5,7 +5,9 @@ export type PlaygroundApiErrorCode =
   | 'playground_not_found'
   | 'playground_invalid_input'
   | 'playground_max_steps'
-  | 'playground_evidence_too_large';
+  | 'playground_evidence_too_large'
+  | 'playground_sandbox_blocked'
+  | 'playground_sandbox_timeout';
 
 export type PlaygroundApiErrorBody = {
   readonly ok: false;
@@ -52,6 +54,16 @@ export const playgroundApiErrorDefinitions = {
     status: 413,
     message: 'Playground evidence preview is too large.',
     safeReason: 'The sanitized evidence preview exceeds the configured byte limit.',
+  },
+  playground_sandbox_blocked: {
+    status: 409,
+    message: 'Playground sandbox execution was blocked.',
+    safeReason: 'Sandbox execution was blocked by playground safety gates.',
+  },
+  playground_sandbox_timeout: {
+    status: 504,
+    message: 'Playground sandbox execution timed out.',
+    safeReason: 'Sandbox execution did not finish within the configured timeout.',
   },
 } as const satisfies Record<
   PlaygroundApiErrorCode,
