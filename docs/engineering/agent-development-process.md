@@ -25,11 +25,12 @@ Implementation work follows this sequence:
 8. Run relevant broader tests.
 9. Check spec compliance.
 10. Check SDK impact.
-11. Check audit and observability compliance eligibility.
-12. Check code quality and architecture boundaries.
-13. Run final verification.
-14. Commit with a focused message.
-15. Report what changed, what was verified, and any residual risk.
+11. Check security compliance.
+12. Check audit and observability compliance eligibility.
+13. Check code quality and architecture boundaries.
+14. Run final verification.
+15. Commit with a focused message.
+16. Report what changed, what was verified, and any residual risk.
 ```
 
 ## TDD Requirements
@@ -106,6 +107,18 @@ If SDK-impacting, the agent must verify:
   behavior changes.
 - Package boundaries remain safe: SDKs must not acquire, refresh, persist, vault, or log user,
   provider, npm, database, Redis, or session credentials.
+- SDK package security remains safe before any release or readiness claim:
+  - Package contents are controlled by explicit `files` allowlists.
+  - Tarball inspection confirms no `.env` files, generated outputs, caches, coverage, tests,
+    internal-only files, raw provider payloads, raw MCP tool arguments, prompts, database URLs,
+    Redis URLs, private keys, cookies, auth codes, access tokens, refresh tokens, npm tokens, or
+    session tokens are included.
+  - SDK packages do not introduce runtime credential storage, token refresh, token vaulting,
+    logging of credentials, or browser exposure of provider credentials.
+  - Local automation does not run `npm publish`, `npm login`, `npm token`, or equivalent registry
+    mutation commands.
+  - Publication evidence remains readiness-only unless a separate operator-owned publication
+    record proves real npm publication.
 - Relevant SDK checks run, choosing the narrowest useful commands first:
 
 ```bash
@@ -132,6 +145,57 @@ SDK verification: <commands run>
 ```
 
 If SDK impact is applicable but not checked, the task is not complete.
+
+## Security Compliance Review
+
+Every implementation task must include a security review before completion. This applies even when
+the change is not SDK-impacting, audit-eligible, or observability-eligible.
+
+A change is security-impacting when it affects:
+
+- Authentication, authorization, session handling, signup, sign-in, sign-out, OAuth, API keys, MCP
+  bearer tokens, or AI-client connection state.
+- User, provider, admin, organization, marketplace, tool, permission, role, policy, or audit data.
+- Provider token storage, token refresh, reconnect, disconnect, vaulting, KMS, encryption,
+  redaction, masking, or credential handling.
+- Public API input validation, output serialization, generated schemas, webhooks, callbacks,
+  redirects, CORS, cookies, headers, or CSRF boundaries.
+- External calls, MCP server routing, tool execution, high-risk confirmation flows, rate limits,
+  emergency disables, queues, retries, timeouts, or degraded-mode behavior.
+- Logs, traces, metrics, evidence files, screenshots, docs, generated artifacts, package contents,
+  fixtures, seed data, or any output that could leak sensitive values.
+- Dependencies, build scripts, package scripts, release scripts, Docker images, CI workflows, or
+  deployment configuration.
+
+If security-impacting, the agent must verify:
+
+- Authorization and ownership checks are enforced server-side, not only hidden in UI components.
+- Inputs are validated through structured schemas or typed boundaries, not ad hoc string handling
+  for security-sensitive values.
+- Outputs, logs, audit metadata, traces, screenshots, docs, and evidence redact tokens, secrets,
+  cookies, authorization codes, passwords, private keys, database URLs, Redis URLs, provider
+  payloads, raw prompts, and raw MCP tool arguments.
+- Secrets and environment-specific values remain configuration-driven and are not hardcoded.
+- New dependencies, scripts, release steps, generated artifacts, and package contents do not
+  introduce credential exposure or unexpected execution paths.
+- Tests or focused verification cover the security behavior where practical; otherwise the
+  implementation notes explain the residual risk.
+
+If not security-impacting, the agent must state:
+
+```text
+Security impact: not applicable because <reason>.
+```
+
+If security-impacting, the agent must state:
+
+```text
+Security impact: applicable
+Security compliance: passed
+Security verification: <commands or review performed>
+```
+
+If security impact is applicable but not checked, the task is not complete.
 
 ## Audit And Observability Compliance Review
 
@@ -197,13 +261,15 @@ Before final completion, the agent must report:
 ```text
 SDK impact: applicable/not applicable
 SDK compliance: passed/not applicable
+Security impact: applicable/not applicable
+Security compliance: passed/not applicable
 Audit eligibility: applicable/not applicable
 Audit compliance: passed/not applicable
 Observability eligibility: applicable/not applicable
 Observability compliance: passed/not applicable
 ```
 
-If either compliance check is applicable but not passed, the task is not complete.
+If any applicable compliance check is not passed, the task is not complete.
 
 ## Code Quality Review
 
