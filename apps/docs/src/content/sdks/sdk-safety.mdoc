@@ -1,0 +1,52 @@
+---
+title: SDK Safety Helpers
+description: Use shared SDK safety helpers to redact diagnostics and reject sensitive evidence.
+section: sdk
+audience: developer
+status: preview
+updated: 2026-05-22
+---
+
+# SDK Safety Helpers
+
+`@pine-connect/sdk-safety` contains shared redaction and safe error helpers for SDK integrations.
+Actual npm publication has not been performed; see [SDK installation handoff](/sdks/installation)
+for intended registry commands and local tarball commands.
+
+## Safe redaction example
+
+```ts
+import {
+  assertNoSdkSensitiveEvidence,
+  redactSdkSensitiveString,
+  toSafeSdkError,
+} from '@pine-connect/sdk-safety';
+
+const safeMessage = redactSdkSensitiveString('Connector request failed with status 503.');
+assertNoSdkSensitiveEvidence(safeMessage);
+
+const safeError = toSafeSdkError(new Error(safeMessage), {
+  code: 'unavailable',
+  retryable: true,
+});
+
+console.log(safeError.toJSON());
+```
+
+The safety helpers are for diagnostics, evidence, and error serialization. They are not a substitute
+for backend token storage, provider OAuth handling, or MCP Nexus policy checks.
+
+## Auth and secrets boundary
+
+SDK callers provide short-lived MCP Nexus tokens to `@pine-connect/client` at call time. The safety
+package does not acquire, refresh, persist, vault, or log credentials.
+
+Provider tokens stay backend-only. Do not pass provider access tokens, refresh tokens, client
+secrets, cookies, OAuth codes, raw provider responses, or raw MCP tool arguments to safety helpers as
+ordinary log content. Redaction is a last line of defense, not permission to collect sensitive data.
+
+## Package-specific usage
+
+Use `@pine-connect/sdk-safety` when SDK evidence, error payloads, or support diagnostics need a
+shared redaction contract. Use `@pine-connect/client` for consumer API calls and
+`@pine-connect/provider` for safe provider metadata artifacts.

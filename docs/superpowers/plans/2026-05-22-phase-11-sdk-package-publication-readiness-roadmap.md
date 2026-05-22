@@ -211,25 +211,66 @@ Local implementation note:
 
 ### Slice 88: SDK Public Docs Installation Handoff
 
-Status: Planned.
+Status: Complete.
 
 Goal: Prepare public SDK docs for installation and release handoff without claiming that publication
 has happened.
 
 Deliverables:
 
-- [ ] Public installation docs for each SDK package.
-- [ ] Versioning and SemVer guidance.
-- [ ] Safe token handling guidance.
-- [ ] Package boundary and dependency guidance.
-- [ ] Tarball-readiness and publication-status wording.
-- [ ] Support, issue, and security disclosure handoff.
+- [x] Public installation docs for each SDK package.
+- [x] Versioning and SemVer guidance.
+- [x] Safe token handling guidance.
+- [x] Package boundary and dependency guidance.
+- [x] Tarball-readiness and publication-status wording.
+- [x] Support, issue, and security disclosure handoff.
 
 Evidence:
 
 - Docs do not contain secrets or live credentials.
 - Docs do not claim actual npm publication unless a later operator-owned evidence file proves it.
 - Docs distinguish local tarball validation from registry publication.
+- SDK installation handoff docs include intended post-publication registry commands for
+  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+- SDK installation handoff docs include Slice 87 local tarball commands for
+  `outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-client-0.1.0.tgz`,
+  `outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-provider-0.1.0.tgz`, and
+  `outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-sdk-safety-0.1.0.tgz`.
+- SDK docs link the dry-run pack and install-from-tarball evidence templates:
+  `docs/templates/phase-11-sdk-pack-dry-run-evidence.md` and
+  `docs/templates/phase-11-sdk-install-from-tarball-evidence.md`.
+- Auth and security docs state that SDK callers provide short-lived MCP Nexus tokens; SDKs do not
+  acquire, refresh, persist, vault, or log credentials; provider tokens stay backend-only; provider
+  OAuth access tokens, refresh tokens, raw provider responses, and raw MCP tool arguments must not be
+  passed into SDK constructors, configuration, support logs, or evidence files.
+- Provider SDK and SDK safety docs include package-specific safe examples.
+- Actual npm publication has not been performed.
+
+Local implementation note:
+
+- Implementer: current Codex implementation worker in
+  `/Users/arelligoutham/Desktop/pine-connect/.worktrees/sdk-publishing-readiness`, with owned files
+  limited to SDK docs, SDK docs content tests, SDK navigation, package README links, Phase 11
+  roadmap, and phase tracker updates.
+- Spec review gate: pass; Slice 88 deliverables, publication boundary wording, local tarball
+  boundary wording, evidence template links, and package-specific docs coverage were checked against
+  this roadmap and the Phase 11 product tracker.
+- Code quality review result: pass; docs use existing Markdoc/frontmatter patterns, navigation uses
+  the existing SDK group, and tests assert the installation/auth/security/examples contract.
+- Security/package-boundary review result: pass; docs separate registry commands from local tarball
+  validation, avoid public npm availability claims, and keep provider credentials backend-only.
+- Security and no-secrets review result: pass; docs and package README links avoid live credentials,
+  npm tokens, cookies, OAuth codes, callback query strings, private keys, provider secrets, raw
+  provider payloads, raw prompts, raw MCP tool arguments, database URLs, and Redis URLs.
+- Audit eligibility: not applicable; no runtime product audit event behavior changed.
+- Observability eligibility: not applicable; no runtime telemetry or alerting behavior changed.
+- Focused verification result: pass after remediation with `pnpm --filter @pine-connect/docs check`,
+  `pnpm --filter @pine-connect/docs test`, `pnpm smoke:phase11:sdk-pack-dry-run`,
+  `pnpm smoke:phase11:sdk-install-from-tarball`, publication/secrets `rg` checks, and
+  `git diff --check`.
+- CI evidence impact: existing docs checks and Phase 11 smoke scripts cover the Slice 88 docs
+  contract and local package-readiness evidence.
+- Actual npm publication was not performed.
 
 ### Slice 89: SDK Publication Release Gate
 

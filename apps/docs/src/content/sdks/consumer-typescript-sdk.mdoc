@@ -4,7 +4,7 @@ description: Use the MCP Nexus TypeScript client to list connectors, check permi
 section: sdk
 audience: developer
 status: preview
-updated: 2026-05-21
+updated: 2026-05-22
 ---
 
 # Consumer TypeScript SDK
@@ -13,13 +13,20 @@ The consumer TypeScript SDK is a typed client for applications that already have
 
 ## Installation boundary
 
-The package is workspace-local while Phase 9 validation continues. Do not publish it to npm or document a public install command until the release gate approves SDK publication.
+Actual npm publication has not been performed. The intended public registry command after
+operator-owned publication is:
 
-Applications should import `McpNexusClient` from `@pine-connect/client` inside this repository or from a private package build approved by the deployment owner.
+```bash
+npm install @pine-connect/client
+```
+
+Before publication, use the local tarball command in [SDK installation handoff](/sdks/installation)
+and the committed evidence templates for dry-run pack and install-from-tarball validation.
 
 ## Initialize the client
 
-Initialize the client with an environment-provided API origin and a caller-owned access-token provider. The SDK never persists, logs, or refreshes provider credentials.
+Initialize the client with an environment-provided API origin and a caller-owned short-lived MCP
+Nexus token provider. The SDK never acquires, persists, vaults, logs, or refreshes credentials.
 
 ```ts
 import { McpNexusClient } from '@pine-connect/client';
@@ -123,6 +130,10 @@ try {
 
 ## Examples and contract evidence
 
-The local examples in `examples/sdk-client` use a mock fetch adapter and do not require live credentials. Run `pnpm smoke:phase9:sdk-docs` to verify the documentation contract, safe examples, and API route alignment.
+The local examples use a mock fetch adapter and do not require live credentials. Use
+`/templates/phase-11-sdk-pack-dry-run-evidence.md` and
+`/templates/phase-11-sdk-install-from-tarball-evidence.md` as the public package readiness evidence
+templates. The repository files live under `docs/templates/`.
 
-Manual npm publication and production SDK consumer validation remain blocked until sanitized operator-owned evidence is supplied.
+Manual npm publication and production SDK consumer validation remain blocked until sanitized
+operator-owned evidence is supplied.
