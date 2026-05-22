@@ -41,6 +41,12 @@ log credentials.
 Never log tokens, authorization headers, cookies, OAuth codes, provider secrets, or
 credential-bearing URLs before passing evidence through redaction and no-secrets checks.
 
+Report SDK security issues and suspected vulnerabilities through the existing Pine Connect issue
+tracker: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues. Do not paste tokens,
+authorization headers, cookies, OAuth codes, provider secrets, private keys, credential-bearing URLs,
+raw provider payloads, raw MCP tool arguments, or other secrets into issues, logs, screenshots, or
+evidence attachments.
+
 ## Docs And Support
 
 - Public docs: https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/apps/docs/src/content/sdks

@@ -4,11 +4,18 @@ import { describe, expect, it } from 'vitest';
 
 const contentRoot = join(process.cwd(), 'src/content/sdks');
 const openApiArtifactPath = join(process.cwd(), 'static/openapi/pine-connect-api.json');
+const packageReadmeRoot = join(process.cwd(), '../../packages');
 
 function readSdkPage(fileName: string) {
   const pagePath = join(contentRoot, fileName);
   expect(existsSync(pagePath), `${fileName} should exist`).toBe(true);
   return readFileSync(pagePath, 'utf8');
+}
+
+function readPackageReadme(packageName: string) {
+  const readmePath = join(packageReadmeRoot, packageName, 'README.md');
+  expect(existsSync(readmePath), `${packageName} README should exist`).toBe(true);
+  return readFileSync(readmePath, 'utf8');
 }
 
 describe('SDK authored docs', () => {
@@ -35,11 +42,33 @@ describe('SDK authored docs', () => {
     }
 
     expect(combined).toContain('Actual npm publication has not been performed');
-    expect(combined).toContain('/templates/phase-11-sdk-pack-dry-run-evidence.md');
-    expect(combined).toContain('/templates/phase-11-sdk-install-from-tarball-evidence.md');
+    expect(combined).toContain(
+      '[Phase 11 SDK pack dry-run evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-pack-dry-run-evidence.md)',
+    );
+    expect(combined).toContain(
+      '[Phase 11 SDK install-from-tarball evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-install-from-tarball-evidence.md)',
+    );
     expect(combined).not.toContain('No SDK package is published');
     expect(combined).not.toContain('Do not publish it to npm');
     expect(combined).not.toContain('Phase 9 validation continues');
+  });
+
+  it('documents security disclosure handoff without requesting secrets', () => {
+    const security = readSdkPage('security.mdoc');
+    const readmes = [
+      readPackageReadme('sdk-client'),
+      readPackageReadme('sdk-provider'),
+      readPackageReadme('sdk-safety'),
+    ];
+
+    for (const content of [security, ...readmes]) {
+      expect(content).toContain('Report SDK security issues and suspected vulnerabilities');
+      expect(content).toContain('https://github.com/Arelli-Goutham_pinegit/pine-connect/issues');
+      expect(content).toContain('Do not paste tokens');
+      expect(content).toContain('authorization headers');
+      expect(content).toContain('provider secrets');
+      expect(content).toContain('raw MCP tool arguments');
+    }
   });
 
   it('documents support status and safe auth boundaries', () => {
