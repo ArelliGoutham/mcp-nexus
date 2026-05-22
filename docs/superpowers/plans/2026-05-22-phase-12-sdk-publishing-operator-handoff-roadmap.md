@@ -511,7 +511,7 @@ Observability eligibility:
 
 ### Slice 94: Post-Publish Docs Activation Gate
 
-Status: Planned.
+Status: Complete.
 
 Goal: Add a blocked-by-default post-publication activation gate so public docs can switch from
 readiness wording to registry-available wording only after sanitized operator evidence exists.
@@ -529,28 +529,75 @@ Owned files:
 
 Tasks:
 
-- [ ] Write a failing test for the default state:
+- [x] Write a failing test for the default state:
       - status `blocked_operator_evidence_required`;
       - `published_to_npm: blocked_operator_owned`;
       - docs must not claim public registry availability.
-- [ ] Write a failing test for sanitized operator evidence input:
+- [x] Write a failing test for sanitized operator evidence input:
       - accepts package/version/source commit/provenance/public install status;
       - rejects secrets and auth material;
       - returns status `post_publish_docs_ready` only when all three packages have pass evidence.
-- [ ] Implement a report builder that reads optional operator evidence from an explicit file path
+- [x] Implement a report builder that reads optional operator evidence from an explicit file path
       argument or environment variable.
-- [ ] The report must not call npm registry commands itself; it only validates sanitized evidence
+- [x] The report must not call npm registry commands itself; it only validates sanitized evidence
       that a human attached.
-- [ ] Add root script:
+- [x] Add root script:
       - `smoke:phase12:sdk-post-publish-activation`
-- [ ] Update SDK docs to describe the blocked activation gate and the evidence required before
+- [x] Update SDK docs to describe the blocked activation gate and the evidence required before
       public-registry wording can be used.
-- [ ] Run verification:
+- [x] Run verification:
       - `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs`
       - `pnpm smoke:phase12:sdk-post-publish-activation`
       - `pnpm --filter @pine-connect/docs check`
       - `pnpm --filter @pine-connect/docs test`
       - `git diff --check`
+
+Implementation notes:
+
+- [x] Created `scripts/smoke/phase-12-sdk-post-publish-activation-report.mjs` as a filesystem-only
+      activation gate. It reads SDK package manifests, validates docs activation wording, and reads
+      optional JSON operator evidence from an explicit path or
+      `PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE`.
+- [x] Created `scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs` with TDD coverage
+      for default blocked state, pass-capable sanitized evidence, partial evidence remaining blocked,
+      environment-variable evidence input, and secret/auth-material rejection.
+- [x] Created `docs/templates/phase-12-sdk-post-publish-activation-evidence.md` as a
+      placeholder-only handoff template that is not valid pass evidence until a release operator fills
+      a separate JSON file intentionally.
+- [x] Added `smoke:phase12:sdk-post-publish-activation` to the root package scripts.
+- [x] Updated SDK installation docs and content tests so public docs describe the blocked activation
+      gate and do not claim public registry availability by default.
+
+Process evidence:
+
+- Implementer: Codex implementation session for Slice 94.
+- Spec review: Reviewed `docs/engineering/agent-development-process.md`,
+  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  SDK installation docs/content tests, Slice 92 report style, and Phase 11/Slice 92 sensitive
+  evidence scanner patterns.
+- TDD evidence: Red run of
+  `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs` failed because
+  the package script was missing and the report module did not exist. Red run of
+  `pnpm --filter @pine-connect/docs test -- sdk-content.test.ts` failed because installation docs
+  lacked the Slice 94 activation gate wording. Green focused runs passed after implementation.
+- Code/security review: Self-check performed for filesystem-only reads, no child-process execution,
+  no npm registry commands, no workflow files, no generated API docs, no committed runtime evidence,
+  and no public-registry wording activation unless all three packages have sanitized pass evidence.
+- SDK impact: Applicable because SDK installation docs and package availability status are affected.
+  SDK runtime APIs and generated API docs were not changed.
+- Security impact: Applicable because the command validates operator evidence and writes sanitized
+  local release evidence. Compliance passed by rejecting tokens, cookies, OTPs, npm auth config,
+  authorization headers, private keys, database URLs, Redis URLs, provider payloads, raw prompts, raw
+  MCP tool arguments, and secret-bearing evidence keys.
+- Audit eligibility: Not applicable to runtime product audit events because this is a local release
+  evidence command and docs/template handoff.
+- Observability eligibility: Applicable as release-diagnostic evidence; the command emits
+  deterministic blocked/pass statuses and a sanitized Markdown evidence file.
+- Security/no-secrets result: Passed focused contract coverage and docs review; no credential
+  material or raw provider/prompt/tool payload evidence was added.
+- Focused verification:
+  - `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs`
+  - `pnpm --filter @pine-connect/docs test -- sdk-content.test.ts`
 
 Security compliance:
 
@@ -579,15 +626,15 @@ Phase 12 can be called locally complete when:
 - [x] Slice 91 trusted publishing and provenance readiness runbook is complete.
 - [ ] Slice 92 release-candidate evidence bundle passes locally.
 - [x] Slice 93 manual publish and rollback runbook is complete.
-- [ ] Slice 94 post-publish docs activation gate is blocked by default and pass-capable only with
+- [x] Slice 94 post-publish docs activation gate is blocked by default and pass-capable only with
       sanitized operator evidence.
 - [ ] `pnpm smoke:phase11:sdk-publication-release-gate` passes.
 - [ ] `pnpm smoke:phase12:sdk-release-candidate` passes.
-- [ ] `pnpm smoke:phase12:sdk-post-publish-activation` passes in blocked-by-default mode.
-- [ ] `pnpm --filter @pine-connect/docs check` passes.
-- [ ] `pnpm --filter @pine-connect/docs test` passes.
-- [ ] `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'` returns no tracked generated artifacts.
-- [ ] `git diff --check` passes.
+- [x] `pnpm smoke:phase12:sdk-post-publish-activation` passes in blocked-by-default mode.
+- [x] `pnpm --filter @pine-connect/docs check` passes.
+- [x] `pnpm --filter @pine-connect/docs test` passes.
+- [x] `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'` returns no tracked generated artifacts.
+- [x] `git diff --check` passes.
 
 ## Non-Negotiable Publication Boundary
 
