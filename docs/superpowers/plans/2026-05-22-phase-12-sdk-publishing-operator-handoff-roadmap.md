@@ -49,19 +49,24 @@ Out of scope:
 
 Phase 12 implementation is subagent-driven only:
 
-- [ ] Dispatch one implementation subagent per implementation task.
-- [ ] Keep each implementation subagent scoped to the active slice and owned files.
-- [ ] Run a spec review after each implementation task against the Phase 12 product doc, this
+- [x] Dispatch one implementation subagent per implementation task.
+- [x] Keep each implementation subagent scoped to the active slice and owned files.
+- [x] Run a spec review after each implementation task against the Phase 12 product doc, this
       roadmap, and the active slice section.
-- [ ] Run a code quality review after each implementation task.
-- [ ] Run a security review after each implementation task.
-- [ ] Run an SDK impact review after each implementation task.
-- [ ] Record audit eligibility and observability eligibility for each task.
-- [ ] Run focused verification before marking any task complete.
-- [ ] Reject completion if generated docs, scripts, logs, package data, or evidence include
+- [x] Run a code quality review after each implementation task.
+- [x] Run a security review after each implementation task.
+- [x] Run an SDK impact review after each implementation task.
+- [x] Record audit eligibility and observability eligibility for each task.
+- [x] Run focused verification before marking any task complete.
+- [x] Reject completion if generated docs, scripts, logs, package data, or evidence include
       secrets.
-- [ ] Reject completion if repository automation can publish, log in to npm, create npm tokens, or
+- [x] Reject completion if repository automation can publish, log in to npm, create npm tokens, or
       mutate registry state.
+
+Final process reconciliation: Slices 90-94 were implemented with scoped subagent-driven work,
+review gates for spec/code/security/SDK impact, audit and observability eligibility notes,
+no-secrets checks, and focused verification. The final local verification set passed without adding
+tracked generated artifacts or enabling repository-owned npm publication.
 
 ## Implementation Slices
 
@@ -622,19 +627,27 @@ Observability eligibility:
 
 Phase 12 can be called locally complete when:
 
-- [ ] Slice 90 npm organization and access runbook is complete.
+- [x] Slice 90 npm organization and access runbook is complete.
 - [x] Slice 91 trusted publishing and provenance readiness runbook is complete.
-- [ ] Slice 92 release-candidate evidence bundle passes locally.
+- [x] Slice 92 release-candidate evidence bundle passes locally.
 - [x] Slice 93 manual publish and rollback runbook is complete.
 - [x] Slice 94 post-publish docs activation gate is blocked by default and pass-capable only with
       sanitized operator evidence.
-- [ ] `pnpm smoke:phase11:sdk-publication-release-gate` passes.
-- [ ] `pnpm smoke:phase12:sdk-release-candidate` passes.
+- [x] `pnpm smoke:phase11:sdk-publication-release-gate` passes.
+- [x] `pnpm smoke:phase12:sdk-release-candidate` passes.
 - [x] `pnpm smoke:phase12:sdk-post-publish-activation` passes in blocked-by-default mode.
 - [x] `pnpm --filter @pine-connect/docs check` passes.
 - [x] `pnpm --filter @pine-connect/docs test` passes.
 - [x] `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'` returns no tracked generated artifacts.
 - [x] `git diff --check` passes.
+
+Final local evidence: `pnpm smoke:phase11:sdk-publication-release-gate` returned
+`publication_ready` with `published_to_npm: blocked_operator_owned`;
+`pnpm smoke:phase12:sdk-release-candidate` returned `release_candidate_ready` with
+`published_to_npm: blocked_operator_owned`; and
+`pnpm smoke:phase12:sdk-post-publish-activation` returned
+`blocked_operator_evidence_required` with `published_to_npm: blocked_operator_owned`. Actual npm
+publication was not performed and remains operator-owned pending sanitized publication evidence.
 
 ## Non-Negotiable Publication Boundary
 
