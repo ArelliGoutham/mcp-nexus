@@ -1,6 +1,6 @@
 # Slice 102: Playground Evidence Export And Release Gate
 
-**Status:** Planned
+**Status:** In Progress - Tasks 1-3 locally implemented; final verification/review pending
 **Date:** 2026-05-22
 **Phase:** 13 - Playground And Simulation Service
 
@@ -94,10 +94,10 @@ Files:
 
 Steps:
 
-- [ ] Write a failing test that expects the template path to exist and contain the required evidence
+- [x] Write a failing test that expects the template path to exist and contain the required evidence
       sections.
-- [ ] Add the template with placeholders only.
-- [ ] Include sections:
+- [x] Add the template with placeholders only.
+- [x] Include sections:
       - status;
       - generated at;
       - source commit;
@@ -106,7 +106,7 @@ Steps:
       - verification commands;
       - tracked generated artifact check;
       - residual operator-owned work.
-- [ ] Verify the template does not contain real tokens, raw payloads, private URLs, database URLs, or
+- [x] Verify the template does not contain real tokens, raw payloads, private URLs, database URLs, or
       environment-specific secrets.
 
 Focused verification:
@@ -127,19 +127,19 @@ Files:
 
 Steps:
 
-- [ ] Write failing tests for report construction and secret rejection.
-- [ ] Build a deterministic report object with status `playground_release_ready` when checks pass.
-- [ ] Reuse or mirror the boundary checks from `phase-13-playground-boundary-report.mjs` without
+- [x] Write failing tests for report construction and secret rejection.
+- [x] Build a deterministic report object with status `playground_release_ready` when checks pass.
+- [x] Reuse or mirror the boundary checks from `phase-13-playground-boundary-report.mjs` without
       introducing reverse runtime imports.
-- [ ] Verify no Dockerfiles under `apps/playground` or `packages/playground`.
-- [ ] Verify playground config defaults for production execution, execution mode, and sandbox
+- [x] Verify no Dockerfiles under `apps/playground` or `packages/playground`.
+- [x] Verify playground config defaults for production execution, execution mode, and sandbox
       targets.
-- [ ] Verify public root package exports do not expose `findPlaygroundSandboxTarget` or
+- [x] Verify public root package exports do not expose `findPlaygroundSandboxTarget` or
       `runPlaygroundSandboxTargetForTest`.
-- [ ] Verify the report renders sanitized markdown from the template contract.
-- [ ] Restrict runtime evidence output to
+- [x] Verify the report renders sanitized markdown from the template contract.
+- [x] Restrict runtime evidence output to
       `.tmp/phase-13-playground-release-evidence.md`.
-- [ ] Reject sensitive command output and sensitive generated markdown before writing evidence.
+- [x] Reject sensitive command output and sensitive generated markdown before writing evidence.
 
 Focused verification:
 
@@ -162,19 +162,28 @@ Files:
 
 Steps:
 
-- [ ] Add root script:
+- [x] Add root script:
 
 ```json
 "smoke:phase13:playground-release": "node scripts/smoke/phase-13-playground-release-report.mjs"
 ```
 
-- [ ] Update Phase 13 tracker evidence with local release gate coverage.
-- [ ] Document residual operator-owned work:
+- [x] Update Phase 13 tracker evidence with local release gate coverage.
+- [x] Document residual operator-owned work:
       - future Dockerfile/image creation;
       - public hostname and deployment configuration;
       - production environment secrets/config provisioning;
       - operator-owned live/public verification.
-- [ ] Keep status honest: this is local readiness only, not public deployment.
+- [x] Keep status honest: this is local readiness only, not public deployment.
+
+Evidence notes:
+
+- Root script `smoke:phase13:playground-release` runs
+  `node scripts/smoke/phase-13-playground-release-report.mjs`.
+- Phase tracker records local release gate coverage only and leaves Dockerfile/image creation,
+  public hostname/deployment configuration, production secret/config provisioning, and live/public
+  verification as operator-owned work.
+- Final slice verification and review remain unchecked until the controller runs them.
 
 Focused verification:
 
@@ -249,11 +258,11 @@ short console status lines only.
 
 ## Completion Criteria
 
-- [ ] Root release smoke script exists and passes.
-- [ ] Evidence file is generated only under ignored `.tmp`.
-- [ ] Evidence is sanitized.
-- [ ] Phase tracker records local completion and residual operator work.
-- [ ] No Dockerfiles or deployment artifacts are added.
-- [ ] No playground reverse dependencies are introduced.
+- [x] Root release smoke script exists and passes.
+- [x] Evidence file is generated only under ignored `.tmp`.
+- [x] Evidence is sanitized.
+- [x] Phase tracker records local completion and residual operator work.
+- [x] No Dockerfiles or deployment artifacts are added.
+- [x] No playground reverse dependencies are introduced.
 - [ ] Full verification passes.
 - [ ] Final subagent review returns no blocking findings.
