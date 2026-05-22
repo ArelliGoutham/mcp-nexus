@@ -38,7 +38,6 @@ In scope:
 - a new standalone `apps/playground` deployable;
 - a new `packages/playground` domain package;
 - playground-specific server routes owned by `apps/playground`, not `apps/api`;
-- a dedicated Dockerfile for the playground service;
 - environment-driven playground configuration;
 - MCP client simulation for `initialize`, `tools/list`, and `tools/call`;
 - permission, policy, risk, confirmation, rate-limit, kill-switch, and reconnect
@@ -61,6 +60,8 @@ Out of scope:
 - replacing existing admin, developer, customer, or docs surfaces;
 - making the playground the source of truth for registry, permission, policy, or
   audit data.
+- Dockerfile or container image creation. Containerization is deferred to the final
+  project deployment phase.
 
 ## Deployment Boundary
 
@@ -75,15 +76,13 @@ mcp-nexus-docs             docs.<environment-domain>
 mcp-nexus-playground       playground.<environment-domain>
 ```
 
-The playground image is built from a playground-specific Dockerfile, for example:
-
-```text
-apps/playground/Dockerfile
-```
-
 The playground service talks to MCP Nexus APIs over HTTP where it needs runtime
 data. It must not bypass the service boundary by importing API route handlers,
 application services, or database repositories owned by the main API service.
+
+Dockerfiles and production image build definitions are intentionally deferred to
+the final deployment phase. Phase 13 may document the expected deployment
+boundary, but it must not create Dockerfiles.
 
 ## Modular Monolith Boundary
 
@@ -254,7 +253,6 @@ Phase 13 is locally complete when:
   buildable service;
 - `packages/playground` owns playground domain logic with no reverse dependency
   from existing API/web/docs runtime packages;
-- the playground has a separate Dockerfile;
 - configuration is environment-driven;
 - simulation mode supports MCP client, tool list, tool call, policy, permission,
   confirmation, rate-limit, kill-switch, and reconnect-required scenarios;
@@ -270,6 +268,7 @@ The following remains outside local completion:
 
 - provisioning a real playground hostname;
 - deploying the playground pod/image to shared infrastructure;
+- creating Dockerfiles and final container image build definitions;
 - creating service credentials for non-local environments;
 - connecting managed logs, metrics, and traces;
 - allowing any live third-party provider execution;
