@@ -201,4 +201,22 @@ describe('POST /api/playground/runs', () => {
     expect(body.error.code).toBe('playground_unsafe_mode');
     expect(JSON.stringify(body)).not.toMatch(/access_token|secret-value/iu);
   });
+
+  it('returns a safe JSON error envelope for unsupported methods', async () => {
+    const { GET } = await import('./route.js');
+
+    const response = GET(
+      new Request(routeUrl, {
+        method: 'GET',
+        headers: { 'x-request-id': 'run_route_req_11' },
+      }),
+    );
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('x-playground-request-id')).toBe('run_route_req_11');
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('run_route_req_11');
+    expect(body.error.code).toBe('playground_invalid_input');
+  });
 });

@@ -154,4 +154,33 @@ describe('GET /api/playground/runs/[runId]', () => {
     expect(response.status).toBe(403);
     expect(body.error.code).toBe('playground_unsafe_mode');
   });
+
+  it('rejects secret-bearing run IDs before lookup without echoing them', async () => {
+    const response = await getRun('run_authorization_code_1', 'get_run_req_7');
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('get_run_req_7');
+    expect(body.error.code).toBe('playground_invalid_input');
+    expect(JSON.stringify(body)).not.toMatch(/authorization_code/iu);
+  });
+
+  it('returns a safe JSON error envelope for unsupported methods', async () => {
+    const { POST } = await import('./route.js');
+
+    const response = POST(
+      new Request(`${baseUrl}/any-run`, {
+        method: 'POST',
+        headers: { 'x-request-id': 'get_run_req_8' },
+      }),
+    );
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('x-playground-request-id')).toBe('get_run_req_8');
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('get_run_req_8');
+    expect(body.error.code).toBe('playground_invalid_input');
+  });
 });

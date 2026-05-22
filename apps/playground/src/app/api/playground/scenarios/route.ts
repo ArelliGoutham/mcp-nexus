@@ -7,6 +7,7 @@ import {
   createPlaygroundApiErrorResponse,
 } from '../../../../server/playground-api-errors.js';
 import { createPlaygroundRequestContext } from '../../../../server/playground-api-request.js';
+import { createPlaygroundUnsupportedMethodResponse } from '../../../../server/playground-route-methods.js';
 import { createPlaygroundRouteRunService } from '../../../../server/playground-route-runtime.js';
 
 const playgroundRequestIdHeader = 'x-playground-request-id';
@@ -36,3 +37,9 @@ export const GET = (request: Request): Response => {
     throw error;
   }
 };
+
+export const POST = createPlaygroundUnsupportedMethodResponse;
+export const PUT = createPlaygroundUnsupportedMethodResponse;
+export const PATCH = createPlaygroundUnsupportedMethodResponse;
+export const DELETE = createPlaygroundUnsupportedMethodResponse;
+export const OPTIONS = createPlaygroundUnsupportedMethodResponse;

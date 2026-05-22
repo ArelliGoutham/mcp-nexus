@@ -245,4 +245,33 @@ describe('GET /api/playground/runs/[runId]/evidence', () => {
     expect(response.status).toBe(413);
     expect(body.error.code).toBe('playground_evidence_too_large');
   });
+
+  it('rejects secret-bearing run IDs before lookup without echoing them', async () => {
+    const response = await getEvidence('req_access_token_abc', 'evidence_req_8');
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('evidence_req_8');
+    expect(body.error.code).toBe('playground_invalid_input');
+    expect(JSON.stringify(body)).not.toMatch(/access_token/iu);
+  });
+
+  it('returns a safe JSON error envelope for unsupported methods', async () => {
+    const { POST } = await import('./route.js');
+
+    const response = POST(
+      new Request(`${baseUrl}/any-run/evidence`, {
+        method: 'POST',
+        headers: { 'x-request-id': 'evidence_req_9' },
+      }),
+    );
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('x-playground-request-id')).toBe('evidence_req_9');
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('evidence_req_9');
+    expect(body.error.code).toBe('playground_invalid_input');
+  });
 });

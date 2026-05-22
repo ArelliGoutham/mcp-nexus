@@ -8,10 +8,12 @@ import {
   createPlaygroundApiErrorResponse,
 } from '../../../../../../server/playground-api-errors.js';
 import { createPlaygroundRequestContext } from '../../../../../../server/playground-api-request.js';
+import { createPlaygroundUnsupportedMethodResponse } from '../../../../../../server/playground-route-methods.js';
 import {
   assertPlaygroundRouteRuntimeAvailable,
   createPlaygroundRouteRunService,
 } from '../../../../../../server/playground-route-runtime.js';
+import { assertNoPlaygroundSecretBearingInput } from '../../../../../../server/playground-secret-redaction.js';
 
 const playgroundRequestIdHeader = 'x-playground-request-id';
 
@@ -27,6 +29,7 @@ export const POST = async (request: Request, routeContext: RouteContext): Promis
   try {
     const config = assertPlaygroundRouteRuntimeAvailable();
     const { runId } = await routeContext.params;
+    assertNoPlaygroundSecretBearingInput(runId);
     parsePlaygroundCreateStepRequest(await request.text());
 
     const service = createPlaygroundRouteRunService(config);
@@ -50,3 +53,9 @@ export const POST = async (request: Request, routeContext: RouteContext): Promis
     throw error;
   }
 };
+
+export const GET = createPlaygroundUnsupportedMethodResponse;
+export const PUT = createPlaygroundUnsupportedMethodResponse;
+export const PATCH = createPlaygroundUnsupportedMethodResponse;
+export const DELETE = createPlaygroundUnsupportedMethodResponse;
+export const OPTIONS = createPlaygroundUnsupportedMethodResponse;

@@ -1,18 +1,19 @@
 import { PlaygroundApiError } from './playground-api-errors.js';
 
 const secretBearingPatterns = [
-  /\bBearer\b/iu,
-  /\brefresh[_-]?token\b/iu,
-  /\baccess[_-]?token\b/iu,
-  /\bapi[_-]?key\b/iu,
+  /(?:^|[^a-z0-9])Bearer(?:$|[^a-z0-9])/iu,
+  /(?:^|[^a-z0-9])refresh[_-]?token(?:$|[^a-z0-9])/iu,
+  /(?:^|[^a-z0-9])access[_-]?token(?:$|[^a-z0-9])/iu,
+  /(?:^|[^a-z0-9])auth(?:orization)?[_-]?code(?:$|[^a-z0-9])/iu,
+  /(?:^|[^a-z0-9])api[_-]?key(?:$|[^a-z0-9])/iu,
   /\bset-cookie\s*:/iu,
   /\bcookie\s*:/iu,
-  /\bpassword\b/iu,
+  /(?:^|[^a-z0-9])password(?:$|[^a-z0-9])/iu,
   /\bprivate\s+key\b/iu,
-  /\bpostgres:\/\/[^\s"'<>]+/iu,
-  /\bpostgresql:\/\/[^\s"'<>]+/iu,
-  /\bredis:\/\/[^\s"'<>]+/iu,
-  /\brediss:\/\/[^\s"'<>]+/iu,
+  /postgres:\/\/[^\s"'<>]+/iu,
+  /postgresql:\/\/[^\s"'<>]+/iu,
+  /redis:\/\/[^\s"'<>]+/iu,
+  /rediss:\/\/[^\s"'<>]+/iu,
 ] as const;
 
 const hasSecretBearingString = (value: string): boolean =>

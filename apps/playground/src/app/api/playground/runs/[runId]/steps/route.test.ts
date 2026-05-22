@@ -228,4 +228,33 @@ describe('POST /api/playground/runs/[runId]/steps', () => {
     expect(response.status).toBe(409);
     expect(body.error.code).toBe('playground_max_steps');
   });
+
+  it('rejects secret-bearing run IDs before body parsing without echoing them', async () => {
+    const response = await postStep('req_auth_code_abc', '{malformed', 'step_req_11');
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('step_req_11');
+    expect(body.error.code).toBe('playground_invalid_input');
+    expect(JSON.stringify(body)).not.toMatch(/auth_code/iu);
+  });
+
+  it('returns a safe JSON error envelope for unsupported methods', async () => {
+    const { GET } = await import('./route.js');
+
+    const response = GET(
+      new Request(`${baseUrl}/any-run/steps`, {
+        method: 'GET',
+        headers: { 'x-request-id': 'step_req_12' },
+      }),
+    );
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('x-playground-request-id')).toBe('step_req_12');
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('step_req_12');
+    expect(body.error.code).toBe('playground_invalid_input');
+  });
 });

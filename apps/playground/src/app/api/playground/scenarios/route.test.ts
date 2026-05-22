@@ -127,4 +127,22 @@ describe('GET /api/playground/scenarios', () => {
     expect(body.requestId).toBe('route_req_4');
     expect(body.error.code).toBe('playground_unsafe_mode');
   });
+
+  it('returns a safe JSON error envelope for unsupported methods', async () => {
+    const { POST } = await import('./route.js');
+
+    const response = POST(
+      new Request(routeUrl, {
+        method: 'POST',
+        headers: { 'x-request-id': 'route_req_5' },
+      }),
+    );
+    const body = await readJson<ErrorBodyForTest>(response);
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('x-playground-request-id')).toBe('route_req_5');
+    expect(body.ok).toBe(false);
+    expect(body.requestId).toBe('route_req_5');
+    expect(body.error.code).toBe('playground_invalid_input');
+  });
 });
