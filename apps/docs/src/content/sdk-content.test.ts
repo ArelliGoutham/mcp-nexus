@@ -55,6 +55,14 @@ describe('SDK authored docs', () => {
     expect(combined).toContain('Operator-owned publication checklist');
     expect(combined).toContain('Trusted publishing/provenance configuration');
     expect(combined).toContain('Post-publication install check from the public registry');
+    expect(combined).toContain('post-publication activation gate is blocked by default');
+    expect(combined).toContain('pnpm smoke:phase12:sdk-post-publish-activation');
+    expect(combined).toContain(
+      '[Phase 12 SDK post-publish activation evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-12-sdk-post-publish-activation-evidence.md)',
+    );
+    expect(combined).toContain('Public registry availability is not claimed by default');
+    expect(combined).not.toContain('packages are available from the public npm registry');
+    expect(combined).not.toContain('published_to_npm: pass');
     expect(combined).not.toContain('No SDK package is published');
     expect(combined).not.toContain('Do not publish it to npm');
     expect(combined).not.toContain('Phase 9 validation continues');

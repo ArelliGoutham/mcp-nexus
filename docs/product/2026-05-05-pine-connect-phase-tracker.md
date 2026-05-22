@@ -660,3 +660,14 @@ test -- openapi` command still ran unrelated health-route tests and failed
       preserving that actual npm publication has not been performed until operator evidence exists.
       Slice 93 does not publish packages, query the public registry, install from the public registry,
       log in to npm, create tokens, deprecate packages, or remove registry versions.
+- [x] Complete Slice 94 Post-Publish Docs Activation Gate. Slice 94 adds
+      `smoke:phase12:sdk-post-publish-activation`, a filesystem-only blocked-by-default report that
+      validates optional sanitized JSON operator evidence before SDK docs can switch from readiness
+      wording to public-registry availability wording. The report returns
+      `blocked_operator_evidence_required` with `published_to_npm: blocked_operator_owned` by
+      default, accepts package/version/source commit/provenance/public install pass evidence for all
+      three SDK packages, rejects tokens, cookies, OTPs, npm auth config, authorization headers,
+      private keys, database URLs, Redis URLs, provider payloads, raw prompts, and raw MCP tool
+      arguments, and writes runtime evidence only to ignored `.tmp`. Slice 94 does not publish
+      packages, query the public registry, run public installs, log in to npm, create tokens, or add
+      registry automation.
