@@ -565,7 +565,9 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   `pnpm smoke:phase11:sdk-pack-dry-run` at
   `.tmp/phase-11-sdk-pack-dry-run-evidence.md` by default; the committed
   `docs/templates/phase-11-sdk-pack-dry-run-evidence.md` file remains a stable placeholder
-  template. Actual npm publication remains blocked until operator-owned release action.
+  template. Slice 86 implementation and remediations were completed by worker agents with explorer
+  review gates, matching the Phase 11 subagent-driven-only process. Actual npm publication remains
+  blocked until operator-owned release action.
 - [ ] Complete Slice 87 SDK Install-From-Tarball Conformance.
 - [ ] Complete Slice 88 SDK Public Docs Installation Handoff.
 - [ ] Complete Slice 89 SDK Publication Release Gate. Slice 89 validates final readiness before any
