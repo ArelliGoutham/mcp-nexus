@@ -4,6 +4,11 @@ import path from 'node:path';
 import test from 'node:test';
 
 const rootDir = path.resolve(new URL('../..', import.meta.url).pathname);
+const sdkPackageManifestPaths = [
+  'packages/sdk-client/package.json',
+  'packages/sdk-provider/package.json',
+  'packages/sdk-safety/package.json',
+];
 
 test('package.json exposes the Phase 12 SDK release-candidate script', async () => {
   const packageJson = JSON.parse(await fs.readFile(new URL('../../package.json', import.meta.url)));
@@ -19,14 +24,21 @@ test('builds the Slice 92 release-candidate evidence contract without publishing
     buildPhase12SdkReleaseCandidateReport,
     defaultPhase12SdkReleaseCandidateOutputPath,
     phase12SdkReleaseCandidateEvidenceIds,
+    phase12SdkReleaseCandidatePhase11TimeoutMs,
   } = await import('./phase-12-sdk-release-candidate-report.mjs');
   const commands = [];
+  const expectedPackages = await Promise.all(
+    sdkPackageManifestPaths.map(async (manifestPath) => {
+      const manifest = JSON.parse(await fs.readFile(path.join(rootDir, manifestPath), 'utf8'));
+      return [manifest.name, manifest.version];
+    }),
+  );
 
   const report = await buildPhase12SdkReleaseCandidateReport({
     generatedAt: '2026-05-22T00:00:00.000Z',
     rootDir,
     runCommand: async (command, args, options) => {
-      commands.push({ args, command, cwd: path.relative(rootDir, options.cwd) });
+      commands.push({ args, command, cwd: path.relative(rootDir, options.cwd), timeout: options.timeout });
       if (command === 'git' && args.join(' ') === 'rev-parse HEAD') {
         return { stdout: 'abc123def456\n', stderr: '' };
       }
@@ -42,6 +54,7 @@ test('builds the Slice 92 release-candidate evidence contract without publishing
   });
 
   assert.equal(defaultPhase12SdkReleaseCandidateOutputPath, '.tmp/phase-12-sdk-release-candidate-evidence.md');
+  assert.equal(phase12SdkReleaseCandidatePhase11TimeoutMs, 2 * 60 * 1000);
   assert.deepEqual(phase12SdkReleaseCandidateEvidenceIds, [
     'source_commit',
     'phase11_release_gate',
@@ -55,14 +68,7 @@ test('builds the Slice 92 release-candidate evidence contract without publishing
   assert.equal(report.sourceCommit, 'abc123def456');
   assert.equal(report.phase11ReleaseGate.status, 'publication_ready');
   assert.equal(report.noSecrets.status, 'pass');
-  assert.deepEqual(
-    report.packages.map((pkg) => [pkg.name, pkg.version]),
-    [
-      ['@pine-connect/client', '0.1.0'],
-      ['@pine-connect/provider', '0.1.0'],
-      ['@pine-connect/sdk-safety', '0.1.0'],
-    ],
-  );
+  assert.deepEqual(report.packages.map((pkg) => [pkg.name, pkg.version]), expectedPackages);
   assert.deepEqual(
     report.runbooks.map((runbook) => [runbook.id, runbook.status]),
     [
@@ -77,13 +83,20 @@ test('builds the Slice 92 release-candidate evidence contract without publishing
   assert.match(report.markdown, /published_to_npm: blocked_operator_owned/u);
   assert.match(report.markdown, /Source commit: abc123def456/u);
   assert.match(report.markdown, /Phase 11 release gate: publication_ready/u);
-  assert.match(report.markdown, /@pine-connect\/client \| 0\.1\.0/u);
+  for (const [name, version] of expectedPackages) {
+    assert.match(report.markdown, new RegExp(`${name.replace('/', '\\/')} \\| ${version.replaceAll('.', '\\.')}`, 'u'));
+  }
   assert.match(report.markdown, /slice90_npm_organization_access \| present/u);
   assert.match(report.markdown, /No-secrets result: pass/u);
 
   assert.deepEqual(commands, [
-    { command: 'git', args: ['rev-parse', 'HEAD'], cwd: '' },
-    { command: 'pnpm', args: ['smoke:phase11:sdk-publication-release-gate'], cwd: '' },
+    { command: 'git', args: ['rev-parse', 'HEAD'], cwd: '', timeout: undefined },
+    {
+      command: 'pnpm',
+      args: ['smoke:phase11:sdk-publication-release-gate'],
+      cwd: '',
+      timeout: phase12SdkReleaseCandidatePhase11TimeoutMs,
+    },
   ]);
 });
 
@@ -143,5 +156,60 @@ test('rejects secret-bearing command output before writing evidence', async () =
         },
       }),
     /Found sensitive Phase 12 SDK release-candidate evidence/u,
+  );
+});
+
+test('rejects common plural sensitive evidence labels', async () => {
+  const { assertNoSensitivePhase12SdkReleaseCandidateEvidence } = await import(
+    './phase-12-sdk-release-candidate-report.mjs'
+  );
+
+  for (const sensitiveValue of [
+    'cookies=sessionid',
+    'raw_prompts=operator raw input',
+    'raw_mcp_tool_args={"token":"redacted"}',
+    'raw_provider_payloads={"messages":[]}',
+  ]) {
+    assert.throws(
+      () => assertNoSensitivePhase12SdkReleaseCandidateEvidence(sensitiveValue),
+      /Found sensitive Phase 12 SDK release-candidate evidence/u,
+      sensitiveValue,
+    );
+  }
+});
+
+test('fails clearly when a required runbook or template is missing', async () => {
+  const { buildPhase12SdkReleaseCandidateReport } = await import(
+    './phase-12-sdk-release-candidate-report.mjs'
+  );
+  const missingPath = path.join(rootDir, 'docs/operations/sdk-npm-organization-access-runbook.md');
+
+  await assert.rejects(
+    () =>
+      buildPhase12SdkReleaseCandidateReport({
+        rootDir,
+        readFile: async (filePath, encoding) => {
+          if (filePath === missingPath) {
+            const error = new Error('mock missing file');
+            error.code = 'ENOENT';
+            throw error;
+          }
+          return fs.readFile(filePath, encoding);
+        },
+        runCommand: async (command, args) => {
+          if (command === 'git' && args.join(' ') === 'rev-parse HEAD') {
+            return { stdout: 'abc123def456\n', stderr: '' };
+          }
+          if (command === 'pnpm' && args.join(' ') === 'smoke:phase11:sdk-publication-release-gate') {
+            return {
+              stdout:
+                'Phase 11 SDK publication release gate: publication_ready\npublished_to_npm: blocked_operator_owned\nActual npm publication: not performed\n',
+              stderr: '',
+            };
+          }
+          throw new Error(`Unexpected command: ${command} ${args.join(' ')}`);
+        },
+      }),
+    /Required Slice 92 runbook\/template missing: docs\/operations\/sdk-npm-organization-access-runbook\.md/u,
   );
 });
