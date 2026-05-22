@@ -34,6 +34,8 @@ In scope:
 - `@pine-connect/sdk-safety`
 - Package metadata and SemVer contract.
 - Explicit package contents allowlists.
+- Public scoped npm readiness requiring `publishConfig.access: "public"` for `@pine-connect/*`
+  packages unless a future product decision moves SDK distribution to a private registry.
 - Dry-run pack and tarball inspection evidence.
 - Install-from-tarball conformance.
 - Public docs installation handoff.
@@ -89,6 +91,12 @@ Deliverables:
   `license`, `repository`, `homepage`, `bugs`, `author` or `maintainers`, `sideEffects`,
   `publishConfig`, `files`, `exports`, `main`, `types`, dependency boundaries, and script
   expectations.
+- [ ] First public local readiness version fixed at `0.1.0` for all three SDK packages unless a
+  later reviewed product decision changes the value before Slice 86 implementation begins.
+- [ ] Public scoped npm access contract requiring `publishConfig.access: "public"` under
+  `@pine-connect/*` unless a future product decision moves SDK distribution to a private registry.
+- [ ] Cross-slice rule that Slice 86 may remove `private: true` for local dry-run readiness, while
+  Slice 89 validates final release readiness before any operator-owned real npm publication.
 - [ ] README and LICENSE coverage decision.
 - [ ] Package contents allowlist policy.
 - [ ] Provenance and CI evidence model.
@@ -111,6 +119,10 @@ Deliverables:
 
 - [ ] Package manifest metadata updates for each SDK package.
 - [ ] Explicit `files` allowlists for each SDK package.
+- [ ] Remove `private: true` for local package dry-run readiness.
+- [ ] Set package versions to `0.1.0`.
+- [ ] Add `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*`
+  scope.
 - [ ] Package README and license coverage.
 - [ ] Dry-run pack command wiring.
 - [ ] Tarball manifest inspection script.
@@ -119,6 +131,8 @@ Deliverables:
 Evidence:
 
 - Package tarballs include only approved files.
+- Package manifests are locally packable and publishable for dry-run readiness without waiting for
+  Slice 89 release-gate validation.
 - Tarball evidence records package name, version, tarball path, integrity or hash, file list, build
   command, pack command, and source commit.
 - Evidence rejects credentials, tokens, cookies, callback query strings, private keys, `.env` files,
@@ -190,6 +204,8 @@ Evidence:
 - Release gate fails if package metadata remains private, version remains `0.0.0`, allowlists are
   absent, tarball contents are unsafe, install conformance fails, docs claim publication without
   evidence, or no-secrets checks fail.
+- Release gate validates final SDK package publication readiness after Slice 86 local dry-run
+  metadata changes; it is not a prerequisite for Slice 86 to remove `private: true`.
 - Release gate may produce `publication_ready`.
 - Release gate must not produce `published_to_npm` without separate operator-owned publication
   evidence.
