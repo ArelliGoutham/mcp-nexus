@@ -1,8 +1,8 @@
 # Pine Connect Phase 12 SDK Publishing Operator Handoff
 
-**Status:** Planned  
-**Date:** 2026-05-22  
-**Product:** Pine Connect  
+**Status:** Planned
+**Date:** 2026-05-22
+**Product:** Pine Connect
 **Phase:** Phase 12 - SDK Publishing Operator Handoff
 
 ## Product Goal
