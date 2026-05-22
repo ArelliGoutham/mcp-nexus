@@ -172,7 +172,7 @@ Observability eligibility:
 
 ### Slice 91: Trusted Publishing And Provenance Readiness
 
-Status: Planned.
+Status: Complete.
 
 Goal: Define a trusted publishing and provenance path that prefers identity-based publishing over
 long-lived npm tokens, while keeping actual npm/GitHub settings changes operator-owned.
@@ -186,29 +186,68 @@ Owned files:
 
 Tasks:
 
-- [ ] Document the recommended trusted publishing model:
+- [x] Document the recommended trusted publishing model:
       - GitHub repository identity;
       - npm trusted publisher package mapping;
       - manual approval before publish jobs;
       - provenance enabled where supported.
-- [ ] Document the non-recommended fallback:
+- [x] Document the non-recommended fallback:
       - short-lived npm token created by a human operator only;
       - token never stored in repo, docs, logs, screenshots, evidence, or local shell history;
       - token revoked after use;
       - security reviewer approval required.
-- [ ] Define required provenance evidence fields:
+- [x] Define required provenance evidence fields:
       - source commit;
       - package name;
       - package version;
       - workflow name or manual operator path;
       - provenance status;
       - publish status remains `blocked_operator_owned` before real publication.
-- [ ] Add a committed evidence template with placeholders only.
-- [ ] Add a no-publication boundary section explaining that this slice does not create GitHub
+- [x] Add a committed evidence template with placeholders only.
+- [x] Add a no-publication boundary section explaining that this slice does not create GitHub
       Actions secrets, npm tokens, or npm trusted publisher settings.
-- [ ] Run verification:
+- [x] Run verification:
       - `rg -n "token|secret|provenance|trusted|publish" docs/operations docs/templates/phase-12-sdk-trusted-publishing-evidence.md`
       - `git diff --check`
+
+Implementation notes:
+
+- [x] Created `docs/operations/sdk-trusted-publishing-provenance-runbook.md` with the preferred
+      identity-based trusted publishing model, package mapping requirements, manual approval
+      requirement, provenance guidance, non-recommended short-lived human token fallback, sanitized
+      evidence rules, and no-publication boundary.
+- [x] Created `docs/templates/phase-12-sdk-trusted-publishing-evidence.md` as a placeholder-only
+      committed evidence template with source commit, package name, package version, workflow/manual
+      operator path, provenance status, and `blocked_operator_owned` publish status fields.
+- [x] Updated the Phase 12 tracker note that Slice 91 is readiness documentation/template only and
+      does not publish packages or mutate npm/GitHub settings.
+
+Process evidence:
+
+- Implementer: Codex implementation session for Slice 91.
+- Spec review: Reviewed `docs/engineering/agent-development-process.md`,
+  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  and the Slice 90 npm organization access runbook.
+- Code/security review: Self-check performed for Markdown scope, no workflow/script/package-script
+  changes, no generated API docs, and no registry mutation automation.
+- SDK impact: Applicable because Slice 91 defines package provenance and publication identity for
+  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`. SDK runtime APIs,
+  package contents, package metadata, and generated docs were not changed.
+- Security impact: Applicable because the slice defines npm credential handling and release identity
+  boundaries. Compliance passed by preferring trusted publishing, limiting token fallback to
+  short-lived human/operator ownership, requiring revocation and security reviewer approval, and
+  forbidding token storage in repo/docs/logs/screenshots/evidence/history.
+- Audit eligibility: Not applicable to runtime product audit events because this is release
+  readiness documentation and template work only.
+- Observability eligibility: Applicable as release-operational evidence; the runbook/template define
+  deterministic provenance and blocked publish statuses without introducing runtime telemetry.
+- Security/no-secrets result: Passed local documentation review; no real npm tokens, GitHub tokens,
+  usernames, OTPs, recovery codes, cookies, session values, auth headers, private keys, database URLs,
+  Redis URLs, provider payloads, raw prompts, or raw MCP tool arguments were added.
+- Focused verification:
+  - `rg -n "token|secret|provenance|trusted|publish" docs/operations docs/templates/phase-12-sdk-trusted-publishing-evidence.md`
+  - `git diff --check`
+  - `git status --short`
 
 Security compliance:
 
@@ -444,7 +483,7 @@ Observability eligibility:
 Phase 12 can be called locally complete when:
 
 - [ ] Slice 90 npm organization and access runbook is complete.
-- [ ] Slice 91 trusted publishing and provenance readiness runbook is complete.
+- [x] Slice 91 trusted publishing and provenance readiness runbook is complete.
 - [ ] Slice 92 release-candidate evidence bundle passes locally.
 - [ ] Slice 93 manual publish and rollback runbook is complete.
 - [ ] Slice 94 post-publish docs activation gate is blocked by default and pass-capable only with
