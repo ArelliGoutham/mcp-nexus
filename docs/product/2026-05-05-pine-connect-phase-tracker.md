@@ -540,3 +540,21 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   completion accepts blocked_missing_config for unconfigured live targets and keeps hosted ChatGPT,
   Claude, and public directory UI acceptance explicitly not validated until separate operator-owned
   evidence exists.
+- [x] Plan Phase 11 SDK Package Publication Readiness. Phase 11 is documented in
+  `docs/product/2026-05-22-pine-connect-phase-11-sdk-package-publication-readiness.md`
+  and
+  `docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md`.
+  It prepares `@pine-connect/client`, `@pine-connect/provider`, and
+  `@pine-connect/sdk-safety` for npm/public package readiness through metadata contracts, package
+  contents allowlists, dry-run pack evidence, tarball inspection, install-from-tarball conformance,
+  public docs handoff, no-secrets checks, provenance, SemVer/versioning, audit/observability review,
+  and CI-ready release evidence. Actual npm publication, npm tokens, public registry page checks,
+  production public URLs, and customer adoption remain out of local completion scope.
+- [ ] Complete Slice 85 SDK Package Metadata And Publication Contract. This planning slice defines
+  package names, SemVer/versioning rules, manifest metadata, `publishConfig`, `files` allowlists,
+  README/LICENSE coverage, provenance, no-secrets policy, CI evidence, audit/observability
+  eligibility, and the subagent-driven-only process before any package manifest changes.
+- [ ] Complete Slice 86 SDK Pack Dry-Run And Tarball Evidence.
+- [ ] Complete Slice 87 SDK Install-From-Tarball Conformance.
+- [ ] Complete Slice 88 SDK Public Docs Installation Handoff.
+- [ ] Complete Slice 89 SDK Publication Release Gate.
