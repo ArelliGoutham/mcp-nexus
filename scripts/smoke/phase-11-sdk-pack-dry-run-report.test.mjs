@@ -78,7 +78,15 @@ test('builds a passing SDK pack dry-run report from real package metadata', asyn
   assert.match(report.markdown, /Phase 11 SDK Pack Dry-Run Evidence/u);
   assert.match(report.markdown, /Actual npm publication: not performed/u);
   assert.equal(commands.filter((command) => command.command === 'pnpm').length, 3);
-  assert.equal(commands.filter((command) => command.command === 'npm').length, 3);
+  assert.deepEqual(
+    commands.filter((command) => command.command === 'npm').map((command) => command.args),
+    [
+      ['pack', '--dry-run', '--json'],
+      ['pack', '--dry-run', '--json'],
+      ['pack', '--dry-run', '--json'],
+    ],
+  );
+  assert.equal(commands.some((command) => command.command === 'npm' && command.args[0] === 'publish'), false);
 });
 
 test('rejects unexpected packed files outside the SDK allowlist', async () => {

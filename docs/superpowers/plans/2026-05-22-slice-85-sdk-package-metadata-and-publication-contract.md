@@ -6,7 +6,7 @@
 > quality and security review, audit eligibility, observability eligibility, no-secrets review, and
 > focused verification.
 
-**Status:** Planned
+**Status:** Complete / accepted
 **Date:** 2026-05-22
 **Product doc:** `docs/product/2026-05-22-pine-connect-phase-11-sdk-package-publication-readiness.md`
 **Roadmap:** `docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md`
@@ -208,15 +208,15 @@ Later implementation slices must still report:
 
 ## Acceptance Criteria
 
-- [ ] Product doc exists and defines Phase 11 as npm/public package readiness and dry-run evidence.
-- [ ] Roadmap exists and includes Slices 85-89.
-- [ ] Slice 85 spec exists and states no package manifests are edited in Slice 85.
-- [ ] Product doc, roadmap, and spec all state that actual npm publication is out of scope.
-- [ ] Product doc, roadmap, and spec include security, provenance, package contents allowlist,
+- [x] Product doc exists and defines Phase 11 as npm/public package readiness and dry-run evidence.
+- [x] Roadmap exists and includes Slices 85-89.
+- [x] Slice 85 spec exists and states no package manifests are edited in Slice 85.
+- [x] Product doc, roadmap, and spec all state that actual npm publication is out of scope.
+- [x] Product doc, roadmap, and spec include security, provenance, package contents allowlist,
   audit/observability, SemVer/versioning, and CI evidence concerns.
-- [ ] Roadmap and spec require subagent-driven implementation only.
-- [ ] Phase tracker includes Phase 11 planned checklist entries.
-- [ ] Docs-oriented verification runs with `rg` checks and `git diff --check`.
+- [x] Roadmap and spec require subagent-driven implementation only.
+- [x] Phase tracker includes Phase 11 planned checklist entries.
+- [x] Docs-oriented verification runs with `rg` checks and `git diff --check`.
 
 ## Verification For This Planning Slice
 

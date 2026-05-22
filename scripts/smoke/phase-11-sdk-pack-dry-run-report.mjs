@@ -150,6 +150,15 @@ function validateManifest(target, manifest) {
       evidence: 'Expected UNLICENSED until an open-source license is explicitly approved.',
     },
     {
+      id: 'maintainers',
+      status:
+        Array.isArray(manifest.maintainers) &&
+        manifest.maintainers.some((maintainer) => maintainer?.name === 'Pine Connect maintainers')
+          ? 'pass'
+          : 'fail',
+      evidence: 'Expected Pine Connect maintainers ownership metadata.',
+    },
+    {
       id: 'repository',
       status: JSON.stringify(manifest.repository) === JSON.stringify(expectedRepository) ? 'pass' : 'fail',
       evidence: `Expected repository directory ${target.packageDir}.`,
@@ -250,7 +259,8 @@ function renderReport(input) {
       `- Package directory: ${pkg.packageDir}`,
       `- Build command: \`${pkg.buildCommand}\``,
       `- Pack command: \`${pkg.packCommand}\``,
-      `- Source commit: ${pkg.sourceCommit}`,
+      `- Generated-local source commit: ${pkg.sourceCommit}`,
+      '- Provenance note: source commit is captured at report runtime; later commits can supersede committed evidence.',
       `- Dry-run tarball path: ${pkg.tarballPath}`,
       `- Integrity: ${pkg.integrity}`,
       '- Files:',

@@ -78,29 +78,29 @@ Phase 11 implementation is subagent-driven only:
 
 ### Slice 85: SDK Package Metadata And Publication Contract
 
-Status: Planned.
+Status: Complete / accepted.
 
 Goal: Define the publication contract before any package manifest is edited.
 
 Deliverables:
 
-- [ ] Slice 85 spec.
-- [ ] Public package naming decision for all three SDK packages.
-- [ ] First-public-version and SemVer rules.
-- [ ] Package manifest field contract covering `private`, `version`, `description`, `keywords`,
+- [x] Slice 85 spec.
+- [x] Public package naming decision for all three SDK packages.
+- [x] First-public-version and SemVer rules.
+- [x] Package manifest field contract covering `private`, `version`, `description`, `keywords`,
   `license`, `repository`, `homepage`, `bugs`, `author` or `maintainers`, `sideEffects`,
   `publishConfig`, `files`, `exports`, `main`, `types`, dependency boundaries, and script
   expectations.
-- [ ] First public local readiness version fixed at `0.1.0` for all three SDK packages unless a
+- [x] First public local readiness version fixed at `0.1.0` for all three SDK packages unless a
   later reviewed product decision changes the value before Slice 86 implementation begins.
-- [ ] Public scoped npm access contract requiring `publishConfig.access: "public"` under
+- [x] Public scoped npm access contract requiring `publishConfig.access: "public"` under
   `@pine-connect/*` unless a future product decision moves SDK distribution to a private registry.
-- [ ] Cross-slice rule that Slice 86 may remove `private: true` for local dry-run readiness, while
+- [x] Cross-slice rule that Slice 86 may remove `private: true` for local dry-run readiness, while
   Slice 89 validates final release readiness before any operator-owned real npm publication.
-- [ ] README and LICENSE coverage decision.
-- [ ] Package contents allowlist policy.
-- [ ] Provenance and CI evidence model.
-- [ ] No-secrets and security review policy for package tarballs.
+- [x] README and LICENSE coverage decision.
+- [x] Package contents allowlist policy.
+- [x] Provenance and CI evidence model.
+- [x] No-secrets and security review policy for package tarballs.
 
 Evidence:
 
