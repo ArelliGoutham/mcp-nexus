@@ -1,5 +1,5 @@
 import type {
-  PlaygroundExecutionMode,
+  PlaygroundRuntimeConfig,
   PlaygroundSandboxTargetConfig,
   PlaygroundSandboxTransport,
 } from './config.js';
@@ -13,8 +13,17 @@ import type {
 export type { PlaygroundSandboxTargetConfig, PlaygroundSandboxTransport };
 
 export interface PlaygroundSandboxRunInput {
+  readonly config: PlaygroundRuntimeConfig;
+  readonly targetId?: string | undefined;
+  readonly providerProfile: string;
+  readonly toolName: string;
+  readonly riskLevel: PlaygroundPolicyRiskLevel;
+  readonly simulateConfirmation: boolean;
+}
+
+interface ResolvedPlaygroundSandboxRunInput {
   readonly enabled: boolean;
-  readonly executionMode: PlaygroundExecutionMode;
+  readonly executionMode: PlaygroundRuntimeConfig['executionMode'];
   readonly allowProductionExecution: boolean;
   readonly targets: readonly PlaygroundSandboxTargetConfig[];
   readonly targetId?: string | undefined;
@@ -85,7 +94,7 @@ const assertTargetsAreSafe = (targets: readonly PlaygroundSandboxTargetConfig[])
 };
 
 const createSummary = (
-  input: PlaygroundSandboxRunInput,
+  input: ResolvedPlaygroundSandboxRunInput,
   target: PlaygroundSandboxTargetConfig | undefined,
   status: PlaygroundSandboxRunSummary['status'],
   decision: PlaygroundPolicyDecisionKind,
@@ -121,7 +130,7 @@ const createSummary = (
 };
 
 const createBlockedSummary = (
-  input: PlaygroundSandboxRunInput,
+  input: ResolvedPlaygroundSandboxRunInput,
   target: PlaygroundSandboxTargetConfig | undefined,
   decision: PlaygroundPolicyDecisionKind,
   reasonCode: PlaygroundPolicyReasonCode,
@@ -141,7 +150,7 @@ const createBlockedSummary = (
   );
 
 const buildMockResultSummary = (
-  input: PlaygroundSandboxRunInput,
+  input: ResolvedPlaygroundSandboxRunInput,
   target: PlaygroundSandboxTargetConfig,
   testingOptions: PlaygroundSandboxRunTestingOptions,
 ): string => {
@@ -154,7 +163,7 @@ const buildMockResultSummary = (
 };
 
 const runLocalMockExecution = (
-  input: PlaygroundSandboxRunInput,
+  input: ResolvedPlaygroundSandboxRunInput,
   target: PlaygroundSandboxTargetConfig,
   timeoutMs: number,
   testingOptions: PlaygroundSandboxRunTestingOptions,
@@ -216,7 +225,7 @@ const findRequestedTarget = (
   targetId === undefined ? undefined : targets.find((target) => target.id === targetId);
 
 const runPlaygroundSandboxTargetInternal = async (
-  input: PlaygroundSandboxRunInput,
+  input: ResolvedPlaygroundSandboxRunInput,
   testingOptions: PlaygroundSandboxRunTestingOptions,
 ): Promise<PlaygroundSandboxRunSummary> => {
   const startedAtMs = Date.now();
@@ -227,10 +236,11 @@ const runPlaygroundSandboxTargetInternal = async (
   assertPlaygroundMcpJsonValueIsSafe(input.toolName);
   assertOptionalValueIsSafe(testingOptions.mockResultSummary);
 
-  const target = findPlaygroundSandboxTarget(input.targets, {
-    targetId: input.targetId,
-    providerProfile: input.providerProfile,
-  });
+  const targetLookupInput =
+    input.targetId === undefined
+      ? { providerProfile: input.providerProfile }
+      : { targetId: input.targetId, providerProfile: input.providerProfile };
+  const target = findPlaygroundSandboxTarget(input.targets, targetLookupInput);
   const requestedTarget = findRequestedTarget(input.targets, input.targetId);
   const timeoutMs = boundedTimeoutMs(target?.timeoutMs ?? input.defaultTimeoutMs);
 
@@ -366,15 +376,33 @@ const runPlaygroundSandboxTargetInternal = async (
   );
 };
 
+const resolvePlaygroundSandboxRunInput = (
+  input: PlaygroundSandboxRunInput,
+): ResolvedPlaygroundSandboxRunInput => ({
+  enabled: input.config.enabled,
+  executionMode: input.config.executionMode,
+  allowProductionExecution: input.config.allowProductionExecution,
+  targets: input.config.sandboxTargets,
+  targetId: input.targetId,
+  providerProfile: input.providerProfile,
+  toolName: input.toolName,
+  riskLevel: input.riskLevel,
+  simulateConfirmation: input.simulateConfirmation,
+  defaultTimeoutMs: input.config.sandboxDefaultTimeoutMs,
+});
+
 export async function runPlaygroundSandboxTarget(
   input: PlaygroundSandboxRunInput,
 ): Promise<PlaygroundSandboxRunSummary> {
-  return runPlaygroundSandboxTargetInternal(input, {});
+  return runPlaygroundSandboxTargetInternal(resolvePlaygroundSandboxRunInput(input), {});
 }
 
 export async function runPlaygroundSandboxTargetForTest(
   input: PlaygroundSandboxRunInput,
   testingOptions: PlaygroundSandboxRunTestingOptions = {},
 ): Promise<PlaygroundSandboxRunSummary> {
-  return runPlaygroundSandboxTargetInternal(input, testingOptions);
+  return runPlaygroundSandboxTargetInternal(
+    resolvePlaygroundSandboxRunInput(input),
+    testingOptions,
+  );
 }

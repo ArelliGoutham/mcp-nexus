@@ -76,7 +76,6 @@ export {
 } from './mcp-client-simulator.js';
 export { simulatePlaygroundPolicyDecision } from './policy-simulator.js';
 export {
-  findPlaygroundSandboxTarget,
   runPlaygroundSandboxTarget,
 } from './sandbox-runner.js';
 export { playgroundScenarios } from './scenarios.js';

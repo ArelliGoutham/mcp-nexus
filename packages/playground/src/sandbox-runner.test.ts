@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  PlaygroundSandboxRunInput,
-  PlaygroundSandboxTargetConfig,
-} from './sandbox-runner.js';
+import type { PlaygroundRuntimeConfig } from './config.js';
+import type { PlaygroundSandboxRunInput, PlaygroundSandboxTargetConfig } from './sandbox-runner.js';
 import {
   findPlaygroundSandboxTarget,
   runPlaygroundSandboxTargetForTest,
@@ -29,19 +27,30 @@ const otherProviderTarget = {
   restrictedTools: [],
 } as const satisfies PlaygroundSandboxTargetConfig;
 
+const sandboxConfig = {
+  enabled: true,
+  publicBaseUrl: 'https://playground.example.test',
+  apiBaseUrl: 'https://api.example.test',
+  authMode: 'disabled',
+  executionMode: 'sandbox',
+  allowProductionExecution: false,
+  evidenceTtlDays: 7,
+  maxRunSteps: 2,
+  maxEvidenceBytes: 262_144,
+  sandboxDefaultTimeoutMs: 400,
+  sandboxTargets: [safeTarget],
+  serviceAudience: 'pine-connect-playground-test',
+} as const satisfies PlaygroundRuntimeConfig;
+
 const makeRunInput = (
   overrides: Partial<PlaygroundSandboxRunInput> = {},
 ): PlaygroundSandboxRunInput => ({
-  enabled: true,
-  executionMode: 'sandbox',
-  allowProductionExecution: false,
-  targets: [safeTarget],
+  config: sandboxConfig,
   targetId: safeTarget.id,
   providerProfile: 'mock_provider',
   toolName: 'mock_search_records',
   riskLevel: 'low',
   simulateConfirmation: false,
-  defaultTimeoutMs: 400,
   ...overrides,
 });
 
@@ -120,7 +129,13 @@ describe('playground sandbox runner', () => {
   });
 
   it('blocks disabled playground runs', async () => {
-    await expect(runPlaygroundSandboxTarget(makeRunInput({ enabled: false }))).resolves.toMatchObject({
+    await expect(
+      runPlaygroundSandboxTarget(
+        makeRunInput({
+          config: { ...sandboxConfig, enabled: false },
+        }),
+      ),
+    ).resolves.toMatchObject({
       status: 'blocked',
       decision: 'playground_disabled',
       reasonCode: 'playground_disabled',
@@ -130,7 +145,11 @@ describe('playground sandbox runner', () => {
 
   it('blocks non-sandbox execution mode', async () => {
     await expect(
-      runPlaygroundSandboxTarget(makeRunInput({ executionMode: 'simulation' })),
+      runPlaygroundSandboxTarget(
+        makeRunInput({
+          config: { ...sandboxConfig, executionMode: 'simulation' },
+        }),
+      ),
     ).resolves.toMatchObject({
       status: 'blocked',
       decision: 'production_execution_blocked',
@@ -141,7 +160,11 @@ describe('playground sandbox runner', () => {
 
   it('blocks production execution opt-in attempts', async () => {
     await expect(
-      runPlaygroundSandboxTarget(makeRunInput({ allowProductionExecution: true })),
+      runPlaygroundSandboxTarget(
+        makeRunInput({
+          config: { ...sandboxConfig, allowProductionExecution: true },
+        }),
+      ),
     ).resolves.toMatchObject({
       status: 'blocked',
       decision: 'production_execution_blocked',
@@ -151,7 +174,13 @@ describe('playground sandbox runner', () => {
   });
 
   it('blocks missing and unsafe targets', async () => {
-    await expect(runPlaygroundSandboxTarget(makeRunInput({ targets: [] }))).resolves.toMatchObject({
+    await expect(
+      runPlaygroundSandboxTarget(
+        makeRunInput({
+          config: { ...sandboxConfig, sandboxTargets: [] },
+        }),
+      ),
+    ).resolves.toMatchObject({
       status: 'blocked',
       decision: 'denied_missing_provider_scope',
       reasonCode: 'missing_provider_scope',
@@ -161,12 +190,15 @@ describe('playground sandbox runner', () => {
     await expect(
       runPlaygroundSandboxTarget(
         makeRunInput({
-          targets: [
-            {
-              ...safeTarget,
-              sandboxSafe: false,
-            },
-          ],
+          config: {
+            ...sandboxConfig,
+            sandboxTargets: [
+              {
+                ...safeTarget,
+                sandboxSafe: false,
+              },
+            ],
+          },
         }),
       ),
     ).resolves.toMatchObject({
@@ -235,7 +267,10 @@ describe('playground sandbox runner', () => {
     await expect(
       runPlaygroundSandboxTargetForTest(
         makeRunInput({
-          targets: [{ ...safeTarget, timeoutMs: 1 }],
+          config: {
+            ...sandboxConfig,
+            sandboxTargets: [{ ...safeTarget, timeoutMs: 1 }],
+          },
         }),
         {
           mockExecutionDelayMs: 20,
@@ -255,8 +290,11 @@ describe('playground sandbox runner', () => {
     await expect(
       runPlaygroundSandboxTargetForTest(
         makeRunInput({
-          targets: [targetWithoutTimeout],
-          defaultTimeoutMs: 1,
+          config: {
+            ...sandboxConfig,
+            sandboxDefaultTimeoutMs: 1,
+            sandboxTargets: [targetWithoutTimeout],
+          },
         }),
         {
           mockExecutionDelayMs: 20,
@@ -273,12 +311,15 @@ describe('playground sandbox runner', () => {
     await expect(
       runPlaygroundSandboxTarget(
         makeRunInput({
-          targets: [
-            {
-              ...safeTarget,
-              label: 'Bearer abcdefghijklmnop',
-            },
-          ],
+          config: {
+            ...sandboxConfig,
+            sandboxTargets: [
+              {
+                ...safeTarget,
+                label: 'Bearer abcdefghijklmnop',
+              },
+            ],
+          },
         }),
       ),
     ).rejects.toThrow('Unsafe playground MCP JSON value.');

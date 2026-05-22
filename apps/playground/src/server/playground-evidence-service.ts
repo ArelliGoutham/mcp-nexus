@@ -31,7 +31,7 @@ const assertRuntimeGate = (config: PlaygroundRuntimeConfig): void => {
     throw new PlaygroundApiError('playground_disabled');
   }
 
-  if (config.allowProductionExecution || config.executionMode !== 'simulation') {
+  if (config.allowProductionExecution) {
     throw new PlaygroundApiError('playground_unsafe_mode');
   }
 

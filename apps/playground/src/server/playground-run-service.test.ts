@@ -291,6 +291,21 @@ describe('playground run service', () => {
     );
   });
 
+  it('selects sandbox targets from runtime config when no target id is supplied', async () => {
+    const service = createService(sandboxConfig);
+    const run = service.createRun({ scenarioId: 'allowed-tools-call' });
+
+    const response = await service.runSandboxStep(run.run.id, {
+      action: 'run_sandbox_step',
+    });
+
+    expect(response.step).toMatchObject({
+      kind: 'sandbox_execution',
+      decision: 'allowed',
+      reasonCode: 'permission_and_scope_allowed',
+    });
+  });
+
   it('returns playground_sandbox_blocked for missing targets, tool blocks, and confirmation gates', async () => {
     const missingTargetService = createService({
       ...sandboxConfig,

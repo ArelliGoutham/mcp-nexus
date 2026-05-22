@@ -1,6 +1,5 @@
 import {
   createPlaygroundMcpConversationExample,
-  findPlaygroundSandboxTarget,
   playgroundScenarios,
   runPlaygroundSandboxTarget,
   simulatePlaygroundPolicyDecision,
@@ -291,22 +290,6 @@ const getSandboxRiskLevel = (scenarioStep: PlaygroundScenarioStep): PlaygroundPo
     ? 'high'
     : 'low';
 
-const unresolvedSandboxTargetId = 'unconfigured_sandbox_target';
-
-const resolveSandboxTargetId = (
-  config: PlaygroundRuntimeConfig,
-  providerProfile: string,
-  requestedTargetId: string | undefined,
-): string => {
-  if (requestedTargetId !== undefined) {
-    return requestedTargetId;
-  }
-
-  const target = findPlaygroundSandboxTarget(config.sandboxTargets, { providerProfile });
-
-  return target?.id ?? unresolvedSandboxTargetId;
-};
-
 const createSandboxTraceSummary = (summary: PlaygroundSandboxRunSummary) => {
   const safeTrace = [
     {
@@ -429,20 +412,12 @@ export const createPlaygroundRunService = (
       const scenario = getScenario(run.scenarioId);
       const scenarioStep = getNextScenarioStep(scenario, run);
       const summary = await runPlaygroundSandboxTarget({
-        enabled: options.config.enabled,
-        executionMode: options.config.executionMode,
-        allowProductionExecution: options.config.allowProductionExecution,
-        targets: options.config.sandboxTargets,
-        targetId: resolveSandboxTargetId(
-          options.config,
-          scenario.environment.providerProfile,
-          input.targetId,
-        ),
+        config: options.config,
+        targetId: input.targetId,
         providerProfile: scenario.environment.providerProfile,
         toolName: getSandboxToolName(scenarioStep),
         riskLevel: getSandboxRiskLevel(scenarioStep),
         simulateConfirmation: input.simulateConfirmation ?? false,
-        defaultTimeoutMs: options.config.sandboxDefaultTimeoutMs,
       });
 
       throwForSandboxRunnerStatus(summary);

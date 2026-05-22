@@ -100,6 +100,17 @@ const sandboxTargetsSchema = z.array(sandboxTargetSchema).max(sandboxTargetMaxCo
 
 const secretBearingKeyPattern =
   /(?:api[-_]?key|auth|authorization|bearer|client[-_]?secret|cookie|credential|password|private[-_]?key|refresh[-_]?token|secret|session|token)/iu;
+const secretBearingStringPatterns = [
+  /\bBearer\s+[A-Za-z0-9._~+/=-]+/u,
+  /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/u,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/u,
+  /\b(?:postgres|postgresql|mysql|redis|rediss):\/\/[^\s"]+/iu,
+  /\b(?:sk-[A-Za-z0-9-]{8,}|ghp_[A-Za-z0-9_]{8,}|xoxb-[A-Za-z0-9-]{8,}|npm_[A-Za-z0-9]{8,})\b/u,
+  /\b(?:access|refresh|id)[_-]?token\b/iu,
+  /\bapi[_-]?key\b/iu,
+  /\bauth(?:orization)?[_-]?code\b/iu,
+  /\b(?:cookie|set-cookie|password|private[_-]?key|client[_-]?secret|session)\b/iu,
+] as const;
 
 export function parsePlaygroundBoolean(
   rawValue: string | undefined,
@@ -201,6 +212,14 @@ function assertNoSecretBearingConfig(value: unknown, variableName: string): void
   if (Array.isArray(value)) {
     for (const item of value) {
       assertNoSecretBearingConfig(item, variableName);
+    }
+
+    return;
+  }
+
+  if (typeof value === 'string') {
+    if (secretBearingStringPatterns.some((pattern) => pattern.test(value))) {
+      throw new Error(`${variableName} must not include secret-bearing target config.`);
     }
 
     return;
