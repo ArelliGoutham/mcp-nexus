@@ -1,10 +1,37 @@
 {
   "name": "@pine-connect/client",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "TypeScript client SDK for consumer applications calling Pine Connect MCP Nexus APIs.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Arelli-Goutham_pinegit/pine-connect.git",
+    "directory": "packages/sdk-client"
+  },
+  "homepage": "https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/packages/sdk-client#readme",
+  "bugs": {
+    "url": "https://github.com/Arelli-Goutham_pinegit/pine-connect/issues"
+  },
+  "keywords": [
+    "pine-connect",
+    "mcp-nexus",
+    "sdk",
+    "typescript",
+    "client",
+    "consumer"
+  ],
+  "sideEffects": false,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

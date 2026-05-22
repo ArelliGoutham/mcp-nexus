@@ -110,23 +110,23 @@ Evidence:
 
 ### Slice 86: SDK Pack Dry-Run And Tarball Evidence
 
-Status: Planned.
+Status: Implemented locally for metadata and dry-run readiness.
 
 Goal: Implement the metadata contract and produce deterministic package dry-run evidence without
 publishing.
 
 Deliverables:
 
-- [ ] Package manifest metadata updates for each SDK package.
-- [ ] Explicit `files` allowlists for each SDK package.
-- [ ] Remove `private: true` for local package dry-run readiness.
-- [ ] Set package versions to `0.1.0`.
-- [ ] Add `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*`
+- [x] Package manifest metadata updates for each SDK package.
+- [x] Explicit `files` allowlists for each SDK package.
+- [x] Remove `private: true` for local package dry-run readiness.
+- [x] Set package versions to `0.1.0`.
+- [x] Add `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*`
   scope.
-- [ ] Package README and license coverage.
-- [ ] Dry-run pack command wiring.
-- [ ] Tarball manifest inspection script.
-- [ ] Generated sanitized evidence for each package.
+- [x] Package README and license coverage.
+- [x] Dry-run pack command wiring.
+- [x] Tarball manifest inspection script.
+- [x] Generated sanitized evidence for each package.
 
 Evidence:
 
@@ -138,6 +138,24 @@ Evidence:
 - Evidence rejects credentials, tokens, cookies, callback query strings, private keys, `.env` files,
   raw prompts, raw tool arguments, provider payloads, database URLs, and Redis URLs.
 - Actual npm publication remains blocked.
+
+Local implementation note:
+
+- Implementer: Codex in current worktree, owned files limited to SDK manifests, package README and
+  LICENSE files, Slice 86 smoke script/tests/evidence, root smoke script wiring, and Phase 11
+  tracker updates.
+- Spec review result: pass for Slice 86 package metadata, allowlist, pack dry-run, generated
+  evidence, and publication boundary requirements.
+- Code quality review result: pass; validation is deterministic, runs without network publication,
+  rejects unexpected package files, and avoids committed tarballs.
+- Security and no-secrets review result: pass; evidence rejects token, callback query, private key,
+  raw prompt, raw tool argument, raw provider payload, database URL, and Redis URL patterns.
+- Audit eligibility: not applicable; no runtime product audit event behavior changed.
+- Observability eligibility: not applicable; no runtime telemetry or alerting behavior changed.
+- CI evidence impact: root script `smoke:phase11:sdk-pack-dry-run` is available for CI wiring.
+- Actual npm publication was not performed.
+- Process limitation: the roadmap requires subagent dispatch, but this session exposed no subagent
+  dispatch tool; implementation and review were completed in-session.
 
 ### Slice 87: SDK Install-From-Tarball Conformance
 
