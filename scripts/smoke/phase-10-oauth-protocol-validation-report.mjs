@@ -361,7 +361,6 @@ function renderReport(input) {
     '## Evidence boundary',
     '',
     'This report validates OAuth and MCP protocol behavior only. Hosted AI-client UI acceptance remains not validated by this automated check.',
-    '',
   );
 
   return `${lines.join('\n')}\n`;

@@ -40,4 +40,3 @@ Hosted AI-client UI status: hosted_ui_not_validated
 ## Release decision
 
 Phase 10 starts as automated protocol boundary validation. It can prove OAuth metadata, MCP challenge behavior, remote MCP JSON-RPC behavior, negative authorization behavior, and sanitized evidence generation. It must not claim hosted ChatGPT or Claude UI acceptance until separate sanitized operator evidence exists.
-

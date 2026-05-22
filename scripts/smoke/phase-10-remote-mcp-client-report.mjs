@@ -480,7 +480,6 @@ function renderReport(input) {
     '## Evidence boundary',
     '',
     'This report simulates a remote MCP client at the JSON-RPC protocol boundary. It does not validate hosted ChatGPT or Claude UI acceptance.',
-    '',
   );
 
   return `${lines.join('\n')}\n`;
