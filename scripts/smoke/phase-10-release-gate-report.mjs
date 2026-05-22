@@ -171,7 +171,6 @@ function renderReport(input) {
     '## Local completion rule',
     '',
     'Phase 10 local completion accepts blocked_missing_config for unconfigured live targets because the user cannot perform manual hosted AI-client validation in this phase. The release gate requires deterministic scripts, source-derived evidence, and explicit hosted UI not validated status.',
-    '',
   );
 
   return `${lines.join('\n')}\n`;

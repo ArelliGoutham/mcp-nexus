@@ -16,4 +16,3 @@ Phase 10 OAuth protocol validation status: blocked_missing_config
 ## Evidence boundary
 
 This report validates OAuth and MCP protocol behavior only. Hosted AI-client UI acceptance remains not validated by this automated check.
-
