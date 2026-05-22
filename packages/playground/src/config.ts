@@ -2,6 +2,18 @@ import { z } from 'zod';
 
 export type PlaygroundAuthMode = 'disabled' | 'oauth' | 'service-token';
 export type PlaygroundExecutionMode = 'simulation' | 'sandbox';
+export type PlaygroundSandboxTransport = 'mock';
+
+export interface PlaygroundSandboxTargetConfig {
+  readonly id: string;
+  readonly label: string;
+  readonly providerProfile: string;
+  readonly transport: PlaygroundSandboxTransport;
+  readonly sandboxSafe: boolean;
+  readonly allowedTools: readonly string[];
+  readonly restrictedTools: readonly string[];
+  readonly timeoutMs?: number;
+}
 
 export interface PlaygroundRuntimeConfig {
   /** Whether the standalone playground service accepts interactive runs. */
@@ -22,6 +34,10 @@ export interface PlaygroundRuntimeConfig {
   maxRunSteps: number;
   /** Maximum bytes allowed for one sanitized evidence export. */
   maxEvidenceBytes: number;
+  /** Default timeout for local sandbox target execution. */
+  sandboxDefaultTimeoutMs: number;
+  /** Explicitly configured local/mock sandbox targets. Empty by default. */
+  sandboxTargets: readonly PlaygroundSandboxTargetConfig[];
   /** Audience identifier used by future service-to-service auth checks. Required from env. */
   serviceAudience: string;
 }
@@ -39,10 +55,51 @@ export const defaultPlaygroundRuntimeConfig: PlaygroundRuntimeConfigDefaults = {
   evidenceTtlDays: 7,
   maxRunSteps: 50,
   maxEvidenceBytes: 262_144,
+  sandboxDefaultTimeoutMs: 250,
+  sandboxTargets: [],
 };
 
 const authModeSchema = z.enum(['disabled', 'oauth', 'service-token']);
 const executionModeSchema = z.enum(['simulation', 'sandbox']);
+const sandboxTimeoutMinMs = 1;
+const sandboxTimeoutMaxMs = 5_000;
+const sandboxTargetMaxCount = 20;
+const sandboxToolMaxCount = 50;
+const sandboxIdentifierSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_.:-]+$/u);
+const sandboxLabelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .refine((value) => !/[\u0000-\u001f\u007f]/u.test(value));
+const sandboxToolNameSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9_.:-]+$/u);
+const sandboxTargetSchema = z.strictObject({
+  id: sandboxIdentifierSchema,
+  label: sandboxLabelSchema,
+  providerProfile: sandboxIdentifierSchema,
+  transport: z.literal('mock'),
+  sandboxSafe: z.boolean(),
+  allowedTools: z.array(sandboxToolNameSchema).max(sandboxToolMaxCount),
+  restrictedTools: z.array(sandboxToolNameSchema).max(sandboxToolMaxCount),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(sandboxTimeoutMinMs)
+    .max(sandboxTimeoutMaxMs)
+    .optional(),
+});
+const sandboxTargetsSchema = z.array(sandboxTargetSchema).max(sandboxTargetMaxCount);
+
+const secretBearingKeyPattern =
+  /(?:api[-_]?key|auth|authorization|bearer|client[-_]?secret|cookie|credential|password|private[-_]?key|refresh[-_]?token|secret|session|token)/iu;
 
 export function parsePlaygroundBoolean(
   rawValue: string | undefined,
@@ -140,6 +197,78 @@ function parseOriginValue(
   return url.origin;
 }
 
+function assertNoSecretBearingConfig(value: unknown, variableName: string): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      assertNoSecretBearingConfig(item, variableName);
+    }
+
+    return;
+  }
+
+  if (value === null || typeof value !== 'object') {
+    return;
+  }
+
+  for (const [key, nestedValue] of Object.entries(value)) {
+    if (secretBearingKeyPattern.test(key)) {
+      throw new Error(`${variableName} must not include secret-bearing target config.`);
+    }
+
+    assertNoSecretBearingConfig(nestedValue, variableName);
+  }
+}
+
+function parseSandboxTargets(
+  rawValue: string | undefined,
+  variableName: string,
+): readonly PlaygroundSandboxTargetConfig[] {
+  if (rawValue === undefined || rawValue.trim() === '') {
+    return defaultPlaygroundRuntimeConfig.sandboxTargets;
+  }
+
+  let parsedValue: unknown;
+
+  try {
+    parsedValue = JSON.parse(rawValue);
+  } catch {
+    throw new Error(`${variableName} must be valid JSON.`);
+  }
+
+  if (!Array.isArray(parsedValue)) {
+    throw new Error(`${variableName} must be a JSON array.`);
+  }
+
+  assertNoSecretBearingConfig(parsedValue, variableName);
+
+  const sandboxTargets = sandboxTargetsSchema.safeParse(parsedValue);
+
+  if (!sandboxTargets.success) {
+    throw new Error(`${variableName} must contain only supported mock sandbox target configs.`);
+  }
+
+  return sandboxTargets.data.map((target): PlaygroundSandboxTargetConfig => {
+    const normalizedTarget = {
+      id: target.id,
+      label: target.label,
+      providerProfile: target.providerProfile,
+      transport: target.transport,
+      sandboxSafe: target.sandboxSafe,
+      allowedTools: target.allowedTools,
+      restrictedTools: target.restrictedTools,
+    };
+
+    if (target.timeoutMs === undefined) {
+      return normalizedTarget;
+    }
+
+    return {
+      ...normalizedTarget,
+      timeoutMs: target.timeoutMs,
+    };
+  });
+}
+
 export function loadPlaygroundRuntimeConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): PlaygroundRuntimeConfig {
@@ -216,6 +345,17 @@ export function loadPlaygroundRuntimeConfig(
       'PLAYGROUND_MAX_EVIDENCE_BYTES',
       1024,
       1_048_576,
+    ),
+    sandboxDefaultTimeoutMs: parsePlaygroundInteger(
+      env.PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS,
+      defaultPlaygroundRuntimeConfig.sandboxDefaultTimeoutMs,
+      'PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS',
+      sandboxTimeoutMinMs,
+      sandboxTimeoutMaxMs,
+    ),
+    sandboxTargets: parseSandboxTargets(
+      env.PLAYGROUND_SANDBOX_TARGETS_JSON,
+      'PLAYGROUND_SANDBOX_TARGETS_JSON',
     ),
     serviceAudience: parseRequiredStringValue(
       env.PLAYGROUND_SERVICE_AUDIENCE,
