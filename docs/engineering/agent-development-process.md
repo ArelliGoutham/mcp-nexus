@@ -24,11 +24,12 @@ Implementation work follows this sequence:
 7. Run the test and confirm it passes.
 8. Run relevant broader tests.
 9. Check spec compliance.
-10. Check audit and observability compliance eligibility.
-11. Check code quality and architecture boundaries.
-12. Run final verification.
-13. Commit with a focused message.
-14. Report what changed, what was verified, and any residual risk.
+10. Check SDK impact.
+11. Check audit and observability compliance eligibility.
+12. Check code quality and architecture boundaries.
+13. Run final verification.
+14. Commit with a focused message.
+15. Report what changed, what was verified, and any residual risk.
 ```
 
 ## TDD Requirements
@@ -73,6 +74,64 @@ The review must check:
 - Local testing requirements still work.
 - Environment-driven configuration is used instead of hardcoded values.
 - Error handling returns safe, user-actionable messages.
+
+## SDK Impact Review
+
+Every code change must include an SDK impact check before completion. This does not mean every
+change must edit SDK packages. It means the agent must decide whether the change affects public
+contracts consumed by `@pine-connect/*` SDK users.
+
+SDK package paths:
+
+- `packages/sdk-client`
+- `packages/sdk-provider`
+- `packages/sdk-safety`
+
+A change is SDK-impacting when it affects:
+
+- Public API routes, request/response schemas, auth headers, OAuth flows, connector flows, tool
+  permission flows, provider onboarding flows, marketplace flows, or runtime safety decisions.
+- Types or contracts exported from application packages that SDKs mirror or document.
+- Error shape, pagination, filtering, status values, enum values, risk classifications, or
+  permission names exposed to API consumers.
+- SDK package metadata, package exports, README files, examples, generated docs, or release
+  evidence.
+- Behavior documented under `apps/docs/src/content/sdks`.
+
+If SDK-impacting, the agent must verify:
+
+- The affected SDK package API remains compatible or receives a deliberate versioned update.
+- SDK exported types and examples match the backend contract.
+- SDK docs under `apps/docs/src/content/sdks` are updated when installation, auth, usage, or safety
+  behavior changes.
+- Package boundaries remain safe: SDKs must not acquire, refresh, persist, vault, or log user,
+  provider, npm, database, Redis, or session credentials.
+- Relevant SDK checks run, choosing the narrowest useful commands first:
+
+```bash
+pnpm --filter @pine-connect/client typecheck
+pnpm --filter @pine-connect/provider typecheck
+pnpm --filter @pine-connect/sdk-safety typecheck
+pnpm smoke:phase11:sdk-pack-dry-run
+pnpm smoke:phase11:sdk-install-from-tarball
+pnpm smoke:phase11:sdk-publication-release-gate
+```
+
+If not SDK-impacting, the agent must state:
+
+```text
+SDK impact: not applicable because <reason>.
+```
+
+If SDK-impacting, the agent must state:
+
+```text
+SDK impact: applicable
+SDK compliance: passed
+SDK verification: <commands run>
+```
+
+If SDK impact is applicable but not checked, the task is not complete.
 
 ## Audit And Observability Compliance Review
 
@@ -136,6 +195,8 @@ Observability eligibility: not applicable because <reason>.
 Before final completion, the agent must report:
 
 ```text
+SDK impact: applicable/not applicable
+SDK compliance: passed/not applicable
 Audit eligibility: applicable/not applicable
 Audit compliance: passed/not applicable
 Observability eligibility: applicable/not applicable
