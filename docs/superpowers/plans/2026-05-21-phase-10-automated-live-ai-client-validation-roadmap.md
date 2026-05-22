@@ -1,6 +1,6 @@
 # Phase 10 Automated Live AI Client Validation Roadmap
 
-**Status:** Planned
+**Status:** Locally complete; hosted AI-client UI and live external validation remain not validated
 **Date:** 2026-05-21
 **Product doc:** `docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md`
 

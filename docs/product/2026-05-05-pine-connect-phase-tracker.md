@@ -524,7 +524,7 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   live ChatGPT connection, live Claude connection, production rollout, public app submission,
   payments and checkout routing, provider-owned embedded UI apps, SDK package publication, and
   customer beta acceptance.
-- [ ] Plan Phase 10 Automated Live AI Client Validation. Phase 10 is documented in
+- [x] Plan Phase 10 Automated Live AI Client Validation. Phase 10 is documented in
   `docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md`
   and
   `docs/superpowers/plans/2026-05-21-phase-10-automated-live-ai-client-validation-roadmap.md`.
@@ -532,7 +532,8 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
   metadata, MCP challenges, dynamic client registration, token endpoint safety, remote MCP
   initialization, tool discovery, safe tool calls, denied paths, and sanitized evidence. The hosted
   AI-client UI remains not validated until separate operator-owned ChatGPT or Claude UI evidence
-  exists.
+  exists. Local completion is tracked separately from blocked live-target configuration and hosted
+  manual validation evidence.
 - [x] Complete Slice 84 Phase 10 Automated Validation Release Gate. Phase 10 is locally complete:
   validation scope contract evidence, OAuth protocol validation, remote MCP client simulation,
   validation docs, release notes, and `pnpm smoke:phase10:release-gate` exist. Phase 10 local
