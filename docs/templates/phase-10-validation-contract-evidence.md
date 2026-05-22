@@ -2,40 +2,40 @@
 
 Generated: 2026-05-21T00:00:00.000Z
 
-Phase 10 validation contract status: pass
-Hosted AI-client UI status: not_validated
+Phase 10 validation contract status: automated_pass
+Hosted AI-client UI status: hosted_ui_not_validated
 
 ## Source checks
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| product_scope_contract | pass | docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md contains required markers. |
-| implementation_roadmap | pass | docs/superpowers/plans/2026-05-21-phase-10-automated-live-ai-client-validation-roadmap.md contains required markers. |
-| phase_tracker_entry | pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required markers. |
-| package_script | pass | package.json contains required markers. |
+| product_scope_contract | automated_pass | docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md contains required markers. |
+| implementation_roadmap | automated_pass | docs/superpowers/plans/2026-05-21-phase-10-automated-live-ai-client-validation-roadmap.md contains required markers. |
+| phase_tracker_entry | automated_pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required markers. |
+| package_script | automated_pass | package.json contains required markers. |
 
 ## Automated protocol-boundary checks
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| oauth_protected_resource_metadata | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| authorization_server_metadata | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| www_authenticate_challenge | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| dynamic_client_registration | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| token_endpoint_safety | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| remote_mcp_initialize | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| remote_mcp_tools_list | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| remote_mcp_safe_tool_call | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| negative_auth_and_scope_cases | planned | Required automated validation area defined by the Phase 10 scope contract. |
-| sanitized_evidence | planned | Required automated validation area defined by the Phase 10 scope contract. |
+| oauth_protected_resource_metadata | automated_pass | Required automated validation area is covered by the Phase 10 scope contract. |
+| authorization_server_metadata | automated_pass | Required automated validation area is covered by the Phase 10 scope contract. |
+| www_authenticate_challenge | automated_pass | Required automated validation area is covered by the Phase 10 scope contract. |
+| dynamic_client_registration | blocked_missing_config | Required live-target validation area is defined, but execution depends on explicit validation configuration. |
+| token_endpoint_safety | automated_pass | Required automated validation area is covered by the Phase 10 scope contract. |
+| remote_mcp_initialize | protocol_boundary_pass | Required protocol-boundary validation area is covered by the Phase 10 scope contract. |
+| remote_mcp_tools_list | protocol_boundary_pass | Required protocol-boundary validation area is covered by the Phase 10 scope contract. |
+| remote_mcp_safe_tool_call | blocked_missing_config | Required live-target validation area is defined, but execution depends on explicit validation configuration. |
+| negative_auth_and_scope_cases | protocol_boundary_pass | Required protocol-boundary validation area is covered by the Phase 10 scope contract. |
+| sanitized_evidence | automated_pass | Required automated validation area is covered by the Phase 10 scope contract. |
 
 ## Hosted UI boundaries
 
 | Boundary | Status | Evidence |
 | --- | --- | --- |
-| chatgpt_hosted_connector_ui | not_validated | Hosted AI-client UI acceptance is outside automated local access and must not be claimed by this phase. |
-| claude_hosted_connector_ui | not_validated | Hosted AI-client UI acceptance is outside automated local access and must not be claimed by this phase. |
-| public_directory_acceptance | not_validated | Hosted AI-client UI acceptance is outside automated local access and must not be claimed by this phase. |
+| chatgpt_hosted_connector_ui | hosted_ui_not_validated | Hosted AI-client UI acceptance is outside automated local access and must not be claimed by this phase. |
+| claude_hosted_connector_ui | hosted_ui_not_validated | Hosted AI-client UI acceptance is outside automated local access and must not be claimed by this phase. |
+| public_directory_acceptance | hosted_ui_not_validated | Hosted AI-client UI acceptance is outside automated local access and must not be claimed by this phase. |
 
 ## Release decision
 

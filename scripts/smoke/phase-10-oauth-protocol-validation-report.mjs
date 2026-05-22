@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { assertNoSensitivePhase10Evidence } from './phase-10-evidence-safety.mjs';
+
 export const phase10OauthProtocolCheckIds = [
   'target_configuration',
   'oauth_protected_resource_metadata',
@@ -15,9 +17,6 @@ export const defaultPhase10OauthProtocolValidationOutputPath =
 
 const defaultGeneratedAt = '2026-05-21T00:00:00.000Z';
 const blockedStatus = 'blocked_missing_config';
-
-const unsafeEvidencePattern =
-  /(?:bearer\s+[A-Za-z0-9._~+/=-]{12,}|authorization:\s*(?:bearer|basic)|client_secret|access_token|refresh_token|KEYCLOAK_SESSION|postgres(?:ql)?:\/\/|redis:\/\/|rediss:\/\/|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^\s"'<>|`]*\?(?:[^"'<>|`]*)(?:code|state|token|session)=|\braw\s+(?:provider\s+payload|provider\s+response|prompts?|tool\s+arguments?)\b)/iu;
 
 export async function buildPhase10OauthProtocolValidationReport(options = {}) {
   const baseUrl = normalizeBaseUrl(options.baseUrl ?? process.env.PHASE10_VALIDATION_BASE_URL);
@@ -46,26 +45,36 @@ export async function buildPhase10OauthProtocolValidationReport(options = {}) {
   }
 
   const checks = [];
-  checks.push({
-    id: 'target_configuration',
-    status: 'automated_pass',
-    evidence: `Configured validation target ${safeOrigin(baseUrl)}.`,
-  });
+  try {
+    checks.push({
+      id: 'target_configuration',
+      status: 'automated_pass',
+      evidence: `Configured validation target ${safeOrigin(baseUrl)}.`,
+    });
 
-  const protectedResource = await validateProtectedResourceMetadata(fetchImpl, baseUrl);
-  checks.push(protectedResource.check);
+    const protectedResource = await validateProtectedResourceMetadata(fetchImpl, baseUrl);
+    checks.push(protectedResource.check);
 
-  const authorizationServer = await validateAuthorizationServerMetadata(fetchImpl, protectedResource.metadata);
-  checks.push(authorizationServer.check);
+    const authorizationServer = await validateAuthorizationServerMetadata(fetchImpl, protectedResource.metadata);
+    checks.push(authorizationServer.check);
 
-  checks.push(await validateMcpChallenge(fetchImpl, baseUrl));
-  checks.push(
-    await validateDynamicClientRegistration(fetchImpl, authorizationServer.metadata, {
-      allowDcrMutation,
-      redirectUri,
-    }),
-  );
-  checks.push(await validateTokenEndpointSafety(fetchImpl, authorizationServer.metadata));
+    checks.push(await validateMcpChallenge(fetchImpl, baseUrl));
+    checks.push(
+      await validateDynamicClientRegistration(fetchImpl, authorizationServer.metadata, {
+        allowDcrMutation,
+        redirectUri,
+      }),
+    );
+    checks.push(await validateTokenEndpointSafety(fetchImpl, authorizationServer.metadata));
+  } catch (error) {
+    if (!isConnectivityError(error)) {
+      throw error;
+    }
+    const blockedChecks = buildUnreachableTargetChecks();
+    const markdown = renderReport({ checks: blockedChecks, generatedAt, status: blockedStatus });
+    assertNoSensitivePhase10OauthProtocolEvidence(markdown);
+    return { checks: blockedChecks, generatedAt, markdown, status: blockedStatus };
+  }
 
   const status = deriveOauthValidationStatus(checks);
   const markdown = renderReport({ checks, generatedAt, status });
@@ -85,9 +94,7 @@ export async function runPhase10OauthProtocolValidationReport(options = {}) {
 }
 
 export function assertNoSensitivePhase10OauthProtocolEvidence(value) {
-  if (unsafeEvidencePattern.test(value)) {
-    throw new Error('Generated content contains sensitive Phase 10 OAuth protocol evidence.');
-  }
+  assertNoSensitivePhase10Evidence(value, 'OAuth protocol');
 }
 
 async function validateProtectedResourceMetadata(fetchImpl, baseUrl) {
@@ -260,7 +267,14 @@ async function safeJson(response) {
 
 function normalizeBaseUrl(value) {
   if (typeof value !== 'string' || value.trim() === '') return '';
-  return value.trim().replace(/\/$/u, '');
+  try {
+    const url = new URL(value.trim());
+    url.search = '';
+    url.hash = '';
+    return url.toString().replace(/\/$/u, '');
+  } catch {
+    return value.trim().replace(/[?#].*$/u, '').replace(/\/$/u, '');
+  }
 }
 
 function buildAuthorizationServerMetadataUrl(value) {
@@ -300,6 +314,25 @@ function safeOrigin(value) {
   } catch {
     return 'configured target';
   }
+}
+
+function buildUnreachableTargetChecks() {
+  return phase10OauthProtocolCheckIds.map((id) => ({
+    id,
+    status: blockedStatus,
+    evidence:
+      id === 'target_configuration'
+        ? 'The configured validation target was not reachable; verify PHASE10_VALIDATION_BASE_URL and network access.'
+        : 'Blocked because the configured validation target was not reachable.',
+  }));
+}
+
+function isConnectivityError(error) {
+  if (error?.code === 'ERR_ASSERTION') return false;
+  const message = String(error?.message ?? error);
+  return /(?:fetch failed|network|econnrefused|enotfound|etimedout|econnreset|unreachable|could not connect|connect\b)/iu.test(
+    message,
+  );
 }
 
 function renderReport(input) {

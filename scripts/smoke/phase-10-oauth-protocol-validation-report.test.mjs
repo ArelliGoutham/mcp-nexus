@@ -36,6 +36,23 @@ test('blocks validation when no target base URL is configured', async () => {
   assert.match(report.markdown, /PHASE10_VALIDATION_BASE_URL/u);
 });
 
+test('blocks safely when configured OAuth validation target is unreachable', async () => {
+  const report = await buildPhase10OauthProtocolValidationReport({
+    baseUrl: 'https://api.mcp-nexus.test/mcp?access_token=secret-token&state=secret-state',
+    fetchImpl: async () => {
+      throw new Error('connect ECONNREFUSED https://api.mcp-nexus.test/mcp?access_token=secret-token');
+    },
+  });
+
+  assert.equal(report.status, 'blocked_missing_config');
+  assert.equal(
+    report.checks.every((check) => check.status === 'blocked_missing_config'),
+    true,
+  );
+  assert.match(report.markdown, /configured validation target was not reachable/u);
+  assert.doesNotMatch(report.markdown, /access_token|secret-token|secret-state|\?/u);
+});
+
 test('passes against a standards-shaped mocked OAuth and MCP target', async () => {
   const responses = new Map([
     [
@@ -271,14 +288,25 @@ test('default output path stays under docs templates', () => {
 });
 
 test('rejects sensitive OAuth protocol evidence', () => {
-  assert.throws(
-    () =>
-      assertNoSensitivePhase10OauthProtocolEvidence(
-        'https://localhost/oauth/callback?code=abc&state=secret',
-      ),
-    /sensitive Phase 10 OAuth protocol evidence/u,
-  );
+  for (const sample of sensitiveEvidenceSamples) {
+    assert.throws(
+      () => assertNoSensitivePhase10OauthProtocolEvidence(sample),
+      /sensitive Phase 10 OAuth protocol evidence/u,
+    );
+  }
 });
+
+const sensitiveEvidenceSamples = [
+  'Authorization: Bearer abcdefghijklmnopqrstuvwxyz',
+  'Cookie: KEYCLOAK_SESSION=secret-session',
+  'api_key=secret-api-key',
+  '{"apiKey":"secret-api-key"}',
+  'password=hunter2',
+  'provider_token=secret-provider-token',
+  '{"providerToken":"secret-provider-token"}',
+  'https://user:password@example.test/oauth/callback',
+  'https://localhost/oauth/callback?code=abc&state=secret',
+];
 
 function jsonResponse(body, options = {}) {
   return new Response(JSON.stringify(body), {

@@ -27,14 +27,15 @@ test('builds a local-completion release gate with hosted UI explicitly not valid
   const report = await buildPhase10ReleaseGateReport();
 
   assert.equal(report.status, 'local_completion_pass_with_blocked_live_targets');
-  assert.equal(report.hostedUiStatus, 'not_validated');
+  assert.equal(report.hostedUiStatus, 'hosted_ui_not_validated');
   assert.equal(report.evidenceChecks.length, phase10ReleaseGateEvidenceIds.length);
   assert.match(
     report.markdown,
     /Phase 10 release-gate status: local_completion_pass_with_blocked_live_targets/u,
   );
-  assert.match(report.markdown, /Hosted AI-client UI status: not_validated/u);
+  assert.match(report.markdown, /Hosted AI-client UI status: hosted_ui_not_validated/u);
   assert.match(report.markdown, /local completion accepts blocked_missing_config for unconfigured live targets/u);
+  assert.doesNotMatch(report.markdown, /\bnot_validated\b/u);
 });
 
 test('fails release gate when child protocol evidence has automated failures', async () => {
@@ -43,7 +44,7 @@ test('fails release gate when child protocol evidence has automated failures', a
       {
         id: 'oauth_protocol_validation',
         content:
-          '# OAuth\n\nPhase 10 OAuth protocol validation status: automated_fail\n\nHosted AI-client UI status: not_validated\n',
+          '# OAuth\n\nPhase 10 OAuth protocol validation status: automated_fail\n\nHosted AI-client UI status: hosted_ui_not_validated\n',
         markers: ['Phase 10 OAuth protocol validation status:'],
       },
     ],
@@ -75,8 +76,23 @@ test('default output path stays under docs templates', () => {
 });
 
 test('rejects sensitive release-gate evidence', () => {
-  assert.throws(
-    () => assertNoSensitivePhase10ReleaseGateEvidence('client_secret=not-for-evidence'),
-    /sensitive Phase 10 release-gate evidence/u,
-  );
+  for (const sample of sensitiveEvidenceSamples) {
+    assert.throws(
+      () => assertNoSensitivePhase10ReleaseGateEvidence(sample),
+      /sensitive Phase 10 release-gate evidence/u,
+    );
+  }
 });
+
+const sensitiveEvidenceSamples = [
+  'Authorization: Bearer abcdefghijklmnopqrstuvwxyz',
+  'Cookie: KEYCLOAK_SESSION=secret-session',
+  'client_secret=not-for-evidence',
+  'api_key=secret-api-key',
+  '{"apiKey":"secret-api-key"}',
+  'password=hunter2',
+  'provider_token=secret-provider-token',
+  '{"providerToken":"secret-provider-token"}',
+  'https://user:password@example.test/oauth/callback',
+  'https://localhost/oauth/callback?code=abc&state=secret',
+];
