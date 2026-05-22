@@ -19,6 +19,17 @@ const requiredVariables = [
   'PLAYGROUND_SERVICE_AUDIENCE',
 ] as const;
 
+const validSandboxTarget = {
+  id: 'local_mock_catalog',
+  label: 'Local mock catalog',
+  providerProfile: 'mock_provider',
+  transport: 'mock',
+  sandboxSafe: true,
+  allowedTools: ['mock_search_records'],
+  restrictedTools: ['mock_delete_record'],
+  timeoutMs: 250,
+};
+
 function withoutRequiredVariable(
   variableName: (typeof requiredVariables)[number],
 ): NodeJS.ProcessEnv {
@@ -71,6 +82,8 @@ describe('playground runtime config', () => {
         PLAYGROUND_EVIDENCE_TTL_DAYS: '3',
         PLAYGROUND_MAX_RUN_STEPS: '25',
         PLAYGROUND_MAX_EVIDENCE_BYTES: '131072',
+        PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS: '500',
+        PLAYGROUND_SANDBOX_TARGETS_JSON: JSON.stringify([validSandboxTarget]),
         PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground-dev',
       }),
     ).toEqual({
@@ -83,6 +96,8 @@ describe('playground runtime config', () => {
       evidenceTtlDays: 3,
       maxRunSteps: 25,
       maxEvidenceBytes: 131072,
+      sandboxDefaultTimeoutMs: 500,
+      sandboxTargets: [validSandboxTarget],
       serviceAudience: 'pine-connect-playground-dev',
     });
   });
@@ -193,5 +208,92 @@ describe('playground runtime config', () => {
     expect(() => parsePlaygroundInteger('31', 7, 'PLAYGROUND_EVIDENCE_TTL_DAYS', 1, 30)).toThrow(
       /PLAYGROUND_EVIDENCE_TTL_DAYS/u,
     );
+  });
+
+  it('defaults sandbox config to a short timeout with no configured targets', () => {
+    expect(loadPlaygroundRuntimeConfig(requiredPlaygroundEnv)).toMatchObject({
+      sandboxDefaultTimeoutMs: 250,
+      sandboxTargets: [],
+    });
+  });
+
+  it('parses sandbox timeout within bounded local execution limits', () => {
+    expect(
+      loadPlaygroundRuntimeConfig({
+        ...requiredPlaygroundEnv,
+        PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS: '1',
+      }).sandboxDefaultTimeoutMs,
+    ).toBe(1);
+    expect(
+      loadPlaygroundRuntimeConfig({
+        ...requiredPlaygroundEnv,
+        PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS: '5000',
+      }).sandboxDefaultTimeoutMs,
+    ).toBe(5000);
+
+    for (const rawValue of ['0', '5001', '250.5', 'abc']) {
+      expect(() =>
+        loadPlaygroundRuntimeConfig({
+          ...requiredPlaygroundEnv,
+          PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS: rawValue,
+        }),
+      ).toThrow(/PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS/u);
+    }
+  });
+
+  it('parses valid mock sandbox target config', () => {
+    expect(
+      loadPlaygroundRuntimeConfig({
+        ...requiredPlaygroundEnv,
+        PLAYGROUND_SANDBOX_TARGETS_JSON: JSON.stringify([validSandboxTarget]),
+      }).sandboxTargets,
+    ).toEqual([validSandboxTarget]);
+  });
+
+  it('rejects malformed sandbox target JSON and unsupported target collections', () => {
+    const tooManyTargets = Array.from({ length: 21 }, (_, index) => ({
+      ...validSandboxTarget,
+      id: `local_mock_${index}`,
+    }));
+
+    for (const rawValue of [
+      '{',
+      '{}',
+      JSON.stringify(tooManyTargets),
+    ]) {
+      expect(() =>
+        loadPlaygroundRuntimeConfig({
+          ...requiredPlaygroundEnv,
+          PLAYGROUND_SANDBOX_TARGETS_JSON: rawValue,
+        }),
+      ).toThrow(/PLAYGROUND_SANDBOX_TARGETS_JSON/u);
+    }
+  });
+
+  it('rejects unsafe sandbox target shapes', () => {
+    const invalidTargets = [
+      { ...validSandboxTarget, transport: 'http' },
+      { ...validSandboxTarget, sandboxSafe: 'true' },
+      { ...validSandboxTarget, id: 'local mock' },
+      { ...validSandboxTarget, providerProfile: 'mock provider' },
+      { ...validSandboxTarget, allowedTools: ['mock search'] },
+      {
+        ...validSandboxTarget,
+        allowedTools: Array.from({ length: 51 }, (_, index) => `tool_${index}`),
+      },
+      { ...validSandboxTarget, restrictedTools: ['mock_delete_record'], timeoutMs: 0 },
+      { ...validSandboxTarget, timeoutMs: 5001 },
+      { ...validSandboxTarget, clientSecret: 'do-not-load' },
+      { ...validSandboxTarget, headers: { authorization: 'Bearer token' } },
+    ];
+
+    for (const target of invalidTargets) {
+      expect(() =>
+        loadPlaygroundRuntimeConfig({
+          ...requiredPlaygroundEnv,
+          PLAYGROUND_SANDBOX_TARGETS_JSON: JSON.stringify([target]),
+        }),
+      ).toThrow(/PLAYGROUND_SANDBOX_TARGETS_JSON/u);
+    }
   });
 });

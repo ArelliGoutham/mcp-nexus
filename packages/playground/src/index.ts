@@ -3,6 +3,8 @@ export type {
   PlaygroundExecutionMode,
   PlaygroundRuntimeConfig,
   PlaygroundRuntimeConfigDefaults,
+  PlaygroundSandboxTargetConfig,
+  PlaygroundSandboxTransport,
 } from './config.js';
 export type {
   PlaygroundMcpClientProfile,
