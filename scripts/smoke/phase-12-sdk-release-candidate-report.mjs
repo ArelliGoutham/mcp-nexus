@@ -9,6 +9,7 @@ const execFileAsync = promisify(execFile);
 export const defaultPhase12SdkReleaseCandidateOutputPath =
   '.tmp/phase-12-sdk-release-candidate-evidence.md';
 export const defaultPhase12SdkReleaseCandidateGeneratedAt = '2026-05-22T00:00:00.000Z';
+export const phase12SdkReleaseCandidatePhase11TimeoutMs = 2 * 60 * 1000;
 export const phase12SdkReleaseCandidateEvidenceIds = [
   'source_commit',
   'phase11_release_gate',
@@ -53,7 +54,7 @@ const operatorPublicationBlockers = [
 ];
 
 const sensitiveEvidencePattern =
-  /(?:bearer\s+[A-Za-z0-9._~+/=-]{12,}|(?:^|\b)npm_[A-Za-z0-9]{10,}|\/\/registry\.npmjs\.org\/:_authToken\s*=\s*\S+|NPM_TOKEN\s*=\s*\S+|client[_ -]?secret\s*[:=]\s*\S+|(?:auth[_ -]?code|authorization[_ -]?code|oauth[_ -]?code)\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+|password\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|private[_ -]?key\s*[:=]\s*\S+|(?:postgres|postgresql|mysql|mongodb):\/\/\S+|rediss?:\/\/\S+|raw[_ -]?prompt\s*[:=]\s*\S+|raw[_ -]?mcp[_ -]?tool[_ -]?arguments\s*[:=]\s*\S+|raw[_ -]?tool[_ -]?arguments\s*[:=]\s*\S+|raw[_ -]?provider[_ -]?payload\s*[:=]\s*\S+)/iu;
+  /(?:bearer\s+[A-Za-z0-9._~+/=-]{12,}|(?:^|\b)npm_[A-Za-z0-9]{10,}|\/\/registry\.npmjs\.org\/:_authToken\s*=\s*\S+|NPM_TOKEN\s*=\s*\S+|client[_ -]?secret\s*[:=]\s*\S+|(?:auth[_ -]?code|authorization[_ -]?code|oauth[_ -]?code)\s*[:=]\s*\S+|cookies?\s*[:=]\s*\S+|password\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|private[_ -]?key\s*[:=]\s*\S+|(?:postgres|postgresql|mysql|mongodb):\/\/\S+|rediss?:\/\/\S+|raw[_ -]?prompts?\s*[:=]\s*\S+|raw[_ -]?mcp[_ -]?tool[_ -]?(?:arguments?|args?)\s*[:=]\s*\S+|raw[_ -]?tool[_ -]?(?:arguments?|args?)\s*[:=]\s*\S+|raw[_ -]?provider[_ -]?payloads?\s*[:=]\s*\S+)/iu;
 
 export async function buildPhase12SdkReleaseCandidateReport(options = {}) {
   const rootDir = options.rootDir ?? rootDirFromModule;
@@ -126,6 +127,7 @@ async function runPhase11ReleaseGate({ rootDir, runCommand }) {
   try {
     result = await runSafeCommand(runCommand, 'pnpm', ['smoke:phase11:sdk-publication-release-gate'], {
       cwd: rootDir,
+      timeout: phase12SdkReleaseCandidatePhase11TimeoutMs,
     });
   } catch (error) {
     assertNoSensitivePhase12SdkReleaseCandidateEvidence(
@@ -173,7 +175,16 @@ async function readSdkPackageMetadata({ readFile: readFileImpl, rootDir }) {
 async function checkRunbookPresence({ readFile: readFileImpl, rootDir }) {
   const runbooks = [];
   for (const check of requiredPresenceChecks) {
-    await readFileImpl(path.join(rootDir, check.path), 'utf8');
+    try {
+      await readFileImpl(path.join(rootDir, check.path), 'utf8');
+    } catch (error) {
+      if (error?.code === 'ENOENT') {
+        throw new Error(`Required Slice 92 runbook/template missing: ${check.path}`, {
+          cause: error,
+        });
+      }
+      throw error;
+    }
     runbooks.push({ id: check.id, path: check.path, status: 'present' });
   }
   return runbooks;
@@ -268,6 +279,7 @@ async function runLocalCommand(command, args, options) {
     cwd: options.cwd,
     encoding: 'utf8',
     maxBuffer: 20 * 1024 * 1024,
+    timeout: options.timeout,
   });
 }
 
