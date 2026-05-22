@@ -1,0 +1,216 @@
+# Phase 11 SDK Package Publication Readiness Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` only.
+> Phase 11 tasks must be dispatched to narrow implementation subagents. Each task must include
+> implementer output, spec review, code quality and security review, audit eligibility,
+> observability eligibility, no-secrets review, and focused verification before completion. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Prepare the Pine Connect SDK packages for public npm package readiness with dry-run,
+tarball, install, docs, and release-gate evidence, without claiming actual npm publication.
+
+**Architecture:** Phase 11 treats SDK publication as a release-readiness pipeline, not a registry
+action. The pipeline starts with a metadata and publication contract, then implements package
+metadata and allowlists, generates dry-run tarball evidence, verifies clean consumer installs from
+local tarballs, updates public docs, and closes with a release gate that separates readiness from
+operator-owned npm publication.
+
+**Tech Stack:** TypeScript SDK packages, pnpm workspaces, npm package metadata, `npm pack` or
+package-manager dry-run commands, Node.js smoke scripts, `node:test`, Vitest, TypeScript
+typechecking, Markdown/JSON evidence, no-secrets scanning, and CI command documentation.
+
+---
+
+## Scope Decision
+
+Phase 11 is about public package readiness. It does not publish to npm, require a public URL, require
+production deployment, or require hosted AI-client validation. All evidence must be reproducible from
+the repository and generated tarballs.
+
+In scope:
+
+- `@pine-connect/client`
+- `@pine-connect/provider`
+- `@pine-connect/sdk-safety`
+- Package metadata and SemVer contract.
+- Explicit package contents allowlists.
+- Dry-run pack and tarball inspection evidence.
+- Install-from-tarball conformance.
+- Public docs installation handoff.
+- Release gate with CI-ready evidence.
+
+Out of scope:
+
+- Actual npm publication.
+- npm token handling.
+- Public registry page checks.
+- Production DNS/TLS or public URL dependencies.
+- Package runtime feature changes unrelated to publication readiness.
+
+## Current Blockers
+
+- Packages are `private: true`.
+- Packages use version `0.0.0`.
+- Package `files` allowlists are missing.
+- `publishConfig` is missing.
+- README and LICENSE coverage has not been decided for each package.
+- Package metadata has not been reviewed for public npm consumption.
+- Tarball contents have not been inspected.
+- Install-from-tarball behavior has not been proven.
+- CI does not yet capture package publication readiness evidence.
+
+## Required Process
+
+Phase 11 implementation is subagent-driven only:
+
+- [ ] Dispatch one implementation subagent per implementation task.
+- [ ] Keep each implementation subagent scoped to the active slice and owned files.
+- [ ] Run a spec review after each implementation task against the Phase 11 product doc, roadmap,
+  and active slice spec.
+- [ ] Run a code quality and security review after each implementation task.
+- [ ] Record audit eligibility and observability eligibility for each task.
+- [ ] Run focused verification before marking any task complete.
+- [ ] Reject completion if generated docs, scripts, tarballs, logs, or evidence include secrets.
+
+## Implementation Slices
+
+### Slice 85: SDK Package Metadata And Publication Contract
+
+Status: Planned.
+
+Goal: Define the publication contract before any package manifest is edited.
+
+Deliverables:
+
+- [ ] Slice 85 spec.
+- [ ] Public package naming decision for all three SDK packages.
+- [ ] First-public-version and SemVer rules.
+- [ ] Package manifest field contract covering `private`, `version`, `description`, `keywords`,
+  `license`, `repository`, `homepage`, `bugs`, `author` or `maintainers`, `sideEffects`,
+  `publishConfig`, `files`, `exports`, `main`, `types`, dependency boundaries, and script
+  expectations.
+- [ ] README and LICENSE coverage decision.
+- [ ] Package contents allowlist policy.
+- [ ] Provenance and CI evidence model.
+- [ ] No-secrets and security review policy for package tarballs.
+
+Evidence:
+
+- The spec must explicitly state that package manifests remain unchanged in Slice 85.
+- The contract must prohibit npm publication claims.
+- Docs-oriented verification uses `rg` and `git diff --check`.
+
+### Slice 86: SDK Pack Dry-Run And Tarball Evidence
+
+Status: Planned.
+
+Goal: Implement the metadata contract and produce deterministic package dry-run evidence without
+publishing.
+
+Deliverables:
+
+- [ ] Package manifest metadata updates for each SDK package.
+- [ ] Explicit `files` allowlists for each SDK package.
+- [ ] Package README and license coverage.
+- [ ] Dry-run pack command wiring.
+- [ ] Tarball manifest inspection script.
+- [ ] Generated sanitized evidence for each package.
+
+Evidence:
+
+- Package tarballs include only approved files.
+- Tarball evidence records package name, version, tarball path, integrity or hash, file list, build
+  command, pack command, and source commit.
+- Evidence rejects credentials, tokens, cookies, callback query strings, private keys, `.env` files,
+  raw prompts, raw tool arguments, provider payloads, database URLs, and Redis URLs.
+- Actual npm publication remains blocked.
+
+### Slice 87: SDK Install-From-Tarball Conformance
+
+Status: Planned.
+
+Goal: Prove the generated SDK tarballs work from a clean consumer project.
+
+Deliverables:
+
+- [ ] Temporary consumer conformance workflow.
+- [ ] Install generated tarballs for all three SDK packages.
+- [ ] TypeScript import and typecheck examples for public exports.
+- [ ] Runtime smoke import checks for ESM package entry points.
+- [ ] Dependency and peer/development dependency boundary checks.
+- [ ] Generated conformance evidence.
+
+Evidence:
+
+- Clean consumer install succeeds without workspace links.
+- Public exports resolve through package `exports` and `types`.
+- SDK packages do not require monorepo-only files at runtime.
+- Evidence includes no production URL or npm registry dependency.
+
+### Slice 88: SDK Public Docs Installation Handoff
+
+Status: Planned.
+
+Goal: Prepare public SDK docs for installation and release handoff without claiming that publication
+has happened.
+
+Deliverables:
+
+- [ ] Public installation docs for each SDK package.
+- [ ] Versioning and SemVer guidance.
+- [ ] Safe token handling guidance.
+- [ ] Package boundary and dependency guidance.
+- [ ] Tarball-readiness and publication-status wording.
+- [ ] Support, issue, and security disclosure handoff.
+
+Evidence:
+
+- Docs do not contain secrets or live credentials.
+- Docs do not claim actual npm publication unless a later operator-owned evidence file proves it.
+- Docs distinguish local tarball validation from registry publication.
+
+### Slice 89: SDK Publication Release Gate
+
+Status: Planned.
+
+Goal: Aggregate SDK package readiness into one release gate that separates readiness from actual npm
+publication.
+
+Deliverables:
+
+- [ ] `pnpm smoke:phase11:sdk-publication-release-gate` or equivalent package script.
+- [ ] Aggregated metadata, pack, tarball inspection, install conformance, docs, no-secrets, SemVer,
+  provenance, audit, observability, and CI evidence.
+- [ ] Phase 11 release evidence template.
+- [ ] Phase tracker closure update.
+- [ ] Release notes or handoff note for operator-owned publication.
+
+Evidence:
+
+- Release gate fails if package metadata remains private, version remains `0.0.0`, allowlists are
+  absent, tarball contents are unsafe, install conformance fails, docs claim publication without
+  evidence, or no-secrets checks fail.
+- Release gate may produce `publication_ready`.
+- Release gate must not produce `published_to_npm` without separate operator-owned publication
+  evidence.
+
+## Cross-Slice Gates
+
+Every Phase 11 implementation slice must report:
+
+- [ ] Implementer and owned file boundary.
+- [ ] Spec review result.
+- [ ] Code quality review result.
+- [ ] Security and no-secrets review result.
+- [ ] Audit eligibility and audit result.
+- [ ] Observability eligibility and observability result.
+- [ ] Focused verification commands and results.
+- [ ] CI evidence impact.
+- [ ] Explicit statement that actual npm publication was not performed.
+
+## Completion Rule
+
+Phase 11 local completion means Pine Connect has SDK package publication readiness evidence. It does
+not mean the packages have been published to npm, are visible on public registry pages, or have been
+adopted by customers. Actual publication remains operator-owned until a separate release action
+records sanitized publication evidence.
