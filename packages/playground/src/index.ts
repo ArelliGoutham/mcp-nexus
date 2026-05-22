@@ -7,6 +7,10 @@ export type {
   PlaygroundSandboxTransport,
 } from './config.js';
 export type {
+  PlaygroundSandboxRunInput,
+  PlaygroundSandboxRunSummary,
+} from './sandbox-runner.js';
+export type {
   PlaygroundMcpClientProfile,
   PlaygroundMcpClientProfileId,
   PlaygroundMcpConversationExample,
@@ -71,4 +75,8 @@ export {
   sanitizePlaygroundMcpJsonValue,
 } from './mcp-client-simulator.js';
 export { simulatePlaygroundPolicyDecision } from './policy-simulator.js';
+export {
+  findPlaygroundSandboxTarget,
+  runPlaygroundSandboxTarget,
+} from './sandbox-runner.js';
 export { playgroundScenarios } from './scenarios.js';
