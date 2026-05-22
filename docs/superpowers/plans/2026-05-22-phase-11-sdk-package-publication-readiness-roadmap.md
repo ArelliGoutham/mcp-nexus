@@ -186,6 +186,32 @@ Evidence:
 - SDK packages do not require monorepo-only files at runtime.
 - Actual npm publication was not performed.
 
+Local implementation note:
+
+- Implementer: worker implementation agent commit `3f1cd284cadb6e14b3308efd78144adec056ec8c`,
+  with owned files limited to Slice 87 install-from-tarball smoke workflow, tests, evidence
+  template, root script wiring, and Phase 11 tracker updates.
+- Spec review gate: pass; review found only this missing process evidence documentation gap, and
+  functional verification passed.
+- Code quality review result: pass for the focused Slice 87 conformance workflow and generated
+  evidence contract.
+- Security/package-boundary review result: pass with no findings; tarball install checks reject
+  workspace symlink installs and verify consumer imports resolve through package `exports` and
+  `types` boundaries.
+- Security and no-secrets review result: pass with no findings; evidence rejects token, callback
+  query, private key, raw prompt, raw tool argument, raw provider payload, database URL, and Redis
+  URL patterns.
+- Audit eligibility: not applicable; no runtime product audit event behavior changed.
+- Observability eligibility: not applicable; no runtime telemetry or alerting behavior changed.
+- Focused verification result: pass; `pnpm smoke:phase11:sdk-install-from-tarball` completed
+  build, pack, isolated consumer install, typecheck, ESM runtime import, symlink rejection, and
+  sanitized evidence generation.
+- CI evidence impact: root script `smoke:phase11:sdk-install-from-tarball` is available for CI
+  wiring.
+- Actual npm publication was not performed.
+- Process result: Slice 87 implementation was subagent-driven, with spec and
+  security/package-boundary review gates validating completion.
+
 ### Slice 88: SDK Public Docs Installation Handoff
 
 Status: Planned.

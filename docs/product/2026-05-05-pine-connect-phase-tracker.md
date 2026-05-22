@@ -576,7 +576,18 @@ test -- openapi` command still ran unrelated health-route tests and failed
       imports, runs ESM runtime import checks, rejects workspace symlink installs, and writes sanitized
       runtime evidence to ignored `.tmp/phase-11-sdk-install-from-tarball-evidence.md`. The committed
       `docs/templates/phase-11-sdk-install-from-tarball-evidence.md` file remains a placeholder template
-      only. Actual npm publication remains blocked until operator-owned release action.
+      only. Implementer ownership is recorded as worker implementation commit
+      `3f1cd284cadb6e14b3308efd78144adec056ec8c`, with owned files limited to the Slice 87 conformance
+      workflow, tests, evidence template, root script wiring, and Phase 11 tracker updates. Spec review
+      passed and found only this missing process evidence documentation gap; functional verification
+      passed. Security/package-boundary review passed with no findings, including consumer `exports`
+      and `types` boundary checks and workspace symlink rejection. No-secrets review passed with no
+      findings for token, callback query, private key, raw prompt, raw tool argument, raw provider
+      payload, database URL, and Redis URL patterns. Audit eligibility and observability eligibility
+      are not applicable because no runtime product audit event behavior, telemetry, or alerting
+      behavior changed. Focused verification passed with
+      `pnpm smoke:phase11:sdk-install-from-tarball`. Actual npm publication was not performed and
+      remains blocked until operator-owned release action.
 - [ ] Complete Slice 88 SDK Public Docs Installation Handoff.
 - [ ] Complete Slice 89 SDK Publication Release Gate. Slice 89 validates final readiness before any
       operator-owned real npm publication and does not produce `published_to_npm` without separate
