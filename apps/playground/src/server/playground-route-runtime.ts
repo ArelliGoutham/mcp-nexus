@@ -1,6 +1,10 @@
 import type { PlaygroundRuntimeConfig } from '@pine-connect/playground';
 
 import { loadPlaygroundRouteConfig } from './playground-route-config.js';
+import {
+  createPlaygroundEvidenceService,
+  type PlaygroundEvidenceService,
+} from './playground-evidence-service.js';
 import { createPlaygroundRunStore, type PlaygroundRunStore } from './playground-run-store.js';
 import {
   assertPlaygroundRunRuntimeGate,
@@ -62,6 +66,15 @@ export const createPlaygroundRouteRunService = (
   maxRuns: number = parseRouteMaxRuns(process.env.PLAYGROUND_MAX_RUNS),
 ): PlaygroundRunService =>
   createPlaygroundRunService({
+    config,
+    store: getRouteStore(config, maxRuns),
+  });
+
+export const createPlaygroundRouteEvidenceService = (
+  config: PlaygroundRuntimeConfig = loadPlaygroundRouteConfig(),
+  maxRuns: number = parseRouteMaxRuns(process.env.PLAYGROUND_MAX_RUNS),
+): PlaygroundEvidenceService =>
+  createPlaygroundEvidenceService({
     config,
     store: getRouteStore(config, maxRuns),
   });
