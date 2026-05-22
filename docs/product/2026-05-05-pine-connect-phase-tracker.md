@@ -640,3 +640,12 @@ test -- openapi` command still ran unrelated health-route tests and failed
       package mappings, manual approval before publish jobs, and provenance where supported; it treats
       short-lived human-created npm tokens as a non-recommended fallback requiring security reviewer
       approval and revocation. Slice 91 does not publish packages or mutate npm/GitHub settings.
+- [x] Complete Slice 92 Release Candidate Evidence Bundle. Slice 92 adds
+      `smoke:phase12:sdk-release-candidate`, which runs the Phase 11 SDK publication release gate,
+      reads SDK package manifests, checks Slice 90 and Slice 91 runbook/template presence, records
+      source commit and package versions, writes sanitized runtime evidence only to ignored
+      `.tmp/phase-12-sdk-release-candidate-evidence.md`, and keeps
+      `docs/templates/phase-12-sdk-release-candidate-evidence.md` as a placeholder template. The
+      evidence reports `release_candidate_ready`, `published_to_npm: blocked_operator_owned`,
+      no-secrets status, and operator-owned publication blockers. Slice 92 does not publish packages,
+      log in to npm, create npm tokens, or mutate registry/GitHub settings.
