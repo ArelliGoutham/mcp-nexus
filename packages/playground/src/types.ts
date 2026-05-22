@@ -278,3 +278,156 @@ export interface PlaygroundMcpConversationExample {
   readonly profile: PlaygroundMcpClientProfile;
   readonly messages: readonly PlaygroundMcpConversationExampleMessage[];
 }
+
+/** Execution mode requested by a deterministic playground policy simulation. */
+export type PlaygroundPolicyExecutionMode = 'production' | 'sandbox' | 'simulation';
+
+/** Synthetic execution environment label used by playground policy decisions. */
+export type PlaygroundPolicyExecutionEnvironment = 'mock' | 'production' | 'sandbox';
+
+/** Synthetic tool risk level used by confirmation simulation. */
+export type PlaygroundPolicyRiskLevel = 'high' | 'low' | 'medium';
+
+/** Simulated confirmation state for high-risk playground actions. */
+export type PlaygroundPolicyConfirmationState =
+  | 'confirmed'
+  | 'not_required'
+  | 'required_not_confirmed';
+
+/** Simulated rate-limit state for a playground run. */
+export type PlaygroundPolicyRateLimitState = 'available' | 'blocked';
+
+/** Simulated connector kill-switch state. */
+export type PlaygroundPolicyKillSwitchState = 'active' | 'inactive';
+
+/** Simulated provider connection health state. */
+export type PlaygroundPolicyConnectionState = 'connected' | 'reconnect_required';
+
+/** Deterministic gate names used in playground policy decision traces. */
+export type PlaygroundPolicyGate =
+  | 'allow'
+  | 'confirmation'
+  | 'kill_switch'
+  | 'playground_enabled'
+  | 'production_execution'
+  | 'provider_reconnect'
+  | 'provider_scope'
+  | 'rate_limit'
+  | 'tool_permission';
+
+/** Gate outcome used in deterministic playground policy decision traces. */
+export type PlaygroundPolicyTraceOutcome = 'blocked' | 'passed' | 'requires_action';
+
+/** Required action shown to users for simulated policy decisions. */
+export type PlaygroundPolicyRequiredAction =
+  | 'confirm_high_risk_action'
+  | 'disable_connector_kill_switch'
+  | 'enable_playground'
+  | 'grant_provider_scope'
+  | 'grant_tool_permission'
+  | 'none'
+  | 'reconnect_provider'
+  | 'use_simulation_or_sandbox'
+  | 'wait_for_rate_limit_window';
+
+/** Final decision kind returned by the playground permission and runtime safety simulator. */
+export type PlaygroundPolicyDecisionKind =
+  | 'allowed'
+  | 'confirmation_required'
+  | 'denied_missing_permission'
+  | 'denied_missing_provider_scope'
+  | 'kill_switch_blocked'
+  | 'playground_disabled'
+  | 'production_execution_blocked'
+  | 'rate_limit_blocked'
+  | 'reconnect_required';
+
+/** Safe, stable reason code for simulated policy decisions and evidence. */
+export type PlaygroundPolicyReasonCode =
+  | 'connector_kill_switch_active'
+  | 'high_risk_confirmation_required'
+  | 'missing_provider_scope'
+  | 'missing_tool_permission'
+  | 'permission_and_scope_allowed'
+  | 'playground_disabled'
+  | 'production_execution_blocked'
+  | 'provider_reconnect_required'
+  | 'rate_limit_exceeded';
+
+/** Synthetic actor context for local playground policy simulation. */
+export interface PlaygroundPolicyActorContext {
+  readonly id: string;
+  readonly label: string;
+  readonly grantedPermissions: readonly string[];
+  readonly grantedProviderScopes: readonly string[];
+}
+
+/** Synthetic connector context for local playground policy simulation. */
+export interface PlaygroundPolicyConnectorContext {
+  readonly id: string;
+  readonly label: string;
+  readonly killSwitchState: PlaygroundPolicyKillSwitchState;
+  readonly connectionState: PlaygroundPolicyConnectionState;
+}
+
+/** Synthetic tool context for local playground policy simulation. */
+export interface PlaygroundPolicyToolContext {
+  readonly name: string;
+  readonly label: string;
+  readonly requiredPermission: string;
+  readonly requiredProviderScopes: readonly string[];
+  readonly riskLevel: PlaygroundPolicyRiskLevel;
+}
+
+/** Synthetic runtime context for local playground policy simulation. */
+export interface PlaygroundPolicyRuntimeContext {
+  readonly requestedExecutionEnvironment: PlaygroundPolicyExecutionEnvironment;
+  readonly rateLimitState: PlaygroundPolicyRateLimitState;
+  readonly confirmationState: PlaygroundPolicyConfirmationState;
+}
+
+/** Synthetic request labels for local playground policy simulation. */
+export interface PlaygroundPolicyRequestContext {
+  readonly scenarioId: string;
+  readonly requestLabel: string;
+  readonly argumentsProfile: string;
+}
+
+/** Input for deterministic local playground permission and runtime safety simulation. */
+export interface PlaygroundPolicyInput {
+  readonly playgroundEnabled: boolean;
+  readonly executionMode: PlaygroundPolicyExecutionMode;
+  /**
+   * Fail-closed production execution opt-in attempt.
+   *
+   * When true, this simulator blocks the request instead of enabling production execution.
+   */
+  readonly allowProductionExecution: boolean;
+  readonly actor: PlaygroundPolicyActorContext;
+  readonly connector: PlaygroundPolicyConnectorContext;
+  readonly tool: PlaygroundPolicyToolContext;
+  readonly runtime: PlaygroundPolicyRuntimeContext;
+  readonly request: PlaygroundPolicyRequestContext;
+}
+
+/** One deterministic, sanitized step in a playground policy decision trace. */
+export interface PlaygroundPolicyDecisionTraceStep {
+  readonly id: string;
+  readonly gate: PlaygroundPolicyGate;
+  readonly outcome: PlaygroundPolicyTraceOutcome;
+  readonly reasonCode: PlaygroundPolicyReasonCode;
+  readonly explanation: string;
+  readonly metadata: PlaygroundMcpSafeJsonObject;
+}
+
+/** Final deterministic playground permission and runtime safety decision. */
+export interface PlaygroundPolicyDecision {
+  readonly decision: PlaygroundPolicyDecisionKind;
+  readonly allowed: boolean;
+  readonly canExecute: boolean;
+  readonly reasonCode: PlaygroundPolicyReasonCode;
+  readonly explanation: string;
+  readonly requiredAction: PlaygroundPolicyRequiredAction;
+  readonly trace: readonly PlaygroundPolicyDecisionTraceStep[];
+  readonly safeSummary: PlaygroundMcpSafeJsonObject;
+}
