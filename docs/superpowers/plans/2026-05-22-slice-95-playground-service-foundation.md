@@ -49,6 +49,7 @@ In scope:
 - Add root workspace wiring and type path wiring.
 - Add `.env.example` playground variables.
 - Add service-boundary verification that existing runtime apps do not import playground code.
+- Establish a starter playground shell that follows the MCP Nexus app UI/UX standards.
 
 Out of scope:
 
@@ -60,6 +61,24 @@ Out of scope:
 - Calls to the main MCP Nexus API.
 - Navigation links from existing portals to playground.
 - Production deployment or hostname provisioning.
+
+## Visual And UX Standards
+
+The playground must not introduce a new product look. Its foundation shell must align with the MCP
+Nexus app UI/UX standards already used by the customer, admin, developer, and docs surfaces.
+
+Implementation workers must check `docs/design/mcp-nexus-design-prototype.html` before building
+or reviewing playground UI. The first playground shell must use the same dark product shell
+language, MCP Nexus logo-mark treatment, border radius scale, cyan primary action treatment,
+panel borders, muted metadata labels, and dense technical workbench composition.
+
+The playground may keep its code physically standalone, but the visual language must remain
+consistent. If shared UI packages are not introduced in this slice, duplicate only the minimal
+design tokens needed for the standalone playground shell and keep their names semantically aligned
+with the app surfaces.
+
+Reject the slice if the playground UI looks like a marketing page, a generic starter template, or
+a separate visual product.
 
 ## File Ownership
 
@@ -777,21 +796,47 @@ import { loadPlaygroundRuntimeConfig } from '@pine-connect/playground';
 
 export default function PlaygroundHomePage() {
   const config = loadPlaygroundRuntimeConfig();
+  const serviceState = config.enabled ? 'Enabled' : 'Disabled';
+  const productionState = config.allowProductionExecution ? 'Allowed' : 'Blocked';
 
   return (
     <main className="playground-shell">
-      <section className="playground-hero" aria-labelledby="playground-title">
-        <p className="playground-eyebrow">MCP Nexus Playground</p>
-        <h1 id="playground-title">Simulate MCP access before live execution</h1>
-        <p className="playground-copy">
-          Run safe MCP client, permission, and policy simulations from a standalone playground
-          service. Sandbox execution remains disabled unless explicitly configured for local or mock
-          targets.
-        </p>
+      <header className="playground-topbar">
+        <a className="playground-brand" href="/" aria-label="MCP Nexus Playground home">
+          <span className="playground-brand-mark">MN</span>
+          <span>MCP Nexus Playground</span>
+        </a>
+        <nav className="playground-nav" aria-label="Playground sections">
+          <a aria-current="page" href="/">
+            Workbench
+          </a>
+          <a href="/">Scenarios</a>
+          <a href="/">Evidence</a>
+        </nav>
+        <span className="playground-account-pill">Simulation service</span>
+      </header>
+
+      <section className="playground-workbench" aria-labelledby="playground-title">
+        <div className="playground-hero">
+          <p className="playground-eyebrow">MCP Nexus Playground</p>
+          <h1 id="playground-title">Simulate MCP access before live execution</h1>
+          <p className="playground-copy">
+            Run safe MCP client, permission, and policy simulations from a standalone playground
+            service. Sandbox execution remains disabled unless explicitly configured for local or
+            mock targets.
+          </p>
+          <div className="playground-actions" aria-label="Playground actions">
+            <button type="button">Start scenario</button>
+            <button className="secondary" type="button">
+              Review evidence
+            </button>
+          </div>
+        </div>
+
         <dl className="playground-status-grid" aria-label="Playground runtime status">
           <div>
             <dt>Service</dt>
-            <dd>{config.enabled ? 'enabled' : 'disabled'}</dd>
+            <dd>{serviceState}</dd>
           </div>
           <div>
             <dt>Execution</dt>
@@ -799,9 +844,27 @@ export default function PlaygroundHomePage() {
           </div>
           <div>
             <dt>Production execution</dt>
-            <dd>{config.allowProductionExecution ? 'allowed' : 'blocked'}</dd>
+            <dd>{productionState}</dd>
           </div>
         </dl>
+
+        <section className="playground-panel-grid" aria-label="Workbench panels">
+          <article className="playground-panel">
+            <p className="playground-panel-kicker">Scenario</p>
+            <h2>AI client authorization</h2>
+            <p>Preview initialize, tools/list, and tools/call behavior before external clients run.</p>
+          </article>
+          <article className="playground-panel">
+            <p className="playground-panel-kicker">Policy trace</p>
+            <h2>Decision preview</h2>
+            <p>Expose simulated allow, deny, confirmation, rate-limit, and kill-switch decisions.</p>
+          </article>
+          <article className="playground-panel">
+            <p className="playground-panel-kicker">Evidence</p>
+            <h2>Sanitized export</h2>
+            <p>Generate bounded evidence without raw prompts, tool arguments, provider tokens, or cookies.</p>
+          </article>
+        </section>
       </section>
     </main>
   );
@@ -814,11 +877,15 @@ Create `apps/playground/src/app/globals.css`:
 :root {
   color-scheme: dark;
   --playground-bg: #07111f;
+  --playground-bg-soft: #0d1727;
   --playground-panel: #101c2e;
   --playground-border: #2a3a55;
   --playground-text: #f6f8fb;
   --playground-muted: #a9b4c7;
   --playground-accent: #37c8d6;
+  --playground-accent-strong: #37c5d2;
+  --playground-accent-soft: rgba(55, 200, 214, 0.14);
+  --playground-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
 }
 
 * {
@@ -829,7 +896,7 @@ body {
   margin: 0;
   color: var(--playground-text);
   background:
-    radial-gradient(circle at top right, rgba(55, 200, 214, 0.18), transparent 32rem),
+    radial-gradient(circle at top right, rgba(55, 200, 214, 0.16), transparent 34rem),
     var(--playground-bg);
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -837,15 +904,101 @@ body {
 
 .playground-shell {
   min-height: 100vh;
-  padding: 48px;
+  background:
+    linear-gradient(90deg, rgba(55, 200, 214, 0.08), transparent 28rem),
+    var(--playground-bg);
+}
+
+.playground-topbar {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) auto minmax(220px, 1fr);
+  align-items: center;
+  gap: 24px;
+  min-height: 84px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--playground-border);
+  background: rgba(13, 23, 39, 0.94);
+}
+
+.playground-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--playground-text);
+  font-size: 1.15rem;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.playground-brand-mark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(55, 200, 214, 0.72);
+  border-radius: 12px;
+  color: var(--playground-accent);
+  background: rgba(55, 200, 214, 0.12);
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
+.playground-nav {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.playground-nav a,
+.playground-account-pill {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--playground-muted);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.playground-nav a {
+  padding: 12px 16px;
+}
+
+.playground-nav a:hover,
+.playground-nav a[aria-current='page'] {
+  border-color: rgba(55, 200, 214, 0.48);
+  color: var(--playground-accent);
+  background: var(--playground-accent-soft);
+}
+
+.playground-account-pill {
+  justify-self: end;
+  padding: 12px 18px;
+  border: 1px solid var(--playground-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.playground-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  gap: 18px;
+  padding: 36px;
+}
+
+.playground-hero,
+.playground-status-grid div,
+.playground-panel {
+  border: 1px solid var(--playground-border);
+  background: rgba(16, 28, 46, 0.88);
+  box-shadow: var(--playground-shadow);
 }
 
 .playground-hero {
-  max-width: 980px;
-  padding: 40px;
-  border: 1px solid var(--playground-border);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--playground-panel) 88%, transparent);
+  min-height: 420px;
+  padding: 44px;
+  border-radius: 22px;
+  background:
+    linear-gradient(120deg, rgba(55, 200, 214, 0.14), transparent 55%),
+    rgba(16, 28, 46, 0.92);
 }
 
 .playground-eyebrow {
@@ -860,8 +1013,8 @@ body {
 .playground-hero h1 {
   max-width: 720px;
   margin: 0;
-  font-size: clamp(2.25rem, 6vw, 5rem);
-  line-height: 0.95;
+  font-size: clamp(2.35rem, 5vw, 4.5rem);
+  line-height: 1;
   letter-spacing: 0;
 }
 
@@ -873,18 +1026,40 @@ body {
   line-height: 1.6;
 }
 
+.playground-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.playground-actions button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--playground-accent-strong);
+  border-radius: 10px;
+  color: #05111f;
+  background: var(--playground-accent-strong);
+  font: inherit;
+  font-weight: 900;
+}
+
+.playground-actions button.secondary {
+  color: var(--playground-text);
+  background: transparent;
+  border-color: var(--playground-border);
+}
+
 .playground-status-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin: 32px 0 0;
+  margin: 0;
 }
 
 .playground-status-grid div {
-  padding: 18px;
-  border: 1px solid var(--playground-border);
+  min-height: 120px;
+  padding: 20px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
 }
 
 .playground-status-grid dt {
@@ -899,6 +1074,71 @@ body {
   margin: 8px 0 0;
   font-size: 1.3rem;
   font-weight: 800;
+  text-transform: capitalize;
+}
+
+.playground-panel-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.playground-panel {
+  min-height: 190px;
+  padding: 24px;
+  border-radius: 18px;
+}
+
+.playground-panel-kicker {
+  margin: 0 0 12px;
+  color: var(--playground-muted);
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.playground-panel h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.playground-panel p:not(.playground-panel-kicker) {
+  margin: 14px 0 0;
+  color: var(--playground-muted);
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .playground-topbar,
+  .playground-workbench,
+  .playground-panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .playground-topbar {
+    align-items: start;
+    padding: 20px;
+  }
+
+  .playground-nav {
+    justify-content: start;
+    overflow-x: auto;
+  }
+
+  .playground-account-pill {
+    justify-self: start;
+  }
+
+  .playground-workbench {
+    padding: 20px;
+  }
+
+  .playground-hero {
+    min-height: auto;
+    padding: 28px;
+  }
 }
 ```
 
@@ -917,9 +1157,11 @@ describe('PlaygroundHomePage', () => {
     render(<PlaygroundHomePage />);
 
     expect(screen.getByRole('heading', { name: /simulate mcp access before live execution/i })).toBeInTheDocument();
-    expect(screen.getByText('disabled')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /mcp nexus playground home/i })).toBeInTheDocument();
+    expect(screen.getByText('Disabled')).toBeInTheDocument();
     expect(screen.getByText('simulation')).toBeInTheDocument();
-    expect(screen.getByText('blocked')).toBeInTheDocument();
+    expect(screen.getByText('Blocked')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start scenario/i })).toBeInTheDocument();
   });
 });
 ```

@@ -16,8 +16,9 @@ HTTP when runtime data is needed; the existing `apps/api`, `apps/web`, `apps/doc
 packages must not import `packages/playground`.
 
 **Tech Stack:** Next.js 15, React 19, TypeScript, `packages/config`, `packages/security`, optional
-SDK client contracts, Node.js smoke scripts, pnpm workspace scripts, Docker, sanitized evidence
-templates, and existing MCP Nexus design tokens.
+SDK client contracts, Node.js smoke scripts, pnpm workspace scripts, sanitized evidence templates,
+and existing MCP Nexus design tokens. Dockerfiles and container image definitions are deferred to
+the final project deployment phase.
 
 ---
 
@@ -61,6 +62,8 @@ Out of scope:
 - [ ] Run security review after each slice.
 - [ ] Run SDK impact review after each slice.
 - [ ] Run audit and observability eligibility review after each slice.
+- [ ] Run UI/UX standards review for every playground surface against the MCP Nexus app standards
+      and `docs/design/mcp-nexus-design-prototype.html`.
 - [ ] Run focused verification before committing each slice.
 - [ ] Reject completion if playground code introduces reverse dependencies into `apps/api`,
       `apps/web`, `apps/docs`, or non-playground runtime packages.
@@ -246,7 +249,7 @@ git diff --check
 
 ### Slice 99: Playground App UI Shell
 
-Goal: Add the standalone playground UI shell with MCP Nexus design language and no dependency on
+Goal: Add the standalone playground UI shell with MCP Nexus app design language and no dependency on
 existing portal navigation.
 
 Owned files:
@@ -269,7 +272,11 @@ Tasks:
       - policy decision trace;
       - evidence preview.
 - [ ] Make simulation versus sandbox execution visually distinct.
-- [ ] Use MCP Nexus theme tokens and logo style from the design prototype.
+- [ ] Use MCP Nexus theme tokens, logo style, top-bar treatment, panel styling, button treatment,
+      typography, metadata sizing, and access-state patterns from the app surfaces and
+      `docs/design/mcp-nexus-design-prototype.html`.
+- [ ] Reject any new visual language that does not match the customer, admin, developer, and docs
+      MCP Nexus standards.
 - [ ] Avoid portal top/side nav duplication from existing apps.
 - [ ] Add a disabled state when `PLAYGROUND_ENABLED=false`.
 

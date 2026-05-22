@@ -232,6 +232,20 @@ Observability must include:
 The playground UI should feel like a technical workbench, not a marketing page.
 The first screen should be the usable playground.
 
+The playground visual system must stay aligned with the MCP Nexus application
+UI/UX standards used by the customer, admin, and developer portals:
+
+- use the MCP Nexus dark shell, logo mark treatment, typography, spacing, border,
+  panel, and action-button patterns from `docs/design/mcp-nexus-design-prototype.html`;
+- reuse existing app design tokens or define playground-local tokens with the
+  same values and semantics when the service must remain standalone;
+- keep navigation, buttons, badges, empty states, denied states, metadata labels,
+  and cards visually consistent with the product app surfaces;
+- avoid introducing a new palette, marketing hero composition, decorative card
+  style, or unrelated UI framework visual language;
+- keep playground-specific UI distinct only where the product requires it, such
+  as simulation versus sandbox execution state.
+
 Core panels:
 
 - scenario catalog;
