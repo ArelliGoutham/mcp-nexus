@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 const execFileAsync = promisify(execFile);
 
 export const defaultPhase11SdkPackDryRunOutputPath =
-  'docs/templates/phase-11-sdk-pack-dry-run-evidence.md';
+  '.tmp/phase-11-sdk-pack-dry-run-evidence.md';
 export const defaultPhase11SdkPackDryRunGeneratedAt = '2026-05-22T00:00:00.000Z';
 
 export const phase11SdkPackageTargets = [
