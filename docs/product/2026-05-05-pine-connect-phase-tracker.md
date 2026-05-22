@@ -624,3 +624,12 @@ test -- openapi` command still ran unrelated health-route tests and failed
       observability eligibility, focused verification, and CI evidence impact are recorded in the Phase
       11 roadmap. Actual npm publication was not performed and remains blocked until a separate
       operator-owned release action records sanitized publication evidence.
+- [x] Complete Slice 90 npm Organization And Access Runbook. Slice 90 adds
+      `docs/operations/sdk-npm-organization-access-runbook.md` as a runbook-only Phase 12 handoff for
+      the `@pine-connect` npm scope and the `@pine-connect/client`, `@pine-connect/provider`, and
+      `@pine-connect/sdk-safety` packages. It defines release owner, security reviewer, package
+      reviewer, docs reviewer, and rollback owner roles; pre-publish npm 2FA, org access, recovery-code
+      ownership, and no npm token requirements; manual/operator-safe access verification commands; and
+      sanitized evidence fields with forbidden secret values. Slice 90 does not publish packages, log
+      in to npm, create npm tokens, or mutate npm/GitHub settings. Actual npm publication remains
+      blocked until a separate operator-owned release action records sanitized publication evidence.

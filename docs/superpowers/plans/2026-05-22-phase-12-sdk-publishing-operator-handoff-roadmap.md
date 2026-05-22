@@ -67,7 +67,7 @@ Phase 12 implementation is subagent-driven only:
 
 ### Slice 90: npm Organization And Access Runbook
 
-Status: Planned.
+Status: Complete.
 
 Goal: Document exactly who can publish SDK packages and what npm/GitHub access must exist before a
 human operator can perform the first public SDK release.
@@ -80,37 +80,75 @@ Owned files:
 
 Tasks:
 
-- [ ] Create a runbook section for npm scope ownership:
+- [x] Create a runbook section for npm scope ownership:
       - scope: `@pine-connect`
       - packages: `@pine-connect/client`, `@pine-connect/provider`, `@pine-connect/sdk-safety`
       - expected access level: publish-capable maintainer or automation trusted publisher.
-- [ ] Define release roles:
+- [x] Define release roles:
       - release owner;
       - security reviewer;
       - package reviewer;
       - docs reviewer;
       - rollback owner.
-- [ ] Define pre-publish account requirements:
+- [x] Define pre-publish account requirements:
       - npm account with 2FA enabled;
       - npm organization access approved;
       - recovery-code ownership outside the repository;
       - no npm token committed or pasted into docs, tickets, logs, or evidence.
-- [ ] Define access verification commands that are safe to run manually:
+- [x] Define access verification commands that are safe to run manually:
       - `npm whoami`
       - `npm org ls @pine-connect`
       - `npm access ls-packages @pine-connect`
       These commands are documented only; Phase 12 automation must not require them.
-- [ ] Define sanitized evidence fields:
+- [x] Define sanitized evidence fields:
       - operator name or role, not personal secrets;
       - npm username redacted or reduced to an approved alias;
       - package names;
       - verification timestamp;
       - pass/block status;
       - no tokens, cookies, one-time passwords, recovery codes, or npm session details.
-- [ ] Add Phase 12 tracker notes that Slice 90 is a runbook and does not publish packages.
-- [ ] Run verification:
+- [x] Add Phase 12 tracker notes that Slice 90 is a runbook and does not publish packages.
+- [x] Run verification:
       - `rg -n "npm publish|npm login|npm token|Actual npm publication|operator-owned" docs/operations docs/superpowers/plans docs/product/2026-05-05-pine-connect-phase-tracker.md`
       - `git diff --check`
+
+Deliverables:
+
+- [x] Created `docs/operations/sdk-npm-organization-access-runbook.md`.
+- [x] Documented npm scope ownership for `@pine-connect` and the SDK packages
+      `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+- [x] Documented release roles for release owner, security reviewer, package reviewer, docs
+      reviewer, and rollback owner.
+- [x] Documented pre-publish account requirements for npm 2FA, org/package access, recovery-code
+      ownership outside the repository, and no npm tokens in docs, tickets, logs, or evidence.
+- [x] Documented `npm whoami`, `npm org ls @pine-connect`, and
+      `npm access ls-packages @pine-connect` as manual/operator-safe only; automation must not
+      require them.
+- [x] Documented sanitized evidence fields and forbidden values.
+- [x] Updated the Phase 12 tracker note that Slice 90 is a runbook-only completion and does not
+      publish packages.
+
+Process evidence:
+
+- Implementer: Codex implementation session for Slice 90.
+- Spec review: Pending human/agent reviewer; self-check performed against
+  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  and the Slice 90 requirements.
+- Code/security review: Pending human/agent reviewer; self-check performed for Markdown scope,
+  no scripts, no npm registry mutation commands, and no credential material.
+- SDK impact: Applicable because Slice 90 governs SDK package publication access for
+  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+- Audit eligibility: Not applicable because this is release documentation and does not change
+  runtime product audit events.
+- Observability eligibility: Applicable as release-operational evidence; the runbook defines safe
+  pass/block statuses and sanitized evidence boundaries.
+- Security/no-secrets result: Passed local documentation review; no npm tokens, OTPs, recovery codes,
+  cookies, session output, private keys, passwords, authorization codes, database URLs, Redis URLs,
+  provider credentials, raw prompts, raw MCP tool arguments, or raw provider payloads were added.
+- Verification:
+  - `rg -n "npm publish|npm login|npm token|Actual npm publication|operator-owned" docs/operations docs/superpowers/plans docs/product/2026-05-05-pine-connect-phase-tracker.md`
+  - `git diff --check`
+  - `git status --short`
 
 Security compliance:
 
