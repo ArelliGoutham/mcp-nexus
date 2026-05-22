@@ -45,13 +45,14 @@ affect docs, examples, conformance tests, package scopes, and npm organization o
 
 ### Versioning
 
-Slice 86 must replace `0.0.0` with a reviewed first-public version before readiness can pass.
+Slice 86 must replace `0.0.0` with the reviewed first-public local readiness version `0.1.0`
+before package dry-run readiness can pass.
 
 Rules:
 
 - Use SemVer.
-- Prefer a pre-1.0 first public release unless product leadership explicitly approves a stable 1.0
-  claim.
+- Use `0.1.0` as the first public local readiness version for all three SDK packages unless a later
+  reviewed product decision changes the value before Slice 86 implementation begins.
 - Keep all three SDK packages version-aligned unless a future release policy says otherwise.
 - Block release-gate readiness when any package remains `0.0.0`.
 - Require release notes or a changelog entry for public package readiness.
@@ -81,8 +82,12 @@ Each SDK package manifest must have a reviewed value for:
 - `peerDependencies` when consumer-owned dependencies are required
 - `devDependencies` only when local package development requires them
 
-Each package must remove `private: true` only in the implementation slice that also adds allowlists,
-dry-run evidence, no-secrets scanning, and release-gate checks.
+Slice 86 may make each SDK package locally packable and publishable for dry-run readiness by removing
+`private: true`, setting version `0.1.0`, adding reviewed publication metadata, and adding explicit
+`files` allowlists. Slice 86 must not wait for Slice 89 release-gate checks before removing
+`private: true`; it must instead produce local dry-run, tarball inspection, and no-secrets evidence
+for those metadata changes. Slice 89 validates final release readiness before any operator-owned
+real npm publication.
 
 ### Publish Configuration
 
@@ -90,10 +95,13 @@ dry-run evidence, no-secrets scanning, and release-gate checks.
 
 The contract should require:
 
-- public access for the npm scope when appropriate;
+- `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*` scope;
 - registry configuration only if needed by the organization;
 - no auth token, username, password, one-time password, or environment-specific secret values;
 - no public URL dependency beyond normal npm package metadata fields.
+
+If a future product decision moves SDK distribution to a private registry, that decision must update
+this contract before implementation changes the public scoped npm access requirement.
 
 ### Package Contents Allowlist
 

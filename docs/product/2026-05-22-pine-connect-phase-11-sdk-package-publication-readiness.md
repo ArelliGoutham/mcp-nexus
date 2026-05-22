@@ -93,9 +93,20 @@ and reviewer-readable logs without leaking secrets.
 
 ### SemVer And Versioning
 
-The phase must define first-public-version expectations, pre-1.0 SemVer rules, changelog or release
-notes ownership, package interdependency version alignment, and a rule that publication cannot
-proceed while packages remain `0.0.0` or `private: true`.
+The phase defines `0.1.0` as the first public local readiness version for all three SDK packages
+unless a later reviewed product decision changes the value before Slice 86 implementation begins.
+The phase must also define pre-1.0 SemVer rules, changelog or release notes ownership, package
+interdependency version alignment, and a Slice 89 release-gate rule that final readiness cannot pass
+while packages remain `0.0.0` or `private: true`.
+
+Slice 86 may make SDK package manifests locally packable and publishable for dry-run readiness by
+removing `private: true`, setting version `0.1.0`, adding public scoped npm metadata, and adding
+explicit `files` allowlists. Slice 89 validates final readiness before any operator-owned real npm
+publication; release-gate validation is not required before Slice 86 can remove `private: true`.
+
+For public npm readiness under the `@pine-connect/*` scope, package manifests must use
+`publishConfig.access: "public"` unless a future product decision moves SDK distribution to a
+private registry and updates this contract.
 
 ### CI Evidence
 
@@ -125,13 +136,17 @@ decision updates this process requirement.
 Define the package metadata, SemVer, public package naming, license, README, provenance,
 `publishConfig`, `private` removal, `files` allowlist, support, security, and release ownership
 contract for all three SDK packages. This slice is a specification and planning slice only; it must
-not edit package manifests.
+not edit package manifests. It defines `0.1.0` as the first public local readiness version and
+requires `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*`
+scope.
 
 ### Slice 86: SDK Pack Dry-Run And Tarball Evidence
 
 Implement the metadata contract and add deterministic pack dry-run evidence. The evidence must
 inspect tarball contents, reject unsafe files, record package integrity, and avoid actual
-publication.
+publication. This slice may remove `private: true`, set version `0.1.0`, add
+`publishConfig.access: "public"`, add reviewed publish metadata, and add explicit `files`
+allowlists so packages are locally packable and publishable for dry-run readiness.
 
 ### Slice 87: SDK Install-From-Tarball Conformance
 
@@ -150,6 +165,8 @@ publication has occurred until the release gate records actual operator-owned pu
 Aggregate metadata, pack, tarball inspection, install conformance, docs, no-secrets, SemVer, and CI
 evidence into one release gate. The gate may declare `publication_ready` only for readiness; actual
 `published_to_npm` remains blocked until an operator performs and records publication separately.
+This slice validates final readiness before any operator-owned real npm publication; it does not
+block Slice 86 from removing `private: true` for local dry-run readiness.
 
 ## Completion Criteria
 
