@@ -1,6 +1,8 @@
 import {
   createPlaygroundMcpConversationExample,
+  findPlaygroundSandboxTarget,
   playgroundScenarios,
+  runPlaygroundSandboxTarget,
   simulatePlaygroundPolicyDecision,
   type PlaygroundMcpClientProfileId,
   type PlaygroundPolicyConnectionState,
@@ -10,12 +12,14 @@ import {
   type PlaygroundPolicyRateLimitState,
   type PlaygroundPolicyRiskLevel,
   type PlaygroundRuntimeConfig,
+  type PlaygroundSandboxRunSummary,
   type PlaygroundScenario,
   type PlaygroundScenarioExpectedDecision,
   type PlaygroundScenarioStep,
 } from '@pine-connect/playground';
 
 import type {
+  PlaygroundCreateStepRequest,
   PlaygroundCreateRunRequest,
   PlaygroundRunResponse,
   PlaygroundScenarioListResponse,
@@ -42,6 +46,10 @@ export type PlaygroundRunService = {
   readonly createRun: (input: PlaygroundCreateRunRequest) => PlaygroundRunResponse;
   readonly getRun: (runId: string) => PlaygroundRunResponse;
   readonly simulateNextStep: (runId: string) => PlaygroundStepResponse;
+  readonly runSandboxStep: (
+    runId: string,
+    input: Extract<PlaygroundCreateStepRequest, { readonly action: 'run_sandbox_step' }>,
+  ) => Promise<PlaygroundStepResponse>;
 };
 
 const getScenario = (scenarioId: string): PlaygroundScenario => {
@@ -59,7 +67,7 @@ export const assertPlaygroundRunRuntimeGate = (config: PlaygroundRuntimeConfig):
     throw new PlaygroundApiError('playground_disabled');
   }
 
-  if (config.allowProductionExecution || config.executionMode !== 'simulation') {
+  if (config.allowProductionExecution) {
     throw new PlaygroundApiError('playground_unsafe_mode');
   }
 
@@ -242,6 +250,93 @@ const createStepSummary = (
   return stepSummary;
 };
 
+const safeToolNamePattern = /^[A-Za-z0-9_.:-]{1,128}$/u;
+const sandboxFallbackToolName = 'playground_sandbox_step';
+
+const getSandboxToolName = (scenarioStep: PlaygroundScenarioStep): string => {
+  const method = scenarioStep.input.method;
+  const toolName = scenarioStep.input.toolName;
+
+  if (
+    method === 'tools/call' &&
+    typeof toolName === 'string' &&
+    safeToolNamePattern.test(toolName)
+  ) {
+    return toolName;
+  }
+
+  return sandboxFallbackToolName;
+};
+
+const hasHighRiskValue = (value: unknown): boolean => {
+  if (value === 'high') {
+    return true;
+  }
+
+  if (Array.isArray(value)) {
+    return value.some(hasHighRiskValue);
+  }
+
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  return Object.values(value).some(hasHighRiskValue);
+};
+
+const getSandboxRiskLevel = (scenarioStep: PlaygroundScenarioStep): PlaygroundPolicyRiskLevel =>
+  scenarioStep.expectedDecision === 'confirmation_required' ||
+  hasHighRiskValue(scenarioStep.input) ||
+  hasHighRiskValue(scenarioStep.output)
+    ? 'high'
+    : 'low';
+
+const unresolvedSandboxTargetId = 'unconfigured_sandbox_target';
+
+const resolveSandboxTargetId = (
+  config: PlaygroundRuntimeConfig,
+  providerProfile: string,
+  requestedTargetId: string | undefined,
+): string => {
+  if (requestedTargetId !== undefined) {
+    return requestedTargetId;
+  }
+
+  const target = findPlaygroundSandboxTarget(config.sandboxTargets, { providerProfile });
+
+  return target?.id ?? unresolvedSandboxTargetId;
+};
+
+const createSandboxTraceSummary = (summary: PlaygroundSandboxRunSummary) => {
+  const safeTrace = [
+    {
+      id: 'sandbox-summary',
+      status: summary.status,
+      decision: summary.decision,
+      reasonCode: summary.reasonCode,
+      transport: summary.transport,
+      targetConfigured: summary.status === 'executed',
+      providerProfile: summary.providerProfile,
+      toolName: summary.toolName,
+      timeoutMs: summary.timeoutMs,
+      safeResultSummary: 'Mock sandbox target executed successfully.',
+    },
+  ];
+
+  assertNoPlaygroundSecretBearingInput(safeTrace);
+  return safeTrace;
+};
+
+const throwForSandboxRunnerStatus = (summary: PlaygroundSandboxRunSummary): void => {
+  if (summary.status === 'blocked') {
+    throw new PlaygroundApiError('playground_sandbox_blocked');
+  }
+
+  if (summary.status === 'timed_out') {
+    throw new PlaygroundApiError('playground_sandbox_timeout');
+  }
+};
+
 /** Creates a playground-local run service with process-local in-memory storage by default. */
 export const createPlaygroundRunService = (
   options: PlaygroundRunServiceOptions,
@@ -307,6 +402,60 @@ export const createPlaygroundRunService = (
         run.id,
         createStepSummary(options.config, run, scenario, scenarioStep),
       );
+      const updatedRun = store.getRun(run.id);
+
+      if (!updatedRun) {
+        throw new PlaygroundApiError('playground_not_found');
+      }
+
+      return toStepResponse(updatedRun, step);
+    },
+
+    async runSandboxStep(runId, input) {
+      assertPlaygroundRunRuntimeGate(options.config);
+      assertNoPlaygroundSecretBearingInput(runId);
+      assertNoPlaygroundSecretBearingInput(input);
+
+      const run = store.getRun(runId);
+
+      if (!run) {
+        throw new PlaygroundApiError('playground_not_found');
+      }
+
+      if (run.stepCount >= run.maxSteps) {
+        throw new PlaygroundApiError('playground_max_steps');
+      }
+
+      const scenario = getScenario(run.scenarioId);
+      const scenarioStep = getNextScenarioStep(scenario, run);
+      const summary = await runPlaygroundSandboxTarget({
+        enabled: options.config.enabled,
+        executionMode: options.config.executionMode,
+        allowProductionExecution: options.config.allowProductionExecution,
+        targets: options.config.sandboxTargets,
+        targetId: resolveSandboxTargetId(
+          options.config,
+          scenario.environment.providerProfile,
+          input.targetId,
+        ),
+        providerProfile: scenario.environment.providerProfile,
+        toolName: getSandboxToolName(scenarioStep),
+        riskLevel: getSandboxRiskLevel(scenarioStep),
+        simulateConfirmation: input.simulateConfirmation ?? false,
+        defaultTimeoutMs: options.config.sandboxDefaultTimeoutMs,
+      });
+
+      throwForSandboxRunnerStatus(summary);
+
+      const step = store.addStep(run.id, {
+        scenarioStepId: scenarioStep.id,
+        label: 'sandbox step summary',
+        kind: 'sandbox_execution',
+        decision: summary.decision,
+        reasonCode: summary.reasonCode,
+        mcpMessages: [],
+        trace: createSandboxTraceSummary(summary),
+      });
       const updatedRun = store.getRun(run.id);
 
       if (!updatedRun) {
