@@ -42,7 +42,7 @@ const docsActivationChecks = [
 const sensitiveEvidencePattern =
   /(?:bearer\s+[A-Za-z0-9._~+/=-]{12,}|authorization:\s*(?:bearer|basic)|cookie:\s*\S+|cookies?\s*[:=]\s*\S+|(?:^|\b)tokens?\s*[:=]\s*\S+|otp\s*[:=]\s*\S+|\/\/registry\.npmjs\.org\/:_authToken\s*=\s*\S+|NPM_TOKEN\s*=\s*\S+|(?:^|\b)npm_[A-Za-z0-9_=-]{10,}|client[_ -]?secret\s*[:=]\s*\S+|(?:auth[_ -]?code|authorization[_ -]?code|oauth[_ -]?code)\s*[:=]\s*\S+|access[_ -]?token\s*[:=]\s*\S+|refresh[_ -]?token\s*[:=]\s*\S+|password\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|private[_ -]?key\s*[:=]\s*\S+|(?:postgres|postgresql|mysql|mongodb):\/\/\S+|rediss?:\/\/\S+|raw[_ -]?prompts?\s*[:=]\s*\S+|raw\s+prompts?\s*:\s*\S+|raw[_ -]?mcp[_ -]?tool[_ -]?(?:arguments?|args?)\s*[:=]\s*\S+|raw[_ -]?tool[_ -]?(?:arguments?|args?)\s*[:=]\s*\S+|raw[_ -]?provider[_ -]?payloads?\s*[:=]\s*\S+|provider[_ -]?payloads?\s*[:=]\s*\S+)/iu;
 const sensitiveKeyPattern =
-  /^(?:accessToken|access_token|authorization|authCode|auth_code|authToken|auth_token|callbackQuery|callbackUrl|clientSecret|client_secret|cookie|cookies|databaseUrl|database_url|npmAuth|npm_auth|otp|password|privateKey|private_key|providerPayload|provider_payload|rawPrompt|raw_prompt|rawMcpToolArguments|raw_mcp_tool_arguments|rawMcpToolArgs|raw_mcp_tool_args|rawProviderPayload|raw_provider_payload|redisUrl|redis_url|refreshToken|refresh_token|secret|session|token)$/u;
+  /^(?:accessToken|access_token|authorization|authCode|auth_code|authToken|auth_token|callbackQuery|callbackUrl|clientSecret|client_secret|cookie|cookies|databaseUrl|database_url|npmAuth|npm_auth|npmToken|npm_token|otp|password|privateKey|private_key|providerPayload|provider_payload|rawPrompt|raw_prompt|rawMcpToolArguments|raw_mcp_tool_arguments|rawMcpToolArgs|raw_mcp_tool_args|rawProviderPayload|raw_provider_payload|redisUrl|redis_url|refreshToken|refresh_token|secret|session|token|tokens)$/iu;
 const forbiddenDefaultDocsClaimPattern =
   /(?:packages are available from the public npm registry|published_to_npm:\s*pass|public registry availability:\s*(?:available|pass)|actual npm publication:\s*performed|actual npm publication has been performed)/iu;
 
@@ -208,6 +208,16 @@ function validateOperatorPackageEvidence({ evidence, packageMetadata }) {
       version: actual.version,
       versionStatus: versionMatches ? 'pass' : 'blocked',
     });
+  }
+
+  const passingRows = rows.filter((row) => row.status === 'pass');
+  const sourceCommits = new Set(passingRows.map((row) => row.sourceCommit));
+  if (passingRows.length === packageMetadata.length && sourceCommits.size !== 1) {
+    return rows.map((row) => ({
+      ...row,
+      reason: 'source_commit_mismatch',
+      status: blockedStatus,
+    }));
   }
 
   return rows;

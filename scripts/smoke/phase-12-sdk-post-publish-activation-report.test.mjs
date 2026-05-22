@@ -115,6 +115,30 @@ test('keeps activation blocked unless all package evidence rows pass', async () 
   assert.doesNotMatch(report.markdown, /post_publish_docs_ready/u);
 });
 
+test('keeps activation blocked when package source commits do not match', async () => {
+  const { buildPhase12SdkPostPublishActivationReport } = await import(
+    './phase-12-sdk-post-publish-activation-report.mjs'
+  );
+  const evidence = makePassingEvidence();
+  evidence.packages[1].source_commit = 'def456abc123';
+  await writeEvidence(evidence);
+
+  const report = await buildPhase12SdkPostPublishActivationReport({
+    evidencePath,
+    generatedAt: '2026-05-22T00:00:00.000Z',
+    rootDir,
+  });
+
+  assert.equal(report.status, 'blocked_operator_evidence_required');
+  assert.equal(report.publishedToNpm, 'blocked_operator_owned');
+  assert.deepEqual(report.packages.map((pkg) => [pkg.name, pkg.status, pkg.reason]), [
+    ['@pine-connect/client', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+    ['@pine-connect/provider', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+    ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+  ]);
+  assert.doesNotMatch(report.markdown, /post_publish_docs_ready/u);
+});
+
 test('reads sanitized evidence from the explicit environment variable', async () => {
   const { buildPhase12SdkPostPublishActivationReport } = await import(
     './phase-12-sdk-post-publish-activation-report.mjs'
@@ -169,6 +193,13 @@ test('rejects secret-bearing operator evidence keys', async () => {
   );
 
   for (const unsafeKey of [
+    'DATABASE_URL',
+    'REDIS_URL',
+    'NPM_TOKEN',
+    'AUTHORIZATION',
+    'COOKIE',
+    'RAW_MCP_TOOL_ARGS',
+    'tokens',
     'token',
     'cookie',
     'otp',
