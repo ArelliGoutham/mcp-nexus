@@ -1,5 +1,5 @@
 import type { PlaygroundRuntimeConfig } from '@pine-connect/playground';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createPlaygroundRouteEvidenceService,
@@ -27,7 +27,7 @@ describe('playground route runtime', () => {
     resetPlaygroundRouteRuntimeForTests();
   });
 
-  it('keeps run state in a module-local store across service instances', () => {
+  it('keeps run state in a process-local store across service instances', () => {
     const firstService = createPlaygroundRouteRunService(enabledConfig);
     const created = firstService.createRun({
       scenarioId: 'allowed-tools-call',
@@ -37,6 +37,20 @@ describe('playground route runtime', () => {
     const secondService = createPlaygroundRouteRunService(enabledConfig);
 
     expect(secondService.getRun(created.run.id)).toEqual(created);
+  });
+
+  it('keeps run state across route runtime module reloads in local development', async () => {
+    const firstService = createPlaygroundRouteRunService(enabledConfig);
+    const created = firstService.createRun({
+      scenarioId: 'allowed-tools-call',
+      clientProfileId: 'generic_mcp_client',
+    });
+
+    vi.resetModules();
+    const reloadedRuntime = await import('./playground-route-runtime.js');
+    const reloadedService = reloadedRuntime.createPlaygroundRouteRunService(enabledConfig);
+
+    expect(reloadedService.getRun(created.run.id)).toEqual(created);
   });
 
   it('resets route-local run state for tests without leaking runs', () => {
