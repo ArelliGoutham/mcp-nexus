@@ -277,6 +277,12 @@ Implementation status note:
   sensitive evidence rejection. This is local readiness evidence only, not public deployment.
   Future Dockerfile/image creation, public hostname and deployment configuration, production
   environment secret/config provisioning, and live/public verification remain operator-owned.
+- Slice 103 wires the standalone playground workbench UI to the existing playground-owned API
+  routes. Enabled local playground sessions can select a scenario and client profile, create a
+  bounded run, simulate the next deterministic step, render a safe run timeline, and fetch
+  sanitized evidence from the browser. Connector/tool targets remain read-only, production execution
+  remains server-blocked, API errors render only safe server-provided messages, and the playground
+  still has no portal links or reverse dependencies from existing runtime apps.
 
 ### Slice 14: Provider OAuth Connections
 

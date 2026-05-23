@@ -12,8 +12,31 @@ import {
   type PlaygroundRunService,
 } from './playground-run-service.js';
 
-let routeStore: PlaygroundRunStore | undefined;
-let routeStoreKey: string | undefined;
+type PlaygroundRouteRuntimeState = {
+  routeStore: PlaygroundRunStore | undefined;
+  routeStoreKey: string | undefined;
+};
+
+const routeRuntimeStateKey = Symbol.for('mcp-nexus.playground.route-runtime-state');
+
+const createRouteRuntimeState = (): PlaygroundRouteRuntimeState => ({
+  routeStore: undefined,
+  routeStoreKey: undefined,
+});
+
+const getRouteRuntimeState = (): PlaygroundRouteRuntimeState => {
+  const globalScope = globalThis as typeof globalThis & {
+    [routeRuntimeStateKey]?: PlaygroundRouteRuntimeState;
+  };
+  let state = globalScope[routeRuntimeStateKey];
+
+  if (!state) {
+    state = createRouteRuntimeState();
+    globalScope[routeRuntimeStateKey] = state;
+  }
+
+  return state;
+};
 
 const defaultRouteMaxRuns = 1_000;
 const maxRouteRuns = 10_000;
@@ -40,17 +63,18 @@ const routeStoreKeyForConfig = (config: PlaygroundRuntimeConfig, maxRuns: number
   `maxRunSteps:${config.maxRunSteps}:maxRuns:${maxRuns}`;
 
 const getRouteStore = (config: PlaygroundRuntimeConfig, maxRuns: number): PlaygroundRunStore => {
+  const state = getRouteRuntimeState();
   const nextStoreKey = routeStoreKeyForConfig(config, maxRuns);
 
-  if (!routeStore || routeStoreKey !== nextStoreKey) {
-    routeStore = createPlaygroundRunStore({
+  if (!state.routeStore || state.routeStoreKey !== nextStoreKey) {
+    state.routeStore = createPlaygroundRunStore({
       maxRunSteps: config.maxRunSteps,
       maxRuns,
     });
-    routeStoreKey = nextStoreKey;
+    state.routeStoreKey = nextStoreKey;
   }
 
-  return routeStore;
+  return state.routeStore;
 };
 
 export const assertPlaygroundRouteRuntimeAvailable = (
@@ -80,6 +104,7 @@ export const createPlaygroundRouteEvidenceService = (
   });
 
 export const resetPlaygroundRouteRuntimeForTests = (): void => {
-  routeStore = undefined;
-  routeStoreKey = undefined;
+  const state = getRouteRuntimeState();
+  state.routeStore = undefined;
+  state.routeStoreKey = undefined;
 };
