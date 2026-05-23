@@ -128,8 +128,8 @@ export const createPlaygroundWorkbenchModel = (input: WorkbenchModelInput) => {
       enabled: input.enabled,
       label: input.enabled ? 'Playground enabled' : 'Playground disabled',
       detail: input.enabled
-        ? 'Controls and actions are preview-only until server routes are added.'
-        : 'Set PLAYGROUND_ENABLED=true to show enabled status; controls remain preview-only until server routes are added.',
+        ? 'Local simulation controls are enabled for deterministic playground runs.'
+        : 'Set PLAYGROUND_ENABLED=true to show enabled status and unlock local simulation controls.',
     },
     productionExecutionLabel: input.allowProductionExecution
       ? 'Production execution rejected'
