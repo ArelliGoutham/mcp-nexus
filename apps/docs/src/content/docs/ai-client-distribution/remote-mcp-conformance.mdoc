@@ -1,0 +1,158 @@
+---
+title: Remote MCP conformance
+description: Prepare generic remote MCP client validation for MCP Nexus without vendor-specific submission claims.
+section: auth
+audience: operator
+status: preview
+updated: 2026-05-24
+---
+
+# Remote MCP conformance
+
+Use this guide to prepare MCP Nexus for portable remote MCP client validation. This is a
+client-agnostic readiness package for the `generic_remote_mcp` profile. It is not tied to any
+vendor app directory, does not submit MCP Nexus for public review, does not run live remote MCP
+validation, and does not prove a public MCP Nexus URL is available.
+
+## Profile boundary
+
+| Profile ID | Readiness status | Boundary |
+| --- | --- | --- |
+| `generic_remote_mcp` | `operator_blocked` | Source docs and local smoke evidence can be prepared now; live validation requires operator-owned public URL, DNS/TLS, client, and sanitized evidence. |
+
+MCP Nexus remains the remote MCP server and policy gateway. Remote MCP clients receive MCP Nexus
+tokens only. Provider credentials, provider payloads, unsanitized prompt text, and unsanitized MCP
+tool argument bodies must stay out of docs, screenshots, issues, prompts, and evidence.
+
+## Protected-resource metadata
+
+The protected-resource metadata check verifies that the MCP resource can advertise how a portable
+client should authenticate before calling `/mcp`.
+
+Expected source-level contract:
+
+| Field ID | Expectation |
+| --- | --- |
+| `protected_resource_metadata` | The protected resource metadata is documented for the MCP resource URL. |
+| `mcp_resource_url` | The operator supplies an HTTPS MCP resource URL such as `https://mcp.example.com/mcp`. |
+| `authorization_servers` | The metadata points clients to the configured authorization server metadata. |
+| `scopes_supported` | The supported scopes include `mcp:tools.read` and `mcp:tools.call` unless a later review approves more. |
+
+Operators may record that the metadata was reachable, structurally valid, and matched the target
+environment. Do not record tokens, cookies, callback URLs with query strings, raw response bodies,
+or screenshots that contain sensitive values.
+
+## Authorization-server metadata
+
+The authorization-server metadata check verifies the OAuth server contract used by portable remote
+MCP clients.
+
+Expected source-level contract:
+
+| Field ID | Expectation |
+| --- | --- |
+| `authorization_server_metadata` | The authorization server metadata is reachable from the protected-resource metadata. |
+| `authorization_endpoint` | The operator-approved HTTPS authorization endpoint is present. |
+| `token_endpoint` | The operator-approved HTTPS token endpoint is present. |
+| `code_challenge_methods_supported` | PKCE with `S256` is supported for public clients. |
+| `registration_endpoint` | Dynamic client registration is present when enabled for the target environment. |
+| `scopes_supported` | The metadata includes the requested MCP scopes for tool discovery and calls. |
+
+For manual evidence, record only sanitized summaries: environment label, profile ID, non-sensitive
+request ID, pass or blocked status, and which metadata categories were observed.
+
+## /mcp bearer challenge
+
+Before a client has a token, `/mcp` must fail closed and return a bearer challenge that lets the
+client discover the protected resource and authorization server. The expected check is:
+
+- Call `/mcp` without credentials.
+- Confirm the response is an authentication challenge, not a successful MCP response.
+- Confirm the challenge identifies bearer authentication and points to the MCP resource metadata
+  path or equivalent discovery location.
+- Confirm the response does not include provider credentials, token material, cookies, raw provider
+  payloads, or raw MCP tool arguments.
+
+Record the result as `mcp_bearer_challenge`. Do not paste authorization headers, token values,
+callback query parameters, or raw response bodies into evidence.
+
+## OAuth and registration
+
+Portable remote MCP clients should use PKCE authorization. Dynamic client registration is expected
+when the target environment enables public-client registration; otherwise, the operator must record
+that a static client was configured out of band.
+
+Evidence groups:
+
+| Evidence group | Expected sanitized result |
+| --- | --- |
+| `pkce_authorization` | Authorization starts and completes through the MCP Nexus authorization server using PKCE. |
+| `dynamic_client_registration` | Dynamic client registration succeeds, or a static-client exception is documented by the operator. |
+
+Manual validation remains blocked until the operator confirms these flows in the target environment
+without recording callback query parameters, authorization codes, callback state, token responses,
+cookies, or client secrets.
+
+## MCP method checks
+
+After OAuth succeeds with a scoped MCP Nexus token, validate the portable MCP method sequence.
+
+| Evidence group | Expected behavior |
+| --- | --- |
+| `mcp_initialize` | `initialize` succeeds and returns an MCP server identity and capability set appropriate for MCP Nexus. |
+| `tools_list_discovery` | `tools/list` returns only tools approved for the validating user, connector, and policy. |
+| `safe_tools_call` | A low-risk `tools/call` succeeds through MCP Nexus without recording raw MCP tool arguments or raw provider payloads. |
+
+Use only safe test inputs and sanitized summaries. Evidence should reference non-sensitive request
+IDs and pass or blocked status, not raw request or response bodies.
+
+## Denied-path expectations
+
+Portable conformance must include fail-closed checks, not only happy-path tool calls.
+
+| Evidence group | Expected behavior |
+| --- | --- |
+| `permission_denied` | A user without the required tool permission receives a safe denied result. |
+| `provider_reconnect_required` | A connector requiring reconnect blocks the call and returns a safe reconnect-required result. |
+| `rate_limited` | A rate-limited request is denied with safe retry guidance and no provider payload leakage. |
+| `kill_switch_blocked` | An emergency disable or kill switch blocks tool calls fail-closed. |
+| `high_risk_confirmation_required` | A high-risk tool call is blocked until the MCP Nexus confirmation flow approves it. |
+
+Each denied-path summary should include the profile ID, environment label, non-sensitive request ID,
+decision, and reason. Do not include provider credentials, tokens, prompt text, raw MCP tool
+arguments, provider payloads, or sensitive screenshots.
+
+## Data handling, audit, and security
+
+The `data_handling` summary must explain that conformance evidence contains sanitized status
+summaries only. The `audit_observability` summary should reference OAuth discovery, client
+registration, authorization start, token exchange, `initialize`, `tools/list`, `tools/call`,
+allow or deny decisions, reconnect required, high-risk confirmation required, rate-limit blocks,
+and kill-switch blocks. The `security_review` summary must state that provider credentials and MCP
+Nexus bearer credentials are never copied into docs, prompts, screenshots, tickets, or generated
+evidence.
+
+## Smoke evidence
+
+Run:
+
+```bash
+pnpm smoke:phase14:remote-mcp-conformance
+```
+
+The command writes:
+
+```text
+docs/templates/phase-14-remote-mcp-conformance-evidence.md
+```
+
+The generated report defaults every manual validation group to blocked. Passing source checks does
+not mean live remote MCP validation has passed; manual validation remains operator-owned.
+No live remote MCP validation is claimed.
+
+## No-secrets boundary
+
+Do not include tokens, OAuth callback query parameters, authorization codes, callback state,
+cookies, provider credentials, provider payloads, unsanitized prompt text, unsanitized MCP tool
+argument bodies, database URLs, Redis URLs, private keys, passwords, API keys, raw provider
+payloads, raw prompts, raw MCP tool arguments, or screenshots containing sensitive values.
