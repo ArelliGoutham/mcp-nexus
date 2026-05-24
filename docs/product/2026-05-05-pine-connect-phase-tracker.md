@@ -318,6 +318,13 @@ Implementation status note:
   `docs/superpowers/plans/2026-05-24-phase-14-ai-client-connector-distribution-readiness-roadmap.md`.
   Phase 14 prepares ChatGPT, Claude, and generic remote MCP distribution packages while keeping live
   public validation and app submission operator-owned.
+- Slice 109 completes Phase 14 local release-gate evidence. The release smoke
+  `pnpm smoke:phase14:ai-client-distribution-release` reads Slice 105 through Slice 108 readiness
+  packages, confirms ChatGPT, Claude, generic remote MCP, connector metadata, operator handoff, and
+  docs coverage, and writes
+  `docs/templates/phase-14-ai-client-distribution-release-evidence.md`. Local readiness can pass,
+  but live ChatGPT validation, live Claude validation, public URL, DNS/TLS, app-review, and public
+  submission evidence remain blocked until sanitized operator-owned evidence exists.
 
 ### Slice 14: Provider OAuth Connections
 
