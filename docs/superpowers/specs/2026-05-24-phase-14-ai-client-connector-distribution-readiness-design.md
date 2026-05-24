@@ -1,8 +1,8 @@
 # Phase 14 AI Client Connector Distribution Readiness Design
 
-**Date:** 2026-05-24  
-**Product:** MCP Nexus  
-**Phase:** Phase 14 - AI Client Connector Distribution Readiness  
+**Date:** 2026-05-24
+**Product:** MCP Nexus
+**Phase:** Phase 14 - AI Client Connector Distribution Readiness
 **Status:** Draft for review
 
 ## Design Summary

@@ -1,0 +1,69 @@
+---
+title: ChatGPT public-review handoff
+description: Checklist for moving from private and workspace ChatGPT readiness to a later public-review decision.
+section: auth
+audience: operator
+status: preview
+updated: 2026-05-24
+---
+
+# ChatGPT public-review handoff
+
+Use this checklist after private and workspace ChatGPT connector validation has sanitized evidence.
+The `chatgpt_public_review` profile remains `public_submission_blocked` until an operator confirms
+each gate below. This page is not submission automation and does not authorize a public listing.
+
+## Required evidence before handoff
+
+| Gate | Required sanitized evidence |
+| --- | --- |
+| Private validation evidence | Private connector setup passed in ChatGPT with only status summaries and opaque request IDs recorded. |
+| Workspace validation evidence | Workspace connector distribution passed for the target workspace and policy scope. |
+| OAuth callback completion | OAuth completed without recording callback query parameters, authorization codes, tokens, or cookies. |
+| MCP resource discovery | ChatGPT discovered the MCP resource URL and completed initialization. |
+| Tool discovery | `tools/list` returned only approved tools for the validating user and workspace. |
+| Tool call | An approved `tools/call` completed through MCP Nexus with no unsanitized MCP tool argument bodies in evidence. |
+| Denied path | A safe deny path was observed, such as permission denied, reconnect required, high-risk confirmation required, rate limit, or kill switch. |
+| No-secrets evidence review | Evidence was reviewed for tokens, OAuth callback query parameters, cookies, provider payloads, unsanitized prompt text, unsanitized MCP tool argument bodies, database URLs, Redis URLs, private keys, and credentials. |
+
+## Metadata approval
+
+Confirm every metadata field ID from the readiness guide is approved for the target environment:
+
+`app_name`, `app_display_label`, `short_description`, `long_description`, `support_contact`,
+`privacy_policy_url`, `terms_of_service_url`, `oauth_authorization_url`, `oauth_token_url`,
+`dynamic_client_registration`, `mcp_resource_url`, `requested_scopes`, `tool_discovery`,
+`permission_and_high_risk_confirmation`, `data_handling`, `audit_observability`, and
+`security_review`.
+
+## Public review blockers
+
+Do not submit while any item remains missing:
+
+- Private validation evidence.
+- Workspace validation evidence.
+- Operator-approved support, privacy, and terms URLs.
+- Operator-approved public MCP resource and OAuth endpoints.
+- Security review of evidence and screenshots.
+- Audit and observability review for validation events.
+- Release-owner approval that this is no longer readiness-only.
+
+Do not submit from local source checks alone. Do not submit with placeholder URLs. Do not submit with
+production URL claims that lack operator-owned DNS/TLS and endpoint evidence. Do not submit if any
+evidence contains sensitive material.
+
+## Handoff packet
+
+The handoff packet may include:
+
+- The generated Phase 14 ChatGPT readiness evidence.
+- Sanitized private validation summary.
+- Sanitized workspace validation summary.
+- Metadata approval record.
+- Security and no-secrets review record.
+- Audit and observability eligibility review record.
+- Release-owner public-review decision.
+
+The handoff packet must not include tokens, OAuth callback query parameters, cookies, provider
+payloads, unsanitized prompt text, unsanitized MCP tool argument bodies, database URLs, Redis URLs,
+private keys, passwords, credentials, or provider UI app payloads.
