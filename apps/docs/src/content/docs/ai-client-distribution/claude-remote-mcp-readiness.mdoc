@@ -1,0 +1,128 @@
+---
+title: Claude remote MCP readiness
+description: Prepare MCP Nexus for operator-owned Claude remote MCP validation without claiming live Claude validation.
+section: auth
+audience: operator
+status: preview
+updated: 2026-05-24
+---
+
+# Claude remote MCP readiness
+
+Use this guide to prepare MCP Nexus for Claude remote MCP validation. This is readiness-only: it
+does not configure a live Claude tenant, does not run live Claude validation, and does not prove a
+public MCP Nexus URL is available.
+
+## Profile boundary
+
+| Profile ID | Readiness status | Boundary |
+| --- | --- | --- |
+| `claude_remote_mcp` | `operator_blocked` | Claude remote MCP setup can be prepared from source, then must be validated by an operator in Claude. |
+| `claude_desktop_mcp_remote` | `operator_blocked` | Claude Desktop or `mcp-remote` validation is a private path and requires sanitized operator evidence. |
+
+MCP Nexus remains the remote MCP server and policy gateway. Claude receives MCP Nexus tokens only;
+provider credentials, provider payloads, unsanitized prompt text, and unsanitized MCP tool argument
+bodies stay out of docs and evidence.
+
+## Remote MCP setup
+
+Prepare Claude remote MCP setup with operator-owned values for these placeholders:
+
+| Item | Placeholder expectation |
+| --- | --- |
+| MCP resource | `https://mcp.example.com/mcp` or the operator-approved equivalent. |
+| OAuth authorization | `https://mcp.example.com/oauth/authorize` or the configured authorization endpoint. |
+| OAuth token | `https://mcp.example.com/oauth/token` or the configured token endpoint. |
+| OAuth callback | Claude-owned callback URL confirmed in the client UI; record completion only, not query values. |
+| Support | Operator-approved support channel. |
+| Privacy | Operator-approved privacy policy URL. |
+| Terms | Operator-approved terms URL. |
+
+During validation, record only sanitized summaries: timestamp, environment label, connector profile
+ID, non-sensitive request ID, and pass or blocked status. Do not record OAuth callback query
+parameters, authorization codes, callback state, tokens, cookies, screenshots containing sensitive
+values, raw provider payloads, raw prompts, or raw MCP tool arguments.
+
+## Metadata field IDs
+
+Use these stable metadata field IDs in review notes, evidence summaries, and future bundle work.
+
+| Field ID | Required content |
+| --- | --- |
+| `app_name` | Stable product or app name approved for the target environment. |
+| `app_display_label` | Human-readable label shown to Claude users. |
+| `short_description` | One or two sentence summary of MCP Nexus as an approved-tool MCP gateway. |
+| `long_description` | Review-ready description of connector purpose, permissions, and safety boundaries. |
+| `support_contact` | Operator-owned support email, form, or helpdesk URL. |
+| `privacy_policy_url` | Operator-approved privacy policy URL. |
+| `terms_of_service_url` | Operator-approved terms of service URL. |
+| `oauth_authorization_url` | Public HTTPS MCP Nexus authorization endpoint placeholder or approved URL. |
+| `oauth_token_url` | Public HTTPS MCP Nexus token endpoint placeholder or approved URL. |
+| `dynamic_client_registration` | Whether dynamic client registration is supported for Claude public PKCE clients. |
+| `mcp_resource_url` | Public HTTPS MCP resource URL placeholder or approved URL. |
+| `requested_scopes` | Requested scopes, initially `mcp:tools.read` and `mcp:tools.call`. |
+| `tool_discovery` | Summary of MCP `tools/list` discovery through MCP Nexus. |
+| `permission_and_high_risk_confirmation` | Summary of server-side permission checks and high-risk confirmation behavior. |
+| `data_handling` | Data handling and retention summary for Claude remote MCP validation. |
+| `audit_observability` | Audit and observability summary for validation events. |
+| `security_review` | Security review summary, including no-secrets evidence handling. |
+
+## OAuth and DCR expectations
+
+Claude should discover MCP Nexus through the MCP resource, bearer challenge, protected-resource
+metadata, authorization-server metadata, dynamic client registration when enabled, PKCE
+authorization, and token exchange. MCP Nexus must continue to enforce server-side ownership,
+permissions, reconnect requirements, high-risk confirmation, rate limits, and emergency disables.
+
+For the OAuth callback, record only that the callback completed and the user returned to the Claude
+client. Do not record the callback URL, query parameters, authorization code, callback state, token
+response, cookies, or provider credentials.
+
+## Validation checks
+
+Manual validation must be performed by an operator and must stay blocked until sanitized evidence
+exists. Required checks:
+
+- Claude discovers the MCP resource and completes `initialize`.
+- Dynamic client registration succeeds when enabled, or the configured static client path is
+  documented by the operator.
+- Requested scopes are limited to `mcp:tools.read` and `mcp:tools.call` unless a later review
+  approves more.
+- `tools/list` returns only approved tools for the validating user and policy.
+- A safe `tools/call` succeeds through MCP Nexus without recording raw MCP tool arguments.
+- At least one safe deny path is observed, such as missing permission, reconnect required,
+  high-risk confirmation required, rate limit, disabled connector, or kill switch.
+
+## Data handling, audit, and security
+
+The `data_handling` summary must explain that validation evidence contains sanitized status
+summaries only. The `audit_observability` summary should reference OAuth discovery, client
+registration, authorization start, token exchange, `initialize`, `tools/list`, `tools/call`,
+allow or deny decisions, reconnect required, high-risk confirmation required, rate-limit blocks,
+and kill-switch blocks. The `security_review` summary must state that provider credentials and MCP
+Nexus bearer credentials are not copied into docs, screenshots, issues, prompts, or evidence.
+
+## Smoke evidence
+
+Run:
+
+```bash
+pnpm smoke:phase14:claude-readiness
+```
+
+The command writes:
+
+```text
+docs/templates/phase-14-claude-readiness-evidence.md
+```
+
+The generated report defaults every manual validation group to blocked. Passing source checks does
+not mean Claude remote MCP validation has passed; manual validation remains operator-owned.
+No live Claude validation is claimed.
+
+## No-secrets boundary
+
+Do not include tokens, OAuth callback query parameters, authorization codes, callback state,
+cookies, provider credentials, provider payloads, unsanitized prompt text, unsanitized MCP tool
+argument bodies, database URLs, Redis URLs, private keys, passwords, API keys, raw provider
+payloads, raw prompts, raw MCP tool arguments, or screenshots containing sensitive values.

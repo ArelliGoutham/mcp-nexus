@@ -48,6 +48,8 @@ export const docsNavigation: readonly DocsNavGroup[] = [
       { label: 'ChatGPT Apps readiness', href: '/docs/auth/chatgpt-apps-readiness' },
       { label: 'ChatGPT connector readiness', href: '/docs/ai-client-distribution/chatgpt-connector-readiness' },
       { label: 'ChatGPT public-review handoff', href: '/docs/ai-client-distribution/chatgpt-public-review-handoff' },
+      { label: 'Claude remote MCP readiness', href: '/docs/ai-client-distribution/claude-remote-mcp-readiness' },
+      { label: 'Claude Desktop mcp-remote readiness', href: '/docs/ai-client-distribution/claude-desktop-mcp-remote-readiness' },
       { label: 'MCP Apps compatibility', href: '/docs/auth/mcp-apps-compatibility' },
     ],
   },
