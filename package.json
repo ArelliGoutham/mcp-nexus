@@ -62,6 +62,7 @@
     "smoke:phase13:playground-boundary": "node scripts/smoke/phase-13-playground-boundary-report.mjs",
     "smoke:phase13:playground-release": "node scripts/smoke/phase-13-playground-release-report.mjs",
     "smoke:phase14:chatgpt-readiness": "node scripts/smoke/phase-14-chatgpt-readiness-report.mjs",
+    "smoke:phase14:claude-readiness": "node scripts/smoke/phase-14-claude-readiness-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",
