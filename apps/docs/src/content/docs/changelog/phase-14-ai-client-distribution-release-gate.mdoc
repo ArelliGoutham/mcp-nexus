@@ -1,0 +1,71 @@
+---
+title: Phase 14 AI Client Distribution Release Gate
+description: Local release evidence for Phase 14 AI client connector distribution readiness, with live validation and public submission blocked until operator evidence exists.
+section: changelog
+audience: operator
+sourceRoute: /validation/phase-14-ai-client-distribution-release-gate
+status: preview
+updated: 2026-05-24
+---
+
+# Phase 14 AI Client Distribution Release Gate
+
+`pnpm smoke:phase14:ai-client-distribution-release` packages the final local readiness evidence for
+Phase 14 AI client connector distribution. The gate reads the Slice 105 through Slice 108 source
+packages, confirms the docs and metadata coverage, and keeps manual validation evidence blocked by
+default.
+
+The local release gate can pass while live validation remains blocked. It does not submit MCP Nexus
+to ChatGPT, Claude, Anthropic, OpenAI, or any public app directory.
+
+## Run The Gate
+
+```bash
+pnpm smoke:phase14:ai-client-distribution-release
+```
+
+The command writes:
+
+```text
+docs/templates/phase-14-ai-client-distribution-release-evidence.md
+```
+
+A default local run should report `Local readiness status: pass`, `Manual validation evidence
+status: blocked`, and `Public submission status: public_submission_blocked`.
+
+## Package Coverage
+
+| Package | Requirement |
+| --- | --- |
+| ChatGPT readiness package | The [ChatGPT connector readiness](/docs/ai-client-distribution/chatgpt-connector-readiness) and [public-review handoff](/docs/ai-client-distribution/chatgpt-public-review-handoff) pages exist and the ChatGPT smoke evidence remains blocked by default. |
+| Claude readiness package | The [Claude remote MCP readiness](/docs/ai-client-distribution/claude-remote-mcp-readiness) and [Claude Desktop mcp-remote readiness](/docs/ai-client-distribution/claude-desktop-mcp-remote-readiness) pages exist and the Claude smoke evidence remains blocked by default. |
+| Remote MCP conformance package | The [remote MCP conformance](/docs/ai-client-distribution/remote-mcp-conformance) page covers protected-resource metadata, authorization-server metadata, `initialize`, `tools/list`, `tools/call`, and denied paths. |
+| Connector metadata bundle | The metadata bundle covers ChatGPT, Claude, and generic remote MCP profiles, support, privacy, terms, OAuth, MCP resource, scopes, data handling, audit, observability, security review, and manual evidence requirements. |
+| operator handoff | The operator handoff runbook covers public URL, DNS/TLS, OAuth callback, support, privacy, terms, private validation, workspace validation, public-review readiness, and evidence attachment. |
+
+## Blocked Manual Evidence
+
+The default release evidence keeps these groups blocked until operators provide sanitized summaries:
+
+| Evidence group | Default |
+| --- | --- |
+| `live_chatgpt_validation` | Blocked until ChatGPT private or workspace validation is performed by an operator. |
+| `live_claude_validation` | Blocked until Claude remote MCP or Claude Desktop validation is performed by an operator. |
+| `public_url` | Blocked until an operator-owned public MCP URL exists. |
+| `dns_tls` | Blocked until DNS and TLS are provisioned and verified by an operator. |
+| `app_review` | Blocked until app-review evidence exists outside local source. |
+| `public_submission` | Blocked until public submission approval and evidence exist outside local source. |
+
+The boundary is: manual validation remains operator-owned. No live ChatGPT validation is claimed.
+No live Claude validation is claimed. No public submission is claimed.
+
+## Sensitive Evidence Boundary
+
+Do not paste tokens, cookies, OAuth callback query parameters, authorization codes, callback state,
+provider credentials, raw provider payloads, raw prompts, raw MCP tool arguments, JWTs, API keys,
+database URLs, Redis URLs, private keys, passwords, client secrets, set-cookie values, or screenshots
+containing sensitive values into docs, tickets, screenshots, release artifacts, prompts, or evidence
+summaries.
+
+Use sanitized evidence references such as request IDs, release ticket IDs, environment labels,
+evidence bundle names, checklist names, and pass or blocked summaries.
