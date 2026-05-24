@@ -188,6 +188,33 @@ Success criteria:
   codes, cookies, tokens, database URLs, Redis URLs, or private keys.
 - Phase 13 release smoke proves service separation and safety boundaries.
 
+## Phase 14: AI Client Connector Distribution Readiness
+
+Goal: Prepare MCP Nexus to be distributed as a connector or app in ChatGPT, Claude, and portable
+remote MCP clients without performing public submission or claiming live public validation before
+operator-owned evidence exists.
+
+Scope:
+
+- ChatGPT/OpenAI Apps SDK connector readiness for private, workspace, and later public-review
+  flows.
+- Claude remote MCP and Claude Desktop-style private validation readiness.
+- Portable remote MCP conformance package.
+- Connector/app metadata bundles for name, description, support, privacy, terms, OAuth, MCP
+  resource, scopes, data handling, audit, observability, and security review.
+- Operator-owned public URL, DNS/TLS, app-review, and manual validation handoff.
+- Source-level smoke reports and sanitized evidence templates.
+
+Success criteria:
+
+- ChatGPT connector readiness docs and smoke evidence exist.
+- Claude remote MCP readiness docs and smoke evidence exist.
+- Generic remote MCP conformance docs and smoke evidence exist.
+- Connector metadata bundle and operator handoff docs exist.
+- Phase 14 release gate passes locally.
+- Live ChatGPT, Claude, public URL, DNS/TLS, app-review, and public submission evidence remain
+  blocked until an operator supplies sanitized validation evidence.
+
 ## Current Decisions
 
 - Product name: Pine Connect.
@@ -283,6 +310,14 @@ Implementation status note:
   sanitized evidence from the browser. Connector/tool targets remain read-only, production execution
   remains server-blocked, API errors render only safe server-provided messages, and the playground
   still has no portal links or reverse dependencies from existing runtime apps.
+- Phase 14 starts AI-client connector distribution readiness. The product document is
+  `docs/product/2026-05-24-mcp-nexus-phase-14-ai-client-connector-distribution-readiness.md`; the
+  design spec is
+  `docs/superpowers/specs/2026-05-24-phase-14-ai-client-connector-distribution-readiness-design.md`;
+  the implementation roadmap is
+  `docs/superpowers/plans/2026-05-24-phase-14-ai-client-connector-distribution-readiness-roadmap.md`.
+  Phase 14 prepares ChatGPT, Claude, and generic remote MCP distribution packages while keeping live
+  public validation and app submission operator-owned.
 
 ### Slice 14: Provider OAuth Connections
 
