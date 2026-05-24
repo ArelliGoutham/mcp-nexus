@@ -1,0 +1,87 @@
+---
+title: Claude Desktop mcp-remote readiness
+description: Prepare Claude Desktop or mcp-remote private validation for MCP Nexus without committing secrets.
+section: auth
+audience: operator
+status: preview
+updated: 2026-05-24
+---
+
+# Claude Desktop mcp-remote readiness
+
+Use this guide for private Claude Desktop or `mcp-remote` validation of MCP Nexus. This path is a
+developer and operator validation aid only. It does not claim live Claude validation, public
+distribution, or production endpoint readiness.
+
+## Profile boundary
+
+| Profile ID | Readiness status | Boundary |
+| --- | --- | --- |
+| `claude_desktop_mcp_remote` | `operator_blocked` | Private Claude Desktop or `mcp-remote` validation must be performed by an operator with sanitized evidence. |
+| `claude_remote_mcp` | `operator_blocked` | Remote Claude validation remains blocked until operator-owned Claude evidence exists. |
+
+Do not commit Claude Desktop configuration containing tokens, cookies, callback URLs with query
+strings, provider credentials, raw prompts, provider payloads, or raw MCP tool arguments.
+
+## Private setup checklist
+
+Use operator-approved values when configuring Claude Desktop or a local `mcp-remote` wrapper.
+
+| Item | Placeholder expectation |
+| --- | --- |
+| MCP resource | `https://mcp.example.com/mcp` or the operator-approved equivalent. |
+| OAuth authorization | `https://mcp.example.com/oauth/authorize` or the configured authorization endpoint. |
+| OAuth token | `https://mcp.example.com/oauth/token` or the configured token endpoint. |
+| OAuth callback | Local or client-owned callback confirmed by the operator; evidence records completion only. |
+| Dynamic client registration | Enabled for public PKCE clients when supported, or documented as a static-client exception. |
+| Requested scopes | `mcp:tools.read` and `mcp:tools.call` unless a later review approves more. |
+
+Local configuration can reference placeholders and environment variables, but validation evidence
+must not include live tokens, callback query parameters, authorization codes, callback state,
+cookies, client secrets, API keys, private keys, database URLs, Redis URLs, provider credentials,
+raw provider payloads, raw prompts, or raw MCP tool arguments.
+
+## OAuth callback and DCR checks
+
+For Claude Desktop or `mcp-remote`, verify these outcomes with sanitized summaries:
+
+- The client discovers MCP Nexus and starts OAuth through the authorization endpoint.
+- Dynamic client registration succeeds when enabled, or the operator records the approved static
+  client path without exposing credentials.
+- The OAuth callback completes and returns control to the client.
+- The token exchange succeeds without recording the token response.
+- Requested scopes match the approved scope set.
+
+Do not capture callback query values, authorization codes, callback state, cookies, access tokens,
+refresh tokens, ID tokens, or client credentials in screenshots or evidence.
+
+## MCP checks
+
+After OAuth completes, validate MCP behavior with safe, policy-approved actions:
+
+- `initialize` completes against MCP Nexus.
+- `tools/list` returns only approved tools for the validating user and policy.
+- A safe `tools/call` succeeds through MCP Nexus with a sanitized request ID only.
+- Evidence omits raw MCP tool arguments, raw prompts, raw provider responses, and provider payloads.
+- A safe deny path is observed, such as missing permission, reconnect required, high-risk
+  confirmation required, rate limit, disabled connector, or kill switch.
+
+Claude Desktop and `mcp-remote` validation remain manual. Automated source checks only prove that
+the docs and blocked evidence template exist.
+
+## Evidence template
+
+Run:
+
+```bash
+pnpm smoke:phase14:claude-readiness
+```
+
+The generated evidence template is blocked by default and can be filled only with sanitized
+operator-owned summaries:
+
+```text
+docs/templates/phase-14-claude-readiness-evidence.md
+```
+
+No live Claude validation is claimed unless an operator separately supplies sanitized evidence.
