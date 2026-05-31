@@ -66,6 +66,7 @@
     "smoke:phase14:remote-mcp-conformance": "node scripts/smoke/phase-14-remote-mcp-conformance-report.mjs",
     "smoke:phase14:connector-metadata": "node scripts/smoke/phase-14-connector-metadata-bundle-report.mjs",
     "smoke:phase14:ai-client-distribution-release": "node scripts/smoke/phase-14-ai-client-distribution-release-report.mjs",
+    "smoke:phase15:local-compose-observability": "node scripts/smoke/phase-15-local-compose-observability-report.mjs",
     "smoke:local": "node scripts/smoke/local-e2e-demo-smoke.mjs",
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",
