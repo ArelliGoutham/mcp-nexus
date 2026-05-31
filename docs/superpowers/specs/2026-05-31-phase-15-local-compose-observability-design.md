@@ -1,18 +1,19 @@
-# Local Compose Observability Design
+# Phase 15 Local Compose Observability Design
 
 **Date:** 2026-05-31  
 **Product:** MCP Nexus  
-**Status:** Draft for review  
+**Phase:** Phase 15 - Local Compose Observability  
+**Status:** Approved for implementation planning  
 **Scope:** Local Docker Compose runtime, service visibility, and Grafana/Loki/Prometheus/Tempo development observability
 
 ## Design Summary
 
-This slice makes the local MCP Nexus runtime visible and diagnosable through Docker Compose. The
+Phase 15 makes the local MCP Nexus runtime visible and diagnosable through Docker Compose. The
 API and web app move into local Compose alongside Postgres, Redis, Keycloak, and a local Grafana
 stack. Developers should be able to answer "what is running, on which port, and where are the
 logs?" with `docker compose ps`, `docker compose logs`, and Grafana.
 
-The first implementation should prioritize local development observability. It should not claim
+The Phase 15 implementation should prioritize local development observability. It should not claim
 production parity, Kubernetes readiness, or Grafana Cloud routing. Production observability remains
 operator-owned and is covered by earlier managed-observability evidence docs.
 
@@ -33,7 +34,7 @@ operator-owned and is covered by earlier managed-observability evidence docs.
 - Do not add Kubernetes manifests, Helm charts, Grafana Cloud credentials, or cloud-specific
   collectors.
 - Do not add a new production deployment adapter.
-- Do not add application `/metrics` counters or OpenTelemetry spans in this slice.
+- Do not add application `/metrics` counters or OpenTelemetry spans in Phase 15.
 - Do not claim Tempo contains API traces until app instrumentation exists.
 - Do not commit real tokens, cookies, callback query strings, provider payloads, prompts, tool
   arguments, database URLs with real credentials, or raw operational captures.
@@ -128,9 +129,9 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
 NEXT_PUBLIC_AUTH_MODE=dev
 ```
 
-The local Keycloak service should remain available for explicit Keycloak-mode testing, but this
-slice should not try to solve the single-issuer internal/external hostname problem. A later slice
-can add a dedicated Keycloak browser-login profile if needed.
+The local Keycloak service should remain available for explicit Keycloak-mode testing, but Phase 15
+should not try to solve the single-issuer internal/external hostname problem. A later slice can add
+a dedicated Keycloak browser-login profile if needed.
 
 ## Database Initialization
 
@@ -181,7 +182,7 @@ future app traces
 ```
 
 Prometheus and Tempo are included to keep the local stack shape close to the intended observability
-direction. This slice should not fake API metrics or traces. Dashboards must label app metrics and
+direction. Phase 15 should not fake API metrics or traces. Dashboards must label app metrics and
 traces as future instrumentation when no real data source exists yet.
 
 ## Grafana Provisioning
@@ -247,7 +248,7 @@ Grafana should make those probe results visible as up/down panels.
 
 ## Security And Masking
 
-This slice is observability-eligible and security-sensitive because it routes logs and audit
+Phase 15 is observability-eligible and security-sensitive because it routes logs and audit
 evidence into local tooling.
 
 Allowed local observability content:
@@ -354,7 +355,7 @@ managed observability guidance separate.
 
 ## Future Work
 
-After this slice is complete, separate follow-up slices can add:
+After Phase 15 is complete, separate follow-up slices can add:
 
 - API Prometheus metrics at `/metrics`;
 - OpenTelemetry spans for API, MCP runtime, vault, database, Redis, provider calls, and audit
