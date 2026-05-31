@@ -215,6 +215,31 @@ Success criteria:
 - Live ChatGPT, Claude, public URL, DNS/TLS, app-review, and public submission evidence remain
   blocked until an operator supplies sanitized validation evidence.
 
+## Phase 15: Local Compose Observability
+
+Goal: Make Docker Compose the default local MCP Nexus runtime and produce
+sanitized local observability evidence from the same containerized API, web, and
+supporting services developers use for smoke validation.
+
+Scope:
+
+- Containerized local API and web runtime.
+- Fixed local ports for API, web, and Grafana.
+- One-shot migration and seed jobs.
+- Grafana, Loki, Prometheus, Tempo, and Alloy.
+- Docker stdout logs to Loki.
+- Audit and alert JSONL to Loki.
+- Service probes for local runtime health.
+- Smoke report for sanitized local evidence.
+
+Success criteria:
+
+- `pnpm docker:up` starts the default local runtime.
+- API, web, and Grafana are available on fixed local ports.
+- Local dashboards show development logs, metrics, traces, audit evidence, and
+  alert evidence.
+- Phase 15 local smoke report passes.
+
 ## Current Decisions
 
 - Product name: Pine Connect.
@@ -233,6 +258,7 @@ Success criteria:
 - Zod is the preferred app-level validation library; compiled Fastify JSON Schema/AJV can be used on hot HTTP paths.
 - Implementation must follow modular boundaries, SOLID principles, LLD patterns, and TSDoc documentation standards.
 - Implementation agents must follow the documented TDD, spec compliance, code review, verification, and final confirmation process.
+- Docker Compose is now the default local runtime while focused `pnpm dev:*` commands remain available.
 - New user registration happens through Pine Connect OAuth or direct dashboard signup.
 - Local integration testing uses dev-auth mode plus a public HTTPS tunnel.
 - First real integration target: Live Swiggy MCP.

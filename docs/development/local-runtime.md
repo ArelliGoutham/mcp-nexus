@@ -10,41 +10,72 @@ Slice 1 gives developers a local Pine Connect runtime with PostgreSQL, Redis, Ke
 - pnpm `>=9.0.0`
 - Docker Desktop or Docker Engine with Compose
 
-## Start Dependencies
+## Phase 15 Local Compose Runtime
+
+Docker Compose is now the default local runtime for MCP Nexus development. The
+Compose path starts the API, web portal, PostgreSQL, Redis, migration and seed
+jobs, and the local observability stack together so local smoke evidence comes
+from the same containerized runtime.
 
 ```bash
 cp .env.example .env
 pnpm install
 pnpm docker:up
 ```
+
+Operational commands:
+
+| Task | Command |
+| --- | --- |
+| Start the local runtime | `pnpm docker:up` |
+| Show service status | `pnpm docker:ps` |
+| Follow service logs | `pnpm docker:logs` |
+| Stop the local runtime | `pnpm docker:down` |
+| Reset local runtime state | `pnpm docker:reset` |
+
+Fixed local service URLs:
+
+| Service | URL |
+| --- | --- |
+| API | `http://localhost:4000` |
+| Web portal | `http://localhost:3000` |
+| Grafana | `http://localhost:3001` |
+
+Local observability evidence is written under `.local/observability/`. Audit
+events are appended to `.local/observability/audit/immutable-audit.jsonl`, and
+local alert summaries are appended to `.local/observability/audit/alerts.jsonl`.
+The local Compose stack routes container stdout logs to Loki and exposes
+Prometheus metrics, Loki logs, Tempo traces, and Alloy collection in Grafana.
+Grafana starts with local datasources and dashboards for development smoke
+evidence.
+
+The default containerized browser auth path uses local `AUTH_MODE=dev` because
+it is deterministic for smoke runs, does not require Keycloak browser state, and
+keeps local evidence repeatable. Keycloak mode is available but not the default containerized browser auth path.
+Use Keycloak only when validating the Keycloak-specific browser login or remote
+OAuth behavior.
+
+## Focused Package Development
+
+Use `pnpm dev:api` and `pnpm dev:web` when working directly on one package and
+you intentionally want host processes instead of the default Compose runtime.
+Keep PostgreSQL and Redis available through Compose before running those
+commands.
 
 ## Local E2E Demo Smoke
 
-Use this sequence to start the local runtime and run the local demo smoke.
+Use this sequence to start the default Compose runtime and run the local demo
+smoke.
 
-Setup and dependencies:
+Setup:
 
 ```bash
 cp .env.example .env
 pnpm install
 pnpm docker:up
-set -a; . ./.env; set +a; pnpm db:migrate
-set -a; . ./.env; set +a; pnpm db:seed:registry
 ```
 
-Terminal 1, API server:
-
-```bash
-set -a; . ./.env; set +a; pnpm dev:api
-```
-
-Terminal 2, web app:
-
-```bash
-set -a; . ./.env; set +a; pnpm dev:web
-```
-
-Terminal 3, smoke check after both apps are serving requests:
+Smoke check after the API and web services are healthy:
 
 ```bash
 set -a; . ./.env; set +a; pnpm smoke:local
@@ -141,7 +172,11 @@ set -a; . ./.env; set +a; pnpm db:seed:registry
 
 The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. In the default `PINE_ENV=local` runtime, only the active `local_test/echo` endpoint appears in the local connector catalog and MCP management tool tests. Swiggy endpoint URLs are non-secret example metadata; those endpoints are seeded as `environment: dev` and `status: draft`, so Swiggy appears locally only after an active endpoint exists for the current environment through admin-managed registry configuration.
 
-## Run Apps
+## Run Apps For Focused Package Development
+
+The default local path is `pnpm docker:up`. Use host API and web processes only
+for focused package development when you need fast inner-loop rebuilds or
+debuggers attached to the Node.js processes.
 
 In one terminal:
 
@@ -196,28 +231,14 @@ Expected response:
 
 ## Connector Portal And Deep Links
 
-Use the local environment file to run the connector portal and deep-link flow.
+Use the default Compose runtime to run the connector portal and deep-link flow.
 
-Setup and dependencies:
+Setup:
 
 ```bash
 cp .env.example .env
 pnpm install
 pnpm docker:up
-set -a; . ./.env; set +a; pnpm db:migrate
-set -a; . ./.env; set +a; pnpm db:seed:registry
-```
-
-Terminal 1, API server:
-
-```bash
-set -a; . ./.env; set +a; pnpm dev:api
-```
-
-Terminal 2, web app:
-
-```bash
-set -a; . ./.env; set +a; pnpm dev:web
 ```
 
 Local URLs:

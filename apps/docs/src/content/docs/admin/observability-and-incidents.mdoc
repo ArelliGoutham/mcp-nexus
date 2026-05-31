@@ -30,6 +30,18 @@ workspace, provider, tenant, endpoint, or credential values in application code.
 | Traces | Managed trace backend with sampling and retention policy | Span names, component names, sanitized status, correlation ID | Raw spans with headers, auth codes, callback URLs with query strings, raw provider responses |
 | Alerts | Managed alert sink tied to on-call routing | Severity, component, runbook link, sanitized summary, correlation ID | Screenshots with secrets, stack traces with secrets, token snippets, database or Redis URLs |
 
+## Local Compose observability
+
+For local development evidence, use the Phase 15 Compose runtime documented in
+`docs/development/local-runtime.md`. The local stack exposes Grafana at `http://localhost:3001`
+with development datasources and dashboards for local logs, metrics, traces,
+audit JSONL, and alert JSONL inspection.
+
+Local Compose observability is development evidence only. It is not production
+managed observability, does not provide production retention or access controls,
+and must not be used as proof of production on-call routing or production
+telemetry parity.
+
 ## Correlation ID rules
 
 Every externally visible incident should be traceable without exposing credentials.
