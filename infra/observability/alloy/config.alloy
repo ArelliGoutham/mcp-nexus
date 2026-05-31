@@ -1,0 +1,54 @@
+discovery.docker "local" {
+  host = "unix:///var/run/docker.sock"
+}
+
+loki.relabel "docker_labels" {
+  forward_to = [loki.write.local.receiver]
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    target_label = "environment"
+    replacement  = "local"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.local.targets
+  labels     = { "component" = "docker" }
+  forward_to = [loki.relabel.docker_labels.receiver]
+}
+
+loki.source.file "audit_files" {
+  targets = [
+    {
+      __path__    = "/var/log/mcp-nexus/immutable-audit.jsonl",
+      service     = "api",
+      component   = "immutable_audit",
+      environment = "local",
+    },
+    {
+      __path__    = "/var/log/mcp-nexus/alerts.jsonl",
+      service     = "api",
+      component   = "security_alerts",
+      environment = "local",
+    },
+  ]
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
