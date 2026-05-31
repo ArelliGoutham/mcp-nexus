@@ -251,8 +251,7 @@ export const safePhase15LocalComposeObservabilityEvidenceErrorMessage =
 
 const unsafeRawObservabilityEvidencePattern =
   /\braw\s+(?:logs?|metrics?|traces?|spans?|provider\s+payload|provider\s+response|prompts?|mcp\s+tool\s+arguments?|tool\s+arguments?|request\s+bod(?:y|ies)|response\s+bod(?:y|ies))\b/iu;
-const traceparentPattern =
-  /\btraceparent\s*[:=]\s*00-[a-f0-9]{32}-[a-f0-9]{16}-[a-f0-9]{2}\b/iu;
+const traceparentPattern = /\btraceparent\s*[:=]\s*00-[a-f0-9]{32}-[a-f0-9]{16}-[a-f0-9]{2}\b/iu;
 const sensitiveKeys = new Set([
   'accesstoken',
   'authorizationcode',
@@ -348,9 +347,7 @@ async function collectSourceChecks(rootDir) {
 
       return {
         evidence:
-          problems.length === 0
-            ? `${entry.label} source markers are present.`
-            : problems.join(' '),
+          problems.length === 0 ? `${entry.label} source markers are present.` : problems.join(' '),
         id: entry.id,
         label: entry.label,
         status: problems.length === 0 ? 'pass' : 'blocked',
@@ -366,10 +363,7 @@ function assertNoUnsafeObservabilityEvidence(value) {
     if (current === null || current === undefined) return;
 
     if (typeof current === 'string') {
-      if (
-        unsafeRawObservabilityEvidencePattern.test(current) ||
-        traceparentPattern.test(current)
-      ) {
+      if (unsafeRawObservabilityEvidencePattern.test(current) || traceparentPattern.test(current)) {
         throw new Error('unsafe observability evidence');
       }
       return;
@@ -487,7 +481,10 @@ test('package.json exposes local Docker inspection and reset commands', async ()
   const packageJson = JSON.parse(await fs.readFile(new URL('../../package.json', import.meta.url)));
 
   assert.equal(packageJson.scripts['docker:up'], 'docker compose up -d');
-  assert.equal(packageJson.scripts['docker:infra:up'], 'docker compose up -d postgres redis keycloak');
+  assert.equal(
+    packageJson.scripts['docker:infra:up'],
+    'docker compose up -d postgres redis keycloak',
+  );
   assert.equal(packageJson.scripts['docker:down'], 'docker compose down');
   assert.equal(packageJson.scripts['docker:logs'], 'docker compose logs -f --tail=200');
   assert.equal(packageJson.scripts['docker:ps'], 'docker compose ps');
@@ -1147,122 +1144,110 @@ loki.write "local" {
 Append these services before `volumes:` in `docker-compose.yml`:
 
 ```yaml
-  loki:
-    image: grafana/loki:latest
-    container_name: pine-connect-loki
-    command: ['-config.file=/etc/loki/loki-config.yml']
-    ports:
-      - '3100:3100'
-    volumes:
-      - ./infra/observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
-      - pine-connect-loki:/loki
-    healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'wget -q --spider http://127.0.0.1:3100/ready || exit 1',
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
+loki:
+  image: grafana/loki:latest
+  container_name: pine-connect-loki
+  command: ['-config.file=/etc/loki/loki-config.yml']
+  ports:
+    - '3100:3100'
+  volumes:
+    - ./infra/observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+    - pine-connect-loki:/loki
+  healthcheck:
+    test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:3100/ready || exit 1']
+    interval: 10s
+    timeout: 5s
+    retries: 12
 
-  tempo:
-    image: grafana/tempo:latest
-    container_name: pine-connect-tempo
-    command: ['-config.file=/etc/tempo/tempo.yml']
-    volumes:
-      - ./infra/observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
-      - pine-connect-tempo:/var/tempo
+tempo:
+  image: grafana/tempo:latest
+  container_name: pine-connect-tempo
+  command: ['-config.file=/etc/tempo/tempo.yml']
+  volumes:
+    - ./infra/observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+    - pine-connect-tempo:/var/tempo
 
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: pine-connect-prometheus
-    command:
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.path=/prometheus
-    ports:
-      - '9090:9090'
-    volumes:
-      - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - pine-connect-prometheus:/prometheus
-    depends_on:
-      blackbox-exporter:
-        condition: service_started
-    healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'wget -q --spider http://127.0.0.1:9090/-/ready || exit 1',
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
+prometheus:
+  image: prom/prometheus:latest
+  container_name: pine-connect-prometheus
+  command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.path=/prometheus
+  ports:
+    - '9090:9090'
+  volumes:
+    - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    - pine-connect-prometheus:/prometheus
+  depends_on:
+    blackbox-exporter:
+      condition: service_started
+  healthcheck:
+    test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:9090/-/ready || exit 1']
+    interval: 10s
+    timeout: 5s
+    retries: 12
 
-  blackbox-exporter:
-    image: prom/blackbox-exporter:latest
-    container_name: pine-connect-blackbox-exporter
-    command: ['--config.file=/etc/blackbox_exporter/config.yml']
-    volumes:
-      - ./infra/observability/prometheus/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+blackbox-exporter:
+  image: prom/blackbox-exporter:latest
+  container_name: pine-connect-blackbox-exporter
+  command: ['--config.file=/etc/blackbox_exporter/config.yml']
+  volumes:
+    - ./infra/observability/prometheus/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
 
-  alloy:
-    image: grafana/alloy:latest
-    container_name: pine-connect-alloy
-    command:
-      - run
-      - --server.http.listen-addr=0.0.0.0:12345
-      - --storage.path=/var/lib/alloy/data
-      - /etc/alloy/config.alloy
-    volumes:
-      - ./infra/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
-      - ./.local/observability/audit:/var/log/mcp-nexus:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - pine-connect-alloy:/var/lib/alloy
-    depends_on:
-      loki:
-        condition: service_healthy
+alloy:
+  image: grafana/alloy:latest
+  container_name: pine-connect-alloy
+  command:
+    - run
+    - --server.http.listen-addr=0.0.0.0:12345
+    - --storage.path=/var/lib/alloy/data
+    - /etc/alloy/config.alloy
+  volumes:
+    - ./infra/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    - ./.local/observability/audit:/var/log/mcp-nexus:ro
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - pine-connect-alloy:/var/lib/alloy
+  depends_on:
+    loki:
+      condition: service_healthy
 
-  grafana:
-    image: grafana/grafana:latest
-    container_name: pine-connect-grafana
-    environment:
-      GF_AUTH_ANONYMOUS_ENABLED: 'true'
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
-      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
-    ports:
-      - '3001:3000'
-    volumes:
-      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
-      - pine-connect-grafana:/var/lib/grafana
-    depends_on:
-      loki:
-        condition: service_healthy
-      prometheus:
-        condition: service_healthy
-      tempo:
-        condition: service_started
-    healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'wget -q --spider http://127.0.0.1:3000/api/health || exit 1',
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
+grafana:
+  image: grafana/grafana:latest
+  container_name: pine-connect-grafana
+  environment:
+    GF_AUTH_ANONYMOUS_ENABLED: 'true'
+    GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+    GF_SECURITY_ADMIN_USER: admin
+    GF_SECURITY_ADMIN_PASSWORD: admin
+  ports:
+    - '3001:3000'
+  volumes:
+    - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    - pine-connect-grafana:/var/lib/grafana
+  depends_on:
+    loki:
+      condition: service_healthy
+    prometheus:
+      condition: service_healthy
+    tempo:
+      condition: service_started
+  healthcheck:
+    test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:3000/api/health || exit 1']
+    interval: 10s
+    timeout: 5s
+    retries: 12
 ```
 
 Add these volumes under `volumes:`:
 
 ```yaml
-  pine-connect-loki:
-  pine-connect-tempo:
-  pine-connect-prometheus:
-  pine-connect-alloy:
-  pine-connect-grafana:
+pine-connect-loki:
+pine-connect-tempo:
+pine-connect-prometheus:
+pine-connect-alloy:
+pine-connect-grafana:
 ```
 
 - [ ] **Step 8: Run focused tests**
@@ -1476,9 +1461,7 @@ Create `infra/observability/grafana/dashboards/local-logs-audit-alerts.json`:
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 0 },
       "id": 1,
       "options": { "dedupStrategy": "none", "enableLogDetails": true, "showLabels": true },
-      "targets": [
-        { "expr": "{environment=\"local\"}", "refId": "A" }
-      ],
+      "targets": [{ "expr": "{environment=\"local\"}", "refId": "A" }],
       "title": "Local service logs",
       "type": "logs"
     },
@@ -1487,9 +1470,7 @@ Create `infra/observability/grafana/dashboards/local-logs-audit-alerts.json`:
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "id": 2,
       "options": { "dedupStrategy": "none", "enableLogDetails": true, "showLabels": true },
-      "targets": [
-        { "expr": "{component=\"immutable_audit\"}", "refId": "A" }
-      ],
+      "targets": [{ "expr": "{component=\"immutable_audit\"}", "refId": "A" }],
       "title": "Immutable audit JSONL",
       "type": "logs"
     },
@@ -1498,9 +1479,7 @@ Create `infra/observability/grafana/dashboards/local-logs-audit-alerts.json`:
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "id": 3,
       "options": { "dedupStrategy": "none", "enableLogDetails": true, "showLabels": true },
-      "targets": [
-        { "expr": "{component=\"security_alerts\"}", "refId": "A" }
-      ],
+      "targets": [{ "expr": "{component=\"security_alerts\"}", "refId": "A" }],
       "title": "Security alert JSONL",
       "type": "logs"
     }
@@ -1691,14 +1670,14 @@ pnpm docker:reset
 
 Local service URLs:
 
-| Service | URL |
-| --- | --- |
-| API | `http://localhost:4000` |
-| Web app | `http://localhost:3000` |
-| Grafana | `http://localhost:3001` |
-| Loki | `http://localhost:3100` |
+| Service    | URL                     |
+| ---------- | ----------------------- |
+| API        | `http://localhost:4000` |
+| Web app    | `http://localhost:3000` |
+| Grafana    | `http://localhost:3001` |
+| Loki       | `http://localhost:3100` |
 | Prometheus | `http://localhost:9090` |
-| Keycloak | `http://localhost:8080` |
+| Keycloak   | `http://localhost:8080` |
 
 Generated local audit and alert evidence is written under:
 
@@ -1750,8 +1729,8 @@ Create `docs/product/2026-05-31-mcp-nexus-phase-15-local-compose-observability.m
 ```md
 # MCP Nexus Phase 15 Local Compose Observability
 
-**Date:** 2026-05-31  
-**Phase:** Phase 15 - Local Compose Observability  
+**Date:** 2026-05-31
+**Phase:** Phase 15 - Local Compose Observability
 **Status:** Planned for local implementation
 
 ## Summary

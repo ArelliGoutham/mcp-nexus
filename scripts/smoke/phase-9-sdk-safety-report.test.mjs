@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
@@ -24,21 +25,27 @@ test('builds passing source-level SDK safety report', async () => {
   const report = await buildPhase9SdkSafetyReport();
 
   assert.equal(report.status, 'pass');
-  assert.equal(report.checks.every((check) => check.status === 'pass'), true);
+  assert.equal(
+    report.checks.every((check) => check.status === 'pass'),
+    true,
+  );
   assert.match(report.markdown, /Phase 9 SDK Safety Evidence/u);
   assert.match(report.markdown, /Manual package publication: blocked/u);
 });
 
 test('writes deterministic evidence output', async () => {
-  const outputPath = join('.tmp', 'phase-9-sdk-safety-evidence.md');
-  await rm('.tmp', { recursive: true, force: true });
-  await mkdir('.tmp', { recursive: true });
+  const tempDir = await mkdtemp(join(tmpdir(), 'phase-9-sdk-safety-'));
+  const outputPath = join(tempDir, 'phase-9-sdk-safety-evidence.md');
 
-  await runPhase9SdkSafetyReport({ outputPath });
-  const written = await readFile(outputPath, 'utf8');
+  try {
+    await runPhase9SdkSafetyReport({ outputPath });
+    const written = await readFile(outputPath, 'utf8');
 
-  assert.match(written, /Phase 9 SDK Safety Evidence/u);
-  assert.doesNotMatch(written, /Bearer|client_secret|KEYCLOAK_SESSION/u);
+    assert.match(written, /Phase 9 SDK Safety Evidence/u);
+    assert.doesNotMatch(written, /Bearer|client_secret|KEYCLOAK_SESSION/u);
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
+  }
 });
 
 test('default output path stays under docs templates', () => {

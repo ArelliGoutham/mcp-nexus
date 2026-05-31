@@ -17,23 +17,28 @@ ChatGPT-style remote MCP registration demos.
 
 ## Start Local Runtime
 
+Use the default containerized runtime for local MCP testing:
+
 ```bash
 cp .env.example .env
 pnpm install
 pnpm docker:up
+```
+
+`pnpm docker:up` starts PostgreSQL, Redis, Keycloak, migration and seed jobs,
+the API, the web portal, and local observability containers. Use `pnpm docker:ps`
+to see the fixed API and web ports, and `pnpm docker:logs` to follow the
+container logs.
+
+Use host API/web processes only when you intentionally need a debugger or fast
+inner-loop package work. Start only the shared dependencies, then run the apps
+from the host:
+
+```bash
+pnpm docker:infra:up
 set -a; . ./.env; set +a; pnpm db:migrate
 set -a; . ./.env; set +a; pnpm db:seed:registry
-```
-
-Run the API in one terminal:
-
-```bash
 set -a; . ./.env; set +a; pnpm dev:api
-```
-
-Run the web app in another terminal:
-
-```bash
 set -a; . ./.env; set +a; pnpm dev:web
 ```
 

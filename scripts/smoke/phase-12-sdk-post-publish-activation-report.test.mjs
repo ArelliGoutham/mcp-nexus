@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
 const rootDir = path.resolve(new URL('../..', import.meta.url).pathname);
-const evidencePath = path.join(rootDir, '.tmp', 'phase-12-post-publish-activation-test-evidence.json');
 const expectedPackages = [
   '@pine-connect/client',
   '@pine-connect/provider',
@@ -38,7 +38,10 @@ test('builds blocked-by-default activation report without public registry availa
     defaultPhase12SdkPostPublishActivationOutputPath,
     '.tmp/phase-12-sdk-post-publish-activation-evidence.md',
   );
-  assert.equal(phase12SdkPostPublishActivationEvidenceEnvVar, 'PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE');
+  assert.equal(
+    phase12SdkPostPublishActivationEvidenceEnvVar,
+    'PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE',
+  );
   assert.deepEqual(phase12SdkPostPublishActivationEvidenceIds, [
     'operator_evidence_source',
     'package_publication_evidence',
@@ -51,23 +54,28 @@ test('builds blocked-by-default activation report without public registry availa
   assert.equal(report.status, 'blocked_operator_evidence_required');
   assert.equal(report.publishedToNpm, 'blocked_operator_owned');
   assert.equal(report.operatorEvidence.status, 'missing');
-  assert.deepEqual(report.packages.map((pkg) => [pkg.name, pkg.status]), [
-    ['@pine-connect/client', 'blocked_operator_evidence_required'],
-    ['@pine-connect/provider', 'blocked_operator_evidence_required'],
-    ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required'],
-  ]);
+  assert.deepEqual(
+    report.packages.map((pkg) => [pkg.name, pkg.status]),
+    [
+      ['@pine-connect/client', 'blocked_operator_evidence_required'],
+      ['@pine-connect/provider', 'blocked_operator_evidence_required'],
+      ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required'],
+    ],
+  );
   assert.match(report.markdown, /Status: blocked_operator_evidence_required/u);
   assert.match(report.markdown, /published_to_npm: blocked_operator_owned/u);
   assert.match(report.markdown, /Public registry availability: not claimed/u);
-  assert.doesNotMatch(report.markdown, /packages are available from the public npm registry|published_to_npm:\s*pass|post_publish_docs_ready/u);
+  assert.doesNotMatch(
+    report.markdown,
+    /packages are available from the public npm registry|published_to_npm:\s*pass|post_publish_docs_ready/u,
+  );
 });
 
 test('accepts sanitized operator evidence only when all three packages pass', async () => {
-  const { buildPhase12SdkPostPublishActivationReport } = await import(
-    './phase-12-sdk-post-publish-activation-report.mjs'
-  );
+  const { buildPhase12SdkPostPublishActivationReport } =
+    await import('./phase-12-sdk-post-publish-activation-report.mjs');
   const evidence = makePassingEvidence();
-  await writeEvidence(evidence);
+  const evidencePath = await writeEvidence(evidence);
 
   const report = await buildPhase12SdkPostPublishActivationReport({
     evidencePath,
@@ -78,11 +86,14 @@ test('accepts sanitized operator evidence only when all three packages pass', as
   assert.equal(report.status, 'post_publish_docs_ready');
   assert.equal(report.publishedToNpm, 'operator_evidence_pass');
   assert.equal(report.operatorEvidence.status, 'present');
-  assert.deepEqual(report.packages.map((pkg) => [pkg.name, pkg.version, pkg.status]), [
-    ['@pine-connect/client', '0.1.0', 'pass'],
-    ['@pine-connect/provider', '0.1.0', 'pass'],
-    ['@pine-connect/sdk-safety', '0.1.0', 'pass'],
-  ]);
+  assert.deepEqual(
+    report.packages.map((pkg) => [pkg.name, pkg.version, pkg.status]),
+    [
+      ['@pine-connect/client', '0.1.0', 'pass'],
+      ['@pine-connect/provider', '0.1.0', 'pass'],
+      ['@pine-connect/sdk-safety', '0.1.0', 'pass'],
+    ],
+  );
   assert.match(report.markdown, /Status: post_publish_docs_ready/u);
   assert.match(report.markdown, /published_to_npm: operator_evidence_pass/u);
   assert.match(report.markdown, /Public registry availability: operator evidence validated/u);
@@ -92,12 +103,11 @@ test('accepts sanitized operator evidence only when all three packages pass', as
 });
 
 test('keeps activation blocked unless all package evidence rows pass', async () => {
-  const { buildPhase12SdkPostPublishActivationReport } = await import(
-    './phase-12-sdk-post-publish-activation-report.mjs'
-  );
+  const { buildPhase12SdkPostPublishActivationReport } =
+    await import('./phase-12-sdk-post-publish-activation-report.mjs');
   const evidence = makePassingEvidence();
   evidence.packages[2].public_install.status = 'blocked';
-  await writeEvidence(evidence);
+  const evidencePath = await writeEvidence(evidence);
 
   const report = await buildPhase12SdkPostPublishActivationReport({
     evidencePath,
@@ -107,21 +117,23 @@ test('keeps activation blocked unless all package evidence rows pass', async () 
 
   assert.equal(report.status, 'blocked_operator_evidence_required');
   assert.equal(report.publishedToNpm, 'blocked_operator_owned');
-  assert.deepEqual(report.packages.map((pkg) => [pkg.name, pkg.status]), [
-    ['@pine-connect/client', 'pass'],
-    ['@pine-connect/provider', 'pass'],
-    ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required'],
-  ]);
+  assert.deepEqual(
+    report.packages.map((pkg) => [pkg.name, pkg.status]),
+    [
+      ['@pine-connect/client', 'pass'],
+      ['@pine-connect/provider', 'pass'],
+      ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required'],
+    ],
+  );
   assert.doesNotMatch(report.markdown, /post_publish_docs_ready/u);
 });
 
 test('keeps activation blocked when package source commits do not match', async () => {
-  const { buildPhase12SdkPostPublishActivationReport } = await import(
-    './phase-12-sdk-post-publish-activation-report.mjs'
-  );
+  const { buildPhase12SdkPostPublishActivationReport } =
+    await import('./phase-12-sdk-post-publish-activation-report.mjs');
   const evidence = makePassingEvidence();
   evidence.packages[1].source_commit = 'def456abc123';
-  await writeEvidence(evidence);
+  const evidencePath = await writeEvidence(evidence);
 
   const report = await buildPhase12SdkPostPublishActivationReport({
     evidencePath,
@@ -131,19 +143,21 @@ test('keeps activation blocked when package source commits do not match', async 
 
   assert.equal(report.status, 'blocked_operator_evidence_required');
   assert.equal(report.publishedToNpm, 'blocked_operator_owned');
-  assert.deepEqual(report.packages.map((pkg) => [pkg.name, pkg.status, pkg.reason]), [
-    ['@pine-connect/client', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
-    ['@pine-connect/provider', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
-    ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
-  ]);
+  assert.deepEqual(
+    report.packages.map((pkg) => [pkg.name, pkg.status, pkg.reason]),
+    [
+      ['@pine-connect/client', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+      ['@pine-connect/provider', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+      ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+    ],
+  );
   assert.doesNotMatch(report.markdown, /post_publish_docs_ready/u);
 });
 
 test('reads sanitized evidence from the explicit environment variable', async () => {
-  const { buildPhase12SdkPostPublishActivationReport } = await import(
-    './phase-12-sdk-post-publish-activation-report.mjs'
-  );
-  await writeEvidence(makePassingEvidence());
+  const { buildPhase12SdkPostPublishActivationReport } =
+    await import('./phase-12-sdk-post-publish-activation-report.mjs');
+  const evidencePath = await writeEvidence(makePassingEvidence());
 
   const report = await buildPhase12SdkPostPublishActivationReport({
     env: { PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE: evidencePath },
@@ -156,9 +170,8 @@ test('reads sanitized evidence from the explicit environment variable', async ()
 });
 
 test('rejects secrets and auth material in operator evidence', async () => {
-  const { buildPhase12SdkPostPublishActivationReport } = await import(
-    './phase-12-sdk-post-publish-activation-report.mjs'
-  );
+  const { buildPhase12SdkPostPublishActivationReport } =
+    await import('./phase-12-sdk-post-publish-activation-report.mjs');
 
   for (const unsafeValue of [
     'Authorization: Bearer abcdefghijklmnopqrstuvwxyz',
@@ -177,7 +190,7 @@ test('rejects secrets and auth material in operator evidence', async () => {
   ]) {
     const evidence = makePassingEvidence();
     evidence.packages[0].notes = unsafeValue;
-    await writeEvidence(evidence);
+    const evidencePath = await writeEvidence(evidence);
 
     await assert.rejects(
       () => buildPhase12SdkPostPublishActivationReport({ evidencePath, rootDir }),
@@ -188,9 +201,8 @@ test('rejects secrets and auth material in operator evidence', async () => {
 });
 
 test('rejects secret-bearing operator evidence keys', async () => {
-  const { buildPhase12SdkPostPublishActivationReport } = await import(
-    './phase-12-sdk-post-publish-activation-report.mjs'
-  );
+  const { buildPhase12SdkPostPublishActivationReport } =
+    await import('./phase-12-sdk-post-publish-activation-report.mjs');
 
   for (const unsafeKey of [
     'DATABASE_URL',
@@ -213,7 +225,7 @@ test('rejects secret-bearing operator evidence keys', async () => {
   ]) {
     const evidence = makePassingEvidence();
     evidence.packages[0][unsafeKey] = 'redacted';
-    await writeEvidence(evidence);
+    const evidencePath = await writeEvidence(evidence);
 
     await assert.rejects(
       () => buildPhase12SdkPostPublishActivationReport({ evidencePath, rootDir }),
@@ -243,6 +255,9 @@ function makePassingEvidence() {
 }
 
 async function writeEvidence(value) {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'phase-12-post-publish-activation-'));
+  const evidencePath = path.join(tempDir, 'evidence.json');
   await fs.mkdir(path.dirname(evidencePath), { recursive: true });
   await fs.writeFile(evidencePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+  return evidencePath;
 }

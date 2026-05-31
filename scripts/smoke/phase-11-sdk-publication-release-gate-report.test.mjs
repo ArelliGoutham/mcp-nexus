@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -18,10 +19,7 @@ test('exports the Slice 89 release-gate evidence contract', () => {
     defaultPhase11SdkPublicationReleaseGateOutputPath,
     '.tmp/phase-11-sdk-publication-release-gate-evidence.md',
   );
-  assert.equal(
-    defaultPhase11SdkPublicationReleaseGateGeneratedAt,
-    '2026-05-22T00:00:00.000Z',
-  );
+  assert.equal(defaultPhase11SdkPublicationReleaseGateGeneratedAt, '2026-05-22T00:00:00.000Z');
   assert.deepEqual(phase11SdkPublicationReleaseGateEvidenceIds, [
     'sdk_pack_dry_run',
     'sdk_install_from_tarball',
@@ -53,18 +51,23 @@ test('builds publication-ready evidence while keeping npm publication operator-o
     runCommand: async (command, args, options) => {
       commands.push({ command, args, cwd: path.relative(rootDir, options.cwd) });
       if (command === 'pnpm' && args[0] === 'smoke:phase11:sdk-pack-dry-run') {
-        return { stdout: 'Phase 11 SDK pack dry-run: pass\nActual npm publication: not performed\n', stderr: '' };
+        return {
+          stdout: 'Phase 11 SDK pack dry-run: pass\nActual npm publication: not performed\n',
+          stderr: '',
+        };
       }
       if (command === 'pnpm' && args[0] === 'smoke:phase11:sdk-install-from-tarball') {
         return {
-          stdout: 'Phase 11 SDK install-from-tarball: pass\nActual npm publication: not performed\n',
+          stdout:
+            'Phase 11 SDK install-from-tarball: pass\nActual npm publication: not performed\n',
           stderr: '',
         };
       }
       if (command === 'pnpm' && args[0] === '--version') return { stdout: '10.11.0\n', stderr: '' };
       if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
       if (command === 'git' && args[0] === 'ls-files') return { stdout: '', stderr: '' };
-      if (command === 'git' && args[0] === 'check-ignore') return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
+      if (command === 'git' && args[0] === 'check-ignore')
+        return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
       return { stdout: '', stderr: '' };
     },
   });
@@ -76,9 +79,15 @@ test('builds publication-ready evidence while keeping npm publication operator-o
   assert.match(report.markdown, /Actual npm publication: not performed/u);
   assert.match(report.markdown, /pnpm smoke:phase11:sdk-publication-release-gate/u);
   assert.match(report.markdown, /Source commit: abc123/u);
-  assert.equal(commands.filter((entry) => entry.command === 'pnpm' && entry.args[0]?.startsWith('smoke:')).length, 2);
   assert.equal(
-    commands.some((entry) => ['publish', 'login', 'token'].some((blocked) => entry.args.includes(blocked))),
+    commands.filter((entry) => entry.command === 'pnpm' && entry.args[0]?.startsWith('smoke:'))
+      .length,
+    2,
+  );
+  assert.equal(
+    commands.some((entry) =>
+      ['publish', 'login', 'token'].some((blocked) => entry.args.includes(blocked)),
+    ),
     false,
   );
 });
@@ -93,8 +102,10 @@ test('fails when a child smoke fails', async () => {
           if (command === 'pnpm' && args[0] === 'smoke:phase11:sdk-pack-dry-run') {
             throw Object.assign(new Error('pack failed'), { stdout: 'failed', stderr: 'boom' });
           }
-          if (command === 'pnpm' && args[0] === '--version') return { stdout: '10.11.0\n', stderr: '' };
-          if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
+          if (command === 'pnpm' && args[0] === '--version')
+            return { stdout: '10.11.0\n', stderr: '' };
+          if (command === 'npm' && args[0] === '--version')
+            return { stdout: '11.4.0\n', stderr: '' };
           return { stdout: '', stderr: '' };
         },
       }),
@@ -113,12 +124,19 @@ test('fails when child evidence omits the npm publication boundary', async () =>
             return { stdout: 'Phase 11 SDK pack dry-run: pass\n', stderr: '' };
           }
           if (command === 'pnpm' && args[0] === 'smoke:phase11:sdk-install-from-tarball') {
-            return { stdout: 'Phase 11 SDK install-from-tarball: pass\nActual npm publication: not performed\n', stderr: '' };
+            return {
+              stdout:
+                'Phase 11 SDK install-from-tarball: pass\nActual npm publication: not performed\n',
+              stderr: '',
+            };
           }
-          if (command === 'pnpm' && args[0] === '--version') return { stdout: '10.11.0\n', stderr: '' };
-          if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
+          if (command === 'pnpm' && args[0] === '--version')
+            return { stdout: '10.11.0\n', stderr: '' };
+          if (command === 'npm' && args[0] === '--version')
+            return { stdout: '11.4.0\n', stderr: '' };
           if (command === 'git' && args[0] === 'ls-files') return { stdout: '', stderr: '' };
-          if (command === 'git' && args[0] === 'check-ignore') return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
+          if (command === 'git' && args[0] === 'check-ignore')
+            return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
           return { stdout: '', stderr: '' };
         },
       }),
@@ -135,12 +153,15 @@ test('rejects sensitive evidence from child smokes or docs', async () => {
         runCommand: async (command, args) => {
           if (command === 'pnpm' && args[0] === 'smoke:phase11:sdk-pack-dry-run') {
             return {
-              stdout: 'Phase 11 SDK pack dry-run: pass\nActual npm publication: not performed\nAuthorization: Bearer abcdefghijklmnopqrstuvwxyz\n',
+              stdout:
+                'Phase 11 SDK pack dry-run: pass\nActual npm publication: not performed\nAuthorization: Bearer abcdefghijklmnopqrstuvwxyz\n',
               stderr: '',
             };
           }
-          if (command === 'pnpm' && args[0] === '--version') return { stdout: '10.11.0\n', stderr: '' };
-          if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
+          if (command === 'pnpm' && args[0] === '--version')
+            return { stdout: '10.11.0\n', stderr: '' };
+          if (command === 'npm' && args[0] === '--version')
+            return { stdout: '11.4.0\n', stderr: '' };
           return { stdout: '', stderr: '' };
         },
       }),
@@ -161,10 +182,13 @@ test('rejects package manifest metadata regressions', async () => {
           if (command === 'pnpm' && args[0]?.startsWith('smoke:phase11:')) {
             return { stdout: 'pass\nActual npm publication: not performed\n', stderr: '' };
           }
-          if (command === 'pnpm' && args[0] === '--version') return { stdout: '10.11.0\n', stderr: '' };
-          if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
+          if (command === 'pnpm' && args[0] === '--version')
+            return { stdout: '10.11.0\n', stderr: '' };
+          if (command === 'npm' && args[0] === '--version')
+            return { stdout: '11.4.0\n', stderr: '' };
           if (command === 'git' && args[0] === 'ls-files') return { stdout: '', stderr: '' };
-          if (command === 'git' && args[0] === 'check-ignore') return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
+          if (command === 'git' && args[0] === 'check-ignore')
+            return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
           return { stdout: '', stderr: '' };
         },
       }),
@@ -182,10 +206,18 @@ test('rejects tracked tarballs and release outputs', async () => {
           if (command === 'pnpm' && args[0]?.startsWith('smoke:phase11:')) {
             return { stdout: 'pass\nActual npm publication: not performed\n', stderr: '' };
           }
-          if (command === 'pnpm' && args[0] === '--version') return { stdout: '10.11.0\n', stderr: '' };
-          if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
-          if (command === 'git' && args[0] === 'ls-files') return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-client-0.1.0.tgz\n', stderr: '' };
-          if (command === 'git' && args[0] === 'check-ignore') return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
+          if (command === 'pnpm' && args[0] === '--version')
+            return { stdout: '10.11.0\n', stderr: '' };
+          if (command === 'npm' && args[0] === '--version')
+            return { stdout: '11.4.0\n', stderr: '' };
+          if (command === 'git' && args[0] === 'ls-files')
+            return {
+              stdout:
+                'outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-client-0.1.0.tgz\n',
+              stderr: '',
+            };
+          if (command === 'git' && args[0] === 'check-ignore')
+            return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
           return { stdout: '', stderr: '' };
         },
       }),
@@ -194,27 +226,34 @@ test('rejects tracked tarballs and release outputs', async () => {
 });
 
 test('writes deterministic sanitized evidence output', async () => {
-  const outputPath = path.join('.tmp', 'phase-11-sdk-publication-release-gate-evidence.md');
-  await fs.rm('.tmp', { recursive: true, force: true });
-  await runPhase11SdkPublicationReleaseGateReport({
-    rootDir,
-    outputPath,
-    sourceCommit: 'abc123',
-    nodeVersion: 'v24.0.0',
-    runCommand: async (command, args) => {
-      if (command === 'pnpm' && args[0]?.startsWith('smoke:phase11:')) {
-        return { stdout: 'pass\nActual npm publication: not performed\n', stderr: '' };
-      }
-      if (command === 'pnpm' && args[0] === '--version') return { stdout: '10.11.0\n', stderr: '' };
-      if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
-      if (command === 'git' && args[0] === 'ls-files') return { stdout: '', stderr: '' };
-      if (command === 'git' && args[0] === 'check-ignore') return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
-      return { stdout: '', stderr: '' };
-    },
-  });
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'phase-11-sdk-publication-'));
+  const outputPath = path.join(tempDir, 'phase-11-sdk-publication-release-gate-evidence.md');
 
-  const written = await fs.readFile(outputPath, 'utf8');
-  assert.match(written, /# Phase 11 SDK Publication Release Gate Evidence/u);
-  assert.match(written, /publication_ready/u);
-  assert.doesNotMatch(written, /Bearer|client_secret|accessToken|refresh_token/u);
+  try {
+    await runPhase11SdkPublicationReleaseGateReport({
+      rootDir,
+      outputPath,
+      sourceCommit: 'abc123',
+      nodeVersion: 'v24.0.0',
+      runCommand: async (command, args) => {
+        if (command === 'pnpm' && args[0]?.startsWith('smoke:phase11:')) {
+          return { stdout: 'pass\nActual npm publication: not performed\n', stderr: '' };
+        }
+        if (command === 'pnpm' && args[0] === '--version')
+          return { stdout: '10.11.0\n', stderr: '' };
+        if (command === 'npm' && args[0] === '--version') return { stdout: '11.4.0\n', stderr: '' };
+        if (command === 'git' && args[0] === 'ls-files') return { stdout: '', stderr: '' };
+        if (command === 'git' && args[0] === 'check-ignore')
+          return { stdout: 'outputs/phase-11-sdk-install-from-tarball/tarballs\n', stderr: '' };
+        return { stdout: '', stderr: '' };
+      },
+    });
+
+    const written = await fs.readFile(outputPath, 'utf8');
+    assert.match(written, /# Phase 11 SDK Publication Release Gate Evidence/u);
+    assert.match(written, /publication_ready/u);
+    assert.doesNotMatch(written, /Bearer|client_secret|accessToken|refresh_token/u);
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
 });

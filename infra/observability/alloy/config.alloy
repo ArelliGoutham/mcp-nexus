@@ -2,8 +2,29 @@ discovery.docker "local" {
   host = "unix:///var/run/docker.sock"
 }
 
+discovery.relabel "pine_connect_compose" {
+  targets = discovery.docker.local.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "pine-connect-local"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "api|web|postgres|redis|keycloak|db-migrate|db-seed|workspace-install|grafana|loki|prometheus|tempo|alloy|blackbox-exporter"
+    action        = "keep"
+  }
+}
+
 loki.relabel "docker_labels" {
   forward_to = [loki.write.local.receiver]
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
 
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
@@ -24,7 +45,7 @@ loki.relabel "docker_labels" {
 
 loki.source.docker "containers" {
   host       = "unix:///var/run/docker.sock"
-  targets    = discovery.docker.local.targets
+  targets    = discovery.relabel.pine_connect_compose.output
   labels     = { "component" = "docker" }
   forward_to = [loki.relabel.docker_labels.receiver]
 }

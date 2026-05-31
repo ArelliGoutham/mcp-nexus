@@ -7,10 +7,7 @@ import {
   type AuditEventWriter,
   type ProviderAnalyticsSummary,
 } from '@pine-connect/audit';
-import type {
-  StoredCommercialProfile,
-  StoredCommercialUsageReport,
-} from '@pine-connect/db';
+import type { StoredCommercialProfile, StoredCommercialUsageReport } from '@pine-connect/db';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
@@ -27,6 +24,10 @@ const reportId = '33333333-3333-4333-8333-333333333333';
 const rawRequestId = 'req_commercial_raw_123';
 const rawToken = 'Bearer eyJrawrawrawrawrawraw.rawrawraw.rawrawraw';
 const rawPaymentCredential = 'FAKE_STRIPE_TEST_KEY_commercial_payment_credential_123456';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const reportFixtureNow = Date.now();
+const reportPeriodStart = new Date(reportFixtureNow - 14 * DAY_MS);
+const reportPeriodEnd = new Date(reportFixtureNow - 7 * DAY_MS);
 
 const config = {
   ...createApiTestConfig(),
@@ -73,9 +74,7 @@ function createAuditWriter(): AuditEventWriter & {
   };
 }
 
-function createProfile(
-  overrides: Partial<StoredCommercialProfile> = {},
-): StoredCommercialProfile {
+function createProfile(overrides: Partial<StoredCommercialProfile> = {}): StoredCommercialProfile {
   return {
     id: '44444444-4444-4444-8444-444444444444',
     providerId,
@@ -257,7 +256,7 @@ function createServices(
       ? endUserId
       : roles.includes('organization_admin')
         ? organizationAdminUserId
-      : commercialOperatorUserId;
+        : commercialOperatorUserId;
   const auditWriter = overrides.auditWriter ?? createAuditWriter();
 
   return {
@@ -391,8 +390,8 @@ function validProfilePayload() {
 function validReportPayload() {
   return {
     environment: 'local',
-    periodStart: '2026-05-01T00:00:00.000Z',
-    periodEnd: '2026-05-16T00:00:00.000Z',
+    periodStart: reportPeriodStart.toISOString(),
+    periodEnd: reportPeriodEnd.toISOString(),
     reportKind: 'provider_usage_summary',
     format: 'json',
     bucket: 'day',
@@ -744,8 +743,8 @@ describe('admin commercial routes', () => {
       expect.objectContaining({
         providerId,
         environment: 'local',
-        from: new Date('2026-05-01T00:00:00.000Z'),
-        to: new Date('2026-05-16T00:00:00.000Z'),
+        from: reportPeriodStart,
+        to: reportPeriodEnd,
         bucket: 'day',
         retentionDays: 30,
         smallCountThreshold: 5,

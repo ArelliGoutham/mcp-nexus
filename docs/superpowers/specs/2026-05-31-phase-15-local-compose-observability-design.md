@@ -1,9 +1,9 @@
 # Phase 15 Local Compose Observability Design
 
-**Date:** 2026-05-31  
-**Product:** MCP Nexus  
-**Phase:** Phase 15 - Local Compose Observability  
-**Status:** Approved for implementation planning  
+**Date:** 2026-05-31
+**Product:** MCP Nexus
+**Phase:** Phase 15 - Local Compose Observability
+**Status:** Approved for implementation planning
 **Scope:** Local Docker Compose runtime, service visibility, and Grafana/Loki/Prometheus/Tempo development observability
 
 ## Design Summary
@@ -46,19 +46,19 @@ operator-owned and is covered by earlier managed-observability evidence docs.
 
 The full local runtime should be available through Compose.
 
-| Service | Host URL or port | Purpose |
-| --- | --- | --- |
-| `api` | `http://localhost:4000` | Fastify API and MCP gateway |
-| `web` | `http://localhost:3000` | Next.js customer/admin/developer app |
-| `postgres` | `localhost:5432` | Local system of record |
-| `redis` | `localhost:6379` | Local runtime cache and short-lived state |
-| `keycloak` | `http://localhost:8080` | Local realm container, available but not default auth mode |
-| `grafana` | `http://localhost:3001` | Local dashboards |
-| `loki` | `http://localhost:3100` | Local log storage |
-| `prometheus` | `http://localhost:9090` | Local metrics and service probe storage |
-| `tempo` | Compose network only by default | Local trace backend readiness |
-| `alloy` | Compose network only by default | Local log collector |
-| `blackbox-exporter` | Compose network only by default | HTTP service health probes for Prometheus |
+| Service             | Host URL or port                | Purpose                                                    |
+| ------------------- | ------------------------------- | ---------------------------------------------------------- |
+| `api`               | `http://localhost:4000`         | Fastify API and MCP gateway                                |
+| `web`               | `http://localhost:3000`         | Next.js customer/admin/developer app                       |
+| `postgres`          | `localhost:5432`                | Local system of record                                     |
+| `redis`             | `localhost:6379`                | Local runtime cache and short-lived state                  |
+| `keycloak`          | `http://localhost:8080`         | Local realm container, available but not default auth mode |
+| `grafana`           | `http://localhost:3001`         | Local dashboards                                           |
+| `loki`              | `http://localhost:3100`         | Local log storage                                          |
+| `prometheus`        | `http://localhost:9090`         | Local metrics and service probe storage                    |
+| `tempo`             | Compose network only by default | Local trace backend readiness                              |
+| `alloy`             | Compose network only by default | Local log collector                                        |
+| `blackbox-exporter` | Compose network only by default | HTTP service health probes for Prometheus                  |
 
 The API should listen on `0.0.0.0` inside the container and remain reachable from the host on
 `localhost:4000`. The web app should remain reachable from the host on `localhost:3000`. Browser

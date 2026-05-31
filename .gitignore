@@ -8,6 +8,7 @@ coverage
 .turbo
 outputs/
 .tmp/
+.local/
 .env
 .env.local
 .env.*.local

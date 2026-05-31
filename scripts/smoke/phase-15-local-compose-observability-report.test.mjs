@@ -27,10 +27,7 @@ test('exports the required Phase 15 local compose observability report contract'
     defaultPhase15LocalComposeObservabilityOutputPath,
     'docs/templates/phase-15-local-compose-observability-evidence.md',
   );
-  assert.equal(
-    defaultPhase15LocalComposeObservabilityGeneratedAt,
-    '2026-05-31T00:00:00.000Z',
-  );
+  assert.equal(defaultPhase15LocalComposeObservabilityGeneratedAt, '2026-05-31T00:00:00.000Z');
 });
 
 test('package.json exposes the Phase 15 local compose observability smoke script', async () => {
@@ -53,9 +50,11 @@ test('rejects sensitive Phase 15 local compose observability evidence values', (
     'raw logs: user email and token material',
     'raw traces: span payloads with headers',
     'raw metrics: unaggregated labels with ids',
+    'raw payload: original event body',
     'raw provider payload: original upstream response body',
     'raw provider response: {"headers":{"authorization":"redacted"}}',
     'raw prompt: user entered prompt text',
+    'raw tool args: {"customerId":"123"}',
     'raw MCP tool arguments: {"customerId":"123"}',
     'raw tool arguments: {"customerId":"123"}',
     'raw request body: {"customerId":"123"}',
@@ -81,21 +80,39 @@ test('rejects sensitive Phase 15 local compose observability evidence keys', () 
     'clientSecret',
     'databaseUrl',
     'privateKey',
+    'providerPayload',
+    'providerResponse',
+    'rawArgs',
     'rawLogs',
     'rawMetrics',
+    'rawMcpResponse',
+    'rawMcpToolArgs',
+    'rawMcpToolArguments',
+    'rawPayload',
+    'rawPayloads',
     'rawProviderPayload',
     'rawProviderResponse',
     'rawPrompt',
+    'rawPrompts',
+    'rawRequest',
     'rawRequestBody',
     'rawRequestBodies',
+    'rawRequests',
+    'rawResponse',
     'rawResponseBody',
     'rawResponseBodies',
+    'rawResponses',
     'rawSpans',
+    'rawToolArgs',
     'rawToolArguments',
     'rawTraces',
     'redisUrl',
     'session',
+    'toolArgs',
+    'toolArguments',
     'traceparent',
+    'upstreamPayload',
+    'upstreamResponse',
   ];
 
   for (const unsafeKey of sensitiveKeyCases) {
@@ -121,10 +138,10 @@ test('builds a deterministic Phase 15 local compose observability report', async
   assert.equal(report.sourceStatus, 'pass');
   assert.match(report.markdown, /# Phase 15 Local Compose Observability Evidence/u);
   assert.match(report.markdown, /Phase 15 local compose observability source status: pass/u);
-  assert.match(report.markdown, /\| id \| status \| evidence \|/u);
+  assert.match(report.markdown, /\| id\s+\| status \| evidence\s+\|/u);
 
   for (const id of requiredSourceIds) {
-    assert.match(report.markdown, new RegExp(`\\| ${id} \\| pass \\|`, 'u'));
+    assert.match(report.markdown, new RegExp(`\\| ${id}\\s+\\| pass\\s+\\|`, 'u'));
   }
 });
 
@@ -148,4 +165,75 @@ test('writes the deterministic Phase 15 local compose observability evidence tem
   } finally {
     await fs.rm(tempDir, { force: true, recursive: true });
   }
+});
+
+test('source report verifies containerized API and web runtime contracts', async () => {
+  const report = await buildPhase15LocalComposeObservabilityReport({
+    now: () => new Date(defaultPhase15LocalComposeObservabilityGeneratedAt),
+    rootDir: new URL('../..', import.meta.url).pathname,
+  });
+  const composeCheck = report.sourceChecks.find((check) => check.id === 'compose_runtime_services');
+
+  assert.ok(composeCheck);
+  assert.equal(composeCheck.status, 'pass');
+});
+
+test('package.json exposes local Docker inspection and reset commands', async () => {
+  const packageJson = JSON.parse(await fs.readFile(new URL('../../package.json', import.meta.url)));
+
+  assert.equal(packageJson.scripts['docker:up'], 'docker compose up -d');
+  assert.equal(
+    packageJson.scripts['docker:infra:up'],
+    'docker compose up -d postgres redis keycloak',
+  );
+  assert.equal(packageJson.scripts['docker:down'], 'docker compose down');
+  assert.equal(packageJson.scripts['docker:logs'], 'docker compose logs -f --tail=200');
+  assert.equal(packageJson.scripts['docker:ps'], 'docker compose ps');
+  assert.equal(
+    packageJson.scripts['docker:reset'],
+    'docker compose down -v --remove-orphans && rm -rf .local/observability',
+  );
+});
+
+test('source report verifies local observability services and collector configs', async () => {
+  const report = await buildPhase15LocalComposeObservabilityReport({
+    now: () => new Date(defaultPhase15LocalComposeObservabilityGeneratedAt),
+    rootDir: new URL('../..', import.meta.url).pathname,
+  });
+  const servicesCheck = report.sourceChecks.find(
+    (check) => check.id === 'compose_observability_services',
+  );
+  const configCheck = report.sourceChecks.find(
+    (check) => check.id === 'observability_collector_configs',
+  );
+
+  assert.ok(servicesCheck);
+  assert.ok(configCheck);
+  assert.equal(servicesCheck.status, 'pass');
+  assert.equal(configCheck.status, 'pass');
+});
+
+test('source report verifies grafana datasources and dashboards', async () => {
+  const report = await buildPhase15LocalComposeObservabilityReport({
+    now: () => new Date(defaultPhase15LocalComposeObservabilityGeneratedAt),
+    rootDir: new URL('../..', import.meta.url).pathname,
+  });
+  const grafanaCheck = report.sourceChecks.find((check) => check.id === 'grafana_provisioning');
+
+  assert.ok(grafanaCheck);
+  assert.equal(grafanaCheck.status, 'pass');
+});
+
+test('source report verifies local runtime docs and Phase 15 product tracking', async () => {
+  const report = await buildPhase15LocalComposeObservabilityReport({
+    now: () => new Date(defaultPhase15LocalComposeObservabilityGeneratedAt),
+    rootDir: new URL('../..', import.meta.url).pathname,
+  });
+  const docsCheck = report.sourceChecks.find((check) => check.id === 'local_runtime_docs');
+  const trackerCheck = report.sourceChecks.find((check) => check.id === 'phase15_product_tracking');
+
+  assert.ok(docsCheck);
+  assert.ok(trackerCheck);
+  assert.equal(docsCheck.status, 'pass');
+  assert.equal(trackerCheck.status, 'pass');
 });
