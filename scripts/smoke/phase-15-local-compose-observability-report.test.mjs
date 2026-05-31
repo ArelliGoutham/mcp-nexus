@@ -54,8 +54,14 @@ test('rejects sensitive Phase 15 local compose observability evidence values', (
     'raw traces: span payloads with headers',
     'raw metrics: unaggregated labels with ids',
     'raw provider payload: original upstream response body',
+    'raw provider response: {"headers":{"authorization":"redacted"}}',
     'raw prompt: user entered prompt text',
     'raw MCP tool arguments: {"customerId":"123"}',
+    'raw tool arguments: {"customerId":"123"}',
+    'raw request body: {"customerId":"123"}',
+    'raw request bodies: [{"customerId":"123"}]',
+    'raw response body: {"customerId":"123"}',
+    'raw response bodies: [{"customerId":"123"}]',
     'traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
   ];
 
@@ -78,6 +84,7 @@ test('rejects sensitive Phase 15 local compose observability evidence keys', () 
     'rawLogs',
     'rawMetrics',
     'rawProviderPayload',
+    'rawProviderResponse',
     'rawPrompt',
     'rawSpans',
     'rawToolArguments',
