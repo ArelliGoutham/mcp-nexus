@@ -25,7 +25,7 @@ const phase15SourceManifest = phase15LocalComposeObservabilitySourceIds.map((id)
 }));
 
 const phase15SensitiveValuePattern =
-  /(?:raw\s+(?:logs?|traces?|spans?|metrics?|provider\s+payload|prompts?|mcp\s+tool\s+arguments?)|traceparent\s*[:=]\s*00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2})/iu;
+  /(?:raw\s+(?:logs?|traces?|spans?|metrics?|provider\s+(?:payload|response)|prompts?|(?:mcp\s+)?tool\s+arguments?|request\s+bod(?:y|ies)|response\s+bod(?:y|ies))|traceparent\s*[:=]\s*00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2})/iu;
 
 const phase15SensitiveNormalizedKeys = new Set([
   'accesstoken',
@@ -37,6 +37,7 @@ const phase15SensitiveNormalizedKeys = new Set([
   'rawlogs',
   'rawmetrics',
   'rawproviderpayload',
+  'rawproviderresponse',
   'rawprompt',
   'rawspans',
   'rawtoolarguments',
