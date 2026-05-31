@@ -866,6 +866,30 @@ describe('AdminRegistryOverview management controls', () => {
     });
   });
 
+  it('scrolls the active mutation form into view when opening nested edit controls', async () => {
+    const scrollIntoView = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    mockFetch({
+      canMutateRegistry: true,
+      providers: [pineCommerceProvider],
+      mcpServers: [checkoutServer],
+      endpoints: [devEndpoint],
+    });
+
+    try {
+      render(<AdminRegistryOverview activeSection="mcp-servers" />);
+
+      fireEvent.click(await screen.findByRole('button', { name: /edit endpoint/i }));
+
+      await waitFor(() => {
+        expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      });
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
+
   it('rejects unsafe endpoint URL and auth config fields in endpoint responses', async () => {
     globalThis.fetch = vi.fn(() =>
       Promise.resolve(

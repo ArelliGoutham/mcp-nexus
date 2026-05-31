@@ -229,11 +229,29 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     useState<AdminOrganizationMarketplacePolicyUpdateInput | null>(null);
   const [organizationPolicyError, setOrganizationPolicyError] = useState<string | null>(null);
   const organizationPolicyRequestId = useRef(0);
+  const providerFormRef = useRef<HTMLFormElement | null>(null);
+  const mcpServerFormRef = useRef<HTMLFormElement | null>(null);
+  const mcpEndpointFormRef = useRef<HTMLFormElement | null>(null);
+  const mcpToolFormRef = useRef<HTMLFormElement | null>(null);
   const [commercialProfileForm, setCommercialProfileForm] =
     useState<CommercialProfileFormState | null>(null);
   const [commercialReportForm, setCommercialReportForm] =
     useState<CommercialReportFormState | null>(null);
   const [commercialReport, setCommercialReport] = useState<AdminCommercialUsageReport | null>(null);
+  const activeMutationFormKey =
+    providerForm !== null
+      ? `provider:${providerForm.mode}:${providerForm.originalSlug ?? providerForm.slug}`
+      : mcpServerForm !== null
+        ? `mcp-server:${mcpServerForm.mode}:${mcpServerForm.providerSlug}:${
+            mcpServerForm.originalSlug ?? mcpServerForm.slug
+          }`
+        : mcpEndpointForm !== null
+          ? `endpoint:${mcpEndpointForm.mode}:${mcpEndpointForm.providerSlug}:${
+              mcpEndpointForm.mcpServerSlug
+            }:${mcpEndpointForm.originalEnvironment ?? mcpEndpointForm.environment}`
+          : mcpToolForm !== null
+            ? `tool:${mcpToolForm.toolId}`
+            : null;
 
   const loadRegistry = useCallback(async () => {
     const session = await getAdminSession();
@@ -576,6 +594,19 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       cancelled = true;
     };
   }, [loadRegistry]);
+
+  useEffect(() => {
+    if (activeMutationFormKey === null) return;
+
+    const activeForm =
+      providerFormRef.current ??
+      mcpServerFormRef.current ??
+      mcpEndpointFormRef.current ??
+      mcpToolFormRef.current;
+    if (typeof activeForm?.scrollIntoView === 'function') {
+      activeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [activeMutationFormKey]);
 
   async function refreshRegistryData() {
     setRegistry(await loadRegistry());
@@ -1377,6 +1408,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
       {providerForm === null ? null : (
         <form
+          ref={providerFormRef}
           className="pc-admin-form"
           onSubmit={(event) => {
             void submitProviderForm(event);
@@ -1454,6 +1486,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
       {mcpServerForm === null ? null : (
         <form
+          ref={mcpServerFormRef}
           className="pc-admin-form"
           onSubmit={(event) => {
             void submitMcpServerForm(event);
@@ -1554,6 +1587,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
       {mcpEndpointForm === null ? null : (
         <form
+          ref={mcpEndpointFormRef}
           className="pc-admin-form"
           onSubmit={(event) => {
             void submitMcpEndpointForm(event);
@@ -1679,6 +1713,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
       {mcpToolForm === null ? null : (
         <form
+          ref={mcpToolFormRef}
           className="pc-admin-form"
           onSubmit={(event) => {
             void submitMcpToolForm(event);
