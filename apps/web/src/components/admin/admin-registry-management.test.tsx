@@ -868,7 +868,7 @@ describe('AdminRegistryOverview management controls', () => {
 
   it('scrolls the active mutation form into view when opening nested edit controls', async () => {
     const scrollIntoView = vi.fn();
-    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    const originalScrollIntoView = Reflect.get(Element.prototype, 'scrollIntoView');
     Element.prototype.scrollIntoView = scrollIntoView;
     mockFetch({
       canMutateRegistry: true,

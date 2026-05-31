@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -22,10 +23,7 @@ test('exports the Slice 86 package target contract', () => {
     phase11SdkPackageTargets.map((target) => target.packageName),
     expectedPackageNames,
   );
-  assert.equal(
-    defaultPhase11SdkPackDryRunOutputPath,
-    '.tmp/phase-11-sdk-pack-dry-run-evidence.md',
-  );
+  assert.equal(defaultPhase11SdkPackDryRunOutputPath, '.tmp/phase-11-sdk-pack-dry-run-evidence.md');
   assert.equal(defaultPhase11SdkPackDryRunGeneratedAt, '2026-05-22T00:00:00.000Z');
 });
 
@@ -74,7 +72,10 @@ test('builds a passing SDK pack dry-run report from real package metadata', asyn
   });
 
   assert.equal(report.status, 'pass');
-  assert.equal(report.packages.every((pkg) => pkg.status === 'pass'), true);
+  assert.equal(
+    report.packages.every((pkg) => pkg.status === 'pass'),
+    true,
+  );
   assert.match(report.markdown, /Phase 11 SDK Pack Dry-Run Evidence/u);
   assert.match(report.markdown, /Actual npm publication: not performed/u);
   assert.equal(commands.filter((command) => command.command === 'pnpm').length, 3);
@@ -86,7 +87,10 @@ test('builds a passing SDK pack dry-run report from real package metadata', asyn
       ['pack', '--dry-run', '--json'],
     ],
   );
-  assert.equal(commands.some((command) => command.command === 'npm' && command.args[0] === 'publish'), false);
+  assert.equal(
+    commands.some((command) => command.command === 'npm' && command.args[0] === 'publish'),
+    false,
+  );
 });
 
 test('rejects unexpected packed files outside the SDK allowlist', async () => {
@@ -139,40 +143,43 @@ test('rejects sensitive dry-run output', async () => {
 });
 
 test('writes deterministic evidence output', async () => {
-  const outputPath = path.join('.tmp', 'phase-11-sdk-pack-dry-run-evidence.md');
-  await fs.rm('.tmp', { recursive: true, force: true });
-  await fs.mkdir('.tmp', { recursive: true });
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'phase-11-sdk-pack-'));
+  const outputPath = path.join(tempDir, 'phase-11-sdk-pack-dry-run-evidence.md');
 
-  await runPhase11SdkPackDryRunReport({
-    outputPath,
-    runCommand: async (command, _args, options) =>
-      command === 'npm'
-        ? {
-            stdout: JSON.stringify([
-              {
-                name: options.cwd.endsWith('sdk-client')
-                  ? '@pine-connect/client'
-                  : options.cwd.endsWith('sdk-provider')
-                    ? '@pine-connect/provider'
-                    : '@pine-connect/sdk-safety',
-                version: '0.1.0',
-                filename: 'pine-connect-sdk-0.1.0.tgz',
-                integrity: 'sha512-sanitized',
-                files: [
-                  { path: 'package.json' },
-                  { path: 'README.md' },
-                  { path: 'LICENSE' },
-                  { path: 'dist/index.js' },
-                  { path: 'dist/index.d.ts' },
-                ],
-              },
-            ]),
-            stderr: '',
-          }
-        : { stdout: '', stderr: '' },
-  });
+  try {
+    await runPhase11SdkPackDryRunReport({
+      outputPath,
+      runCommand: async (command, _args, options) =>
+        command === 'npm'
+          ? {
+              stdout: JSON.stringify([
+                {
+                  name: options.cwd.endsWith('sdk-client')
+                    ? '@pine-connect/client'
+                    : options.cwd.endsWith('sdk-provider')
+                      ? '@pine-connect/provider'
+                      : '@pine-connect/sdk-safety',
+                  version: '0.1.0',
+                  filename: 'pine-connect-sdk-0.1.0.tgz',
+                  integrity: 'sha512-sanitized',
+                  files: [
+                    { path: 'package.json' },
+                    { path: 'README.md' },
+                    { path: 'LICENSE' },
+                    { path: 'dist/index.js' },
+                    { path: 'dist/index.d.ts' },
+                  ],
+                },
+              ]),
+              stderr: '',
+            }
+          : { stdout: '', stderr: '' },
+    });
 
-  const written = await fs.readFile(outputPath, 'utf8');
-  assert.match(written, /Phase 11 SDK Pack Dry-Run Evidence/u);
-  assert.doesNotMatch(written, /Bearer|client_secret|accessToken/u);
+    const written = await fs.readFile(outputPath, 'utf8');
+    assert.match(written, /Phase 11 SDK Pack Dry-Run Evidence/u);
+    assert.doesNotMatch(written, /Bearer|client_secret|accessToken/u);
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
 });

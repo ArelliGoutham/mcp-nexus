@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -251,51 +252,56 @@ test('rejects sensitive install-from-tarball evidence output', async () => {
 });
 
 test('writes deterministic sanitized evidence output', async () => {
-  const outputPath = path.join('.tmp', 'phase-11-sdk-install-from-tarball-evidence.md');
-  await fs.rm('.tmp', { recursive: true, force: true });
-  await runPhase11SdkInstallFromTarballReport({
-    rootDir,
-    outputPath,
-    sourceCommit: 'abc123',
-    makeTempDir: async () => path.join(rootDir, '.tmp', 'mock-consumer'),
-    runCommand: async (command, args, options) => {
-      if (command === 'npm' && args[0] === 'pack') {
-        const packageName = options.cwd.endsWith('sdk-client')
-          ? '@pine-connect/client'
-          : options.cwd.endsWith('sdk-provider')
-            ? '@pine-connect/provider'
-            : '@pine-connect/sdk-safety';
-        return {
-          stdout: JSON.stringify([
-            {
-              name: packageName,
-              version: '0.1.0',
-              filename: `${packageName.replace('@pine-connect/', 'pine-connect-')}-0.1.0.tgz`,
-              integrity: 'sha512-sanitized',
-            },
-          ]),
-          stderr: '',
-        };
-      }
-      return { stdout: '', stderr: '' };
-    },
-    readFile: async (filePath) =>
-      filePath.endsWith('package.json')
-        ? JSON.stringify({
-            dependencies: Object.fromEntries(
-              expectedPackages.map((pkg) => [pkg, 'file:tarball.tgz']),
-            ),
-            devDependencies: { typescript: '^5.9.3' },
-          })
-        : '',
-    lstat: async () => ({ isSymbolicLink: () => false }),
-  });
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'phase-11-sdk-install-'));
+  const outputPath = path.join(tempDir, 'phase-11-sdk-install-from-tarball-evidence.md');
 
-  const written = await fs.readFile(outputPath, 'utf8');
-  assert.match(written, /Phase 11 SDK Install-From-Tarball Evidence/u);
-  assert.match(written, /Generated: 2026-05-22T00:00:00.000Z/u);
-  assert.match(written, /Actual npm publication: not performed/u);
-  assert.doesNotMatch(written, /Bearer|client_secret|accessToken/u);
+  try {
+    await runPhase11SdkInstallFromTarballReport({
+      rootDir,
+      outputPath,
+      sourceCommit: 'abc123',
+      makeTempDir: async () => path.join(tempDir, 'mock-consumer'),
+      runCommand: async (command, args, options) => {
+        if (command === 'npm' && args[0] === 'pack') {
+          const packageName = options.cwd.endsWith('sdk-client')
+            ? '@pine-connect/client'
+            : options.cwd.endsWith('sdk-provider')
+              ? '@pine-connect/provider'
+              : '@pine-connect/sdk-safety';
+          return {
+            stdout: JSON.stringify([
+              {
+                name: packageName,
+                version: '0.1.0',
+                filename: `${packageName.replace('@pine-connect/', 'pine-connect-')}-0.1.0.tgz`,
+                integrity: 'sha512-sanitized',
+              },
+            ]),
+            stderr: '',
+          };
+        }
+        return { stdout: '', stderr: '' };
+      },
+      readFile: async (filePath) =>
+        filePath.endsWith('package.json')
+          ? JSON.stringify({
+              dependencies: Object.fromEntries(
+                expectedPackages.map((pkg) => [pkg, 'file:tarball.tgz']),
+              ),
+              devDependencies: { typescript: '^5.9.3' },
+            })
+          : '',
+      lstat: async () => ({ isSymbolicLink: () => false }),
+    });
+
+    const written = await fs.readFile(outputPath, 'utf8');
+    assert.match(written, /Phase 11 SDK Install-From-Tarball Evidence/u);
+    assert.match(written, /Generated: 2026-05-22T00:00:00.000Z/u);
+    assert.match(written, /Actual npm publication: not performed/u);
+    assert.doesNotMatch(written, /Bearer|client_secret|accessToken/u);
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
 });
 
 function mockPackResult(cwd) {

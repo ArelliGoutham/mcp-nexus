@@ -34,8 +34,10 @@ workspace, provider, tenant, endpoint, or credential values in application code.
 
 For local development evidence, use the Phase 15 Compose runtime documented in
 `docs/development/local-runtime.md`. The local stack exposes Grafana at `http://localhost:3001`
-with development datasources and dashboards for local logs, metrics, traces,
-audit JSONL, and alert JSONL inspection.
+with development datasources and dashboards for service probes, local logs,
+audit JSONL, and alert JSONL inspection. Tempo is provisioned as a local
+datasource for future trace instrumentation, but Phase 15 does not claim app
+trace coverage.
 
 Local Compose observability is development evidence only. It is not production
 managed observability, does not provide production retention or access controls,

@@ -71,7 +71,11 @@
     "smoke:local:fixture": "node scripts/smoke/local-mcp-fixture.mjs",
     "smoke:local:with-fixture": "node scripts/smoke/run-local-e2e-demo-with-fixture.mjs",
     "docker:up": "docker compose up -d",
+    "docker:infra:up": "docker compose up -d postgres redis keycloak",
     "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f --tail=200",
+    "docker:ps": "docker compose ps",
+    "docker:reset": "docker compose down -v --remove-orphans && rm -rf .local/observability",
     "verify": "pnpm test && pnpm typecheck && pnpm lint"
   },
   "devDependencies": {

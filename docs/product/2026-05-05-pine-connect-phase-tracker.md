@@ -184,8 +184,8 @@ Success criteria:
 - Existing API/web/docs runtime packages do not depend on playground code.
 - Production provider execution is blocked by default.
 - Sandbox execution is limited to safe local/mock targets.
-- Playground evidence contains no secrets, raw prompts, raw tool arguments, provider payloads, auth
-  codes, cookies, tokens, database URLs, Redis URLs, or private keys.
+- Playground evidence contains no secrets, unsanitized prompt text, unsanitized tool inputs,
+  provider payloads, auth codes, cookies, tokens, database URLs, Redis URLs, or private keys.
 - Phase 13 release smoke proves service separation and safety boundaries.
 
 ## Phase 14: AI Client Connector Distribution Readiness
@@ -223,7 +223,8 @@ supporting services developers use for smoke validation.
 
 Scope:
 
-- Containerized local API and web runtime.
+- Containerized local API and web runtime, including a
+  containerized local API and web runtime for the default developer path.
 - Fixed local ports for API, web, and Grafana.
 - One-shot migration and seed jobs.
 - Grafana, Loki, Prometheus, Tempo, and Alloy.
@@ -236,7 +237,7 @@ Success criteria:
 
 - `pnpm docker:up` starts the default local runtime.
 - API, web, and Grafana are available on fixed local ports.
-- Local dashboards show development logs, metrics, traces, audit evidence, and
+- Local dashboards show development logs, service probes, audit evidence, and
   alert evidence.
 - Phase 15 local smoke report passes.
 
@@ -710,8 +711,8 @@ test -- openapi` command still ran unrelated health-route tests and failed
       passed and found only this missing process evidence documentation gap; functional verification
       passed. Security/package-boundary review passed with no findings, including consumer `exports`
       and `types` boundary checks and workspace symlink rejection. No-secrets review passed with no
-      findings for token, callback query, private key, raw prompt, raw tool argument, raw provider
-      payload, database URL, and Redis URL patterns. Audit eligibility and observability eligibility
+      findings for token, callback query, private key, unsanitized prompt text, unsanitized tool
+      input, provider payload, database URL, and Redis URL patterns. Audit eligibility and observability eligibility
       are not applicable because no runtime product audit event behavior, telemetry, or alerting
       behavior changed. Focused verification passed with
       `pnpm smoke:phase11:sdk-install-from-tarball`. Actual npm publication was not performed and
@@ -726,8 +727,8 @@ test -- openapi` command still ran unrelated health-route tests and failed
       Phase 9/no-install wording. Provider SDK and SDK safety docs include safe package-specific
       examples. Auth and security docs state that SDK callers provide short-lived MCP Nexus tokens;
       SDKs do not acquire, refresh, persist, vault, or log credentials; provider tokens stay
-      backend-only; provider OAuth access tokens, refresh tokens, raw provider responses, and raw MCP
-      tool arguments must not be passed into SDK constructors, configuration, support logs, or
+      backend-only; provider OAuth access tokens, refresh tokens, provider response bodies, and MCP
+      tool input bodies must not be passed into SDK constructors, configuration, support logs, or
       evidence files. Package README docs links now point to SDK docs and installation handoff
       sources. Spec review, code quality review, security/package-boundary review, no-secrets review,
       audit eligibility, observability eligibility, focused verification, and CI evidence impact are
@@ -795,7 +796,7 @@ test -- openapi` command still ran unrelated health-route tests and failed
       `blocked_operator_evidence_required` with `published_to_npm: blocked_operator_owned` by
       default, accepts package/version/source commit/provenance/public install pass evidence for all
       three SDK packages, rejects tokens, cookies, OTPs, npm auth config, authorization headers,
-      private keys, database URLs, Redis URLs, provider payloads, raw prompts, and raw MCP tool
-      arguments, and writes runtime evidence only to ignored `.tmp`. Slice 94 does not publish
+      private keys, database URLs, Redis URLs, provider payloads, unsanitized prompt text, and MCP
+      tool input bodies, and writes runtime evidence only to ignored `.tmp`. Slice 94 does not publish
       packages, query the public registry, run public installs, log in to npm, create tokens, or add
       registry automation.

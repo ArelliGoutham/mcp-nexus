@@ -14,10 +14,12 @@ local evidence without assembling separate terminals for the default path.
 
 ## Scope
 
-- Containerized API and web runtime for local development.
+- Containerized API and web runtime for local development, providing a
+  containerized API and web path for local evidence.
 - PostgreSQL and Redis dependencies managed by local Compose.
 - One-shot migration and seed jobs for deterministic startup state.
-- Grafana, Loki, Prometheus, Tempo, and Alloy for local observability.
+- Grafana, Loki, Prometheus, Tempo, Alloy, and blackbox exporter for local
+  observability.
 - Docker stdout logs routed to Loki for development inspection.
 - Local audit and alert JSONL evidence routed into the local observability path.
 - Fixed local URLs for API, web, and Grafana.
@@ -38,10 +40,12 @@ local evidence without assembling separate terminals for the default path.
 - The API is available at `http://localhost:4000`.
 - The web portal is available at `http://localhost:3000`.
 - Grafana is available at `http://localhost:3001`.
-- Grafana has local datasources and dashboards for Loki, Prometheus, Tempo, and
-  Alloy-backed development inspection.
+- Grafana has local datasources for Loki, Prometheus, and Tempo, with
+  dashboards for Loki logs, Prometheus service probes, audit evidence, and alert
+  evidence.
 - Local audit evidence is written to
   `.local/observability/audit/immutable-audit.jsonl`.
 - Local alert evidence is written to `.local/observability/audit/alerts.jsonl`.
-- The Phase 15 local smoke command, `pnpm smoke:local`, passes and produces the
+- The Phase 15 local smoke command,
+  `pnpm smoke:phase15:local-compose-observability`, passes and produces the
   expected sanitized local report.

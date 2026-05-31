@@ -25,29 +25,39 @@ pnpm docker:up
 
 Operational commands:
 
-| Task | Command |
-| --- | --- |
-| Start the local runtime | `pnpm docker:up` |
-| Show service status | `pnpm docker:ps` |
-| Follow service logs | `pnpm docker:logs` |
-| Stop the local runtime | `pnpm docker:down` |
+| Task                      | Command             |
+| ------------------------- | ------------------- |
+| Start the local runtime   | `pnpm docker:up`    |
+| Show service status       | `pnpm docker:ps`    |
+| Follow service logs       | `pnpm docker:logs`  |
+| Stop the local runtime    | `pnpm docker:down`  |
 | Reset local runtime state | `pnpm docker:reset` |
 
 Fixed local service URLs:
 
-| Service | URL |
-| --- | --- |
-| API | `http://localhost:4000` |
+| Service    | URL                     |
+| ---------- | ----------------------- |
+| API        | `http://localhost:4000` |
 | Web portal | `http://localhost:3000` |
-| Grafana | `http://localhost:3001` |
+| Grafana    | `http://localhost:3001` |
+| Loki       | `http://localhost:3100` |
+| Prometheus | `http://localhost:9090` |
+| Keycloak   | `http://localhost:8080` |
 
 Local observability evidence is written under `.local/observability/`. Audit
 events are appended to `.local/observability/audit/immutable-audit.jsonl`, and
 local alert summaries are appended to `.local/observability/audit/alerts.jsonl`.
 The local Compose stack routes container stdout logs to Loki and exposes
-Prometheus metrics, Loki logs, Tempo traces, and Alloy collection in Grafana.
-Grafana starts with local datasources and dashboards for development smoke
-evidence.
+Prometheus service probes, Loki logs, audit evidence, and alert evidence in
+Grafana. Tempo is provisioned as a local datasource for future trace
+instrumentation. Grafana starts with local datasources and dashboards for
+development smoke evidence.
+
+Observability images are pinned in `docker-compose.yml` so local evidence does
+not drift with floating image tags. Alloy mounts the local Docker socket
+read-only so it can discover Compose containers for log collection. Treat that
+socket mount as local-development-only; read-only mounts still expose Docker API
+metadata and must not be copied into production deployments.
 
 The default containerized browser auth path uses local `AUTH_MODE=dev` because
 it is deterministic for smoke runs, does not require Keycloak browser state, and

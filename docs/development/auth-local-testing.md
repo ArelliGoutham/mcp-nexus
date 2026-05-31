@@ -18,29 +18,34 @@ dev-auth.
 
 Use this mode when testing Pine Connect locally without completing a browser OIDC login.
 
-1. Set `PINE_ENV=local`.
-2. Set `AUTH_MODE=dev`.
-3. Set `NEXT_PUBLIC_AUTH_MODE=dev`.
-4. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
-5. Set `API_PUBLIC_URL` to the API URL, for example `http://localhost:4000`.
-6. Set `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
-7. Start the API and web apps.
-8. Open `${APP_BASE_URL}/auth/pine-connect`.
-9. Use `Continue as local test user`.
+1. Run `pnpm docker:up`.
+2. Open `http://localhost:3000/auth/pine-connect`.
+3. Use `Continue as local test user`.
+
+The default Compose runtime starts the API and web apps in containers with
+`PINE_ENV=local`, `AUTH_MODE=dev`, `NEXT_PUBLIC_AUTH_MODE=dev`,
+`APP_BASE_URL=http://localhost:3000`, `API_PUBLIC_URL=http://localhost:4000`,
+and `NEXT_PUBLIC_API_BASE_URL=http://localhost:4000`.
 
 ## Keycloak Mode
 
 Use this mode when testing the local Keycloak realm, local sign-in, or local registration start flow.
 
-1. Run `pnpm docker:up`.
+The default Compose runtime uses local dev-auth for deterministic smoke runs. For
+Keycloak browser testing, start only shared dependencies through Compose and run
+the API and web apps from the host with Keycloak auth variables so the
+containerized API/web services do not also bind ports `4000` and `3000`.
+
+1. Run `pnpm docker:infra:up`.
 2. Set `PINE_ENV=local`.
 3. Set `AUTH_MODE=keycloak`.
 4. Set `NEXT_PUBLIC_AUTH_MODE=keycloak`.
 5. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
 6. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
-7. Start the API and web apps.
-8. Open `${APP_BASE_URL}/auth/pine-connect`.
-9. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
+7. Run `pnpm db:migrate`.
+8. Start the API and web apps from the host with `pnpm dev:api` and `pnpm dev:web`.
+9. Open `${APP_BASE_URL}/auth/pine-connect`.
+10. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
 
 The Keycloak callback was completed in the inserted Slice 10. After successful
 Keycloak login or registration, the API consumes short-lived Redis auth state,
@@ -56,7 +61,7 @@ Use one loopback hostname consistently across web and API URLs.
 Run setup first:
 
 ```bash
-set -a; . ./.env; set +a; pnpm docker:up
+set -a; . ./.env; set +a; pnpm docker:infra:up
 set -a; . ./.env; set +a; pnpm db:migrate
 ```
 
@@ -91,13 +96,13 @@ The local realm includes common tunnel URI patterns for ngrok, Cloudflare Tunnel
 
 These deterministic credentials are local-only and must not be used outside the local Keycloak realm.
 
-| Username               | Password                  | Realm role            |
-| ---------------------- | ------------------------- | --------------------- |
-| `local-user`           | `local-password`          | `end_user`            |
-| `local-developer`      | `local-developer-password` | `provider_developer` |
-| `local-admin`          | `local-admin-password`    | `pine_admin`          |
-| `local-security-admin` | `local-security-password` | `pine_security_admin` |
-| `local-readonly-admin` | `local-readonly-password` | `pine_readonly_admin` |
+| Username               | Password                   | Realm role            |
+| ---------------------- | -------------------------- | --------------------- |
+| `local-user`           | `local-password`           | `end_user`            |
+| `local-developer`      | `local-developer-password` | `provider_developer`  |
+| `local-admin`          | `local-admin-password`     | `pine_admin`          |
+| `local-security-admin` | `local-security-password`  | `pine_security_admin` |
+| `local-readonly-admin` | `local-readonly-password`  | `pine_readonly_admin` |
 
 ## Provider Developer Membership Testing
 

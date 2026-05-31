@@ -65,6 +65,11 @@ const sandboxTimeoutMinMs = 1;
 const sandboxTimeoutMaxMs = 5_000;
 const sandboxTargetMaxCount = 20;
 const sandboxToolMaxCount = 50;
+const hasControlCharacter = (value: string): boolean =>
+  Array.from(value).some((character) => {
+    const codePoint = character.codePointAt(0);
+    return codePoint !== undefined && (codePoint <= 0x1f || codePoint === 0x7f);
+  });
 const sandboxIdentifierSchema = z
   .string()
   .min(1)
@@ -75,7 +80,7 @@ const sandboxLabelSchema = z
   .trim()
   .min(1)
   .max(120)
-  .refine((value) => !/[\u0000-\u001f\u007f]/u.test(value));
+  .refine((value) => !hasControlCharacter(value));
 const sandboxToolNameSchema = z
   .string()
   .min(1)
@@ -89,12 +94,7 @@ const sandboxTargetSchema = z.strictObject({
   sandboxSafe: z.boolean(),
   allowedTools: z.array(sandboxToolNameSchema).max(sandboxToolMaxCount),
   restrictedTools: z.array(sandboxToolNameSchema).max(sandboxToolMaxCount),
-  timeoutMs: z
-    .number()
-    .int()
-    .min(sandboxTimeoutMinMs)
-    .max(sandboxTimeoutMaxMs)
-    .optional(),
+  timeoutMs: z.number().int().min(sandboxTimeoutMinMs).max(sandboxTimeoutMaxMs).optional(),
 });
 const sandboxTargetsSchema = z.array(sandboxTargetSchema).max(sandboxTargetMaxCount);
 
@@ -188,10 +188,7 @@ function parseRequiredStringValue(rawValue: string | undefined, variableName: st
   return value;
 }
 
-function parseOriginValue(
-  rawValue: string | undefined,
-  variableName: string,
-): string {
+function parseOriginValue(rawValue: string | undefined, variableName: string): string {
   const value = parseRequiredStringValue(rawValue, variableName);
   let url: URL;
 
@@ -333,14 +330,8 @@ export function loadPlaygroundRuntimeConfig(
       defaultPlaygroundRuntimeConfig.enabled,
       'PLAYGROUND_ENABLED',
     ),
-    publicBaseUrl: parseOriginValue(
-      env.PLAYGROUND_PUBLIC_BASE_URL,
-      'PLAYGROUND_PUBLIC_BASE_URL',
-    ),
-    apiBaseUrl: parseOriginValue(
-      env.PLAYGROUND_API_BASE_URL,
-      'PLAYGROUND_API_BASE_URL',
-    ),
+    publicBaseUrl: parseOriginValue(env.PLAYGROUND_PUBLIC_BASE_URL, 'PLAYGROUND_PUBLIC_BASE_URL'),
+    apiBaseUrl: parseOriginValue(env.PLAYGROUND_API_BASE_URL, 'PLAYGROUND_API_BASE_URL'),
     authMode: authMode.data,
     executionMode: executionMode.data,
     allowProductionExecution,

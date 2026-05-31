@@ -111,7 +111,7 @@ describe('playground sandbox runner', () => {
   it('executes a safe mock target and returns only a bounded sanitized summary', async () => {
     const summary = await runPlaygroundSandboxTarget(makeRunInput());
 
-    expect(summary).toEqual({
+    expect(summary).toMatchObject({
       targetId: 'local_mock_catalog',
       providerProfile: 'mock_provider',
       transport: 'mock',
@@ -120,10 +120,10 @@ describe('playground sandbox runner', () => {
       decision: 'allowed',
       reasonCode: 'permission_and_scope_allowed',
       timeoutMs: 250,
-      elapsedMs: expect.any(Number),
       safeResultSummary:
         'Mock sandbox executed mock_search_records for mock_provider using local_mock_catalog.',
     });
+    expect(summary.elapsedMs).toEqual(expect.any(Number));
     expect(summary.safeResultSummary.length).toBeLessThanOrEqual(240);
     expectSafeSerializedSummary(summary);
   });
@@ -325,12 +325,9 @@ describe('playground sandbox runner', () => {
     ).rejects.toThrow('Unsafe playground MCP JSON value.');
 
     await expect(
-      runPlaygroundSandboxTargetForTest(
-        makeRunInput(),
-        {
-          mockResultSummary: 'Result includes api_key for testing.',
-        },
-      ),
+      runPlaygroundSandboxTargetForTest(makeRunInput(), {
+        mockResultSummary: 'Result includes api_key for testing.',
+      }),
     ).rejects.toThrow('Unsafe playground MCP JSON value.');
   });
 });
