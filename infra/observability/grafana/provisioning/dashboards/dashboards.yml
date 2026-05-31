@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: local-service-health-local-logs-audit-alerts
+    orgId: 1
+    folder: Phase 15 Local
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
