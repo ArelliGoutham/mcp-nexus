@@ -24,8 +24,6 @@ export interface SarToolPermission {
   readonly grantedAt: Date;
 }
 
-export type SarPermission = SarToolPermission;
-
 export interface SarAuditEvent {
   readonly eventType: string;
   readonly targetType: string;
@@ -46,8 +44,68 @@ export interface SarInput {
   readonly generatedAt: Date;
 }
 
+export interface SarGdprResponse {
+  readonly gdpr: {
+    readonly article: string;
+    readonly generatedAt: string;
+    readonly dataController: string;
+    readonly purposeOfProcessing: string[];
+    readonly categoriesOfData: string[];
+    readonly recipients: string;
+    readonly retentionPolicy: {
+      readonly accountData: string;
+      readonly activityLog: string;
+      readonly connectionMetadata: string;
+    };
+    readonly yourRights: {
+      readonly rectification: string;
+      readonly erasure: string;
+      readonly restriction: string;
+      readonly portability: string;
+      readonly complaint: string;
+    };
+  };
+  readonly profile: {
+    readonly id: string;
+    readonly email: string;
+    readonly displayName: string;
+    readonly roles: string[];
+    readonly createdAt: string;
+  };
+  readonly connectedProviders: Array<{
+    readonly providerSlug: string;
+    readonly mcpServerSlug: string | null;
+    readonly environment: string;
+    readonly status: string;
+    readonly scopesGranted: string[];
+    readonly externalAccountRef: string | null;
+    readonly connectedAt: string;
+    readonly revokedAt: string | null;
+  }>;
+  readonly toolPermissions: Array<{
+    readonly toolSlug: string;
+    readonly providerSlug: string;
+    readonly decision: 'allow' | 'deny';
+    readonly grantedAt: string;
+  }>;
+  readonly activityLog: {
+    readonly periodCoveredDays: number;
+    readonly totalEvents: number;
+    readonly events: Array<{
+      readonly eventType: string;
+      readonly targetType: string;
+      readonly decision: string;
+      readonly reason: string;
+      readonly environment: string;
+      readonly occurredAt: string;
+    }>;
+  };
+}
+
+const ACTIVITY_LOG_PERIOD_DAYS = 90;
+
 export class UserSarAssembler {
-  toGdprResponse(input: SarInput) {
+  toGdprResponse(input: SarInput): SarGdprResponse {
     return {
       gdpr: {
         article: '15',
@@ -105,7 +163,7 @@ export class UserSarAssembler {
         grantedAt: p.grantedAt.toISOString(),
       })),
       activityLog: {
-        periodCoveredDays: 90,
+        periodCoveredDays: ACTIVITY_LOG_PERIOD_DAYS,
         totalEvents: input.auditEvents.totalCount,
         events: input.auditEvents.events.map((e) => ({
           eventType: e.eventType,
