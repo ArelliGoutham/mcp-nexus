@@ -58,6 +58,12 @@ const sidebarNavigation: readonly McpNexusNavItem[] = [
     ariaLabel: 'Workspace permissions',
   },
   {
+    id: 'activity',
+    label: 'Activity',
+    href: '/activity',
+    ariaLabel: 'Workspace activity',
+  },
+  {
     id: 'account',
     label: 'Account',
     href: '/account',
