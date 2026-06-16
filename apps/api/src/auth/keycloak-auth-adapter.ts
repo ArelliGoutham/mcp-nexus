@@ -115,9 +115,11 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
    * Builds a Keycloak end-session URL from the configured issuer path.
    */
   buildEndSessionUrl(input: { readonly postLogoutRedirectUri: string }): Promise<string> {
+    // Build using public issuer URL so the browser can resolve the hostname
+    const publicIssuerUrl = this.config.keycloak.publicIssuerUrl ?? this.config.keycloak.issuerUrl;
     const endSessionUrl = new URL(
-      `${new URL(this.config.keycloak.issuerUrl).pathname.replace(/\/$/, '')}/protocol/openid-connect/logout`,
-      this.config.keycloak.issuerUrl,
+      `${new URL(publicIssuerUrl).pathname.replace(/\/$/, '')}/protocol/openid-connect/logout`,
+      publicIssuerUrl,
     );
     endSessionUrl.searchParams.set('client_id', this.config.keycloak.clientId);
     endSessionUrl.searchParams.set('post_logout_redirect_uri', input.postLogoutRedirectUri);
