@@ -168,13 +168,49 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
   }
 
   private getConfiguration(): Promise<Configuration> {
-    this.configurationPromise ??= discovery(
+    if (this.configurationPromise) {
+      return this.configurationPromise;
+    }
+
+    const internalUrl = new URL(this.config.keycloak.issuerUrl);
+    const publicUrl = new URL(this.config.keycloak.publicIssuerUrl);
+    const needsUrlRewrite =
+      internalUrl.hostname !== publicUrl.hostname || internalUrl.port !== publicUrl.port;
+
+    this.configurationPromise = discovery(
       new URL(this.config.keycloak.issuerUrl),
       this.config.keycloak.clientId,
       undefined,
       ClientSecretPost(this.config.keycloak.clientSecret),
       this.config.environment === 'local' ? { execute: [allowInsecureRequests] } : undefined,
-    );
+    ).then((config) => {
+      // Rewrite all discovered endpoint URLs from public to internal for API usage
+      // This is necessary when the API container needs to reach Keycloak via internal DNS
+      // but Keycloak advertises public URLs in its discovery response
+      if (needsUrlRewrite) {
+        const publicUrlStr = `${publicUrl.protocol}//${publicUrl.host}`;
+        const internalUrlStr = `${internalUrl.protocol}//${internalUrl.host}`;
+
+        const rewriteUrl = (url: string | undefined): string | undefined => {
+          if (!url) return url;
+          return url.startsWith(publicUrlStr)
+            ? url.replace(publicUrlStr, internalUrlStr)
+            : url;
+        };
+
+        return {
+          ...config,
+          token_endpoint: rewriteUrl(config.token_endpoint),
+          userinfo_endpoint: rewriteUrl(config.userinfo_endpoint),
+          jwks_uri: rewriteUrl(config.jwks_uri),
+          introspection_endpoint: rewriteUrl(config.introspection_endpoint),
+          revocation_endpoint: rewriteUrl(config.revocation_endpoint),
+          registration_endpoint: rewriteUrl(config.registration_endpoint),
+          issuer: rewriteUrl(config.issuer),
+        };
+      }
+      return config;
+    });
 
     return this.configurationPromise;
   }
