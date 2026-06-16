@@ -160,6 +160,48 @@ export class KyselyConnectionRepository implements UserConnectionRepository {
 
     return row ? mapConnection(row) : null;
   }
+
+  async findByUserId(userId: string): Promise<
+    ReadonlyArray<{
+      readonly providerSlug: string;
+      readonly mcpServerSlug: string | null;
+      readonly environment: string;
+      readonly status: string;
+      readonly scopes: string[];
+      readonly externalAccountRef: string | null;
+      readonly connectedAt: Date;
+      readonly revokedAt: Date | null;
+    }>
+  > {
+    const rows = await this.db
+      .selectFrom('user_connections')
+      .innerJoin('providers', 'providers.id', 'user_connections.provider_id')
+      .leftJoin('mcp_servers', 'mcp_servers.id', 'user_connections.mcp_server_id')
+      .select([
+        'providers.slug as providerSlug',
+        'mcp_servers.slug as mcpServerSlug',
+        'user_connections.environment',
+        'user_connections.status',
+        'user_connections.scopes',
+        'user_connections.external_account_ref',
+        'user_connections.connected_at',
+        'user_connections.revoked_at',
+      ])
+      .where('user_connections.user_id', '=', userId)
+      .orderBy('user_connections.connected_at', 'desc')
+      .execute();
+
+    return rows.map((row) => ({
+      providerSlug: row.providerSlug,
+      mcpServerSlug: row.mcpServerSlug,
+      environment: row.environment,
+      status: row.status,
+      scopes: [...row.scopes],
+      externalAccountRef: row.external_account_ref,
+      connectedAt: row.connected_at,
+      revokedAt: row.revoked_at,
+    }));
+  }
 }
 
 function mapConnection(row: UserConnectionRow): UserConnection {

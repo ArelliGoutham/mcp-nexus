@@ -181,6 +181,30 @@ export class KyselyAuthRepository implements AuthRepository {
 
     return user;
   }
+
+  async findById(userId: string): Promise<{
+    id: string;
+    email: string;
+    displayName: string;
+    roles: string[];
+    createdAt: Date;
+  } | null> {
+    const row = await this.db
+      .selectFrom('pine_users')
+      .selectAll()
+      .where('id', '=', userId)
+      .executeTakeFirst();
+
+    if (row === undefined) return null;
+
+    return {
+      id: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      roles: [...row.roles],
+      createdAt: row.created_at,
+    };
+  }
 }
 
 function mapUser(row: PineUserRow): PineUser {

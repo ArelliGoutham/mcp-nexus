@@ -107,6 +107,54 @@ export class KyselyAuditEventReader {
   }
 
   /**
+   * Lists raw audit events attributed to one user for GDPR Article 15 SAR responses.
+   */
+  async listUserAuditEventsForSar(input: {
+    readonly actorUserId: string;
+    readonly createdAfter: Date;
+    readonly limit: number;
+  }): Promise<{
+    readonly events: ReadonlyArray<{
+      readonly event_type: string;
+      readonly target_type: string;
+      readonly decision: string;
+      readonly reason: string;
+      readonly environment: string;
+      readonly created_at: Date;
+    }>;
+    readonly total: number;
+  }> {
+    const [rows, countRow] = await Promise.all([
+      this.db
+        .selectFrom('audit_events')
+        .select([
+          'event_type',
+          'target_type',
+          'decision',
+          'reason',
+          'environment',
+          'created_at',
+        ])
+        .where('actor_user_id', '=', input.actorUserId)
+        .where('created_at', '>=', input.createdAfter)
+        .orderBy('created_at', 'desc')
+        .limit(input.limit)
+        .execute(),
+      this.db
+        .selectFrom('audit_events')
+        .select(sql<CountValue>`count(*)`.as('count'))
+        .where('actor_user_id', '=', input.actorUserId)
+        .where('created_at', '>=', input.createdAfter)
+        .executeTakeFirstOrThrow(),
+    ]);
+
+    return {
+      events: rows,
+      total: Number(countRow.count),
+    };
+  }
+
+  /**
    * Summarizes provider operations health from registry state and recent audit signals only.
    */
   async getOperationsSummary(environment: string): Promise<OperationsSummary> {
@@ -240,33 +288,6 @@ export class KyselyAuditEventReader {
       },
       providers: providerSummaries,
     });
-  }
-
-  /**
-   * Lists audit events for a specific user for GDPR Subject Access Request.
-   * Uses a higher limit than the admin-facing listAuditEvents (which caps at 100).
-   */
-  async listUserAuditEventsForSar(input: {
-    readonly actorUserId: string;
-    readonly createdAfter: Date;
-    readonly limit: number;
-  }): Promise<{
-    readonly events: readonly Pick<
-      AuditEventRow,
-      'event_type' | 'target_type' | 'decision' | 'reason' | 'environment' | 'created_at'
-    >[];
-    readonly total: number;
-  }> {
-    const rows = await this.db
-      .selectFrom('audit_events')
-      .select(['event_type', 'target_type', 'decision', 'reason', 'environment', 'created_at'])
-      .where('actor_user_id', '=', input.actorUserId)
-      .where('created_at', '>=', input.createdAfter)
-      .orderBy('created_at', 'desc')
-      .limit(input.limit)
-      .execute();
-
-    return { events: rows, total: rows.length };
   }
 }
 

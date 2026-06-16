@@ -32,6 +32,7 @@ import { registerConnectorRoute } from './routes/connector-route.js';
 import { registerHealthRoute } from './routes/health-route.js';
 import { registerMarketplaceRoute } from './routes/marketplace-route.js';
 import { registerMcpRoute } from './routes/mcp-route.js';
+import { registerUserSarRoute } from './routes/user-sar-route.js';
 import { registerMcpOAuthRoute } from './oauth/mcp-oauth-route.js';
 import {
   createApiServiceFactory,
@@ -619,6 +620,14 @@ export async function buildApiApp(
     registryRepository: serviceBundle.registryRepository,
     auditWriter: serviceBundle.auditWriter,
   });
+  registerUserSarRoute(app, config, {
+    authService: serviceBundle.authService,
+    auditWriter: serviceBundle.auditWriter,
+    auditEventReader: serviceBundle.auditEventReader,
+    userRepository: serviceBundle.userRepository,
+    connectionRepository: serviceBundle.connectionRepository,
+    permissionRepository: serviceBundle.permissionRepository,
+  });
   await registerMarketplaceRoute(app, config, {
     authService: serviceBundle.authService,
     marketplaceListingRepository: serviceBundle.marketplaceListingRepository,
@@ -1132,6 +1141,15 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
               }
             ).auditEventReader
           : createUnsupportedAuditEventReader(),
+        userRepository:
+          (result as { readonly userRepository?: ApiServiceBundle['userRepository'] })
+            .userRepository ?? { findById: () => Promise.resolve(null) },
+        connectionRepository:
+          (result as { readonly connectionRepository?: ApiServiceBundle['connectionRepository'] })
+            .connectionRepository ?? { findByUserId: () => Promise.resolve([]) },
+        permissionRepository:
+          (result as { readonly permissionRepository?: ApiServiceBundle['permissionRepository'] })
+            .permissionRepository ?? { findByUserId: () => Promise.resolve([]) },
       };
     }
 
@@ -1188,6 +1206,9 @@ async function normalizeAuthServiceFactory(
       commercialReadinessRepository: createUnsupportedCommercialReadinessRepository(),
       organizationPolicyRepository: createUnsupportedOrganizationPolicyRepository(),
       mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
+      userRepository: { findById: () => Promise.resolve(null) },
+      connectionRepository: { findByUserId: () => Promise.resolve([]) },
+      permissionRepository: { findByUserId: () => Promise.resolve([]) },
     };
   }
   const authService = normalizeApiAuthService(result);
@@ -1223,6 +1244,9 @@ async function normalizeAuthServiceFactory(
     commercialReadinessRepository: createUnsupportedCommercialReadinessRepository(),
     organizationPolicyRepository: createUnsupportedOrganizationPolicyRepository(),
     mcpEndpointValidationQueue: createUnsupportedMcpEndpointValidationQueue(),
+    userRepository: { findById: () => Promise.resolve(null) },
+    connectionRepository: { findByUserId: () => Promise.resolve([]) },
+    permissionRepository: { findByUserId: () => Promise.resolve([]) },
   };
 }
 
@@ -1804,6 +1828,7 @@ function createUnsupportedAuditEventReader(): NonNullable<ApiServiceBundle['audi
   return {
     listAuditEvents: fail,
     getOperationsSummary: fail,
+    listUserAuditEventsForSar: () => Promise.resolve({ events: [], total: 0 }),
   };
 }
 

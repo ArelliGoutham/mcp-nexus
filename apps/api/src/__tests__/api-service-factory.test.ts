@@ -742,6 +742,9 @@ function createCompleteServiceBundle(overrides: Partial<ApiServiceBundle> = {}):
       checkReadiness: vi.fn(() => Promise.resolve()),
       close: vi.fn(() => Promise.resolve()),
     },
+    userRepository: { findById: vi.fn(() => Promise.resolve(null)) },
+    connectionRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
+    permissionRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
     ...overrides,
   };
 }
