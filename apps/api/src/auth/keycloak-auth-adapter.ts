@@ -64,28 +64,51 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     readonly redirectUri: string;
     readonly promptLogin?: boolean;
   }): Promise<string> {
-    const configuration = await this.getConfiguration();
-    const authorizationUrl = buildAuthorizationUrl(configuration, {
-      redirect_uri: input.redirectUri,
-      scope: 'openid email profile roles',
-      state: input.state,
-      response_type: 'code',
-      ...(input.mode === 'register' ? { kc_action: 'register' } : {}),
-      ...(input.promptLogin ? { prompt: 'login' } : {}),
-    });
+    try {
+      const configuration = await this.getConfiguration();
+      console.log('[buildAuthorizationUrl] Got configuration:', {
+        issuer: configuration.issuer,
+        authEndpoint: configuration.authorization_endpoint,
+      });
 
-    // Replace internal issuer URL with public URL if they differ
-    let urlString = authorizationUrl.toString();
-    const internalUrl = new URL(this.config.keycloak.issuerUrl);
-    const publicUrl = new URL(this.config.keycloak.publicIssuerUrl);
-    if (internalUrl.hostname !== publicUrl.hostname || internalUrl.port !== publicUrl.port) {
-      urlString = urlString.replace(
-        `${internalUrl.protocol}//${internalUrl.host}`,
-        `${publicUrl.protocol}//${publicUrl.host}`,
-      );
+      // Check if this is a real Configuration instance or our constructed object
+      const authEndpoint = configuration.authorization_endpoint;
+      if (!authEndpoint) {
+        throw new Error('Missing authorization_endpoint in configuration');
+      }
+
+      // Build authorization URL manually if buildAuthorizationUrl needs strict instanceof
+      const authUrl = new URL(authEndpoint);
+      authUrl.searchParams.set('client_id', this.config.keycloak.clientId);
+      authUrl.searchParams.set('redirect_uri', input.redirectUri);
+      authUrl.searchParams.set('response_type', 'code');
+      authUrl.searchParams.set('scope', 'openid email profile roles');
+      authUrl.searchParams.set('state', input.state);
+
+      if (input.mode === 'register') {
+        authUrl.searchParams.set('kc_action', 'register');
+      }
+      if (input.promptLogin) {
+        authUrl.searchParams.set('prompt', 'login');
+      }
+
+      // Replace internal issuer URL with public URL if they differ
+      let urlString = authUrl.toString();
+      const internalUrl = new URL(this.config.keycloak.issuerUrl);
+      const publicUrl = new URL(this.config.keycloak.publicIssuerUrl);
+      if (internalUrl.hostname !== publicUrl.hostname || internalUrl.port !== publicUrl.port) {
+        urlString = urlString.replace(
+          `${internalUrl.protocol}//${internalUrl.host}`,
+          `${publicUrl.protocol}//${publicUrl.host}`,
+        );
+      }
+
+      console.log('[buildAuthorizationUrl] Success, returning URL');
+      return urlString;
+    } catch (error) {
+      console.error('[buildAuthorizationUrl] Error:', error instanceof Error ? error.message : error);
+      throw error;
     }
-
-    return urlString;
   }
 
   /**
@@ -177,40 +200,90 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     const needsUrlRewrite =
       internalUrl.hostname !== publicUrl.hostname || internalUrl.port !== publicUrl.port;
 
+    // Try discovery with internal URL first
     this.configurationPromise = discovery(
       new URL(this.config.keycloak.issuerUrl),
       this.config.keycloak.clientId,
       undefined,
       ClientSecretPost(this.config.keycloak.clientSecret),
       this.config.environment === 'local' ? { execute: [allowInsecureRequests] } : undefined,
-    ).then((config) => {
-      // Rewrite all discovered endpoint URLs from public to internal for API usage
-      // This is necessary when the API container needs to reach Keycloak via internal DNS
-      // but Keycloak advertises public URLs in its discovery response
-      if (needsUrlRewrite) {
-        const publicUrlStr = `${publicUrl.protocol}//${publicUrl.host}`;
-        const internalUrlStr = `${internalUrl.protocol}//${internalUrl.host}`;
+    )
+      .then((config) => {
+        // Rewrite all discovered endpoint URLs from public to internal for API usage
+        if (needsUrlRewrite) {
+          const publicUrlStr = `${publicUrl.protocol}//${publicUrl.host}`;
+          const internalUrlStr = `${internalUrl.protocol}//${internalUrl.host}`;
 
-        const rewriteUrl = (url: string | undefined): string | undefined => {
-          if (!url) return url;
-          return url.startsWith(publicUrlStr)
-            ? url.replace(publicUrlStr, internalUrlStr)
-            : url;
-        };
+          const rewriteUrl = (url: string | undefined): string | undefined => {
+            if (!url) return url;
+            return url.startsWith(publicUrlStr)
+              ? url.replace(publicUrlStr, internalUrlStr)
+              : url;
+          };
 
-        return {
-          ...config,
-          token_endpoint: rewriteUrl(config.token_endpoint),
-          userinfo_endpoint: rewriteUrl(config.userinfo_endpoint),
-          jwks_uri: rewriteUrl(config.jwks_uri),
-          introspection_endpoint: rewriteUrl(config.introspection_endpoint),
-          revocation_endpoint: rewriteUrl(config.revocation_endpoint),
-          registration_endpoint: rewriteUrl(config.registration_endpoint),
-          issuer: rewriteUrl(config.issuer),
-        };
-      }
-      return config;
-    });
+          return {
+            ...config,
+            token_endpoint: rewriteUrl(config.token_endpoint),
+            userinfo_endpoint: rewriteUrl(config.userinfo_endpoint),
+            jwks_uri: rewriteUrl(config.jwks_uri),
+            introspection_endpoint: rewriteUrl(config.introspection_endpoint),
+            revocation_endpoint: rewriteUrl(config.revocation_endpoint),
+            registration_endpoint: rewriteUrl(config.registration_endpoint),
+            issuer: rewriteUrl(config.issuer),
+          };
+        }
+        return config;
+      })
+      .catch((error) => {
+        // If issuer mismatch occurs due to KC_HOSTNAME difference, manually construct config
+        if (
+          needsUrlRewrite &&
+          error instanceof Error &&
+          error.message.includes('issuer')
+        ) {
+          console.log(
+            '[Keycloak Discovery] Issuer mismatch detected, using constructed endpoints',
+          );
+          // Keycloak uses standard OIDC endpoint paths - construct them manually
+          const baseUrl = this.config.keycloak.issuerUrl;
+          const config: Configuration = {
+            issuer: baseUrl,
+            authorization_endpoint: `${baseUrl}/protocol/openid-connect/auth`,
+            token_endpoint: `${baseUrl}/protocol/openid-connect/token`,
+            userinfo_endpoint: `${baseUrl}/protocol/openid-connect/userinfo`,
+            jwks_uri: `${baseUrl}/protocol/openid-connect/certs`,
+            introspection_endpoint: `${baseUrl}/protocol/openid-connect/token/introspect`,
+            revocation_endpoint: `${baseUrl}/protocol/openid-connect/revoke`,
+            registration_endpoint: `${baseUrl}/clients-registrations/openid-connect`,
+            end_session_endpoint: `${baseUrl}/protocol/openid-connect/logout`,
+            check_session_iframe: `${baseUrl}/protocol/openid-connect/check-session-iframe`,
+            pushed_authorization_request_endpoint: `${baseUrl}/protocol/openid-connect/ext/par/request`,
+            // Add additional OIDC standard fields
+            response_types_supported: ['code', 'id_token', 'token id_token'],
+            subject_types_supported: ['public'],
+            id_token_alg_values_supported: ['RS256'],
+            response_modes_supported: ['query', 'fragment', 'form_post'],
+            token_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post'],
+            claims_supported: [
+              'sub',
+              'iss',
+              'auth_time',
+              'name',
+              'given_name',
+              'family_name',
+              'preferred_username',
+              'email',
+              'email_verified',
+            ],
+          } as Configuration;
+          console.log('[Keycloak Discovery] Constructed config:', {
+            issuer: config.issuer,
+            token_endpoint: config.token_endpoint,
+          });
+          return config;
+        }
+        throw error;
+      });
 
     return this.configurationPromise;
   }
