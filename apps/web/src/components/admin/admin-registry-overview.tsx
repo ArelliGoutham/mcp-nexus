@@ -238,6 +238,9 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
   const [commercialReportForm, setCommercialReportForm] =
     useState<CommercialReportFormState | null>(null);
   const [commercialReport, setCommercialReport] = useState<AdminCommercialUsageReport | null>(null);
+  const [providerSearchQuery, setProviderSearchQuery] = useState('');
+  const [selectedProviderSlug, setSelectedProviderSlug] = useState<string | null>(null);
+  const [selectedMcpKey, setSelectedMcpKey] = useState<string | null>(null);
   const activeMutationFormKey =
     providerForm !== null
       ? `provider:${providerForm.mode}:${providerForm.originalSlug ?? providerForm.slug}`
@@ -2056,11 +2059,27 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
       {showRegistryManagement && registry.providers.length > 0 ? (
         <div className="connector-groups" id="providers">
-          {registry.providers.map((provider) => (
+          <div className="provider-search-section">
+            <input
+              type="text"
+              placeholder="Search providers..."
+              value={providerSearchQuery}
+              onChange={(e) => setProviderSearchQuery(e.currentTarget.value)}
+              className="provider-search-input"
+              aria-label="Search providers by name"
+            />
+          </div>
+          {registry.providers
+            .filter((provider) =>
+              provider.providerDisplayName
+                .toLowerCase()
+                .includes(providerSearchQuery.toLowerCase()) ||
+              provider.providerSlug.toLowerCase().includes(providerSearchQuery.toLowerCase()),
+            )
+            .map((provider) => (
             <section className="connector-section" key={provider.providerSlug}>
               <header className="section-head">
                 <div>
-                  <p className="eyebrow">{provider.providerSlug}</p>
                   <h3>{provider.providerDisplayName}</h3>
                   <p>{provider.description ?? 'No provider description available.'}</p>
                 </div>
@@ -2069,7 +2088,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                     canMutateRegistry={canMutateRegistry}
                     disabled={submittingMutation}
                     isSubmitting={statusMutationKey === `provider:${provider.providerSlug}`}
-                    label={`Status control for provider ${provider.providerDisplayName}`}
+                    label="Status"
                     status={provider.status}
                     onChange={(status) => {
                       void changeProviderStatus(provider, status);
@@ -2103,43 +2122,100 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                           setMutationMessage(null);
                         }}
                       >
-                        New MCP server
+                        Add server
                       </button>
                     </>
                   ) : null}
                 </div>
               </header>
               <div className="pc-card-top" aria-label={`${provider.providerDisplayName} counts`}>
-                <span className="pc-badge">{provider.mcpServerCount} MCP servers</span>
+                <button
+                  className="pc-badge provider-mcp-count-badge"
+                  type="button"
+                  onClick={() =>
+                    setSelectedProviderSlug(
+                      selectedProviderSlug === provider.providerSlug ? null : provider.providerSlug,
+                    )
+                  }
+                  title={`View MCPs for ${provider.providerDisplayName}`}
+                >
+                  {provider.mcpServerCount} MCP servers
+                </button>
                 <span className="pc-badge pc-badge-success">
                   {provider.activeMcpServerCount} active
                 </span>
                 <span className="pc-badge">{provider.toolCount} tools</span>
                 <span className="pc-badge">
-                  {provider.endpointEnvironmentCount} endpoint environments
+                  {provider.endpointEnvironmentCount} environments
                 </span>
               </div>
-              {showProviderRegistry ? null : (
-                <div className="pc-connector-grid">
-                  {(registry.mcpServersByProvider.get(provider.providerSlug) ?? []).map(
-                    (server) => (
-                      <article
-                        className="pc-connector-card pc-admin-card"
-                        key={server.mcpServerSlug}
-                      >
-                        {(() => {
-                          const serverKey = getServerKey(server.providerSlug, server.mcpServerSlug);
-                          const endpoints = registry.endpointsByServer.get(serverKey) ?? [];
-                          const tools = registry.toolsByServer.get(serverKey) ?? [];
-                          const loadErrors = registry.loadErrorsByServer.get(serverKey);
-                          const selectedDiscoveryEnvironment =
-                            discoveryEnvironmentByServer[serverKey] ??
-                            endpoints[0]?.environment ??
-                            'dev';
+              {showProviderRegistry ? null : (() => {
+                const servers = (registry.mcpServersByProvider.get(provider.providerSlug) ?? [])
+                  .filter(
+                    (server) =>
+                      selectedProviderSlug === null ||
+                      selectedProviderSlug === provider.providerSlug,
+                  );
 
-                          return (
-                            <>
-                              <div className="pc-card-top pc-card-top-between">
+                return (
+                  <div
+                    className="pc-mcp-accordion"
+                    aria-label={`${provider.providerDisplayName} MCP servers`}
+                  >
+                    {servers.map((server) => {
+                      const serverKey = getServerKey(server.providerSlug, server.mcpServerSlug);
+                      const isActive = selectedMcpKey === serverKey;
+                      const endpoints = registry.endpointsByServer.get(serverKey) ?? [];
+                      const tools = registry.toolsByServer.get(serverKey) ?? [];
+                      const loadErrors = registry.loadErrorsByServer.get(serverKey);
+                      const selectedDiscoveryEnvironment =
+                        discoveryEnvironmentByServer[serverKey] ??
+                        endpoints[0]?.environment ??
+                        'dev';
+
+                      return (
+                        <div key={server.mcpServerSlug} className="pc-mcp-accordion-item">
+                          {/* Compact summary row — clicking toggles detail */}
+                          <button
+                            type="button"
+                            className={`pc-mcp-chip${isActive ? ' pc-mcp-chip--active' : ''}`}
+                            aria-expanded={isActive}
+                            onClick={() => setSelectedMcpKey(isActive ? null : serverKey)}
+                          >
+                            <span className="pc-entity-icon pc-entity-icon--sm" aria-hidden="true">
+                              {getInitials(server.mcpServerDisplayName)}
+                            </span>
+                            <span className="pc-mcp-chip-info">
+                              <span className="pc-mcp-chip-name">
+                                {server.mcpServerDisplayName}
+                              </span>
+                              <span className="pc-mcp-chip-slug">
+                                {server.providerSlug} / {server.mcpServerSlug}
+                              </span>
+                            </span>
+                            <span className="pc-mcp-chip-badges">
+                              <span
+                                className={
+                                  server.status === 'active'
+                                    ? 'pc-badge pc-badge-success'
+                                    : 'pc-badge'
+                                }
+                              >
+                                {server.status}
+                              </span>
+                              <span className="pc-badge">{server.endpointCount} endpoints</span>
+                              <span className="pc-badge">{server.toolCount} tools</span>
+                            </span>
+                            <span className="pc-mcp-chip-chevron" aria-hidden="true">
+                              {isActive ? '▲' : '▼'}
+                            </span>
+                          </button>
+
+                          {/* Detail panel — renders inline below this chip only */}
+                          {isActive ? (
+                            <div className="pc-mcp-detail-panel" aria-label={`${server.mcpServerDisplayName} details`}>
+                              {/* Panel header */}
+                              <div className="pc-mcp-detail-header">
                                 <div className="pc-card-top">
                                   <span className="pc-entity-icon" aria-hidden="true">
                                     {getInitials(server.mcpServerDisplayName)}
@@ -2153,20 +2229,63 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                     </p>
                                   </div>
                                 </div>
-                                <StatusControl
-                                  canMutateRegistry={canMutateRegistry}
-                                  disabled={submittingMutation}
-                                  isSubmitting={
-                                    statusMutationKey ===
-                                    `mcp-server:${server.providerSlug}:${server.mcpServerSlug}`
-                                  }
-                                  label={`Status control for MCP server ${server.mcpServerDisplayName}`}
-                                  status={server.status}
-                                  onChange={(status) => {
-                                    void changeMcpServerStatus(server, status);
-                                  }}
-                                />
+                                <div className="connector-actions">
+                                  <StatusControl
+                                    canMutateRegistry={canMutateRegistry}
+                                    disabled={submittingMutation}
+                                    isSubmitting={
+                                      statusMutationKey ===
+                                      `mcp-server:${server.providerSlug}:${server.mcpServerSlug}`
+                                    }
+                                    label={`Status: ${server.mcpServerDisplayName}`}
+                                    status={server.status}
+                                    onChange={(status) => {
+                                      void changeMcpServerStatus(server, status);
+                                    }}
+                                  />
+                                  {canMutateRegistry ? (
+                                    <>
+                                      {showEndpointRegistry ? (
+                                        <button
+                                          className="auth-primary-action"
+                                          type="button"
+                                          onClick={() => {
+                                            setMcpEndpointForm(
+                                              emptyMcpEndpointForm(
+                                                server.providerSlug,
+                                                server.mcpServerSlug,
+                                              ),
+                                            );
+                                            setProviderForm(null);
+                                            setMcpServerForm(null);
+                                            setMcpToolForm(null);
+                                            setMutationError(null);
+                                            setMutationMessage(null);
+                                          }}
+                                        >
+                                          New endpoint
+                                        </button>
+                                      ) : null}
+                                      <button
+                                        className="auth-secondary-action"
+                                        type="button"
+                                        onClick={() => {
+                                          setMcpServerForm(mcpServerEditForm(server));
+                                          setProviderForm(null);
+                                          setMcpEndpointForm(null);
+                                          setMcpToolForm(null);
+                                          setMutationError(null);
+                                          setMutationMessage(null);
+                                        }}
+                                      >
+                                        Edit MCP server
+                                      </button>
+                                    </>
+                                  ) : null}
+                                </div>
                               </div>
+
+                              {/* Description + metadata */}
                               <p className="pc-card-description">
                                 {server.description ?? 'No MCP server description available.'}
                               </p>
@@ -2178,16 +2297,9 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                 {server.categorySlug === null ? null : (
                                   <span className="pc-badge">{server.categorySlug}</span>
                                 )}
-                              </div>
-                              <div
-                                className="pc-card-top"
-                                aria-label={`${server.mcpServerDisplayName} counts`}
-                              >
-                                <span className="pc-badge">{server.endpointCount} endpoints</span>
                                 <span className="pc-badge pc-badge-success">
                                   {server.activeEndpointCount} active endpoint
                                 </span>
-                                <span className="pc-badge">{server.toolCount} tools</span>
                                 <span className="pc-badge pc-badge-warning">
                                   {server.highRiskToolCount} high risk
                                 </span>
@@ -2195,9 +2307,11 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                   {server.restrictedToolCount} restricted
                                 </span>
                               </div>
+
+                              {/* Environments */}
                               {showEndpointRegistry ? (
                                 <div aria-label={`${server.mcpServerDisplayName} endpoints`}>
-                                  <p className="eyebrow">Endpoint environments</p>
+                                  <p className="eyebrow">Environments</p>
                                   {loadErrors?.endpoints === undefined ? null : (
                                     <p className="auth-error">{loadErrors.endpoints}</p>
                                   )}
@@ -2207,7 +2321,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                       No endpoint environments configured.
                                     </p>
                                   ) : (
-                                    <div className="pc-card-top">
+                                    <div className="pc-mcp-endpoint-grid">
                                       {endpoints.map((endpoint) => (
                                         <div className="pc-stat-card" key={endpoint.environment}>
                                           <span>{endpoint.environment}</span>
@@ -2227,7 +2341,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                               statusMutationKey ===
                                               `endpoint:${endpoint.providerSlug}:${endpoint.mcpServerSlug}:${endpoint.environment}`
                                             }
-                                            label={`Status control for endpoint ${endpoint.environment}`}
+                                            label={`Endpoint status for ${endpoint.environment}`}
                                             status={endpoint.status}
                                             onChange={(status) => {
                                               void changeMcpEndpointStatus(endpoint, status);
@@ -2238,7 +2352,9 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                               className="auth-secondary-action"
                                               type="button"
                                               onClick={() => {
-                                                setMcpEndpointForm(mcpEndpointEditForm(endpoint));
+                                                setMcpEndpointForm(
+                                                  mcpEndpointEditForm(endpoint),
+                                                );
                                                 setProviderForm(null);
                                                 setMcpServerForm(null);
                                                 setMcpToolForm(null);
@@ -2255,10 +2371,12 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                   )}
                                 </div>
                               ) : null}
+
+                              {/* Tools */}
                               {showToolRegistry ? (
                                 <div aria-label={`${server.mcpServerDisplayName} tools`}>
                                   <div className="pc-card-top pc-card-top-between">
-                                    <p className="eyebrow">Discovered tools</p>
+                                    <p className="eyebrow">Synced tools</p>
                                     {canMutateRegistry ? (
                                       <div className="connector-actions">
                                         <label>
@@ -2294,7 +2412,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                             );
                                           }}
                                         >
-                                          Discover tools
+                                          Sync tools
                                         </button>
                                       </div>
                                     ) : null}
@@ -2307,7 +2425,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                       No tools discovered for this server.
                                     </p>
                                   ) : (
-                                    <div className="pc-card-top">
+                                    <div className="pc-mcp-tool-grid">
                                       {tools.map((tool) => (
                                         <div className="pc-stat-card" key={tool.id}>
                                           <span>{tool.name}</span>
@@ -2316,7 +2434,16 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                           {tool.description === null ? null : (
                                             <span>{tool.description}</span>
                                           )}
-                                          <span className="pc-badge pc-badge-warning">
+                                          <span
+                                            className={
+                                              tool.riskLevel === 'high' ||
+                                              tool.riskLevel === 'restricted'
+                                                ? 'pc-badge pc-badge-warning'
+                                                : tool.riskLevel === 'low'
+                                                  ? 'pc-badge pc-badge-success'
+                                                  : 'pc-badge'
+                                            }
+                                          >
                                             {formatStatus(tool.riskLevel)} risk
                                           </span>
                                           <span>{formatStatus(tool.defaultPermission)}</span>
@@ -2324,8 +2451,10 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                           <StatusControl
                                             canMutateRegistry={canMutateRegistry}
                                             disabled={submittingMutation}
-                                            isSubmitting={statusMutationKey === `tool:${tool.id}`}
-                                            label={`Status control for tool ${tool.displayName}`}
+                                            isSubmitting={
+                                              statusMutationKey === `tool:${tool.id}`
+                                            }
+                                            label={`Tool status for ${tool.displayName}`}
                                             status={tool.status}
                                             onChange={(status) => {
                                               void changeMcpToolStatus(tool, status);
@@ -2364,53 +2493,14 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                                   )}
                                 </div>
                               ) : null}
-                              {canMutateRegistry ? (
-                                <div className="connector-actions">
-                                  {showEndpointRegistry ? (
-                                    <button
-                                      className="auth-primary-action"
-                                      type="button"
-                                      onClick={() => {
-                                        setMcpEndpointForm(
-                                          emptyMcpEndpointForm(
-                                            server.providerSlug,
-                                            server.mcpServerSlug,
-                                          ),
-                                        );
-                                        setProviderForm(null);
-                                        setMcpServerForm(null);
-                                        setMcpToolForm(null);
-                                        setMutationError(null);
-                                        setMutationMessage(null);
-                                      }}
-                                    >
-                                      New endpoint
-                                    </button>
-                                  ) : null}
-                                  <button
-                                    className="auth-secondary-action"
-                                    type="button"
-                                    onClick={() => {
-                                      setMcpServerForm(mcpServerEditForm(server));
-                                      setProviderForm(null);
-                                      setMcpEndpointForm(null);
-                                      setMcpToolForm(null);
-                                      setMutationError(null);
-                                      setMutationMessage(null);
-                                    }}
-                                  >
-                                    Edit MCP server
-                                  </button>
-                                </div>
-                              ) : null}
-                            </>
-                          );
-                        })()}
-                      </article>
-                    ),
-                  )}
-                </div>
-              )}
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </section>
           ))}
         </div>
@@ -2452,13 +2542,13 @@ function getAdminSectionHero(activeSection: AdminSection): {
       };
     case 'mcp-servers':
       return {
-        body: 'Manage MCP server metadata and endpoint environments without mixing in dashboard, operations, or audit views.',
+        body: 'Manage MCP server metadata and environments without mixing in dashboard, operations, or audit views.',
         eyebrow: 'Registry management',
         heading: 'MCP servers',
       };
     case 'tool-policy':
       return {
-        body: 'Review discovered tools, risk levels, default permission policy, visibility, and lifecycle status.',
+        body: 'Review synced tools, risk levels, default permission policy, visibility, and lifecycle status.',
         eyebrow: 'Registry management',
         heading: 'Tool policy',
       };

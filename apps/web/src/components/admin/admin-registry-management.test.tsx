@@ -463,6 +463,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     expect(await screen.findByText('checkout.dev.pinecommerce.example')).toBeTruthy();
     expect(screen.getByText('/mcp')).toBeTruthy();
     expect(screen.getByText('dev')).toBeTruthy();
@@ -484,6 +485,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     expect(await screen.findByText('Create checkout')).toBeTruthy();
     expect(calls).toContain(
       'GET http://localhost:4000/admin/providers/pinecommerce/mcp-servers/checkout/tools',
@@ -501,6 +503,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     expect(
       await screen.findByText('Pine Connect could not load endpoint data for this MCP server.'),
     ).toBeTruthy();
@@ -521,6 +524,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     expect(await screen.findByText('Create checkout')).toBeTruthy();
     expect(screen.getByText('create_checkout')).toBeTruthy();
     expect(screen.getByText('checkout.create')).toBeTruthy();
@@ -531,12 +535,12 @@ describe('AdminRegistryOverview management controls', () => {
     expect(screen.getByText(/Discovered May 10, 2026/i)).toBeTruthy();
     expect(screen.getByText('2 input fields')).toBeTruthy();
     expect(screen.getByText('1 output field')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /discover tools/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /sync tools/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /edit tool/i })).toBeNull();
-    expect(screen.queryByLabelText(/status control for provider/i)).toBeNull();
-    expect(screen.queryByLabelText(/status control for MCP server/i)).toBeNull();
-    expect(screen.queryByLabelText(/status control for endpoint/i)).toBeNull();
-    expect(screen.queryByLabelText(/status control for tool/i)).toBeNull();
+    expect(screen.queryByLabelText(/provider status/i)).toBeNull();
+    expect(screen.queryByLabelText(/MCP server status/i)).toBeNull();
+    expect(screen.queryByLabelText(/endpoint status/i)).toBeNull();
+    expect(screen.queryByLabelText(/tool status/i)).toBeNull();
   });
 
   it('shows compact status controls to pine_admin for provider, server, endpoint, and tool rows', async () => {
@@ -550,10 +554,11 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
-    expect(await screen.findByLabelText(/status control for provider Pine Commerce/i)).toBeTruthy();
-    expect(screen.getByLabelText(/status control for MCP server Checkout MCP/i)).toBeTruthy();
-    expect(screen.getByLabelText(/status control for endpoint dev/i)).toBeTruthy();
-    expect(screen.getByLabelText(/status control for tool Create checkout/i)).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
+    expect(await screen.findByLabelText(/^Status$/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Status: Checkout MCP/i)).toBeTruthy();
+    expect(screen.getByLabelText(/endpoint status for dev/i)).toBeTruthy();
+    expect(screen.getByLabelText(/tool status for Create checkout/i)).toBeTruthy();
   });
 
   it('updates each registry object through status-only routes and refreshes registry data', async () => {
@@ -567,7 +572,8 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
-    fireEvent.change(await screen.findByLabelText(/status control for provider Pine Commerce/i), {
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
+    fireEvent.change(await screen.findByLabelText(/^Status$/i), {
       target: { value: 'disabled' },
     });
     await waitFor(() => {
@@ -577,7 +583,7 @@ describe('AdminRegistryOverview management controls', () => {
       ).toHaveLength(2);
     });
 
-    fireEvent.change(screen.getByLabelText(/status control for MCP server Checkout MCP/i), {
+    fireEvent.change(screen.getByLabelText(/Status: Checkout MCP/i), {
       target: { value: 'disabled' },
     });
     await waitFor(() => {
@@ -589,7 +595,7 @@ describe('AdminRegistryOverview management controls', () => {
       ).toHaveLength(3);
     });
 
-    fireEvent.change(screen.getByLabelText(/status control for endpoint dev/i), {
+    fireEvent.change(screen.getByLabelText(/endpoint status for dev/i), {
       target: { value: 'disabled' },
     });
     await waitFor(() => {
@@ -601,7 +607,7 @@ describe('AdminRegistryOverview management controls', () => {
       ).toHaveLength(4);
     });
 
-    fireEvent.change(screen.getByLabelText(/status control for tool Create checkout/i), {
+    fireEvent.change(screen.getByLabelText(/tool status for Create checkout/i), {
       target: { value: 'active' },
     });
     await waitFor(() => {
@@ -635,7 +641,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
-    fireEvent.change(await screen.findByLabelText(/status control for provider Pine Commerce/i), {
+    fireEvent.change(await screen.findByLabelText(/^Status$/i), {
       target: { value: 'disabled' },
     });
 
@@ -654,7 +660,8 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /discover tools/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /sync tools/i }));
 
     await waitFor(() => {
       expect(calls).toContain(
@@ -685,7 +692,8 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /discover tools/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /sync tools/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Provider MCP tool discovery failed.',
@@ -704,6 +712,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     fireEvent.click(await screen.findByRole('button', { name: /edit tool/i }));
     fireEvent.change(screen.getByLabelText(/tool display name/i), {
       target: { value: 'Create Checkout Session' },
@@ -718,7 +727,7 @@ describe('AdminRegistryOverview management controls', () => {
     fireEvent.change(screen.getByLabelText(/default visibility/i), {
       target: { value: 'visible' },
     });
-    fireEvent.change(screen.getByLabelText(/tool status/i), { target: { value: 'active' } });
+    fireEvent.change(screen.getByLabelText(/^tool status$/i), { target: { value: 'active' } });
     fireEvent.click(screen.getByRole('button', { name: /update tool/i }));
 
     await waitFor(() => {
@@ -783,7 +792,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /new mcp server/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /add server/i }));
     fireEvent.change(screen.getByLabelText(/mcp server slug/i), {
       target: { value: 'checkout' },
     });
@@ -826,6 +835,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     fireEvent.click(await screen.findByRole('button', { name: /new endpoint/i }));
     fireEvent.change(screen.getByLabelText(/endpoint url/i), {
       target: { value: 'https://checkout.dev.pinecommerce.example/mcp?secret=write-only' },
@@ -852,6 +862,7 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     fireEvent.click(await screen.findByRole('button', { name: /edit endpoint/i }));
     fireEvent.change(screen.getByLabelText(/endpoint url/i), {
       target: { value: 'https://checkout.dev.pinecommerce.example/mcp/v2' },
@@ -880,6 +891,7 @@ describe('AdminRegistryOverview management controls', () => {
     try {
       render(<AdminRegistryOverview activeSection="mcp-servers" />);
 
+      fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
       fireEvent.click(await screen.findByRole('button', { name: /edit endpoint/i }));
 
       await waitFor(() => {
@@ -962,11 +974,11 @@ describe('AdminRegistryOverview management controls', () => {
 
     render(<AdminRegistryOverview />);
 
-    expect(await screen.findByText('Checkout MCP')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     expect(document.body.textContent).not.toContain('Bearer raw-provider-token');
     expect(document.body.textContent).not.toContain('authorization');
     expect(
-      screen.getByText('Pine Connect could not load tool data for this MCP server.'),
+      await screen.findByText('Pine Connect could not load tool data for this MCP server.'),
     ).toBeTruthy();
   });
 });
