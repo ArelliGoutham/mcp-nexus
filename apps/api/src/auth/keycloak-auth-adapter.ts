@@ -136,119 +136,123 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     readonly issuer?: string;
     readonly sessionState?: string;
   }): Promise<AuthenticatedIdentity> {
+    assertExpectedState({
+      state: input.state,
+      expectedState: input.expectedState,
+    });
+
+    const configuration = await this.getConfiguration();
+
+    const currentUrl = new URL(input.redirectUri);
+    currentUrl.searchParams.set('code', input.code);
+    currentUrl.searchParams.set('state', input.state);
+    if (input.issuer) {
+      currentUrl.searchParams.set('iss', input.issuer);
+    }
+    if (input.sessionState) {
+      currentUrl.searchParams.set('session_state', input.sessionState);
+    }
+
+    // Try the openid-client library path first
     try {
-      assertExpectedState({
-        state: input.state,
+      const tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
         expectedState: input.expectedState,
       });
-
-      const configuration = await this.getConfiguration();
-      console.log('[handleCallback] Got configuration, token_endpoint:', configuration.token_endpoint);
-      
-      const currentUrl = new URL(input.redirectUri);
-      currentUrl.searchParams.set('code', input.code);
-      currentUrl.searchParams.set('state', input.state);
-      if (input.issuer) {
-        currentUrl.searchParams.set('iss', input.issuer);
-      }
-      if (input.sessionState) {
-        currentUrl.searchParams.set('session_state', input.sessionState);
-      }
-
-      console.log('[handleCallback] Calling authorizationCodeGrant...');
-      let tokenResponse;
-      try {
-        tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
-          expectedState: input.expectedState,
-        });
-        console.log('[handleCallback] Token exchange successful via authorizationCodeGrant');
-      } catch (codeGrantError) {
-        // If authorizationCodeGrant fails, try manual token exchange
-        console.log('[handleCallback] authorizationCodeGrant failed:', codeGrantError instanceof Error ? codeGrantError.message : codeGrantError);
-        console.log('[handleCallback] Attempting manual token exchange...');
-        
-        const tokenEndpoint = configuration.token_endpoint;
-        if (!tokenEndpoint) {
-          throw new Error('Missing token_endpoint in configuration');
-        }
-
-        const tokenParams = new URLSearchParams({
-          grant_type: 'authorization_code',
-          code: input.code,
-          redirect_uri: input.redirectUri,
-          client_id: this.config.keycloak.clientId,
-          client_secret: this.config.keycloak.clientSecret,
-        });
-
-        const tokenResp = await fetch(tokenEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: tokenParams,
-        });
-
-        if (!tokenResp.ok) {
-          const errorText = await tokenResp.text();
-          throw new Error(`Token exchange failed: ${tokenResp.status} - ${errorText}`);
-        }
-
-        const tokenData = await tokenResp.json() as Record<string, unknown>;
-        console.log('[handleCallback] Manual token exchange successful');
-        
-        // Decode and use the tokens
-        const accessToken = tokenData.access_token as string;
-        const idToken = tokenData.id_token as string;
-        
-        if (!accessToken || !idToken) {
-          throw new Error('Missing tokens in token response');
-        }
-
-        const claims = decodeJwtPayload(idToken);
-        const accessTokenClaims = decodeJwtPayload(accessToken);
-        
-        // Set up tokenResponse-like object
-        tokenResponse = {
-          claims: () => claims,
-          access_token: accessToken,
-        } as any;
-      }
-      
       const claims = tokenResponse.claims();
       const accessTokenClaims = decodeJwtPayload(tokenResponse.access_token);
       const subject = readStringClaim(claims, 'sub');
-      if (!subject) {
-        throw new Error('Invalid Keycloak identity.');
-      }
+      if (!subject) throw new Error('Invalid Keycloak identity.');
 
       const userInfo =
         typeof tokenResponse.access_token === 'string'
           ? await fetchUserInfo(configuration, tokenResponse.access_token, subject)
           : undefined;
-      const email = readStringClaim(claims, 'email') ?? readStringClaim(userInfo, 'email');
-      const displayName =
-        readStringClaim(claims, 'name') ??
-        readStringClaim(userInfo, 'name') ??
-        readStringClaim(claims, 'preferred_username') ??
-        readStringClaim(userInfo, 'preferred_username') ??
-        email;
-      const enabled =
-        readBooleanClaim(claims, 'enabled') ?? readBooleanClaim(userInfo, 'enabled') ?? true;
 
-      if (!email || !displayName || !enabled) {
-        throw new Error('Invalid Keycloak identity.');
-      }
+      return this.buildIdentity(claims, userInfo, accessTokenClaims);
+    } catch (libraryError) {
+      // If library path fails (e.g. due to non-standard Configuration object from .well-known fallback),
+      // do the entire exchange manually so no openid-client instanceof checks are hit.
+      const isInstanceofError =
+        libraryError instanceof Error && libraryError.message.includes('must be an instance of');
+      if (!isInstanceofError) throw libraryError;
 
-      return {
-        authProvider: 'keycloak',
-        authSubject: subject,
-        email,
-        displayName,
-        roles: [...mapKeycloakRoles(claims, userInfo, accessTokenClaims)],
-        status: 'active',
-      };
-    } catch (error) {
-      console.error('[handleCallback] Error:', error instanceof Error ? error.message : error);
-      throw error;
+      console.log('[handleCallback] Falling back to manual token+userinfo exchange');
     }
+
+    // --- Manual path ---
+    const tokenEndpoint = configuration.token_endpoint;
+    const userinfoEndpoint = configuration.userinfo_endpoint;
+    if (!tokenEndpoint) throw new Error('Missing token_endpoint in configuration');
+
+    const tokenResp = await fetch(tokenEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: input.code,
+        redirect_uri: input.redirectUri,
+        client_id: this.config.keycloak.clientId,
+        client_secret: this.config.keycloak.clientSecret,
+      }),
+    });
+
+    if (!tokenResp.ok) {
+      const body = await tokenResp.text();
+      throw new Error(`Token exchange failed: ${tokenResp.status} - ${body}`);
+    }
+
+    const tokenData = (await tokenResp.json()) as Record<string, unknown>;
+    const accessToken = tokenData.access_token as string | undefined;
+    const idToken = tokenData.id_token as string | undefined;
+    if (!accessToken || !idToken) throw new Error('Missing tokens in token response');
+
+    const idTokenClaims = decodeJwtPayload(idToken);
+    const accessTokenClaims = decodeJwtPayload(accessToken);
+
+    // Fetch userinfo manually if endpoint is available
+    let userInfo: Record<string, unknown> | undefined;
+    if (userinfoEndpoint) {
+      const uiResp = await fetch(userinfoEndpoint, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (uiResp.ok) {
+        userInfo = (await uiResp.json()) as Record<string, unknown>;
+      }
+    }
+
+    return this.buildIdentity(idTokenClaims, userInfo, accessTokenClaims);
+  }
+
+  private buildIdentity(
+    claims: IDToken | Record<string, unknown>,
+    userInfo: Record<string, unknown> | undefined,
+    accessTokenClaims: Record<string, unknown> | undefined,
+  ): AuthenticatedIdentity {
+    const subject = readStringClaim(claims, 'sub');
+    if (!subject) throw new Error('Invalid Keycloak identity.');
+
+    const email = readStringClaim(claims, 'email') ?? readStringClaim(userInfo, 'email');
+    const displayName =
+      readStringClaim(claims, 'name') ??
+      readStringClaim(userInfo, 'name') ??
+      readStringClaim(claims, 'preferred_username') ??
+      readStringClaim(userInfo, 'preferred_username') ??
+      email;
+    const enabled =
+      readBooleanClaim(claims, 'enabled') ?? readBooleanClaim(userInfo, 'enabled') ?? true;
+
+    if (!email || !displayName || !enabled) {
+      throw new Error('Invalid Keycloak identity.');
+    }
+
+    return {
+      authProvider: 'keycloak',
+      authSubject: subject,
+      email,
+      displayName,
+      roles: [...mapKeycloakRoles(claims as IDToken, userInfo, accessTokenClaims)],
+      status: 'active',
+    };
   }
 
   private getConfiguration(): Promise<Configuration> {
