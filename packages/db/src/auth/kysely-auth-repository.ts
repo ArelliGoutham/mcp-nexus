@@ -205,6 +205,41 @@ export class KyselyAuthRepository implements AuthRepository {
       createdAt: row.created_at,
     };
   }
+
+  async upsertDefaultConsent(userId: string): Promise<void> {
+    await this.db
+      .insertInto('user_consents')
+      .values({
+        user_id: userId,
+        consent_type: 'data_processing',
+        granted: true,
+        granted_at: sql<Date>`now()`,
+      })
+      .onConflict((oc) =>
+        oc.columns(['user_id', 'consent_type']).doNothing(),
+      )
+      .execute();
+  }
+
+  async findUserConsents(userId: string): Promise<ReadonlyArray<{
+    readonly consentType: string;
+    readonly granted: boolean;
+    readonly grantedAt: Date | null;
+    readonly revokedAt: Date | null;
+  }>> {
+    const rows = await this.db
+      .selectFrom('user_consents')
+      .select(['consent_type', 'granted', 'granted_at', 'revoked_at'])
+      .where('user_id', '=', userId)
+      .execute();
+
+    return rows.map((r) => ({
+      consentType: r.consent_type,
+      granted: r.granted,
+      grantedAt: r.granted_at,
+      revokedAt: r.revoked_at,
+    }));
+  }
 }
 
 function mapUser(row: PineUserRow): PineUser {
