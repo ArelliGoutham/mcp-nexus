@@ -241,6 +241,33 @@ export class KyselyAuditEventReader {
       providers: providerSummaries,
     });
   }
+
+  /**
+   * Lists audit events for a specific user for GDPR Subject Access Request.
+   * Uses a higher limit than the admin-facing listAuditEvents (which caps at 100).
+   */
+  async listUserAuditEventsForSar(input: {
+    readonly actorUserId: string;
+    readonly createdAfter: Date;
+    readonly limit: number;
+  }): Promise<{
+    readonly events: readonly Pick<
+      AuditEventRow,
+      'event_type' | 'target_type' | 'decision' | 'reason' | 'environment' | 'created_at'
+    >[];
+    readonly total: number;
+  }> {
+    const rows = await this.db
+      .selectFrom('audit_events')
+      .select(['event_type', 'target_type', 'decision', 'reason', 'environment', 'created_at'])
+      .where('actor_user_id', '=', input.actorUserId)
+      .where('created_at', '>=', input.createdAfter)
+      .orderBy('created_at', 'desc')
+      .limit(input.limit)
+      .execute();
+
+    return { events: rows, total: rows.length };
+  }
 }
 
 function mapAuditEventRow(row: AuditEventRow): ReturnType<typeof maskedAuditEventSchema.parse> {
