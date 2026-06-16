@@ -44,6 +44,7 @@ describe('UserSarAssembler', () => {
       connections: [fakeConnection],
       toolPermissions: [fakePermission],
       auditEvents: { totalCount: 1, events: [fakeAuditEvent] },
+      consents: [],
       generatedAt: new Date('2026-06-16T10:00:00.000Z'),
     });
 
@@ -64,6 +65,7 @@ describe('UserSarAssembler', () => {
       connections: [],
       toolPermissions: [],
       auditEvents: { totalCount: 0, events: [] },
+      consents: [],
       generatedAt: new Date('2026-06-16T10:00:00.000Z'),
     });
 
@@ -81,6 +83,7 @@ describe('UserSarAssembler', () => {
       connections: [fakeConnection],
       toolPermissions: [],
       auditEvents: { totalCount: 0, events: [] },
+      consents: [],
       generatedAt: new Date(),
     });
 
@@ -100,6 +103,7 @@ describe('UserSarAssembler', () => {
       connections: [],
       toolPermissions: [],
       auditEvents: { totalCount: 42, events: [fakeAuditEvent] },
+      consents: [],
       generatedAt: new Date(),
     });
 
@@ -109,5 +113,30 @@ describe('UserSarAssembler', () => {
     // metadata must not be present
     expect(result.activityLog.events[0]).not.toHaveProperty('metadata');
     expect(result.activityLog.events[0]).not.toHaveProperty('requestId');
+  });
+
+  it('maps consents array with ISO timestamps', () => {
+    const assembler = new UserSarAssembler();
+    const result = assembler.toGdprResponse({
+      profile: fakeProfile,
+      connections: [],
+      toolPermissions: [],
+      auditEvents: { totalCount: 0, events: [] },
+      consents: [
+        {
+          consentType: 'data_processing',
+          granted: true,
+          grantedAt: new Date('2026-01-01T00:00:00.000Z'),
+          revokedAt: null,
+        },
+      ],
+      generatedAt: new Date(),
+    });
+
+    expect(result.consents).toHaveLength(1);
+    expect(result.consents[0]!.consentType).toBe('data_processing');
+    expect(result.consents[0]!.granted).toBe(true);
+    expect(result.consents[0]!.grantedAt).toBe('2026-01-01T00:00:00.000Z');
+    expect(result.consents[0]!.revokedAt).toBeNull();
   });
 });

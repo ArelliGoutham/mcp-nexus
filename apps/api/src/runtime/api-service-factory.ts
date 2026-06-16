@@ -413,7 +413,7 @@ export interface ApiServiceBundle {
   /** Runtime safety repository used by admin emergency-control APIs. */
   readonly runtimeSafetyRepository: AdminRuntimeSafetyRepository;
   /** User repository used by GDPR SAR routes for profile lookup. */
-  readonly userRepository: Pick<KyselyAuthRepository, 'findById'>;
+  readonly userRepository: Pick<KyselyAuthRepository, 'findById' | 'findUserConsents'>;
   /** Connection repository used by GDPR SAR routes for connection enumeration. */
   readonly connectionRepository: Pick<KyselyConnectionRepository, 'findByUserId'>;
   /** Permission repository used by GDPR SAR routes for permission enumeration. */

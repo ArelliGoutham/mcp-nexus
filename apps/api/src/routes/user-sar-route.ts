@@ -68,6 +68,7 @@ export function registerUserSarRoute(
         connectionRepo: services.connectionRepository,
         auditReader: services.auditEventReader ?? createUnsupportedAuditReader(),
         permissionRepo: services.permissionRepository,
+        consentRepo: services.userRepository,
       });
 
       const result = await sarService.assembleUserData({
@@ -85,6 +86,7 @@ export function registerUserSarRoute(
         connections: result.connections,
         toolPermissions: result.toolPermissions,
         auditEvents: result.auditEvents,
+        consents: result.consents,
         generatedAt: new Date(),
       });
 
