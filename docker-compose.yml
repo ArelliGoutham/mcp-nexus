@@ -10,11 +10,12 @@ x-api-environment: &api-environment
   MCP_PUBLIC_URL: http://localhost:4000/mcp
   DATABASE_URL: postgres://pine:pinedev@postgres:5432/pine_connect
   REDIS_URL: redis://redis:6379
-  KEYCLOAK_ISSUER_URL: http://localhost:8080/realms/pine-connect
+  KEYCLOAK_ISSUER_URL: http://keycloak:8080/realms/pine-connect
+  KEYCLOAK_PUBLIC_ISSUER_URL: http://localhost:8080/realms/pine-connect
   KEYCLOAK_CLIENT_ID: pine-connect-web
   KEYCLOAK_CLIENT_SECRET: local-secret
-  AUTH_MODE: dev
-  NEXT_PUBLIC_AUTH_MODE: dev
+  AUTH_MODE: keycloak
+  NEXT_PUBLIC_AUTH_MODE: keycloak
   SESSION_COOKIE_NAME: pine_connect_session
   SESSION_SECRET: local-development-session-secret-change-me-0001
   SESSION_TTL_SECONDS: '3600'
@@ -123,6 +124,10 @@ services:
       KC_SPI_THEME_CACHE_TEMPLATES: 'false'
       KC_SPI_THEME_CACHE_THEMES: 'false'
       KC_SPI_THEME_DEFAULT: keycloak
+      KC_HOSTNAME: keycloak
+      KC_HOSTNAME_PORT: '8080'
+      KC_HOSTNAME_STRICT: 'false'
+      KC_PROXY: edge
     ports:
       - '127.0.0.1:8080:8080'
     volumes:
@@ -215,7 +220,7 @@ services:
       APP_BASE_URL: http://localhost:3000
       NEXT_PUBLIC_APP_BASE_URL: http://localhost:3000
       NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
-      NEXT_PUBLIC_AUTH_MODE: dev
+      NEXT_PUBLIC_AUTH_MODE: keycloak
     ports:
       - '127.0.0.1:3000:3000'
     volumes:
