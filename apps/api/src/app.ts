@@ -697,13 +697,58 @@ export async function buildApiApp(
   return app;
 }
 
+/**
+ * Extracts the `sub` claim from a JWT without validating the signature.
+ * Used ONLY for rate-limit bucketing — NOT for authentication or authorization.
+ * The worst case of a spoofed sub is that the attacker creates their own bucket.
+ */
+function extractJwtSubjectUnsafe(token: string): string | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(
+      Buffer.from(parts[1]!, 'base64url').toString('utf8'),
+    ) as unknown;
+    if (payload === null || typeof payload !== 'object') return null;
+    const sub = (payload as Record<string, unknown>)['sub'];
+    return typeof sub === 'string' && sub.length > 0 ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 function registerHttpRateLimit(app: FastifyInstance, config: PineConfig): void {
   if (!config.http.rateLimitEnabled) {
     return;
   }
 
-  const buckets = new Map<string, { count: number; resetAtMs: number }>();
+  const ipBuckets = new Map<string, { count: number; resetAtMs: number }>();
+  const userBuckets = new Map<string, { count: number; resetAtMs: number }>();
   const windowMs = config.http.rateLimitWindowSeconds * 1000;
+
+  const checkBucket = (
+    buckets: Map<string, { count: number; resetAtMs: number }>,
+    key: string,
+    nowMs: number,
+  ): { readonly allowed: boolean; readonly retryAfterSeconds: number } => {
+    const existing = buckets.get(key);
+    const bucket =
+      existing === undefined || existing.resetAtMs <= nowMs
+        ? { count: 0, resetAtMs: nowMs + windowMs }
+        : existing;
+
+    bucket.count += 1;
+    buckets.set(key, bucket);
+
+    if (bucket.count <= config.http.rateLimitMaxRequests) {
+      return { allowed: true, retryAfterSeconds: 0 };
+    }
+
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAtMs - nowMs) / 1000)),
+    };
+  };
 
   app.addHook('onRequest', (request, reply, done) => {
     const requestPath = request.url.split('?', 1)[0] ?? request.url;
@@ -713,27 +758,44 @@ function registerHttpRateLimit(app: FastifyInstance, config: PineConfig): void {
     }
 
     const nowMs = Date.now();
-    const key = request.ip || request.socket.remoteAddress || 'unknown';
-    const existingBucket = buckets.get(key);
-    const bucket =
-      existingBucket === undefined || existingBucket.resetAtMs <= nowMs
-        ? { count: 0, resetAtMs: nowMs + windowMs }
-        : existingBucket;
 
-    bucket.count += 1;
-    buckets.set(key, bucket);
-
-    if (bucket.count <= config.http.rateLimitMaxRequests) {
-      done();
+    // IP-based rate limit
+    const ipKey = request.ip || request.socket.remoteAddress || 'unknown';
+    const ipResult = checkBucket(ipBuckets, ipKey, nowMs);
+    if (!ipResult.allowed) {
+      reply.header('retry-after', String(ipResult.retryAfterSeconds));
+      reply.code(429).send({
+        error: 'rate_limit_exceeded',
+        message: 'Too many requests.',
+      });
       return;
     }
 
-    const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAtMs - nowMs) / 1000));
-    reply.header('retry-after', String(retryAfterSeconds));
-    reply.code(429).send({
-      error: 'rate_limit_exceeded',
-      message: 'Too many requests.',
-    });
+    // Per-user rate limit (authenticated requests only)
+    // Read the raw Cookie header — @fastify/cookie may not be parsed at this hook stage
+    const cookieHeader = request.headers.cookie ?? '';
+    const cookieName = config.session.cookieName;
+    const cookieMatch = cookieHeader
+      .split(';')
+      .map((s) => s.trim())
+      .find((s) => s.startsWith(`${cookieName}=`));
+    if (cookieMatch !== undefined) {
+      const sessionToken = cookieMatch.slice(cookieName.length + 1);
+      const userId = extractJwtSubjectUnsafe(sessionToken);
+      if (userId !== null) {
+        const userResult = checkBucket(userBuckets, userId, nowMs);
+        if (!userResult.allowed) {
+          reply.header('retry-after', String(userResult.retryAfterSeconds));
+          reply.code(429).send({
+            error: 'rate_limit_exceeded',
+            message: 'Too many requests.',
+          });
+          return;
+        }
+      }
+    }
+
+    done();
   });
 }
 
