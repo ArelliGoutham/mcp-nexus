@@ -11,6 +11,7 @@ type ApiTestConfigOverrides = {
   readonly auth?: Partial<PineConfig['auth']>;
   readonly session?: Partial<PineConfig['session']>;
   readonly logging?: Partial<PineConfig['logging']>;
+  readonly http?: Partial<PineConfig['http']>;
   readonly audit?: Partial<PineConfig['audit']>;
   readonly alerting?: Partial<PineConfig['alerting']>;
   readonly provider?: Partial<PineConfig['provider']>;
@@ -61,6 +62,12 @@ const baseApiTestConfig: PineConfig = {
   logging: {
     level: 'silent',
     enabled: false,
+  },
+  http: {
+    bodyLimitBytes: 1_048_576,
+    rateLimitEnabled: true,
+    rateLimitMaxRequests: 600,
+    rateLimitWindowSeconds: 60,
   },
   audit: {
     enabled: true,
@@ -170,6 +177,10 @@ export function createApiTestConfig(overrides: ApiTestConfigOverrides = {}): Pin
     logging: {
       ...baseApiTestConfig.logging,
       ...overrides.logging,
+    },
+    http: {
+      ...baseApiTestConfig.http,
+      ...overrides.http,
     },
     audit: {
       ...baseApiTestConfig.audit,

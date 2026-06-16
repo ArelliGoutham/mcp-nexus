@@ -53,6 +53,7 @@ import {
 import { PermissionService } from '@pine-connect/permissions';
 import type { RegistryRepository } from '@pine-connect/registry';
 import {
+  defaultProviderMcpHostnameResolver,
   HttpJsonRpcProviderMcpClient,
   type ProviderMcpClient,
   RuntimePolicyService,
@@ -601,10 +602,9 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         vaultTokenService,
         providerOAuthService,
         providerTokenRevokeService,
-        providerMcpClient: new HttpJsonRpcProviderMcpClient({
-          timeoutMs: config.provider.callTimeoutMs,
-          maxRetries: config.provider.callMaxRetries,
-        }),
+        providerMcpClient: new HttpJsonRpcProviderMcpClient(
+          buildProviderMcpClientOptions(config),
+        ),
         developerMembershipRepository,
         providerSubmissionRepository,
         mcpServerSubmissionRepository,
@@ -649,6 +649,19 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
 
       throw error;
     }
+  };
+}
+
+function buildProviderMcpClientOptions(config: PineConfig): ConstructorParameters<
+  typeof HttpJsonRpcProviderMcpClient
+>[0] {
+  const allowPrivateNetworkUrls = config.environment === 'local';
+
+  return {
+    timeoutMs: config.provider.callTimeoutMs,
+    maxRetries: config.provider.callMaxRetries,
+    allowPrivateNetworkUrls,
+    hostnameResolver: allowPrivateNetworkUrls ? null : defaultProviderMcpHostnameResolver,
   };
 }
 
@@ -801,10 +814,9 @@ function createRuntimeRouterService(input: {
     environment: input.config.environment,
     runtimePolicyService,
     providerTokenResolver,
-    providerClient: new HttpJsonRpcProviderMcpClient({
-      timeoutMs: input.config.provider.callTimeoutMs,
-      maxRetries: input.config.provider.callMaxRetries,
-    }),
+    providerClient: new HttpJsonRpcProviderMcpClient(
+      buildProviderMcpClientOptions(input.config),
+    ),
     auditWriter: input.auditWriter,
     now,
     confirmationService: input.confirmationService,

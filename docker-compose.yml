@@ -30,6 +30,10 @@ x-api-environment: &api-environment
   TOKEN_ENCRYPTION_KEY_VERSION: local-v1
   LOG_LEVEL: debug
   LOGGING_ENABLED: 'true'
+  HTTP_BODY_LIMIT_BYTES: '1048576'
+  HTTP_RATE_LIMIT_ENABLED: 'true'
+  HTTP_RATE_LIMIT_MAX_REQUESTS: '600'
+  HTTP_RATE_LIMIT_WINDOW_SECONDS: '60'
   AUDIT_ENABLED: 'true'
   IMMUTABLE_AUDIT_SINK: file
   IMMUTABLE_AUDIT_FAIL_CLOSED: 'false'
@@ -260,6 +264,7 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3d
     ports:
       - '127.0.0.1:9090:9090'
     volumes:

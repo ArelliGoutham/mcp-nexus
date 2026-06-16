@@ -53,6 +53,10 @@ Grafana. Tempo is provisioned as a local datasource for future trace
 instrumentation. Grafana starts with local datasources and dashboards for
 development smoke evidence.
 
+Prometheus keeps local metrics for 3 days. Loki keeps local logs for 72 hours.
+This local observability retention is intentionally short so repeated smoke
+runs do not grow developer workstation state without bound.
+
 Observability images are pinned in `docker-compose.yml` so local evidence does
 not drift with floating image tags. Alloy mounts the local Docker socket
 read-only so it can discover Compose containers for log collection. Treat that

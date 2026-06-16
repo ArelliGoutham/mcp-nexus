@@ -46,6 +46,7 @@ describe('HttpJsonRpcProviderMcpClient', () => {
           arguments: { query: 'milk' },
         },
       }),
+      redirect: 'error',
       signal: timeoutSignal,
     });
   });
@@ -191,8 +192,115 @@ describe('HttpJsonRpcProviderMcpClient', () => {
         id: 'req-list-1',
         method: 'tools/list',
       }),
+      redirect: 'error',
       signal: timeoutSignal,
     });
+  });
+
+  it('rejects private provider endpoint URLs before fetch in non-local mode', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 1000, maxRetries: 0 });
+
+    const result = await client.callTool({
+      endpointUrl: 'http://127.0.0.1:5050/mcp',
+      requestId: 'req-private',
+      nativeToolName: 'ping',
+      arguments: {},
+      providerToken: null,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: 'provider_endpoint_rejected',
+        message: 'Provider MCP endpoint is not allowed.',
+        retryable: false,
+        attempts: 0,
+      },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('allows private provider endpoint URLs when local fixture mode is enabled', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ jsonrpc: '2.0', id: 'req-local', result: { ok: true } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({
+      timeoutMs: 1000,
+      maxRetries: 0,
+      allowPrivateNetworkUrls: true,
+    });
+
+    const result = await client.callTool({
+      endpointUrl: 'http://127.0.0.1:5050/mcp',
+      requestId: 'req-local',
+      nativeToolName: 'ping',
+      arguments: {},
+      providerToken: null,
+    });
+
+    expect(result).toEqual({ ok: true, result: { ok: true } });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('rejects provider hostnames that resolve to private addresses before fetch', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({
+      timeoutMs: 1000,
+      maxRetries: 0,
+      hostnameResolver: (hostname) => {
+        expect(hostname).toBe('provider.example');
+        return Promise.resolve(['10.0.0.8']);
+      },
+    });
+
+    const result = await client.callTool({
+      endpointUrl: 'https://provider.example/mcp',
+      requestId: 'req-resolved-private',
+      nativeToolName: 'ping',
+      arguments: {},
+      providerToken: null,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: 'provider_endpoint_rejected',
+        message: 'Provider MCP endpoint is not allowed.',
+        retryable: false,
+        attempts: 0,
+      },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects private provider tool discovery endpoint URLs before fetch', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new HttpJsonRpcProviderMcpClient({ timeoutMs: 1000, maxRetries: 0 });
+
+    const result = await client.listTools({
+      endpointUrl: 'http://169.254.169.254/latest/meta-data',
+      requestId: 'req-list-private',
+      providerToken: null,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: 'provider_endpoint_rejected',
+        message: 'Provider MCP endpoint is not allowed.',
+        retryable: false,
+        attempts: 0,
+      },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('sends bearer auth for tools/list when a provider token is present', async () => {

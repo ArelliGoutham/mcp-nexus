@@ -18,6 +18,7 @@ const requiredSourceIds = [
   'observability_collector_configs',
   'grafana_provisioning',
   'local_runtime_docs',
+  'local_observability_retention',
   'phase15_product_tracking',
 ];
 
@@ -134,7 +135,7 @@ test('builds a deterministic Phase 15 local compose observability report', async
   });
 
   assert.equal(report.generatedAt, defaultPhase15LocalComposeObservabilityGeneratedAt);
-  assert.equal(report.sourceChecks.length, 6);
+  assert.equal(report.sourceChecks.length, 7);
   assert.equal(report.sourceStatus, 'pass');
   assert.match(report.markdown, /# Phase 15 Local Compose Observability Evidence/u);
   assert.match(report.markdown, /Phase 15 local compose observability source status: pass/u);
@@ -236,4 +237,17 @@ test('source report verifies local runtime docs and Phase 15 product tracking', 
   assert.ok(trackerCheck);
   assert.equal(docsCheck.status, 'pass');
   assert.equal(trackerCheck.status, 'pass');
+});
+
+test('source report verifies local observability retention contracts', async () => {
+  const report = await buildPhase15LocalComposeObservabilityReport({
+    now: () => new Date(defaultPhase15LocalComposeObservabilityGeneratedAt),
+    rootDir: new URL('../..', import.meta.url).pathname,
+  });
+  const retentionCheck = report.sourceChecks.find(
+    (check) => check.id === 'local_observability_retention',
+  );
+
+  assert.ok(retentionCheck);
+  assert.equal(retentionCheck.status, 'pass');
 });

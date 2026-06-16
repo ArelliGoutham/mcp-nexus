@@ -42,6 +42,7 @@ const routerMocks = vi.hoisted(() => {
     runtimePolicyService,
     providerClient,
     runtimeRouterService,
+    defaultProviderMcpHostnameResolver: vi.fn(),
     RuntimePolicyService: vi.fn(function RuntimePolicyServiceMock() {
       return runtimePolicyService;
     }),
@@ -271,6 +272,7 @@ const dbMocks = vi.hoisted(() => {
 });
 
 vi.mock('@pine-connect/router', () => ({
+  defaultProviderMcpHostnameResolver: routerMocks.defaultProviderMcpHostnameResolver,
   RuntimePolicyService: routerMocks.RuntimePolicyService,
   HttpJsonRpcProviderMcpClient: routerMocks.HttpJsonRpcProviderMcpClient,
   RuntimeRouterService: routerMocks.RuntimeRouterService,
@@ -1043,6 +1045,8 @@ describe('createApiServiceFactory runtime router wiring', () => {
       expect(routerMocks.HttpJsonRpcProviderMcpClient).toHaveBeenCalledWith({
         timeoutMs: 12_345,
         maxRetries: 7,
+        allowPrivateNetworkUrls: true,
+        hostnameResolver: null,
       });
       expect(routerMocks.RuntimeRouterService).toHaveBeenCalledWith(
         expect.objectContaining({

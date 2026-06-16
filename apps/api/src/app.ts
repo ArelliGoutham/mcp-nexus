@@ -116,6 +116,7 @@ const FULL_ONLY_SERVICE_BUNDLE_KEYS = [
   'commercialReadinessRepository',
   'organizationPolicyRepository',
 ] as const satisfies readonly (keyof ApiServiceBundle)[];
+const HEALTH_RATE_LIMIT_EXEMPT_PATH = '/health';
 const REQUIRED_REGISTRY_REPOSITORY_METHODS = [
   'upsertCategory',
   'upsertProvider',
@@ -566,6 +567,7 @@ export async function buildApiApp(
 ): Promise<FastifyInstance> {
   const app = Fastify<Server>({
     logger: buildLoggerOptions(config, overrides.loggerStream),
+    bodyLimit: config.http.bodyLimitBytes,
     genReqId: (request) => {
       return resolveRequestId(request.headers['x-request-id']);
     },
@@ -585,6 +587,7 @@ export async function buildApiApp(
     secret: config.session.secret,
   });
   await app.register(formbody);
+  registerHttpRateLimit(app, config);
   await registerOpenApi(app, config);
   await registerHealthRoute(app, config);
   await registerAuthRoute(app, config, {
@@ -683,6 +686,46 @@ export async function buildApiApp(
   }
 
   return app;
+}
+
+function registerHttpRateLimit(app: FastifyInstance, config: PineConfig): void {
+  if (!config.http.rateLimitEnabled) {
+    return;
+  }
+
+  const buckets = new Map<string, { count: number; resetAtMs: number }>();
+  const windowMs = config.http.rateLimitWindowSeconds * 1000;
+
+  app.addHook('onRequest', (request, reply, done) => {
+    const requestPath = request.url.split('?', 1)[0] ?? request.url;
+    if (requestPath === HEALTH_RATE_LIMIT_EXEMPT_PATH) {
+      done();
+      return;
+    }
+
+    const nowMs = Date.now();
+    const key = request.ip || request.socket.remoteAddress || 'unknown';
+    const existingBucket = buckets.get(key);
+    const bucket =
+      existingBucket === undefined || existingBucket.resetAtMs <= nowMs
+        ? { count: 0, resetAtMs: nowMs + windowMs }
+        : existingBucket;
+
+    bucket.count += 1;
+    buckets.set(key, bucket);
+
+    if (bucket.count <= config.http.rateLimitMaxRequests) {
+      done();
+      return;
+    }
+
+    const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAtMs - nowMs) / 1000));
+    reply.header('retry-after', String(retryAfterSeconds));
+    reply.code(429).send({
+      error: 'rate_limit_exceeded',
+      message: 'Too many requests.',
+    });
+  });
 }
 
 async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiResolvedServiceBundle> {

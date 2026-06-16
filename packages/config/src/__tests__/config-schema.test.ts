@@ -850,6 +850,34 @@ describe('loadConfigFromEnv', () => {
     expect(config.provider.callMaxRetries).toBe(1);
   });
 
+  it('loads HTTP guardrail settings with defaults', () => {
+    const config = loadConfigFromEnv(validEnv);
+
+    expect(config.http).toEqual({
+      bodyLimitBytes: 1_048_576,
+      rateLimitEnabled: true,
+      rateLimitMaxRequests: 600,
+      rateLimitWindowSeconds: 60,
+    });
+  });
+
+  it('loads configured HTTP guardrail settings', () => {
+    const config = loadConfigFromEnv({
+      ...validEnv,
+      HTTP_BODY_LIMIT_BYTES: '2048',
+      HTTP_RATE_LIMIT_ENABLED: 'false',
+      HTTP_RATE_LIMIT_MAX_REQUESTS: '25',
+      HTTP_RATE_LIMIT_WINDOW_SECONDS: '10',
+    });
+
+    expect(config.http).toEqual({
+      bodyLimitBytes: 2048,
+      rateLimitEnabled: false,
+      rateLimitMaxRequests: 25,
+      rateLimitWindowSeconds: 10,
+    });
+  });
+
   it('loads provider analytics defaults', () => {
     const config = loadConfigFromEnv(validEnv);
 
@@ -1537,6 +1565,29 @@ describe('loadConfigFromEnv', () => {
         PROVIDER_CALL_MAX_RETRIES: '4',
       }),
     ).toThrow(/PROVIDER_CALL_MAX_RETRIES/);
+  });
+
+  it('rejects HTTP guardrail settings outside supported ranges', () => {
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        HTTP_BODY_LIMIT_BYTES: '1023',
+      }),
+    ).toThrow(/HTTP_BODY_LIMIT_BYTES/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        HTTP_RATE_LIMIT_MAX_REQUESTS: '0',
+      }),
+    ).toThrow(/HTTP_RATE_LIMIT_MAX_REQUESTS/u);
+
+    expect(() =>
+      loadConfigFromEnv({
+        ...validEnv,
+        HTTP_RATE_LIMIT_WINDOW_SECONDS: '0',
+      }),
+    ).toThrow(/HTTP_RATE_LIMIT_WINDOW_SECONDS/u);
   });
 
   it('loads auth session and public API settings', () => {
