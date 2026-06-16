@@ -8,8 +8,8 @@
   --pc-surface-muted: #eef5ef;
   --pc-ink: #0a2f2f;
   --pc-ink-strong: #003434;
-  --pc-muted: #5f6f6b;
-  --pc-muted-strong: #33504d;
+  --pc-muted: #4f615d;
+  --pc-muted-strong: #2a4340;
   --pc-border: #dfe8e2;
   --pc-border-strong: #c8d8cf;
   --pc-brand: #003434;
@@ -290,7 +290,7 @@ a {
 }
 
 .eyebrow {
-  color: #4b5563;
+  color: var(--pc-muted-strong);
   font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
@@ -391,6 +391,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  align-items: center;
 }
 
 .connector-actions .auth-primary-action,
@@ -470,11 +471,11 @@ a {
 .pc-card-section {
   display: grid;
   gap: 14px;
-  padding: 18px;
+  padding: 16px;
   border: 1px solid var(--pc-border);
   border-radius: 16px;
   background: var(--pc-surface);
-  box-shadow: var(--pc-shadow-sm);
+  box-shadow: none;
 }
 
 .pc-stat-card,
@@ -492,7 +493,7 @@ a {
 
 .pc-stat-card span,
 .pc-status-card span {
-  color: var(--pc-muted);
+  color: var(--pc-muted-strong);
   font-size: 12px;
   font-weight: 750;
   text-transform: none;
@@ -508,6 +509,11 @@ a {
 .pc-status-card strong {
   font-size: 16px;
   overflow-wrap: anywhere;
+}
+
+.pc-stat-card .pc-badge,
+.pc-status-card .pc-badge {
+  justify-self: start;
 }
 
 .pc-metadata-card {
@@ -608,11 +614,11 @@ a {
   grid-template-columns: minmax(180px, 1.25fr) minmax(180px, 1fr) minmax(220px, auto);
   align-items: center;
   gap: var(--mn-space-4);
-  padding: var(--mn-space-4);
+  padding: var(--mn-space-3) var(--mn-space-4);
   border: 1px solid var(--mn-border-subtle);
   border-radius: var(--mn-radius-md);
-  background: var(--mn-surface);
-  box-shadow: var(--mn-shadow-xs);
+  background: color-mix(in srgb, var(--mn-surface) 88%, transparent);
+  box-shadow: none;
 }
 
 .pc-connected-metadata {
@@ -708,6 +714,7 @@ a {
 }
 
 .pc-entity-title {
+  margin: 0;
   color: var(--pc-ink-strong);
   font-size: 17px;
   line-height: 1.2;
@@ -807,6 +814,7 @@ a {
 
 .pc-tool-row span,
 .pc-card-description {
+  margin: 0;
   color: var(--pc-muted-strong);
   font-size: 13px;
   line-height: 1.5;
@@ -1343,11 +1351,11 @@ a {
 .pc-catalog-panel {
   display: grid;
   gap: var(--mn-space-4);
-  padding: var(--mn-space-6);
+  padding: var(--mn-space-5);
   border: 1px solid var(--mn-border-subtle);
-  border-radius: var(--mn-radius-sheet);
+  border-radius: var(--mn-radius-lg);
   background: var(--mn-surface);
-  box-shadow: var(--mn-shadow-sm);
+  box-shadow: none;
 }
 
 .pc-catalog-hero {
@@ -1390,11 +1398,11 @@ a {
 .pc-catalog-summary-card {
   display: grid;
   gap: var(--mn-space-2);
-  padding: var(--mn-space-4);
+  padding: var(--mn-space-3);
   border: 1px solid var(--mn-border-subtle);
   border-radius: var(--mn-radius-md);
-  background: var(--mn-surface);
-  box-shadow: var(--mn-shadow-xs);
+  background: color-mix(in srgb, var(--mn-surface) 92%, transparent);
+  box-shadow: none;
 }
 
 .pc-catalog-summary-card span {
@@ -1501,11 +1509,11 @@ a {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--mn-space-4);
-  padding: var(--mn-space-4);
+  padding: var(--mn-space-3) var(--mn-space-4);
   border: 1px solid var(--mn-border-subtle);
   border-radius: var(--mn-radius-md);
-  background: var(--mn-surface);
-  box-shadow: var(--mn-shadow-xs);
+  background: color-mix(in srgb, var(--mn-surface) 92%, transparent);
+  box-shadow: none;
 }
 
 .pc-catalog-row-main {
@@ -1713,4 +1721,189 @@ a {
     width: 100%;
     min-height: 44px;
   }
+}
+
+/* Provider search and filtering */
+.provider-search-section {
+  margin-bottom: 20px;
+}
+
+.provider-search-input {
+  width: 100%;
+  max-width: 400px;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  background: var(--pc-surface);
+  color: var(--pc-ink);
+}
+
+.provider-search-input::placeholder {
+  color: var(--pc-muted);
+}
+
+.provider-search-input:focus {
+  outline: none;
+  border-color: var(--pc-brand);
+  box-shadow: 0 0 0 3px rgba(0, 52, 52, 0.1);
+}
+
+/* Clickable MCP count badge */
+.provider-mcp-count-badge {
+  cursor: pointer;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--pc-ink-strong);
+}
+
+.provider-mcp-count-badge:hover {
+  background: var(--pc-surface-soft);
+  border-color: var(--pc-brand);
+}
+
+.provider-mcp-count-badge:active {
+  background: var(--pc-surface-muted);
+}
+
+/* Fix for endpoint/tool cards wrapping */
+.pc-card-top {
+  flex-wrap: wrap;
+}
+
+.pc-stat-card {
+  flex: 0 1 calc(50% - 5px);
+  min-width: 150px;
+}
+
+@media (min-width: 1024px) {
+  .pc-stat-card {
+    flex: 0 1 calc(33.333% - 7px);
+  }
+}
+
+/* MCP accordion — vertical list of full-width server rows */
+.pc-mcp-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 12px;
+  border: 1px solid var(--pc-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pc-mcp-accordion-item {
+  border-bottom: 1px solid var(--pc-border);
+}
+
+.pc-mcp-accordion-item:last-child {
+  border-bottom: none;
+}
+
+.pc-mcp-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 0;
+  background: var(--pc-surface);
+  color: var(--pc-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pc-mcp-chip:hover {
+  background: var(--pc-surface-soft);
+}
+
+.pc-mcp-chip--active {
+  background: var(--pc-brand-soft);
+}
+
+.pc-entity-icon--sm {
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.pc-mcp-chip-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pc-mcp-chip-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pc-ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-mcp-chip-slug {
+  font-size: 11px;
+  color: var(--pc-muted-strong);
+  font-family: var(--pc-font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-mcp-chip-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.pc-mcp-chip-chevron {
+  font-size: 10px;
+  color: var(--pc-muted);
+  flex-shrink: 0;
+}
+
+/* MCP detail panel — full-width below the chip, inside accordion */
+.pc-mcp-detail-panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px 20px 24px;
+  border-top: 1px solid var(--pc-border);
+  background: var(--pc-surface-soft);
+  box-shadow: none;
+}
+
+.pc-mcp-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Grid layout for endpoints in the detail panel */
+.pc-mcp-endpoint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+/* Grid layout for tools in the detail panel */
+.pc-mcp-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
 }
