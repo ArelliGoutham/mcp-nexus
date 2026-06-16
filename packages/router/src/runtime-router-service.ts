@@ -12,10 +12,20 @@ import { summarizeMaskedPayload } from './masking.js';
 import type { ProviderMcpClient, ProviderMcpSafeError } from './provider-mcp-client.js';
 import type { RuntimePolicyDecision, RuntimePolicyService } from './runtime-policy-service.js';
 import type { RuntimeDenialReason } from './router-schemas.js';
+import { scanForPromptInjection } from './prompt-injection-scanner.js';
+import { scanForPii } from './pii-monitor.js';
 
 interface TextContentItem {
   readonly type: 'text';
   readonly text: string;
+}
+
+interface NormalizeContext {
+  readonly auditWriter: AuditEventWriter;
+  readonly requestId: string;
+  readonly actorUserId: string;
+  readonly toolId: string;
+  readonly environment: EndpointEnvironment;
 }
 
 /**
@@ -225,7 +235,13 @@ export class RuntimeRouterService {
         },
       });
 
-      return normalizeProviderSuccess(providerResult.result);
+      return normalizeProviderSuccess(providerResult.result, {
+        auditWriter: this.auditWriter,
+        requestId: input.requestId,
+        actorUserId: input.user.id,
+        toolId: decision.target.tool.id,
+        environment: this.environment,
+      });
     }
 
     await this.auditWriter.write({
@@ -541,11 +557,57 @@ const providerFailureResult = (error: ProviderMcpSafeError): RuntimeRouterToolCa
   },
 });
 
-const normalizeProviderSuccess = (result: unknown): RuntimeRouterToolCallResult => {
+const normalizeProviderSuccess = (
+  result: unknown,
+  ctx: NormalizeContext,
+): RuntimeRouterToolCallResult => {
   if (isObject(result) && Array.isArray(result.content)) {
+    const scannedContent = (result.content as readonly TextContentItem[]).map(
+      (item) => {
+        if (item.type !== 'text') return item;
+
+        // Prompt injection detection (OWASP LLM01)
+        const injectionScan = scanForPromptInjection(item.text);
+        if (injectionScan.detected) {
+          void ctx.auditWriter.write({
+            eventType: 'security.prompt_injection_detected',
+            actorUserId: ctx.actorUserId,
+            targetType: 'mcp_tool',
+            targetId: ctx.toolId,
+            requestId: ctx.requestId,
+            environment: ctx.environment,
+            decision: 'deny',
+            reason: injectionScan.matchedCategory,
+            metadata: {},
+          });
+          return { type: 'text' as const, text: injectionScan.safeReplacement };
+        }
+
+        // PII monitoring (OWASP LLM06) — observe only, do not redact
+        const piiScan = scanForPii(item.text);
+        if (piiScan.detected) {
+          void ctx.auditWriter.write({
+            eventType: 'security.pii_detected_in_tool_response',
+            actorUserId: ctx.actorUserId,
+            targetType: 'mcp_tool',
+            targetId: ctx.toolId,
+            requestId: ctx.requestId,
+            environment: ctx.environment,
+            decision: 'allow',
+            reason: 'pii_observed',
+            metadata: { piiCategories: [...piiScan.categories] },
+          });
+        }
+
+        return item;
+      },
+    );
+
     return {
-      content: result.content as readonly TextContentItem[],
-      ...('structuredContent' in result ? { structuredContent: result.structuredContent } : {}),
+      content: scannedContent,
+      ...(isObject(result) && 'structuredContent' in result
+        ? { structuredContent: result['structuredContent'] }
+        : {}),
     };
   }
 

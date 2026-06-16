@@ -1,6 +1,8 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 
+import { scanForPromptInjection } from './prompt-injection-scanner.js';
+
 /**
  * Input for one provider-hosted MCP JSON-RPC tool call.
  */
@@ -772,6 +774,16 @@ const parseDiscoveredTool = (tool: unknown): ProviderMcpDiscoveredTool | null =>
 
   if (!copyOptionalString(tool, parsed, 'description')) {
     return null;
+  }
+
+  // Prompt injection detection on tool descriptions (OWASP LLM01)
+  const descriptionScan =
+    typeof parsed.description === 'string'
+      ? scanForPromptInjection(parsed.description)
+      : { detected: false as const };
+
+  if (descriptionScan.detected) {
+    parsed.description = '[Description blocked: potential prompt injection detected]';
   }
 
   if (!copyOptionalSchema(tool, parsed, 'inputSchema')) {
