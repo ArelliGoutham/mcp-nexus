@@ -400,6 +400,7 @@ export const auditEventTypes = [
   'runtime.rate_limit_denied',
   'runtime.tool_call_denied',
   'runtime.tool_decision',
+  'user.subject_access_request_fulfilled',
   'vault.token_stored',
   'vault.tokens_revoked',
   'vault.tokens_rotated_after_refresh',
