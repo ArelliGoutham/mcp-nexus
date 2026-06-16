@@ -198,7 +198,13 @@ const rawConfigSchema = z
     KEYCLOAK_CLIENT_SECRET: z.string().min(1),
     AUTH_MODE: authModeSchema,
     SESSION_COOKIE_NAME: z.string().min(1).default('pine_connect_session'),
-    SESSION_SECRET: z.string().min(32),
+    SESSION_SECRET: z
+      .string()
+      .min(32)
+      .refine(
+        (v) => !v.startsWith('local-development') || process.env['PINE_ENV'] !== 'prod',
+        { message: 'SESSION_SECRET must not use local development default in production' },
+      ),
     SESSION_TTL_SECONDS: ttlSecondsSchema.default(3600),
     SESSION_COOKIE_SECURE: booleanStringSchema.default('false'),
     AUTH_STATE_TTL_SECONDS: ttlSecondsSchema.default(600),
@@ -209,7 +215,13 @@ const rawConfigSchema = z
     TOKEN_ENCRYPTION_LOCAL_SECRET: z.string().optional(),
     TOKEN_ENCRYPTION_KMS_PROVIDER: tokenEncryptionKmsProviderSchema.optional(),
     TOKEN_ENCRYPTION_KMS_KEY_ID: z.string().trim().min(1).optional(),
-    TOKEN_ENCRYPTION_KEY_VERSION: z.string().min(1),
+    TOKEN_ENCRYPTION_KEY_VERSION: z
+      .string()
+      .min(1)
+      .refine(
+        (v) => v !== 'local-v1' || process.env['PINE_ENV'] !== 'prod',
+        { message: 'TOKEN_ENCRYPTION_KEY_VERSION must not use local default in production' },
+      ),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
     HTTP_BODY_LIMIT_BYTES: httpBodyLimitBytesSchema.default(1_048_576),
