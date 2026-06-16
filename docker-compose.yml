@@ -10,7 +10,8 @@ x-api-environment: &api-environment
   MCP_PUBLIC_URL: http://localhost:4000/mcp
   DATABASE_URL: postgres://pine:pinedev@postgres:5432/pine_connect
   REDIS_URL: redis://redis:6379
-  KEYCLOAK_ISSUER_URL: http://localhost:8080/realms/pine-connect
+  KEYCLOAK_ISSUER_URL: http://keycloak:8080/realms/pine-connect
+  KEYCLOAK_PUBLIC_ISSUER_URL: http://localhost:8080/realms/pine-connect
   KEYCLOAK_CLIENT_ID: pine-connect-web
   KEYCLOAK_CLIENT_SECRET: local-secret
   AUTH_MODE: keycloak
