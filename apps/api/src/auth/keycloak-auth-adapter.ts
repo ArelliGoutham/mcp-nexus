@@ -74,7 +74,18 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       ...(input.promptLogin ? { prompt: 'login' } : {}),
     });
 
-    return authorizationUrl.toString();
+    // Replace internal issuer URL with public URL if they differ
+    let urlString = authorizationUrl.toString();
+    const internalUrl = new URL(this.config.keycloak.issuerUrl);
+    const publicUrl = new URL(this.config.keycloak.publicIssuerUrl);
+    if (internalUrl.hostname !== publicUrl.hostname || internalUrl.port !== publicUrl.port) {
+      urlString = urlString.replace(
+        `${internalUrl.protocol}//${internalUrl.host}`,
+        `${publicUrl.protocol}//${publicUrl.host}`,
+      );
+    }
+
+    return urlString;
   }
 
   /**

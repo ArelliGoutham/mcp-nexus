@@ -193,6 +193,7 @@ const rawConfigSchema = z
     DATABASE_URL: databaseUrlSchema,
     REDIS_URL: redisUrlSchema,
     KEYCLOAK_ISSUER_URL: httpUrlSchema,
+    KEYCLOAK_PUBLIC_ISSUER_URL: httpUrlSchema.optional(),
     KEYCLOAK_CLIENT_ID: z.string().min(1),
     KEYCLOAK_CLIENT_SECRET: z.string().min(1),
     AUTH_MODE: authModeSchema,
@@ -647,6 +648,7 @@ export interface PineConfig {
   };
   readonly keycloak: {
     readonly issuerUrl: string;
+    readonly publicIssuerUrl: string;
     readonly clientId: string;
     readonly clientSecret: string;
   };
@@ -771,6 +773,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     },
     keycloak: {
       issuerUrl: parsed.KEYCLOAK_ISSUER_URL,
+      publicIssuerUrl: parsed.KEYCLOAK_PUBLIC_ISSUER_URL ?? parsed.KEYCLOAK_ISSUER_URL,
       clientId: parsed.KEYCLOAK_CLIENT_ID,
       clientSecret: parsed.KEYCLOAK_CLIENT_SECRET,
     },
