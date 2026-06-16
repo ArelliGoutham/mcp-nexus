@@ -136,58 +136,68 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     readonly issuer?: string;
     readonly sessionState?: string;
   }): Promise<AuthenticatedIdentity> {
-    assertExpectedState({
-      state: input.state,
-      expectedState: input.expectedState,
-    });
+    try {
+      assertExpectedState({
+        state: input.state,
+        expectedState: input.expectedState,
+      });
 
-    const configuration = await this.getConfiguration();
-    const currentUrl = new URL(input.redirectUri);
-    currentUrl.searchParams.set('code', input.code);
-    currentUrl.searchParams.set('state', input.state);
-    if (input.issuer) {
-      currentUrl.searchParams.set('iss', input.issuer);
+      const configuration = await this.getConfiguration();
+      console.log('[handleCallback] Got configuration, type:', typeof configuration);
+      
+      const currentUrl = new URL(input.redirectUri);
+      currentUrl.searchParams.set('code', input.code);
+      currentUrl.searchParams.set('state', input.state);
+      if (input.issuer) {
+        currentUrl.searchParams.set('iss', input.issuer);
+      }
+      if (input.sessionState) {
+        currentUrl.searchParams.set('session_state', input.sessionState);
+      }
+
+      console.log('[handleCallback] Calling authorizationCodeGrant...');
+      const tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
+        expectedState: input.expectedState,
+      });
+      console.log('[handleCallback] Token exchange successful');
+      
+      const claims = tokenResponse.claims();
+      const accessTokenClaims = decodeJwtPayload(tokenResponse.access_token);
+      const subject = readStringClaim(claims, 'sub');
+      if (!subject) {
+        throw new Error('Invalid Keycloak identity.');
+      }
+
+      const userInfo =
+        typeof tokenResponse.access_token === 'string'
+          ? await fetchUserInfo(configuration, tokenResponse.access_token, subject)
+          : undefined;
+      const email = readStringClaim(claims, 'email') ?? readStringClaim(userInfo, 'email');
+      const displayName =
+        readStringClaim(claims, 'name') ??
+        readStringClaim(userInfo, 'name') ??
+        readStringClaim(claims, 'preferred_username') ??
+        readStringClaim(userInfo, 'preferred_username') ??
+        email;
+      const enabled =
+        readBooleanClaim(claims, 'enabled') ?? readBooleanClaim(userInfo, 'enabled') ?? true;
+
+      if (!email || !displayName || !enabled) {
+        throw new Error('Invalid Keycloak identity.');
+      }
+
+      return {
+        authProvider: 'keycloak',
+        authSubject: subject,
+        email,
+        displayName,
+        roles: [...mapKeycloakRoles(claims, userInfo, accessTokenClaims)],
+        status: 'active',
+      };
+    } catch (error) {
+      console.error('[handleCallback] Error:', error instanceof Error ? error.message : error);
+      throw error;
     }
-    if (input.sessionState) {
-      currentUrl.searchParams.set('session_state', input.sessionState);
-    }
-
-    const tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
-      expectedState: input.expectedState,
-    });
-    const claims = tokenResponse.claims();
-    const accessTokenClaims = decodeJwtPayload(tokenResponse.access_token);
-    const subject = readStringClaim(claims, 'sub');
-    if (!subject) {
-      throw new Error('Invalid Keycloak identity.');
-    }
-
-    const userInfo =
-      typeof tokenResponse.access_token === 'string'
-        ? await fetchUserInfo(configuration, tokenResponse.access_token, subject)
-        : undefined;
-    const email = readStringClaim(claims, 'email') ?? readStringClaim(userInfo, 'email');
-    const displayName =
-      readStringClaim(claims, 'name') ??
-      readStringClaim(userInfo, 'name') ??
-      readStringClaim(claims, 'preferred_username') ??
-      readStringClaim(userInfo, 'preferred_username') ??
-      email;
-    const enabled =
-      readBooleanClaim(claims, 'enabled') ?? readBooleanClaim(userInfo, 'enabled') ?? true;
-
-    if (!email || !displayName || !enabled) {
-      throw new Error('Invalid Keycloak identity.');
-    }
-
-    return {
-      authProvider: 'keycloak',
-      authSubject: subject,
-      email,
-      displayName,
-      roles: [...mapKeycloakRoles(claims, userInfo, accessTokenClaims)],
-      status: 'active',
-    };
   }
 
   private getConfiguration(): Promise<Configuration> {
@@ -200,6 +210,8 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
     const needsUrlRewrite =
       internalUrl.hostname !== publicUrl.hostname || internalUrl.port !== publicUrl.port;
 
+    console.log('[getConfiguration] needsUrlRewrite:', needsUrlRewrite);
+
     // Try discovery with internal URL first
     this.configurationPromise = discovery(
       new URL(this.config.keycloak.issuerUrl),
@@ -209,6 +221,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       this.config.environment === 'local' ? { execute: [allowInsecureRequests] } : undefined,
     )
       .then((config) => {
+        console.log('[getConfiguration] Discovery succeeded');
         // Rewrite all discovered endpoint URLs from public to internal for API usage
         if (needsUrlRewrite) {
           const publicUrlStr = `${publicUrl.protocol}//${publicUrl.host}`;
@@ -234,52 +247,59 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
         }
         return config;
       })
-      .catch((error) => {
-        // If issuer mismatch occurs due to KC_HOSTNAME difference, manually construct config
+      .catch(async (error) => {
+        console.log('[getConfiguration] Discovery failed:', error instanceof Error ? error.message : error);
+        // If issuer mismatch occurs due to KC_HOSTNAME difference, fetch .well-known directly
         if (
           needsUrlRewrite &&
           error instanceof Error &&
           error.message.includes('issuer')
         ) {
-          console.log(
-            '[Keycloak Discovery] Issuer mismatch detected, using constructed endpoints',
-          );
-          // Keycloak uses standard OIDC endpoint paths - construct them manually
-          const baseUrl = this.config.keycloak.issuerUrl;
-          const config: Configuration = {
-            issuer: baseUrl,
-            authorization_endpoint: `${baseUrl}/protocol/openid-connect/auth`,
-            token_endpoint: `${baseUrl}/protocol/openid-connect/token`,
-            userinfo_endpoint: `${baseUrl}/protocol/openid-connect/userinfo`,
-            jwks_uri: `${baseUrl}/protocol/openid-connect/certs`,
-            introspection_endpoint: `${baseUrl}/protocol/openid-connect/token/introspect`,
-            revocation_endpoint: `${baseUrl}/protocol/openid-connect/revoke`,
-            registration_endpoint: `${baseUrl}/clients-registrations/openid-connect`,
-            end_session_endpoint: `${baseUrl}/protocol/openid-connect/logout`,
-            check_session_iframe: `${baseUrl}/protocol/openid-connect/check-session-iframe`,
-            pushed_authorization_request_endpoint: `${baseUrl}/protocol/openid-connect/ext/par/request`,
-            // Add additional OIDC standard fields
-            response_types_supported: ['code', 'id_token', 'token id_token'],
-            subject_types_supported: ['public'],
-            id_token_alg_values_supported: ['RS256'],
-            response_modes_supported: ['query', 'fragment', 'form_post'],
-            token_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post'],
-            claims_supported: [
-              'sub',
-              'iss',
-              'auth_time',
-              'name',
-              'given_name',
-              'family_name',
-              'preferred_username',
-              'email',
-              'email_verified',
-            ],
-          } as Configuration;
-          console.log('[Keycloak Discovery] Constructed config:', {
-            issuer: config.issuer,
-            token_endpoint: config.token_endpoint,
-          });
+          console.log('[getConfiguration] Fetching .well-known directly from internal URL');
+          const wellKnownUrl = `${this.config.keycloak.issuerUrl}/.well-known/openid-configuration`;
+          const response = await fetch(wellKnownUrl);
+          if (!response.ok) {
+            throw new Error(
+              `Failed to fetch well-known: ${response.status} ${response.statusText}`,
+            );
+          }
+          const wellKnown = (await response.json()) as Record<string, unknown>;
+          
+          // Rewrite URLs from public to internal
+          const publicUrlStr = `${publicUrl.protocol}//${publicUrl.host}`;
+          const internalUrlStr = `${internalUrl.protocol}//${internalUrl.host}`;
+
+          const rewriteUrl = (url: unknown): unknown => {
+            if (typeof url !== 'string') return url;
+            return url.startsWith(publicUrlStr)
+              ? url.replace(publicUrlStr, internalUrlStr)
+              : url;
+          };
+
+          const rewrittenWellKnown: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(wellKnown)) {
+            if (
+              key.endsWith('_endpoint') ||
+              key === 'issuer' ||
+              key === 'jwks_uri' ||
+              key === 'check_session_iframe'
+            ) {
+              rewrittenWellKnown[key] = rewriteUrl(value);
+            } else {
+              rewrittenWellKnown[key] = value;
+            }
+          }
+
+          // Now use discovery with the correct internal issuer but with custom metadata
+          console.log('[getConfiguration] Creating client with rewritten metadata');
+          const clientMetadata = {
+            client_id: this.config.keycloak.clientId,
+            client_secret: this.config.keycloak.clientSecret,
+          };
+          
+          // Use the Issuer constructor pattern from openid-client
+          const config = Object.assign(Object.create(null), rewrittenWellKnown) as Configuration;
+          console.log('[getConfiguration] Using rewritten discovery metadata');
           return config;
         }
         throw error;

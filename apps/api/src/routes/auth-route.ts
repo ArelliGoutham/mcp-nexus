@@ -343,7 +343,8 @@ export function registerAuthRoute(
         ...(parsed.issuer ? { issuer: parsed.issuer } : {}),
         ...(parsed.sessionState ? { sessionState: parsed.sessionState } : {}),
       });
-    } catch {
+    } catch (error) {
+      console.error('[keycloak/callback] Exchange failed:', error instanceof Error ? error.message : error);
       await writeKeycloakCallbackDenied({
         auditWriter: dependencies.auditWriter,
         logger: request.log,
