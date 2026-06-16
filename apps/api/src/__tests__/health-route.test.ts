@@ -7,8 +7,8 @@ import { createApiTestConfig } from './api-test-config.js';
 
 const config = createApiTestConfig();
 
-function buildHealthApp() {
-  return buildApiApp(config, {
+function buildHealthApp(appConfig = config) {
+  return buildApiApp(appConfig, {
     authServiceFactory: () => ({
       continueAsLocalUser: () =>
         Promise.reject(new Error('Health route test must not call continueAsLocalUser.')),
@@ -22,6 +22,52 @@ function buildHealthApp() {
 }
 
 describe('GET /health', () => {
+  it('uses the configured request body limit before route handlers run', async () => {
+    const app = await buildHealthApp(
+      createApiTestConfig({
+        http: {
+          bodyLimitBytes: 64,
+          rateLimitEnabled: false,
+        },
+      }),
+    );
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/oauth/register',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        client_name: 'x'.repeat(160),
+        redirect_uris: ['https://chat.openai.com/aip/plugin/callback'],
+        grant_types: ['authorization_code'],
+        response_types: ['code'],
+      }),
+    });
+
+    expect(response.statusCode).toBe(413);
+
+    await app.close();
+  });
+
+  it('does not rate-limit health probes', async () => {
+    const app = await buildHealthApp(
+      createApiTestConfig({
+        http: {
+          rateLimitMaxRequests: 1,
+          rateLimitWindowSeconds: 60,
+        },
+      }),
+    );
+
+    const firstResponse = await app.inject({ method: 'GET', url: '/health' });
+    const secondResponse = await app.inject({ method: 'GET', url: '/health' });
+
+    expect(firstResponse.statusCode).toBe(200);
+    expect(secondResponse.statusCode).toBe(200);
+
+    await app.close();
+  });
+
   it('allows credentialed browser requests from the configured web origin', async () => {
     const app = await buildHealthApp();
 
@@ -146,6 +192,30 @@ describe('GET /health', () => {
 });
 
 describe('GET /ready', () => {
+  it('rate-limits non-health endpoints by client IP', async () => {
+    const app = await buildHealthApp(
+      createApiTestConfig({
+        http: {
+          rateLimitMaxRequests: 1,
+          rateLimitWindowSeconds: 60,
+        },
+      }),
+    );
+
+    const firstResponse = await app.inject({ method: 'GET', url: '/ready' });
+    const secondResponse = await app.inject({ method: 'GET', url: '/ready' });
+
+    expect(firstResponse.statusCode).toBe(200);
+    expect(secondResponse.statusCode).toBe(429);
+    expect(secondResponse.headers['retry-after']).toBe('60');
+    expect(secondResponse.json()).toEqual({
+      error: 'rate_limit_exceeded',
+      message: 'Too many requests.',
+    });
+
+    await app.close();
+  });
+
   it('returns safe local readiness summaries without leaking infrastructure secrets', async () => {
     const app = await buildHealthApp();
 

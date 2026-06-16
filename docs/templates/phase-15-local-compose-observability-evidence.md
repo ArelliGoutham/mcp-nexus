@@ -14,6 +14,7 @@ Phase 15 local compose observability source status: pass
 | grafana_provisioning            | pass   | Grafana provisioning source markers are present.            |
 | local_runtime_docs              | pass   | Local runtime docs source markers are present.              |
 | phase15_product_tracking        | pass   | Phase 15 product tracking source markers are present.       |
+| local_observability_retention   | pass   | Local observability retention source markers are present.   |
 
 ## No-Secrets Boundary
 

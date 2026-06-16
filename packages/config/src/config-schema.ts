@@ -65,6 +65,23 @@ const ttlSecondsSchema = z.coerce
   .max(60 * 60 * 24 * 30);
 const providerCallTimeoutMsSchema = z.coerce.number().int().min(100).max(30000);
 const providerCallMaxRetriesSchema = z.coerce.number().int().min(0).max(3);
+const httpBodyLimitBytesSchema = z.coerce
+  .number()
+  .int()
+  .min(1024, { message: 'HTTP_BODY_LIMIT_BYTES must be at least 1024' })
+  .max(10 * 1024 * 1024, {
+    message: 'HTTP_BODY_LIMIT_BYTES must be at most 10485760',
+  });
+const httpRateLimitMaxRequestsSchema = z.coerce
+  .number()
+  .int()
+  .min(1, { message: 'HTTP_RATE_LIMIT_MAX_REQUESTS must be at least 1' })
+  .max(100000, { message: 'HTTP_RATE_LIMIT_MAX_REQUESTS must be at most 100000' });
+const httpRateLimitWindowSecondsSchema = z.coerce
+  .number()
+  .int()
+  .min(1, { message: 'HTTP_RATE_LIMIT_WINDOW_SECONDS must be at least 1' })
+  .max(3600, { message: 'HTTP_RATE_LIMIT_WINDOW_SECONDS must be at most 3600' });
 const providerAnalyticsRetentionDaysSchema = z.coerce
   .number()
   .int()
@@ -194,6 +211,10 @@ const rawConfigSchema = z
     TOKEN_ENCRYPTION_KEY_VERSION: z.string().min(1),
     LOG_LEVEL: logLevelSchema.default('info'),
     LOGGING_ENABLED: booleanStringSchema.default('true'),
+    HTTP_BODY_LIMIT_BYTES: httpBodyLimitBytesSchema.default(1_048_576),
+    HTTP_RATE_LIMIT_ENABLED: booleanStringSchema.default('true'),
+    HTTP_RATE_LIMIT_MAX_REQUESTS: httpRateLimitMaxRequestsSchema.default(600),
+    HTTP_RATE_LIMIT_WINDOW_SECONDS: httpRateLimitWindowSecondsSchema.default(60),
     AUDIT_ENABLED: booleanStringSchema.default('true'),
     IMMUTABLE_AUDIT_SINK: evidenceSinkSchema.default('memory'),
     IMMUTABLE_AUDIT_FAIL_CLOSED: booleanStringSchema.default('false'),
@@ -659,6 +680,12 @@ export interface PineConfig {
     readonly level: z.infer<typeof logLevelSchema>;
     readonly enabled: boolean;
   };
+  readonly http: {
+    readonly bodyLimitBytes: number;
+    readonly rateLimitEnabled: boolean;
+    readonly rateLimitMaxRequests: number;
+    readonly rateLimitWindowSeconds: number;
+  };
   readonly audit: {
     readonly enabled: boolean;
     readonly immutable: {
@@ -784,6 +811,12 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     logging: {
       level: parsed.LOG_LEVEL,
       enabled: parsed.LOGGING_ENABLED,
+    },
+    http: {
+      bodyLimitBytes: parsed.HTTP_BODY_LIMIT_BYTES,
+      rateLimitEnabled: parsed.HTTP_RATE_LIMIT_ENABLED,
+      rateLimitMaxRequests: parsed.HTTP_RATE_LIMIT_MAX_REQUESTS,
+      rateLimitWindowSeconds: parsed.HTTP_RATE_LIMIT_WINDOW_SECONDS,
     },
     audit: {
       enabled: parsed.AUDIT_ENABLED,

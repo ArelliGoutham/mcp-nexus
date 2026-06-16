@@ -10,6 +10,7 @@ export const phase15LocalComposeObservabilitySourceIds = [
   'observability_collector_configs',
   'grafana_provisioning',
   'local_runtime_docs',
+  'local_observability_retention',
   'phase15_product_tracking',
 ];
 
@@ -250,6 +251,33 @@ const phase15SourceManifest = [
           'containerized local API and web runtime',
           'Grafana, Loki, Prometheus, Tempo, and Alloy',
           'Phase 15 local smoke report passes',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'local_observability_retention',
+    label: 'Local observability retention',
+    paths: [
+      {
+        path: 'docker-compose.yml',
+        markers: ['--storage.tsdb.retention.time=3d'],
+      },
+      {
+        path: 'infra/observability/loki/loki-config.yml',
+        markers: [
+          'retention_period: 72h',
+          'retention_enabled: true',
+          'working_directory: /loki/compactor',
+          'delete_request_store: filesystem',
+        ],
+      },
+      {
+        path: 'docs/development/local-runtime.md',
+        markers: [
+          'Prometheus keeps local metrics for 3 days',
+          'Loki keeps local logs for 72 hours',
+          'local observability retention is intentionally short',
         ],
       },
     ],
