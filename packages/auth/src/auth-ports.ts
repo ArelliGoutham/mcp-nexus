@@ -66,6 +66,15 @@ export interface AuthRepository {
   ): Promise<AiClientConnection>;
   /** Finds an active or inactive session by ID and includes the owning user. */
   findSessionById(sessionId: string): Promise<PineSessionWithUser | null>;
+  /** Inserts the default data_processing consent for a user if not already present. */
+  upsertDefaultConsent(userId: string): Promise<void>;
+  /** Returns all consent records for a user. */
+  findUserConsents(userId: string): Promise<ReadonlyArray<{
+    readonly consentType: string;
+    readonly granted: boolean;
+    readonly grantedAt: Date | null;
+    readonly revokedAt: Date | null;
+  }>>;
 }
 
 /**

@@ -160,6 +160,7 @@ export class PineAuthService {
   async continueWithIdentity(input: ContinueWithIdentityInput): Promise<ContinueAsLocalUserResult> {
     const environment = authEnvironmentSchema.parse(input.environment);
     const user = await this.repository.upsertUser(input.identity);
+    await this.repository.upsertDefaultConsent(user.id);
     if (user.status !== 'active') {
       await this.writeSessionRejectedAudit({
         requestId: input.requestId,

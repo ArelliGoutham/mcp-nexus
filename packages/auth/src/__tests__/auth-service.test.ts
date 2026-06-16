@@ -80,6 +80,19 @@ class InMemoryAuthRepository implements AuthRepository {
     }
     return Promise.resolve({ ...session, user });
   }
+
+  upsertDefaultConsent(_userId: string): Promise<void> {
+    return Promise.resolve();
+  }
+
+  findUserConsents(_userId: string): Promise<ReadonlyArray<{
+    readonly consentType: string;
+    readonly granted: boolean;
+    readonly grantedAt: Date | null;
+    readonly revokedAt: Date | null;
+  }>> {
+    return Promise.resolve([]);
+  }
 }
 
 class InMemoryAuditWriter implements AuditEventWriter {

@@ -158,6 +158,21 @@ export interface PineUserTable {
 }
 
 /**
+ * Row shape for Pine Connect user consent records.
+ */
+export interface UserConsentTable {
+  readonly id: Generated<string>;
+  readonly user_id: string;
+  readonly consent_type: string;
+  readonly granted: boolean;
+  readonly granted_at: NullableTimestampColumn;
+  readonly revoked_at: NullableTimestampColumn;
+  readonly ip_address: string | null;
+  readonly created_at: TimestampColumn;
+  readonly updated_at: TimestampColumn;
+}
+
+/**
  * Row shape for server-side Pine Connect sessions storing only hashed session bindings.
  */
 export interface PineSessionTable {
@@ -836,6 +851,7 @@ export interface PineDatabase {
   readonly mcp_endpoints: McpEndpointTable;
   readonly mcp_tools: McpToolTable;
   readonly pine_users: PineUserTable;
+  readonly user_consents: UserConsentTable;
   readonly pine_sessions: PineSessionTable;
   readonly ai_client_connections: AiClientConnectionTable;
   readonly mcp_oauth_clients: McpOAuthClientTable;
