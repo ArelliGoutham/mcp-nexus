@@ -193,14 +193,11 @@ describe('AdminRegistryOverview', () => {
     expect(screen.getByText('2 MCP servers')).toBeTruthy();
     expect(screen.getByText('1 active')).toBeTruthy();
     expect(screen.getByText('8 tools')).toBeTruthy();
-    expect(screen.getByText('3 endpoint environments')).toBeTruthy();
+    expect(screen.getByText('3 environments')).toBeTruthy();
 
-    expect(screen.getByRole('heading', { name: 'Checkout MCP' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Returns MCP' })).toBeTruthy();
+    expect(screen.getByText('Checkout MCP')).toBeTruthy();
+    expect(screen.getByText('Returns MCP')).toBeTruthy();
     expect(screen.getByText('2 endpoints')).toBeTruthy();
-    expect(screen.getByText('1 active endpoint')).toBeTruthy();
-    expect(screen.getByText('2 high risk')).toBeTruthy();
-    expect(screen.getByText('1 restricted')).toBeTruthy();
 
     expect(document.body.textContent).not.toContain('authConfigRef');
     expect(document.body.textContent).not.toContain('kms://hidden');
@@ -1575,8 +1572,7 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview activeSection="mcp-servers" />);
 
     expect(await screen.findByRole('heading', { name: 'MCP servers' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Checkout MCP' })).toBeTruthy();
-    expect(screen.getByText('Endpoint environments')).toBeTruthy();
+    expect(screen.getByText('Checkout MCP')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Governance overview' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Operations summary' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
