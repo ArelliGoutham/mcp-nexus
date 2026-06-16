@@ -9,7 +9,7 @@ describe('UserPortalShell', () => {
     cleanup();
   });
 
-  it('renders marketplace in sidebar and mobile navigation without duplicating it in the top bar', () => {
+  it('renders marketplace in sidebar and mobile navigation without duplicating top-level nav links', () => {
     render(
       <UserPortalShell activeSection="marketplace">
         <p>Body</p>
@@ -17,11 +17,9 @@ describe('UserPortalShell', () => {
     );
 
     expect(screen.getAllByRole('link', { name: /Marketplace/u })).toHaveLength(2);
-    const topNav = screen.getByRole('navigation', { name: 'Customer sections' });
-    expect(within(topNav).queryByRole('link', { name: 'Marketplace' })).toBeNull();
-    expect(within(topNav).getByRole('link', { name: 'Activity' }).getAttribute('href')).toBe(
-      '/activity',
-    );
+    expect(screen.queryByRole('navigation', { name: 'Customer sections' })).toBeNull();
+    const activitySidebarLink = screen.getByLabelText('Workspace activity');
+    expect(activitySidebarLink.getAttribute('href')).toBe('/activity');
     expect(existsSync(join(process.cwd(), 'src/app/marketplace/page.tsx'))).toBe(true);
   });
 

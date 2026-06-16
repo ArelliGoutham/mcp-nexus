@@ -99,6 +99,7 @@ export function McpNexusProductShell({
   const uniqueTopNavigation = navigation.filter(
     (item) => !sidebarNavigationIds.has(item.id) && !sidebarNavigationHrefs.has(item.href),
   );
+  const shouldRenderTopNavigation = uniqueTopNavigation.length > 0;
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -144,7 +145,14 @@ export function McpNexusProductShell({
 
   return (
     <div className={`mn-product-shell mn-product-shell-${variant}`}>
-      <header className="mn-product-topbar" role="banner">
+      <header
+        className={
+          shouldRenderTopNavigation
+            ? 'mn-product-topbar'
+            : 'mn-product-topbar mn-product-topbar-no-nav'
+        }
+        role="banner"
+      >
         <h1 className="mn-product-brand-heading">
           <a className="mn-product-brand" href={brandHref}>
             <span className="mn-product-brand-mark" aria-hidden="true">
@@ -153,7 +161,7 @@ export function McpNexusProductShell({
             <span>{brandLabel}</span>
           </a>
         </h1>
-        {uniqueTopNavigation.length === 0 ? null : (
+        {!shouldRenderTopNavigation ? null : (
           <MnTabs
             activeId={activeId}
             ariaLabel={topNavigationLabel}
