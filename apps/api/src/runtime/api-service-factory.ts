@@ -357,6 +357,25 @@ export interface ApiAuditEventReader {
    * Reads a safe operations health summary for one environment.
    */
   getOperationsSummary(environment: string): Promise<OperationsSummary>;
+
+  /**
+   * Lists raw audit events for a specific user for GDPR Article 15 SAR responses.
+   */
+  listUserAuditEventsForSar(input: {
+    readonly actorUserId: string;
+    readonly createdAfter: Date;
+    readonly limit: number;
+  }): Promise<{
+    readonly events: ReadonlyArray<{
+      readonly event_type: string;
+      readonly target_type: string;
+      readonly decision: string;
+      readonly reason: string;
+      readonly environment: string;
+      readonly created_at: Date;
+    }>;
+    readonly total: number;
+  }>;
 }
 
 /**
@@ -393,6 +412,12 @@ export interface ApiServiceBundle {
   readonly highRiskConfirmationService: ApiHighRiskConfirmationService;
   /** Runtime safety repository used by admin emergency-control APIs. */
   readonly runtimeSafetyRepository: AdminRuntimeSafetyRepository;
+  /** User repository used by GDPR SAR routes for profile lookup. */
+  readonly userRepository: Pick<KyselyAuthRepository, 'findById'>;
+  /** Connection repository used by GDPR SAR routes for connection enumeration. */
+  readonly connectionRepository: Pick<KyselyConnectionRepository, 'findByUserId'>;
+  /** Permission repository used by GDPR SAR routes for permission enumeration. */
+  readonly permissionRepository: Pick<KyselyPermissionRepository, 'findByUserId'>;
   /** Provider MCP client used by admin discovery APIs. */
   readonly providerMcpClient: ApiProviderMcpClient;
   /** Developer membership repository used by developer onboarding APIs. */
@@ -436,6 +461,9 @@ export type ApiLegacyServiceBundle = Omit<
   | 'providerOAuthService'
   | 'providerTokenRevokeService'
   | 'providerMcpClient'
+  | 'userRepository'
+  | 'connectionRepository'
+  | 'permissionRepository'
   | 'developerMembershipRepository'
   | 'providerSubmissionRepository'
   | 'mcpServerSubmissionRepository'
@@ -459,6 +487,9 @@ export type ApiLegacyServiceBundle = Omit<
       | 'providerOAuthService'
       | 'providerTokenRevokeService'
       | 'providerMcpClient'
+      | 'userRepository'
+      | 'connectionRepository'
+      | 'permissionRepository'
       | 'developerMembershipRepository'
       | 'providerSubmissionRepository'
       | 'mcpServerSubmissionRepository'
@@ -534,8 +565,9 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
       await validateMcpEndpointValidationQueueReadiness(mcpEndpointValidationQueue);
       await validateRuntimeSafetyRepositoryReadiness(runtimeSafetyRepository);
 
+      const userRepository = new KyselyAuthRepository(db);
       const authOptions: PineAuthServiceOptions = {
-        repository: new KyselyAuthRepository(db),
+        repository: userRepository,
         auditWriter,
         sessionCodec: new JoseSessionCodec(config.session.secret),
         localDevAuthAdapter: new LocalDevAuthAdapter(),
@@ -605,6 +637,9 @@ export function createApiServiceFactory(config: PineConfig): ApiServiceFactory {
         providerMcpClient: new HttpJsonRpcProviderMcpClient(
           buildProviderMcpClientOptions(config),
         ),
+        userRepository,
+        connectionRepository,
+        permissionRepository,
         developerMembershipRepository,
         providerSubmissionRepository,
         mcpServerSubmissionRepository,

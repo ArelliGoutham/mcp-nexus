@@ -128,6 +128,38 @@ export class KyselyPermissionRepository implements UserToolPermissionRepository 
 
     return tool;
   }
+
+  async findByUserId(userId: string): Promise<
+    ReadonlyArray<{
+      readonly toolSlug: string;
+      readonly providerSlug: string;
+      readonly decision: 'allow' | 'deny';
+      readonly grantedAt: Date;
+    }>
+  > {
+    const rows = await this.db
+      .selectFrom('user_tool_permissions')
+      .innerJoin('mcp_tools', 'mcp_tools.id', 'user_tool_permissions.mcp_tool_id')
+      .innerJoin('mcp_servers', 'mcp_servers.id', 'mcp_tools.mcp_server_id')
+      .innerJoin('providers', 'providers.id', 'mcp_servers.provider_id')
+      .select([
+        'mcp_tools.name as toolSlug',
+        'providers.slug as providerSlug',
+        'user_tool_permissions.permission',
+        'user_tool_permissions.granted_at',
+      ])
+      .where('user_tool_permissions.user_id', '=', userId)
+      .where('user_tool_permissions.revoked_at', 'is', null)
+      .orderBy('user_tool_permissions.granted_at', 'desc')
+      .execute();
+
+    return rows.map((row) => ({
+      toolSlug: row.toolSlug,
+      providerSlug: row.providerSlug,
+      decision: row.permission,
+      grantedAt: row.granted_at,
+    }));
+  }
 }
 
 function mapPermission(row: UserToolPermissionRow): UserToolPermission {

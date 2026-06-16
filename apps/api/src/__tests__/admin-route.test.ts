@@ -17,6 +17,9 @@ type TestAuditEventReader = {
   readonly getOperationsSummary: ReturnType<
     typeof vi.fn<NonNullable<ApiServiceBundle['auditEventReader']>['getOperationsSummary']>
   >;
+  readonly listUserAuditEventsForSar: ReturnType<
+    typeof vi.fn<NonNullable<ApiServiceBundle['auditEventReader']>['listUserAuditEventsForSar']>
+  >;
 };
 
 type TestRuntimeSafetyRepository = {
@@ -549,6 +552,9 @@ function createServices(
               },
             ],
           }),
+        ),
+        listUserAuditEventsForSar: vi.fn(() =>
+          Promise.resolve({ events: [], total: 0 }),
         ),
       } satisfies TestAuditEventReader),
     runtimeSafetyRepository:
