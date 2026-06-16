@@ -24,6 +24,8 @@ export interface SarToolPermission {
   readonly grantedAt: Date;
 }
 
+export type SarPermission = SarToolPermission;
+
 export interface SarAuditEvent {
   readonly eventType: string;
   readonly targetType: string;
