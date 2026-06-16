@@ -1,4 +1,4 @@
-import type { SarAuditEvent, SarConnection, SarPermission, SarProfile } from './user-sar-assembler.js';
+import type { SarAuditEvent, SarConnection, SarConsent, SarPermission, SarProfile } from './user-sar-assembler.js';
 
 const ACTIVITY_LOG_DAYS = 90;
 const ACTIVITY_LOG_LIMIT = 500;
@@ -50,6 +50,14 @@ export interface UserSarDeps {
       grantedAt: Date;
     }>>;
   };
+  readonly consentRepo: {
+    findUserConsents(userId: string): Promise<ReadonlyArray<{
+      readonly consentType: string;
+      readonly granted: boolean;
+      readonly grantedAt: Date | null;
+      readonly revokedAt: Date | null;
+    }>>;
+  };
 }
 
 export interface UserSarInput {
@@ -65,6 +73,7 @@ export type UserSarResult =
       readonly connections: SarConnection[];
       readonly toolPermissions: SarPermission[];
       readonly auditEvents: { readonly totalCount: number; readonly events: SarAuditEvent[] };
+      readonly consents: ReadonlyArray<SarConsent>;
     }
   | { readonly ok: false; readonly error: 'user_not_found' };
 
@@ -74,7 +83,7 @@ export class UserSarService {
   async assembleUserData(input: UserSarInput): Promise<UserSarResult> {
     const createdAfter = new Date(Date.now() - ACTIVITY_LOG_DAYS * 24 * 60 * 60 * 1000);
 
-    const [user, connections, auditResult, permissions] = await Promise.all([
+    const [user, connections, auditResult, permissions, consents] = await Promise.all([
       this.deps.userRepo.findById(input.userId),
       this.deps.connectionRepo.findByUserId(input.userId),
       this.deps.auditReader.listUserAuditEventsForSar({
@@ -83,6 +92,7 @@ export class UserSarService {
         limit: ACTIVITY_LOG_LIMIT,
       }),
       this.deps.permissionRepo.findByUserId(input.userId),
+      this.deps.consentRepo.findUserConsents(input.userId),
     ]);
 
     if (user === null) {
@@ -125,6 +135,12 @@ export class UserSarService {
           createdAt: e.created_at,
         })),
       },
+      consents: consents.map((c) => ({
+        consentType: c.consentType,
+        granted: c.granted,
+        grantedAt: c.grantedAt,
+        revokedAt: c.revokedAt,
+      })),
     };
   }
 }

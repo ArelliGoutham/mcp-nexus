@@ -35,6 +35,13 @@ export interface SarAuditEvent {
   readonly createdAt: Date;
 }
 
+export interface SarConsent {
+  readonly consentType: string;
+  readonly granted: boolean;
+  readonly grantedAt: Date | null;
+  readonly revokedAt: Date | null;
+}
+
 export interface SarInput {
   readonly profile: SarProfile;
   readonly connections: readonly SarConnection[];
@@ -43,6 +50,7 @@ export interface SarInput {
     readonly totalCount: number;
     readonly events: readonly SarAuditEvent[];
   };
+  readonly consents: readonly SarConsent[];
   readonly generatedAt: Date;
 }
 
@@ -102,6 +110,12 @@ export interface SarGdprResponse {
       readonly occurredAt: string;
     }>;
   };
+  readonly consents: Array<{
+    readonly consentType: string;
+    readonly granted: boolean;
+    readonly grantedAt: string | null;
+    readonly revokedAt: string | null;
+  }>;
 }
 
 const ACTIVITY_LOG_PERIOD_DAYS = 90;
@@ -176,6 +190,12 @@ export class UserSarAssembler {
           occurredAt: e.createdAt.toISOString(),
         })),
       },
+      consents: input.consents.map((c) => ({
+        consentType: c.consentType,
+        granted: c.granted,
+        grantedAt: c.grantedAt ? c.grantedAt.toISOString() : null,
+        revokedAt: c.revokedAt ? c.revokedAt.toISOString() : null,
+      })),
     };
   }
 }

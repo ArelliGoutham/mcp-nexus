@@ -13,6 +13,7 @@ const mockUserRepo = { findById: vi.fn() };
 const mockConnectionRepo = { findByUserId: vi.fn() };
 const mockAuditReader = { listUserAuditEventsForSar: vi.fn() };
 const mockPermissionRepo = { findByUserId: vi.fn() };
+const mockConsentRepo = { findUserConsents: vi.fn() };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -20,6 +21,7 @@ beforeEach(() => {
   mockConnectionRepo.findByUserId.mockResolvedValue([]);
   mockAuditReader.listUserAuditEventsForSar.mockResolvedValue({ events: [], total: 0 });
   mockPermissionRepo.findByUserId.mockResolvedValue([]);
+  mockConsentRepo.findUserConsents.mockResolvedValue([]);
 });
 
 describe('UserSarService', () => {
@@ -29,6 +31,7 @@ describe('UserSarService', () => {
       connectionRepo: mockConnectionRepo as any,
       auditReader: mockAuditReader as any,
       permissionRepo: mockPermissionRepo as any,
+      consentRepo: mockConsentRepo as any,
     });
 
     const result = await service.assembleUserData({
@@ -44,6 +47,7 @@ describe('UserSarService', () => {
     }
     expect(mockConnectionRepo.findByUserId).toHaveBeenCalledWith('user-1');
     expect(mockPermissionRepo.findByUserId).toHaveBeenCalledWith('user-1');
+    expect(mockConsentRepo.findUserConsents).toHaveBeenCalledWith('user-1');
   });
 
   it('passes actorUserId and 90-day window to audit reader', async () => {
@@ -53,6 +57,7 @@ describe('UserSarService', () => {
       connectionRepo: mockConnectionRepo as any,
       auditReader: mockAuditReader as any,
       permissionRepo: mockPermissionRepo as any,
+      consentRepo: mockConsentRepo as any,
     });
 
     await service.assembleUserData({
@@ -75,6 +80,7 @@ describe('UserSarService', () => {
       connectionRepo: mockConnectionRepo as any,
       auditReader: mockAuditReader as any,
       permissionRepo: mockPermissionRepo as any,
+      consentRepo: mockConsentRepo as any,
     });
 
     const result = await service.assembleUserData({

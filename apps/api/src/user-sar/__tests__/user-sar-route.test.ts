@@ -122,6 +122,7 @@ function createServices(
           createdAt: new Date('2026-01-01'),
         }),
       ),
+      findUserConsents: vi.fn().mockResolvedValue([]),
     },
     connectionRepository: {
       findByUserId: vi.fn(() => Promise.resolve([])),
