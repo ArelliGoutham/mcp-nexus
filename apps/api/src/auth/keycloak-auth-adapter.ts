@@ -143,7 +143,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       });
 
       const configuration = await this.getConfiguration();
-      console.log('[handleCallback] Got configuration, type:', typeof configuration);
+      console.log('[handleCallback] Got configuration, token_endpoint:', configuration.token_endpoint);
       
       const currentUrl = new URL(input.redirectUri);
       currentUrl.searchParams.set('code', input.code);
@@ -156,10 +156,61 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       }
 
       console.log('[handleCallback] Calling authorizationCodeGrant...');
-      const tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
-        expectedState: input.expectedState,
-      });
-      console.log('[handleCallback] Token exchange successful');
+      let tokenResponse;
+      try {
+        tokenResponse = await authorizationCodeGrant(configuration, currentUrl, {
+          expectedState: input.expectedState,
+        });
+        console.log('[handleCallback] Token exchange successful via authorizationCodeGrant');
+      } catch (codeGrantError) {
+        // If authorizationCodeGrant fails, try manual token exchange
+        console.log('[handleCallback] authorizationCodeGrant failed:', codeGrantError instanceof Error ? codeGrantError.message : codeGrantError);
+        console.log('[handleCallback] Attempting manual token exchange...');
+        
+        const tokenEndpoint = configuration.token_endpoint;
+        if (!tokenEndpoint) {
+          throw new Error('Missing token_endpoint in configuration');
+        }
+
+        const tokenParams = new URLSearchParams({
+          grant_type: 'authorization_code',
+          code: input.code,
+          redirect_uri: input.redirectUri,
+          client_id: this.config.keycloak.clientId,
+          client_secret: this.config.keycloak.clientSecret,
+        });
+
+        const tokenResp = await fetch(tokenEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: tokenParams,
+        });
+
+        if (!tokenResp.ok) {
+          const errorText = await tokenResp.text();
+          throw new Error(`Token exchange failed: ${tokenResp.status} - ${errorText}`);
+        }
+
+        const tokenData = await tokenResp.json() as Record<string, unknown>;
+        console.log('[handleCallback] Manual token exchange successful');
+        
+        // Decode and use the tokens
+        const accessToken = tokenData.access_token as string;
+        const idToken = tokenData.id_token as string;
+        
+        if (!accessToken || !idToken) {
+          throw new Error('Missing tokens in token response');
+        }
+
+        const claims = decodeJwtPayload(idToken);
+        const accessTokenClaims = decodeJwtPayload(accessToken);
+        
+        // Set up tokenResponse-like object
+        tokenResponse = {
+          claims: () => claims,
+          access_token: accessToken,
+        } as any;
+      }
       
       const claims = tokenResponse.claims();
       const accessTokenClaims = decodeJwtPayload(tokenResponse.access_token);
@@ -249,7 +300,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
       })
       .catch(async (error) => {
         console.log('[getConfiguration] Discovery failed:', error instanceof Error ? error.message : error);
-        // If issuer mismatch occurs due to KC_HOSTNAME difference, fetch .well-known directly
+        // If discovery fails with issuer mismatch, fetch .well-known directly
         if (
           needsUrlRewrite &&
           error instanceof Error &&
@@ -264,6 +315,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
             );
           }
           const wellKnown = (await response.json()) as Record<string, unknown>;
+          console.log('[getConfiguration] Fetched well-known metadata');
           
           // Rewrite URLs from public to internal
           const publicUrlStr = `${publicUrl.protocol}//${publicUrl.host}`;
@@ -276,7 +328,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
               : url;
           };
 
-          const rewrittenWellKnown: Record<string, unknown> = {};
+          const rewrittenMetadata: Record<string, unknown> = {};
           for (const [key, value] of Object.entries(wellKnown)) {
             if (
               key.endsWith('_endpoint') ||
@@ -284,21 +336,13 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
               key === 'jwks_uri' ||
               key === 'check_session_iframe'
             ) {
-              rewrittenWellKnown[key] = rewriteUrl(value);
+              rewrittenMetadata[key] = rewriteUrl(value);
             } else {
-              rewrittenWellKnown[key] = value;
+              rewrittenMetadata[key] = value;
             }
           }
 
-          // Now use discovery with the correct internal issuer but with custom metadata
-          console.log('[getConfiguration] Creating client with rewritten metadata');
-          const clientMetadata = {
-            client_id: this.config.keycloak.clientId,
-            client_secret: this.config.keycloak.clientSecret,
-          };
-          
-          // Use the Issuer constructor pattern from openid-client
-          const config = Object.assign(Object.create(null), rewrittenWellKnown) as Configuration;
+          const config = rewrittenMetadata as Configuration;
           console.log('[getConfiguration] Using rewritten discovery metadata');
           return config;
         }
