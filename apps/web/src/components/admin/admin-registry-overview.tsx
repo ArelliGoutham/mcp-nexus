@@ -955,7 +955,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         message:
           visibility === 'developer_visible'
             ? 'Please provide production evidence.'
-            : 'Internal Pine review note.',
+            : 'Internal MCP Nexus review note.',
       });
       setMutationMessage('Submission review comment added.');
       await refreshRegistryData();
@@ -1043,7 +1043,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
     try {
       await unpublishAdminMarketplaceListing(listing.id, {
-        summary: 'Unpublished by Pine admin.',
+        summary: 'Unpublished by MCP Nexus admin.',
       });
       setMutationMessage('Marketplace listing unpublished.');
       await refreshRegistryData();
@@ -2716,8 +2716,8 @@ function getReviewResourceKey(
 function getSubmissionReviewDecisionMessage(
   decision: 'approve' | 'reject' | 'request_changes',
 ): string {
-  if (decision === 'approve') return 'Approved by Pine admin.';
-  if (decision === 'reject') return 'Rejected by Pine admin.';
+  if (decision === 'approve') return 'Approved by MCP Nexus admin.';
+  if (decision === 'reject') return 'Rejected by MCP Nexus admin.';
 
   return 'Please address review feedback and resubmit.';
 }

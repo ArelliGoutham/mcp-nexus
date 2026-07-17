@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 
 /**
  * Creates MCP server and endpoint submission tables owned by provider developers
- * and reviewed by Pine admins. Endpoint URLs and auth config references are
+ * and reviewed by MCP Nexus admins. Endpoint URLs and auth config references are
  * backend-only approval inputs; raw endpoint secrets must never be stored.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {

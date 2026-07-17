@@ -205,7 +205,7 @@ export class KyselyProviderSubmissionRepository {
   }
 
   /**
-   * Submits an editable provider draft for Pine review.
+   * Submits an editable provider draft for MCP Nexus review.
    */
   async submitDeveloperDraft(
     submissionId: string,

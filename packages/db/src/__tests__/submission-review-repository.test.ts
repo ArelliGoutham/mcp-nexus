@@ -221,7 +221,7 @@ describe.skipIf(!runDatabaseTests)('KyselySubmissionReviewRepository', () => {
       eventType: 'admin.review_comment_added',
       decision: 'none',
       visibility: 'internal',
-      safeMessage: 'Internal note for Pine reviewers.',
+      safeMessage: 'Internal note for MCP Nexus reviewers.',
       safeReasonCode: 'internal_note',
       metadata: {},
       requestId: 'req-internal-note',
@@ -250,7 +250,7 @@ describe.skipIf(!runDatabaseTests)('KyselySubmissionReviewRepository', () => {
       'internal',
     ]);
     expect(detail?.events.map((event) => event.safeMessage)).toContain(
-      'Internal note for Pine reviewers.',
+      'Internal note for MCP Nexus reviewers.',
     );
   });
 

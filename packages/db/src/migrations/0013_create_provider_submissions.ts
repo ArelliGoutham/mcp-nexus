@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 
 /**
  * Creates provider profile submissions owned by provider developers and reviewed
- * by Pine admins. The table stores metadata only and must never contain tokens,
+ * by MCP Nexus admins. The table stores metadata only and must never contain tokens,
  * credentials, auth codes, session cookies, endpoint secrets, or API keys.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {

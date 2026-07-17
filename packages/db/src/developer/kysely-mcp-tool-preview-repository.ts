@@ -84,7 +84,7 @@ export interface UpsertMcpToolPreviewSuggestionInput {
 }
 
 /**
- * Input accepted when marking a preview run imported by a Pine admin.
+ * Input accepted when marking a preview run imported by a MCP Nexus admin.
  */
 export interface MarkMcpToolPreviewRunImportedInput {
   readonly previewRunId: string;
@@ -325,7 +325,7 @@ export class KyselyMcpToolPreviewRepository {
   }
 
   /**
-   * Lists preview evidence for Pine admin review.
+   * Lists preview evidence for MCP Nexus admin review.
    */
   async listForAdminSubmission(
     submissionId: string,

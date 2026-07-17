@@ -133,7 +133,7 @@ export class KyselyDeveloperMembershipRepository {
   }
 
   /**
-   * Lists active provider memberships for a Pine user.
+   * Lists active provider memberships for a MCP Nexus user.
    */
   async listActiveMembershipsForUser(
     userId: string,

@@ -42,7 +42,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository badge per
       listingId: listing.id,
       badgeKey: 'identity_verified',
       environment: 'local',
-      evidenceSummary: 'Provider identity verified against Pine registry records.',
+      evidenceSummary: 'Provider identity verified against MCP Nexus registry records.',
       grantedByUserId: adminUser.id,
     });
 
