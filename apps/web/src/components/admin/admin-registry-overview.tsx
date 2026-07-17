@@ -2152,7 +2152,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
               {showProviderRegistry ? null : (() => {
                 const servers = (registry.mcpServersByProvider.get(provider.providerSlug) ?? [])
                   .filter(
-                    (server) =>
+                    (_server) =>
                       selectedProviderSlug === null ||
                       selectedProviderSlug === provider.providerSlug,
                   );
