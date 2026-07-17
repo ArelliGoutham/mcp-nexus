@@ -107,12 +107,12 @@ Use the [Phase 10 Live AI Client Validation](/validation/phase-10-live-ai-client
 
 - Local no-auth MCP: verifies the gateway can route to local fixtures in local/dev environments only.
 - Provider Onboarding sandbox validation: guides provider developers through
-  safe local and sandbox MCP endpoint validation evidence before Pine review.
+  safe local and sandbox MCP endpoint validation evidence before MCP Nexus review.
 - Swiggy/live-gated evidence: captures real-provider validation only when credentials and live access are available.
 - OAuth client flow: checks dynamic client registration, protected resource metadata, authorization, token exchange, and MCP access.
 - Phase 2 admin validation: checks admin roles, registry mutation boundaries, masked audit and operations read models, generated admin API docs, and evidence packaging.
 - Phase 3 security validation: checks KMS-shaped vault evidence, token lifecycle hardening, production guardrails, runtime safety, immutable audit, alerting, high-risk confirmation, masking, docs, and OpenAPI evidence.
-- Phase 4 developer validation: checks developer identity and provider membership, portal boundaries, provider submissions, MCP endpoint validation, tool preview handoff, Pine approval control, provider docs, audit masking, and OpenAPI evidence.
+- Phase 4 developer validation: checks developer identity and provider membership, portal boundaries, provider submissions, MCP endpoint validation, tool preview handoff, MCP Nexus approval control, provider docs, audit masking, and OpenAPI evidence.
 - Phase 4 production readiness: checks operator-owned live provider validation, allow-listing, credential provisioning, managed observability routing, and rollout or rollback evidence.
 - Phase 5 marketplace release gate: checks marketplace listing review, user discovery, provider analytics, verification badges, organization policy enforcement, commercial usage reporting, audit/observability masking, docs/OpenAPI coverage, and operator-owned production rollout evidence.
 - Phase 10 AI client validation: checks automated OAuth metadata, MCP challenge behavior, dynamic client registration, token endpoint safety, remote MCP initialization, tool discovery, safe tool-call probes, denied paths, and hosted UI not validated boundaries.

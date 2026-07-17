@@ -12,17 +12,17 @@ status: current
 Provider profile submissions and MCP server submissions use the same controlled
 review lifecycle. A provider developer can prepare metadata for providers they
 own, but MCP Nexus keeps registry promotion, production-sensitive approvals,
-and final tool exposure decisions under Pine admin and security admin control.
+and final tool exposure decisions under MCP Nexus admin and security admin control.
 
 ## States
 
 | State | Meaning | Developer actions |
 | --- | --- | --- |
-| `draft` | The submission is being prepared for an owned provider and has not entered Pine review. | Edit metadata, add required details, and submit to Pine review. |
-| `submitted` | The submission is locked for Pine review. | Read safe developer-visible status and feedback only. |
-| `changes_requested` | Pine returned safe review feedback and needs the developer to revise the submission. | Edit the submission and resubmit it for review. |
-| `approved` | Pine approved the submission and promoted controlled registry records. | Read the final developer-visible status; do not mutate the promoted registry record directly. |
-| `rejected` | Pine rejected the submission. | Read safe developer-visible feedback; create a new draft only when the provider still has an active onboarding path. |
+| `draft` | The submission is being prepared for an owned provider and has not entered MCP Nexus review. | Edit metadata, add required details, and submit to MCP Nexus review. |
+| `submitted` | The submission is locked for MCP Nexus review. | Read safe developer-visible status and feedback only. |
+| `changes_requested` | MCP Nexus returned safe review feedback and needs the developer to revise the submission. | Edit the submission and resubmit it for review. |
+| `approved` | MCP Nexus approved the submission and promoted controlled registry records. | Read the final developer-visible status; do not mutate the promoted registry record directly. |
+| `rejected` | MCP Nexus rejected the submission. | Read safe developer-visible feedback; create a new draft only when the provider still has an active onboarding path. |
 
 Provider profile approvals promote controlled provider registry metadata. MCP
 server approvals promote controlled MCP server and endpoint registry records.
@@ -36,13 +36,13 @@ Provider developers can:
 - create drafts for providers where they have active provider membership.
 - edit `draft` and `changes_requested` provider profile submissions.
 - edit `draft` and `changes_requested` MCP server submissions.
-- submit drafts to Pine review.
+- submit drafts to MCP Nexus review.
 - resubmit after safe review feedback is addressed.
 - read safe developer-visible review feedback.
 
 Safe review feedback is written for developer action. It may omit internal
 reviewer notes, security notes, audit details, or operational context that is
-visible only to Pine admins or security admins.
+visible only to MCP Nexus admins or security admins.
 
 ## Disallowed developer actions
 
@@ -53,7 +53,7 @@ Provider developers cannot:
 - mutate provider, MCP server, endpoint, or tool registry records directly.
 - enable runtime tools or set default tool permissions.
 - enable production endpoints.
-- bypass endpoint validation, tool review, Pine admin review, or required
+- bypass endpoint validation, tool review, MCP Nexus admin review, or required
   security review.
 - view internal reviewer notes or masked admin/security evidence.
 - use client-side state or portal UI access as proof of provider ownership.
