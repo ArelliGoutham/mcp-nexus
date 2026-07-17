@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make Pine Connect registrable by ChatGPT-style remote MCP clients by adding MCP OAuth discovery, dynamic client registration, PKCE authorization code exchange, and bearer access-token validation for `/mcp`.
+**Goal:** Make MCP Nexus registrable by ChatGPT-style remote MCP clients by adding MCP OAuth discovery, dynamic client registration, PKCE authorization code exchange, and bearer access-token validation for `/mcp`.
 
-**Architecture:** Keep Pine Connect as a modular monolith. Put OAuth protocol rules, access-token signing, PKCE validation, and port interfaces in `packages/auth`; put PostgreSQL persistence adapters in `packages/db`; put HTTP metadata, registration, authorize, token, and MCP challenge behavior in `apps/api`. This slice is for Pine Connect MCP client authorization only; external provider OAuth, token vault, durable provider connections, and tool permission persistence remain later slices.
+**Architecture:** Keep MCP Nexus as a modular monolith. Put OAuth protocol rules, access-token signing, PKCE validation, and port interfaces in `packages/auth`; put PostgreSQL persistence adapters in `packages/db`; put HTTP metadata, registration, authorize, token, and MCP challenge behavior in `apps/api`. This slice is for MCP Nexus MCP client authorization only; external provider OAuth, token vault, durable provider connections, and tool permission persistence remain later slices.
 
 **Tech Stack:** TypeScript, Fastify, Zod, jose, PostgreSQL/Kysely, Vitest, official MCP SDK, Keycloak-compatible local auth boundary.
 
@@ -35,13 +35,13 @@ Observability compliance: passed/not applicable
 
 Build in this slice:
 
-- OAuth Protected Resource Metadata for the Pine Connect MCP resource.
-- OAuth Authorization Server Metadata for Pine Connect's built-in auth server surface.
+- OAuth Protected Resource Metadata for the MCP Nexus MCP resource.
+- OAuth Authorization Server Metadata for MCP Nexus's built-in auth server surface.
 - JWKS metadata for access-token verification by compatible clients and diagnostics.
 - Dynamic Client Registration for public MCP clients.
 - Authorization-code flow with PKCE S256.
 - Local dev-auth compatible authorization for a presentable tunnel demo.
-- Short-lived Pine Connect MCP access tokens bound to `MCP_PUBLIC_URL` as audience/resource.
+- Short-lived MCP Nexus MCP access tokens bound to `MCP_PUBLIC_URL` as audience/resource.
 - `/mcp` bearer-token validation for real MCP access tokens.
 - Standards-aligned 401 `WWW-Authenticate` challenge that points clients to protected-resource metadata.
 - Audit events for client registration, authorization-code issue/deny, token issue/deny, and MCP token validation deny.
@@ -80,7 +80,7 @@ References:
 Create:
 
 - `packages/auth/src/mcp-oauth-schemas.ts` - OAuth request/response schemas and exported types.
-- `packages/auth/src/mcp-oauth-token-codec.ts` - JOSE access-token signer/verifier for Pine Connect MCP tokens.
+- `packages/auth/src/mcp-oauth-token-codec.ts` - JOSE access-token signer/verifier for MCP Nexus MCP tokens.
 - `packages/auth/src/mcp-oauth-service.ts` - Dynamic client registration, authorization-code issue, token exchange, and access-token verification.
 - `packages/auth/src/__tests__/mcp-oauth-service.test.ts` - pure service tests.
 - `packages/auth/src/__tests__/mcp-oauth-token-codec.test.ts` - access-token codec tests.
@@ -258,12 +258,12 @@ describe('MCP OAuth schemas', () => {
       redirect_uri: 'https://chat.openai.com/aip/plugin',
       code_challenge: 'a'.repeat(43),
       code_challenge_method: 'S256',
-      resource: 'https://demo.pineconnect.example/mcp',
+      resource: 'https://demo.mcpnexus.example/mcp',
       scope: 'mcp:tools',
       state: 'state-value',
     });
 
-    expect(parsed.resource).toBe('https://demo.pineconnect.example/mcp');
+    expect(parsed.resource).toBe('https://demo.mcpnexus.example/mcp');
   });
 
   it('rejects authorization requests without PKCE S256', () => {
@@ -274,7 +274,7 @@ describe('MCP OAuth schemas', () => {
         redirect_uri: 'https://chat.openai.com/aip/plugin',
         code_challenge: 'a'.repeat(43),
         code_challenge_method: 'plain',
-        resource: 'https://demo.pineconnect.example/mcp',
+        resource: 'https://demo.mcpnexus.example/mcp',
       }),
     ).toThrow();
   });
@@ -299,7 +299,7 @@ describe('MCP OAuth schemas', () => {
       client_id: 'pc_client_test',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
       code_verifier: 'v'.repeat(64),
-      resource: 'https://demo.pineconnect.example/mcp',
+      resource: 'https://demo.mcpnexus.example/mcp',
     });
 
     expect(parsed.grant_type).toBe('authorization_code');
@@ -867,7 +867,7 @@ Expected: `registerTool` accepts an `_meta?: Record<string, unknown>` field in t
 
 - [x] **Step 2: Write failing security metadata tests**
 
-Create or update `apps/api/src/__tests__/mcp-server-factory.test.ts` so `tools/list` includes Pine Connect OAuth metadata on each management tool. The expected `_meta` must include:
+Create or update `apps/api/src/__tests__/mcp-server-factory.test.ts` so `tools/list` includes MCP Nexus OAuth metadata on each management tool. The expected `_meta` must include:
 
 ```ts
 {
@@ -907,7 +907,7 @@ In `apps/api/src/mcp/mcp-server-factory.ts`, add:
 _meta: createMcpToolSecurityMetadata(),
 ```
 
-to the `registerTool` config object for all Pine Connect management tools.
+to the `registerTool` config object for all MCP Nexus management tools.
 
 - [x] **Step 5: Verify**
 
@@ -1018,6 +1018,6 @@ Expected:
 - Dynamic client registration works for a public MCP client.
 - Authorization-code flow uses exact redirect URI validation and PKCE S256.
 - Token exchange returns a short-lived bearer access token.
-- `/mcp` accepts valid Pine Connect MCP access tokens and rejects wrong-audience tokens.
+- `/mcp` accepts valid MCP Nexus MCP access tokens and rejects wrong-audience tokens.
 - Local dev-auth bridge still works for CLI/local smoke.
 - Audit and logging controls do not expose raw auth codes, access tokens, session cookies, or code verifiers.

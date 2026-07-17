@@ -30,7 +30,7 @@ state consistency.
 - [x] Green: update docs shell brand, top actions, sidebar, right rail, hover, code, callout, and
   content spacing to align with the MCP Nexus docs prototype.
 - [x] Green: ensure developer portal consumes shared MCP Nexus shell and access-state primitives.
-- [x] Green: remove stale Pine Connect labels from docs/developer surfaces that have been rebranded
+- [x] Green: remove stale MCP Nexus labels from docs/developer surfaces that have been rebranded
   to MCP Nexus, while preserving historical/product docs where appropriate.
 - [x] No-secrets review after task: docs/examples must not contain raw tokens, API keys, passwords,
   session cookies, auth codes, or provider secrets.

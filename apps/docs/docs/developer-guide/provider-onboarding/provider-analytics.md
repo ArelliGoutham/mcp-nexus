@@ -7,7 +7,7 @@ sidebar_label: Provider analytics
 # Provider analytics
 
 Provider analytics give active provider developers a privacy-safe view of how
-their Pine Connect integrations are being used. The dashboard and API expose
+their MCP Nexus integrations are being used. The dashboard and API expose
 aggregate counts only. They are designed for operational review, support
 triage, and marketplace readiness, not billing or customer-level reporting.
 
@@ -18,7 +18,7 @@ read analytics only for providers where they have an active membership. Pine
 Connect returns the same safe denial message whether the provider is missing,
 disabled, or not owned by the caller.
 
-The API also enforces the current Pine Connect environment. A local API cannot
+The API also enforces the current MCP Nexus environment. A local API cannot
 read production analytics, and a production API cannot be tricked into reading a
 lower-environment analytics window through request parameters.
 
@@ -57,7 +57,7 @@ unbounded audit history.
 
 ## Small-count suppression
 
-Pine Connect suppresses low non-zero counts when a configured small-count
+MCP Nexus suppresses low non-zero counts when a configured small-count
 threshold applies. Suppressed rows return `0` with `suppressed: true`; exact
 zero counts stay unsuppressed. Counts at or above the threshold are returned as
 aggregates.

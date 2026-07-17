@@ -492,7 +492,7 @@ must be relative.
 
   - Replace Docusaurus/MDX-only syntax with Markdoc tags.
   - Update brand copy to MCP Nexus where the docs are user-facing.
-  - Keep legacy Pine Connect references only when describing historical compatibility.
+  - Keep legacy MCP Nexus references only when describing historical compatibility.
   - Convert generated API docs links to `/api-reference` or `/docs/api/mcp-endpoint`.
   - Remove stale text that claims generated Docusaurus API pages are the canonical reference.
   - Add `sourceRoute` frontmatter to each migrated page.

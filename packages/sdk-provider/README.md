@@ -1,6 +1,6 @@
 # @pine-connect/provider
 
-TypeScript provider SDK for preparing safe Pine Connect MCP Nexus connector metadata.
+TypeScript provider SDK for preparing safe MCP Nexus MCP Nexus connector metadata.
 
 ## Publication Status
 
@@ -72,7 +72,7 @@ values in exported artifacts.
 
 ## Authentication Boundary
 
-Provider tokens stay backend-only in Pine Connect runtime services outside this SDK. This SDK does
+Provider tokens stay backend-only in MCP Nexus runtime services outside this SDK. This SDK does
 not acquire, refresh, persist, vault, or log credentials.
 
 ## Security
@@ -80,7 +80,7 @@ not acquire, refresh, persist, vault, or log credentials.
 Never log tokens, authorization headers, cookies, OAuth codes, provider secrets, or
 credential-bearing URLs from SDK configuration, errors, artifacts, or diagnostics.
 
-Report SDK security issues and suspected vulnerabilities through the existing Pine Connect issue
+Report SDK security issues and suspected vulnerabilities through the existing MCP Nexus issue
 tracker: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues. Do not paste tokens,
 authorization headers, cookies, OAuth codes, provider secrets, private keys, credential-bearing URLs,
 raw provider payloads, raw MCP tool arguments, or other secrets into issues, logs, screenshots, or

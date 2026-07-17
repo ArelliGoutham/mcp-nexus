@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Apply the approved Pine Connect design system to the customer portal, create an admin UI visual foundation, and refresh the Docusaurus docs portal without changing backend behavior.
+**Goal:** Apply the approved MCP Nexus design system to the customer portal, create an admin UI visual foundation, and refresh the Docusaurus docs portal without changing backend behavior.
 
 **Architecture:** Keep the current modular monolith and frontend app split. `apps/web` receives shared product UI tokens and component classes for customer/admin surfaces; `apps/docs` receives Docusaurus CSS overrides and improved MDX content. Backend APIs, auth, MCP OAuth, routing, vaulting, permissions, and audit behavior remain unchanged.
 
@@ -36,7 +36,7 @@ Out of scope:
 ## File Map
 
 **Shared/product UI:**
-- Modify: `apps/web/src/app/globals.css` — Pine Connect design tokens, customer/admin layout classes, cards, badges, buttons, responsive behavior.
+- Modify: `apps/web/src/app/globals.css` — MCP Nexus design tokens, customer/admin layout classes, cards, badges, buttons, responsive behavior.
 - Modify: `apps/web/src/components/user-portal-shell.tsx` — customer shell topbar/sidebar structure.
 - Modify: `apps/web/src/components/connector-catalog-view.tsx` — customer catalog hero, stats, connector cards.
 - Modify: `apps/web/src/components/connector-detail-view.tsx` — detail hero, status cards, tool rows.
@@ -72,7 +72,7 @@ Out of scope:
 Update `apps/web/src/app/page.test.tsx` to assert the customer portal exposes the new semantic shell hooks while preserving existing connector behavior.
 
 ```tsx
-it('renders the Pine Connect design-system customer shell', async () => {
+it('renders the MCP Nexus design-system customer shell', async () => {
   vi.stubGlobal(
     'fetch',
     vi
@@ -116,7 +116,7 @@ Expected: fail because `.pc-app-shell`, `.pc-topbar`, `.pc-sidebar-panel`, and `
 
 - [ ] **Step 3: Implement design tokens and customer shell classes**
 
-In `apps/web/src/app/globals.css`, replace the existing root and shell styles with Pine Connect tokens from `docs/design/pine-connect-design-system.md`. Keep existing class names as aliases where practical so incremental tasks do not break.
+In `apps/web/src/app/globals.css`, replace the existing root and shell styles with MCP Nexus tokens from `docs/design/pine-connect-design-system.md`. Keep existing class names as aliases where practical so incremental tasks do not break.
 
 Add these foundations:
 
@@ -231,7 +231,7 @@ Update `apps/web/src/components/user-portal-shell.tsx` to render:
   <header className="pc-topbar" role="banner">
     <a className="pc-brand" href="/connectors">
       <span className="pc-brand-mark">PC</span>
-      <span>Pine Connect</span>
+      <span>MCP Nexus</span>
     </a>
     <nav className="pc-topnav" aria-label="Customer sections">
       <a className="active" href="/connectors">Connectors</a>
@@ -271,7 +271,7 @@ Expected: pass.
 
 ```bash
 git add apps/web/src/app/globals.css apps/web/src/components/user-portal-shell.tsx apps/web/src/app/page.test.tsx
-git commit -m "style: apply Pine Connect web shell tokens"
+git commit -m "style: apply MCP Nexus web shell tokens"
 ```
 
 ---
@@ -437,7 +437,7 @@ In `connector-catalog-view.tsx`, replace the authenticated catalog header with a
 <header className="pc-hero-panel workspace-header">
   <p className="eyebrow">User portal</p>
   <h2>Connect approved MCP services to your AI client</h2>
-  <p>Browse registered provider MCPs, complete authentication, and control which tools Pine Connect can expose.</p>
+  <p>Browse registered provider MCPs, complete authentication, and control which tools MCP Nexus can expose.</p>
   <div className="connector-actions">
     <a className="auth-primary-action" href="/connectors">Connect new service</a>
     <a className="auth-secondary-action" href="/connectors">Manage permissions</a>
@@ -667,7 +667,7 @@ export function AdminDashboardView() {
   return (
     <main className="pc-app-shell pc-admin-shell">
       <header className="pc-topbar" role="banner">
-        <a className="pc-brand" href="/admin"><span className="pc-brand-mark">PC</span><span>Pine Connect Admin</span></a>
+        <a className="pc-brand" href="/admin"><span className="pc-brand-mark">PC</span><span>MCP Nexus Admin</span></a>
         <nav className="pc-topnav" aria-label="Admin sections">
           <a className="active" href="/admin">Registry</a>
           <a href="/admin">Providers</a>
@@ -823,14 +823,14 @@ Replace `apps/docs/docs/intro.md` content with MDX-compatible HTML/Markdown:
 
 ```mdx
 ---
-title: Pine Connect
+title: MCP Nexus
 slug: /
 ---
 
 <section className="pc-doc-hero">
   <p className="pc-eyebrow">Secure MCP gateway</p>
-  <h1>Build, secure, and validate Pine Connect integrations</h1>
-  <p>Pine Connect is a secure MCP registry and gateway. Users connect Pine Connect once from an AI client, then Pine Connect exposes approved tools from registered external MCP servers through policy, permission, audit, masking, and routing controls.</p>
+  <h1>Build, secure, and validate MCP Nexus integrations</h1>
+  <p>MCP Nexus is a secure MCP registry and gateway. Users connect MCP Nexus once from an AI client, then MCP Nexus exposes approved tools from registered external MCP servers through policy, permission, audit, masking, and routing controls.</p>
   <div className="pc-doc-actions">
     <a className="pc-doc-primary" href="/developer-guide/local-setup">Start local</a>
     <a className="pc-doc-secondary" href="/api-reference/overview">OpenAPI reference</a>

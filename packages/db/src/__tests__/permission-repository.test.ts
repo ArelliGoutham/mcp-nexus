@@ -96,7 +96,7 @@ async function seedPermissionFixtures(db: Kysely<PineDatabase>): Promise<{
   const user = await authRepository.upsertUser({
     authProvider: 'dev',
     authSubject: 'permission-repository-user',
-    email: 'permission-repository-user@pineconnect.local',
+    email: 'permission-repository-user@mcpnexus.local',
     displayName: 'Permission Repository User',
     roles: ['end_user'],
     status: 'active',

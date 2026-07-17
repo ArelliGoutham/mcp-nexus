@@ -153,7 +153,7 @@ Create `docs/operations/key-rotation-runbook.md`:
 ```markdown
 # Key Rotation Runbook
 
-This document covers rotation procedures for Pine Connect cryptographic secrets.
+This document covers rotation procedures for MCP Nexus cryptographic secrets.
 
 ## Secrets Requiring Rotation
 

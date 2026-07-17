@@ -7,9 +7,9 @@
 
 ## Context
 
-Slices 35-41 establish the external provider developer boundary: developer identity, provider memberships, developer portal shell, provider profile submissions, MCP server and endpoint submissions, validation jobs, tool discovery preview, and Pine-controlled review approval. The remaining gap before Phase 4 release evidence is developer-facing documentation that lets provider teams integrate without ad hoc Pine Connect guidance.
+Slices 35-41 establish the external provider developer boundary: developer identity, provider memberships, developer portal shell, provider profile submissions, MCP server and endpoint submissions, validation jobs, tool discovery preview, and Pine-controlled review approval. The remaining gap before Phase 4 release evidence is developer-facing documentation that lets provider teams integrate without ad hoc MCP Nexus guidance.
 
-Slice 42 creates the provider onboarding documentation and sandbox guidance. It must explain what a provider developer can do, what Pine Connect still controls, how to shape MCP endpoints for validation, how OAuth expectations work, how tool metadata is reviewed, and how developers can run local or lower-environment validation without exposing secrets.
+Slice 42 creates the provider onboarding documentation and sandbox guidance. It must explain what a provider developer can do, what MCP Nexus still controls, how to shape MCP endpoints for validation, how OAuth expectations work, how tool metadata is reviewed, and how developers can run local or lower-environment validation without exposing secrets.
 
 ## Goals
 
@@ -39,7 +39,7 @@ Slice 42 creates the provider onboarding documentation and sandbox guidance. It 
 Primary audience:
 
 - External provider developers building partner-hosted MCP servers.
-- Pine Connect operator or solutions engineer helping a provider validate an integration.
+- MCP Nexus operator or solutions engineer helping a provider validate an integration.
 
 Secondary audience:
 
@@ -72,7 +72,7 @@ Update:
 
 The overview page must explain:
 
-- Pine Connect is a controlled registry and gateway, not a public marketplace in Phase 4.
+- MCP Nexus is a controlled registry and gateway, not a public marketplace in Phase 4.
 - Provider developers need the `provider_developer` role plus active membership to an owned provider.
 - Provider developers can draft and submit metadata, run validation, preview tools, and read safe review feedback.
 - Provider developers cannot self-approve, enable production endpoints, enable tools for customers, view internal reviewer notes, or access Pine admin dashboards.
@@ -110,7 +110,7 @@ The page must link to generated API reference pages for:
 
 The endpoint requirements page must document:
 
-- Pine Connect expects partner-hosted MCP servers.
+- MCP Nexus expects partner-hosted MCP servers.
 - Endpoints must support the configured transport declared in the submission.
 - Streamable HTTP MCP endpoints must accept MCP JSON-RPC requests at the submitted endpoint.
 - Endpoints must respond predictably to `initialize` and `tools/list` validation checks.
@@ -137,9 +137,9 @@ The page must not include real hostnames for private provider systems unless tho
 
 The OAuth page must document:
 
-- Provider OAuth is distinct from Pine Connect OAuth.
-- Pine Connect authenticates the AI client to Pine Connect first.
-- Provider OAuth is used only when Pine Connect needs provider-granted access for a user/provider connection.
+- Provider OAuth is distinct from MCP Nexus OAuth.
+- MCP Nexus authenticates the AI client to MCP Nexus first.
+- Provider OAuth is used only when MCP Nexus needs provider-granted access for a user/provider connection.
 - OAuth endpoints should present protected resource metadata and authorization server metadata where applicable.
 - Callback URLs must be registered per environment and should not be copied between production and sandbox without provider approval.
 - Authorization codes, refresh tokens, access tokens, cookies, client secrets, and raw auth metadata must never be pasted into docs, tickets, logs, screenshots, review comments, or metadata fields.
@@ -158,7 +158,7 @@ https://sandbox.pine-connect.example.test/provider/oauth/callback
 The tool metadata page must document:
 
 - Tool preview is advisory.
-- Pine Connect discovers tool names, descriptions, schemas, and safe counts through validation/preview flows.
+- MCP Nexus discovers tool names, descriptions, schemas, and safe counts through validation/preview flows.
 - Provider developers can suggest categories, risk notes, and visibility rationale.
 - Pine admins retain final classification and default permission decisions.
 - High-risk and restricted tools require extra controls from Phase 3.

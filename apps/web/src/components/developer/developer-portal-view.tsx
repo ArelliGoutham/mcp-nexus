@@ -142,7 +142,7 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   if (loadState.status === 'denied') {
     const nextStep =
       loadState.reason === 'active_provider_membership_required'
-        ? 'Ask a Pine Connect admin to activate your provider membership before continuing.'
+        ? 'Ask a MCP Nexus admin to activate your provider membership before continuing.'
         : 'Sign in with a provider developer account or ask an admin to grant developer access.';
 
     return (
@@ -223,7 +223,7 @@ function DeveloperOverviewSection({ session }: { readonly session: DeveloperSess
         <h2>Build and validate provider MCP integrations</h2>
         <p>
           Use this workspace to prepare provider metadata, MCP server submissions, endpoint
-          validation, and review handoff for Pine Connect approval.
+          validation, and review handoff for MCP Nexus approval.
         </p>
         <div className="connector-actions">
           <a className="auth-primary-action" href="/developer/submissions">
@@ -381,7 +381,7 @@ function DeveloperAnalyticsSection({ session }: { readonly session: DeveloperSes
         <section className="pc-card-section" aria-label="Provider analytics empty state">
           <h3>No active provider memberships</h3>
           <p className="pc-card-description">
-            Ask a Pine Connect admin to activate a provider membership before analytics can be
+            Ask a MCP Nexus admin to activate a provider membership before analytics can be
             loaded.
           </p>
         </section>

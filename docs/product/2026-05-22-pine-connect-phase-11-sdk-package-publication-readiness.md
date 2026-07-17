@@ -1,13 +1,13 @@
-# Pine Connect Phase 11 SDK Package Publication Readiness
+# MCP Nexus Phase 11 SDK Package Publication Readiness
 
 **Status:** Planned
 **Date:** 2026-05-22
-**Product:** Pine Connect
+**Product:** MCP Nexus
 **Phase:** Phase 11 - SDK Package Publication Readiness
 
 ## Product Goal
 
-Phase 11 prepares the Pine Connect SDK workspace packages for public npm package readiness without
+Phase 11 prepares the MCP Nexus SDK workspace packages for public npm package readiness without
 claiming that any package has been published.
 
 The phase converts the SDK publication gap left after Phase 9 into a production-grade readiness

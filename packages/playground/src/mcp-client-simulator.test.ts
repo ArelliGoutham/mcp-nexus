@@ -129,7 +129,7 @@ describe('playground MCP conversation examples', () => {
           },
         },
         serverInfo: {
-          name: 'Pine Connect Playground MCP Simulator',
+          name: 'MCP Nexus Playground MCP Simulator',
           version: 'playground-simulated',
         },
       },

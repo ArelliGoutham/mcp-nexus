@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build controlled external developer onboarding so provider teams can submit, validate, and track partner-hosted MCP integrations without Pine Connect admins manually collecting every registry detail.
+**Goal:** Build controlled external developer onboarding so provider teams can submit, validate, and track partner-hosted MCP integrations without MCP Nexus admins manually collecting every registry detail.
 
-**Architecture:** Extend the modular monolith with a provider/developer-facing onboarding surface that remains separate from the customer portal and internal admin dashboard. External developers submit provider and MCP metadata into a review workflow; Pine Connect validates endpoints and tool discovery in lower environments, but production approval remains an internal admin/security decision.
+**Architecture:** Extend the modular monolith with a provider/developer-facing onboarding surface that remains separate from the customer portal and internal admin dashboard. External developers submit provider and MCP metadata into a review workflow; MCP Nexus validates endpoints and tool discovery in lower environments, but production approval remains an internal admin/security decision.
 
 **Tech Stack:** TypeScript, Fastify, Next.js, Keycloak roles/groups, PostgreSQL/Kysely, Redis/BullMQ for validation jobs, Zod DTO validation, Docusaurus provider docs, OpenAPI, Vitest, Playwright where UI smoke coverage is useful.
 
@@ -43,7 +43,7 @@ Out of scope:
 
 ### Slice 35: Developer Identity And Provider Membership
 
-Goal: Add the minimum account model for external provider developers without weakening Pine Connect admin RBAC.
+Goal: Add the minimum account model for external provider developers without weakening MCP Nexus admin RBAC.
 
 Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-35-developer-identity-provider-membership.md`.
 
@@ -191,7 +191,7 @@ Residual boundary:
 
 ### Slice 40: Tool Discovery Preview And Review Handoff
 
-Goal: Let developers preview discovered tools while Pine Connect still owns final tool classification and approval.
+Goal: Let developers preview discovered tools while MCP Nexus still owns final tool classification and approval.
 
 Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-40-tool-discovery-preview-and-review-handoff.md`.
 
@@ -248,7 +248,7 @@ Residual boundary:
 
 ### Slice 42: Provider Documentation And Sandbox Guide
 
-Goal: Give external developers enough documentation to integrate without ad hoc Pine Connect guidance.
+Goal: Give external developers enough documentation to integrate without ad hoc MCP Nexus guidance.
 
 Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md`.
 

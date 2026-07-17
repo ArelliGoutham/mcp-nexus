@@ -614,7 +614,7 @@ async function seedVaultFixtures(db: Kysely<PineDatabase>): Promise<{
   const user = await authRepository.upsertUser({
     authProvider: 'dev',
     authSubject: 'vault-token-repository-user',
-    email: 'vault-token-repository-user@pineconnect.local',
+    email: 'vault-token-repository-user@mcpnexus.local',
     displayName: 'Vault Token Repository User',
     roles: ['end_user'],
     status: 'active',

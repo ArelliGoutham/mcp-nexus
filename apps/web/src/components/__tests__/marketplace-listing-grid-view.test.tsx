@@ -132,7 +132,7 @@ describe('MarketplaceListingGridView', () => {
           status: 503,
           json: () =>
             Promise.resolve({
-              message: 'Pine Connect could not load marketplace data. Please try again.',
+              message: 'MCP Nexus could not load marketplace data. Please try again.',
               endpointUrl: 'https://internal.example.test/mcp?token=raw',
               rawReviewNotes: 'internal notes',
             }),
@@ -142,7 +142,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('internal.example.test');
     expect(document.body.textContent).not.toContain('rawReviewNotes');
@@ -324,7 +324,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('Production ready (UAT)');
   });
@@ -370,7 +370,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('Local token=raw');
   });
@@ -416,7 +416,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('SOC 2 verified');
   });

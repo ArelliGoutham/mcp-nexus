@@ -1,17 +1,17 @@
-# Pine Connect Phase 3 Production Security And Compliance Documentation
+# MCP Nexus Phase 3 Production Security And Compliance Documentation
 
 **Status:** Draft for product, security, and engineering alignment  
 **Date:** 2026-05-11  
-**Product:** Pine Connect  
+**Product:** MCP Nexus  
 **Phase:** Phase 3 - Production Security And Compliance Controls
 
 ## Product Goal
 
-Phase 3 makes Pine Connect safe to operate with sensitive user, provider, and tool-call data in production.
+Phase 3 makes MCP Nexus safe to operate with sensitive user, provider, and tool-call data in production.
 
 Phase 1 proved the secure MCP gateway and user/provider connection model. Phase 2 made the internal registry manageable through RBAC-protected admin workflows. Phase 3 hardens the production boundary: token encryption, revoke/delete handling, immutable audit evidence, alerting, strict production environment controls, masking guarantees, emergency disable controls, rate limits, and high-risk tool confirmation policy.
 
-Phase 3 does not change Pine Connect into a public marketplace or external developer onboarding product. It makes the existing gateway and management system production-ready for sensitive integrations.
+Phase 3 does not change MCP Nexus into a public marketplace or external developer onboarding product. It makes the existing gateway and management system production-ready for sensitive integrations.
 
 ## Product Boundary
 
@@ -37,7 +37,7 @@ Out of scope:
 - Marketplace discovery, billing, commercial listing, and enterprise analytics. Those belong to Phase 5.
 - Full SOC 2 certification package. Phase 3 creates technical controls and evidence foundations, not the full audit program.
 - Replacing Keycloak as the identity provider.
-- Hosting partner MCP servers inside Pine Connect.
+- Hosting partner MCP servers inside MCP Nexus.
 - Changing the Phase 2 admin portal into a public developer dashboard.
 
 ## Design Principles
@@ -53,7 +53,7 @@ Examples:
 - No-auth MCP endpoints must be blocked in production even if a database record exists.
 - Tools with unknown or restricted risk classification must not be exposed to end users by default.
 - Emergency-disabled providers, MCP servers, endpoints, or tools must be blocked before downstream routing.
-- Runtime safety policy storage and rate-limit counters must fail closed in production. If Pine Connect cannot load emergency controls or consume configured rate-limit counters, routing is denied with a safe runtime safety reason before external MCP execution.
+- Runtime safety policy storage and rate-limit counters must fail closed in production. If MCP Nexus cannot load emergency controls or consume configured rate-limit counters, routing is denied with a safe runtime safety reason before external MCP execution.
 
 ### Secrets Never Leave The Vault Boundary
 
@@ -65,7 +65,7 @@ Key ID, key version, and algorithm are safe operational metadata. They can suppo
 
 ### Runtime Policy Beats UI State
 
-Admin UI controls are not sufficient security controls. Provider status, tool status, environment policy, risk policy, rate limits, and emergency kill switches must be enforced in the runtime routing path before Pine Connect calls an external MCP.
+Admin UI controls are not sufficient security controls. Provider status, tool status, environment policy, risk policy, rate limits, and emergency kill switches must be enforced in the runtime routing path before MCP Nexus calls an external MCP.
 
 ### Audit Evidence Is Durable And Tamper-Evident
 
@@ -119,7 +119,7 @@ Connects providers and grants tool permissions. Phase 3 adds safer high-risk too
 
 ### Use Production KMS For Token Encryption
 
-As Pine Connect security, I want provider tokens encrypted with a production KMS-backed adapter, so that token compromise risk is reduced and encryption can be governed outside application code.
+As MCP Nexus security, I want provider tokens encrypted with a production KMS-backed adapter, so that token compromise risk is reduced and encryption can be governed outside application code.
 
 Acceptance criteria:
 
@@ -133,7 +133,7 @@ Acceptance criteria:
 
 ### Rotate Refresh Tokens Safely
 
-As Pine Connect security, I want refresh token rotation support, so that provider OAuth credentials stay valid without retaining stale refresh tokens.
+As MCP Nexus security, I want refresh token rotation support, so that provider OAuth credentials stay valid without retaining stale refresh tokens.
 
 Acceptance criteria:
 
@@ -144,7 +144,7 @@ Acceptance criteria:
 
 ### Revoke Or Delete Provider Credentials
 
-As an end user or admin acting under policy, I want provider credentials revoked or deleted safely, so that Pine Connect no longer has usable provider access.
+As an end user or admin acting under policy, I want provider credentials revoked or deleted safely, so that MCP Nexus no longer has usable provider access.
 
 Acceptance criteria:
 
@@ -178,7 +178,7 @@ Acceptance criteria:
 
 ### Block No-Auth MCPs In Production
 
-As Pine Connect security, I want no-auth MCP endpoints blocked in production, so that test fixtures or insecure endpoints cannot be promoted accidentally.
+As MCP Nexus security, I want no-auth MCP endpoints blocked in production, so that test fixtures or insecure endpoints cannot be promoted accidentally.
 
 Acceptance criteria:
 
@@ -198,7 +198,7 @@ Release evidence must not include endpoint URLs, auth config refs, tokens, auth 
 
 ### Enforce Rate Limits
 
-As Pine Connect security, I want rate limits per user, provider, MCP server, and tool, so that unsafe or runaway tool calls are contained.
+As MCP Nexus security, I want rate limits per user, provider, MCP server, and tool, so that unsafe or runaway tool calls are contained.
 
 Acceptance criteria:
 
@@ -239,7 +239,7 @@ Server-side capability flags are authoritative for runtime safety actions. Admin
 
 ### Require Confirmation For High-Risk Tools
 
-As an end user, I want additional confirmation before high-risk actions, so that Pine Connect does not execute irreversible actions without explicit approval.
+As an end user, I want additional confirmation before high-risk actions, so that MCP Nexus does not execute irreversible actions without explicit approval.
 
 Acceptance criteria:
 
@@ -254,7 +254,7 @@ MCP client retry behavior:
 1. The first high-risk or restricted tool call can return `confirmation_required` with a safe confirmation URL and session identifier.
 2. The client opens or presents that confirmation URL to the signed-in user.
 3. After the user approves, the confirmation page returns a one-time confirmation token for immediate retry.
-4. The client retries the same tool call with the original request intent plus the returned confirmation token in Pine Connect's reserved confirmation argument field.
+4. The client retries the same tool call with the original request intent plus the returned confirmation token in MCP Nexus's reserved confirmation argument field.
 5. The client must not persist, log, display in history, or reuse the confirmation token. A changed tool, connector, user, or request intent requires a new confirmation session.
 
 The retry flow documentation intentionally omits token examples and secret-like placeholders.

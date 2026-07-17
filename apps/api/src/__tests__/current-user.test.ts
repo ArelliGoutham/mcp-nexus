@@ -9,7 +9,7 @@ const service = {
   resolveSession: vi.fn((input: ResolveSessionInput): Promise<PineSessionWithUser> => {
     const { sessionCookieValue } = input;
     if (sessionCookieValue !== 'valid-cookie') {
-      throw new Error('Invalid Pine Connect session');
+      throw new Error('Invalid MCP Nexus session');
     }
 
     return Promise.resolve({
@@ -24,7 +24,7 @@ const service = {
         id: '11111111-1111-4111-8111-111111111111',
         authProvider: 'dev',
         authSubject: 'local-test-user',
-        email: 'local-user@pineconnect.local',
+        email: 'local-user@mcpnexus.local',
         displayName: 'Local Test User',
         roles: ['end_user'],
         status: 'active',
@@ -57,7 +57,7 @@ describe('resolveCurrentUser', () => {
       authenticated: true,
       user: {
         id: '11111111-1111-4111-8111-111111111111',
-        email: 'local-user@pineconnect.local',
+        email: 'local-user@mcpnexus.local',
         displayName: 'Local Test User',
         roles: ['end_user'],
       },

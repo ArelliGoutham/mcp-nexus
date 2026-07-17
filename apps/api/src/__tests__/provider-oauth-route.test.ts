@@ -313,7 +313,7 @@ function createAuthService(): Pick<ApiServiceBundle['authService'], 'resolveSess
         const { sessionCookieValue } = input;
 
         if (sessionCookieValue !== 'signed-session-cookie-value') {
-          throw new Error('Invalid Pine Connect session');
+          throw new Error('Invalid MCP Nexus session');
         }
 
         return Promise.resolve({
@@ -327,8 +327,8 @@ function createAuthService(): Pick<ApiServiceBundle['authService'], 'resolveSess
           user: {
             id: userId,
             authProvider: 'dev',
-            authSubject: 'local-user@pineconnect.local',
-            email: 'local-user@pineconnect.local',
+            authSubject: 'local-user@mcpnexus.local',
+            email: 'local-user@mcpnexus.local',
             displayName: 'Local Test User',
             roles: ['end_user'],
             status: 'active',

@@ -64,7 +64,7 @@ git stash push -m "pre-rebranding stash"
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg "pine.connect|Pine.Connect|PineConnect|pineconnect" \
+rg "pine.connect|Pine.Connect|MCPNexus|mcpnexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
@@ -85,28 +85,28 @@ Expected: node v22.x.x, pnpm 10.x.x
 
 ## Task 2: Replace Display-Name Variants
 
-Replace `Pine Connect`, `PineConnect`, and `pineconnect` (display names and PascalCase identifiers). These are done first because they are the most-specific multi-word/compound forms.
+Replace `MCP Nexus`, `MCPNexus`, and `mcpnexus` (display names and PascalCase identifiers). These are done first because they are the most-specific multi-word/compound forms.
 
 **Files:** All source files matching the exclusion list above.
 
-- [ ] **Step 1: Replace `Pine Connect` → `MCP Nexus`**
+- [ ] **Step 1: Replace `MCP Nexus` → `MCP Nexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg -l "Pine Connect" \
+rg -l "MCP Nexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
-  | xargs perl -pi -e 's/Pine Connect/MCP Nexus/g'
+  | xargs perl -pi -e 's/MCP Nexus/MCP Nexus/g'
 ```
 
 Expected: no output (silent success). Errors would print to stderr.
 
-- [ ] **Step 2: Verify replacement for `Pine Connect`**
+- [ ] **Step 2: Verify replacement for `MCP Nexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg "Pine Connect" \
+rg "MCP Nexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
@@ -115,22 +115,22 @@ rg "Pine Connect" \
 
 Expected: `0`
 
-- [ ] **Step 3: Replace `PineConnect` → `MCPNexus`**
+- [ ] **Step 3: Replace `MCPNexus` → `MCPNexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg -l "PineConnect" \
+rg -l "MCPNexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
-  | xargs perl -pi -e 's/PineConnect/MCPNexus/g'
+  | xargs perl -pi -e 's/MCPNexus/MCPNexus/g'
 ```
 
-- [ ] **Step 4: Verify replacement for `PineConnect`**
+- [ ] **Step 4: Verify replacement for `MCPNexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg "PineConnect" \
+rg "MCPNexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
@@ -139,22 +139,22 @@ rg "PineConnect" \
 
 Expected: `0`
 
-- [ ] **Step 5: Replace `pineconnect` → `mcpnexus`**
+- [ ] **Step 5: Replace `mcpnexus` → `mcpnexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg -l "pineconnect" \
+rg -l "mcpnexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
-  | xargs perl -pi -e 's/pineconnect/mcpnexus/g'
+  | xargs perl -pi -e 's/mcpnexus/mcpnexus/g'
 ```
 
-- [ ] **Step 6: Verify `pineconnect`**
+- [ ] **Step 6: Verify `mcpnexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg "pineconnect" \
+rg "mcpnexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
@@ -168,7 +168,7 @@ Expected: `0`
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
 git add -A
-git commit -m "refactor: replace Pine Connect / PineConnect / pineconnect with MCP Nexus variants
+git commit -m "refactor: replace MCP Nexus / MCPNexus / mcpnexus with MCP Nexus variants
 
 Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
@@ -595,7 +595,7 @@ Expected: zero errors. If there are lint errors unrelated to the rename, note th
 
 ```bash
 cd /Users/arelligoutham/Desktop/pine-connect
-rg "pine.connect|Pine.Connect|PineConnect|pineconnect" \
+rg "pine.connect|Pine.Connect|MCPNexus|mcpnexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \

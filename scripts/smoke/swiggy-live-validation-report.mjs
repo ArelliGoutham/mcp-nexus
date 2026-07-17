@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const swiggyPreflightSuccessMessage = 'Pine Connect Swiggy live validation preflight passed';
+export const swiggyPreflightSuccessMessage = 'MCP Nexus Swiggy live validation preflight passed';
 
 /**
  * Builds a sanitized Swiggy live-validation preflight result from runtime configuration.
@@ -28,15 +28,15 @@ export function buildSwiggyLivePreflight(env = process.env) {
     requiredValue('pine_environment', 'Pine environment is selected', safeMetadata.environment),
     requiredValue(
       'api_public_url',
-      'Pine Connect API public URL is configured',
+      'MCP Nexus API public URL is configured',
       safeMetadata.apiPublicUrl,
     ),
     requiredValue(
       'app_base_url',
-      'Pine Connect web public URL is configured',
+      'MCP Nexus web public URL is configured',
       safeMetadata.appBaseUrl,
     ),
-    exactValue('auth_mode', 'Pine Connect auth mode is Keycloak', env.AUTH_MODE, 'keycloak'),
+    exactValue('auth_mode', 'MCP Nexus auth mode is Keycloak', env.AUTH_MODE, 'keycloak'),
     exactValue('audit_enabled', 'Audit is enabled', env.AUDIT_ENABLED, 'true'),
     exactValue('logging_enabled', 'Operational logging is enabled', env.LOGGING_ENABLED, 'true'),
     noAuthMcpDisabledGuard(env),
@@ -131,7 +131,7 @@ export function formatSwiggyLivePreflightReport(preflight) {
   const status = checks.every((check) => check.status === 'pass') ? 'ready' : 'blocked';
 
   const lines = [
-    'Pine Connect Swiggy Live Validation Preflight',
+    'MCP Nexus Swiggy Live Validation Preflight',
     '',
     `Status: ${status.toUpperCase()}`,
     '',

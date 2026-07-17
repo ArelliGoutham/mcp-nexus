@@ -1,7 +1,7 @@
 import type { EndpointEnvironment } from './registry-schemas.js';
 
 /**
- * Stable marketplace verification badge keys owned by Pine Connect code.
+ * Stable marketplace verification badge keys owned by MCP Nexus code.
  */
 export const marketplaceVerificationBadgeKeys = [
   'identity_verified',
@@ -52,7 +52,7 @@ const allMarketplaceBadgeEnvironments = ['local', 'dev', 'uat', 'prod'] as const
 const productionOnlyEnvironment = ['prod'] as const;
 
 /**
- * Stable catalog of marketplace verification badges Pine Connect can grant.
+ * Stable catalog of marketplace verification badges MCP Nexus can grant.
  */
 export const marketplaceVerificationBadgeCatalog = {
   identity_verified: {

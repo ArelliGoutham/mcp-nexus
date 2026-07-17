@@ -136,7 +136,7 @@ Task 4:
 ```text
 Spec compliance: complete. Keycloak theme CSS/properties are mounted and selected by Docker/realm.
 Code/content quality: complete. CSS uses MCP Nexus tokens; default Keycloak templates keep credential ownership.
-Security/masking: complete. No Pine Connect web page captures password/MFA/reset fields.
+Security/masking: complete. No MCP Nexus web page captures password/MFA/reset fields.
 Audit eligibility: not applicable; local auth theme only.
 Observability eligibility: not applicable; theme asset only.
 Focused verification: `pnpm smoke:phase6:shell-auth-theme` passed.

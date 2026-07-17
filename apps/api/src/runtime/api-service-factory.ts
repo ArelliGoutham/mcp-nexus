@@ -382,7 +382,7 @@ export interface ApiAuditEventReader {
  * Shared API dependency bundle used by route handlers.
  */
 export interface ApiServiceBundle {
-  /** Pine Connect auth service used by route handlers. */
+  /** MCP Nexus auth service used by route handlers. */
   readonly authService: ApiAuthService;
   /** Registry repository used by management and gateway routes. */
   readonly registryRepository: RegistryRepository;

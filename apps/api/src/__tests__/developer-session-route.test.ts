@@ -75,7 +75,7 @@ function createServices(
         overrides.resolveSession ??
         vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');

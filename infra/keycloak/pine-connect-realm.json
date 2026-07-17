@@ -8,7 +8,7 @@
     "realm": [
       {
         "name": "end_user",
-        "description": "Default Pine Connect end user"
+        "description": "Default MCP Nexus end user"
       },
       {
         "name": "pine_admin",
@@ -39,7 +39,7 @@
   "clients": [
     {
       "clientId": "pine-connect-web",
-      "name": "Pine Connect Web",
+      "name": "MCP Nexus Web",
       "enabled": true,
       "publicClient": false,
       "secret": "local-secret",
@@ -70,7 +70,7 @@
     },
     {
       "clientId": "pine-connect-api",
-      "name": "Pine Connect API",
+      "name": "MCP Nexus API",
       "enabled": true,
       "publicClient": false,
       "secret": "local-api-secret",
@@ -85,7 +85,7 @@
       "username": "local-user",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-user@pineconnect.local",
+      "email": "local-user@mcpnexus.local",
       "firstName": "Local",
       "lastName": "User",
       "credentials": [
@@ -101,7 +101,7 @@
       "username": "local-admin",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-admin@pineconnect.local",
+      "email": "local-admin@mcpnexus.local",
       "firstName": "Local",
       "lastName": "Admin",
       "credentials": [
@@ -117,7 +117,7 @@
       "username": "local-security-admin",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-security-admin@pineconnect.local",
+      "email": "local-security-admin@mcpnexus.local",
       "firstName": "Local",
       "lastName": "Security Admin",
       "credentials": [
@@ -133,7 +133,7 @@
       "username": "local-readonly-admin",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-readonly-admin@pineconnect.local",
+      "email": "local-readonly-admin@mcpnexus.local",
       "firstName": "Local",
       "lastName": "Readonly Admin",
       "credentials": [
@@ -149,7 +149,7 @@
       "username": "local-commercial-operator",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-commercial-operator@pineconnect.local",
+      "email": "local-commercial-operator@mcpnexus.local",
       "firstName": "Local",
       "lastName": "Commercial Operator",
       "credentials": [
@@ -165,7 +165,7 @@
       "username": "local-organization-admin",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-organization-admin@pineconnect.local",
+      "email": "local-organization-admin@mcpnexus.local",
       "firstName": "Local",
       "lastName": "Organization Admin",
       "credentials": [
@@ -181,7 +181,7 @@
       "username": "local-developer",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-developer@pineconnect.local",
+      "email": "local-developer@mcpnexus.local",
       "firstName": "Local",
       "lastName": "Developer",
       "credentials": [

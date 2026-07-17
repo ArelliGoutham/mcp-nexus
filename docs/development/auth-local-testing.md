@@ -2,7 +2,7 @@
 
 ## Modes
 
-Pine Connect supports two local auth modes:
+MCP Nexus supports two local auth modes:
 
 - `AUTH_MODE=dev` is a local-only mode that uses the deterministic local dev-auth path.
 - `AUTH_MODE=keycloak` uses the local Keycloak realm imported by Docker Compose.
@@ -16,7 +16,7 @@ dev-auth.
 
 ## Local Dev-Auth
 
-Use this mode when testing Pine Connect locally without completing a browser OIDC login.
+Use this mode when testing MCP Nexus locally without completing a browser OIDC login.
 
 1. Run `pnpm docker:up`.
 2. Open `http://localhost:3000/auth/pine-connect`.
@@ -49,7 +49,7 @@ containerized API/web services do not also bind ports `4000` and `3000`.
 
 The Keycloak callback was completed in the inserted Slice 10. After successful
 Keycloak login or registration, the API consumes short-lived Redis auth state,
-creates a Pine Connect session, sets the `pine_connect_session` cookie, and
+creates a MCP Nexus session, sets the `pine_connect_session` cookie, and
 redirects back to the connector portal or the validated MCP OAuth authorize URL.
 
 For local browser auth, keep `APP_BASE_URL`, `API_PUBLIC_URL`, and `NEXT_PUBLIC_API_BASE_URL` on the same loopback hostname. Mixing `localhost` and `127.0.0.1` prevents the browser from sending the local session cookie on API requests.
@@ -107,7 +107,7 @@ These deterministic credentials are local-only and must not be used outside the 
 ## Provider Developer Membership Testing
 
 `provider_developer` is only an identity role. It does not grant ownership of every
-provider. Pine Connect resolves provider ownership from the
+provider. MCP Nexus resolves provider ownership from the
 `provider_developer_memberships` table.
 
 For Slice 35 local testing:

@@ -93,7 +93,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');
@@ -364,7 +364,7 @@ describe('admin provider developer membership routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'provider_membership_mutation_unavailable',
-      message: 'Pine Connect could not apply that developer membership change. Try again shortly.',
+      message: 'MCP Nexus could not apply that developer membership change. Try again shortly.',
     });
     expect(response.body).not.toContain('raw-token');
     expect(developerMembershipRepository.createMembership).not.toHaveBeenCalled();

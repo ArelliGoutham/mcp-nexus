@@ -126,7 +126,7 @@ export class UserSarAssembler {
       gdpr: {
         article: '15',
         generatedAt: input.generatedAt.toISOString(),
-        dataController: 'Pine Connect',
+        dataController: 'MCP Nexus',
         purposeOfProcessing: [
           'Providing authenticated access to registered MCP tool providers',
           'Maintaining security audit logs for compliance and incident response',

@@ -6,7 +6,7 @@
 
 ## Goal
 
-Build the user-facing connector management surface and secure chat-triggered deep-link flow for Pine Connect.
+Build the user-facing connector management surface and secure chat-triggered deep-link flow for MCP Nexus.
 
 Slice 5 makes these paths usable:
 
@@ -52,14 +52,14 @@ For sensitive actions, a token can be consumed once. Consumption succeeds only w
 
 - The token exists.
 - The token has not expired.
-- The token was created for the authenticated Pine Connect user.
+- The token was created for the authenticated MCP Nexus user.
 - The target provider/MCP server is still active in the current environment.
 
 Expired, missing, consumed, or wrong-user tokens return safe errors without revealing which condition matched.
 
 ### 3. Web Auth Uses API Session Checks From The Browser
 
-In local development the Pine Connect session cookie is set by the API origin. The web app therefore uses browser-side API calls with `credentials: 'include'` for authenticated connector pages. This works with the API-owned HTTP-only cookie and avoids incorrectly assuming that the Next.js server can read API-origin cookies.
+In local development the MCP Nexus session cookie is set by the API origin. The web app therefore uses browser-side API calls with `credentials: 'include'` for authenticated connector pages. This works with the API-owned HTTP-only cookie and avoids incorrectly assuming that the Next.js server can read API-origin cookies.
 
 The web app will have a small public runtime API client that reads `NEXT_PUBLIC_API_BASE_URL` and calls:
 
@@ -81,7 +81,7 @@ The pure `@pine-connect/mcp-gateway` package remains infrastructure-free. It kno
 
 ### 5. User Portal RBAC Is Enforced Server-Side
 
-Connector API routes require an authenticated Pine Connect session with the `end_user` role. React component visibility is not treated as authorization.
+Connector API routes require an authenticated MCP Nexus session with the `end_user` role. React component visibility is not treated as authorization.
 
 Slice 5 does not implement admin registry mutation screens. End users can see only environment-visible active connector metadata from the registry catalog.
 
@@ -145,7 +145,7 @@ POST /connector-deep-links/consume
 
 All routes:
 
-- Resolve the current Pine Connect user from the API session cookie.
+- Resolve the current MCP Nexus user from the API session cookie.
 - Require the `end_user` role.
 - Use request IDs in logs.
 - Return safe errors.

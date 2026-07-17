@@ -9,7 +9,7 @@
 
 Slices 37 and 38 introduced controlled provider and MCP server submission workflows. Provider developers can now draft provider metadata, draft MCP server metadata, attach environment-scoped endpoint submissions, and submit those records for Pine review. Pine admins can promote approved records into the registry.
 
-What is still missing is a production-grade validation loop before approval. Today the submitted endpoint metadata is structurally validated, but Pine Connect does not yet run endpoint reachability checks, MCP protocol checks, OAuth metadata checks, or persist validation evidence for developer and admin review.
+What is still missing is a production-grade validation loop before approval. Today the submitted endpoint metadata is structurally validated, but MCP Nexus does not yet run endpoint reachability checks, MCP protocol checks, OAuth metadata checks, or persist validation evidence for developer and admin review.
 
 Slice 39 adds that validation layer without changing the core rule that developers do not publish directly to the registry.
 
@@ -131,7 +131,7 @@ Rules:
 - Approved/rejected submissions are terminal and cannot accept new developer validation runs.
 - A run is `passed` only when all required checks for that endpoint auth type pass.
 - A run is `failed` when a required validation check fails safely.
-- A run is `blocked` when Pine Connect cannot safely perform validation due to missing internal capability, unsupported transport, missing OAuth metadata input, or queue/worker policy.
+- A run is `blocked` when MCP Nexus cannot safely perform validation due to missing internal capability, unsupported transport, missing OAuth metadata input, or queue/worker policy.
 - A failed or blocked latest validation blocks approval unless a security-visible admin supplies an explicit safe override reason and policy allows override.
 
 Required checks by endpoint auth type:
@@ -141,7 +141,7 @@ Required checks by endpoint auth type:
 | `none` | reachability, MCP `initialize`, MCP `tools/list` |
 | `oauth2` | reachability, OAuth challenge/resource metadata validation, authorization-server metadata validation when configured |
 
-For `oauth2` endpoints, unauthenticated MCP `initialize` or `tools/list` may legitimately return an OAuth challenge. That is not automatically a failure if the challenge and configured metadata validate. Authenticated provider tool discovery remains Slice 40 or later unless Pine Connect has an approved validation credential boundary.
+For `oauth2` endpoints, unauthenticated MCP `initialize` or `tools/list` may legitimately return an OAuth challenge. That is not automatically a failure if the challenge and configured metadata validate. Authenticated provider tool discovery remains Slice 40 or later unless MCP Nexus has an approved validation credential boundary.
 
 ## Queue Architecture
 
@@ -372,7 +372,7 @@ Update developer docs with:
 - How to run endpoint validation.
 - What each validation status means.
 - How OAuth endpoint validation differs from no-auth local/dev endpoints.
-- What data Pine Connect stores and what it never stores.
+- What data MCP Nexus stores and what it never stores.
 - How Pine admins use validation evidence.
 
 Update operations docs with:

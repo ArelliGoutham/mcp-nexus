@@ -808,14 +808,14 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       );
 
       if (!authService) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
         'auditEventReader' in result &&
         !isAuditEventReader((result as { readonly auditEventReader?: unknown }).auditEventReader)
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -824,14 +824,14 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           (result as { readonly keycloakAuthStateStore?: unknown }).keycloakAuthStateStore,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
         'vaultTokenService' in result &&
         !isVaultTokenService((result as { readonly vaultTokenService?: unknown }).vaultTokenService)
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -840,7 +840,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           (result as { readonly runtimeRouterService?: unknown }).runtimeRouterService,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -850,7 +850,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .highRiskConfirmationService,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -859,7 +859,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           (result as { readonly providerOAuthService?: unknown }).providerOAuthService,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -868,7 +868,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           (result as { readonly providerTokenRevokeService?: unknown }).providerTokenRevokeService,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -877,7 +877,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           (result as { readonly providerTokenRevokeService?: unknown }).providerTokenRevokeService,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -886,7 +886,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           (result as { readonly providerMcpClient?: unknown }).providerMcpClient,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -896,7 +896,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .developerMembershipRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -906,7 +906,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .providerSubmissionRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -916,7 +916,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .mcpServerSubmissionRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -926,7 +926,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .mcpEndpointValidationRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -936,7 +936,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .mcpToolPreviewRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -946,7 +946,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .submissionReviewRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -956,7 +956,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .marketplaceListingRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -966,7 +966,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .providerAnalyticsRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -976,7 +976,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .commercialReadinessRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -986,7 +986,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .organizationPolicyRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -996,7 +996,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
             .mcpEndpointValidationQueue,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       if (
@@ -1005,7 +1005,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
           (result as { readonly runtimeSafetyRepository?: unknown }).runtimeSafetyRepository,
         )
       ) {
-        throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+        throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
       }
 
       return {
@@ -1215,7 +1215,7 @@ async function normalizeServiceFactory(factory: ApiServiceFactory): Promise<ApiR
       };
     }
 
-    throw new Error('Pine Connect API service factory returned an invalid service bundle.');
+    throw new Error('MCP Nexus API service factory returned an invalid service bundle.');
   }
 
   return result;
@@ -1225,7 +1225,7 @@ async function normalizeAuthServiceFactory(
   factory: ApiAppOverrides['authServiceFactory'],
 ): Promise<ApiResolvedServiceBundle> {
   if (!factory) {
-    throw new Error('Pine Connect auth service factory is required.');
+    throw new Error('MCP Nexus auth service factory is required.');
   }
 
   const result = await factory();
@@ -1236,7 +1236,7 @@ async function normalizeAuthServiceFactory(
     const authService = normalizeApiAuthService(result.authService);
 
     if (!authService) {
-      throw new Error('Pine Connect API auth service factory returned an invalid auth service.');
+      throw new Error('MCP Nexus API auth service factory returned an invalid auth service.');
     }
 
     return {
@@ -1275,7 +1275,7 @@ async function normalizeAuthServiceFactory(
   }
   const authService = normalizeApiAuthService(result);
   if (!authService) {
-    throw new Error('Pine Connect API auth service factory returned an invalid auth service.');
+    throw new Error('MCP Nexus API auth service factory returned an invalid auth service.');
   }
 
   return {

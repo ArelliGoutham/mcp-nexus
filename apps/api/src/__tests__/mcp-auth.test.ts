@@ -14,7 +14,7 @@ const authService = {
   resolveSession: vi.fn((input: ResolveSessionInput): Promise<PineSessionWithUser> => {
     const { sessionCookieValue } = input;
     if (sessionCookieValue !== 'signed-session-cookie-value') {
-      throw new Error('Invalid Pine Connect session');
+      throw new Error('Invalid MCP Nexus session');
     }
 
     return Promise.resolve({
@@ -29,7 +29,7 @@ const authService = {
         id: '11111111-1111-4111-8111-111111111111',
         authProvider: 'dev',
         authSubject: 'local-test-user',
-        email: 'local-user@pineconnect.local',
+        email: 'local-user@mcpnexus.local',
         displayName: 'Local Test User',
         roles: ['end_user'],
         status: 'active',
@@ -61,7 +61,7 @@ describe('resolveMcpCurrentUser', () => {
       authenticated: true,
       user: {
         id: '11111111-1111-4111-8111-111111111111',
-        email: 'local-user@pineconnect.local',
+        email: 'local-user@mcpnexus.local',
         displayName: 'Local Test User',
         roles: ['end_user'],
       },
@@ -69,7 +69,7 @@ describe('resolveMcpCurrentUser', () => {
     });
   });
 
-  it('does not use the Pine Connect browser session cookie for MCP auth', async () => {
+  it('does not use the MCP Nexus browser session cookie for MCP auth', async () => {
     await expect(
       resolveMcpCurrentUser({
         config,
@@ -108,7 +108,7 @@ describe('resolveMcpCurrentUser', () => {
     ).resolves.toEqual({ authenticated: false });
   });
 
-  it('does not use the Pine Connect session cookie outside local environments when bearer is invalid', async () => {
+  it('does not use the MCP Nexus session cookie outside local environments when bearer is invalid', async () => {
     await expect(
       resolveMcpCurrentUser({
         config: devConfig,
@@ -121,7 +121,7 @@ describe('resolveMcpCurrentUser', () => {
     ).resolves.toEqual({ authenticated: false });
   });
 
-  it('resolves Pine Connect MCP OAuth bearer access tokens before session fallback', async () => {
+  it('resolves MCP Nexus MCP OAuth bearer access tokens before session fallback', async () => {
     const verifyAccessToken = vi.fn(() =>
       Promise.resolve({
         userId: '99999999-9999-4999-8999-999999999999',
@@ -145,7 +145,7 @@ describe('resolveMcpCurrentUser', () => {
       authenticated: true,
       user: {
         id: '99999999-9999-4999-8999-999999999999',
-        email: '99999999-9999-4999-8999-999999999999@mcp.pineconnect.local',
+        email: '99999999-9999-4999-8999-999999999999@mcp.mcpnexus.local',
         displayName: 'MCP OAuth User',
         roles: ['end_user'],
       },

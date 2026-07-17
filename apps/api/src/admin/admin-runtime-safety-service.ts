@@ -10,7 +10,7 @@ type SafeAuditMetadata = Record<string, string | number | boolean | null>;
  * Actor context used by server-side runtime safety authorization and audit.
  */
 export interface AdminRuntimeSafetyActor {
-  /** Current authenticated Pine Connect user. */
+  /** Current authenticated MCP Nexus user. */
   readonly user: CurrentUserDetails;
   /** Request correlation identifier written to audit events. */
   readonly requestId: string;

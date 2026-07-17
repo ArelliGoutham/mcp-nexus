@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as PineConnectAudit from '@pine-connect/audit';
+import type * as MCPNexusAudit from '@pine-connect/audit';
 import { loadConfigFromEnv } from '@pine-connect/config';
-import type * as PineConnectDb from '@pine-connect/db';
-import type * as PineConnectSecurity from '@pine-connect/security';
+import type * as MCPNexusDb from '@pine-connect/db';
+import type * as MCPNexusSecurity from '@pine-connect/security';
 import type { StoreEncryptedVaultTokenInput, StoredVaultToken } from '@pine-connect/db';
 import type { RegistryRepository } from '@pine-connect/registry';
 import { buildApiApp } from '../app.js';
@@ -279,7 +279,7 @@ vi.mock('@pine-connect/router', () => ({
 }));
 
 vi.mock('@pine-connect/db', async () => {
-  const actual = await vi.importActual<typeof PineConnectDb>('@pine-connect/db');
+  const actual = await vi.importActual<typeof MCPNexusDb>('@pine-connect/db');
 
   return {
     ...actual,
@@ -294,7 +294,7 @@ vi.mock('@pine-connect/db', async () => {
 });
 
 vi.mock('@pine-connect/security', async () => {
-  const actual = await vi.importActual<typeof PineConnectSecurity>('@pine-connect/security');
+  const actual = await vi.importActual<typeof MCPNexusSecurity>('@pine-connect/security');
 
   return {
     ...actual,
@@ -306,7 +306,7 @@ vi.mock('@pine-connect/security', async () => {
 });
 
 vi.mock('@pine-connect/audit', async () => {
-  const actual = await vi.importActual<typeof PineConnectAudit>('@pine-connect/audit');
+  const actual = await vi.importActual<typeof MCPNexusAudit>('@pine-connect/audit');
 
   return {
     ...actual,
@@ -578,7 +578,7 @@ function createSubmissionReviewRepository(): ApiServiceBundle['submissionReviewR
 }
 
 function createMarketplaceListingRepository(): ApiServiceBundle['marketplaceListingRepository'] {
-  const listing = {} as PineConnectDb.StoredMarketplaceListing;
+  const listing = {} as MCPNexusDb.StoredMarketplaceListing;
 
   return {
     createDraft: vi.fn(() => Promise.resolve(listing)),
@@ -680,12 +680,12 @@ const validProdEnv = {
   NODE_ENV: 'production',
   API_HOST: '127.0.0.1',
   API_PORT: '4000',
-  API_PUBLIC_URL: 'https://api.pineconnect.example',
-  APP_BASE_URL: 'https://app.pineconnect.example',
-  MCP_PUBLIC_URL: 'https://api.pineconnect.example/mcp',
+  API_PUBLIC_URL: 'https://api.mcpnexus.example',
+  APP_BASE_URL: 'https://app.mcpnexus.example',
+  MCP_PUBLIC_URL: 'https://api.mcpnexus.example/mcp',
   DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
   REDIS_URL: 'redis://localhost:6379',
-  KEYCLOAK_ISSUER_URL: 'https://auth.pineconnect.example/realms/pine-connect',
+  KEYCLOAK_ISSUER_URL: 'https://auth.mcpnexus.example/realms/pine-connect',
   KEYCLOAK_CLIENT_ID: 'pine-connect-web',
   KEYCLOAK_CLIENT_SECRET: 'local-secret',
   AUTH_MODE: 'keycloak',
@@ -1377,7 +1377,7 @@ describe('createApiServiceFactory runtime router wiring', () => {
         enabled: true,
         store: 'redis',
         ttlSeconds: 123,
-        baseUrl: 'https://app.dev.pineconnect.example/confirm',
+        baseUrl: 'https://app.dev.mcpnexus.example/confirm',
         requiredRiskLevels: ['restricted'],
       },
     });
@@ -1405,7 +1405,7 @@ describe('createApiServiceFactory runtime router wiring', () => {
       expect(routerOptions?.highRiskConfirmation).toEqual({
         enabled: true,
         requiredRiskLevels: ['restricted'],
-        baseUrl: 'https://app.dev.pineconnect.example/confirm',
+        baseUrl: 'https://app.dev.mcpnexus.example/confirm',
       });
       expect(bundle.highRiskConfirmationService).toBe(securityMocks.highRiskConfirmationService);
     } finally {
@@ -1706,7 +1706,7 @@ describe('createApiServiceFactory runtime router wiring', () => {
         enabled: true,
         store: 'redis',
         ttlSeconds: 300,
-        baseUrl: 'https://app.dev.pineconnect.example/confirm',
+        baseUrl: 'https://app.dev.mcpnexus.example/confirm',
         requiredRiskLevels: ['high', 'restricted'],
       },
       runtimeSafety: {
@@ -1806,7 +1806,7 @@ describe('buildApiApp service bundle wiring', () => {
     const localUserResult: Awaited<ReturnType<ApiAuthService['continueAsLocalUser']>> = {
       user: {
         id: '11111111-1111-4111-8111-111111111111',
-        email: 'local-user@pineconnect.local',
+        email: 'local-user@mcpnexus.local',
         displayName: 'Local Test User',
         roles: ['end_user'],
         authProvider: 'dev',
@@ -1849,7 +1849,7 @@ describe('buildApiApp service bundle wiring', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
       authenticated: true,
-      user: { email: 'local-user@pineconnect.local' },
+      user: { email: 'local-user@mcpnexus.local' },
     });
     expect(continueAsLocalUser).toHaveBeenCalledOnce();
 
@@ -2092,7 +2092,7 @@ describe('buildApiApp service bundle wiring', () => {
       buildApiApp(config, {
         serviceFactory: () => serviceBundle as ApiServiceBundle,
       }),
-    ).rejects.toThrow('Pine Connect API service factory returned an invalid service bundle.');
+    ).rejects.toThrow('MCP Nexus API service factory returned an invalid service bundle.');
   });
 
   it.each([
@@ -2105,6 +2105,6 @@ describe('buildApiApp service bundle wiring', () => {
       buildApiApp(config, {
         authServiceFactory: () => authResult as ApiAuthService,
       }),
-    ).rejects.toThrow('Pine Connect API auth service factory returned an invalid auth service.');
+    ).rejects.toThrow('MCP Nexus API auth service factory returned an invalid auth service.');
   });
 });

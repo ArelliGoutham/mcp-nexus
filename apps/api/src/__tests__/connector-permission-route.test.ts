@@ -127,7 +127,7 @@ function createServices(
       resolveSession: vi.fn(
         ({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           return Promise.resolve({
@@ -141,8 +141,8 @@ function createServices(
             user: {
               id: userId,
               authProvider: 'dev' as const,
-              authSubject: 'local-user@pineconnect.local',
-              email: 'local-user@pineconnect.local',
+              authSubject: 'local-user@mcpnexus.local',
+              email: 'local-user@mcpnexus.local',
               displayName: 'Local Test User',
               roles: [...roles],
               status: 'active' as const,
@@ -402,7 +402,7 @@ describe('connector permission routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'connector_not_found',
-      message: 'Pine Connect could not find that connector.',
+      message: 'MCP Nexus could not find that connector.',
     });
     expect(services.permissionService.listToolPermissions).not.toHaveBeenCalled();
     await app.close();
@@ -575,7 +575,7 @@ describe('connector permission routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'tool_not_found',
-      message: 'Pine Connect could not find that tool for this connector.',
+      message: 'MCP Nexus could not find that tool for this connector.',
     });
     expect(services.permissionService.setToolPermission).not.toHaveBeenCalled();
     expectNoSensitiveFields(response.json());
@@ -601,7 +601,7 @@ describe('connector permission routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'tool_not_found',
-      message: 'Pine Connect could not find that tool for this connector.',
+      message: 'MCP Nexus could not find that tool for this connector.',
     });
     expect(services.permissionService.setToolPermission).not.toHaveBeenCalled();
     expectNoSensitiveFields(response.json());

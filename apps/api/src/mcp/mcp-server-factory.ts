@@ -11,7 +11,7 @@ import type { McpToolSecurityMetadata } from './mcp-tool-security.js';
 
 type SdkInputSchema = Record<string, z.ZodType> | z.ZodObject<Record<string, z.ZodType>>;
 
-const genericToolFailureMessage = 'Pine Connect could not complete the requested tool call.';
+const genericToolFailureMessage = 'MCP Nexus could not complete the requested tool call.';
 
 const slugSchema = z
   .string()
@@ -38,10 +38,10 @@ const inputSchemasByToolName = {
 const externalToolInputSchema = z.object({}).passthrough();
 
 /**
- * Dependencies and request context for creating a Pine Connect MCP server.
+ * Dependencies and request context for creating a MCP Nexus MCP server.
  */
 export interface CreatePineMcpServerInput {
-  /** Gateway service that owns Pine Connect MCP tool behavior. */
+  /** Gateway service that owns MCP Nexus MCP tool behavior. */
   readonly gateway: McpGatewayService;
   /** Authenticated request context passed to every gateway tool call. */
   readonly context: GatewayToolContext;
@@ -50,10 +50,10 @@ export interface CreatePineMcpServerInput {
 }
 
 /**
- * Creates a per-request Pine Connect MCP server using the official MCP SDK.
+ * Creates a per-request MCP Nexus MCP server using the official MCP SDK.
  *
  * @param input - Gateway service and authenticated request context.
- * @returns MCP SDK server with Pine Connect management tools registered.
+ * @returns MCP SDK server with MCP Nexus management tools registered.
  */
 export async function createPineMcpServer(input: CreatePineMcpServerInput): Promise<McpServer> {
   const server = new McpServer({

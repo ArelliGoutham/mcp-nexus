@@ -40,7 +40,7 @@ describe('ConnectorCatalogView', () => {
           status: 503,
           json: () =>
             Promise.resolve({
-              message: 'Pine Connect could not load this data. Please try again.',
+              message: 'MCP Nexus could not load this data. Please try again.',
               internal: 'postgres://user:password@localhost/pine_connect',
             }),
         }),
@@ -50,7 +50,7 @@ describe('ConnectorCatalogView', () => {
     render(<ConnectorCatalogView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load this data. Please try again.'),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Connect MCP Nexus' })).toBeNull();
     expect(document.body.textContent).not.toContain('postgres://');
@@ -74,7 +74,7 @@ describe('ConnectorCatalogView', () => {
     render(<ConnectorCatalogView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load this data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('postgres://secret-db');
     expect(document.body.textContent).not.toContain('token=leak');
@@ -89,7 +89,7 @@ describe('ConnectorCatalogView', () => {
     render(<ConnectorCatalogView />);
 
     expect(
-      await screen.findByText('Pine Connect API is unavailable. Try again shortly.'),
+      await screen.findByText('MCP Nexus API is unavailable. Try again shortly.'),
     ).toBeTruthy();
   });
 
@@ -120,7 +120,7 @@ describe('ConnectorCatalogView', () => {
     render(<ConnectorCatalogView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load this data. Please try again.'),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Connectors' })).toBeNull();
   });
@@ -139,7 +139,7 @@ describe('ConnectorCatalogView', () => {
     render(<ConnectorCatalogView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load this data. Please try again.'),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Connect MCP Nexus' })).toBeNull();
   });
@@ -155,7 +155,7 @@ describe('ConnectorCatalogView', () => {
               authenticated: true,
               user: {
                 id: '11111111-1111-4111-8111-111111111111',
-                email: 'local-user@pineconnect.local',
+                email: 'local-user@mcpnexus.local',
                 displayName: 'Local Test User',
                 roles: ['end_user'],
               },

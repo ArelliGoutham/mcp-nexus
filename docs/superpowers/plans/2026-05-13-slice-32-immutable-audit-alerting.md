@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Subagents must also follow `docs/engineering/agent-development-process.md` and `docs/engineering/module-boundaries.md`.
 
-**Goal:** Add tamper-evident immutable audit evidence and safe operational alert hooks for security-critical Pine Connect events.
+**Goal:** Add tamper-evident immutable audit evidence and safe operational alert hooks for security-critical MCP Nexus events.
 
 **Architecture:** Extend `@pine-connect/audit` with immutable sink and alert sink ports, local deterministic adapters, safe schemas, and a composite writer that wraps the existing database audit writer. Wire the composite writer from API service factory using environment-driven configuration so local/dev remain testable and production fails closed for security-critical audit evidence.
 

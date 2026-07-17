@@ -1,15 +1,15 @@
-# Pine Connect Phase 5 Marketplace And Commercialization Documentation
+# MCP Nexus Phase 5 Marketplace And Commercialization Documentation
 
 **Status:** Draft for product, security, and engineering alignment
 **Date:** 2026-05-15
-**Product:** Pine Connect
+**Product:** MCP Nexus
 **Phase:** Phase 5 - Marketplace And Commercialization
 
 ## Product Goal
 
-Phase 5 turns Pine Connect from a controlled registry and developer onboarding platform into a trusted MCP marketplace surface.
+Phase 5 turns MCP Nexus from a controlled registry and developer onboarding platform into a trusted MCP marketplace surface.
 
-The marketplace must preserve the security posture established in earlier phases: Pine Connect still owns registry approval, runtime policy, user permissions, masking, audit, rate limits, kill switches, high-risk confirmation, and release evidence. Phase 5 adds discoverability, provider trust signals, provider usage visibility, organization controls, and commercial readiness without allowing providers to self-approve production access.
+The marketplace must preserve the security posture established in earlier phases: MCP Nexus still owns registry approval, runtime policy, user permissions, masking, audit, rate limits, kill switches, high-risk confirmation, and release evidence. Phase 5 adds discoverability, provider trust signals, provider usage visibility, organization controls, and commercial readiness without allowing providers to self-approve production access.
 
 ## Product Boundary
 
@@ -31,8 +31,8 @@ Out of scope:
 - SDK publication for external developers.
 - ChatGPT app-store or connector directory distribution.
 - Provider-owned embedded UI apps in chat clients.
-- Full redesign of all Pine Connect UI surfaces.
-- Hosting third-party MCP runtime code inside Pine Connect.
+- Full redesign of all MCP Nexus UI surfaces.
+- Hosting third-party MCP runtime code inside MCP Nexus.
 
 Related future ideas remain tracked in `docs/product/2026-05-14-pine-connect-future-implementation-ideas.md` until explicitly prioritized.
 
@@ -56,11 +56,11 @@ Trust labels must be derived from evidence:
 
 Marketplace discovery is not a raw public directory. Users should see only listings that are available in the current environment, allowed by organization policy, and safe for the user's account context.
 
-Pine Connect must continue to hide disabled providers, disabled MCP servers, disabled endpoints, emergency-disabled targets, and tools blocked by runtime policy.
+MCP Nexus must continue to hide disabled providers, disabled MCP servers, disabled endpoints, emergency-disabled targets, and tools blocked by runtime policy.
 
 ### Provider Analytics Must Be Aggregated And Safe
 
-Providers need enough visibility to improve integrations, but they must not receive user secrets, raw prompts, raw tool arguments, provider tokens, Pine Connect access tokens, session cookies, authorization codes, or user-level sensitive data.
+Providers need enough visibility to improve integrations, but they must not receive user secrets, raw prompts, raw tool arguments, provider tokens, MCP Nexus access tokens, session cookies, authorization codes, or user-level sensitive data.
 
 Provider analytics should start with aggregates:
 
@@ -74,7 +74,7 @@ Provider analytics should start with aggregates:
 
 ### Commercial Readiness Before Billing Execution
 
-Phase 5 should prepare Pine Connect for commercial operations without prematurely becoming a payment processor.
+Phase 5 should prepare MCP Nexus for commercial operations without prematurely becoming a payment processor.
 
 The first commercial model should capture:
 
@@ -89,7 +89,7 @@ Actual payment collection, settlement, x402 routing, revenue share, and payment 
 
 ### Organization Controls Are Policy, Not Cosmetic Filters
 
-Enterprise controls must be enforced server-side and at runtime. UI filters help discovery, but organization allow-lists, category blocks, risk-class limits, and policy templates must be evaluated by Pine Connect before listing exposure and tool routing.
+Enterprise controls must be enforced server-side and at runtime. UI filters help discovery, but organization allow-lists, category blocks, risk-class limits, and policy templates must be evaluated by MCP Nexus before listing exposure and tool routing.
 
 ## Personas
 
@@ -155,7 +155,7 @@ Acceptance criteria:
 - User listing search returns only policy-allowed listings.
 - Listing detail shows provider, MCP server, categories, trust badges, tool counts, permission/risk summary, support links, and documentation links.
 - Listing detail never shows endpoint URLs, auth refs, secrets, provider tokens, raw validation evidence, or raw review comments.
-- Connect actions route through the existing Pine Connect provider connection and permission flows.
+- Connect actions route through the existing MCP Nexus provider connection and permission flows.
 
 ### Manage Organization Marketplace Policy
 
@@ -193,7 +193,7 @@ Acceptance criteria:
 
 ### Prepare Commercial Operations
 
-As a commercial operator, I want usage reports and plan metadata, so that Pine Connect can support future billing and revenue models.
+As a commercial operator, I want usage reports and plan metadata, so that MCP Nexus can support future billing and revenue models.
 
 Acceptance criteria:
 
@@ -246,7 +246,7 @@ Observability-eligible behavior includes:
 Sensitive values must remain masked:
 
 - Provider tokens.
-- Pine Connect access tokens.
+- MCP Nexus access tokens.
 - Auth codes and callback state.
 - Session cookies.
 - Endpoint URLs when not explicitly safe for the target role.

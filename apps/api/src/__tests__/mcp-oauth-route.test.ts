@@ -44,7 +44,7 @@ function createServices(
     Promise.resolve(createLocalAuthResult()),
   );
   const resolveSession: TestAuthService['resolveSession'] = vi.fn(() => {
-    throw new Error('Invalid Pine Connect session');
+    throw new Error('Invalid MCP Nexus session');
   });
   const logout: TestAuthService['logout'] = vi.fn(() => Promise.resolve(undefined));
   const authService = {
@@ -405,7 +405,7 @@ describe('MCP OAuth routes', () => {
     await app.close();
   });
 
-  it('redirects unauthenticated Keycloak-mode authorize requests into Pine Connect auth safely', async () => {
+  it('redirects unauthenticated Keycloak-mode authorize requests into MCP Nexus auth safely', async () => {
     const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
     const services = createServices();
     const app = await buildApiApp(keycloakConfig, {
@@ -519,7 +519,7 @@ describe('MCP OAuth routes', () => {
 
     for (const [field, unsafeValue] of [
       ['redirect_uri', 'https://chat.openai.com/aip/pine-connect/callback?access_token=raw-token'],
-      ['resource', 'https://demo.pineconnect.example/mcp?access_token=raw-token'],
+      ['resource', 'https://demo.mcpnexus.example/mcp?access_token=raw-token'],
     ] as const) {
       const services = createServices();
       const app = await buildApiApp(keycloakConfig, {
@@ -669,7 +669,7 @@ function createLocalAuthResult(): Awaited<
   return {
     user: {
       id: '11111111-1111-4111-8111-111111111111',
-      email: 'local-user@pineconnect.local',
+      email: 'local-user@mcpnexus.local',
       displayName: 'Local Test User',
       roles,
       authProvider: 'dev' as const,

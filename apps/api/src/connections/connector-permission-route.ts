@@ -71,7 +71,7 @@ export function registerConnectorPermissionRoute(
     schema: {
       tags: ['Connectors'],
       summary: 'List connector tool permissions',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
       params: connectorParamsJsonSchema,
     },
   }, async (request, reply) => {
@@ -134,7 +134,7 @@ export function registerConnectorPermissionRoute(
       schema: {
         tags: ['Connectors'],
         summary: 'Set a connector tool permission',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: toolParamsJsonSchema,
         body: setPermissionBodyJsonSchema,
       },
@@ -149,7 +149,7 @@ export function registerConnectorPermissionRoute(
       if (!parsedBody.success) {
         return reply.code(400).send({
           error: 'invalid_permission_request',
-          message: 'Pine Connect could not validate that permission request.',
+          message: 'MCP Nexus could not validate that permission request.',
         });
       }
 
@@ -199,7 +199,7 @@ export function registerConnectorPermissionRoute(
       schema: {
         tags: ['Connectors'],
         summary: 'Revoke an explicit connector tool permission',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: toolParamsJsonSchema,
       },
     },
@@ -263,7 +263,7 @@ async function resolveConnectorRequestContext(
       statusCode: 400,
       body: {
         error: 'invalid_connector_request',
-        message: 'Pine Connect could not validate that connector request.',
+        message: 'MCP Nexus could not validate that connector request.',
       },
     };
   }
@@ -279,7 +279,7 @@ async function resolveConnectorRequestContext(
       statusCode: 404,
       body: {
         error: 'connector_not_found',
-        message: 'Pine Connect could not find that connector.',
+        message: 'MCP Nexus could not find that connector.',
       },
     };
   }
@@ -311,7 +311,7 @@ async function resolveToolRequestContext(
       statusCode: 400,
       body: {
         error: 'invalid_permission_request',
-        message: 'Pine Connect could not validate that permission request.',
+        message: 'MCP Nexus could not validate that permission request.',
       },
     };
   }
@@ -327,7 +327,7 @@ async function resolveToolRequestContext(
       statusCode: 404,
       body: {
         error: 'connector_not_found',
-        message: 'Pine Connect could not find that connector.',
+        message: 'MCP Nexus could not find that connector.',
       },
     };
   }
@@ -342,7 +342,7 @@ async function resolveToolRequestContext(
       statusCode: 404,
       body: {
         error: 'tool_not_found',
-        message: 'Pine Connect could not find that tool for this connector.',
+        message: 'MCP Nexus could not find that tool for this connector.',
       },
     };
   }
@@ -369,7 +369,7 @@ async function requireEndUser(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to manage connectors.',
+          message: 'Sign in to MCP Nexus to manage connectors.',
         },
       };
     }
@@ -380,7 +380,7 @@ async function requireEndUser(
         statusCode: 403,
         body: {
           error: 'insufficient_role',
-          message: 'Your Pine Connect account cannot access the user connector portal.',
+          message: 'Your MCP Nexus account cannot access the user connector portal.',
         },
       };
     }
@@ -393,7 +393,7 @@ async function requireEndUser(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your session. Try again shortly.',
+          message: 'MCP Nexus could not verify your session. Try again shortly.',
         },
       };
     }
@@ -406,12 +406,12 @@ function sendPermissionServiceError(error: unknown, reply: FastifyReply) {
   if (error instanceof PermissionServiceError) {
     return reply.code(503).send({
       error: 'permission_service_unavailable',
-      message: 'Pine Connect could not update connector permissions. Try again shortly.',
+      message: 'MCP Nexus could not update connector permissions. Try again shortly.',
     });
   }
 
   return reply.code(503).send({
     error: 'permission_service_unavailable',
-    message: 'Pine Connect could not update connector permissions. Try again shortly.',
+    message: 'MCP Nexus could not update connector permissions. Try again shortly.',
   });
 }

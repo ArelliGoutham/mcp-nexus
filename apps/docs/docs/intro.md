@@ -1,5 +1,5 @@
 ---
-title: Pine Connect
+title: MCP Nexus
 slug: /
 hide_title: true
 ---
@@ -9,7 +9,7 @@ hide_title: true
     <header className="pc-dev-topbar">
       <a className="pc-dev-brand" href="/">
         <span className="pc-dev-logo">PC</span>
-        <span>Pine Connect Developer Docs</span>
+        <span>MCP Nexus Developer Docs</span>
       </a>
       <nav className="pc-dev-primary-nav" aria-label="Primary documentation navigation">
         <a className="active" href="/">Docs</a>
@@ -50,8 +50,8 @@ hide_title: true
       <main className="pc-dev-content">
         <section className="pc-dev-hero">
           <p className="pc-eyebrow">Secure MCP gateway</p>
-          <h1>Build, secure, and validate Pine Connect integrations</h1>
-          <p>Documentation for running Pine Connect locally, registering provider MCPs, connecting AI clients, validating OAuth, and operating audit-ready tool routing.</p>
+          <h1>Build, secure, and validate MCP Nexus integrations</h1>
+          <p>Documentation for running MCP Nexus locally, registering provider MCPs, connecting AI clients, validating OAuth, and operating audit-ready tool routing.</p>
           <div className="pc-doc-actions">
             <a className="pc-doc-primary" href="/developer-guide/local-setup">Start local</a>
             <a className="pc-doc-secondary" href="/api-reference/overview">OpenAPI reference</a>
@@ -67,7 +67,7 @@ hide_title: true
           </a>
           <a className="pc-dev-card" href="/api-reference/mcp-endpoint">
             <strong>Secure</strong>
-            <span>Use Pine Connect OAuth, provider OAuth vaulting, and tool permissions.</span>
+            <span>Use MCP Nexus OAuth, provider OAuth vaulting, and tool permissions.</span>
             <em>OAuth &amp; MCP</em>
           </a>
           <a className="pc-dev-card" href="/validation/overview">

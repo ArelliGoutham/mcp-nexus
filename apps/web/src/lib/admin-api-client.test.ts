@@ -321,12 +321,12 @@ describe('admin-api-client provider submissions', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(listAdminCommercialProfiles({ environment: 'local' })).rejects.toMatchObject({
-      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+      userMessage: 'MCP Nexus could not load admin registry data. Please try again.',
     });
     await expect(
       getAdminCommercialUsageReport('33333333-3333-4333-8333-333333333333'),
     ).rejects.toMatchObject({
-      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+      userMessage: 'MCP Nexus could not load admin registry data. Please try again.',
     });
   });
 
@@ -367,7 +367,7 @@ describe('admin-api-client provider submissions', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       await expect(listAdminCommercialProfiles({ environment: 'local' })).rejects.toMatchObject({
-        userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+        userMessage: 'MCP Nexus could not load admin registry data. Please try again.',
       });
     }
   });
@@ -514,7 +514,7 @@ describe('admin-api-client provider submissions', () => {
     );
 
     await expect(listOrganizationMarketplacePolicyTemplates()).rejects.toMatchObject({
-      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+      userMessage: 'MCP Nexus could not load admin registry data. Please try again.',
     });
   });
 
@@ -863,7 +863,7 @@ describe('admin-api-client provider submissions', () => {
           json: () =>
             Promise.resolve({
               error: 'provider_submission_not_found',
-              message: 'Pine Connect could not find a submitted provider submission to review.',
+              message: 'MCP Nexus could not find a submitted provider submission to review.',
               endpointUrl: 'https://provider.example.test/mcp?token=raw-token',
             }),
         }),
@@ -875,7 +875,7 @@ describe('admin-api-client provider submissions', () => {
         decision: 'reject',
         reviewComment: 'Not enough profile detail.',
       }),
-    ).rejects.toThrow('Pine Connect could not find a submitted provider submission to review.');
+    ).rejects.toThrow('MCP Nexus could not find a submitted provider submission to review.');
   });
 
   it('lists safe MCP tool preview evidence for admin review', async () => {
@@ -1072,7 +1072,7 @@ describe('admin-api-client provider submissions', () => {
           json: () =>
             Promise.resolve({
               error: 'mcp_tool_preview_import_denied',
-              message: 'Your Pine Connect admin account cannot import that MCP tool preview.',
+              message: 'Your MCP Nexus admin account cannot import that MCP tool preview.',
               reason: 'security_admin_required_for_high_risk_preview_import',
               endpointUrl: 'https://mcp.swiggy.example/in?token=raw-token',
             }),
@@ -1081,7 +1081,7 @@ describe('admin-api-client provider submissions', () => {
     );
 
     await expect(importAdminMcpToolPreviewRun('preview-run-1')).rejects.toThrow(
-      'Your Pine Connect admin account cannot import that MCP tool preview.',
+      'Your MCP Nexus admin account cannot import that MCP tool preview.',
     );
   });
 
@@ -1407,7 +1407,7 @@ describe('admin-api-client provider submissions', () => {
           json: () =>
             Promise.resolve({
               error: 'mcp_server_submission_not_found',
-              message: 'Pine Connect could not find a submitted MCP server submission to review.',
+              message: 'MCP Nexus could not find a submitted MCP server submission to review.',
               endpointUrl: 'https://provider.example.test/mcp?token=raw-token',
             }),
         }),
@@ -1419,7 +1419,7 @@ describe('admin-api-client provider submissions', () => {
         decision: 'reject',
         reviewComment: 'Endpoint ownership is unclear.',
       }),
-    ).rejects.toThrow('Pine Connect could not find a submitted MCP server submission to review.');
+    ).rejects.toThrow('MCP Nexus could not find a submitted MCP server submission to review.');
   });
 
   it('maps MCP endpoint validation evidence failures to safe admin messages', async () => {
@@ -1433,7 +1433,7 @@ describe('admin-api-client provider submissions', () => {
             Promise.resolve({
               error: 'mcp_endpoint_validation_evidence_unavailable',
               message:
-                'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+                'MCP Nexus could not load MCP endpoint validation evidence. Try again shortly.',
               endpointUrl: 'https://provider.example.test/mcp?token=raw-token',
             }),
         }),
@@ -1441,7 +1441,7 @@ describe('admin-api-client provider submissions', () => {
     );
 
     await expect(listAdminMcpEndpointValidationRuns('mcp-submission-1')).rejects.toThrow(
-      'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+      'MCP Nexus could not load MCP endpoint validation evidence. Try again shortly.',
     );
   });
 });
@@ -1659,7 +1659,7 @@ describe('admin-api-client unified submission reviews', () => {
           Promise.resolve({
             error: 'unsafe_review_comment',
             message:
-              'Pine Connect rejected that review comment because it may contain unsafe material.',
+              'MCP Nexus rejected that review comment because it may contain unsafe material.',
             endpointUrl: 'https://provider.example.test/mcp?token=raw',
           }),
       });
@@ -1684,7 +1684,7 @@ describe('admin-api-client unified submission reviews', () => {
         message: 'raw-token',
       }),
     ).rejects.toThrow(
-      'Pine Connect rejected that review comment because it may contain unsafe material.',
+      'MCP Nexus rejected that review comment because it may contain unsafe material.',
     );
 
     expect(fetchMock).toHaveBeenNthCalledWith(
@@ -1731,7 +1731,7 @@ describe('admin-api-client unified submission reviews', () => {
         json: () =>
           Promise.resolve({
             error: 'insufficient_admin_role',
-            message: 'Pine Connect could not apply that review checklist update.',
+            message: 'MCP Nexus could not apply that review checklist update.',
             reason: 'security_admin_required',
             authConfigRef: 'raw-auth-ref',
           }),
@@ -1756,7 +1756,7 @@ describe('admin-api-client unified submission reviews', () => {
       updateAdminSubmissionReviewChecklist('mcp_server_submission', mcpSubmissionId, {
         securityReviewStatus: 'passed',
       }),
-    ).rejects.toThrow('Pine Connect could not apply that review checklist update.');
+    ).rejects.toThrow('MCP Nexus could not apply that review checklist update.');
 
     const firstFetchResult = fetchMock.mock.results[0];
     if (firstFetchResult === undefined) {
@@ -1816,7 +1816,7 @@ describe('admin-api-client unified submission reviews', () => {
         json: () =>
           Promise.resolve({
             error: 'submission_review_decision_denied',
-            message: 'Pine Connect denied that submission review decision.',
+            message: 'MCP Nexus denied that submission review decision.',
             reason: 'production_gate_required',
             providerResponseBody: '{"token":"raw"}',
           }),
@@ -1844,7 +1844,7 @@ describe('admin-api-client unified submission reviews', () => {
       applyAdminSubmissionReviewDecision('mcp_server_submission', mcpSubmissionId, {
         decision: 'approve',
       }),
-    ).rejects.toThrow('Pine Connect denied that submission review decision.');
+    ).rejects.toThrow('MCP Nexus denied that submission review decision.');
 
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('providerResponseBody');
     expect(fetchMock).toHaveBeenNthCalledWith(

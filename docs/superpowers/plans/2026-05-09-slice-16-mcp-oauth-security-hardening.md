@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
-**Goal:** Make Pine Connect's MCP OAuth/resource-server behavior closer to the MCP authorization and Streamable HTTP security standards before Keycloak validation.
+**Goal:** Make MCP Nexus's MCP OAuth/resource-server behavior closer to the MCP authorization and Streamable HTTP security standards before Keycloak validation.
 
-**Architecture:** Keep Pine Connect as the MCP authorization server and protected resource server. Harden the `/mcp` resource boundary by requiring MCP bearer tokens, enforcing token scopes by JSON-RPC method, validating request origins, and tightening production URL configuration.
+**Architecture:** Keep MCP Nexus as the MCP authorization server and protected resource server. Harden the `/mcp` resource boundary by requiring MCP bearer tokens, enforcing token scopes by JSON-RPC method, validating request origins, and tightening production URL configuration.
 
-**Tech Stack:** Fastify, `@modelcontextprotocol/sdk`, Zod, Vitest, JOSE JWT validation, existing Pine Connect config/auth modules.
+**Tech Stack:** Fastify, `@modelcontextprotocol/sdk`, Zod, Vitest, JOSE JWT validation, existing MCP Nexus config/auth modules.
 
 **Status:** Implemented and verified on 2026-05-09.
 
@@ -125,10 +125,10 @@
 
 **Additional local validation performed:**
 - `POST /oauth/register` returned a public MCP OAuth client.
-- `GET /oauth/authorize` redirected unauthenticated users to Pine Connect browser auth.
-- Pine Connect browser auth redirected to Keycloak.
-- Keycloak login with the seeded `local-user` returned to Pine Connect callback.
-- Pine Connect callback set `pine_connect_session` and redirected to the stored return URL.
+- `GET /oauth/authorize` redirected unauthenticated users to MCP Nexus browser auth.
+- MCP Nexus browser auth redirected to Keycloak.
+- Keycloak login with the seeded `local-user` returned to MCP Nexus callback.
+- MCP Nexus callback set `pine_connect_session` and redirected to the stored return URL.
 - MCP OAuth authorization issued an authorization code bound to the registered client.
 - `POST /oauth/token` exchanged the code with PKCE for a bearer token with `mcp:tools.read mcp:tools.call`.
 - `POST /mcp` accepted that bearer token for `tools/list`.

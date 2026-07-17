@@ -6,7 +6,7 @@
 
 **Architecture:** Keep live Swiggy execution credential-gated. The new smoke script validates that the target environment has the required safe metadata, secret-presence checks, callback allow-list confirmation, active endpoint confirmation, audit/logging controls, and key production guardrails before an operator starts the manual live Swiggy OAuth and MCP call checklist. The script prints only sanitized pass/fail evidence and rejects sensitive values.
 
-**Tech Stack:** Node.js smoke scripts, `node:test`, existing pnpm workspace scripts, Docusaurus validation docs, current Pine Connect config conventions.
+**Tech Stack:** Node.js smoke scripts, `node:test`, existing pnpm workspace scripts, Docusaurus validation docs, current MCP Nexus config conventions.
 
 ---
 
@@ -78,8 +78,8 @@ test('Swiggy live preflight blocks when required prerequisites are missing', asy
 
   const preflight = module.buildSwiggyLivePreflight({
     PINE_ENV: 'uat',
-    API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
-    APP_BASE_URL: 'https://app.uat.pineconnect.example',
+    API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
+    APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
     AUDIT_ENABLED: 'true',
     LOGGING_ENABLED: 'true',
@@ -102,7 +102,7 @@ test('Swiggy live preflight blocks when required prerequisites are missing', asy
   );
 
   const report = module.formatSwiggyLivePreflightReport(preflight);
-  assert.match(report, /Pine Connect Swiggy Live Validation Preflight/u);
+  assert.match(report, /MCP Nexus Swiggy Live Validation Preflight/u);
   assert.match(report, /BLOCKED/u);
   assert.equal(report.includes('super-secret-value'), false);
   assert.equal(report.includes('SWIGGY_OAUTH_CLIENT_SECRET'), false);
@@ -129,8 +129,8 @@ test('Swiggy live preflight passes only with safe metadata and explicit confirma
 
   const preflight = module.buildSwiggyLivePreflight({
     PINE_ENV: 'uat',
-    API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
-    APP_BASE_URL: 'https://app.uat.pineconnect.example',
+    API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
+    APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
     AUDIT_ENABLED: 'true',
     LOGGING_ENABLED: 'true',
@@ -181,8 +181,8 @@ test('Swiggy live preflight blocks when live runtime guardrails are omitted', as
 
   const preflight = module.buildSwiggyLivePreflight({
     PINE_ENV: 'uat',
-    API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
-    APP_BASE_URL: 'https://app.uat.pineconnect.example',
+    API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
+    APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
     AUDIT_ENABLED: 'true',
     TOKEN_ENCRYPTION_MODE: 'kms',
@@ -212,7 +212,7 @@ test('Swiggy live preflight blocks when live runtime guardrails are omitted', as
 Create `scripts/smoke/swiggy-live-validation-report.mjs` with these exported functions:
 
 ```js
-export const swiggyPreflightSuccessMessage = 'Pine Connect Swiggy live validation preflight passed';
+export const swiggyPreflightSuccessMessage = 'MCP Nexus Swiggy live validation preflight passed';
 
 export function buildSwiggyLivePreflight(env = process.env) {
   const safeMetadata = {
@@ -230,15 +230,15 @@ export function buildSwiggyLivePreflight(env = process.env) {
     requiredValue('pine_environment', 'Pine environment is selected', safeMetadata.environment),
     requiredValue(
       'api_public_url',
-      'Pine Connect API public URL is configured',
+      'MCP Nexus API public URL is configured',
       safeMetadata.apiPublicUrl,
     ),
     requiredValue(
       'app_base_url',
-      'Pine Connect web public URL is configured',
+      'MCP Nexus web public URL is configured',
       safeMetadata.appBaseUrl,
     ),
-    exactValue('auth_mode', 'Pine Connect auth mode is Keycloak', env.AUTH_MODE, 'keycloak'),
+    exactValue('auth_mode', 'MCP Nexus auth mode is Keycloak', env.AUTH_MODE, 'keycloak'),
     exactValue('audit_enabled', 'Audit is enabled', env.AUDIT_ENABLED, 'true'),
     exactValue('logging_enabled', 'Operational logging is enabled', env.LOGGING_ENABLED, 'true'),
     noAuthMcpDisabledGuard(env),
@@ -316,7 +316,7 @@ Keep helper functions in the same script because this is a focused smoke utility
 
 Formatting rules:
 
-- Print `Pine Connect Swiggy Live Validation Preflight`.
+- Print `MCP Nexus Swiggy Live Validation Preflight`.
 - Print `Status: READY` only when every check passes.
 - Print `Status: BLOCKED` otherwise.
 - Print safe metadata only for environment, public URLs, provider/MCP slugs, tool wire names, and operator.
@@ -391,7 +391,7 @@ The command exits `0` only when safe metadata, runtime guardrails, secret presen
 Expected ready final line:
 
 ```text
-Pine Connect Swiggy live validation preflight passed
+MCP Nexus Swiggy live validation preflight passed
 ```
 
 If the command prints `Status: BLOCKED`, do not start live Swiggy OAuth. Fix the listed prerequisite outside the repository, then rerun the preflight.
@@ -422,7 +422,7 @@ In `apps/docs/docs/validation/demo-readiness.md`, add a short section after `Evi
 ```markdown
 ## Live Swiggy Boundary
 
-The local demo command proves Pine Connect routing and policy behavior with the local MCP fixture. It does not prove live Swiggy. Before any live Swiggy run, execute `pnpm smoke:swiggy:preflight` in the approved target environment and store only sanitized evidence.
+The local demo command proves MCP Nexus routing and policy behavior with the local MCP fixture. It does not prove live Swiggy. Before any live Swiggy run, execute `pnpm smoke:swiggy:preflight` in the approved target environment and store only sanitized evidence.
 ```
 
 - [x] **Step 3: Update evidence template**

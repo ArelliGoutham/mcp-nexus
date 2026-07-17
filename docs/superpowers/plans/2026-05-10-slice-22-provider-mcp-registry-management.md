@@ -1237,7 +1237,7 @@ function mockFetch(canMutateRegistry: boolean) {
     if (url.endsWith('/admin/session')) {
       return Response.json({
         authenticated: true,
-        user: { id: 'admin-user-id', email: 'admin@pineconnect.local', roles: ['pine_admin'] },
+        user: { id: 'admin-user-id', email: 'admin@mcpnexus.local', roles: ['pine_admin'] },
         adminAccess: {
           isAdmin: true,
           canReadRegistry: true,

@@ -2,13 +2,13 @@ import { z } from 'zod';
 import { endpointEnvironments } from './registry-schemas.js';
 
 /**
- * Stable commercial plan keys owned by Pine Connect code.
+ * Stable commercial plan keys owned by MCP Nexus code.
  */
 export const commercialPlanKeys = ['sandbox', 'pilot', 'growth', 'enterprise'] as const;
 Object.freeze(commercialPlanKeys);
 
 /**
- * Stable provider commercial status values owned by Pine Connect code.
+ * Stable provider commercial status values owned by MCP Nexus code.
  */
 export const commercialStatuses = [
   'not_configured',

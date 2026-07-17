@@ -53,8 +53,8 @@ export function registerUserSarRoute(
         tags: ['User'],
         summary: 'GDPR Article 15 — Subject Access Request',
         description:
-          'Returns a complete export of all personal data Pine Connect holds about the authenticated user.',
-        security: [{ PineConnectSession: [] }],
+          'Returns a complete export of all personal data MCP Nexus holds about the authenticated user.',
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -121,7 +121,7 @@ async function requireEndUser(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to access your data.',
+          message: 'Sign in to MCP Nexus to access your data.',
         },
       };
     }

@@ -18,9 +18,9 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 
 | Pattern | Replacement | Context |
 |---------|-------------|---------|
-| `Pine Connect` | `MCP Nexus` | UI strings, display names, documentation |
-| `PineConnect` | `MCPNexus` | TypeScript class/type/function names (PascalCase) |
-| `pineconnect` | `mcpnexus` | Lowercase concatenated identifiers |
+| `MCP Nexus` | `MCP Nexus` | UI strings, display names, documentation |
+| `MCPNexus` | `MCPNexus` | TypeScript class/type/function names (PascalCase) |
+| `mcpnexus` | `mcpnexus` | Lowercase concatenated identifiers |
 | `pine-connect` | `mcp-nexus` | npm package names, URLs, Docker service names, kebab-case |
 | `pine_connect` | `mcp_nexus` | Database names, session cookie names, snake_case env vars |
 | `PINE_CONNECT` | `MCP_NEXUS` | Uppercase env var prefixes |

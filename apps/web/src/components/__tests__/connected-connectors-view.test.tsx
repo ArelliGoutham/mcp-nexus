@@ -262,7 +262,7 @@ describe('ConnectedConnectorsView', () => {
           json: () =>
             Promise.resolve({
               message:
-                'Pine Connect could not update connector connection state. Try again shortly.',
+                'MCP Nexus could not update connector connection state. Try again shortly.',
               accessToken: 'raw-provider-token',
             }),
         }),
@@ -273,7 +273,7 @@ describe('ConnectedConnectorsView', () => {
     expect(await screen.findByText('Local Echo MCP')).toBeTruthy();
     expect(
       screen.queryByText(
-        'Pine Connect could not update connector connection state. Try again shortly.',
+        'MCP Nexus could not update connector connection state. Try again shortly.',
       ),
     ).toBeNull();
     expect(document.body.textContent).not.toContain('raw-provider-token');
@@ -397,7 +397,7 @@ describe('ConnectedConnectorsView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Disconnect Local Echo MCP' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Pine Connect could not load this data. Please try again.',
+      'MCP Nexus could not load this data. Please try again.',
     );
     expect(screen.getByText('Local Echo MCP')).toBeTruthy();
     expect(document.body.textContent).not.toContain('raw-provider-token');
@@ -635,7 +635,7 @@ describe('ConnectedConnectorsView', () => {
           json: () =>
             Promise.resolve({
               message:
-                'Pine Connect could not update connector connection state. Try again shortly.',
+                'MCP Nexus could not update connector connection state. Try again shortly.',
             }),
         }),
     );

@@ -270,7 +270,7 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
       path: 'DELETE /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
     },
   ]);
-  assert.deepEqual(logs, ['Pine Connect local E2E smoke passed']);
+  assert.deepEqual(logs, ['MCP Nexus local E2E smoke passed']);
   assertNoSensitiveOutput(logs);
 });
 
@@ -390,7 +390,7 @@ test('local E2E smoke runner rejects incomplete management MCP tool lists', asyn
     if (request.pathname === '/auth/session') {
       return jsonResponse({
         authenticated: true,
-        user: { email: 'local-user@pineconnect.local' },
+        user: { email: 'local-user@mcpnexus.local' },
       });
     }
 
@@ -471,7 +471,7 @@ function createLocalE2eSmokeFixture(options = {}) {
     if (request.pathname === '/auth/session') {
       return jsonResponse({
         authenticated: true,
-        user: { email: 'local-user@pineconnect.local' },
+        user: { email: 'local-user@mcpnexus.local' },
       });
     }
 
@@ -677,7 +677,7 @@ async function mcpResponse(payload, state, options = {}) {
           id: payload.id,
           result: {
             isError: true,
-            content: [{ type: 'text', text: 'Tool call denied by Pine Connect permissions.' }],
+            content: [{ type: 'text', text: 'Tool call denied by MCP Nexus permissions.' }],
           },
         });
       }

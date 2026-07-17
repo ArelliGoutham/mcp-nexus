@@ -49,7 +49,7 @@ describe('UserSarAssembler', () => {
     });
 
     expect(result.gdpr.article).toBe('15');
-    expect(result.gdpr.dataController).toBe('Pine Connect');
+    expect(result.gdpr.dataController).toBe('MCP Nexus');
     expect(result.gdpr.purposeOfProcessing).toBeInstanceOf(Array);
     expect(result.gdpr.categoriesOfData).toBeInstanceOf(Array);
     expect(result.gdpr.recipients).toBeTypeOf('string');

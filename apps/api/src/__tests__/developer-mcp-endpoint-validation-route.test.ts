@@ -160,7 +160,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');
@@ -462,7 +462,7 @@ describe('developer MCP endpoint validation routes', () => {
       status: 'blocked',
       safeSummary: 'Validation could not be queued.',
       safeFailureCode: 'validation_queue_unavailable',
-      safeFailureMessage: 'Pine Connect could not queue endpoint validation. Try again shortly.',
+      safeFailureMessage: 'MCP Nexus could not queue endpoint validation. Try again shortly.',
       durationMs: null,
     });
   });

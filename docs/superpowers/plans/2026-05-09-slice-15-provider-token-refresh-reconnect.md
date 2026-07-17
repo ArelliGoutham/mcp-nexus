@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must also follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Refresh expired external provider access tokens server-side when possible, mark connections as reconnect-required when refresh is unavailable or fails, and let reconnect reuse the existing connection without losing Pine Connect tool permissions.
+**Goal:** Refresh expired external provider access tokens server-side when possible, mark connections as reconnect-required when refresh is unavailable or fails, and let reconnect reuse the existing connection without losing MCP Nexus tool permissions.
 
 **Architecture:** Keep token refresh behind ports so `packages/router` remains provider-agnostic. The API layer composes the provider OAuth config resolver, provider OAuth token client, vault token service, and connection service into a provider token resolver that the runtime router calls before downstream MCP routing. Reconnect updates the existing user connection and rotates vault tokens instead of creating a duplicate connection row.
 
@@ -45,7 +45,7 @@ This slice implements provider token refresh and reconnect-required behavior. It
 - Add scheduled proactive refresh jobs.
 - Add provider token revocation API calls.
 - Add admin UI or audit viewer screens.
-- Change Pine Connect MCP OAuth token refresh semantics; this slice is for external provider tokens only.
+- Change MCP Nexus MCP OAuth token refresh semantics; this slice is for external provider tokens only.
 
 Live Swiggy remains unchecked until the approved target environment runs the sanitized validation flow.
 
@@ -613,7 +613,7 @@ it('returns reconnect-required without calling downstream MCP when refresh canno
   harness.providerTokenResolver.resolveProviderToken.mockResolvedValueOnce({
     available: false,
     reason: 'provider_reconnect_required',
-    reconnectUrl: 'https://app.dev.pineconnect.example/connectors/swiggy/instamart?intent=reconnect',
+    reconnectUrl: 'https://app.dev.mcpnexus.example/connectors/swiggy/instamart?intent=reconnect',
   });
 
   const result = await harness.service.callExternalTool({
@@ -629,7 +629,7 @@ it('returns reconnect-required without calling downstream MCP when refresh canno
       error: {
         code: 'provider_reconnect_required',
         reconnectUrl:
-          'https://app.dev.pineconnect.example/connectors/swiggy/instamart?intent=reconnect',
+          'https://app.dev.mcpnexus.example/connectors/swiggy/instamart?intent=reconnect',
       },
     },
   });
@@ -836,7 +836,7 @@ Document:
 - Refresh tokens are read only inside backend runtime.
 - Successful refresh rotates vault tokens and continues the MCP tool call.
 - Missing or failed refresh marks the connection `reconnect_required`.
-- Reconnect repeats provider OAuth and preserves existing Pine Connect tool permissions.
+- Reconnect repeats provider OAuth and preserves existing MCP Nexus tool permissions.
 - Evidence must not include raw access tokens, refresh tokens, auth config values, callback codes, callback state, ciphertext, or provider response bodies.
 
 - [x] **Step 2: Update roadmap and tracker**
@@ -896,7 +896,7 @@ Expected: pass.
 Required result:
 
 ```text
-Spec compliance: passed. Expired provider access tokens refresh server-side when refresh tokens are available; failed or unavailable refresh marks the connection reconnect-required; reconnect preserves Pine Connect tool permissions while rotating vault tokens.
+Spec compliance: passed. Expired provider access tokens refresh server-side when refresh tokens are available; failed or unavailable refresh marks the connection reconnect-required; reconnect preserves MCP Nexus tool permissions while rotating vault tokens.
 ```
 
 - [x] **Step 4: Audit and observability compliance review**

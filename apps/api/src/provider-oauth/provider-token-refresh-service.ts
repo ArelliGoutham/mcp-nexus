@@ -32,7 +32,7 @@ type ProviderTokenRefreshAuditReason =
 export interface ResolveProviderTokenInput {
   /** Request correlation ID for audit events and service calls. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: PineConfig['environment'];
   /** Authenticated actor user ID responsible for the runtime call. */
   readonly actorUserId: string;

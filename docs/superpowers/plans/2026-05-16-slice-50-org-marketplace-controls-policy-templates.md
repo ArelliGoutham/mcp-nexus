@@ -6,7 +6,7 @@
 
 **Architecture:** Introduce a small organization policy domain in registry/auth/db layers, persist organization membership and policy state in PostgreSQL, expose admin policy APIs, and inject one policy evaluator into marketplace and runtime boundaries. UI surfaces consume safe policy DTOs only.
 
-**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing Pine Connect audit/logging/masking patterns.
+**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing MCP Nexus audit/logging/masking patterns.
 
 ---
 

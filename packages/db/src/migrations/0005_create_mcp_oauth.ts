@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 
 /**
- * Creates Pine Connect MCP OAuth client and authorization-code persistence tables.
+ * Creates MCP Nexus MCP OAuth client and authorization-code persistence tables.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`

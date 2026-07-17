@@ -1,19 +1,19 @@
-# Pine Connect UI/UX Redesign Direction
+# MCP Nexus UI/UX Redesign Direction
 
 **Status:** Superseded by the approved MCP Nexus Phase 6 UI/UX and docs modernization direction
 **Date:** 2026-05-15
-**Product:** Pine Connect
+**Product:** MCP Nexus
 **Related backlog:** `docs/product/2026-05-14-pine-connect-future-implementation-ideas.md`
 
 > Current source of truth: use `docs/design/mcp-nexus-interface-design-system.md` and
 > `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`.
 > The accepted Phase 6 direction uses the MCP Nexus visual system, complete customer/admin UI
 > replacement, Keycloak theme alignment, Markdoc-authored docs, and Scalar API reference. The older
-> Pine Connect green/Docusaurus direction below is retained for historical context only.
+> MCP Nexus green/Docusaurus direction below is retained for historical context only.
 
 ## Context
 
-Pine Connect currently has working customer, admin, developer, and docs surfaces, but future product work needs a clearer visual and UX direction before any broad redesign. The design direction below is based on visual brainstorming for customer connector management, admin management, and SDK/provider documentation.
+MCP Nexus currently has working customer, admin, developer, and docs surfaces, but future product work needs a clearer visual and UX direction before any broad redesign. The design direction below is based on visual brainstorming for customer connector management, admin management, and SDK/provider documentation.
 
 The direction intentionally separates product UI from documentation UI:
 
@@ -28,13 +28,13 @@ The direction intentionally separates product UI from documentation UI:
 - Make admin workflows discreet and operationally useful without feeling like a dense command center.
 - Keep security and review gates explicit while avoiding alarming or overloaded UI.
 - Use Stripe-like typography and documentation hierarchy where appropriate.
-- Preserve Pine Connect's existing security, masking, audit, RBAC, and approval boundaries.
+- Preserve MCP Nexus's existing security, masking, audit, RBAC, and approval boundaries.
 
 ## Non-Goals
 
 - No implementation in this spec.
 - No full brand redesign, logo redesign, or marketing landing page.
-- No change to Pine Connect's security model, authorization model, or approval gates.
+- No change to MCP Nexus's security model, authorization model, or approval gates.
 - No public marketplace UX in this iteration.
 - No payment or embedded-provider-UI design in this iteration.
 - No dependency on Stripe's proprietary font. Use a licensed or system-available equivalent.
@@ -223,7 +223,7 @@ Use:
 - TypeScript-first examples for SDKs.
 - Separate examples for consumer, provider, and admin SDKs.
 
-Docs should still follow Pine Connect safety rules:
+Docs should still follow MCP Nexus safety rules:
 
 - No real tokens.
 - No real provider credentials.
@@ -274,7 +274,7 @@ Avoid:
 
 ## Security And Data Boundaries
 
-The redesign must preserve existing Pine Connect rules:
+The redesign must preserve existing MCP Nexus rules:
 
 - Customer UI never sees provider tokens, refresh tokens, auth codes, cookies, API keys, client secrets, raw provider payloads, or raw endpoint secrets.
 - Admin UI uses masked summaries and safe operational metadata.

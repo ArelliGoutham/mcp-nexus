@@ -6,11 +6,11 @@
 
 ## Context
 
-Phase 5 adds a reviewed marketplace on top of Pine Connect's registry, provider onboarding, security, audit, and runtime controls. Slices 46 and 47 added marketplace listing review and authenticated end-user discovery. Slice 48 added provider-owned aggregate analytics.
+Phase 5 adds a reviewed marketplace on top of MCP Nexus's registry, provider onboarding, security, audit, and runtime controls. Slices 46 and 47 added marketplace listing review and authenticated end-user discovery. Slice 48 added provider-owned aggregate analytics.
 
 Slice 49 adds verification badges that summarize Pine-reviewed trust evidence for marketplace listings. Badges help users understand which listings have completed identity, OAuth, security, production, or data-handling checks without exposing raw evidence, provider payloads, endpoint URLs, token material, or private review notes.
 
-Badges are not provider self-assertions. They are Pine Connect trust records granted and revoked by authorized Pine admins. Security-sensitive badges require `pine_security_admin`.
+Badges are not provider self-assertions. They are MCP Nexus trust records granted and revoked by authorized Pine admins. Security-sensitive badges require `pine_security_admin`.
 
 ## Required Process
 
@@ -30,7 +30,7 @@ All work must follow `docs/engineering/agent-development-process.md`.
 
 Add a safe, evidence-backed badge model that answers:
 
-- Which trust badges can Pine Connect grant to marketplace listings?
+- Which trust badges can MCP Nexus grant to marketplace listings?
 - Which published listing badges are visible to end users?
 - Which badges are active, revoked, missing, or blocked for provider developers?
 - Which admin role is required to grant or revoke a sensitive badge?
@@ -168,7 +168,7 @@ Grant payload:
 {
   "badgeKey": "identity_verified",
   "environment": "local",
-  "evidenceSummary": "Provider identity verified against Pine Connect local registry evidence."
+  "evidenceSummary": "Provider identity verified against MCP Nexus local registry evidence."
 }
 ```
 
@@ -274,7 +274,7 @@ Developer marketplace listing rows show:
 - missing required badge guidance;
 - environment-scoped status.
 
-Developer copy must make clear that Pine Connect grants badges after review.
+Developer copy must make clear that MCP Nexus grants badges after review.
 
 ### Admin Portal
 

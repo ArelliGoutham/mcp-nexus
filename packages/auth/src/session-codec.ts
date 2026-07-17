@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { pineRoleSchema, type PineRole } from './auth-schemas.js';
 
-const invalidSessionMessage = 'Invalid Pine Connect session';
+const invalidSessionMessage = 'Invalid MCP Nexus session';
 
 const sessionClaimsSchema = z.object({
   sid: z.uuid(),
@@ -13,14 +13,14 @@ const sessionClaimsSchema = z.object({
 });
 
 /**
- * Claims signed into a Pine Connect session token.
+ * Claims signed into a MCP Nexus session token.
  */
 export interface SignSessionInput {
   /** Server-side session ID to include in signed claims. */
   readonly sessionId: string;
   /** Opaque token identifier used to bind the cookie to the server session. */
   readonly sessionTokenId: string;
-  /** Pine Connect user ID to include as the token subject. */
+  /** MCP Nexus user ID to include as the token subject. */
   readonly userId: string;
   /** Roles to include in signed claims. */
   readonly roles: readonly PineRole[];
@@ -29,14 +29,14 @@ export interface SignSessionInput {
 }
 
 /**
- * Verified Pine Connect session claims returned by a session codec.
+ * Verified MCP Nexus session claims returned by a session codec.
  */
 export interface VerifiedSessionClaims {
   /** Verified server-side session ID. */
   readonly sessionId: string;
   /** SHA-256 binding derived from the verified opaque token identifier. */
   readonly sessionBinding: string;
-  /** Verified Pine Connect user ID. */
+  /** Verified MCP Nexus user ID. */
   readonly userId: string;
   /** Verified roles from the signed token. */
   readonly roles: readonly PineRole[];
@@ -45,7 +45,7 @@ export interface VerifiedSessionClaims {
 }
 
 /**
- * Options used while verifying Pine Connect session tokens.
+ * Options used while verifying MCP Nexus session tokens.
  */
 export interface VerifySessionOptions {
   /** Clock value used for expiration checks. */
@@ -53,17 +53,17 @@ export interface VerifySessionOptions {
 }
 
 /**
- * Signs and verifies Pine Connect session cookie values.
+ * Signs and verifies MCP Nexus session cookie values.
  */
 export interface SessionCodec {
-  /** Signs Pine Connect session claims into a cookie-safe value. */
+  /** Signs MCP Nexus session claims into a cookie-safe value. */
   sign(input: SignSessionInput): Promise<string>;
-  /** Verifies a Pine Connect session cookie value and returns safe claims. */
+  /** Verifies a MCP Nexus session cookie value and returns safe claims. */
   verify(token: string, options?: VerifySessionOptions): Promise<VerifiedSessionClaims>;
 }
 
 /**
- * JOSE-backed HS256 session codec for Pine Connect server sessions.
+ * JOSE-backed HS256 session codec for MCP Nexus server sessions.
  */
 export class JoseSessionCodec implements SessionCodec {
   private readonly secret: Uint8Array;
@@ -73,13 +73,13 @@ export class JoseSessionCodec implements SessionCodec {
    */
   constructor(secret: string) {
     if (secret.length < 32) {
-      throw new Error('Pine Connect session secret must be at least 32 characters.');
+      throw new Error('MCP Nexus session secret must be at least 32 characters.');
     }
     this.secret = new TextEncoder().encode(secret);
   }
 
   /**
-   * Signs a Pine Connect session token without exposing the signing secret.
+   * Signs a MCP Nexus session token without exposing the signing secret.
    */
   async sign(input: SignSessionInput): Promise<string> {
     return new SignJWT({
@@ -94,7 +94,7 @@ export class JoseSessionCodec implements SessionCodec {
   }
 
   /**
-   * Verifies a Pine Connect session token and returns parsed claims.
+   * Verifies a MCP Nexus session token and returns parsed claims.
    */
   async verify(
     token: string,

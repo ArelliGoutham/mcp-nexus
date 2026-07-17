@@ -1,11 +1,11 @@
 {
   "name": "@pine-connect/provider",
   "version": "0.1.0",
-  "description": "TypeScript provider SDK for preparing safe Pine Connect MCP Nexus connector metadata.",
+  "description": "TypeScript provider SDK for preparing safe MCP Nexus MCP Nexus connector metadata.",
   "license": "UNLICENSED",
   "maintainers": [
     {
-      "name": "Pine Connect maintainers"
+      "name": "MCP Nexus maintainers"
     }
   ],
   "repository": {

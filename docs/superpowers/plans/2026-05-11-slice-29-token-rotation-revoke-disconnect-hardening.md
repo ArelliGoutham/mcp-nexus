@@ -1105,8 +1105,8 @@ it('rejects unsafe provider OAuth revocation URLs in production', () => {
       NODE_ENV: 'production',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
-      APP_BASE_URL: 'https://app.pineconnect.example',
-      API_PUBLIC_URL: 'https://api.pineconnect.example',
+      APP_BASE_URL: 'https://app.mcpnexus.example',
+      API_PUBLIC_URL: 'https://api.mcpnexus.example',
       PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
         'provider-auth-config:swiggy': {
           clientId: 'swiggy-client-id',
@@ -1950,7 +1950,7 @@ it('disconnect returns failure and does not revoke connection when local vault t
   expect(response.statusCode).toBe(503);
   expect(response.json()).toEqual({
     error: 'connection_service_unavailable',
-    message: 'Pine Connect could not update connector connection state. Try again shortly.',
+    message: 'MCP Nexus could not update connector connection state. Try again shortly.',
   });
   expect(services.connectionService.disconnect).not.toHaveBeenCalled();
   expect(JSON.stringify(response.json())).not.toMatch(/ciphertext|local:v1:secret/iu);

@@ -72,7 +72,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-15T00:00:00.000Z');
@@ -87,8 +87,8 @@ function createServices(
             user: {
               id: adminUserId,
               authProvider: 'dev',
-              authSubject: 'local-admin@pineconnect.local',
-              email: 'local-admin@pineconnect.local',
+              authSubject: 'local-admin@mcpnexus.local',
+              email: 'local-admin@mcpnexus.local',
               displayName: 'Local Admin',
               roles: [...roles],
               status: 'active',
@@ -378,7 +378,7 @@ describe('admin MCP tool preview routes', () => {
       requestId: 'request-id',
       actor: {
         id: adminUserId,
-        email: 'local-admin@pineconnect.local',
+        email: 'local-admin@mcpnexus.local',
         displayName: 'Local Admin',
         roles: ['pine_admin'],
       },

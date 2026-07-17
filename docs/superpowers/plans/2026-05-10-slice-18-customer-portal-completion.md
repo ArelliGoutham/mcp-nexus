@@ -6,16 +6,16 @@
 
 ## Goal
 
-Make the customer-facing Pine Connect portal usable for local Keycloak testing and connector management. The portal must not look like an incomplete centered card. It should use the full browser viewport with no outer page margins, no app-level card shadow, and no rounded outer shell. Interior cards are allowed for content modules.
+Make the customer-facing MCP Nexus portal usable for local Keycloak testing and connector management. The portal must not look like an incomplete centered card. It should use the full browser viewport with no outer page margins, no app-level card shadow, and no rounded outer shell. Interior cards are allowed for content modules.
 
 ## User Outcomes
 
-- A user can authenticate through Pine Connect and see their active session state in the portal.
+- A user can authenticate through MCP Nexus and see their active session state in the portal.
 - A user can sign out from the Account page and force the next auth test to show Keycloak again.
 - A user can browse approved connectors from the portal, open a connector, and start connect or permission management from the dashboard without requiring a deep-link session token.
 - A user can view connected connectors separately from the full catalog.
 - The Permissions tab has useful portal behavior and links users to connector-level permission management.
-- Local no-auth provider MCP testing still works when Pine Connect itself is using Keycloak auth mode.
+- Local no-auth provider MCP testing still works when MCP Nexus itself is using Keycloak auth mode.
 
 ## Layout Requirements
 

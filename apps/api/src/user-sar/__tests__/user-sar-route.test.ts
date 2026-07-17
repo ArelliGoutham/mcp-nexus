@@ -43,7 +43,7 @@ function createAuthService(roles: PineRole[] = ['end_user']): ApiServiceBundle['
     continueWithIdentity: vi.fn(),
     resolveSession: vi.fn(({ sessionCookieValue }) => {
       if (sessionCookieValue !== signedSessionCookie) {
-        throw new Error('Invalid Pine Connect session');
+        throw new Error('Invalid MCP Nexus session');
       }
       const now = new Date('2026-06-01T00:00:00.000Z');
       return Promise.resolve({

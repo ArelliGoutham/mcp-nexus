@@ -6,7 +6,7 @@ hide_title: true
 <section className="pc-doc-hero">
   <p className="pc-eyebrow">OpenAPI and MCP transport</p>
   <h1>API Reference</h1>
-  <p>Pine Connect publishes generated HTTP route documentation from Fastify route schemas, then documents the MCP transport boundary that AI clients use for JSON-RPC over Streamable HTTP.</p>
+  <p>MCP Nexus publishes generated HTTP route documentation from Fastify route schemas, then documents the MCP transport boundary that AI clients use for JSON-RPC over Streamable HTTP.</p>
   <div className="pc-doc-actions">
     <a className="pc-doc-primary" href="/api-reference/generated/pine-connect-api">Open generated reference</a>
     <a className="pc-doc-secondary" href="/api-reference/mcp-endpoint">Read MCP endpoint notes</a>

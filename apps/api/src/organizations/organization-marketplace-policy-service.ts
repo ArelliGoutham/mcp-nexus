@@ -250,7 +250,7 @@ export class OrganizationMarketplacePolicyService {
         throw new OrganizationMarketplacePolicyServiceError(
           401,
           'authentication_required',
-          'Sign in to Pine Connect to access organization policy.',
+          'Sign in to MCP Nexus to access organization policy.',
         );
       }
 
@@ -266,7 +266,7 @@ export class OrganizationMarketplacePolicyService {
         throw new OrganizationMarketplacePolicyServiceError(
           503,
           'authentication_unavailable',
-          'Pine Connect could not verify your session. Try again shortly.',
+          'MCP Nexus could not verify your session. Try again shortly.',
         );
       }
       throw error;
@@ -468,7 +468,7 @@ function forbidden(reason: string): OrganizationMarketplacePolicyServiceError {
   return new OrganizationMarketplacePolicyServiceError(
     403,
     'organization_marketplace_policy_forbidden',
-    'Your Pine Connect account cannot access that organization policy.',
+    'Your MCP Nexus account cannot access that organization policy.',
     reason,
   );
 }
@@ -477,7 +477,7 @@ function unavailable(): OrganizationMarketplacePolicyServiceError {
   return new OrganizationMarketplacePolicyServiceError(
     503,
     'organization_marketplace_policy_unavailable',
-    'Pine Connect could not complete that organization policy request right now.',
+    'MCP Nexus could not complete that organization policy request right now.',
   );
 }
 
@@ -486,7 +486,7 @@ function mapRepositoryError(error: unknown): OrganizationMarketplacePolicyServic
     return new OrganizationMarketplacePolicyServiceError(
       400,
       'invalid_organization_marketplace_policy_input',
-      'Pine Connect could not validate that organization policy request.',
+      'MCP Nexus could not validate that organization policy request.',
     );
   }
 

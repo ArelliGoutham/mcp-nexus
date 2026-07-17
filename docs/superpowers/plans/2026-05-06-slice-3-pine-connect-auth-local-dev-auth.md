@@ -1,10 +1,10 @@
-# Slice 3 Pine Connect Auth And Local Dev Auth Implementation Plan
+# Slice 3 MCP Nexus Auth And Local Dev Auth Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > **Repo standard:** Every worker and reviewer must follow `docs/engineering/agent-development-process.md`. This includes TDD first, server-side authorization thinking, audit/observability eligibility checks, SOLID/module-boundary discipline, spec compliance review, code quality review, and final verification.
 
-**Goal:** Implement Pine Connect user identity, local dev-auth, Keycloak sign-in/sign-up start flow, session handling, AI-client connection records, and auth audit foundations.
+**Goal:** Implement MCP Nexus user identity, local dev-auth, Keycloak sign-in/sign-up start flow, session handling, AI-client connection records, and auth audit foundations.
 
 **Architecture:** Keep auth inside the modular monolith with a pure `@pine-connect/auth` package for domain models, ports, session policy, local dev-auth, and service orchestration. Persist users, sessions, AI-client connections, and auth audit events through `@pine-connect/db`; expose auth routes from `apps/api`; render the OAuth-facing sign-in/create-account screen in `apps/web`.
 
@@ -14,16 +14,16 @@
 
 ## Scope
 
-Slice 3 implements Pine Connect identity and session foundations only.
+Slice 3 implements MCP Nexus identity and session foundations only.
 
 In scope:
 
-- Pine Connect `User` model.
-- Pine Connect `AiClientConnection` model.
+- MCP Nexus `User` model.
+- MCP Nexus `AiClientConnection` model.
 - Local dev-auth mode with a "continue as local test user" path.
 - Keycloak-backed login and registration start URL generation, with a safe callback placeholder.
 - Shared auth interface used by local dev-auth and Keycloak auth adapters.
-- Signed HTTP-only Pine Connect session cookie.
+- Signed HTTP-only MCP Nexus session cookie.
 - Server-side current-user resolution for API routes.
 - OAuth-facing web screen with sign-in, create-account, and local-dev paths.
 - Keycloak local realm updates for roles and local test users.
@@ -374,7 +374,7 @@ Create `packages/audit/src/audit-ports.ts`:
 import type { AuditEvent } from './audit-schemas.js';
 
 /**
- * Writes masked Pine Connect audit events to a durable sink.
+ * Writes masked MCP Nexus audit events to a durable sink.
  */
 export interface AuditEventWriter {
   write(event: AuditEvent): Promise<void>;
@@ -441,7 +441,7 @@ Use dependencies:
 Add tests proving role parsing, user validation, session validation, and AI-client connection validation.
 
 ```ts
-it('parses required Pine Connect roles', () => {
+it('parses required MCP Nexus roles', () => {
   expect(pineRoleSchema.options).toEqual([
     'end_user',
     'pine_admin',
@@ -498,7 +498,7 @@ it('round trips a signed session token', async () => {
 it('rejects tampered session tokens', async () => {
   const codec = new JoseSessionCodec('a'.repeat(64));
 
-  await expect(codec.verify('not-a-session-token')).rejects.toThrow('Invalid Pine Connect session');
+  await expect(codec.verify('not-a-session-token')).rejects.toThrow('Invalid MCP Nexus session');
 });
 ```
 
@@ -530,7 +530,7 @@ it('creates local user session and AI-client connection', async () => {
     },
   });
 
-  expect(result.user.email).toBe('local-user@pineconnect.local');
+  expect(result.user.email).toBe('local-user@mcpnexus.local');
   expect(result.sessionCookieValue).toMatch(/\./u);
   expect(repository.aiClientConnections).toHaveLength(1);
   expect(auditWriter.events.map((event) => event.eventType)).toContain('auth.login_succeeded');
@@ -677,7 +677,7 @@ it('upserts users and resolves active sessions with roles', async () => {
   const user = await repository.upsertUser({
     authProvider: 'dev',
     authSubject: 'local-test-user',
-    email: 'local-user@pineconnect.local',
+    email: 'local-user@mcpnexus.local',
     displayName: 'Local User',
     roles: ['end_user'],
     status: 'active',
@@ -868,7 +868,7 @@ it('continues as local test user when AUTH_MODE=dev and PINE_ENV=local', async (
 
   expect(response.statusCode).toBe(200);
   expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
-  expect(response.json()).toMatchObject({ user: { email: 'local-user@pineconnect.local' } });
+  expect(response.json()).toMatchObject({ user: { email: 'local-user@mcpnexus.local' } });
 });
 
 it('rejects local dev-auth outside local', async () => {
@@ -886,7 +886,7 @@ it('rejects local dev-auth outside local', async () => {
 Cover session lookup:
 
 ```ts
-it('returns the current user from a valid Pine Connect session cookie', async () => {
+it('returns the current user from a valid MCP Nexus session cookie', async () => {
   const app = await buildApiApp(localDevConfig);
   const signIn = await app.inject({ method: 'POST', url: '/auth/dev/continue' });
   const cookie = signIn.cookies.find((item) => item.name === 'pine_connect_session');
@@ -1014,7 +1014,7 @@ git commit -m "feat: expose pine auth api routes"
 
 ```ts
 it('renders login, create-account, and local-dev auth actions', async () => {
-  const element = await PineConnectAuthPage({
+  const element = await MCPNexusAuthPage({
     searchParams: Promise.resolve({
       client_name: 'ChatGPT',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -1023,7 +1023,7 @@ it('renders login, create-account, and local-dev auth actions', async () => {
 
   render(element);
 
-  expect(screen.getByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toContain('/auth/keycloak/start?mode=login');
   expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toContain('/auth/keycloak/start?mode=register');
   expect(screen.getByRole('button', { name: 'Continue as local test user' })).toBeTruthy();
@@ -1046,7 +1046,7 @@ Create `apps/web/src/lib/public-runtime-config.ts`:
 
 ```ts
 /**
- * Reads browser-facing runtime URLs used by Pine Connect web forms.
+ * Reads browser-facing runtime URLs used by MCP Nexus web forms.
  */
 export function getPublicApiBaseUrl(): string {
   const value = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -1201,7 +1201,7 @@ Link to `docs/development/auth-local-testing.md` from `docs/development/local-ru
 Record the completed tracker item:
 
 ```markdown
-- [x] Implement Pine Connect auth and local dev-auth.
+- [x] Implement MCP Nexus auth and local dev-auth.
 ```
 
 This item was marked complete after Slice 3 implementation was verified and merged.
@@ -1318,7 +1318,7 @@ Observability compliance: passed for implemented local dev-auth, logout, session
 In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, confirm:
 
 ```markdown
-- [x] Slice 3: Pine Connect Auth And Local Dev Auth
+- [x] Slice 3: MCP Nexus Auth And Local Dev Auth
 ```
 
 - [x] **Step 7: Final commit**
@@ -1349,7 +1349,7 @@ Before implementation is considered complete, checked items apply to implemented
 
 Completed on 2026-05-06 after fresh verification from `.env.example` because no local `.env` file was present.
 
-Scope boundary: Slice 3 is complete for Pine Connect auth foundation, local dev-auth, session persistence, auth audit foundation, Keycloak start URL generation, and the OAuth-facing auth page. Full Keycloak callback session creation remains intentionally deferred; `/auth/keycloak/callback` returns a safe `501 keycloak_callback_not_available` placeholder in this slice.
+Scope boundary: Slice 3 is complete for MCP Nexus auth foundation, local dev-auth, session persistence, auth audit foundation, Keycloak start URL generation, and the OAuth-facing auth page. Full Keycloak callback session creation remains intentionally deferred; `/auth/keycloak/callback` returns a safe `501 keycloak_callback_not_available` placeholder in this slice.
 
 Verification evidence:
 

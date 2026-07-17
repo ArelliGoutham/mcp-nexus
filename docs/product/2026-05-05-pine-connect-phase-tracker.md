@@ -1,20 +1,20 @@
-# Pine Connect Phase Tracker
+# MCP Nexus Phase Tracker
 
 **Status:** Draft
 **Date:** 2026-05-05
 
 ## Phase 1: Controlled Secure Gateway MVP
 
-Goal: Prove that one Pine Connect MCP connection can securely expose registered partner-hosted MCPs to an authenticated user through ChatGPT or Claude.
+Goal: Prove that one MCP Nexus MCP connection can securely expose registered partner-hosted MCPs to an authenticated user through ChatGPT or Claude.
 
 Scope:
 
-- Pine Connect remote MCP gateway.
-- One-time Pine Connect user auth from AI client.
-- New user registration during Pine Connect OAuth.
+- MCP Nexus remote MCP gateway.
+- One-time MCP Nexus user auth from AI client.
+- New user registration during MCP Nexus OAuth.
 - Local OAuth testing through public HTTPS tunnel and dev-auth mode.
-- Public Pine Connect web app for connector management.
-- Chat-triggered secure deep links into the Pine Connect web app.
+- Public MCP Nexus web app for connector management.
+- Chat-triggered secure deep links into the MCP Nexus web app.
 - Private/admin-managed MCP registry.
 - One provider company can register multiple MCP servers.
 - Provider auth can be company-level or MCP-server-level.
@@ -24,13 +24,13 @@ Scope:
 - Provider categories.
 - Tool discovery or admin-managed tool import.
 - End-user provider connection flow.
-- External provider auth token storage in Pine Connect vault.
+- External provider auth token storage in MCP Nexus vault.
 - External provider token refresh and reconnect-required handling.
-- Runtime checks for provider OAuth scopes and Pine Connect tool permissions.
+- Runtime checks for provider OAuth scopes and MCP Nexus tool permissions.
 - Per-user, per-provider, per-tool permissions.
 - Runtime permission checks before routing.
-- Keycloak-backed Pine Connect user auth.
-- Dashboard RBAC with Keycloak roles and Pine Connect server-side authorization policies.
+- Keycloak-backed MCP Nexus user auth.
+- Dashboard RBAC with Keycloak roles and MCP Nexus server-side authorization policies.
 - Zod-based config and DTO validation with compiled Fastify validation on hot HTTP paths when useful.
 - PostgreSQL plus Kysely runtime data access.
 - Redis-backed cache, rate limit, deep-link sessions, and BullMQ jobs.
@@ -42,24 +42,24 @@ Scope:
 
 Success criteria:
 
-- A user connects Pine Connect to ChatGPT or Claude once.
-- A new user can register during the Pine Connect OAuth flow.
-- A developer can test Pine Connect OAuth locally through an HTTPS tunnel.
+- A user connects MCP Nexus to ChatGPT or Claude once.
+- A new user can register during the MCP Nexus OAuth flow.
+- A developer can test MCP Nexus OAuth locally through an HTTPS tunnel.
 - A user can open connector management through MCP setup, chat-triggered deep links, or direct dashboard URL.
 - The user can browse multiple MCP servers under one provider company.
-- The user connects a Swiggy MCP server through Pine Connect.
-- Pine Connect stores the Swiggy token securely.
-- Pine Connect refreshes Swiggy tokens when possible.
-- Pine Connect asks the user to reconnect Swiggy only when refresh is unavailable or fails.
+- The user connects a Swiggy MCP server through MCP Nexus.
+- MCP Nexus stores the Swiggy token securely.
+- MCP Nexus refreshes Swiggy tokens when possible.
+- MCP Nexus asks the user to reconnect Swiggy only when refresh is unavailable or fails.
 - The user grants selected Swiggy tool permissions.
-- ChatGPT or Claude can call allowed Swiggy tools through Pine Connect.
-- Pine Connect blocks tools that were not granted.
-- Pine Connect records audit events for the flow.
+- ChatGPT or Claude can call allowed Swiggy tools through MCP Nexus.
+- MCP Nexus blocks tools that were not granted.
+- MCP Nexus records audit events for the flow.
 - A local no-auth MCP can be registered and tested in local/dev only.
 
 ## Phase 2: Management Dashboard Hardening
 
-Goal: Make Pine Connect manageable by internal admins without direct database or config changes.
+Goal: Make MCP Nexus manageable by internal admins without direct database or config changes.
 
 Scope:
 
@@ -77,14 +77,14 @@ Scope:
 
 Success criteria:
 
-- Pine Connect management can register and manage external MCPs from the dashboard.
+- MCP Nexus management can register and manage external MCPs from the dashboard.
 - Admins can see all tools exposed by a registered MCP.
 - Admins can classify tools before users grant permissions.
 - Admins can disable a provider or tool without deployment.
 
 ## Phase 3: Production Security And Compliance Controls
 
-Goal: Make Pine Connect production-ready for sensitive user and provider integrations.
+Goal: Make MCP Nexus production-ready for sensitive user and provider integrations.
 
 Scope:
 
@@ -127,15 +127,15 @@ Scope:
 
 Success criteria:
 
-- External developers can submit hosted MCPs without Pine Connect manually collecting all metadata.
-- Pine Connect management still controls production approval.
+- External developers can submit hosted MCPs without MCP Nexus manually collecting all metadata.
+- MCP Nexus management still controls production approval.
 - Providers can test their integrations before production exposure.
 - Provider developer identity is separate from customer and internal Pine admin identity.
-- Provider ownership is resolved from Pine Connect memberships, not from client-side UI state.
+- Provider ownership is resolved from MCP Nexus memberships, not from client-side UI state.
 
 ## Phase 5: Marketplace And Commercialization
 
-Goal: Turn Pine Connect from a controlled registry into a broader marketplace platform.
+Goal: Turn MCP Nexus from a controlled registry into a broader marketplace platform.
 
 Scope:
 
@@ -152,7 +152,7 @@ Success criteria:
 
 - Users can discover trusted external MCPs at scale.
 - Providers can measure and manage their integrations.
-- Pine Connect can support commercial marketplace operations.
+- MCP Nexus can support commercial marketplace operations.
 
 ## Phase 13: Playground And Simulation Service
 
@@ -243,33 +243,33 @@ Success criteria:
 
 ## Current Decisions
 
-- Product name: Pine Connect.
+- Product name: MCP Nexus.
 - First product type: Secure MCP gateway and registry.
 - External MCP hosting model: Partner-hosted only.
-- Pine Connect role: Registry, gateway, auth orchestration, token vault, permissions, audit, logging, masking, and routing.
+- MCP Nexus role: Registry, gateway, auth orchestration, token vault, permissions, audit, logging, masking, and routing.
 - Registry hierarchy: provider company, MCP server, MCP endpoint, MCP tools.
 - Provider companies can register multiple MCP servers.
 - Provider auth can be shared at company level or isolated at MCP-server level.
-- Provider OAuth scopes and Pine Connect tool permissions are separate runtime checks.
+- Provider OAuth scopes and MCP Nexus tool permissions are separate runtime checks.
 - Expired provider access tokens are refreshed server-side when refresh tokens are available.
-- Existing Pine Connect tool permissions survive provider reconnect, but missing provider scopes still block tools.
-- Keycloak is the default Pine Connect OAuth/OIDC identity provider.
+- Existing MCP Nexus tool permissions survive provider reconnect, but missing provider scopes still block tools.
+- Keycloak is the default MCP Nexus OAuth/OIDC identity provider.
 - Runtime data access uses PostgreSQL with Kysely.
 - Redis and BullMQ support cache, rate limiting, short-lived sessions, and async jobs.
 - Zod is the preferred app-level validation library; compiled Fastify JSON Schema/AJV can be used on hot HTTP paths.
 - Implementation must follow modular boundaries, SOLID principles, LLD patterns, and TSDoc documentation standards.
 - Implementation agents must follow the documented TDD, spec compliance, code review, verification, and final confirmation process.
 - Docker Compose is now the default local runtime while focused `pnpm dev:*` commands remain available.
-- New user registration happens through Pine Connect OAuth or direct dashboard signup.
+- New user registration happens through MCP Nexus OAuth or direct dashboard signup.
 - Local integration testing uses dev-auth mode plus a public HTTPS tunnel.
 - First real integration target: Live Swiggy MCP.
 - First lower-environment test target: Local no-auth MCP.
-- First management model: Pine Connect admin-managed registry.
-- End user entry points: AI client MCP setup, chat-triggered secure deep links, and direct Pine Connect web app.
-- Canonical connector management surface: Pine Connect web app.
+- First management model: MCP Nexus admin-managed registry.
+- End user entry points: AI client MCP setup, chat-triggered secure deep links, and direct MCP Nexus web app.
+- Canonical connector management surface: MCP Nexus web app.
 - Self-serve provider onboarding: Deferred.
-- End-user connector management and Pine Connect admin management are separate portal responsibilities.
-- Initial deployment should use separate web surfaces for the user portal and admin portal while sharing the same Keycloak realm and Pine Connect API.
+- End-user connector management and MCP Nexus admin management are separate portal responsibilities.
+- Initial deployment should use separate web surfaces for the user portal and admin portal while sharing the same Keycloak realm and MCP Nexus API.
 - Same portal versus separate developer dashboard for external provider self-serve onboarding: Deferred.
 
 ## Active Tracker
@@ -285,14 +285,14 @@ Implementation status note:
 - Slice 14 adds the generic external provider OAuth connection start/callback path. It enables Swiggy account connection once the approved target environment has provider OAuth config and callback allow-lists, but it does not mark live Swiggy execution complete.
 - Slice 15 adds provider token refresh and reconnect-required behavior. It completes the Phase 1 token lifecycle promise while still not marking live Swiggy execution complete.
 - Slice 16 hardens the MCP OAuth/security protocol boundary before production-like client testing.
-- Slice 17 applies the Pine Connect customer/admin/docs design system foundation.
+- Slice 17 applies the MCP Nexus customer/admin/docs design system foundation.
 - Slice 18 completes the customer portal surfaces needed for Keycloak login/logout, direct connector management, connected connectors, and permission entry points.
 - Slice 19 adds local Keycloak QA logout, force-login support, and MCP OAuth metadata aliases for Claude/`mcp-remote` compatibility.
 - Slice 20 captures local validation evidence and defines the final Phase 1 release gate. Local validation can be completed by Codex automation. Live Swiggy validation remains user/operator-owned because it requires approved Swiggy credentials, OTP/provider challenge completion, callback allow-list confirmation, and sanitized runtime evidence.
 - Phase 2 starts with internal management dashboard hardening. The Phase 2 product document is `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`.
 - Live Swiggy validation is intentionally deferred and can be resumed later without blocking Phase 2 local/admin development.
 - Phase 3 starts with production security and compliance controls. The Phase 3 product document is `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`.
-- Phase 4 moves Pine Connect toward controlled external developer onboarding. The Phase 4 implementation roadmap is `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`.
+- Phase 4 moves MCP Nexus toward controlled external developer onboarding. The Phase 4 implementation roadmap is `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`.
 - Slice 35 adds the external `provider_developer` role, provider developer membership persistence, developer session capability API, admin membership management APIs, and masked audit coverage for membership changes and denied developer access. Provider self-service submission remains deferred to later Phase 4 slices.
 - Slice 36 adds the separate `/developer` portal route group, provider membership switcher, onboarding checklist, submission/validation zero states, safe developer account/logout controls, and explicit customer/admin/developer portal boundary links. Provider submissions and validation jobs remain deferred to later Phase 4 slices.
 - Slice 37 adds provider company profile submissions for owned provider developer memberships, developer draft/edit/submit APIs, Pine admin review APIs, registry promotion on approval, safe audit events, generated OpenAPI docs, developer portal submission UI, and admin review queue UI. MCP server submissions, endpoint auth metadata, validation jobs, and tool discovery preview remain deferred to Slices 38-40.
@@ -374,14 +374,14 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
 - [x] Define dashboard RBAC and agent development process.
 - [x] Create Slice 1 detailed implementation plan.
 - [x] Build phase 1 foundation.
-- [x] Complete Pine Connect auth and local dev-auth foundation. Slice 3 completed user/session foundations, local dev-auth, Keycloak start URL generation, auth audit foundations, and the OAuth-facing auth page.
+- [x] Complete MCP Nexus auth and local dev-auth foundation. Slice 3 completed user/session foundations, local dev-auth, Keycloak start URL generation, auth audit foundations, and the OAuth-facing auth page.
 - [x] Complete Slice 5 connector portal and deep links. Slice 5 completed the user connector portal, authenticated catalog/detail APIs, Redis-backed deep links, MCP management tool links, and safe deferred states for later provider OAuth/token-vault work.
-- [x] Add remote MCP OAuth registration foundation for ChatGPT-style clients. Slice 6 added OAuth metadata, dynamic client registration, PKCE authorization-code exchange, Pine Connect MCP access tokens, `/mcp` bearer validation, and tool security metadata. External provider OAuth, token vault, durable provider connections, and per-tool grants remain an upcoming provider-integration area.
+- [x] Add remote MCP OAuth registration foundation for ChatGPT-style clients. Slice 6 added OAuth metadata, dynamic client registration, PKCE authorization-code exchange, MCP Nexus MCP access tokens, `/mcp` bearer validation, and tool security metadata. External provider OAuth, token vault, durable provider connections, and per-tool grants remain an upcoming provider-integration area.
 - [x] Create Slice 7 local E2E demo stabilization plan.
 - [x] Stabilize local E2E demo path.
 - [x] Add durable connection, vault, and permission foundation. Slice 8 added user provider/MCP connection records, encrypted local vault token storage, permission persistence, and local-only connection/permission testing. External provider OAuth callbacks, runtime routing enforcement, and Swiggy validation remain follow-up work.
 - [x] Complete Slice 9 router, policy enforcement, audit, and masking.
-- [x] Complete inserted Slice 10 full Keycloak callback persistence. This completed Pine Connect Keycloak browser login, callback persistence, session cookie creation, and MCP OAuth authorize resume with safe audit and callback handling.
+- [x] Complete inserted Slice 10 full Keycloak callback persistence. This completed MCP Nexus Keycloak browser login, callback persistence, session cookie creation, and MCP OAuth authorize resume with safe audit and callback handling.
 - [x] Complete Slice 11A documentation portal and generated OpenAPI foundation.
 - [ ] Complete Slice 11B Phase 1 end-to-end validation. Deterministic local no-auth validation is complete; live Swiggy execution remains pending approved target credentials, callback allow-lists, and active endpoints.
 - [x] Validate local no-auth MCP in local/dev as part of Slice 11B.
@@ -493,7 +493,7 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
       verification passed locally; the slice was merged to local main.
 - [x] Complete Slice 54 Product Shell, Profile, Auth Theme, And Navigation.
       Slice 54 rebrands visible website chrome to MCP Nexus while preserving
-      backend Pine Connect-compatible contracts, adds the shared customer/admin
+      backend MCP Nexus-compatible contracts, adds the shared customer/admin
       product shell, mobile navigation, profile menu, safe account/security/theme
       sections, and MCP Nexus auth-context screen. Full web tests, typecheck, lint,
       no-secret shell/theme scan, and Phase 6 smoke contracts passed locally; the

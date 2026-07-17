@@ -187,7 +187,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');
@@ -603,7 +603,7 @@ describe('developer provider analytics routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'developer_provider_analytics_unavailable',
-      message: 'Pine Connect could not load provider analytics. Try again shortly.',
+      message: 'MCP Nexus could not load provider analytics. Try again shortly.',
     });
     expect(services.providerAnalyticsRepository.getProviderAnalyticsSummary).not.toHaveBeenCalled();
     expect(JSON.stringify(response.json())).not.toContain('database secret audit failure');

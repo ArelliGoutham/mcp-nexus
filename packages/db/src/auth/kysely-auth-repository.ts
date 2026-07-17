@@ -22,7 +22,7 @@ type PineSessionRow = Selectable<PineSessionTable>;
 type AiClientConnectionRow = Selectable<AiClientConnectionTable>;
 
 /**
- * Kysely-backed persistence adapter for Pine Connect auth users, sessions, and AI-client links.
+ * Kysely-backed persistence adapter for MCP Nexus auth users, sessions, and AI-client links.
  *
  * Session persistence stores the one-way `sessionBinding` value in the `session_hash`
  * column and never accepts or returns raw cookie, JWT, or provider token material.

@@ -81,17 +81,17 @@ export const tokenRequestSchema = z.object({
 });
 
 /**
- * Dynamic client registration request accepted by Pine Connect MCP OAuth.
+ * Dynamic client registration request accepted by MCP Nexus MCP OAuth.
  */
 export type ClientRegistrationRequest = z.infer<typeof clientRegistrationRequestSchema>;
 
 /**
- * Authorization request accepted by Pine Connect MCP OAuth.
+ * Authorization request accepted by MCP Nexus MCP OAuth.
  */
 export type AuthorizationRequest = z.infer<typeof authorizationRequestSchema>;
 
 /**
- * Token request accepted by Pine Connect MCP OAuth.
+ * Token request accepted by MCP Nexus MCP OAuth.
  */
 export type TokenRequest = z.infer<typeof tokenRequestSchema>;
 

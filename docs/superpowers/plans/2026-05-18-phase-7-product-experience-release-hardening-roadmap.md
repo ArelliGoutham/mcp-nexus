@@ -93,7 +93,7 @@ Residual boundary:
 
 Status: Implemented locally in `docs/superpowers/plans/2026-05-18-slice-61-mcp-nexus-visual-parity-token-correction.md`.
 
-Goal: Align product surfaces with the approved prototype and remove leftover Pine Connect visual
+Goal: Align product surfaces with the approved prototype and remove leftover MCP Nexus visual
 language.
 
 Deliverables:
@@ -168,7 +168,7 @@ Deliverables:
 - [x] Developer portal uses MCP Nexus shell, logo, side navigation, account menu, access states, and
   empty states consistently.
 - [x] Provider/developer docs link to the correct generated API and SDK surfaces.
-- [x] Docusaurus-era visual language and stale Pine Connect labels are removed where the route is
+- [x] Docusaurus-era visual language and stale MCP Nexus labels are removed where the route is
   rebranded to MCP Nexus.
 - [x] Docs pages avoid exposing real tokens, callback state, provider credentials, endpoint auth refs,
   or raw provider evidence.

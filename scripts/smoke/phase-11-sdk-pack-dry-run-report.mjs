@@ -153,10 +153,10 @@ function validateManifest(target, manifest) {
       id: 'maintainers',
       status:
         Array.isArray(manifest.maintainers) &&
-        manifest.maintainers.some((maintainer) => maintainer?.name === 'Pine Connect maintainers')
+        manifest.maintainers.some((maintainer) => maintainer?.name === 'MCP Nexus maintainers')
           ? 'pass'
           : 'fail',
-      evidence: 'Expected Pine Connect maintainers ownership metadata.',
+      evidence: 'Expected MCP Nexus maintainers ownership metadata.',
     },
     {
       id: 'repository',

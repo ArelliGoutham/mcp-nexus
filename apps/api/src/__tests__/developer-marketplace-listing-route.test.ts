@@ -84,7 +84,7 @@ const developerBadgeStatus = {
   status: 'active',
   evidenceSummary: 'Provider identity verified for dev testing.',
   grantedAt: new Date('2026-05-16T00:00:00.000Z'),
-  guidance: 'Pine Connect has granted this badge for the scoped environment.',
+  guidance: 'MCP Nexus has granted this badge for the scoped environment.',
   blockedReason: null,
 } as const satisfies DeveloperMarketplaceVerificationBadge;
 
@@ -236,7 +236,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');
@@ -414,7 +414,7 @@ describe('developer marketplace listing routes', () => {
         status: 'active',
         evidenceSummary: 'Provider identity verified for dev testing.',
         grantedAt: '2026-05-16T00:00:00.000Z',
-        guidance: 'Pine Connect has granted this badge for the scoped environment.',
+        guidance: 'MCP Nexus has granted this badge for the scoped environment.',
         blockedReason: null,
       },
     ]);

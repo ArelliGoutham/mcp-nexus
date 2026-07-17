@@ -1,11 +1,11 @@
 {
   "name": "@pine-connect/sdk-safety",
   "version": "0.1.0",
-  "description": "Shared TypeScript safety helpers for Pine Connect SDK error serialization and redaction.",
+  "description": "Shared TypeScript safety helpers for MCP Nexus SDK error serialization and redaction.",
   "license": "UNLICENSED",
   "maintainers": [
     {
-      "name": "Pine Connect maintainers"
+      "name": "MCP Nexus maintainers"
     }
   ],
   "repository": {

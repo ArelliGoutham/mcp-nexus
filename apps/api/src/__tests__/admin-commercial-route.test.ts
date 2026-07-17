@@ -266,7 +266,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-17T00:00:00.000Z');
@@ -535,7 +535,7 @@ describe('admin commercial routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_commercial_request',
-      message: 'Pine Connect could not validate that commercial request.',
+      message: 'MCP Nexus could not validate that commercial request.',
     });
     expect(responseText(response)).not.toContain(commercialOperatorUserId);
     expect(services.commercialReadinessRepository.upsertProfile).not.toHaveBeenCalled();
@@ -655,7 +655,7 @@ describe('admin commercial routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'commercial_unavailable',
-      message: 'Pine Connect could not complete that commercial request right now.',
+      message: 'MCP Nexus could not complete that commercial request right now.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -888,7 +888,7 @@ describe('admin commercial routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'commercial_usage_report_not_found',
-      message: 'Pine Connect could not find that commercial usage report.',
+      message: 'MCP Nexus could not find that commercial usage report.',
     });
     expect(auditWriter.write).not.toHaveBeenCalledWith(
       expect.objectContaining({
@@ -928,11 +928,11 @@ describe('admin commercial routes', () => {
     expect(futurePeriodResponse.statusCode).toBe(400);
     expect(oldPeriodResponse.json()).toEqual({
       error: 'invalid_commercial_request',
-      message: 'Pine Connect could not validate that commercial request.',
+      message: 'MCP Nexus could not validate that commercial request.',
     });
     expect(futurePeriodResponse.json()).toEqual({
       error: 'invalid_commercial_request',
-      message: 'Pine Connect could not validate that commercial request.',
+      message: 'MCP Nexus could not validate that commercial request.',
     });
     expect(providerAnalyticsRepository.getProviderAnalyticsSummary).not.toHaveBeenCalled();
     expect(commercialReadinessRepository.createUsageReport).not.toHaveBeenCalled();
@@ -963,12 +963,12 @@ describe('admin commercial routes', () => {
     expect(invalidPeriodResponse.statusCode).toBe(400);
     expect(invalidPeriodResponse.json()).toEqual({
       error: 'invalid_commercial_request',
-      message: 'Pine Connect could not validate that commercial request.',
+      message: 'MCP Nexus could not validate that commercial request.',
     });
     expect(unsafeBillingResponse.statusCode).toBe(400);
     expect(unsafeBillingResponse.json()).toEqual({
       error: 'invalid_commercial_request',
-      message: 'Pine Connect could not validate that commercial request.',
+      message: 'MCP Nexus could not validate that commercial request.',
     });
     expect(responseText(invalidPeriodResponse)).not.toContain(providerId);
     expect(responseText(unsafeBillingResponse)).not.toContain(rawPaymentCredential);
@@ -993,7 +993,7 @@ describe('admin commercial routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'commercial_unavailable',
-      message: 'Pine Connect could not complete that commercial request right now.',
+      message: 'MCP Nexus could not complete that commercial request right now.',
     });
     expect(responseText(response)).not.toContain(rawPaymentCredential);
     expect(responseText(response)).not.toContain('database failed');

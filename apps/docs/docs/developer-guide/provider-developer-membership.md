@@ -11,7 +11,7 @@ used by controlled external developer onboarding.
 
 `provider_developer` is an identity role only. It lets a signed-in user enter
 developer-onboarding checks, but it does not grant ownership of every provider.
-Pine Connect resolves provider ownership from the provider developer membership
+MCP Nexus resolves provider ownership from the provider developer membership
 table and denies access when the user has no active membership.
 
 ## Runtime boundary
@@ -73,7 +73,7 @@ The provider profile submission lifecycle is:
    provider.
 2. `submitted`: the developer has sent the profile to Pine for review.
 3. `changes_requested`: a Pine admin returned safe review feedback.
-4. `approved`: a Pine admin approved the submission and Pine Connect updated
+4. `approved`: a Pine admin approved the submission and MCP Nexus updated
    controlled provider registry metadata.
 5. `rejected`: a Pine admin rejected the submission.
 
@@ -107,7 +107,7 @@ handled by later Phase 4 slices.
 Slice 38 adds MCP server and endpoint submissions for active provider
 memberships. Provider developers can draft MCP server metadata and one or more
 environment-scoped endpoint definitions for providers they own. Pine admins
-review submitted drafts before Pine Connect promotes the MCP server and endpoint
+review submitted drafts before MCP Nexus promotes the MCP server and endpoint
 records into the internal registry.
 
 The MCP server submission lifecycle uses the same state model as provider
@@ -116,7 +116,7 @@ profile submissions:
 1. `draft`: a provider developer has started MCP server and endpoint metadata.
 2. `submitted`: the developer has sent the MCP server draft to Pine for review.
 3. `changes_requested`: a Pine admin returned safe review feedback.
-4. `approved`: a Pine admin approved the submission and Pine Connect promoted
+4. `approved`: a Pine admin approved the submission and MCP Nexus promoted
    the server and endpoints into the registry.
 5. `rejected`: a Pine admin rejected the submission.
 
@@ -220,7 +220,7 @@ masked evidence boundary.
 Slice 40 lets provider developers request a safe MCP `tools/list` preview for
 owned MCP endpoint submissions after endpoint validation has passed. The preview
 is for review and metadata discussion only; it does not enable runtime tools,
-change Pine Connect permissions, or publish anything to customers.
+change MCP Nexus permissions, or publish anything to customers.
 
 Provider developers use:
 

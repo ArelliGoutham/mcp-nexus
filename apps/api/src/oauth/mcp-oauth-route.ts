@@ -54,7 +54,7 @@ const authorizationServerMetadataPaths = [
 ] as const;
 
 /**
- * Registers Pine Connect OAuth metadata, dynamic registration, authorize, and token routes.
+ * Registers MCP Nexus OAuth metadata, dynamic registration, authorize, and token routes.
  */
 export function registerMcpOAuthRoute(
   app: FastifyInstance,
@@ -87,7 +87,7 @@ export function registerMcpOAuthRoute(
       },
       schema: {
         tags: ['OAuth'],
-        summary: 'Read Pine Connect OAuth JWKS',
+        summary: 'Read MCP Nexus OAuth JWKS',
       },
     },
     () => ({ keys: [] }),
@@ -185,7 +185,7 @@ export function registerMcpOAuthRoute(
     },
     schema: {
       tags: ['OAuth'],
-      summary: 'Authorize MCP client access to Pine Connect',
+      summary: 'Authorize MCP client access to MCP Nexus',
       querystring: authorizationQueryJsonSchema,
       response: {
         400: errorResponseSchema,
@@ -242,7 +242,7 @@ export function registerMcpOAuthRoute(
       });
       return reply.code(503).send({
         error: 'temporarily_unavailable',
-        message: 'Sign in to Pine Connect before authorizing MCP access.',
+        message: 'Sign in to MCP Nexus before authorizing MCP access.',
       });
     }
 

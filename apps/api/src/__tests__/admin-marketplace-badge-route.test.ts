@@ -182,7 +182,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-16T00:00:00.000Z');
@@ -272,7 +272,7 @@ describe('admin marketplace badge routes', () => {
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -290,7 +290,7 @@ describe('admin marketplace badge routes', () => {
       listingId,
       badgeKey: 'identity_verified',
       environment: 'local',
-      evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+      evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       grantedByUserId: adminUserId,
     });
     const grantAudit = findWrittenAuditEvent(auditWriter, 'MARKETPLACE_BADGE_GRANTED');
@@ -334,7 +334,7 @@ describe('admin marketplace badge routes', () => {
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -436,7 +436,7 @@ describe('admin marketplace badge routes', () => {
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -514,7 +514,7 @@ describe('admin marketplace badge routes', () => {
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -550,7 +550,7 @@ describe('admin marketplace badge routes', () => {
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -594,7 +594,7 @@ describe('admin marketplace badge routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'marketplace_badge_invalid_input',
-      message: 'Pine Connect could not validate that marketplace badge request.',
+      message: 'MCP Nexus could not validate that marketplace badge request.',
     });
     expect(marketplaceListingRepository.grantBadge).not.toHaveBeenCalled();
     expect(auditWriter.write).toHaveBeenCalledWith(
@@ -816,7 +816,7 @@ function activeBadge(
     badgeKey: 'identity_verified',
     label: 'Identity verified',
     environment: 'local',
-    evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+    evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
     status: 'active',
     grantedByUserId: adminUserId,
     revokedByUserId: null,

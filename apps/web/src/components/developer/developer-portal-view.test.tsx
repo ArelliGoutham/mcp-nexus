@@ -308,7 +308,7 @@ describe('DeveloperPortalView', () => {
           status: 'active',
           evidenceSummary: 'Provider identity verified for local testing.',
           grantedAt: '2026-05-16T00:00:00.000Z',
-          guidance: 'No action needed. Pine Connect granted this badge after review.',
+          guidance: 'No action needed. MCP Nexus granted this badge after review.',
           blockedReason: null,
         },
         {
@@ -320,7 +320,7 @@ describe('DeveloperPortalView', () => {
           status: 'missing',
           evidenceSummary: null,
           grantedAt: null,
-          guidance: 'Submit OAuth validation evidence for Pine Connect review.',
+          guidance: 'Submit OAuth validation evidence for MCP Nexus review.',
           blockedReason: null,
         },
       ],
@@ -644,14 +644,14 @@ describe('DeveloperPortalView', () => {
       new DeveloperApiError({
         statusCode: 403,
         reason: 'provider_membership_required',
-        userMessage: 'Your Pine Connect account cannot access provider analytics for that provider.',
+        userMessage: 'Your MCP Nexus account cannot access provider analytics for that provider.',
       }),
     );
 
     render(<DeveloperPortalView activeSection="analytics" />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your Pine Connect account cannot access provider analytics for that provider.',
+      'Your MCP Nexus account cannot access provider analytics for that provider.',
     );
     expect(document.body.textContent).not.toContain('https://mcp.provider.example/sse');
     expect(document.body.textContent).not.toContain('raw-token');
@@ -778,14 +778,14 @@ describe('DeveloperPortalView', () => {
       new DeveloperApiError({
         statusCode: 403,
         reason: 'fresh_passed_validation_required',
-        userMessage: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+        userMessage: 'Your MCP Nexus account cannot preview that MCP endpoint submission.',
       }),
     );
 
     render(<DeveloperPortalView activeSection="validation" />);
 
     expect(
-      await screen.findByText('Your Pine Connect account cannot preview that MCP endpoint submission.'),
+      await screen.findByText('Your MCP Nexus account cannot preview that MCP endpoint submission.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('raw-token');
   });
@@ -1304,7 +1304,7 @@ describe('DeveloperPortalView', () => {
     expect(screen.getByText('1 active badge')).toBeTruthy();
     expect(screen.getByText('Identity verified (Local)')).toBeTruthy();
     expect(screen.getByText('OAuth verified missing (Local)')).toBeTruthy();
-    expect(screen.getByText('Submit OAuth validation evidence for Pine Connect review.')).toBeTruthy();
+    expect(screen.getByText('Submit OAuth validation evidence for MCP Nexus review.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /publish/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /unpublish/i })).toBeNull();
     expect(document.body.textContent).not.toContain('endpointUrl');
@@ -1344,7 +1344,7 @@ describe('DeveloperPortalView', () => {
                   evidenceSummary:
                     'Provider response at https://internal.example.test/oauth?token=raw',
                   grantedAt: '2026-05-16T00:00:00.000Z',
-                  guidance: 'No action needed. Pine Connect granted this badge after review.',
+                  guidance: 'No action needed. MCP Nexus granted this badge after review.',
                   blockedReason: null,
                 },
               ],
@@ -1390,7 +1390,7 @@ describe('DeveloperPortalView', () => {
                   status: 'active',
                   evidenceSummary: 'Provider identity verified for local testing.',
                   grantedAt: '2026-05-16T00:00:00.000Z',
-                  guidance: 'No action needed. Pine Connect granted this badge after review.',
+                  guidance: 'No action needed. MCP Nexus granted this badge after review.',
                   blockedReason: null,
                 },
               ],

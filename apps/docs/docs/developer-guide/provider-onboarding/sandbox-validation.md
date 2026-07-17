@@ -26,7 +26,7 @@ Follow this flow for local or sandbox validation:
    serves fake or sandbox data, declares the expected transport, and keeps
    production customer data out of the validation path.
 4. Run endpoint validation from the developer portal. Validation checks that
-   Pine Connect can reach the submitted endpoint, complete `initialize`, and
+   MCP Nexus can reach the submitted endpoint, complete `initialize`, and
    receive predictable MCP responses within the validation timeout.
 5. Run tool preview only when endpoint validation passes. Tool preview calls
    the validated endpoint to collect safe tool metadata for review; it remains
@@ -64,7 +64,7 @@ validation run ID, and timestamp to decide the next action.
 
 Common outcomes:
 
-- Reachability or timeout failures mean Pine Connect could not complete the
+- Reachability or timeout failures mean MCP Nexus could not complete the
   lower-environment endpoint check in time. Confirm the endpoint is running,
   reachable from the validation environment, and not doing long-running
   synchronous work during `initialize` or `tools/list`.
@@ -119,7 +119,7 @@ keep it out of provider onboarding evidence.
 
 ## Audit and observability boundary
 
-Validation and review flows create operational evidence inside Pine Connect, but
+Validation and review flows create operational evidence inside MCP Nexus, but
 provider onboarding docs should not require developers to access Pine audit logs
 or export raw traces. Review decisions and registry promotions are
 Pine-controlled and audit-eligible in the implementation paths that mutate those

@@ -27,7 +27,7 @@ describe('UserPortalShell', () => {
     render(
       <UserPortalShell
         activeSection="account"
-        currentUser={{ email: 'local-admin@pineconnect.local', displayName: 'Local Admin' }}
+        currentUser={{ email: 'local-admin@mcpnexus.local', displayName: 'Local Admin' }}
       >
         <p>Customer workspace</p>
       </UserPortalShell>,

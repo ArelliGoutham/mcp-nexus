@@ -34,7 +34,7 @@ interface NormalizeContext {
 export interface RuntimeRouterToolCallInput {
   /** Request correlation ID propagated to policy, vault, provider, and audit boundaries. */
   readonly requestId: string;
-  /** Authenticated Pine Connect user making the runtime call. */
+  /** Authenticated MCP Nexus user making the runtime call. */
   readonly user: { readonly id: string; readonly roles: readonly string[] };
   /** External MCP wire tool name requested by the client. */
   readonly toolName: string;
@@ -539,7 +539,7 @@ const safeErrorResult = (
 
   return {
     isError: true,
-    content: [{ type: 'text', text: 'Pine Connect cannot route this tool call.' }],
+    content: [{ type: 'text', text: 'MCP Nexus cannot route this tool call.' }],
     structuredContent: { error },
   };
 };

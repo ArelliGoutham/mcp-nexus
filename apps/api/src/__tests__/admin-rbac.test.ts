@@ -23,7 +23,7 @@ type ExpectedAdminAccess = {
 function createCurrentUser(roles: readonly string[]): CurrentUserDetails {
   return {
     id: '11111111-1111-4111-8111-111111111111',
-    email: 'admin-rbac@pineconnect.local',
+    email: 'admin-rbac@mcpnexus.local',
     displayName: 'Admin RBAC Test User',
     roles,
   };

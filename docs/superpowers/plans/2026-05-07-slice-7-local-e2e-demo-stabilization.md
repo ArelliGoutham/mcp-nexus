@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make the current local Pine Connect demo path reliable and presentable before adding external provider OAuth, vault, and permission persistence.
+**Goal:** Make the current local MCP Nexus demo path reliable and presentable before adding external provider OAuth, vault, and permission persistence.
 
 **Architecture:** Keep this as a stabilization slice over the existing modular monolith. Do not introduce provider-token storage, durable user-connector records, or partner MCP routing; instead, make the existing local dev-auth, connector portal, MCP OAuth, deep-link, and seeded local registry paths work together repeatably from `main`.
 
@@ -105,7 +105,7 @@ Add tests proving the local auth page does not offer Keycloak actions when the p
 it('renders local dev-auth as the primary account action when public auth mode is dev', async () => {
   process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-  const element = await PineConnectAuthPage({
+  const element = await MCPNexusAuthPage({
     searchParams: Promise.resolve({
       client_name: 'ChatGPT',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -126,7 +126,7 @@ Add a second test proving Keycloak mode hides local dev-auth:
 it('renders Keycloak actions without local dev-auth when public auth mode is keycloak', async () => {
   process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-  const element = await PineConnectAuthPage({
+  const element = await MCPNexusAuthPage({
     searchParams: Promise.resolve({
       client_name: 'ChatGPT',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -301,7 +301,7 @@ it('shows a stable local API unavailable message when the session check cannot r
 
   render(<ConnectorCatalogView />);
 
-  expect(await screen.findByText('Pine Connect API is unavailable. Try again shortly.')).toBeTruthy();
+  expect(await screen.findByText('MCP Nexus API is unavailable. Try again shortly.')).toBeTruthy();
 });
 ```
 
@@ -319,7 +319,7 @@ it('shows an authenticated empty catalog state', async () => {
             authenticated: true,
             user: {
               id: '11111111-1111-4111-8111-111111111111',
-              email: 'local-user@pineconnect.local',
+              email: 'local-user@mcpnexus.local',
               displayName: 'Local Test User',
               roles: ['end_user'],
             },
@@ -364,7 +364,7 @@ export function getConnectorApiErrorMessage(error: unknown): string {
   }
 
   if (error instanceof TypeError) {
-    return 'Pine Connect API is unavailable. Try again shortly.';
+    return 'MCP Nexus API is unavailable. Try again shortly.';
   }
 
   return genericConnectorApiErrorMessage;
@@ -471,7 +471,7 @@ async function main() {
   await expectJson(
     `${apiBaseUrl}/auth/session`,
     { headers: { cookie: `pine_connect_session=${sessionCookie}` } },
-    (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
+    (body) => body.authenticated === true && body.user?.email === 'local-user@mcpnexus.local',
   );
 
   await expectJson(
@@ -534,7 +534,7 @@ async function main() {
     (body) => body.valid === true && body.action === 'connect_connector',
   );
 
-  console.log('Pine Connect local E2E smoke passed');
+  console.log('MCP Nexus local E2E smoke passed');
 }
 
 async function expectJson(url, init, predicate) {
@@ -609,7 +609,7 @@ set -a; . ./.env; set +a; pnpm smoke:local
 Expected:
 
 ```text
-Pine Connect local E2E smoke passed
+MCP Nexus local E2E smoke passed
 ```
 
 - [ ] **Step 4: Commit local smoke command**
@@ -710,7 +710,7 @@ set -a; . ./.env; set +a; pnpm smoke:local
 Expected:
 
 ```text
-Pine Connect local E2E smoke passed
+MCP Nexus local E2E smoke passed
 ```
 
 - [ ] **Step 3: Update phase tracker**

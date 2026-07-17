@@ -2,7 +2,7 @@
 title: Slice 11B Validation Runbook
 ---
 
-Slice 11B validates Pine Connect end to end after the documentation portal and
+Slice 11B validates MCP Nexus end to end after the documentation portal and
 OpenAPI foundation are in place.
 
 Validation scope:
@@ -13,7 +13,7 @@ Validation scope:
 - A user can connect Swiggy auth where credentials and callback allow-lists are
   available.
 - A user can grant Swiggy tool permissions.
-- An approved Swiggy tool call can route through Pine Connect.
+- An approved Swiggy tool call can route through MCP Nexus.
 - An unapproved Swiggy tool call is blocked before the downstream provider.
 - Audit events and logs remain masked.
 
@@ -34,7 +34,7 @@ set -a; . ./.env; set +a; pnpm db:migrate
 set -a; . ./.env; set +a; pnpm db:seed:registry
 ```
 
-Start Pine Connect API and web in separate terminals:
+Start MCP Nexus API and web in separate terminals:
 
 ```bash
 set -a; . ./.env; set +a; pnpm dev:api
@@ -65,14 +65,14 @@ set -a; . ./.env; set +a; pnpm smoke:local:with-fixture
 Expected final output:
 
 ```text
-Pine Connect local E2E smoke passed
+MCP Nexus local E2E smoke passed
 ```
 
 The smoke must prove all of these without printing cookies, bearer values,
 deep-link sessions, raw provider tokens, authorization codes, ciphertext,
 database URLs, Redis URLs, or local secrets:
 
-- local dev-auth creates a Pine Connect user session
+- local dev-auth creates a MCP Nexus user session
 - connector catalog contains `local_test/echo`
 - MCP management tools are listed
 - `local_test_echo__echo` is hidden before local connection and permission allow
@@ -122,8 +122,8 @@ Before starting, record only safe metadata:
 
 ```text
 Target environment:
-Pine Connect API public URL:
-Pine Connect app public URL:
+MCP Nexus API public URL:
+MCP Nexus app public URL:
 Swiggy provider slug:
 Swiggy MCP server slug:
 Swiggy tool wire name:
@@ -167,13 +167,13 @@ active endpoint confirmation, audit, and logging prerequisites are ready.
 Expected ready final line:
 
 ```text
-Pine Connect Swiggy live validation preflight passed
+MCP Nexus Swiggy live validation preflight passed
 ```
 
 If the command prints `Status: BLOCKED`, do not start live Swiggy OAuth. Fix the
 listed prerequisite outside the repository, then rerun the preflight.
 
-Pine Connect runtime guardrails checked by the preflight:
+MCP Nexus runtime guardrails checked by the preflight:
 
 ```text
 PINE_ENV
@@ -209,27 +209,27 @@ into docs, logs, screenshots, or evidence notes.
 
 ### Swiggy User Flow Checklist
 
-- Sign in to Pine Connect with Keycloak.
+- Sign in to MCP Nexus with Keycloak.
 - Open the connector catalog and select the target Swiggy MCP.
-- Start Swiggy connection from the Pine Connect connector portal or an MCP
+- Start Swiggy connection from the MCP Nexus connector portal or an MCP
   management deep link.
-- Pine Connect opens the Swiggy provider challenge URL from the browser.
+- MCP Nexus opens the Swiggy provider challenge URL from the browser.
 - Complete Swiggy OAuth in the provider challenge window.
 - Swiggy redirects back to `/provider-oauth/callback`.
-- Pine Connect redirects back to the connector detail page without `code` or
+- MCP Nexus redirects back to the connector detail page without `code` or
   `state` query values.
-- Verify Pine Connect reports the connection as active.
+- Verify MCP Nexus reports the connection as active.
 - Open permissions for the target Swiggy MCP.
 - Grant allow for one low-risk read-only tool.
 - Keep another Swiggy tool unapproved or explicitly denied.
 
 ### Swiggy MCP Call Checklist
 
-Use ChatGPT, Claude, or an equivalent MCP client connected to Pine Connect:
+Use ChatGPT, Claude, or an equivalent MCP client connected to MCP Nexus:
 
 - Call `tools/list` and confirm only approved visible tools appear.
-- Call the approved Swiggy tool and confirm Pine Connect routes it.
-- Call the unapproved Swiggy tool by direct tool name and confirm Pine Connect
+- Call the approved Swiggy tool and confirm MCP Nexus routes it.
+- Call the unapproved Swiggy tool by direct tool name and confirm MCP Nexus
   blocks it before the downstream provider call.
 - Confirm audit contains allow/deny decisions with request IDs and safe resource
   IDs.
@@ -257,8 +257,8 @@ During an approved Swiggy runtime validation:
 - Confirm a missing or failed refresh marks the connection
   `reconnect_required` and blocks the downstream MCP call with safe reconnect
   action metadata.
-- Confirm reconnect repeats provider OAuth for the existing Pine Connect
-  connection and preserves existing Pine Connect tool permissions.
+- Confirm reconnect repeats provider OAuth for the existing MCP Nexus
+  connection and preserves existing MCP Nexus tool permissions.
 - Confirm any missing provider scopes after reconnect still block tools through
   the normal runtime scope and permission checks.
 

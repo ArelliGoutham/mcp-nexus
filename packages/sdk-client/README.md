@@ -1,6 +1,6 @@
 # @pine-connect/client
 
-TypeScript client SDK for consumer applications that call Pine Connect MCP Nexus APIs.
+TypeScript client SDK for consumer applications that call MCP Nexus MCP Nexus APIs.
 
 ## Publication Status
 
@@ -37,7 +37,7 @@ vault, or log credentials.
 Never log tokens, authorization headers, cookies, OAuth codes, or credential-bearing URLs from SDK
 configuration, errors, or diagnostics.
 
-Report SDK security issues and suspected vulnerabilities through the existing Pine Connect issue
+Report SDK security issues and suspected vulnerabilities through the existing MCP Nexus issue
 tracker: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues. Do not paste tokens,
 authorization headers, cookies, OAuth codes, provider secrets, private keys, credential-bearing URLs,
 raw provider payloads, raw MCP tool arguments, or other secrets into issues, logs, screenshots, or

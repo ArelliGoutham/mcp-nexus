@@ -21,7 +21,7 @@ identity, not a long-lived npm automation token.
 
 Required model:
 
-- **GitHub repository identity:** the trusted publisher must be scoped to the Pine Connect
+- **GitHub repository identity:** the trusted publisher must be scoped to the MCP Nexus
   repository identity approved by the release owner and security reviewer.
 - **npm trusted publisher package mapping:** each SDK package must have an operator-configured npm
   trusted publisher mapping for:
@@ -43,7 +43,7 @@ Before any real publication attempt, the release owner and security reviewer mus
 
 - the package name matches the Phase 11 publication contract;
 - the package version matches the approved release candidate;
-- the GitHub repository identity is the expected Pine Connect repository identity;
+- the GitHub repository identity is the expected MCP Nexus repository identity;
 - the npm trusted publisher mapping targets the expected package and repository identity;
 - any publish-capable job requires manual approval;
 - package provenance is enabled where supported;

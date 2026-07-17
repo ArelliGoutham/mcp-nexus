@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build Pine Connect Phase 1 as a production-oriented MCP gateway, registry, auth, permission, vault, and routing foundation that can be tested locally through a public HTTPS tunnel and validated with a live Swiggy MCP.
+**Goal:** Build MCP Nexus Phase 1 as a production-oriented MCP gateway, registry, auth, permission, vault, and routing foundation that can be tested locally through a public HTTPS tunnel and validated with a live Swiggy MCP.
 
-**Architecture:** Implement a modular monolith with clear internal boundaries: MCP gateway, auth, web, admin, registry, connections, vault, permissions, router, and observability. External MCPs are partner-hosted; Pine Connect stores metadata, user connections, tokens, and tool permissions, then routes approved calls to the correct MCP server endpoint.
+**Architecture:** Implement a modular monolith with clear internal boundaries: MCP gateway, auth, web, admin, registry, connections, vault, permissions, router, and observability. External MCPs are partner-hosted; MCP Nexus stores metadata, user connections, tokens, and tool permissions, then routes approved calls to the correct MCP server endpoint.
 
 **Tech Stack:** TypeScript, Node.js, Fastify API, official MCP TypeScript SDK, Next.js web app, Keycloak OAuth/OIDC, PostgreSQL, Kysely, Redis, BullMQ, Zod, Vitest, Playwright, Pino structured logging, OpenTelemetry-ready request context.
 
@@ -62,9 +62,9 @@ Verification:
 - Registry tests prove Swiggy can own Food, Instamart, and Dineout MCP servers.
 - Registry tests prove each MCP server can have its own endpoint and tool list.
 
-### Slice 3: Pine Connect Auth And Local Dev Auth
+### Slice 3: MCP Nexus Auth And Local Dev Auth
 
-Goal: Implement Pine Connect auth foundation, OAuth-facing user session, local dev-auth mode, and Keycloak registration/sign-in start flow.
+Goal: Implement MCP Nexus auth foundation, OAuth-facing user session, local dev-auth mode, and Keycloak registration/sign-in start flow.
 
 Deliverables:
 
@@ -79,15 +79,15 @@ Deliverables:
 
 Verification:
 
-- New user can start registration during Pine Connect OAuth.
-- Existing user can start sign-in during Pine Connect OAuth.
+- New user can start registration during MCP Nexus OAuth.
+- Existing user can start sign-in during MCP Nexus OAuth.
 - Local dev-auth works through a tunnel URL.
 - Keycloak-backed start URLs work in local Docker mode; full Keycloak callback session creation was deferred from Slice 3 and is completed by the inserted Slice 10.
 - OAuth redirect URLs use `APP_BASE_URL`, not hardcoded localhost.
 
 ### Slice 4: MCP Gateway Foundation
 
-Goal: Expose Pine Connect as a remote MCP server with user-aware tool discovery and tool calls.
+Goal: Expose MCP Nexus as a remote MCP server with user-aware tool discovery and tool calls.
 
 Deliverables:
 
@@ -104,7 +104,7 @@ Deliverables:
 
 Verification:
 
-- ChatGPT developer mode can connect to local Pine Connect through HTTPS tunnel.
+- ChatGPT developer mode can connect to local MCP Nexus through HTTPS tunnel.
 - `tools/list` returns management helper tools for authenticated users.
 - Unauthenticated MCP requests are rejected.
 
@@ -133,7 +133,7 @@ Verification:
 
 ### Slice 6A: Remote MCP OAuth Registration Foundation
 
-Goal: Make Pine Connect registrable by ChatGPT-style remote MCP clients.
+Goal: Make MCP Nexus registrable by ChatGPT-style remote MCP clients.
 
 Deliverables:
 
@@ -141,7 +141,7 @@ Deliverables:
 - Authorization server metadata.
 - Dynamic client registration.
 - PKCE authorization-code exchange.
-- Short-lived Pine Connect MCP access tokens.
+- Short-lived MCP Nexus MCP access tokens.
 - `/mcp` bearer-token validation.
 - MCP tool security metadata.
 - Local OAuth registration smoke documentation.
@@ -151,7 +151,7 @@ Verification:
 - OAuth discovery metadata is available.
 - Public MCP clients can dynamically register.
 - Local dev-auth authorization can issue an OAuth code.
-- Token exchange returns a Pine Connect MCP access token.
+- Token exchange returns a MCP Nexus MCP access token.
 - `/mcp` accepts the issued bearer token.
 
 ### Slice 7: Local E2E Demo Stabilization
@@ -223,15 +223,15 @@ Verification:
 
 ### Inserted Slice 10: Keycloak Callback Persistence
 
-Goal: Complete Pine Connect Keycloak browser sign-in and registration callback persistence.
+Goal: Complete MCP Nexus Keycloak browser sign-in and registration callback persistence.
 
 Deliverables:
 
 - Redis-backed, single-use Keycloak auth state storage.
 - Keycloak login and registration start flows that persist auth state.
-- Keycloak callback handling that validates state, exchanges the code, upserts the Pine Connect user, creates a server-side session, and sets the `pine_connect_session` cookie.
+- Keycloak callback handling that validates state, exchanges the code, upserts the MCP Nexus user, creates a server-side session, and sets the `pine_connect_session` cookie.
 - MCP OAuth authorization resume after Keycloak sign-in.
-- Safe callback redirects restricted to Pine Connect-owned return targets.
+- Safe callback redirects restricted to MCP Nexus-owned return targets.
 - Audit events for Keycloak callback success and failure cases.
 - Local Keycloak testing documentation.
 
@@ -245,7 +245,7 @@ Verification:
 
 ### Slice 11A: Documentation Portal And Generated OpenAPI Foundation
 
-Goal: Add Pine Connect documentation as a first-class Docusaurus app and generate API reference docs from Fastify route schemas.
+Goal: Add MCP Nexus documentation as a first-class Docusaurus app and generate API reference docs from Fastify route schemas.
 
 Deliverables:
 
@@ -253,7 +253,7 @@ Deliverables:
 - Documentation information architecture for product, architecture, developer guide, operations, validation, and API reference.
 - Fastify route-level schemas for documented HTTP endpoints.
 - `@fastify/swagger` dynamic OpenAPI generation.
-- Deterministic OpenAPI JSON artifact for Pine Connect API.
+- Deterministic OpenAPI JSON artifact for MCP Nexus API.
 - Docusaurus API reference page that renders or links the OpenAPI artifact.
 - Root scripts for docs development, docs build, and OpenAPI generation.
 - Documentation runbook for keeping route schemas, generated OAS, and docs pages in sync.
@@ -289,12 +289,12 @@ Verification:
 - Swiggy MCP tools can be discovered or imported.
 - User can connect Swiggy auth in the target environment.
 - User can grant Swiggy tool permissions.
-- ChatGPT can call an approved Swiggy tool through Pine Connect.
-- Pine Connect blocks an unapproved Swiggy tool.
+- ChatGPT can call an approved Swiggy tool through MCP Nexus.
+- MCP Nexus blocks an unapproved Swiggy tool.
 
 ### Slice 12: Demo Readiness And Swiggy Validation Prep
 
-Goal: Make the local Pine Connect flow presentable and make the live Swiggy
+Goal: Make the local MCP Nexus flow presentable and make the live Swiggy
 validation path executable once credentials and callback allow-lists are
 available.
 
@@ -347,7 +347,7 @@ Deliverables:
 - Provider OAuth start route for connector-specific browser challenges.
 - Provider OAuth callback route that consumes single-use state, exchanges the
   provider code, stores provider tokens through the vault path, and redirects to
-  Pine Connect without callback values.
+  MCP Nexus without callback values.
 - User portal flow that starts provider OAuth for `oauth2` connectors and keeps
   local no-auth completion limited to no-auth local endpoints.
 - Swiggy preflight updates that validate provider OAuth runtime config presence
@@ -375,7 +375,7 @@ Deliverables:
 - Reconnect-required connection transition when refresh is missing, expired, or
   fails.
 - Reconnect behavior that reuses the existing user connection and preserves
-  Pine Connect tool permissions.
+  MCP Nexus tool permissions.
 - Safe MCP error response with reconnect action metadata and no token material.
 - Masked audit events for refresh start, refresh success, refresh failure, and
   reconnect-required decisions.
@@ -387,12 +387,12 @@ Verification:
 - Missing or failed refresh marks the connection reconnect-required and blocks
   the downstream MCP call.
 - Provider OAuth reconnect rotates vault tokens against the existing connection.
-- Existing Pine Connect tool permissions remain in place after reconnect.
+- Existing MCP Nexus tool permissions remain in place after reconnect.
 - Live Swiggy remains pending until approved runtime execution evidence exists.
 
 ### Slice 16: MCP OAuth Security Hardening
 
-Goal: Align the Pine Connect MCP OAuth boundary with the MCP authorization security model before production-like client testing.
+Goal: Align the MCP Nexus MCP OAuth boundary with the MCP authorization security model before production-like client testing.
 
 Deliverables:
 
@@ -409,11 +409,11 @@ Verification:
 
 ### Slice 17: UI And Docs Design System
 
-Goal: Apply the Pine Connect visual design system to the customer portal, admin foundation, and Docusaurus documentation.
+Goal: Apply the MCP Nexus visual design system to the customer portal, admin foundation, and Docusaurus documentation.
 
 Deliverables:
 
-- Pine Connect CSS tokens and customer portal shell styling.
+- MCP Nexus CSS tokens and customer portal shell styling.
 - Admin dashboard visual foundation.
 - Docusaurus docs visual refresh and landing content.
 - Tests for semantic UI hooks and safe rendering.
@@ -422,7 +422,7 @@ Verification:
 
 - Web tests pass.
 - Docs build passes.
-- Customer portal, admin foundation, and docs pages render with the approved Pine Connect visual language.
+- Customer portal, admin foundation, and docs pages render with the approved MCP Nexus visual language.
 
 ### Slice 18: Customer Portal Completion
 
@@ -451,9 +451,9 @@ Goal: Make local Keycloak QA and Claude/`mcp-remote` MCP OAuth compatibility rel
 Deliverables:
 
 - Keycloak login QA path that can force the next Keycloak login screen.
-- Account-page action to clear Pine Connect session state and Keycloak SSO state for local testing.
+- Account-page action to clear MCP Nexus session state and Keycloak SSO state for local testing.
 - MCP OAuth metadata aliases for clients that probe canonical and path-scoped well-known URLs.
-- Documentation for Pine Connect app logout, Keycloak SSO reset, and `mcp-remote` cache reset.
+- Documentation for MCP Nexus app logout, Keycloak SSO reset, and `mcp-remote` cache reset.
 - Sanitized local evidence capture for customer portal plus MCP OAuth validation.
 
 Verification:
@@ -487,7 +487,7 @@ Verification:
 
 - [x] Slice 1: Repository And Runtime Foundation
 - [x] Slice 2: Registry Domain Model
-- [x] Slice 3: Pine Connect Auth And Local Dev Auth
+- [x] Slice 3: MCP Nexus Auth And Local Dev Auth
 - [x] Slice 4: MCP Gateway Foundation
 - [x] Slice 5: Connector Web App And Deep Links
 - [x] Slice 6A: Remote MCP OAuth Registration Foundation

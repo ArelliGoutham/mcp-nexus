@@ -12,7 +12,7 @@ describe('MCP OAuth schemas', () => {
     redirect_uri: 'https://chat.openai.com/aip/plugin',
     code_challenge: 'a'.repeat(43),
     code_challenge_method: 'S256',
-    resource: 'https://demo.pineconnect.example/mcp',
+    resource: 'https://demo.mcpnexus.example/mcp',
     state: 'state-value',
   } as const;
 
@@ -22,20 +22,20 @@ describe('MCP OAuth schemas', () => {
       scope: 'mcp:tools.read mcp:tools.call',
     });
 
-    expect(parsed.resource).toBe('https://demo.pineconnect.example/mcp');
+    expect(parsed.resource).toBe('https://demo.mcpnexus.example/mcp');
   });
 
   it('accepts ordinary path-like OAuth URL query values and benign key substrings', () => {
     const parsed = authorizationRequestSchema.parse({
       ...baseAuthorizationRequest,
       redirect_uri: 'https://chat.openai.com/aip/plugin?keyboard=qwerty',
-      resource: 'https://demo.pineconnect.example/mcp?filter=store/123&author=goutham',
+      resource: 'https://demo.mcpnexus.example/mcp?filter=store/123&author=goutham',
       scope: 'mcp:tools.read',
     });
 
     expect(parsed.redirect_uri).toBe('https://chat.openai.com/aip/plugin?keyboard=qwerty');
     expect(parsed.resource).toBe(
-      'https://demo.pineconnect.example/mcp?filter=store/123&author=goutham',
+      'https://demo.mcpnexus.example/mcp?filter=store/123&author=goutham',
     );
   });
 
@@ -44,8 +44,8 @@ describe('MCP OAuth schemas', () => {
     ['redirect_uri', 'https://chat.openai.com/aip/plugin?code=raw-code'],
     ['redirect_uri', 'https://chat.openai.com/aip/plugin?client_secret=raw-secret'],
     ['redirect_uri', 'https://chat.openai.com/aip/plugin?session=raw-session'],
-    ['resource', 'https://demo.pineconnect.example/mcp?access_token=raw-token'],
-    ['resource', 'https://demo.pineconnect.example/mcp?callback=https%3A%2F%2Fevil.example'],
+    ['resource', 'https://demo.mcpnexus.example/mcp?access_token=raw-token'],
+    ['resource', 'https://demo.mcpnexus.example/mcp?callback=https%3A%2F%2Fevil.example'],
   ])('rejects unsafe authorization %s URL value %s', (field, value) => {
     expect(() =>
       authorizationRequestSchema.parse({
@@ -100,7 +100,7 @@ describe('MCP OAuth schemas', () => {
         redirect_uri: 'https://chat.openai.com/aip/plugin',
         code_challenge: 'a'.repeat(43),
         code_challenge_method: 'plain',
-        resource: 'https://demo.pineconnect.example/mcp',
+        resource: 'https://demo.mcpnexus.example/mcp',
       }),
     ).toThrow();
   });
@@ -162,7 +162,7 @@ describe('MCP OAuth schemas', () => {
       client_id: 'pc_client_test',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
       code_verifier: 'v'.repeat(64),
-      resource: 'https://demo.pineconnect.example/mcp',
+      resource: 'https://demo.mcpnexus.example/mcp',
     });
 
     expect(parsed.grant_type).toBe('authorization_code');
@@ -176,7 +176,7 @@ describe('MCP OAuth schemas', () => {
         client_id: 'pc_client_test',
         redirect_uri: 'https://chat.openai.com/aip/plugin?session=raw-session',
         code_verifier: 'v'.repeat(64),
-        resource: 'https://demo.pineconnect.example/mcp',
+        resource: 'https://demo.mcpnexus.example/mcp',
       }),
     ).toThrow();
 
@@ -187,7 +187,7 @@ describe('MCP OAuth schemas', () => {
         client_id: 'pc_client_test',
         redirect_uri: 'https://chat.openai.com/aip/plugin',
         code_verifier: 'v'.repeat(64),
-        resource: 'https://demo.pineconnect.example/mcp?client_secret=raw-secret',
+        resource: 'https://demo.mcpnexus.example/mcp?client_secret=raw-secret',
       }),
     ).toThrow();
   });

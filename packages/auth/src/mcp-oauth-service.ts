@@ -33,7 +33,7 @@ export interface McpOAuthServiceOptions {
   readonly repository: McpOAuthRepository;
   /** Access-token signing and verification codec. */
   readonly accessTokenCodec: McpAccessTokenCodec;
-  /** Pine Connect OAuth issuer URL. */
+  /** MCP Nexus OAuth issuer URL. */
   readonly issuer: string;
   /** MCP resource audience URL. */
   readonly audience: string;
@@ -68,7 +68,7 @@ export interface ExchangeAuthorizationCodeResult {
 }
 
 /**
- * Pine Connect MCP OAuth service for client registration, PKCE authorization, and token exchange.
+ * MCP Nexus MCP OAuth service for client registration, PKCE authorization, and token exchange.
  */
 export class McpOAuthService {
   private readonly repository: McpOAuthRepository;
@@ -203,7 +203,7 @@ export class McpOAuthService {
   }
 
   /**
-   * Verifies a Pine Connect MCP access token.
+   * Verifies a MCP Nexus MCP access token.
    */
   async verifyAccessToken(input: {
     readonly token: string;

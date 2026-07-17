@@ -53,7 +53,7 @@ export function registerConnectorDeepLinkRoute(
     schema: {
       tags: ['Connectors'],
       summary: 'Consume a connector management deep link',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
     },
   }, async (request, reply) => {
     const currentUser = await requireAuthenticatedUser(request, config, services);
@@ -71,7 +71,7 @@ export function registerConnectorDeepLinkRoute(
       });
       return reply.code(400).send({
         error: 'invalid_deep_link_request',
-        message: 'Pine Connect could not validate this connector link.',
+        message: 'MCP Nexus could not validate this connector link.',
       });
     }
 
@@ -89,7 +89,7 @@ export function registerConnectorDeepLinkRoute(
       });
       return reply.code(403).send({
         error: 'insufficient_role',
-        message: 'Your Pine Connect account cannot access the user connector portal.',
+        message: 'Your MCP Nexus account cannot access the user connector portal.',
       });
     }
 
@@ -118,7 +118,7 @@ export function registerConnectorDeepLinkRoute(
         valid: false,
         error: 'deep_link_unavailable',
         message:
-          'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+          'This MCP Nexus link is no longer available. Start the action again from your AI client or dashboard.',
       });
     }
 
@@ -177,7 +177,7 @@ async function requireAuthenticatedUser(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to continue.',
+          message: 'Sign in to MCP Nexus to continue.',
         },
       };
     }
@@ -190,7 +190,7 @@ async function requireAuthenticatedUser(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your session. Try again shortly.',
+          message: 'MCP Nexus could not verify your session. Try again shortly.',
         },
       };
     }

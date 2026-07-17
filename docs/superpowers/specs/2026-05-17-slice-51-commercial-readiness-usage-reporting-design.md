@@ -2,7 +2,7 @@
 
 ## Goal
 
-Prepare Pine Connect for commercial operations by adding provider commercial profiles and safe usage reports that can support future billing workflows without storing payment credentials or executing payments.
+Prepare MCP Nexus for commercial operations by adding provider commercial profiles and safe usage reports that can support future billing workflows without storing payment credentials or executing payments.
 
 ## Product Boundary
 
@@ -21,7 +21,7 @@ Usage reports are aggregate-only. They must not include raw user IDs, prompts, t
 
 ## Roles And Access
 
-Add `pine_commercial_operator` as a Pine Connect role. This role can read and mutate commercial profile metadata and generate/read safe usage report artifacts.
+Add `pine_commercial_operator` as a MCP Nexus role. This role can read and mutate commercial profile metadata and generate/read safe usage report artifacts.
 
 `pine_admin` can read commercial profile/report state, but mutation and report generation are reserved for `pine_commercial_operator`. `pine_readonly_admin` can read only if the API response is already safe aggregate metadata. `end_user`, `provider_developer`, and `organization_admin` cannot access commercial APIs.
 

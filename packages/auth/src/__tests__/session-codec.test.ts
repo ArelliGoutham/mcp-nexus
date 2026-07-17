@@ -21,7 +21,7 @@ describe('JoseSessionCodec', () => {
     const codec = new JoseSessionCodec('a'.repeat(64));
 
     await expect(codec.verify('not-a-session-token')).rejects.toThrow(
-      'Invalid Pine Connect session',
+      'Invalid MCP Nexus session',
     );
   });
 
@@ -44,7 +44,7 @@ describe('JoseSessionCodec', () => {
     );
 
     await expect(codec.verify(tamperedToken)).rejects.toThrow(
-      'Invalid Pine Connect session',
+      'Invalid MCP Nexus session',
     );
   });
 
@@ -58,6 +58,6 @@ describe('JoseSessionCodec', () => {
       expiresAt: new Date(Date.now() - 60_000),
     });
 
-    await expect(codec.verify(token)).rejects.toThrow('Invalid Pine Connect session');
+    await expect(codec.verify(token)).rejects.toThrow('Invalid MCP Nexus session');
   });
 });

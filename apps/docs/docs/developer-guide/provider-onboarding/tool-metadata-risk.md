@@ -10,7 +10,7 @@ Tool preview is advisory. It helps provider developers and Pine reviewers see
 the tools that a submitted MCP endpoint exposes, but it does not classify,
 publish, enable, or grant access to those tools.
 
-Pine Connect discovers tool names, descriptions, input schemas, output schema
+MCP Nexus discovers tool names, descriptions, input schemas, output schema
 shapes, masking status, warning codes, and safe counts through validation and
 tool preview flows. Preview data is review evidence. It is not a registry
 write, a customer permission grant, or proof that a tool is safe for runtime
@@ -35,7 +35,7 @@ approved, enabled, customer-visible, production-ready, or safe by default.
 
 ## Pine review ownership
 
-Pine Connect owns final:
+MCP Nexus owns final:
 
 - category assignment.
 - risk level.

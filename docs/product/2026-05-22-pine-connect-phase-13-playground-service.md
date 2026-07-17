@@ -1,4 +1,4 @@
-# Pine Connect Phase 13 Playground Service
+# MCP Nexus Phase 13 Playground Service
 
 **Status:** Planned
 **Date:** 2026-05-22

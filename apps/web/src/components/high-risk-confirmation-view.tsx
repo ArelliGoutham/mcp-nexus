@@ -12,7 +12,7 @@ import {
 } from '../lib/connector-api-client.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
-const signInMessage = 'Sign in to Pine Connect to manage high-risk confirmations.';
+const signInMessage = 'Sign in to MCP Nexus to manage high-risk confirmations.';
 
 const statusMessages: Record<HighRiskConfirmationSession['status'], string> = {
   approved:

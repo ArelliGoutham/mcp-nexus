@@ -145,7 +145,7 @@ nearest verification is the docs app path inventory and package manifest review.
 Add tests that assert:
 
 - The generated document remains OpenAPI 3.1.x.
-- Security schemes are named `PineConnectSession` and `PineConnectMcpBearer`.
+- Security schemes are named `MCPNexusSession` and `MCPNexusMcpBearer`.
 - Tags or grouping metadata cover customer connectors, provider/developer, admin governance, auth,
   and MCP runtime.
 - The generated document does not contain credential-looking example values.

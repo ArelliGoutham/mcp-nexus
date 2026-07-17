@@ -6,7 +6,7 @@
 > observability eligibility, no-secrets review, and focused verification before completion. Steps use
 > checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Prepare the Pine Connect SDK packages for public npm package readiness with dry-run,
+**Goal:** Prepare the MCP Nexus SDK packages for public npm package readiness with dry-run,
 tarball, install, docs, and release-gate evidence, without claiming actual npm publication.
 
 **Architecture:** Phase 11 treats SDK publication as a release-readiness pipeline, not a registry
@@ -345,7 +345,7 @@ Every Phase 11 implementation slice must report:
 
 ## Completion Rule
 
-Phase 11 local completion means Pine Connect has SDK package publication readiness evidence. It does
+Phase 11 local completion means MCP Nexus has SDK package publication readiness evidence. It does
 not mean the packages have been published to npm, are visible on public registry pages, or have been
 adopted by customers. Actual publication remains operator-owned until a separate release action
 records sanitized publication evidence.

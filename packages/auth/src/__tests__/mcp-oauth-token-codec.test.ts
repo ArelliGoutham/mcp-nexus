@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { JoseMcpAccessTokenCodec } from '../mcp-oauth-token-codec.js';
 
 const secret = 'local-development-session-secret-change-me-0001';
-const issuer = 'https://api.pineconnect.example';
-const audience = 'https://api.pineconnect.example/mcp';
+const issuer = 'https://api.mcpnexus.example';
+const audience = 'https://api.mcpnexus.example/mcp';
 const userId = '95f268b3-b017-4ede-a266-254b2cc55ef1';
 const clientId = 'pc_client_test';
 const expiresAt = new Date('2026-05-07T12:00:00.000Z');

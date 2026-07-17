@@ -6,7 +6,7 @@
 
 **Architecture:** Add one deterministic smoke-report module under `scripts/smoke/` that aggregates source-derived Phase 3 evidence, validates required evidence groups, rejects sensitive values before rendering, writes a Markdown artifact, and exposes a single `pnpm smoke:phase3:security-release` command. The slice does not add runtime product behavior; it adds release evidence and documentation that sit on top of Slices 28-33.
 
-**Tech Stack:** Node.js ESM scripts, `node:test`, workspace `package.json` scripts, Docusaurus docs, existing Pine Connect docs and smoke-report patterns.
+**Tech Stack:** Node.js ESM scripts, `node:test`, workspace `package.json` scripts, Docusaurus docs, existing MCP Nexus docs and smoke-report patterns.
 
 ---
 
@@ -891,7 +891,7 @@ It checks committed source, tests, docs, generated OpenAPI output, and existing 
 
 Live Swiggy/provider validation, managed cloud KMS configuration, object-lock storage, SIEM/PagerDuty routing, and production credential provisioning remain operator-owned deployment evidence.
 
-The local release gate proves Pine Connect's code and docs are ready for those deployment-specific controls.
+The local release gate proves MCP Nexus's code and docs are ready for those deployment-specific controls.
 
 ## Sensitive Evidence Boundary
 

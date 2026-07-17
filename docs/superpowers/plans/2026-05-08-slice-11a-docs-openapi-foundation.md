@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All implementer and reviewer agents must follow `docs/engineering/agent-development-process.md`.
 
-**Goal:** Add a Docusaurus documentation portal and generate Pine Connect API reference documentation from Fastify route schemas.
+**Goal:** Add a Docusaurus documentation portal and generate MCP Nexus API reference documentation from Fastify route schemas.
 
 **Architecture:** Add `apps/docs` as an independent Docusaurus app in the existing pnpm workspace. Add `@fastify/swagger` to `apps/api` in dynamic OpenAPI mode, register it before routes, attach route schemas to documented endpoints, generate a deterministic OpenAPI JSON artifact, and feed that artifact into the Docusaurus API reference.
 
@@ -27,11 +27,11 @@ Use one fresh subagent per implementation task where possible. Workers are not a
 - `apps/docs/package.json`: Docusaurus app scripts and dependencies.
 - `apps/docs/docusaurus.config.ts`: Docusaurus site configuration, docs sidebar, OpenAPI plugin, and theme wiring.
 - `apps/docs/sidebars.ts`: Documentation navigation.
-- `apps/docs/src/css/custom.css`: Minimal Pine Connect docs styling.
+- `apps/docs/src/css/custom.css`: Minimal MCP Nexus docs styling.
 - `apps/docs/docs/**`: Product, architecture, developer, operations, validation, and API guide pages.
 - `apps/docs/static/openapi/.gitkeep`: Keeps the OpenAPI artifact directory present before generation.
 - `apps/api/package.json`: Adds OpenAPI generation dependency and script.
-- `apps/api/src/openapi/openapi-plugin.ts`: Registers Fastify Swagger/OpenAPI with Pine Connect metadata.
+- `apps/api/src/openapi/openapi-plugin.ts`: Registers Fastify Swagger/OpenAPI with MCP Nexus metadata.
 - `apps/api/src/openapi/openapi-auth-service-factory.ts`: Provides no-op route dependencies for OpenAPI generation without connecting to PostgreSQL, Redis, or Keycloak.
 - `apps/api/src/openapi/generate-openapi.ts`: Builds the API app, reads `app.swagger()`, and writes `apps/docs/static/openapi/pine-connect-api.json`.
 - `apps/api/src/openapi/http-schemas.ts`: Shared Fastify JSON schemas for documented HTTP routes.
@@ -107,7 +107,7 @@ import type { Config } from '@docusaurus/types';
 import type { Preset } from '@docusaurus/types';
 
 const config: Config = {
-  title: 'Pine Connect',
+  title: 'MCP Nexus',
   tagline: 'Secure MCP gateway and registry documentation',
   favicon: 'img/favicon.ico',
   url: 'https://docs.pine-connect.local',
@@ -157,7 +157,7 @@ const config: Config = {
   themes: ['docusaurus-theme-openapi-docs'],
   themeConfig: {
     navbar: {
-      title: 'Pine Connect',
+      title: 'MCP Nexus',
       items: [
         { type: 'docSidebar', sidebarId: 'mainSidebar', position: 'left', label: 'Docs' },
         { to: '/api-reference/overview', label: 'API', position: 'left' },
@@ -166,7 +166,7 @@ const config: Config = {
     },
     footer: {
       style: 'dark',
-      copyright: `Copyright © ${new Date().getFullYear()} Pine Connect.`,
+      copyright: `Copyright © ${new Date().getFullYear()} MCP Nexus.`,
     },
   },
 };
@@ -219,10 +219,10 @@ export default sidebars;
 
 ```md
 ---
-title: Pine Connect
+title: MCP Nexus
 ---
 
-Pine Connect is a secure MCP gateway and registry. A user connects Pine Connect once from an AI client, then Pine Connect exposes approved tools from registered external MCP servers through policy, permission, audit, masking, and routing controls.
+MCP Nexus is a secure MCP gateway and registry. A user connects MCP Nexus once from an AI client, then MCP Nexus exposes approved tools from registered external MCP servers through policy, permission, audit, masking, and routing controls.
 
 Phase 1 is focused on the controlled secure gateway MVP.
 ```
@@ -234,7 +234,7 @@ Phase 1 is focused on the controlled secure gateway MVP.
 title: Architecture Overview
 ---
 
-Pine Connect is implemented as a modular monolith. The API owns MCP gateway behavior, OAuth flows, connector management APIs, routing policy, audit writes, and generated OpenAPI documentation. The web app owns the user connector portal. The docs app owns human-readable service documentation and generated API reference pages.
+MCP Nexus is implemented as a modular monolith. The API owns MCP gateway behavior, OAuth flows, connector management APIs, routing policy, audit writes, and generated OpenAPI documentation. The web app owns the user connector portal. The docs app owns human-readable service documentation and generated API reference pages.
 ```
 
 `apps/docs/docs/developer-guide/local-setup.md`:
@@ -260,7 +260,7 @@ The Docusaurus app runs on port `3002`.
 title: API Reference
 ---
 
-Pine Connect API reference pages are generated from Fastify route schemas through OpenAPI.
+MCP Nexus API reference pages are generated from Fastify route schemas through OpenAPI.
 
 The generated OpenAPI artifact is published at:
 
@@ -366,7 +366,7 @@ describe('OpenAPI generation', () => {
     const document = app.swagger();
 
     expect(document.openapi).toBe('3.1.0');
-    expect(document.info.title).toBe('Pine Connect API');
+    expect(document.info.title).toBe('MCP Nexus API');
     expect(document.paths).toHaveProperty('/health');
     expect(JSON.stringify(document)).not.toContain(config.session.secret);
     expect(JSON.stringify(document)).not.toContain(config.keycloak.clientSecret);
@@ -420,10 +420,10 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
     openapi: {
       openapi: '3.1.0',
       info: {
-        title: 'Pine Connect API',
+        title: 'MCP Nexus API',
         version: '0.0.0',
         description:
-          'HTTP and MCP transport boundary documentation for the Pine Connect secure MCP gateway.',
+          'HTTP and MCP transport boundary documentation for the MCP Nexus secure MCP gateway.',
       },
       servers: [
         {
@@ -433,24 +433,24 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
       ],
       tags: [
         { name: 'Health', description: 'Operational health endpoints.' },
-        { name: 'Auth', description: 'Pine Connect user authentication endpoints.' },
+        { name: 'Auth', description: 'MCP Nexus user authentication endpoints.' },
         { name: 'OAuth', description: 'Remote MCP OAuth endpoints.' },
         { name: 'Connectors', description: 'End-user connector management endpoints.' },
         { name: 'MCP', description: 'MCP JSON-RPC HTTP transport endpoint.' },
       ],
       components: {
         securitySchemes: {
-          PineConnectSession: {
+          MCPNexusSession: {
             type: 'apiKey',
             in: 'cookie',
             name: config.session.cookieName,
-            description: 'HTTP-only Pine Connect browser session cookie.',
+            description: 'HTTP-only MCP Nexus browser session cookie.',
           },
-          PineConnectMcpBearer: {
+          MCPNexusMcpBearer: {
             type: 'http',
             scheme: 'bearer',
             bearerFormat: 'JWT',
-            description: 'Pine Connect MCP OAuth access token.',
+            description: 'MCP Nexus MCP OAuth access token.',
           },
         },
       },
@@ -753,7 +753,7 @@ Use route options with `attachValidation: true` where request schemas are presen
   app.get('/oauth/jwks', {
     schema: {
       tags: ['OAuth'],
-      summary: 'Read Pine Connect OAuth JWKS',
+      summary: 'Read MCP Nexus OAuth JWKS',
     },
   }, () => ({ keys: [] }));
 
@@ -776,7 +776,7 @@ Use route options with `attachValidation: true` where request schemas are presen
     attachValidation: true,
     schema: {
       tags: ['OAuth'],
-      summary: 'Authorize MCP client access to Pine Connect',
+      summary: 'Authorize MCP client access to MCP Nexus',
       querystring: authorizationQueryJsonSchema,
       response: {
         400: errorResponseSchema,
@@ -921,7 +921,7 @@ Attach schemas:
     schema: {
       tags: ['Connectors'],
       summary: 'List connector catalog for the authenticated end user',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
       response: {
         401: errorResponseSchema,
         403: errorResponseSchema,
@@ -937,7 +937,7 @@ Attach schemas:
     schema: {
       tags: ['Connectors'],
       summary: 'Read connector details and tools',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
       params: connectorParamsJsonSchema,
       response: {
         401: errorResponseSchema,
@@ -961,7 +961,7 @@ Use the same pattern:
   schema: {
     tags: ['Connectors'],
     summary: 'Short human-readable operation summary',
-    security: [{ PineConnectSession: [] }],
+    security: [{ MCPNexusSession: [] }],
     params: connectorParamsJsonSchema,
     body: setPermissionBodyJsonSchema,
     response: {
@@ -996,7 +996,7 @@ Attach schema to `/mcp`:
       summary: 'Handle MCP JSON-RPC over HTTP',
       description:
         'Accepts MCP JSON-RPC requests. Tool contracts are exposed through MCP tools/list metadata.',
-      security: [{ PineConnectMcpBearer: [] }],
+      security: [{ MCPNexusMcpBearer: [] }],
       body: mcpJsonRpcRequestSchema,
       response: {
         401: errorResponseSchema,
@@ -1050,7 +1050,7 @@ Create `apps/docs/docs/api-reference/mcp-endpoint.md`:
 title: MCP Endpoint Notes
 ---
 
-`POST /mcp` is the remote MCP HTTP transport endpoint. It accepts MCP JSON-RPC requests and requires a Pine Connect MCP bearer token issued by the Pine Connect OAuth flow.
+`POST /mcp` is the remote MCP HTTP transport endpoint. It accepts MCP JSON-RPC requests and requires a MCP Nexus MCP bearer token issued by the MCP Nexus OAuth flow.
 
 The OpenAPI page documents the HTTP boundary. Runtime MCP tools and input schemas are discovered through MCP `tools/list` and are policy-filtered per authenticated user.
 
@@ -1101,7 +1101,7 @@ Expected: PASS and Docusaurus reports a production build under `apps/docs/build`
 title: OpenAPI Documentation
 ---
 
-Pine Connect generates OpenAPI from Fastify route schemas.
+MCP Nexus generates OpenAPI from Fastify route schemas.
 
 ```bash
 set -a; . ./.env; set +a; pnpm docs:openapi
@@ -1122,7 +1122,7 @@ Generated examples must not contain real tokens, auth codes, cookies, callback s
 title: Slice 11B Validation Runbook
 ---
 
-Slice 11B validates Pine Connect end to end after the documentation portal and OpenAPI foundation are in place.
+Slice 11B validates MCP Nexus end to end after the documentation portal and OpenAPI foundation are in place.
 
 Validation scope:
 
@@ -1131,7 +1131,7 @@ Validation scope:
 - Live Swiggy MCP can be configured for the target environment.
 - A user can connect Swiggy auth where credentials and callback allow-lists are available.
 - A user can grant Swiggy tool permissions.
-- An approved Swiggy tool call can route through Pine Connect.
+- An approved Swiggy tool call can route through MCP Nexus.
 - An unapproved Swiggy tool call is blocked before the downstream provider.
 - Audit events and logs remain masked.
 

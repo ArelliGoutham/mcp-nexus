@@ -119,7 +119,7 @@ export class AdminToolDiscoveryService {
         ok: false,
         error: {
           code: 'mcp_server_not_found',
-          message: 'Pine Connect could not find that MCP server.',
+          message: 'MCP Nexus could not find that MCP server.',
           retryable: false,
         },
       };
@@ -134,7 +134,7 @@ export class AdminToolDiscoveryService {
         ok: false,
         error: {
           code: 'mcp_endpoint_not_found',
-          message: 'Pine Connect could not find an active MCP endpoint for discovery.',
+          message: 'MCP Nexus could not find an active MCP endpoint for discovery.',
           retryable: false,
         },
       };

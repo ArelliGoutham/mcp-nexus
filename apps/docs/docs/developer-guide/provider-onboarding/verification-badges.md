@@ -16,7 +16,7 @@ mean the production listing is approved, published, or ready for customer use.
 
 ## Badge catalog
 
-Pine Connect owns the badge catalog in code. Provider developers can read badge
+MCP Nexus owns the badge catalog in code. Provider developers can read badge
 status for owned marketplace listings, but they cannot create new badge types or
 grant badges.
 
