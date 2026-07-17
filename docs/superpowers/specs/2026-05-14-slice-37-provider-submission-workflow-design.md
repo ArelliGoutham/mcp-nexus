@@ -7,7 +7,7 @@
 
 ## Goal
 
-Let external provider developers prepare and submit provider company metadata for Pine Connect review without allowing them to publish directly into the production registry.
+Let external provider developers prepare and submit provider company metadata for MCP Nexus review without allowing them to publish directly into the production registry.
 
 ## Scope
 

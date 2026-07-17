@@ -2,7 +2,7 @@
 title: Admin Dashboard
 ---
 
-The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
+The MCP Nexus admin dashboard is the internal management surface for registry and operational workflows.
 
 Slice 21 enabled read-only registry visibility and server-side admin RBAC. Slice 22 adds provider and MCP server metadata management for `pine_admin`. Slice 23 adds environment-specific MCP endpoint management with safe display and audit boundaries. Slice 24 adds admin-triggered MCP tool discovery and tool metadata review. Slice 25 adds audited status-only controls for providers, MCP servers, endpoints, and tools. Slice 26 adds masked audit event viewing and a safe operations summary. Slice 31 adds runtime safety controls for layered rate limits and emergency kill switches. Slice 32 adds immutable audit receipt and alerting evidence for security-critical operations. Slice 41 adds a unified provider and MCP submission review queue with safe comments, checklist gates, admin/security decisions, and developer-visible feedback. Slice 46 adds [marketplace listing review](./marketplace-listing-review.md) with safe listing details, review decisions, publish eligibility, and publish/unpublish gates.
 
@@ -177,7 +177,7 @@ can process standard submissions. Production-sensitive approval gates,
 validation overrides, high-risk tool preview gates, and restricted review gates
 require a security-visible admin capability where policy requires it.
 
-Review comments are safe text only. Pine Connect rejects unsafe comments before
+Review comments are safe text only. MCP Nexus rejects unsafe comments before
 persistence when they look like tokens, cookies, passwords, API keys, OAuth
 authorization codes, endpoint URLs, or other secret-bearing material. Admins can
 mark comments as internal-only or developer-visible. Developer-visible comments
@@ -226,7 +226,7 @@ An active emergency kill switch takes priority over normal active registry statu
 
 Runtime rate limits are layered and cumulative. A tool call can be denied by a user, user-provider, user-provider-MCP, user-provider-MCP-endpoint, or user-provider-MCP-tool policy. Production limit values are not documented as fixed numbers and must come from environment configuration or runtime policy storage. High-risk or restricted tools can use stricter configured policies than low-risk read-only tools.
 
-Production runtime safety fails closed. If Pine Connect cannot load runtime safety policy data, validate an evaluator response, or consume the configured rate-limit counter, the router denies the call before token-vault or downstream provider work and records the safe reason `runtime_safety_policy_unavailable`.
+Production runtime safety fails closed. If MCP Nexus cannot load runtime safety policy data, validate an evaluator response, or consume the configured rate-limit counter, the router denies the call before token-vault or downstream provider work and records the safe reason `runtime_safety_policy_unavailable`.
 
 Rate-limit denials and emergency kill-switch denials write masked audit events with safe target metadata, scope or policy identifiers, retry/reset metadata when available, and request context. Kill-switch activation, deactivation, and rate-limit policy updates also write masked audit events. Admin mutation denials use safe structured warnings and access-denied responses without echoing submitted secret-like values.
 
@@ -248,9 +248,9 @@ The smoke does not start services or require network access. Its output contains
 
 ## High-Risk Tool Confirmation Evidence
 
-Slice 33 requires high-risk and restricted tool calls to pause for explicit user confirmation before Pine Connect resolves provider credentials or routes to external MCPs. The router denies unconfirmed calls with `confirmation_required`, and approved retries are scoped to the same user, provider, MCP server, tool, and request intent.
+Slice 33 requires high-risk and restricted tool calls to pause for explicit user confirmation before MCP Nexus resolves provider credentials or routes to external MCPs. The router denies unconfirmed calls with `confirmation_required`, and approved retries are scoped to the same user, provider, MCP server, tool, and request intent.
 
-MCP clients should handle `confirmation_required` by presenting the returned confirmation URL to the signed-in user. After approval, the client retries the same tool call once with the returned confirmation token in Pine Connect's reserved confirmation argument field. Clients must not store confirmation tokens, log them, place them in history, or reuse them. Expired, reused, or request-mismatched approvals must start a fresh confirmation flow.
+MCP clients should handle `confirmation_required` by presenting the returned confirmation URL to the signed-in user. After approval, the client retries the same tool call once with the returned confirmation token in MCP Nexus's reserved confirmation argument field. Clients must not store confirmation tokens, log them, place them in history, or reuse them. Expired, reused, or request-mismatched approvals must start a fresh confirmation flow.
 
 Run sanitized local smoke evidence with:
 

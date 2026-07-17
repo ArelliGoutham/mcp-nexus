@@ -1,8 +1,8 @@
-# Pine Connect Phase 12 SDK Publishing Operator Handoff
+# MCP Nexus Phase 12 SDK Publishing Operator Handoff
 
 **Status:** Planned
 **Date:** 2026-05-22
-**Product:** Pine Connect
+**Product:** MCP Nexus
 **Phase:** Phase 12 - SDK Publishing Operator Handoff
 
 ## Product Goal

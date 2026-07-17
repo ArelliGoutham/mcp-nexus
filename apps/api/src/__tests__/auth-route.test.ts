@@ -94,7 +94,7 @@ type BuildApiAppWithAuthOverrides = (
 
 const safeUser: SafeUser = {
   id: '11111111-1111-4111-8111-111111111111',
-  email: 'local-user@pineconnect.local',
+  email: 'local-user@mcpnexus.local',
   displayName: 'Local Test User',
   roles: ['end_user'],
 };
@@ -125,7 +125,7 @@ function createAuthService(): TestAuthService {
     continueWithIdentity: vi.fn(() => Promise.resolve(localAuthResult)),
     resolveSession: vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
       if (sessionCookieValue !== 'signed-session-cookie-value') {
-        throw new Error('Invalid Pine Connect session');
+        throw new Error('Invalid MCP Nexus session');
       }
 
       return Promise.resolve({
@@ -354,7 +354,7 @@ describe('auth routes', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
-    expect(response.json()).toMatchObject({ user: { email: 'local-user@pineconnect.local' } });
+    expect(response.json()).toMatchObject({ user: { email: 'local-user@mcpnexus.local' } });
     expect(response.body).not.toContain('signed-session-cookie-value');
 
     await app.close();
@@ -602,7 +602,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('clears the Pine Connect session and returns a Keycloak logout URL', async () => {
+  it('clears the MCP Nexus session and returns a Keycloak logout URL', async () => {
     const authService = createAuthService();
     const keycloakAuthAdapter = createKeycloakAuthAdapter();
     const app = await buildApp(localDevConfig, authService, keycloakAuthAdapter);
@@ -643,7 +643,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('defaults Keycloak logout returnTo to force fresh Pine Connect login', async () => {
+  it('defaults Keycloak logout returnTo to force fresh MCP Nexus login', async () => {
     const keycloakAuthAdapter = createKeycloakAuthAdapter();
     const app = await buildApp(localDevConfig, createAuthService(), keycloakAuthAdapter);
     const response = await app.inject({
@@ -692,10 +692,10 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('clears stale Pine Connect cookies while still returning a Keycloak logout URL', async () => {
+  it('clears stale MCP Nexus cookies while still returning a Keycloak logout URL', async () => {
     const authService = createAuthService();
     const keycloakAuthAdapter = createKeycloakAuthAdapter();
-    authService.logout.mockRejectedValueOnce(new Error('Invalid Pine Connect session'));
+    authService.logout.mockRejectedValueOnce(new Error('Invalid MCP Nexus session'));
     const app = await buildApp(localDevConfig, authService, keycloakAuthAdapter);
     const response = await app.inject({
       method: 'POST',
@@ -903,7 +903,7 @@ describe('auth routes', () => {
       keycloakAuthStateStore,
     );
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.mcpnexus.local%2Fmcp';
 
     const authorizeResponse = await app.inject({
       method: 'GET',
@@ -926,7 +926,7 @@ describe('auth routes', () => {
       throw new Error('Expected Keycloak auth state to be saved.');
     }
     expect(saveCall[0].returnTo).toBe(
-      'http://127.0.0.1:4000/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp',
+      'http://127.0.0.1:4000/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.mcpnexus.local%2Fmcp',
     );
 
     await app.close();
@@ -2858,13 +2858,13 @@ describe('auth routes', () => {
     for (const { scope, raw } of unsafeScopes) {
       const encodedScope = encodeURIComponent(scope);
       const unsafeAuthorizeUrl =
-        `/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp&scope=${encodedScope}&state=client-state`;
-      const unsafePineConnectUrl =
+        `/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.mcpnexus.local%2Fmcp&scope=${encodedScope}&state=client-state`;
+      const unsafeMCPNexusUrl =
         `/auth/pine-connect/authorize?client_name=ChatGPT&scope=${encodedScope}`;
       const unsafeKeycloakStartUrl =
         `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=${encodedScope}&return_to=%2Fconnectors`;
 
-      for (const url of [unsafeAuthorizeUrl, unsafePineConnectUrl, unsafeKeycloakStartUrl]) {
+      for (const url of [unsafeAuthorizeUrl, unsafeMCPNexusUrl, unsafeKeycloakStartUrl]) {
         const response = await app.inject({ method: 'GET', url });
         expect(response.statusCode).toBe(400);
         expect(response.body).not.toContain(raw);
@@ -2979,7 +2979,7 @@ describe('auth routes', () => {
   it('preserves safe OAuth authorize return_to fields with PKCE and opaque state', async () => {
     const app = await buildApp();
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp&scope=mcp%3Atools.read&state=opaque-client-state&code_challenge=pkce-code-challenge&code_challenge_method=S256';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&resource=https%3A%2F%2Fapi.mcpnexus.local%2Fmcp&scope=mcp%3Atools.read&state=opaque-client-state&code_challenge=pkce-code-challenge&code_challenge_method=S256';
 
     const response = await app.inject({
       method: 'GET',
@@ -3295,7 +3295,7 @@ describe('auth routes', () => {
     const auditWriter = createAuditWriter();
     auditWriter.write.mockRejectedValueOnce(new Error('audit unavailable opaque-code callback-state'));
     const authService = createAuthService();
-    authService.continueWithIdentity.mockRejectedValueOnce(new Error('Invalid Pine Connect session'));
+    authService.continueWithIdentity.mockRejectedValueOnce(new Error('Invalid MCP Nexus session'));
     const state = 'callback-state';
     const keycloakAuthStateStore = createKeycloakAuthStateStore();
     keycloakAuthStateStore.consume.mockResolvedValueOnce(createStoredKeycloakAuthState(state));
@@ -3315,7 +3315,7 @@ describe('auth routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'keycloak_user_disabled',
-      message: 'This Pine Connect user is disabled.',
+      message: 'This MCP Nexus user is disabled.',
     });
     expect(response.body).not.toContain('opaque-code');
     expect(response.body).not.toContain('callback-state');
@@ -3401,7 +3401,7 @@ describe('auth routes', () => {
 
   it('returns a safe disabled-user error when identity continuation rejects the user', async () => {
     const authService = createAuthService();
-    authService.continueWithIdentity.mockRejectedValueOnce(new Error('Invalid Pine Connect session'));
+    authService.continueWithIdentity.mockRejectedValueOnce(new Error('Invalid MCP Nexus session'));
     const state = 'callback-state';
     const keycloakAuthStateStore = createKeycloakAuthStateStore();
     keycloakAuthStateStore.consume.mockResolvedValueOnce({
@@ -3424,7 +3424,7 @@ describe('auth routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'keycloak_user_disabled',
-      message: 'This Pine Connect user is disabled.',
+      message: 'This MCP Nexus user is disabled.',
     });
     expect(response.body).not.toContain('opaque-code');
     expect(response.body).not.toContain('callback-state');

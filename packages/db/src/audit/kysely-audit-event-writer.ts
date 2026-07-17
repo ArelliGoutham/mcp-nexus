@@ -3,7 +3,7 @@ import { sql, type Kysely } from 'kysely';
 import type { PineDatabase } from '../database.js';
 
 /**
- * Kysely-backed durable writer for masked Pine Connect audit events.
+ * Kysely-backed durable writer for masked MCP Nexus audit events.
  *
  * The writer validates events before persistence and stores only schema-parsed
  * metadata. It intentionally performs no raw event logging.

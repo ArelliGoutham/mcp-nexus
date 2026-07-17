@@ -6,7 +6,7 @@
 
 **Architecture:** Add a code-owned verification badge catalog and a persisted listing-badge assignment table. Admin/security-admin services mutate badges with strict policy and audit gates, while developer and user marketplace surfaces receive safe read-only projections.
 
-**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing Pine Connect audit/logging/masking patterns.
+**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing MCP Nexus audit/logging/masking patterns.
 
 ---
 

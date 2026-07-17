@@ -33,7 +33,7 @@ describe.skipIf(!runDatabaseTests)(
     it('persists a local default organization and active admin membership without copying user email', async () => {
       const admin = await seedUser(db, {
         subject: 'local-org-admin',
-        email: 'org-admin@pineconnect.local',
+        email: 'org-admin@mcpnexus.local',
         displayName: 'Local Org Admin',
       });
 
@@ -77,17 +77,17 @@ describe.skipIf(!runDatabaseTests)(
     it('requires an active admin membership for mutation authorization helper reads', async () => {
       const admin = await seedUser(db, {
         subject: 'active-admin',
-        email: 'active-admin@pineconnect.local',
+        email: 'active-admin@mcpnexus.local',
         displayName: 'Active Admin',
       });
       const member = await seedUser(db, {
         subject: 'active-member',
-        email: 'active-member@pineconnect.local',
+        email: 'active-member@mcpnexus.local',
         displayName: 'Active Member',
       });
       const inactiveAdmin = await seedUser(db, {
         subject: 'inactive-admin',
-        email: 'inactive-admin@pineconnect.local',
+        email: 'inactive-admin@mcpnexus.local',
         displayName: 'Inactive Admin',
       });
       const { organization } = await repository.ensureLocalDefaultOrganization({
@@ -468,7 +468,7 @@ describe.skipIf(!runDatabaseTests)(
       const { organization, admin } = await seedOrganizationWithAdmin(db, repository);
       const readonlyAdmin = await seedUser(db, {
         subject: 'readonly-admin-without-membership',
-        email: 'readonly-admin@pineconnect.local',
+        email: 'readonly-admin@mcpnexus.local',
         displayName: 'Readonly Admin',
       });
       await repository.upsertPolicy({
@@ -558,7 +558,7 @@ async function seedOrganizationWithAdmin(
 ) {
   const admin = await seedUser(db, {
     subject: `org-admin-${crypto.randomUUID()}`,
-    email: `org-admin-${crypto.randomUUID()}@pineconnect.local`,
+    email: `org-admin-${crypto.randomUUID()}@mcpnexus.local`,
     displayName: 'Organization Admin',
   });
   const { organization, adminMembership } =

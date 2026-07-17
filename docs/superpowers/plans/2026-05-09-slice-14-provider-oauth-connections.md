@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must also follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Implement the generic external provider OAuth connection flow required before live Swiggy MCP validation can be executed through Pine Connect.
+**Goal:** Implement the generic external provider OAuth connection flow required before live Swiggy MCP validation can be executed through MCP Nexus.
 
-**Architecture:** Keep Pine Connect as the OAuth orchestration and token-vault gateway. Connector endpoints already carry `authType: oauth2` and `authConfigRef`; this slice adds an environment-driven provider OAuth config resolver, Redis-backed single-use provider OAuth state, a provider token-exchange adapter, connection completion that stores provider tokens in the vault, and browser routes for OAuth start/callback. The user portal should continue using local completion for local no-auth connectors and use provider OAuth for `oauth2` connectors.
+**Architecture:** Keep MCP Nexus as the OAuth orchestration and token-vault gateway. Connector endpoints already carry `authType: oauth2` and `authConfigRef`; this slice adds an environment-driven provider OAuth config resolver, Redis-backed single-use provider OAuth state, a provider token-exchange adapter, connection completion that stores provider tokens in the vault, and browser routes for OAuth start/callback. The user portal should continue using local completion for local no-auth connectors and use provider OAuth for `oauth2` connectors.
 
 **Tech Stack:** TypeScript, Fastify, Next.js, Redis, Kysely-backed connection/vault services, Zod, Vitest, node:test smoke scripts, existing audit/log masking conventions.
 
@@ -141,8 +141,8 @@ it('requires https provider OAuth URLs outside local', () => {
       AUTH_MODE: 'keycloak',
       TOKEN_ENCRYPTION_MODE: 'kms',
       SESSION_COOKIE_SECURE: 'true',
-      APP_BASE_URL: 'https://app.uat.pineconnect.example',
-      API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+      APP_BASE_URL: 'https://app.uat.mcpnexus.example',
+      API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
       PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
         'provider-auth-config:swiggy': {
           clientId: 'swiggy-client-id',
@@ -765,7 +765,7 @@ Runbook additions:
 
 - Configure `PROVIDER_OAUTH_CONFIGS_JSON` through the secret manager or local `.env`; do not commit it.
 - Callback URL is `${API_PUBLIC_URL}/provider-oauth/callback`.
-- The browser flow is: Pine Connect connector page -> provider challenge URL -> `/provider-oauth/callback` -> Pine Connect connector detail.
+- The browser flow is: MCP Nexus connector page -> provider challenge URL -> `/provider-oauth/callback` -> MCP Nexus connector detail.
 - Evidence must not include provider authorization URL query values.
 
 - [x] **Step 3: Update tracker and roadmap**

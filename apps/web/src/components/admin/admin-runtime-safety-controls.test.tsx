@@ -155,7 +155,7 @@ describe('AdminRuntimeSafetyControls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Activate kill switch' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Pine Connect could not load admin registry data. Please try again.',
+      'MCP Nexus could not load admin registry data. Please try again.',
     );
     expect(screen.queryByText('Kill switch activated.')).toBeNull();
   });
@@ -167,7 +167,7 @@ describe('AdminRuntimeSafetyControls', () => {
       canUpdatePolicy: true,
       controlsFailure: {
         status: 403,
-        message: 'Your Pine Connect account cannot access runtime safety controls.',
+        message: 'Your MCP Nexus account cannot access runtime safety controls.',
         token: 'Bearer raw-runtime-safety-token',
       },
     });
@@ -175,7 +175,7 @@ describe('AdminRuntimeSafetyControls', () => {
     render(<AdminRuntimeSafetyControls />);
 
     expect(
-      await screen.findByText('Your Pine Connect account cannot access runtime safety controls.'),
+      await screen.findByText('Your MCP Nexus account cannot access runtime safety controls.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('raw-runtime-safety-token');
   });
@@ -191,7 +191,7 @@ describe('AdminRuntimeSafetyControls', () => {
     render(<AdminRuntimeSafetyControls />);
 
     expect(
-      await screen.findByText('Pine Connect could not load admin registry data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load admin registry data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://mcp.example.test/run?token=raw');
     expect(document.body.textContent).not.toContain('Bearer raw-runtime-safety-token');
@@ -222,7 +222,7 @@ function mockRuntimeSafetyFetch({
           authenticated: true,
           user: {
             id: 'admin-user-id',
-            email: 'security-admin@pineconnect.local',
+            email: 'security-admin@mcpnexus.local',
             roles: canDeactivateKillSwitch ? ['pine_security_admin'] : ['pine_readonly_admin'],
           },
           adminAccess: {

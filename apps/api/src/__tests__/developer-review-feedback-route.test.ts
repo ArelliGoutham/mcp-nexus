@@ -222,7 +222,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-15T03:00:00.000Z');
@@ -308,7 +308,7 @@ function getAuditWriteMock(services: { readonly auditWriter: { readonly write: u
 }
 
 describe('developer review feedback routes', () => {
-  it('requires an authenticated Pine Connect session before feedback access', async () => {
+  it('requires an authenticated MCP Nexus session before feedback access', async () => {
     const services = createServices();
     const app = await buildApiApp(config, { serviceFactory: () => services });
 

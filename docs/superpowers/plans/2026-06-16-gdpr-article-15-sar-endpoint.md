@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement `GET /user/data` that returns a GDPR Article 15-compliant JSON export of all personal data Pine Connect holds about the authenticated user.
+**Goal:** Implement `GET /user/data` that returns a GDPR Article 15-compliant JSON export of all personal data MCP Nexus holds about the authenticated user.
 
 **Architecture:** A new route handler (`user-sar-route.ts`) calls a `UserSarService` that fetches data from four existing repositories in parallel, then a `UserSarAssembler` shapes the raw data into the GDPR response envelope. The SAR request itself is written as an audit event for compliance traceability.
 
@@ -90,7 +90,7 @@ describe('UserSarAssembler', () => {
     });
 
     expect(result.gdpr.article).toBe('15');
-    expect(result.gdpr.dataController).toBe('Pine Connect');
+    expect(result.gdpr.dataController).toBe('MCP Nexus');
     expect(result.gdpr.purposeOfProcessing).toBeInstanceOf(Array);
     expect(result.gdpr.categoriesOfData).toBeInstanceOf(Array);
     expect(result.gdpr.recipients).toBeTypeOf('string');
@@ -221,7 +221,7 @@ export class UserSarAssembler {
       gdpr: {
         article: '15',
         generatedAt: input.generatedAt.toISOString(),
-        dataController: 'Pine Connect',
+        dataController: 'MCP Nexus',
         purposeOfProcessing: [
           'Providing authenticated access to registered MCP tool providers',
           'Maintaining security audit logs for compliance and incident response',
@@ -814,8 +814,8 @@ export function registerUserSarRoute(
       tags: ['User'],
       summary: 'GDPR Article 15 — Subject Access Request',
       description:
-        'Returns a complete export of all personal data Pine Connect holds about the authenticated user.',
-      security: [{ PineConnectSession: [] }],
+        'Returns a complete export of all personal data MCP Nexus holds about the authenticated user.',
+      security: [{ MCPNexusSession: [] }],
     },
   }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services.authService);

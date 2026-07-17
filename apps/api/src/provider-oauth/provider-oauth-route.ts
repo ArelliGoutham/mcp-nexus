@@ -55,7 +55,7 @@ export function registerProviderOAuthRoute(
       schema: {
         tags: ['Connectors'],
         summary: 'Start external provider OAuth for a connector',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: connectorParamsJsonSchema,
       },
     },
@@ -69,7 +69,7 @@ export function registerProviderOAuthRoute(
       if (!params.success) {
         return reply.code(400).send({
           error: 'invalid_connector_request',
-          message: 'Pine Connect could not validate that connector request.',
+          message: 'MCP Nexus could not validate that connector request.',
         });
       }
 
@@ -181,7 +181,7 @@ async function requireEndUser(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to manage connectors.',
+          message: 'Sign in to MCP Nexus to manage connectors.',
         },
       };
     }
@@ -192,7 +192,7 @@ async function requireEndUser(
         statusCode: 403,
         body: {
           error: 'insufficient_role',
-          message: 'Your Pine Connect account cannot access the user connector portal.',
+          message: 'Your MCP Nexus account cannot access the user connector portal.',
         },
       };
     }
@@ -205,7 +205,7 @@ async function requireEndUser(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your session. Try again shortly.',
+          message: 'MCP Nexus could not verify your session. Try again shortly.',
         },
       };
     }

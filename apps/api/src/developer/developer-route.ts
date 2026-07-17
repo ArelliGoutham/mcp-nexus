@@ -516,7 +516,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Read current developer session and provider memberships',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -532,7 +532,7 @@ export function registerDeveloperRoute(
         if (error instanceof CurrentUserResolutionError) {
           return reply.code(503).send({
             error: 'session_lookup_failed',
-            message: 'Pine Connect could not verify your session. Try again shortly.',
+            message: 'MCP Nexus could not verify your session. Try again shortly.',
           });
         }
 
@@ -592,7 +592,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'List developer-visible review feedback for owned submissions',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -634,7 +634,7 @@ export function registerDeveloperRoute(
         operationId: 'read-developer-provider-analytics',
         summary: 'Read aggregate analytics for an owned provider',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerAnalyticsParamsJsonSchema,
         querystring: providerAnalyticsQueryJsonSchema,
       },
@@ -684,7 +684,7 @@ export function registerDeveloperRoute(
         operationId: 'export-developer-provider-analytics-report',
         summary: 'Export aggregate analytics report for an owned provider',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerAnalyticsParamsJsonSchema,
         querystring: providerAnalyticsQueryJsonSchema,
       },
@@ -734,7 +734,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Read developer-visible review feedback for an owned submission',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: developerReviewFeedbackParamsJsonSchema,
       },
     },
@@ -785,7 +785,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'List developer-owned marketplace listings',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         querystring: marketplaceListingQueryJsonSchema,
       },
     },
@@ -833,7 +833,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'List developer-visible badge status for an owned marketplace listing',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
       },
     },
@@ -881,7 +881,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Create a developer-owned marketplace listing draft',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         body: marketplaceListingCreateBodyJsonSchema,
       },
     },
@@ -930,7 +930,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Update a developer-owned marketplace listing draft',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
         body: marketplaceListingUpdateBodyJsonSchema,
       },
@@ -983,7 +983,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Submit a developer-owned marketplace listing for Pine review',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
       },
     },
@@ -1030,7 +1030,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'List developer-owned provider submissions',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -1064,7 +1064,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Create a provider submission draft',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         body: providerSubmissionCreateBodyJsonSchema,
       },
     },
@@ -1107,7 +1107,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Update a developer-owned provider submission draft',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
         body: providerSubmissionBaseBodyJsonSchema,
       },
@@ -1152,7 +1152,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Submit a developer-owned provider submission for Pine review',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
       },
     },
@@ -1192,7 +1192,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'List developer-owned MCP server submissions',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -1226,7 +1226,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Create an MCP server submission draft',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         body: mcpServerSubmissionCreateBodyJsonSchema,
       },
     },
@@ -1269,7 +1269,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Update a developer-owned MCP server submission draft',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
         body: mcpServerSubmissionBaseBodyJsonSchema,
       },
@@ -1314,7 +1314,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Submit a developer-owned MCP server submission for Pine review',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
       },
     },
@@ -1356,7 +1356,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'List safe MCP endpoint validation runs for a developer submission',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
       },
     },
@@ -1398,7 +1398,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'List safe MCP tool preview runs for a developer submission',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
       },
     },
@@ -1440,7 +1440,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Request a safe MCP tools/list preview for a developer submission',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerSubmissionEndpointParamsJsonSchema,
       },
     },
@@ -1511,7 +1511,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Update advisory metadata for a developer-owned MCP tool preview item',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpToolPreviewItemParamsJsonSchema,
         body: createMcpToolPreviewSuggestionBodyJsonSchema(config),
       },
@@ -1556,7 +1556,7 @@ export function registerDeveloperRoute(
       schema: {
         summary: 'Request safe MCP endpoint validation for a developer submission',
         tags: ['Developer'],
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerSubmissionEndpointParamsJsonSchema,
       },
     },
@@ -1611,7 +1611,7 @@ async function resolveDeveloperUser(
     if (error instanceof CurrentUserResolutionError) {
       await reply.code(503).send({
         error: 'session_lookup_failed',
-        message: 'Pine Connect could not verify your session. Try again shortly.',
+        message: 'MCP Nexus could not verify your session. Try again shortly.',
       });
       return null;
     }
@@ -1636,7 +1636,7 @@ function sendMarketplaceListingResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_marketplace_listing_denied',
-      message: 'Your Pine Connect account cannot manage that marketplace listing.',
+      message: 'Your MCP Nexus account cannot manage that marketplace listing.',
       reason: result.reason,
     });
   }
@@ -1658,13 +1658,13 @@ function sendMarketplaceListingResult(
   if (result.status === 'not_found') {
     return reply.code(404).send({
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     });
   }
 
   return reply.code(503).send({
     error: 'marketplace_listing_unavailable',
-    message: 'Pine Connect could not verify marketplace listing access. Try again shortly.',
+    message: 'MCP Nexus could not verify marketplace listing access. Try again shortly.',
   });
 }
 
@@ -1679,7 +1679,7 @@ function sendDeveloperMarketplaceBadgeResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_marketplace_listing_denied',
-      message: 'Your Pine Connect account cannot manage that marketplace listing.',
+      message: 'Your MCP Nexus account cannot manage that marketplace listing.',
       reason: result.reason,
     });
   }
@@ -1687,13 +1687,13 @@ function sendDeveloperMarketplaceBadgeResult(
   if (result.status === 'not_found') {
     return reply.code(404).send({
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     });
   }
 
   return reply.code(503).send({
     error: 'marketplace_listing_unavailable',
-    message: 'Pine Connect could not verify marketplace listing access. Try again shortly.',
+    message: 'MCP Nexus could not verify marketplace listing access. Try again shortly.',
   });
 }
 
@@ -1833,14 +1833,14 @@ function sendProviderAnalyticsResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_provider_analytics_denied',
-      message: 'Your Pine Connect account cannot access provider analytics for that provider.',
+      message: 'Your MCP Nexus account cannot access provider analytics for that provider.',
       reason: result.reason,
     });
   }
 
   return reply.code(503).send({
     error: 'developer_provider_analytics_unavailable',
-    message: 'Pine Connect could not load provider analytics. Try again shortly.',
+    message: 'MCP Nexus could not load provider analytics. Try again shortly.',
   });
 }
 
@@ -1910,7 +1910,7 @@ function sendProviderSubmissionResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_provider_submission_denied',
-      message: 'Your Pine Connect account cannot manage that provider submission.',
+      message: 'Your MCP Nexus account cannot manage that provider submission.',
       reason: result.reason,
     });
   }
@@ -1918,13 +1918,13 @@ function sendProviderSubmissionResult(
   if (result.status === 'not_found') {
     return reply.code(404).send({
       error: 'provider_submission_not_found',
-      message: 'Pine Connect could not find that provider submission.',
+      message: 'MCP Nexus could not find that provider submission.',
     });
   }
 
   return reply.code(503).send({
     error: 'provider_submission_unavailable',
-    message: 'Pine Connect could not verify provider submission access. Try again shortly.',
+    message: 'MCP Nexus could not verify provider submission access. Try again shortly.',
   });
 }
 
@@ -1944,7 +1944,7 @@ function sendMcpServerSubmissionResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_mcp_server_submission_denied',
-      message: 'Your Pine Connect account cannot manage that MCP server submission.',
+      message: 'Your MCP Nexus account cannot manage that MCP server submission.',
       reason: result.reason,
     });
   }
@@ -1952,13 +1952,13 @@ function sendMcpServerSubmissionResult(
   if (result.status === 'not_found') {
     return reply.code(404).send({
       error: 'mcp_server_submission_not_found',
-      message: 'Pine Connect could not find that MCP server submission.',
+      message: 'MCP Nexus could not find that MCP server submission.',
     });
   }
 
   return reply.code(503).send({
     error: 'mcp_server_submission_unavailable',
-    message: 'Pine Connect could not verify MCP server submission access. Try again shortly.',
+    message: 'MCP Nexus could not verify MCP server submission access. Try again shortly.',
   });
 }
 
@@ -1980,7 +1980,7 @@ function sendMcpEndpointValidationResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_mcp_endpoint_validation_denied',
-      message: 'Your Pine Connect account cannot validate that MCP endpoint submission.',
+      message: 'Your MCP Nexus account cannot validate that MCP endpoint submission.',
       reason: result.reason,
     });
   }
@@ -1988,13 +1988,13 @@ function sendMcpEndpointValidationResult(
   if (result.status === 'not_found') {
     return reply.code(404).send({
       error: 'mcp_endpoint_validation_target_not_found',
-      message: 'Pine Connect could not find that MCP endpoint submission.',
+      message: 'MCP Nexus could not find that MCP endpoint submission.',
     });
   }
 
   return reply.code(503).send({
     error: 'mcp_endpoint_validation_unavailable',
-    message: 'Pine Connect could not process endpoint validation. Try again shortly.',
+    message: 'MCP Nexus could not process endpoint validation. Try again shortly.',
   });
 }
 
@@ -2017,7 +2017,7 @@ function sendMcpToolPreviewResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_mcp_tool_preview_denied',
-      message: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+      message: 'Your MCP Nexus account cannot preview that MCP endpoint submission.',
       reason: result.reason,
     });
   }
@@ -2025,13 +2025,13 @@ function sendMcpToolPreviewResult(
   if (result.status === 'not_found') {
     return reply.code(404).send({
       error: 'mcp_tool_preview_target_not_found',
-      message: 'Pine Connect could not find that MCP endpoint submission.',
+      message: 'MCP Nexus could not find that MCP endpoint submission.',
     });
   }
 
   return reply.code(503).send({
     error: 'mcp_tool_preview_unavailable',
-    message: 'Pine Connect could not preview MCP tools. Try again shortly.',
+    message: 'MCP Nexus could not preview MCP tools. Try again shortly.',
   });
 }
 
@@ -2050,14 +2050,14 @@ function sendDeveloperReviewFeedbackResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'developer_review_feedback_denied',
-      message: 'Your Pine Connect account cannot access developer review feedback.',
+      message: 'Your MCP Nexus account cannot access developer review feedback.',
       reason: result.reason,
     });
   }
 
   return reply.code(404).send({
     error: 'developer_review_feedback_not_found',
-    message: 'Pine Connect could not find developer review feedback for that resource.',
+    message: 'MCP Nexus could not find developer review feedback for that resource.',
   });
 }
 

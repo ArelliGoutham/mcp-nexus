@@ -1,29 +1,29 @@
 import { getPublicApiBaseUrl } from './public-runtime-config.js';
 
-const genericConnectorApiErrorMessage = 'Pine Connect could not load this data. Please try again.';
+const genericConnectorApiErrorMessage = 'MCP Nexus could not load this data. Please try again.';
 
 const safeConnectorApiErrorMessages = new Set([
-  'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
-  'Sign in to Pine Connect to continue.',
-  'Sign in to Pine Connect to manage connectors.',
-  'Pine Connect could not verify your session. Try again shortly.',
-  'Your Pine Connect account cannot access the user connector portal.',
-  'Pine Connect could not validate this connector link.',
-  'Pine Connect could not find that connector.',
+  'This MCP Nexus link is no longer available. Start the action again from your AI client or dashboard.',
+  'Sign in to MCP Nexus to continue.',
+  'Sign in to MCP Nexus to manage connectors.',
+  'MCP Nexus could not verify your session. Try again shortly.',
+  'Your MCP Nexus account cannot access the user connector portal.',
+  'MCP Nexus could not validate this connector link.',
+  'MCP Nexus could not find that connector.',
   'Local connector completion is available only in local environments.',
   'Local connector completion is available only for no-auth local MCP endpoints.',
   'Provider OAuth is not available for that connector.',
-  'Pine Connect could not update connector connection state. Try again shortly.',
-  'Pine Connect could not validate that permission request.',
-  'Pine Connect could not find that tool for this connector.',
-  'Pine Connect could not update connector permissions. Try again shortly.',
-  'Sign in to Pine Connect to manage high-risk confirmations.',
-  'Your Pine Connect account cannot manage high-risk confirmations.',
-  'Pine Connect could not validate that confirmation request.',
-  'Pine Connect could not find that confirmation session.',
-  'Your Pine Connect account cannot access that confirmation session.',
+  'MCP Nexus could not update connector connection state. Try again shortly.',
+  'MCP Nexus could not validate that permission request.',
+  'MCP Nexus could not find that tool for this connector.',
+  'MCP Nexus could not update connector permissions. Try again shortly.',
+  'Sign in to MCP Nexus to manage high-risk confirmations.',
+  'Your MCP Nexus account cannot manage high-risk confirmations.',
+  'MCP Nexus could not validate that confirmation request.',
+  'MCP Nexus could not find that confirmation session.',
+  'Your MCP Nexus account cannot access that confirmation session.',
   'That confirmation session can no longer be changed.',
-  'Pine Connect could not safely record that confirmation decision. Try again shortly.',
+  'MCP Nexus could not safely record that confirmation decision. Try again shortly.',
   'Logout could not be completed. Please try again.',
 ]);
 
@@ -203,7 +203,7 @@ export function getConnectorApiErrorMessage(error: unknown): string {
   }
 
   if (error instanceof TypeError) {
-    return 'Pine Connect API is unavailable. Try again shortly.';
+    return 'MCP Nexus API is unavailable. Try again shortly.';
   }
 
   return genericConnectorApiErrorMessage;
@@ -213,12 +213,12 @@ export async function getSession(): Promise<SessionResponse> {
   return fetchJson('/auth/session', {}, isSessionResponse);
 }
 
-/** Revokes the current Pine Connect browser session and clears the session cookie. */
+/** Revokes the current MCP Nexus browser session and clears the session cookie. */
 export async function logoutSession(): Promise<SessionResponse> {
   return fetchJson('/auth/logout', { method: 'POST' }, isSessionResponse);
 }
 
-/** Revokes the Pine Connect session and returns the Keycloak SSO logout URL. */
+/** Revokes the MCP Nexus session and returns the Keycloak SSO logout URL. */
 export async function logoutKeycloakSession(): Promise<KeycloakLogoutResponse> {
   return fetchJson('/auth/keycloak/logout', { method: 'POST' }, isKeycloakLogoutResponse);
 }

@@ -39,7 +39,7 @@ It checks committed source, tests, docs, generated OpenAPI output, and existing 
 
 Live provider validation, production allow-listing, managed secret storage, SIEM or PagerDuty routing, customer-facing rollout decisions, and production credential provisioning remain operator-owned deployment evidence.
 
-The local release gate proves Pine Connect's code and docs are ready for lower-environment controlled onboarding. External provider developers still cannot self-approve production exposure, promote production endpoints, enable runtime tools, or bypass Pine admin/security review.
+The local release gate proves MCP Nexus's code and docs are ready for lower-environment controlled onboarding. External provider developers still cannot self-approve production exposure, promote production endpoints, enable runtime tools, or bypass Pine admin/security review.
 
 Use [Phase 4 Production Readiness](/validation/phase-4-production-readiness) to package that operator-owned production evidence without storing secrets or target-environment details in git.
 

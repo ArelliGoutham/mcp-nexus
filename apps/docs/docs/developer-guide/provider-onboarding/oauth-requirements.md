@@ -6,27 +6,27 @@ sidebar_label: OAuth requirements
 
 # OAuth requirements
 
-OAuth in provider onboarding has two separate meanings. Keep Pine Connect OAuth
+OAuth in provider onboarding has two separate meanings. Keep MCP Nexus OAuth
 and provider OAuth separate when designing an MCP integration, registering
 callbacks, and sharing review evidence.
 
-## Pine Connect OAuth and provider OAuth
+## MCP Nexus OAuth and provider OAuth
 
-Pine Connect OAuth authenticates an AI client to Pine Connect. It protects the
-Pine Connect MCP gateway, exposes Pine Connect OAuth metadata, and lets an MCP
-client request Pine Connect-scoped access before invoking tools through the
+MCP Nexus OAuth authenticates an AI client to MCP Nexus. It protects the
+MCP Nexus MCP gateway, exposes MCP Nexus OAuth metadata, and lets an MCP
+client request MCP Nexus-scoped access before invoking tools through the
 gateway.
 
-Provider OAuth is different. Provider OAuth is used only when Pine Connect needs
+Provider OAuth is different. Provider OAuth is used only when MCP Nexus needs
 provider-granted access for a user or provider connection. The provider owns the
 provider authorization server, consent rules, scopes, revocation behavior, and
-production approval for callback registration. Pine Connect stores and uses the
+production approval for callback registration. MCP Nexus stores and uses the
 approved provider connection through masked server-side flows; provider tokens
 are never exposed to ChatGPT, Claude, browser JavaScript, docs, tickets, or
 review comments.
 
-Do not use Pine Connect OAuth as a substitute for provider authorization. Do not
-use provider OAuth to authenticate MCP clients to Pine Connect.
+Do not use MCP Nexus OAuth as a substitute for provider authorization. Do not
+use provider OAuth to authenticate MCP clients to MCP Nexus.
 
 ## Provider auth boundaries
 
@@ -38,20 +38,20 @@ server deployment model:
 | `provider` | One provider-level auth configuration can be shared across MCP servers for the same provider. | Use the provider boundary only when the provider policy allows shared authorization, scopes, and lifecycle management across those MCP servers. |
 | `mcp_server` | Auth must be isolated to one submitted MCP server. | Use the mcp_server boundary when scopes, consent, revocation, credentials, or security review differ by MCP server. |
 
-The selected boundary controls how Pine Connect reviews auth metadata and which
+The selected boundary controls how MCP Nexus reviews auth metadata and which
 MCP server submissions can use the approved provider OAuth configuration. It
 does not let provider developers bypass Pine admin or security admin review.
 
 ## OAuth metadata expectations
 
-When an MCP endpoint challenges Pine Connect for OAuth, it should present
-protected resource metadata that Pine Connect can validate. The metadata should
+When an MCP endpoint challenges MCP Nexus for OAuth, it should present
+protected resource metadata that MCP Nexus can validate. The metadata should
 identify the protected resource and the authorization servers that are valid for
 that resource. Do not include raw tokens, secrets, callback state values, or
 private credential material in developer-visible metadata fields.
 
 Where the provider authorization server supports discovery, expose
-authorization server metadata for the relevant environment. Pine Connect expects
+authorization server metadata for the relevant environment. MCP Nexus expects
 the metadata to describe supported authorization and token endpoints, issuer
 identity, supported grant behavior, and signing keys or key discovery according
 to the provider's OAuth implementation. Keep sandbox metadata separate from
@@ -105,7 +105,7 @@ it as secret and keep it out of submitted text.
 Generated OAuth pages are linked only where the corresponding generated MDX
 file exists in this repository.
 
-Pine Connect OAuth and MCP OAuth metadata:
+MCP Nexus OAuth and MCP OAuth metadata:
 
 - [`GET /auth/pine-connect/authorize`](/api-reference/generated/start-pine-connect-browser-authorization)
 - [`GET /oauth/authorize`](/api-reference/generated/authorize-mcp-client-access-to-pine-connect)

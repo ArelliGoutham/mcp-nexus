@@ -7,7 +7,7 @@
 
 ## Goal
 
-Slice 9 turns Pine Connect from a connector-management gateway into a runtime enforcement gateway. After this slice, Pine Connect can expose registered external MCP tools only when the authenticated user has an active connection, valid required scopes, and an effective allow permission. Denied tool calls must never reach the partner-hosted MCP endpoint.
+Slice 9 turns MCP Nexus from a connector-management gateway into a runtime enforcement gateway. After this slice, MCP Nexus can expose registered external MCP tools only when the authenticated user has an active connection, valid required scopes, and an effective allow permission. Denied tool calls must never reach the partner-hosted MCP endpoint.
 
 ## Boundary
 
@@ -36,13 +36,13 @@ These excluded items remain in Slice 10 or Phase 3.
 
 ```text
 MCP tools/list
-  -> authenticate Pine Connect user
+  -> authenticate MCP Nexus user
   -> list management tools
   -> resolve visible external tools
   -> include only tools whose runtime exposure decision is allow
 
 MCP tools/call
-  -> authenticate Pine Connect user
+  -> authenticate MCP Nexus user
   -> if management tool, dispatch existing management handler
   -> if external wire tool, resolve provider/MCP/tool from registry
   -> check provider, MCP server, endpoint, and tool are active for environment

@@ -219,7 +219,7 @@ describe('ConnectorActionView', () => {
             valid: false,
             error: 'deep_link_unavailable',
             message:
-              'Start the connector action again from your AI client or Pine Connect dashboard.',
+              'Start the connector action again from your AI client or MCP Nexus dashboard.',
           }),
       });
     vi.stubGlobal('fetch', fetchMock);
@@ -1075,7 +1075,7 @@ describe('ConnectorActionView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Allow Search' }));
 
     expect(
-      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load this data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('client_secret=raw-secret');
     expect(document.body.textContent).not.toContain('internal stack trace');
@@ -1106,9 +1106,9 @@ describe('ConnectorActionView', () => {
     );
 
     expect(
-      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load this data. Please try again.'),
     ).toBeTruthy();
-    expect(screen.queryByText('Validating Pine Connect link')).toBeNull();
+    expect(screen.queryByText('Validating MCP Nexus link')).toBeNull();
   });
 
   it('shows a safe restart message for invalid links', async () => {
@@ -1126,7 +1126,7 @@ describe('ConnectorActionView', () => {
             valid: false,
             error: 'deep_link_unavailable',
             message:
-              'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+              'This MCP Nexus link is no longer available. Start the action again from your AI client or dashboard.',
           }),
       });
     vi.stubGlobal('fetch', fetchMock);

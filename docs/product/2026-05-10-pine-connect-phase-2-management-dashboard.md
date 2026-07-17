@@ -1,17 +1,17 @@
-# Pine Connect Phase 2 Management Dashboard Documentation
+# MCP Nexus Phase 2 Management Dashboard Documentation
 
 **Status:** Draft for product and engineering alignment  
 **Date:** 2026-05-10  
-**Product:** Pine Connect  
+**Product:** MCP Nexus  
 **Phase:** Phase 2 - Management Dashboard Hardening
 
 ## Product Goal
 
-Phase 2 makes Pine Connect manageable by internal admins without direct database edits, config file changes, or ad hoc operational scripts.
+Phase 2 makes MCP Nexus manageable by internal admins without direct database edits, config file changes, or ad hoc operational scripts.
 
-Phase 1 proved the secure MCP gateway path: Pine Connect can authenticate users, expose registered MCP tools, route permitted calls, store provider credentials, enforce permissions, audit decisions, and support local validation. Live Swiggy validation remains a user/operator-owned release gate because it needs approved credentials, provider challenge completion, callback allow-list confirmation, and sanitized evidence.
+Phase 1 proved the secure MCP gateway path: MCP Nexus can authenticate users, expose registered MCP tools, route permitted calls, store provider credentials, enforce permissions, audit decisions, and support local validation. Live Swiggy validation remains a user/operator-owned release gate because it needs approved credentials, provider challenge completion, callback allow-list confirmation, and sanitized evidence.
 
-Phase 2 starts after the local Phase 1 release gate. Its first priority is a safe admin management surface for Pine Connect-owned registry and operations workflows.
+Phase 2 starts after the local Phase 1 release gate. Its first priority is a safe admin management surface for MCP Nexus-owned registry and operations workflows.
 
 ## Product Boundary
 
@@ -48,9 +48,9 @@ Out of scope:
 
 The customer portal is for end users to connect providers, manage their own tool permissions, and review their own connector state.
 
-The admin portal is for Pine Connect management to manage platform registry objects, tool metadata, provider status, environment endpoints, audit views, and operational health.
+The admin portal is for MCP Nexus management to manage platform registry objects, tool metadata, provider status, environment endpoints, audit views, and operational health.
 
-Both surfaces share the same Pine Connect API and Keycloak realm, but they must use different route groups, authorization policies, and UI navigation.
+Both surfaces share the same MCP Nexus API and Keycloak realm, but they must use different route groups, authorization policies, and UI navigation.
 
 ### Server-Side RBAC Is Mandatory
 
@@ -78,7 +78,7 @@ The detailed Slice 21 implementation plan is tracked at
 
 ### Every Admin Mutation Is Audit-Eligible
 
-Admin changes affect what external MCPs can be exposed to users and which tools can be routed through Pine Connect. Therefore admin mutations are audit-eligible by default.
+Admin changes affect what external MCPs can be exposed to users and which tools can be routed through MCP Nexus. Therefore admin mutations are audit-eligible by default.
 
 Audit events for admin actions must include:
 
@@ -106,7 +106,7 @@ Examples:
 
 ### Environment Boundaries Stay Explicit
 
-Pine Connect supports local, dev, UAT, and prod environments. Phase 2 must keep those boundaries visible.
+MCP Nexus supports local, dev, UAT, and prod environments. Phase 2 must keep those boundaries visible.
 
 Admin workflows must make the target environment explicit when editing or reviewing endpoints, provider availability, tool visibility, and status. No-auth local MCPs must remain restricted to local or controlled lower environments.
 
@@ -132,19 +132,19 @@ Denied from all admin routes. End users continue to use the customer portal.
 
 ### Access Admin Dashboard
 
-As a Pine Connect admin, I want to access a management dashboard only when I have an admin role, so that customer users cannot manage platform registry objects.
+As a MCP Nexus admin, I want to access a management dashboard only when I have an admin role, so that customer users cannot manage platform registry objects.
 
 Acceptance criteria:
 
-- Admin dashboard routes require an authenticated Pine Connect session.
+- Admin dashboard routes require an authenticated MCP Nexus session.
 - `pine_admin`, `pine_security_admin`, and `pine_readonly_admin` can access the appropriate admin pages.
 - `end_user` receives a safe access-denied state.
-- Unauthenticated users are redirected to Pine Connect login.
+- Unauthenticated users are redirected to MCP Nexus login.
 - Server responses enforce the same policy as the UI.
 
 ### View Registry Overview
 
-As a Pine Connect admin, I want a read-only registry overview, so that I can see what providers and MCP servers exist before enabling mutations.
+As a MCP Nexus admin, I want a read-only registry overview, so that I can see what providers and MCP servers exist before enabling mutations.
 
 Acceptance criteria:
 
@@ -155,7 +155,7 @@ Acceptance criteria:
 
 ### Register Provider Company
 
-As a Pine Connect admin, I want to register a provider company, so that Pine Connect can group one or more MCP servers under the right organization.
+As a MCP Nexus admin, I want to register a provider company, so that MCP Nexus can group one or more MCP servers under the right organization.
 
 Acceptance criteria:
 
@@ -167,7 +167,7 @@ Acceptance criteria:
 
 ### Register MCP Server
 
-As a Pine Connect admin, I want to register one or more MCP servers under a provider company, so that the same company can expose Food, Instamart, Dineout, Checkout, Storefront, or similar connector surfaces.
+As a MCP Nexus admin, I want to register one or more MCP servers under a provider company, so that the same company can expose Food, Instamart, Dineout, Checkout, Storefront, or similar connector surfaces.
 
 Acceptance criteria:
 
@@ -179,7 +179,7 @@ Acceptance criteria:
 
 ### Manage Environment Endpoints
 
-As a Pine Connect admin, I want to configure endpoint URLs per environment, so that dev, UAT, and prod are isolated.
+As a MCP Nexus admin, I want to configure endpoint URLs per environment, so that dev, UAT, and prod are isolated.
 
 Acceptance criteria:
 
@@ -191,19 +191,19 @@ Acceptance criteria:
 
 ### Discover And Review Tools
 
-As a Pine Connect admin, I want to discover tools from a registered MCP server and review them before user exposure, so that unsafe or unknown tools are not automatically exposed.
+As a MCP Nexus admin, I want to discover tools from a registered MCP server and review them before user exposure, so that unsafe or unknown tools are not automatically exposed.
 
 Acceptance criteria:
 
 - Admin can trigger tool discovery for a configured MCP endpoint.
-- Pine Connect stores discovered tool name, description, input schema metadata, and discovery timestamp.
+- MCP Nexus stores discovered tool name, description, input schema metadata, and discovery timestamp.
 - Discovery does not automatically enable high-risk tools.
 - Tool discovery output is sanitized before logs, audit, or UI rendering.
 - Tool discovery failures produce safe operational errors.
 
 ### Classify Tool Metadata
 
-As a Pine Connect admin, I want to classify tools by category, risk, and default visibility, so that end-user permission screens and runtime policy are based on reviewed metadata.
+As a MCP Nexus admin, I want to classify tools by category, risk, and default visibility, so that end-user permission screens and runtime policy are based on reviewed metadata.
 
 Acceptance criteria:
 
@@ -214,7 +214,7 @@ Acceptance criteria:
 
 ### Control Provider And Tool Availability
 
-As a Pine Connect admin, I want to disable a provider, MCP server, endpoint, or tool, so that Pine Connect can stop unsafe or unavailable integrations without deployment.
+As a MCP Nexus admin, I want to disable a provider, MCP server, endpoint, or tool, so that MCP Nexus can stop unsafe or unavailable integrations without deployment.
 
 Acceptance criteria:
 
@@ -236,7 +236,7 @@ Acceptance criteria:
 
 ### View Provider Health
 
-As a Pine Connect admin, I want to see provider health, so that I can understand whether a provider-hosted MCP appears reachable.
+As a MCP Nexus admin, I want to see provider health, so that I can understand whether a provider-hosted MCP appears reachable.
 
 Acceptance criteria:
 
@@ -246,7 +246,7 @@ Acceptance criteria:
 
 ### Promote Configuration Across Environments
 
-As a Pine Connect admin, I want a manual promotion workflow, so that reviewed provider configuration can move from dev to UAT to prod intentionally.
+As a MCP Nexus admin, I want a manual promotion workflow, so that reviewed provider configuration can move from dev to UAT to prod intentionally.
 
 Acceptance criteria:
 

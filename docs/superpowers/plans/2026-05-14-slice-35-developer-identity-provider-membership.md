@@ -6,7 +6,7 @@
 
 **Architecture:** Extend existing auth roles with `provider_developer`, add a Kysely-backed provider developer membership repository, and enforce provider ownership through a small testable authorization policy outside route handlers. Add developer-session and admin membership APIs with masked audit events, while leaving the full developer portal shell to Slice 36.
 
-**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL migrations, Fastify routes, existing Pine Connect auth/audit/db packages, Keycloak local realm fixture, Vitest, OpenAPI generation, Docusaurus docs.
+**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL migrations, Fastify routes, existing MCP Nexus auth/audit/db packages, Keycloak local realm fixture, Vitest, OpenAPI generation, Docusaurus docs.
 
 ---
 
@@ -246,7 +246,7 @@ const knownRoles = new Set<PineRole>([
 Modify `infra/keycloak/pine-connect-realm.json`:
 
 - Add a realm role named `provider_developer`.
-- Add a local user such as `local-developer@pineconnect.local`.
+- Add a local user such as `local-developer@mcpnexus.local`.
 - Give that user realm role `provider_developer`.
 - Keep password fixture local-only and consistent with the existing realm fixture pattern.
 

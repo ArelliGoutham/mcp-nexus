@@ -4,11 +4,11 @@
 
 > **Repo standard:** Every worker and reviewer must follow `docs/engineering/agent-development-process.md`. This includes TDD first, server-side authorization checks, audit/observability eligibility checks, SOLID/module-boundary discipline, spec compliance review, code quality review, and final verification.
 
-**Goal:** Expose Pine Connect as an authenticated remote MCP server foundation with registry-backed management helper tools.
+**Goal:** Expose MCP Nexus as an authenticated remote MCP server foundation with registry-backed management helper tools.
 
-**Architecture:** Keep MCP business behavior in a pure `@pine-connect/mcp-gateway` package, adapt it to the official MCP TypeScript SDK at the Fastify API boundary, and reuse the existing Pine Connect session/auth service for authenticated local calls. The gateway lists management helper tools for authenticated users and reads connector metadata from the registry; provider token vault, external provider routing, secure deep-link session storage, and production OAuth access-token issuance stay outside this slice.
+**Architecture:** Keep MCP business behavior in a pure `@pine-connect/mcp-gateway` package, adapt it to the official MCP TypeScript SDK at the Fastify API boundary, and reuse the existing MCP Nexus session/auth service for authenticated local calls. The gateway lists management helper tools for authenticated users and reads connector metadata from the registry; provider token vault, external provider routing, secure deep-link session storage, and production OAuth access-token issuance stay outside this slice.
 
-**Tech Stack:** TypeScript, Fastify, official `@modelcontextprotocol/sdk` 1.29.0, PostgreSQL, Kysely, Zod, Vitest, existing Pine Connect auth/session packages.
+**Tech Stack:** TypeScript, Fastify, official `@modelcontextprotocol/sdk` 1.29.0, PostgreSQL, Kysely, Zod, Vitest, existing MCP Nexus auth/session packages.
 
 ---
 
@@ -34,8 +34,8 @@ In scope:
 
 - New pure gateway package for management tool names, schemas, tool definitions, and service orchestration.
 - Official MCP SDK dependency and stateless Streamable HTTP `/mcp` endpoint.
-- MCP auth middleware that accepts the existing Pine Connect session cookie and a local bearer-session bridge for CLI/tunnel tests.
-- Authenticated `tools/list` returning Pine Connect management helper tools.
+- MCP auth middleware that accepts the existing MCP Nexus session cookie and a local bearer-session bridge for CLI/tunnel tests.
+- Authenticated `tools/list` returning MCP Nexus management helper tools.
 - Authenticated `tools/call` for management helper tools:
   - `list_connectors`
   - `get_connector_details`
@@ -74,7 +74,7 @@ Out of scope:
 
 - Route handlers validate request/auth context and delegate behavior to services.
 - Management helper tool responses must not include raw session cookies, bearer values, auth codes, provider tokens, internal session hashes, database URLs, or Keycloak secrets.
-- Local bearer-session auth exists only as a Slice 4 bridge: the bearer value is the same signed Pine Connect session value used by the HTTP-only cookie. It is for local CLI/tunnel validation until production MCP OAuth access tokens are added.
+- Local bearer-session auth exists only as a Slice 4 bridge: the bearer value is the same signed MCP Nexus session value used by the HTTP-only cookie. It is for local CLI/tunnel validation until production MCP OAuth access tokens are added.
 - Missing or invalid MCP auth must return a JSON-RPC error without echoing the supplied credential.
 - Registry catalog reads must show only active providers, active MCP servers, active endpoints for the current `PINE_ENV`, and active visible tools.
 - The official SDK endpoint must be stateless in this slice with `sessionIdGenerator: undefined`.
@@ -111,7 +111,7 @@ import {
 } from '../tool-names.js';
 
 describe('MCP gateway tool names', () => {
-  it('defines the Pine Connect management helper tool names', () => {
+  it('defines the MCP Nexus management helper tool names', () => {
     expect(managementToolNames).toEqual([
       'list_connectors',
       'get_connector_details',
@@ -305,7 +305,7 @@ export function parseExternalToolWireName(wireName: string): ExternalToolWireNam
 }
 
 /**
- * Returns true when a name belongs to Pine Connect's native management tool set.
+ * Returns true when a name belongs to MCP Nexus's native management tool set.
  */
 export function isManagementToolName(value: string): value is ManagementToolName {
   return managementToolNames.includes(value as ManagementToolName);
@@ -422,7 +422,7 @@ const catalog = {
 };
 
 describe('McpGatewayService management tools', () => {
-  it('lists Pine Connect management tool definitions', () => {
+  it('lists MCP Nexus management tool definitions', () => {
     const service = new McpGatewayService({ catalog });
 
     expect(service.listToolDefinitions().map((tool) => tool.name)).toEqual(managementToolNames);
@@ -533,7 +533,7 @@ describe('McpGatewayService management tools', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect does not expose the requested tool.',
+          text: 'MCP Nexus does not expose the requested tool.',
         },
       ],
     });
@@ -703,7 +703,7 @@ export const managementToolDefinitions: readonly GatewayToolDefinition[] = [
   {
     name: 'list_connectors',
     title: 'List connectors',
-    description: 'List external MCP connectors available through Pine Connect.',
+    description: 'List external MCP connectors available through MCP Nexus.',
     inputSchema: listConnectorsSchema,
   },
   {
@@ -715,20 +715,20 @@ export const managementToolDefinitions: readonly GatewayToolDefinition[] = [
   {
     name: 'get_connected_connectors',
     title: 'Get connected connectors',
-    description: 'List external MCP connectors connected for the authenticated Pine Connect user.',
+    description: 'List external MCP connectors connected for the authenticated MCP Nexus user.',
     inputSchema: emptyInputSchema,
   },
   {
     name: 'start_connector_connection',
     title: 'Start connector connection',
     description:
-      'Return the Pine Connect web location for starting a connector account connection.',
+      'Return the MCP Nexus web location for starting a connector account connection.',
     inputSchema: connectorRefSchema,
   },
   {
     name: 'manage_connector_permissions',
     title: 'Manage connector permissions',
-    description: 'Return the Pine Connect web location for reviewing connector tool permissions.',
+    description: 'Return the MCP Nexus web location for reviewing connector tool permissions.',
     inputSchema: connectorRefSchema,
   },
 ];
@@ -759,9 +759,9 @@ import { managementToolDefinitions } from './management-tools.js';
 import { isManagementToolName } from './tool-names.js';
 
 export interface GatewayUserContext {
-  /** Pine Connect user ID resolved from the authenticated session. */
+  /** MCP Nexus user ID resolved from the authenticated session. */
   readonly id: string;
-  /** Pine Connect roles attached to the current session. */
+  /** MCP Nexus roles attached to the current session. */
   readonly roles: readonly string[];
 }
 
@@ -772,7 +772,7 @@ export interface GatewayToolContext {
   readonly environment: EndpointEnvironment;
   /** Public web base URL used for safe management links. */
   readonly appBaseUrl: string;
-  /** Authenticated Pine Connect user. */
+  /** Authenticated MCP Nexus user. */
   readonly user: GatewayUserContext;
 }
 
@@ -853,7 +853,7 @@ export interface McpGatewayServiceOptions {
 }
 
 /**
- * Application service for Pine Connect's native MCP management helper tools.
+ * Application service for MCP Nexus's native MCP management helper tools.
  */
 export class McpGatewayService {
   private readonly catalog: ConnectorCatalogPort;
@@ -870,13 +870,13 @@ export class McpGatewayService {
   }
 
   /**
-   * Calls a Pine Connect management helper tool and returns an MCP-compatible content result.
+   * Calls a MCP Nexus management helper tool and returns an MCP-compatible content result.
    */
   async callTool(input: GatewayToolCallInput): Promise<GatewayToolCallResult> {
     if (!isManagementToolName(input.name)) {
       return {
         isError: true,
-        content: [{ type: 'text', text: 'Pine Connect does not expose the requested tool.' }],
+        content: [{ type: 'text', text: 'MCP Nexus does not expose the requested tool.' }],
       };
     }
 
@@ -904,7 +904,7 @@ export class McpGatewayService {
     });
 
     return {
-      content: [{ type: 'text', text: `Pine Connect found ${connectors.length} connector(s).` }],
+      content: [{ type: 'text', text: `MCP Nexus found ${connectors.length} connector(s).` }],
       structuredContent: { connectors },
     };
   }
@@ -922,7 +922,7 @@ export class McpGatewayService {
     if (!detail) {
       return {
         isError: true,
-        content: [{ type: 'text', text: 'Pine Connect could not find that connector.' }],
+        content: [{ type: 'text', text: 'MCP Nexus could not find that connector.' }],
       };
     }
 
@@ -951,7 +951,7 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: 'Connector account state is not available in this Pine Connect slice.',
+          text: 'Connector account state is not available in this MCP Nexus slice.',
         },
       ],
       structuredContent: {
@@ -967,7 +967,7 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: 'Connector auth starts from the Pine Connect web app after provider connection storage is enabled.',
+          text: 'Connector auth starts from the MCP Nexus web app after provider connection storage is enabled.',
         },
       ],
       structuredContent: {
@@ -985,7 +985,7 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: 'Connector permission management starts from the Pine Connect web app after permission storage is enabled.',
+          text: 'Connector permission management starts from the MCP Nexus web app after permission storage is enabled.',
         },
       ],
       structuredContent: {
@@ -1732,7 +1732,7 @@ export type ApiAuthService = Pick<
 >;
 
 export interface ApiServiceBundle {
-  /** Pine Connect auth service used by route handlers. */
+  /** MCP Nexus auth service used by route handlers. */
   readonly authService: ApiAuthService;
   /** Registry repository used by management and gateway routes. */
   readonly registryRepository: RegistryRepository;
@@ -1932,13 +1932,13 @@ const authService = {
   resolveSession: vi.fn(
     ({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
       if (sessionCookieValue !== 'signed-session-cookie-value') {
-        throw new Error('Invalid Pine Connect session');
+        throw new Error('Invalid MCP Nexus session');
       }
 
       return Promise.resolve({
         user: {
           id: '11111111-1111-4111-8111-111111111111',
-          email: 'local-user@pineconnect.local',
+          email: 'local-user@mcpnexus.local',
           displayName: 'Local Test User',
           roles: ['end_user'],
         },
@@ -1961,14 +1961,14 @@ describe('resolveMcpCurrentUser', () => {
       authenticated: true,
       user: {
         id: '11111111-1111-4111-8111-111111111111',
-        email: 'local-user@pineconnect.local',
+        email: 'local-user@mcpnexus.local',
         displayName: 'Local Test User',
         roles: ['end_user'],
       },
     });
   });
 
-  it('falls back to the Pine Connect session cookie', async () => {
+  it('falls back to the MCP Nexus session cookie', async () => {
     await expect(
       resolveMcpCurrentUser({
         config,
@@ -2022,7 +2022,7 @@ export interface ResolveMcpCurrentUserInput {
 }
 
 /**
- * Resolves the authenticated Pine Connect user for MCP requests.
+ * Resolves the authenticated MCP Nexus user for MCP requests.
  *
  * Slice 4 supports the HTTP-only session cookie and a local bearer-session bridge.
  */
@@ -2130,13 +2130,13 @@ function createServices() {
       resolveSession: vi.fn(
         ({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           return Promise.resolve({
             user: {
               id: '11111111-1111-4111-8111-111111111111',
-              email: 'local-user@pineconnect.local',
+              email: 'local-user@mcpnexus.local',
               displayName: 'Local Test User',
               roles: ['end_user'],
             },
@@ -2191,7 +2191,7 @@ describe('/mcp route', () => {
       id: 1,
       error: {
         code: -32001,
-        message: 'Pine Connect MCP authentication is required.',
+        message: 'MCP Nexus MCP authentication is required.',
       },
     });
     expect(response.body).not.toContain('signed-session-cookie-value');
@@ -2318,7 +2318,7 @@ export interface CreatePineMcpServerInput {
 }
 
 /**
- * Creates a per-request Pine Connect MCP server using the official MCP SDK.
+ * Creates a per-request MCP Nexus MCP server using the official MCP SDK.
  */
 export function createPineMcpServer(input: CreatePineMcpServerInput): McpServer {
   const server = new McpServer({
@@ -2394,7 +2394,7 @@ export function registerMcpRoute(
           jsonRpcError(
             request.body,
             -32002,
-            'Pine Connect MCP authentication could not be checked.',
+            'MCP Nexus MCP authentication could not be checked.',
           ),
         );
     }
@@ -2402,7 +2402,7 @@ export function registerMcpRoute(
     if (!currentUser.authenticated) {
       return reply
         .code(401)
-        .send(jsonRpcError(request.body, -32001, 'Pine Connect MCP authentication is required.'));
+        .send(jsonRpcError(request.body, -32001, 'MCP Nexus MCP authentication is required.'));
     }
 
     const gateway = new McpGatewayService({
@@ -2533,12 +2533,12 @@ Create `docs/development/mcp-local-testing.md`:
 
 ## Purpose
 
-Slice 4 exposes Pine Connect as a remote MCP server at `/mcp`.
+Slice 4 exposes MCP Nexus as a remote MCP server at `/mcp`.
 
 The local authentication bridge accepts either:
 
 - The `pine_connect_session` HTTP-only cookie set by local dev-auth.
-- A bearer value containing the same signed Pine Connect session value for CLI and tunnel testing.
+- A bearer value containing the same signed MCP Nexus session value for CLI and tunnel testing.
 
 The bearer-session bridge is local development support. Production MCP OAuth access-token issuance is a separate slice.
 

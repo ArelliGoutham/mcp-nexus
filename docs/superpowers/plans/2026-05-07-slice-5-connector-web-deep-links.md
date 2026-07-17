@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the authenticated user connector portal and secure, short-lived deep links returned by Pine Connect MCP management tools.
+**Goal:** Build the authenticated user connector portal and secure, short-lived deep links returned by MCP Nexus MCP management tools.
 
 **Architecture:** Add a pure `@pine-connect/deep-links` package for token lifecycle rules, keep Redis and audit wiring inside the API app, and keep the MCP gateway package infrastructure-free by injecting a management-link port. The web app remains a browser-driven user portal that calls the API with `credentials: 'include'` so API-owned HTTP-only session cookies work in local, UAT, and production deployments.
 
@@ -1232,7 +1232,7 @@ it('rejects unauthenticated catalog access', async () => {
   expect(response.statusCode).toBe(401);
   expect(response.json()).toEqual({
     error: 'authentication_required',
-    message: 'Sign in to Pine Connect to manage connectors.',
+    message: 'Sign in to MCP Nexus to manage connectors.',
   });
   await app.close();
 });
@@ -1254,7 +1254,7 @@ it('rejects users without the end_user role', async () => {
   expect(response.statusCode).toBe(403);
   expect(response.json()).toEqual({
     error: 'insufficient_role',
-    message: 'Your Pine Connect account cannot access the user connector portal.',
+    message: 'Your MCP Nexus account cannot access the user connector portal.',
   });
   await app.close();
 });
@@ -1413,7 +1413,7 @@ export function registerConnectorRoute(
       });
       return reply.code(404).send({
         error: 'connector_not_found',
-        message: 'Pine Connect could not find that connector.',
+        message: 'MCP Nexus could not find that connector.',
       });
     }
 
@@ -1586,7 +1586,7 @@ it('returns a generic invalid response for expired, consumed, missing, or wrong-
   expect(response.json()).toEqual({
     valid: false,
     error: 'deep_link_unavailable',
-    message: 'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+    message: 'This MCP Nexus link is no longer available. Start the action again from your AI client or dashboard.',
   });
   expect(response.body).not.toContain('expired-token');
   await app.close();
@@ -1635,13 +1635,13 @@ export function registerConnectorDeepLinkRoute(
     if (!currentUser.authenticated) {
       return reply.code(401).send({
         error: 'authentication_required',
-        message: 'Sign in to Pine Connect to continue.',
+        message: 'Sign in to MCP Nexus to continue.',
       });
     }
     if (!currentUser.user.roles.includes('end_user')) {
       return reply.code(403).send({
         error: 'insufficient_role',
-        message: 'Your Pine Connect account cannot access the user connector portal.',
+        message: 'Your MCP Nexus account cannot access the user connector portal.',
       });
     }
 
@@ -1649,7 +1649,7 @@ export function registerConnectorDeepLinkRoute(
     if (!parsed.success) {
       return reply.code(400).send({
         error: 'invalid_deep_link_request',
-        message: 'Pine Connect could not validate this connector link.',
+        message: 'MCP Nexus could not validate this connector link.',
       });
     }
 
@@ -1677,7 +1677,7 @@ export function registerConnectorDeepLinkRoute(
       return reply.code(410).send({
         valid: false,
         error: 'deep_link_unavailable',
-        message: 'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+        message: 'This MCP Nexus link is no longer available. Start the action again from your AI client or dashboard.',
       });
     }
 
@@ -1798,7 +1798,7 @@ it('returns a real connection deep link when a management link provider is confi
     content: [
       {
         type: 'text',
-        text: 'Open the Pine Connect link to connect Swiggy Instamart.',
+        text: 'Open the MCP Nexus link to connect Swiggy Instamart.',
       },
     ],
     structuredContent: {
@@ -2134,7 +2134,7 @@ describe('ConnectorCatalogView', () => {
 
     render(<ConnectorCatalogView />);
 
-    expect(await screen.findByRole('heading', { name: 'Connect Pine Connect' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href')).toBe(
       '/auth/pine-connect',
     );
@@ -2331,7 +2331,7 @@ export function UserPortalShell({ children }: { readonly children: ReactNode }) 
   return (
     <main className="app-shell">
       <aside className="sidebar" aria-label="Primary navigation">
-        <h1>Pine Connect</h1>
+        <h1>MCP Nexus</h1>
         <nav>
           <a href="/connectors">Connectors</a>
           <a href="/auth/pine-connect">Account</a>
@@ -2388,7 +2388,7 @@ export function ConnectorCatalogView() {
       <UserPortalShell>
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
-          <h2>Connect Pine Connect</h2>
+          <h2>Connect MCP Nexus</h2>
         </header>
         <a className="auth-primary-action" href="/auth/pine-connect">Sign in or create account</a>
       </UserPortalShell>
@@ -2610,7 +2610,7 @@ describe('ConnectorActionView', () => {
             Promise.resolve({
               valid: false,
               error: 'deep_link_unavailable',
-              message: 'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+              message: 'This MCP Nexus link is no longer available. Start the action again from your AI client or dashboard.',
             }),
         }),
     );
@@ -2685,7 +2685,7 @@ export function ConnectorDetailView(props: { readonly providerSlug: string; read
       <UserPortalShell>
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
-          <h2>Connect Pine Connect</h2>
+          <h2>Connect MCP Nexus</h2>
         </header>
         <a className="auth-primary-action" href="/auth/pine-connect">Sign in or create account</a>
       </UserPortalShell>
@@ -2779,7 +2779,7 @@ export function ConnectorActionView(props: {
       <UserPortalShell>
         <header className="workspace-header">
           <p className="eyebrow">Account</p>
-          <h2>Connect Pine Connect</h2>
+          <h2>Connect MCP Nexus</h2>
         </header>
         <a className="auth-primary-action" href="/auth/pine-connect">Sign in or create account</a>
       </UserPortalShell>
@@ -2796,8 +2796,8 @@ export function ConnectorActionView(props: {
         <span>Status</span>
         <strong>
           {props.sessionToken
-            ? result?.message ?? 'Validating Pine Connect link'
-            : 'Open this page from ChatGPT, Claude, or another Pine Connect entry point to validate a connector action.'}
+            ? result?.message ?? 'Validating MCP Nexus link'
+            : 'Open this page from ChatGPT, Claude, or another MCP Nexus entry point to validate a connector action.'}
         </strong>
       </section>
       <a className="auth-secondary-action" href={`/connectors/${props.providerSlug}/${props.mcpServerSlug}`}>Back to connector</a>

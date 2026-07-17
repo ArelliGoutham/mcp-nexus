@@ -120,7 +120,7 @@ Deliverables:
 - [x] Light/dark theme persistence.
 - [x] Auth context screen for "sign in before connector approval" flows.
 - [x] Visible customer, admin, developer, auth, and page metadata brand labels use MCP Nexus while
-  backend contracts remain Pine Connect-compatible.
+  backend contracts remain MCP Nexus-compatible.
 - [x] Default Keycloak remains active for credential screens after local review. Custom Keycloak
   theme assets are not active in the local realm or Docker defaults.
 

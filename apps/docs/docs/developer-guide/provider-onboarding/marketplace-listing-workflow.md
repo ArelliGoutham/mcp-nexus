@@ -7,7 +7,7 @@ sidebar_label: Marketplace listing workflow
 # Marketplace listing workflow
 
 Marketplace listings are provider-owned drafts that describe how an approved MCP
-server should appear in Pine Connect marketplace surfaces. Provider developers
+server should appear in MCP Nexus marketplace surfaces. Provider developers
 can create, update, and submit listing content for providers where they have
 active membership. Pine admins own review, publish, and unpublish decisions.
 
@@ -42,7 +42,7 @@ Use the developer marketplace listing APIs in this order:
 4. Submit the listing for Pine review.
 5. Wait for Pine review status and safe developer-visible summaries.
 
-Pine Connect enforces provider membership server-side. UI access and client-side
+MCP Nexus enforces provider membership server-side. UI access and client-side
 state are not authorization boundaries.
 
 ## Common 403 cases

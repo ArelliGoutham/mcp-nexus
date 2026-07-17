@@ -6,7 +6,7 @@
 
 **Architecture:** Add a bounded analytics projection port over existing audit/runtime and validation data, expose it through developer-scoped services/routes, and render it in the existing developer portal. The implementation must keep aggregation replaceable so a future async rollup/timeseries store can be introduced without changing the API contract.
 
-**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing Pine Connect audit/logging/masking patterns.
+**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing MCP Nexus audit/logging/masking patterns.
 
 ---
 

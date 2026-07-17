@@ -6,9 +6,9 @@
 
 ## Context
 
-Slice 37 added provider company profile submissions. External provider developers can now create provider profile drafts for providers they own through Pine Connect memberships, submit them for Pine review, and Pine admins can approve, reject, or request changes.
+Slice 37 added provider company profile submissions. External provider developers can now create provider profile drafts for providers they own through MCP Nexus memberships, submit them for Pine review, and Pine admins can approve, reject, or request changes.
 
-Slice 38 extends that pattern to provider-hosted MCP servers and their environment-scoped endpoints. Developers still cannot publish directly to the production registry. They prepare MCP server metadata and endpoint metadata; Pine Connect records the draft, validates ownership and state transitions, and Pine admins review the submitted configuration before it is promoted into the registry.
+Slice 38 extends that pattern to provider-hosted MCP servers and their environment-scoped endpoints. Developers still cannot publish directly to the production registry. They prepare MCP server metadata and endpoint metadata; MCP Nexus records the draft, validates ownership and state transitions, and Pine admins review the submitted configuration before it is promoted into the registry.
 
 ## Goals
 

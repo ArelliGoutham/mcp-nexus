@@ -1,1 +1,1 @@
-{"title":"Body","body":{"required":false,"content":{"application/json":{"schema":{"type":"object","additionalProperties":true,"properties":{"returnTo":{"type":"string","description":"Optional Pine Connect app URL to return to after Keycloak logout."}}}}}}}
+{"title":"Body","body":{"required":false,"content":{"application/json":{"schema":{"type":"object","additionalProperties":true,"properties":{"returnTo":{"type":"string","description":"Optional MCP Nexus app URL to return to after Keycloak logout."}}}}}}}

@@ -13,7 +13,7 @@ const requestId = 'runtime-safety-request';
 function createUser(roles: readonly string[]): CurrentUserDetails {
   return {
     id: actorUserId,
-    email: 'runtime-safety-admin@pineconnect.local',
+    email: 'runtime-safety-admin@mcpnexus.local',
     displayName: 'Runtime Safety Admin',
     roles,
   };

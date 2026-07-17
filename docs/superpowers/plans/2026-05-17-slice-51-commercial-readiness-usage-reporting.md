@@ -6,7 +6,7 @@
 
 **Architecture:** Commercial state is implemented as a domain schema plus Kysely repository, API service, admin routes, and admin UI. Usage reports are generated from existing safe provider analytics aggregates, not raw audit events in route handlers. Commercial operator RBAC, audit metadata validation, and masking checks are enforced server-side.
 
-**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL, Fastify, Next.js, Vitest, Docusaurus OpenAPI generation, Pine Connect audit and provider analytics packages.
+**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL, Fastify, Next.js, Vitest, Docusaurus OpenAPI generation, MCP Nexus audit and provider analytics packages.
 
 ---
 

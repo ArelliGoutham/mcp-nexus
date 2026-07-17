@@ -50,7 +50,7 @@ source of truth for access, mutation, masking, and audit.
 - Use existing MCP Nexus tokens and primitives introduced in Slice 53 and the product shell from
   Slice 54. Avoid new one-off color systems.
 - Keep the product name `MCP Nexus` in UI-facing text where new admin copy is introduced. Existing
-  safe API error messages may still say Pine Connect until a separate copy migration changes them.
+  safe API error messages may still say MCP Nexus until a separate copy migration changes them.
 
 ## Existing Surfaces To Preserve
 

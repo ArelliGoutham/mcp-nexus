@@ -9,7 +9,7 @@
 
 Slice 39 gives provider developers a safe way to validate endpoint submissions before Pine approval. Validation can prove endpoint reachability, MCP protocol behavior, and OAuth metadata shape, but it intentionally stores only minimal safe validation facts.
 
-Slice 40 builds the next developer-facing step: let providers preview the MCP tools their endpoint exposes and provide suggested metadata for Pine review. Pine Connect still owns final tool enablement, risk classification, default permission, and production exposure decisions.
+Slice 40 builds the next developer-facing step: let providers preview the MCP tools their endpoint exposes and provide suggested metadata for Pine review. MCP Nexus still owns final tool enablement, risk classification, default permission, and production exposure decisions.
 
 ## Goals
 

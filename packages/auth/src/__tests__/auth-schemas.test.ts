@@ -7,7 +7,7 @@ import {
 } from '../auth-schemas.js';
 
 describe('auth schemas', () => {
-  it('parses required Pine Connect roles', () => {
+  it('parses required MCP Nexus roles', () => {
     expect(pineRoleSchema.options).toEqual([
       'end_user',
       'pine_admin',
@@ -19,7 +19,7 @@ describe('auth schemas', () => {
     ]);
   });
 
-  it('validates commercial operator Pine Connect sessions', () => {
+  it('validates commercial operator MCP Nexus sessions', () => {
     const parsed = pineSessionSchema.parse({
       id: '018f3a1a-0000-7000-9000-000000000013',
       userId: '018f3a1a-0000-7000-9000-000000000004',
@@ -33,7 +33,7 @@ describe('auth schemas', () => {
     expect(parsed.roles).toEqual(['pine_commercial_operator']);
   });
 
-  it('validates organization admin Pine Connect sessions', () => {
+  it('validates organization admin MCP Nexus sessions', () => {
     const parsed = pineSessionSchema.parse({
       id: '018f3a1a-0000-7000-9000-000000000012',
       userId: '018f3a1a-0000-7000-9000-000000000003',
@@ -61,7 +61,7 @@ describe('auth schemas', () => {
     ).toThrow();
   });
 
-  it('validates active Pine Connect sessions', () => {
+  it('validates active MCP Nexus sessions', () => {
     const parsed = pineSessionSchema.parse({
       id: '018f3a1a-0000-7000-9000-000000000010',
       userId: '018f3a1a-0000-7000-9000-000000000001',
@@ -75,7 +75,7 @@ describe('auth schemas', () => {
     expect(parsed.roles).toEqual(['end_user']);
   });
 
-  it('validates provider developer Pine Connect sessions', () => {
+  it('validates provider developer MCP Nexus sessions', () => {
     const parsed = pineSessionSchema.parse({
       id: '018f3a1a-0000-7000-9000-000000000011',
       userId: '018f3a1a-0000-7000-9000-000000000002',

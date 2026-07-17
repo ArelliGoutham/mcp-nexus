@@ -6,7 +6,7 @@
 
 ## Context
 
-Pine Connect now has approved marketplace listings, user marketplace discovery, provider analytics, and verification badges. Marketplace discovery already exposes safe availability reasons such as `organization_policy_blocked`, but there is no persisted organization policy model yet.
+MCP Nexus now has approved marketplace listings, user marketplace discovery, provider analytics, and verification badges. Marketplace discovery already exposes safe availability reasons such as `organization_policy_blocked`, but there is no persisted organization policy model yet.
 
 Slice 50 turns organization marketplace policy from a placeholder into a server-enforced product boundary. Organization controls must affect both discovery and runtime MCP tool exposure. UI filters are only presentation; the API and MCP runtime must fail closed when policy blocks a category, provider, MCP server, or risk class.
 

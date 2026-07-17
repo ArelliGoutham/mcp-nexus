@@ -65,7 +65,7 @@ export function registerHighRiskConfirmationRoute(
       schema: {
         tags: ['Confirmations'],
         summary: 'Read a high-risk confirmation session',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: highRiskConfirmationParamsJsonSchema,
       },
     },
@@ -113,7 +113,7 @@ export function registerHighRiskConfirmationRoute(
       schema: {
         tags: ['Confirmations'],
         summary: 'Approve a high-risk confirmation session',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: highRiskConfirmationParamsJsonSchema,
       },
     },
@@ -186,7 +186,7 @@ export function registerHighRiskConfirmationRoute(
       schema: {
         tags: ['Confirmations'],
         summary: 'Deny a high-risk confirmation session',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: highRiskConfirmationParamsJsonSchema,
       },
     },
@@ -261,7 +261,7 @@ async function requireEndUser(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to manage high-risk confirmations.',
+          message: 'Sign in to MCP Nexus to manage high-risk confirmations.',
         },
       };
     }
@@ -281,7 +281,7 @@ async function requireEndUser(
         statusCode: 403,
         body: {
           error: 'insufficient_role',
-          message: 'Your Pine Connect account cannot manage high-risk confirmations.',
+          message: 'Your MCP Nexus account cannot manage high-risk confirmations.',
         },
       };
     }
@@ -294,7 +294,7 @@ async function requireEndUser(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your session. Try again shortly.',
+          message: 'MCP Nexus could not verify your session. Try again shortly.',
         },
       };
     }
@@ -324,7 +324,7 @@ async function readOwnedSession(
       statusCode: 400,
       body: {
         error: 'invalid_confirmation_request',
-        message: 'Pine Connect could not validate that confirmation request.',
+        message: 'MCP Nexus could not validate that confirmation request.',
       },
     };
   }
@@ -339,7 +339,7 @@ async function readOwnedSession(
       statusCode: 404,
       body: {
         error: 'confirmation_not_found',
-        message: 'Pine Connect could not find that confirmation session.',
+        message: 'MCP Nexus could not find that confirmation session.',
       },
     };
   }
@@ -361,7 +361,7 @@ async function readOwnedSession(
       statusCode: 403,
       body: {
         error: 'confirmation_forbidden',
-        message: 'Your Pine Connect account cannot access that confirmation session.',
+        message: 'Your MCP Nexus account cannot access that confirmation session.',
       },
     };
   }
@@ -378,12 +378,12 @@ function sendMutationConflict(
     reason === 'not_found'
       ? {
           error: 'confirmation_not_found',
-          message: 'Pine Connect could not find that confirmation session.',
+          message: 'MCP Nexus could not find that confirmation session.',
         }
       : reason === 'mismatch'
         ? {
             error: 'confirmation_forbidden',
-            message: 'Your Pine Connect account cannot access that confirmation session.',
+            message: 'Your MCP Nexus account cannot access that confirmation session.',
           }
         : {
             error: 'confirmation_not_pending',
@@ -397,7 +397,7 @@ function sendMutationConflict(
 function sendAuditUnavailable(reply: FastifyReply) {
   return reply.code(503).send({
     error: 'confirmation_audit_unavailable',
-    message: 'Pine Connect could not safely record that confirmation decision. Try again shortly.',
+    message: 'MCP Nexus could not safely record that confirmation decision. Try again shortly.',
   });
 }
 

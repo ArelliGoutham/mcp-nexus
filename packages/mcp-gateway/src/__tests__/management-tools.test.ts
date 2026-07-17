@@ -201,7 +201,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect does not expose the requested tool.',
+          text: 'MCP Nexus does not expose the requested tool.',
         },
       ],
     });
@@ -217,7 +217,7 @@ describe('management tool service', () => {
     });
 
     expect(result.content).toEqual([
-      { type: 'text', text: 'Pine Connect found 1 connector(s).' },
+      { type: 'text', text: 'MCP Nexus found 1 connector(s).' },
     ]);
     expect(result.structuredContent).toEqual({
       connectors: [
@@ -248,7 +248,7 @@ describe('management tool service', () => {
     });
 
     expect(result.content).toEqual([
-      { type: 'text', text: 'Pine Connect found 1 connector(s).' },
+      { type: 'text', text: 'MCP Nexus found 1 connector(s).' },
     ]);
   });
 
@@ -355,7 +355,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect could not find that connector.',
+          text: 'MCP Nexus could not find that connector.',
         },
       ],
     });
@@ -374,7 +374,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect connection state is not available yet.',
+          text: 'MCP Nexus connection state is not available yet.',
         },
       ],
       structuredContent: {
@@ -412,7 +412,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect connection flows are not available yet.',
+          text: 'MCP Nexus connection flows are not available yet.',
         },
       ],
       structuredContent: {
@@ -448,7 +448,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Open the Pine Connect link to connect Swiggy Instamart.',
+          text: 'Open the MCP Nexus link to connect Swiggy Instamart.',
         },
       ],
       structuredContent: {
@@ -475,7 +475,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect permission management is not available yet.',
+          text: 'MCP Nexus permission management is not available yet.',
         },
       ],
       structuredContent: {
@@ -527,7 +527,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect does not expose the requested tool.',
+          text: 'MCP Nexus does not expose the requested tool.',
         },
       ],
     });
@@ -550,7 +550,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect received invalid tool arguments.',
+          text: 'MCP Nexus received invalid tool arguments.',
         },
       ],
     });
@@ -576,7 +576,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect received invalid tool arguments.',
+          text: 'MCP Nexus received invalid tool arguments.',
         },
       ],
     });
@@ -596,7 +596,7 @@ describe('management tool service', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect received invalid tool arguments.',
+          text: 'MCP Nexus received invalid tool arguments.',
         },
       ],
     });

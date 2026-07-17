@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must also follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Produce a sanitized, repeatable Phase 1 validation evidence package that proves the local Pine Connect gateway path and clearly gates live Swiggy validation until approved credentials and callback allow-lists exist.
+**Goal:** Produce a sanitized, repeatable Phase 1 validation evidence package that proves the local MCP Nexus gateway path and clearly gates live Swiggy validation until approved credentials and callback allow-lists exist.
 
 **Architecture:** Add a small validation-report script that runs only safe local checks and emits sanitized evidence without secrets. Add Docusaurus documentation and templates that separate Codex-owned automated validation from user-owned live Swiggy validation. Update the roadmap/tracker so Phase 1 status is unambiguous: locally validated, live Swiggy pending until approved runtime evidence exists.
 
@@ -69,7 +69,7 @@ test('builds a sanitized phase 1 local validation report', () => {
     checks: [
       { id: 'api_health', label: 'API health', status: 'pass', evidence: 'HTTP 200' },
       { id: 'web_connectors', label: 'Web connectors', status: 'pass', evidence: 'HTTP 200' },
-      { id: 'local_smoke', label: 'Local MCP smoke', status: 'pass', evidence: 'Pine Connect local E2E smoke passed' },
+      { id: 'local_smoke', label: 'Local MCP smoke', status: 'pass', evidence: 'MCP Nexus local E2E smoke passed' },
     ],
   });
 
@@ -272,9 +272,9 @@ Live Swiggy validation remains a separate approved-environment gate.
 ## User-Owned Live Swiggy Checks
 
 - Swiggy OAuth credentials are available only through the approved environment.
-- Swiggy callback allow-list includes the Pine Connect provider callback URL.
+- Swiggy callback allow-list includes the MCP Nexus provider callback URL.
 - Swiggy OTP/provider challenge is completed by the operator.
-- One approved low-risk Swiggy tool call succeeds through Pine Connect.
+- One approved low-risk Swiggy tool call succeeds through MCP Nexus.
 - One unapproved Swiggy tool call is blocked before provider execution.
 - Sanitized evidence is captured without account identifiers, tokens, cookies, auth codes, callback state, or provider response bodies.
 
@@ -437,7 +437,7 @@ set -a; . ./.env; set +a; API_PUBLIC_URL=http://localhost:4010 MCP_PUBLIC_URL=ht
 Expected:
 
 ```text
-Pine Connect local E2E smoke passed
+MCP Nexus local E2E smoke passed
 ```
 
 Stop the temporary `4010` API after this check.

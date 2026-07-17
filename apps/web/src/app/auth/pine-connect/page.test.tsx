@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import PineConnectAuthPage from './page.js';
+import MCPNexusAuthPage from './page.js';
 
-describe('PineConnectAuthPage', () => {
+describe('MCPNexusAuthPage', () => {
   beforeEach(() => {
     process.env.APP_BASE_URL = 'http://localhost:3000';
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost:4000';
@@ -27,7 +27,7 @@ describe('PineConnectAuthPage', () => {
   it('renders OAuth entry actions for a provided AI client', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -58,7 +58,7 @@ describe('PineConnectAuthPage', () => {
   it('renders local dev-auth as the primary account action when public auth mode is dev', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -75,7 +75,7 @@ describe('PineConnectAuthPage', () => {
   it('renders Keycloak actions without local dev-auth when public auth mode is keycloak', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -96,7 +96,7 @@ describe('PineConnectAuthPage', () => {
   it('adds prompt login only to the Keycloak sign-in URL when force login is requested', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'Claude Desktop',
         force_login: 'true',
@@ -116,7 +116,7 @@ describe('PineConnectAuthPage', () => {
   it('uses safe defaults and does not expose sensitive OAuth values', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         code: 'raw-auth-code',
         state: 'raw-state-value',
@@ -137,7 +137,7 @@ describe('PineConnectAuthPage', () => {
   it('preserves OAuth request fields in links and posts API contract field names', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'Claude Desktop',
         client_type: 'desktop',
@@ -161,7 +161,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'Claude Desktop',
         client_type: 'desktop',
@@ -198,7 +198,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeScope = 'https://evil.example/callback?access_token=raw-scope-token';
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         scope: unsafeScope,
@@ -215,7 +215,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         scope: unsafeScope,
@@ -237,7 +237,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeScope = 'client_assertion=raw-client-assertion';
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         scope: unsafeScope,
@@ -254,7 +254,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         scope: unsafeScope,
@@ -275,7 +275,7 @@ describe('PineConnectAuthPage', () => {
   it('submits valid explicit local dev-auth client types without changing them', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'OpenAI connector',
         client_type: 'chatgpt',
@@ -296,7 +296,7 @@ describe('PineConnectAuthPage', () => {
     const returnTo =
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&state=client-state-value';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -317,7 +317,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = '/connectors?code=raw-code&state=raw-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -335,7 +335,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -356,7 +356,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = '/connectors?cookie=raw-cookie&session=raw-session-cookie';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -374,7 +374,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -395,7 +395,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = '/connectors?private_key=raw-private-key&auth=raw-auth';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -413,7 +413,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -434,7 +434,7 @@ describe('PineConnectAuthPage', () => {
     const returnTo = '/connectors?author=docs&auth_boundary=public&keyboard=shortcuts';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -450,7 +450,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -467,10 +467,10 @@ describe('PineConnectAuthPage', () => {
 
   it('preserves safe OAuth authorize return_to fields before rendering', async () => {
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp&scope=mcp%3Atools.read&state=opaque-client-state&code_challenge=pkce-code-challenge&code_challenge_method=S256';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&resource=https%3A%2F%2Fapi.mcpnexus.local%2Fmcp&scope=mcp%3Atools.read&state=opaque-client-state&code_challenge=pkce-code-challenge&code_challenge_method=S256';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -486,7 +486,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -506,7 +506,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = `/connectors?next=${encodeURIComponent(nestedUrl)}`;
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -524,7 +524,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -545,7 +545,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = '/connectors?next=admin?code=raw-code&state=raw-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -563,7 +563,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -584,7 +584,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = '/connectors?next=admin';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -600,7 +600,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -619,7 +619,7 @@ describe('PineConnectAuthPage', () => {
     const returnTo = '/connectors?view=admin/path';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -634,7 +634,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -654,7 +654,7 @@ describe('PineConnectAuthPage', () => {
 
     for (const returnTo of ['/connectors?view=list', '/connectors?category=food']) {
       cleanup();
-      const keycloakElement = await PineConnectAuthPage({
+      const keycloakElement = await MCPNexusAuthPage({
         searchParams: Promise.resolve({
           client_name: 'ChatGPT',
           return_to: returnTo,
@@ -670,7 +670,7 @@ describe('PineConnectAuthPage', () => {
       cleanup();
       process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-      const devElement = await PineConnectAuthPage({
+      const devElement = await MCPNexusAuthPage({
         searchParams: Promise.resolve({
           client_name: 'ChatGPT',
           return_to: returnTo,
@@ -687,12 +687,12 @@ describe('PineConnectAuthPage', () => {
     }
   });
 
-  it('preserves safe absolute Pine Connect return_to values before rendering', async () => {
+  it('preserves safe absolute MCP Nexus return_to values before rendering', async () => {
     const returnTo =
       'http://localhost:4000/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -708,7 +708,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -728,7 +728,7 @@ describe('PineConnectAuthPage', () => {
 
     for (const nestedTarget of ['./admin?code=raw-code', '../admin?code=raw-code']) {
       cleanup();
-      const element = await PineConnectAuthPage({
+      const element = await MCPNexusAuthPage({
         searchParams: Promise.resolve({
           client_name: 'ChatGPT',
           return_to: `/connectors?next=${nestedTarget}`,
@@ -750,7 +750,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = `/connectors?next=${encodeURIComponent(encodeURIComponent(nestedUrl))}`;
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -768,7 +768,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -790,7 +790,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = `/connectors?next=${encodeRepeated(nestedUrl, 4)}`;
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -808,7 +808,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -830,7 +830,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = `/connectors?next=${encodeURIComponent(encodeURIComponent(nestedUrl))}`;
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -848,7 +848,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -869,7 +869,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeReturnTo = '/connectors?next=https%3A%2F%2Fevil.example%2Fcallback';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -886,7 +886,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -907,7 +907,7 @@ describe('PineConnectAuthPage', () => {
       '/connectors?next=//evil.example/callback?code=raw-code%26state=raw-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -925,7 +925,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -947,7 +947,7 @@ describe('PineConnectAuthPage', () => {
       'https://chat.openai.com/aip/plugin?accessToken=raw-access&clientSecret=raw-secret';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -965,7 +965,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -986,7 +986,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin?private_key=raw-private-key';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1003,7 +1003,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1024,7 +1024,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeRedirectUri = `https://chat.openai.com/aip/plugin?next=${encodeURIComponent(nestedUrl)}`;
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1042,7 +1042,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1064,7 +1064,7 @@ describe('PineConnectAuthPage', () => {
       'https://chat.openai.com/aip/plugin?next=https%3A%2F%2Fevil.example%2Fcallback';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1081,7 +1081,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1102,7 +1102,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin?next=custom:evil';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1121,7 +1121,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1145,7 +1145,7 @@ describe('PineConnectAuthPage', () => {
       '/oauth/authorize?response_type=code&client_id=pc_client_test&resource=http%3Aevil&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: 'http:evil',
@@ -1163,7 +1163,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: 'http:evil',
@@ -1186,7 +1186,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin#code=raw-fragment-code';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1205,7 +1205,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1227,7 +1227,7 @@ describe('PineConnectAuthPage', () => {
   it('normalizes unsupported explicit Keycloak client types before rendering start links', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT Desktop',
         client_type: 'desktop',
@@ -1249,9 +1249,9 @@ describe('PineConnectAuthPage', () => {
   it('preserves safe OAuth return_to values with resource and state', async () => {
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.pineconnect.local%2Fmcp';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state-value&code_challenge=pkce-code-challenge&code_challenge_method=S256&resource=https%3A%2F%2Fapi.mcpnexus.local%2Fmcp';
 
-    const element = await PineConnectAuthPage({
+    const element = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -1272,7 +1272,7 @@ describe('PineConnectAuthPage', () => {
     const returnTo =
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&resource=http%3A%2F%2Flocalhost%3A4000%2Fmcp&scope=mcp%3Atools.read&state=client-state';
 
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -1288,7 +1288,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -1310,7 +1310,7 @@ describe('PineConnectAuthPage', () => {
       `/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=${encodeURIComponent(unsafeScope)}&state=client-state`;
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1327,7 +1327,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1348,7 +1348,7 @@ describe('PineConnectAuthPage', () => {
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Faccess_token%3Draw-token%23refresh_token%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1366,7 +1366,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: unsafeReturnTo,
@@ -1389,7 +1389,7 @@ describe('PineConnectAuthPage', () => {
     const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin%3Fclient_secret%3Draw-secret';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1408,7 +1408,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         redirect_uri: unsafeRedirectUri,
@@ -1432,7 +1432,7 @@ describe('PineConnectAuthPage', () => {
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
-    const keycloakElement = await PineConnectAuthPage({
+    const keycloakElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,
@@ -1448,7 +1448,7 @@ describe('PineConnectAuthPage', () => {
     cleanup();
     process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-    const devElement = await PineConnectAuthPage({
+    const devElement = await MCPNexusAuthPage({
       searchParams: Promise.resolve({
         client_name: 'ChatGPT',
         return_to: returnTo,

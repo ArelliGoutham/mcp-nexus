@@ -92,7 +92,7 @@ const mobileNavigation: readonly McpNexusNavItem[] = [
 ];
 
 /**
- * Shared full-bleed shell for customer-facing Pine Connect portal routes.
+ * Shared full-bleed shell for customer-facing MCP Nexus portal routes.
  */
 export function UserPortalShell({
   activeSection = 'connectors',

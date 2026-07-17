@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Stable organization marketplace policy template keys owned by Pine Connect code.
+ * Stable organization marketplace policy template keys owned by MCP Nexus code.
  */
 export const organizationMarketplacePolicyTemplateKeys = [
   'balanced_marketplace',

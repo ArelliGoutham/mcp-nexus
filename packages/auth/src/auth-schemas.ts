@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Roles recognized by Pine Connect application services and RBAC checks.
+ * Roles recognized by MCP Nexus application services and RBAC checks.
  */
 export const pineRoleSchema = z.enum([
   'end_user',
@@ -14,12 +14,12 @@ export const pineRoleSchema = z.enum([
 ]);
 
 /**
- * Runtime environments recognized by Pine Connect auth flows.
+ * Runtime environments recognized by MCP Nexus auth flows.
  */
 export const authEnvironmentSchema = z.enum(['local', 'dev', 'uat', 'prod']);
 
 /**
- * Pine Connect user identity persisted by auth repositories.
+ * MCP Nexus user identity persisted by auth repositories.
  */
 export const pineUserSchema = z.object({
   id: z.uuid(),
@@ -32,7 +32,7 @@ export const pineUserSchema = z.object({
 });
 
 /**
- * Server-side Pine Connect session record.
+ * Server-side MCP Nexus session record.
  */
 export const pineSessionSchema = z.object({
   id: z.uuid(),
@@ -45,7 +45,7 @@ export const pineSessionSchema = z.object({
 });
 
 /**
- * Pine Connect session record with its owning user.
+ * MCP Nexus session record with its owning user.
  */
 export const pineSessionWithUserSchema = pineSessionSchema.extend({
   user: pineUserSchema,
@@ -67,7 +67,7 @@ export const aiClientConnectionSchema = z.object({
 });
 
 /**
- * Identity returned by a Pine Connect identity provider before persistence.
+ * Identity returned by a MCP Nexus identity provider before persistence.
  */
 export const authenticatedIdentitySchema = pineUserSchema.omit({ id: true });
 
@@ -88,27 +88,27 @@ export const aiClientConnectionInputSchema = aiClientConnectionSchema
   });
 
 /**
- * Pine Connect role value.
+ * MCP Nexus role value.
  */
 export type PineRole = z.infer<typeof pineRoleSchema>;
 
 /**
- * Pine Connect runtime environment value.
+ * MCP Nexus runtime environment value.
  */
 export type AuthEnvironment = z.infer<typeof authEnvironmentSchema>;
 
 /**
- * Pine Connect user record.
+ * MCP Nexus user record.
  */
 export type PineUser = z.infer<typeof pineUserSchema>;
 
 /**
- * Pine Connect session record.
+ * MCP Nexus session record.
  */
 export type PineSession = z.infer<typeof pineSessionSchema>;
 
 /**
- * Pine Connect session record joined with user details.
+ * MCP Nexus session record joined with user details.
  */
 export type PineSessionWithUser = z.infer<typeof pineSessionWithUserSchema>;
 

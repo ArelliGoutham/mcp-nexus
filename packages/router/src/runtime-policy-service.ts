@@ -29,7 +29,7 @@ import type { RuntimeDenialReason } from './router-schemas.js';
  * Runtime policy configuration used for environment-specific tool-call decisions.
  */
 export interface RuntimePolicyConfig {
-  /** Pine Connect runtime environment used to select active MCP endpoints and connections. */
+  /** MCP Nexus runtime environment used to select active MCP endpoints and connections. */
   readonly environment: 'local' | 'dev' | 'uat' | 'prod';
   /** Allows unauthenticated MCP endpoints when true, intended for local controlled fixtures. */
   readonly allowNoAuthMcp: boolean;
@@ -41,7 +41,7 @@ export interface RuntimePolicyConfig {
 export interface RuntimeToolCallContext {
   /** Request correlation ID propagated from the inbound gateway request. */
   readonly requestId: string;
-  /** Authenticated Pine Connect user making the tool call. */
+  /** Authenticated MCP Nexus user making the tool call. */
   readonly user: { readonly id: string; readonly roles: readonly string[] };
   /** External MCP tool wire name requested by the client. */
   readonly toolName: string;
@@ -152,7 +152,7 @@ export interface RuntimeVisibleToolTarget {
 export interface RuntimeToolVisibilityContext {
   /** Request correlation ID propagated from the inbound gateway request. */
   readonly requestId: string;
-  /** Authenticated Pine Connect user listing runtime tools. */
+  /** Authenticated MCP Nexus user listing runtime tools. */
   readonly user: { readonly id: string; readonly roles: readonly string[] };
   /** Already-resolved provider/server/endpoint/tool target metadata. */
   readonly target: RuntimeVisibleToolTarget;

@@ -185,7 +185,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-16T00:00:00.000Z');
@@ -445,7 +445,7 @@ describe('admin marketplace listing routes', () => {
       expect(response.statusCode).toBe(400);
       expect(response.json()).toEqual({
         error: 'invalid_marketplace_listing_input',
-        message: 'Pine Connect could not validate that marketplace listing request.',
+        message: 'MCP Nexus could not validate that marketplace listing request.',
       });
       expect(marketplaceListingRepository.reviewListing).not.toHaveBeenCalled();
       expect(marketplaceListingRepository.unpublishListing).not.toHaveBeenCalled();
@@ -757,7 +757,7 @@ describe('admin marketplace listing routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);
@@ -790,7 +790,7 @@ describe('admin marketplace listing routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);
@@ -826,7 +826,7 @@ describe('admin marketplace listing routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);
@@ -931,7 +931,7 @@ describe('admin marketplace listing routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_forbidden',
-      message: 'Your Pine Connect account cannot perform that marketplace listing action.',
+      message: 'Your MCP Nexus account cannot perform that marketplace listing action.',
       reason: 'marketplace_listing_publish_forbidden',
     });
     expect(marketplaceListingRepository.getPublishEligibility).not.toHaveBeenCalled();
@@ -986,7 +986,7 @@ describe('admin marketplace listing routes', () => {
       expect(response.statusCode).toBe(403);
       expect(response.json()).toEqual({
         error: 'marketplace_listing_forbidden',
-        message: 'Your Pine Connect account cannot perform that marketplace listing action.',
+        message: 'Your MCP Nexus account cannot perform that marketplace listing action.',
         reason: 'marketplace_listing_security_admin_required',
       });
       expect(marketplaceListingRepository.getPublishEligibility).not.toHaveBeenCalled();
@@ -1177,7 +1177,7 @@ describe('admin marketplace listing routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);

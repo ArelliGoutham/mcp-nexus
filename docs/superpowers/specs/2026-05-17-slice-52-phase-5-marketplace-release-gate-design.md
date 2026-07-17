@@ -2,7 +2,7 @@
 
 ## Context
 
-Phase 5 added marketplace listing review, user marketplace discovery, provider aggregate analytics, verification badges, organization marketplace policy, and commercial readiness usage reports. Slice 52 packages those features into repeatable release evidence without turning Pine Connect into an open app store, payment processor, SDK host, or production self-approval flow.
+Phase 5 added marketplace listing review, user marketplace discovery, provider aggregate analytics, verification badges, organization marketplace policy, and commercial readiness usage reports. Slice 52 packages those features into repeatable release evidence without turning MCP Nexus into an open app store, payment processor, SDK host, or production self-approval flow.
 
 This slice must follow `docs/engineering/agent-development-process.md` for planning, TDD, audit/observability/security review, verification, and completion reporting.
 

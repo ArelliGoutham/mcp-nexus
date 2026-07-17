@@ -50,7 +50,7 @@ describe('AccountView', () => {
     expect(document.body.textContent).not.toContain('pine_connect_session');
   });
 
-  it('posts logout and returns the user to Pine Connect auth', async () => {
+  it('posts logout and returns the user to MCP Nexus auth', async () => {
     const assign = vi.fn();
     Object.defineProperty(window, 'location', {
       configurable: true,

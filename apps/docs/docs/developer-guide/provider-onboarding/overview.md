@@ -6,9 +6,9 @@ sidebar_label: Overview
 
 # Provider onboarding
 
-Pine Connect Phase 4 is controlled provider onboarding, not a public
+MCP Nexus Phase 4 is controlled provider onboarding, not a public
 marketplace. External provider teams can prepare integration metadata and run
-lower-environment checks, but Pine Connect keeps production registry changes,
+lower-environment checks, but MCP Nexus keeps production registry changes,
 production endpoint approval, and final tool decisions under Pine admin and
 security admin control.
 
@@ -16,7 +16,7 @@ security admin control.
 
 A provider developer must have the `provider_developer` role plus an active
 membership for the provider they are working on. The role alone is not enough:
-Pine Connect checks active provider membership before showing provider-owned
+MCP Nexus checks active provider membership before showing provider-owned
 submissions, validation history, tool previews, or review feedback.
 
 Provider developers can:

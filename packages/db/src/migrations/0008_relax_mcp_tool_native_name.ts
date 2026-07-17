@@ -4,7 +4,7 @@ import type { Kysely } from 'kysely';
 /**
  * Allows MCP tool name storage to preserve the provider-native tool name.
  *
- * Pine Connect still exposes safe normalized wire names to AI clients. The native
+ * MCP Nexus still exposes safe normalized wire names to AI clients. The native
  * name column is used only for downstream provider calls and admin review.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {

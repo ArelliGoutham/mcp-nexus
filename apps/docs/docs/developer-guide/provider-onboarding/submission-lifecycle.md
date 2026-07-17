@@ -8,7 +8,7 @@ sidebar_label: Submission lifecycle
 
 Provider profile submissions and MCP server submissions use the same controlled
 review lifecycle. A provider developer can prepare metadata for providers they
-own, but Pine Connect keeps registry promotion, production-sensitive approvals,
+own, but MCP Nexus keeps registry promotion, production-sensitive approvals,
 and final tool exposure decisions under Pine admin and security admin control.
 
 ## States
@@ -24,7 +24,7 @@ and final tool exposure decisions under Pine admin and security admin control.
 Provider profile approvals promote controlled provider registry metadata. MCP
 server approvals promote controlled MCP server and endpoint registry records.
 Production-sensitive approval gates may require a security-visible admin
-capability before Pine Connect accepts the decision.
+capability before MCP Nexus accepts the decision.
 
 ## Allowed developer actions
 
@@ -55,7 +55,7 @@ Provider developers cannot:
 - view internal reviewer notes or masked admin/security evidence.
 - use client-side state or portal UI access as proof of provider ownership.
 
-Pine Connect enforces ownership and review transitions server-side. Developer
+MCP Nexus enforces ownership and review transitions server-side. Developer
 portal controls are convenience workflows, not authorization boundaries.
 
 ## Review and evidence boundaries

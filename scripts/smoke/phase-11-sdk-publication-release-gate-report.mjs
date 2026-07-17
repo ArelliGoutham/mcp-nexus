@@ -250,7 +250,7 @@ async function validateSdkPackageManifests({ packageManifestOverrides, readFile:
       ['homepage', manifest.homepage === `https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/${target.packageDir}#readme`],
       ['bugs', manifest.bugs?.url === 'https://github.com/Arelli-Goutham_pinegit/pine-connect/issues'],
       ['keywords', target.requiredKeywords.every((keyword) => manifest.keywords?.includes(keyword))],
-      ['maintainers', manifest.maintainers?.some((maintainer) => maintainer?.name === 'Pine Connect maintainers')],
+      ['maintainers', manifest.maintainers?.some((maintainer) => maintainer?.name === 'MCP Nexus maintainers')],
       ['readme_license', true],
     ].map(([id, passed]) => ({ id, status: passed ? 'pass' : 'fail' }));
 

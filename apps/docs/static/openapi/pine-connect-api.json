@@ -1,23 +1,23 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Pine Connect API",
+    "title": "MCP Nexus API",
     "version": "0.0.0",
-    "description": "HTTP and MCP transport boundary documentation for the Pine Connect secure MCP gateway."
+    "description": "HTTP and MCP transport boundary documentation for the MCP Nexus secure MCP gateway."
   },
   "components": {
     "securitySchemes": {
-      "PineConnectSession": {
+      "MCPNexusSession": {
         "type": "apiKey",
         "in": "cookie",
         "name": "pine_connect_session",
-        "description": "HTTP-only Pine Connect browser session cookie."
+        "description": "HTTP-only MCP Nexus browser session cookie."
       },
-      "PineConnectMcpBearer": {
+      "MCPNexusMcpBearer": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Pine Connect MCP OAuth access token."
+        "description": "MCP Nexus MCP OAuth access token."
       }
     },
     "schemas": {}
@@ -266,7 +266,7 @@
     },
     "/auth/pine-connect/authorize": {
       "get": {
-        "summary": "Start Pine Connect browser authorization",
+        "summary": "Start MCP Nexus browser authorization",
         "tags": [
           "Auth"
         ],
@@ -576,7 +576,7 @@
     },
     "/auth/session": {
       "get": {
-        "summary": "Read Pine Connect browser session",
+        "summary": "Read MCP Nexus browser session",
         "tags": [
           "Auth"
         ],
@@ -632,7 +632,7 @@
     },
     "/auth/logout": {
       "post": {
-        "summary": "Logout Pine Connect browser session",
+        "summary": "Logout MCP Nexus browser session",
         "tags": [
           "Auth"
         ],
@@ -688,7 +688,7 @@
     },
     "/auth/keycloak/logout": {
       "post": {
-        "summary": "Logout Pine Connect and Keycloak browser sessions",
+        "summary": "Logout MCP Nexus and Keycloak browser sessions",
         "tags": [
           "Auth"
         ],
@@ -702,7 +702,7 @@
                 "properties": {
                   "returnTo": {
                     "type": "string",
-                    "description": "Optional Pine Connect app URL to return to after Keycloak logout."
+                    "description": "Optional MCP Nexus app URL to return to after Keycloak logout."
                   }
                 }
               }
@@ -795,7 +795,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -1049,7 +1049,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -1318,7 +1318,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -1690,7 +1690,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -1995,7 +1995,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -2588,7 +2588,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -3193,7 +3193,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -3452,7 +3452,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -3936,7 +3936,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -4350,7 +4350,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -4780,7 +4780,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -5230,7 +5230,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -5252,7 +5252,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -5284,7 +5284,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -5810,7 +5810,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -5832,7 +5832,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -5864,7 +5864,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -6179,7 +6179,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -6201,7 +6201,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -6273,7 +6273,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -6586,7 +6586,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -6608,7 +6608,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -6670,7 +6670,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -6910,7 +6910,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -6932,7 +6932,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -6994,7 +6994,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -7526,7 +7526,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -7548,7 +7548,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -7580,7 +7580,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -8159,7 +8159,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -8181,7 +8181,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -8234,7 +8234,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -8766,7 +8766,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your admin session. Try again shortly."
+                            "MCP Nexus could not verify your admin session. Try again shortly."
                           ]
                         }
                       }
@@ -8788,7 +8788,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not complete that marketplace listing action right now."
+                            "MCP Nexus could not complete that marketplace listing action right now."
                           ]
                         }
                       }
@@ -8809,7 +8809,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -8904,7 +8904,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -9105,7 +9105,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -9660,7 +9660,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -10010,7 +10010,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -10328,7 +10328,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -10469,7 +10469,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -10734,7 +10734,7 @@
         },
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -10962,7 +10962,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -11103,7 +11103,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -11632,7 +11632,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -11738,7 +11738,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -11867,7 +11867,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -12407,7 +12407,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -13120,7 +13120,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -13300,7 +13300,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -13647,7 +13647,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -13861,7 +13861,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -14205,7 +14205,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -14616,7 +14616,7 @@
         },
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -14850,7 +14850,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -15148,7 +15148,7 @@
         },
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -15391,7 +15391,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -15532,7 +15532,7 @@
         },
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -15685,7 +15685,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -15855,7 +15855,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -16033,7 +16033,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -16253,7 +16253,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -16449,7 +16449,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -16697,7 +16697,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -16908,7 +16908,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -17161,7 +17161,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -17391,7 +17391,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -17650,7 +17650,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -17875,7 +17875,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -18132,7 +18132,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -18320,7 +18320,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -18565,7 +18565,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -18719,7 +18719,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -18951,7 +18951,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -19068,7 +19068,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -19184,10 +19184,10 @@
         "tags": [
           "User"
         ],
-        "description": "Returns a complete export of all personal data Pine Connect holds about the authenticated user.",
+        "description": "Returns a complete export of all personal data MCP Nexus holds about the authenticated user.",
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -19338,7 +19338,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -19729,7 +19729,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -20181,7 +20181,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -20425,7 +20425,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -20576,7 +20576,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -21124,7 +21124,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -21723,7 +21723,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -21905,7 +21905,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -22347,7 +22347,7 @@
                     "message": {
                       "type": "string",
                       "enum": [
-                        "Your Pine Connect account cannot manage that marketplace listing."
+                        "Your MCP Nexus account cannot manage that marketplace listing."
                       ]
                     },
                     "reason": {
@@ -22381,7 +22381,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your session. Try again shortly."
+                            "MCP Nexus could not verify your session. Try again shortly."
                           ]
                         }
                       }
@@ -22403,7 +22403,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify marketplace listing access. Try again shortly."
+                            "MCP Nexus could not verify marketplace listing access. Try again shortly."
                           ]
                         }
                       }
@@ -22580,7 +22580,7 @@
         },
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -23019,7 +23019,7 @@
                     "message": {
                       "type": "string",
                       "enum": [
-                        "Your Pine Connect account cannot manage that marketplace listing."
+                        "Your MCP Nexus account cannot manage that marketplace listing."
                       ]
                     },
                     "reason": {
@@ -23121,7 +23121,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your session. Try again shortly."
+                            "MCP Nexus could not verify your session. Try again shortly."
                           ]
                         }
                       }
@@ -23143,7 +23143,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify marketplace listing access. Try again shortly."
+                            "MCP Nexus could not verify marketplace listing access. Try again shortly."
                           ]
                         }
                       }
@@ -23175,7 +23175,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -23444,7 +23444,7 @@
                     "message": {
                       "type": "string",
                       "enum": [
-                        "Your Pine Connect account cannot manage that marketplace listing."
+                        "Your MCP Nexus account cannot manage that marketplace listing."
                       ]
                     },
                     "reason": {
@@ -23501,7 +23501,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your session. Try again shortly."
+                            "MCP Nexus could not verify your session. Try again shortly."
                           ]
                         }
                       }
@@ -23523,7 +23523,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify marketplace listing access. Try again shortly."
+                            "MCP Nexus could not verify marketplace listing access. Try again shortly."
                           ]
                         }
                       }
@@ -23697,7 +23697,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -24136,7 +24136,7 @@
                     "message": {
                       "type": "string",
                       "enum": [
-                        "Your Pine Connect account cannot manage that marketplace listing."
+                        "Your MCP Nexus account cannot manage that marketplace listing."
                       ]
                     },
                     "reason": {
@@ -24261,7 +24261,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your session. Try again shortly."
+                            "MCP Nexus could not verify your session. Try again shortly."
                           ]
                         }
                       }
@@ -24283,7 +24283,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify marketplace listing access. Try again shortly."
+                            "MCP Nexus could not verify marketplace listing access. Try again shortly."
                           ]
                         }
                       }
@@ -24315,7 +24315,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -24754,7 +24754,7 @@
                     "message": {
                       "type": "string",
                       "enum": [
-                        "Your Pine Connect account cannot manage that marketplace listing."
+                        "Your MCP Nexus account cannot manage that marketplace listing."
                       ]
                     },
                     "reason": {
@@ -24879,7 +24879,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify your session. Try again shortly."
+                            "MCP Nexus could not verify your session. Try again shortly."
                           ]
                         }
                       }
@@ -24901,7 +24901,7 @@
                         "message": {
                           "type": "string",
                           "enum": [
-                            "Pine Connect could not verify marketplace listing access. Try again shortly."
+                            "MCP Nexus could not verify marketplace listing access. Try again shortly."
                           ]
                         }
                       }
@@ -24922,7 +24922,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -25110,7 +25110,7 @@
         },
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -25329,7 +25329,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -25869,7 +25869,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -26010,7 +26010,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -26248,7 +26248,7 @@
         },
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -26902,7 +26902,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -27177,7 +27177,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -27329,7 +27329,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -27481,7 +27481,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -28030,7 +28030,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -28659,7 +28659,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -28943,7 +28943,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -29084,7 +29084,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -29235,7 +29235,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -29398,7 +29398,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -29561,7 +29561,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -29724,7 +29724,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -29954,7 +29954,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -30149,7 +30149,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -30319,7 +30319,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -30473,7 +30473,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -30704,7 +30704,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -31043,7 +31043,7 @@
         ],
         "security": [
           {
-            "PineConnectSession": []
+            "MCPNexusSession": []
           }
         ],
         "responses": {
@@ -31399,7 +31399,7 @@
     },
     "/oauth/jwks": {
       "get": {
-        "summary": "Read Pine Connect OAuth JWKS",
+        "summary": "Read MCP Nexus OAuth JWKS",
         "tags": [
           "OAuth"
         ],
@@ -31546,7 +31546,7 @@
     },
     "/oauth/authorize": {
       "get": {
-        "summary": "Authorize MCP client access to Pine Connect",
+        "summary": "Authorize MCP client access to MCP Nexus",
         "tags": [
           "OAuth"
         ],
@@ -31853,7 +31853,7 @@
         },
         "security": [
           {
-            "PineConnectMcpBearer": []
+            "MCPNexusMcpBearer": []
           }
         ],
         "responses": {
@@ -32078,7 +32078,7 @@
         ],
         "security": [
           {
-            "PineConnectMcpBearer": []
+            "MCPNexusMcpBearer": []
           }
         ],
         "responses": {
@@ -32144,7 +32144,7 @@
         ],
         "security": [
           {
-            "PineConnectMcpBearer": []
+            "MCPNexusMcpBearer": []
           }
         ],
         "responses": {
@@ -32218,7 +32218,7 @@
     },
     {
       "name": "Auth",
-      "description": "Pine Connect user authentication endpoints."
+      "description": "MCP Nexus user authentication endpoints."
     },
     {
       "name": "OAuth",
@@ -32250,7 +32250,7 @@
     },
     {
       "name": "Admin",
-      "description": "Pine Connect admin governance endpoints."
+      "description": "MCP Nexus admin governance endpoints."
     }
   ],
   "x-tagGroups": [

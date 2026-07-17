@@ -2,7 +2,7 @@ import type { PineRole } from '@pine-connect/auth';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 
 /**
- * Server-side admin authorization flags resolved from a Pine Connect user's roles.
+ * Server-side admin authorization flags resolved from a MCP Nexus user's roles.
  */
 export interface AdminAccess {
   /** Indicates whether the user has any recognized admin role. */

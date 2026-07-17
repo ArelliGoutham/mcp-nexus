@@ -414,7 +414,7 @@ export const auditEventTypes = [
 ] as const;
 
 /**
- * Validates explicit Pine Connect audit event types.
+ * Validates explicit MCP Nexus audit event types.
  */
 export const auditEventTypeSchema = z.enum(auditEventTypes);
 
@@ -433,12 +433,12 @@ export const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
 );
 
 /**
- * Allowed outcome classifications for Pine Connect audit events.
+ * Allowed outcome classifications for MCP Nexus audit events.
  */
 export const auditDecisionSchema = z.enum(['allow', 'deny', 'error']);
 
 /**
- * Validates masked Pine Connect audit events before they are written.
+ * Validates masked MCP Nexus audit events before they are written.
  */
 export const auditEventSchema = z
   .object({
@@ -973,12 +973,12 @@ export const auditEventSchema = z
   });
 
 /**
- * Outcome classification for a Pine Connect audit event.
+ * Outcome classification for a MCP Nexus audit event.
  */
 export type AuditDecision = z.infer<typeof auditDecisionSchema>;
 
 /**
- * Explicit Pine Connect audit event type.
+ * Explicit MCP Nexus audit event type.
  */
 export type AuditEventType = z.infer<typeof auditEventTypeSchema>;
 

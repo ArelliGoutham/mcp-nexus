@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Slice 1 gives developers a local Pine Connect runtime with PostgreSQL, Redis, Keycloak, an API health endpoint, a web dashboard shell, and validated configuration.
+Slice 1 gives developers a local MCP Nexus runtime with PostgreSQL, Redis, Keycloak, an API health endpoint, a web dashboard shell, and validated configuration.
 
 ## Prerequisites
 
@@ -123,7 +123,7 @@ The smoke completes the local-only connection flow, verifies the persisted
 connection becomes active, reads the tool permission list, and exercises allow,
 deny, and revoke for one listed tool. After the allow mutation, it also checks
 that MCP `tools/list` includes the policy-gated external tool
-`local_test_echo__echo`, calls that tool through Pine Connect when allowed, and
+`local_test_echo__echo`, calls that tool through MCP Nexus when allowed, and
 verifies a direct call is blocked after explicit deny.
 
 ## Runtime Policy Configuration
@@ -291,7 +291,7 @@ Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active en
 External tool exposure is policy-gated. MCP `tools/list` includes external
 tools only after registry, endpoint, connection, scope, no-auth policy, and
 permission checks pass for the authenticated user. Inserted Slice 10 completed
-Pine Connect Keycloak browser login and MCP OAuth authorize resume. Slice 11B
+MCP Nexus Keycloak browser login and MCP OAuth authorize resume. Slice 11B
 validates the local no-auth downstream fixture call and documents the
 credential-gated Swiggy validation path. The local completion path proves Pine
 Connect persistence, vault boundaries, deep-link handling, permission mutation
@@ -306,7 +306,7 @@ For local browser auth, use the same loopback hostname for the web and API URLs.
 
 ## MCP OAuth Local Note
 
-The local runtime exposes Pine Connect OAuth metadata and dynamic client registration:
+The local runtime exposes MCP Nexus OAuth metadata and dynamic client registration:
 
 ```text
 Protected resource metadata: http://127.0.0.1:4000/.well-known/oauth-protected-resource

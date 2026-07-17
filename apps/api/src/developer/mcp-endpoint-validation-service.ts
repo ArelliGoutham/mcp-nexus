@@ -250,7 +250,7 @@ export class DeveloperMcpEndpointValidationService {
         status: 'blocked',
         safeSummary: 'Validation could not be queued.',
         safeFailureCode: 'validation_queue_unavailable',
-        safeFailureMessage: 'Pine Connect could not queue endpoint validation. Try again shortly.',
+        safeFailureMessage: 'MCP Nexus could not queue endpoint validation. Try again shortly.',
         durationMs: null,
       });
 

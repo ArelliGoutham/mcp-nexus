@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` or `superpowers:executing-plans` to implement this plan task-by-task. Workers must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, code quality review, audit eligibility review, observability eligibility review, and final verification.
 
-**Goal:** Let Pine Connect admins change provider, MCP server, endpoint, and tool status from the admin dashboard and prove those status decisions are enforced before runtime routing.
+**Goal:** Let MCP Nexus admins change provider, MCP server, endpoint, and tool status from the admin dashboard and prove those status decisions are enforced before runtime routing.
 
 **Architecture:** Keep status changes in the existing modular monolith boundaries. Registry status persistence belongs in `packages/registry` and `packages/db`; admin orchestration, RBAC, safe audit events, and OpenAPI routes belong in `apps/api`; runtime enforcement stays in `packages/router`; the admin dashboard consumes safe DTOs through `apps/web/src/lib/admin-api-client.ts`.
 

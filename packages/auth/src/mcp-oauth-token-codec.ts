@@ -12,18 +12,18 @@ const accessTokenClaimsSchema = z.object({
 });
 
 /**
- * Input used to sign a Pine Connect MCP access token.
+ * Input used to sign a MCP Nexus MCP access token.
  */
 export interface SignMcpAccessTokenInput {
-  /** Issuer URL for Pine Connect's MCP OAuth authorization server. */
+  /** Issuer URL for MCP Nexus's MCP OAuth authorization server. */
   readonly issuer: string;
   /** MCP resource audience URI this access token is valid for. */
   readonly audience: string;
-  /** Pine Connect user ID receiving access. */
+  /** MCP Nexus user ID receiving access. */
   readonly userId: string;
   /** Registered MCP OAuth client ID. */
   readonly clientId: string;
-  /** Pine Connect user roles embedded for MCP request authorization. */
+  /** MCP Nexus user roles embedded for MCP request authorization. */
   readonly roles: readonly PineRole[];
   /** Granted OAuth scopes embedded in the token. */
   readonly scope: readonly string[];
@@ -32,10 +32,10 @@ export interface SignMcpAccessTokenInput {
 }
 
 /**
- * Verification options for Pine Connect MCP access tokens.
+ * Verification options for MCP Nexus MCP access tokens.
  */
 export interface VerifyMcpAccessTokenInput {
-  /** Expected Pine Connect issuer URL. */
+  /** Expected MCP Nexus issuer URL. */
   readonly issuer: string;
   /** Expected MCP resource audience URI. */
   readonly audience: string;
@@ -44,14 +44,14 @@ export interface VerifyMcpAccessTokenInput {
 }
 
 /**
- * Safe claims returned after verifying a Pine Connect MCP access token.
+ * Safe claims returned after verifying a MCP Nexus MCP access token.
  */
 export interface VerifiedMcpAccessToken {
-  /** Pine Connect user ID. */
+  /** MCP Nexus user ID. */
   readonly userId: string;
   /** Registered MCP OAuth client ID. */
   readonly clientId: string;
-  /** Pine Connect user roles. */
+  /** MCP Nexus user roles. */
   readonly roles: readonly PineRole[];
   /** Granted OAuth scopes. */
   readonly scope: readonly string[];
@@ -60,7 +60,7 @@ export interface VerifiedMcpAccessToken {
 }
 
 /**
- * Signs and verifies Pine Connect MCP access tokens.
+ * Signs and verifies MCP Nexus MCP access tokens.
  */
 export interface McpAccessTokenCodec {
   /** Signs a short-lived MCP access token. */
@@ -70,7 +70,7 @@ export interface McpAccessTokenCodec {
 }
 
 /**
- * JOSE-backed HS256 codec for Pine Connect MCP access tokens.
+ * JOSE-backed HS256 codec for MCP Nexus MCP access tokens.
  */
 export class JoseMcpAccessTokenCodec implements McpAccessTokenCodec {
   private readonly secret: Uint8Array;
@@ -80,13 +80,13 @@ export class JoseMcpAccessTokenCodec implements McpAccessTokenCodec {
    */
   constructor(secret: string) {
     if (secret.length < 32) {
-      throw new Error('Pine Connect MCP access-token secret must be at least 32 characters.');
+      throw new Error('MCP Nexus MCP access-token secret must be at least 32 characters.');
     }
     this.secret = new TextEncoder().encode(secret);
   }
 
   /**
-   * Signs a Pine Connect MCP access token.
+   * Signs a MCP Nexus MCP access token.
    */
   async sign(input: SignMcpAccessTokenInput): Promise<string> {
     return new SignJWT({
@@ -103,7 +103,7 @@ export class JoseMcpAccessTokenCodec implements McpAccessTokenCodec {
   }
 
   /**
-   * Verifies a Pine Connect MCP access token.
+   * Verifies a MCP Nexus MCP access token.
    */
   async verify(
     token: string,

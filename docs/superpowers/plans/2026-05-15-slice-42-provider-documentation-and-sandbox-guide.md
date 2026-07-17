@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED PROCESS: Follow `docs/engineering/agent-development-process.md`. Implementation is inline-only for this slice unless the user changes that instruction. Treat each task as an isolated “subagent-like” unit: finish the task’s spec check, content-quality check, security review, audit review, observability review, and focused verification before moving to the next task.
 
-**Goal:** Add provider-facing Docusaurus onboarding and sandbox documentation so external provider developers can integrate, validate, and submit MCP servers without ad hoc Pine Connect guidance.
+**Goal:** Add provider-facing Docusaurus onboarding and sandbox documentation so external provider developers can integrate, validate, and submit MCP servers without ad hoc MCP Nexus guidance.
 
 **Architecture:** Create a dedicated provider onboarding docs category under the existing Docusaurus developer guide, split the content by developer workflow stage, link to generated API reference pages, and update roadmap/tracker docs. This slice is documentation-only and must not change runtime behavior, API schemas, generated OpenAPI artifacts, or portal code.
 
@@ -94,7 +94,7 @@ sidebar_label: Overview
 ```
 
 - [x] The overview page must state:
-  - Pine Connect Phase 4 is controlled onboarding, not a public marketplace.
+  - MCP Nexus Phase 4 is controlled onboarding, not a public marketplace.
   - A provider developer needs `provider_developer` plus active provider membership.
   - Developers can submit metadata, run validation, preview tools, and read safe review feedback.
   - Pine admins/security admins retain production approval and final tool decisions.
@@ -192,7 +192,7 @@ sidebar_label: MCP endpoint requirements
 ---
 ```
 
-- [x] Document that Pine Connect expects partner-hosted MCP servers.
+- [x] Document that MCP Nexus expects partner-hosted MCP servers.
 - [x] Document transport expectations:
   - endpoint accepts MCP JSON-RPC over the declared transport.
   - `initialize` must complete within validation timeout.
@@ -251,12 +251,12 @@ sidebar_label: OAuth requirements
 ---
 ```
 
-- [x] Document the distinction between Pine Connect OAuth and provider OAuth.
+- [x] Document the distinction between MCP Nexus OAuth and provider OAuth.
 - [x] Document provider auth boundaries:
   - `provider` boundary for shared provider-level auth.
   - `mcp_server` boundary for isolated server-level auth.
 - [x] Document OAuth metadata expectations:
-  - protected resource metadata when the MCP endpoint challenges Pine Connect.
+  - protected resource metadata when the MCP endpoint challenges MCP Nexus.
   - authorization server metadata where applicable.
   - callback URL registration per environment.
 - [x] Include only fake callback examples:
@@ -281,7 +281,7 @@ https://sandbox.pine-connect.example.test/provider/oauth/callback
 - [x] Run:
 
 ```bash
-rg -n "Pine Connect OAuth|provider OAuth|provider boundary|mcp_server|Never share|pine-connect.example.test" apps/docs/docs/developer-guide/provider-onboarding/oauth-requirements.md
+rg -n "MCP Nexus OAuth|provider OAuth|provider boundary|mcp_server|Never share|pine-connect.example.test" apps/docs/docs/developer-guide/provider-onboarding/oauth-requirements.md
 pnpm --filter @pine-connect/docs build
 ```
 
@@ -314,7 +314,7 @@ sidebar_label: Tool metadata and risk
   - risk notes.
   - visibility rationale.
   - schema clarification.
-- [x] Document Pine Connect owns final:
+- [x] Document MCP Nexus owns final:
   - category assignment.
   - risk level.
   - default permission.
@@ -336,7 +336,7 @@ sidebar_label: Tool metadata and risk
 - [x] Run:
 
 ```bash
-rg -n "advisory|Pine Connect owns final|checkout|payment|order placement|credentials|private URLs" apps/docs/docs/developer-guide/provider-onboarding/tool-metadata-risk.md
+rg -n "advisory|MCP Nexus owns final|checkout|payment|order placement|credentials|private URLs" apps/docs/docs/developer-guide/provider-onboarding/tool-metadata-risk.md
 pnpm --filter @pine-connect/docs build
 ```
 

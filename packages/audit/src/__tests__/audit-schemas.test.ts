@@ -1333,7 +1333,7 @@ describe('auditEventSchema', () => {
       ...baseAuditEvent,
       eventType: 'mcp.auth_denied',
       targetType: 'mcp_resource',
-      targetId: 'https://api.pineconnect.example/mcp',
+      targetId: 'https://api.mcpnexus.example/mcp',
       metadata: {
         source: 'header',
       },
@@ -1354,7 +1354,7 @@ describe('auditEventSchema', () => {
       decision: 'allow',
       reason: 'authorization_code_issued',
       metadata: {
-        resource: 'https://api.pineconnect.example/mcp',
+        resource: 'https://api.mcpnexus.example/mcp',
       },
     });
 

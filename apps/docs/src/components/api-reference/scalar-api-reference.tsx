@@ -16,7 +16,7 @@ export function ScalarApiReference() {
   );
 
   return (
-    <section className="scalar-reference" aria-label="Pine Connect API Reference">
+    <section className="scalar-reference" aria-label="MCP Nexus API Reference">
       <div className="scalar-reference__notice" role="note">
         <strong>Read-only by default.</strong> Request execution and generated clients are disabled unless a
         local development session explicitly opts in to a local API server.

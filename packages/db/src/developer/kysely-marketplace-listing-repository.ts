@@ -1802,7 +1802,7 @@ function developerBadgeStatusForScope(input: {
       status: 'active',
       evidenceSummary: input.activeBadge.evidenceSummary,
       grantedAt: input.activeBadge.grantedAt,
-      guidance: 'Pine Connect has granted this badge for the scoped environment.',
+      guidance: 'MCP Nexus has granted this badge for the scoped environment.',
       blockedReason: null,
     };
   }
@@ -1843,7 +1843,7 @@ function developerBadgeStatusForScope(input: {
     status: 'missing',
     evidenceSummary: null,
     grantedAt: null,
-    guidance: 'Pine Connect has not granted this badge for the scoped environment yet.',
+    guidance: 'MCP Nexus has not granted this badge for the scoped environment yet.',
     blockedReason: null,
   };
 }

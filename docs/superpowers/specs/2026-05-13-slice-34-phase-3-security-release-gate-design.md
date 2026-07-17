@@ -7,7 +7,7 @@
 
 ## Goal
 
-Create one repeatable, sanitized Phase 3 release gate that proves Pine Connect's production security controls are implemented, documented, and ready for operator review before moving into Phase 4 production onboarding work.
+Create one repeatable, sanitized Phase 3 release gate that proves MCP Nexus's production security controls are implemented, documented, and ready for operator review before moving into Phase 4 production onboarding work.
 
 This slice should aggregate evidence from the Phase 3 controls already built:
 

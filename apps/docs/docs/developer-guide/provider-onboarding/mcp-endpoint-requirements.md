@@ -6,9 +6,9 @@ sidebar_label: MCP endpoint requirements
 
 # MCP endpoint requirements
 
-Pine Connect expects partner-hosted MCP servers. Provider teams host the MCP
+MCP Nexus expects partner-hosted MCP servers. Provider teams host the MCP
 server, own the endpoint implementation, and submit endpoint metadata for Pine
-Connect validation and review. Pine Connect validates the submitted endpoint
+Connect validation and review. MCP Nexus validates the submitted endpoint
 and, after approval, routes runtime MCP traffic to the partner-hosted server.
 
 ## Transport and validation contract
@@ -39,8 +39,8 @@ production credentials, private production hosts, or raw provider response
 bodies.
 
 Production endpoints require auth. Submit production endpoints with an auth
-configuration that Pine Connect can review and validate for the production
-environment. Pine Connect rejects production no-auth endpoints, even if a lower
+configuration that MCP Nexus can review and validate for the production
+environment. MCP Nexus rejects production no-auth endpoints, even if a lower
 environment endpoint was allowed to run without auth for local or sandbox
 validation.
 

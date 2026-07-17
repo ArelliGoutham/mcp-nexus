@@ -6,7 +6,7 @@
 
 **Architecture:** Add a dedicated end-user marketplace read path instead of reusing developer/admin review services. The route calls a user marketplace service, which applies a visibility policy and repository safe projection before returning only user-safe DTOs. The customer portal gets marketplace list/detail pages that render live API data and link into existing connector routes.
 
-**Tech Stack:** TypeScript, Fastify, Next.js App Router, React, PostgreSQL/Kysely, Zod, OpenAPI, Vitest, Testing Library, Docusaurus, Pine Connect audit/logging/masking conventions.
+**Tech Stack:** TypeScript, Fastify, Next.js App Router, React, PostgreSQL/Kysely, Zod, OpenAPI, Vitest, Testing Library, Docusaurus, MCP Nexus audit/logging/masking conventions.
 
 ---
 
@@ -461,7 +461,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
     expect(response.statusCode).toBe(401);
     expect(response.json()).toMatchObject({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to browse the marketplace.',
+      message: 'Sign in to MCP Nexus to browse the marketplace.',
     });
   });
 
@@ -525,7 +525,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
     expect(invisible.statusCode).toBe(404);
     expect(invisible.json()).toMatchObject({
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     });
   });
   ```
@@ -667,19 +667,19 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   const marketplaceErrors = {
     authenticationRequired: {
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to browse the marketplace.',
+      message: 'Sign in to MCP Nexus to browse the marketplace.',
     },
     insufficientRole: {
       error: 'insufficient_role',
-      message: 'Your Pine Connect account cannot access the marketplace.',
+      message: 'Your MCP Nexus account cannot access the marketplace.',
     },
     listingNotFound: {
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     },
     authUnavailable: {
       error: 'authentication_unavailable',
-      message: 'Pine Connect could not verify your session. Try again shortly.',
+      message: 'MCP Nexus could not verify your session. Try again shortly.',
     },
   } as const;
   ```
@@ -801,11 +801,11 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   ```ts
   const safeMarketplaceApiErrorMessages = new Set([
-    'Sign in to Pine Connect to browse the marketplace.',
-    'Your Pine Connect account cannot access the marketplace.',
-    'Pine Connect could not find that marketplace listing.',
-    'Pine Connect could not verify your session. Try again shortly.',
-    'Pine Connect could not load marketplace data. Please try again.',
+    'Sign in to MCP Nexus to browse the marketplace.',
+    'Your MCP Nexus account cannot access the marketplace.',
+    'MCP Nexus could not find that marketplace listing.',
+    'MCP Nexus could not verify your session. Try again shortly.',
+    'MCP Nexus could not load marketplace data. Please try again.',
   ]);
   ```
 
@@ -1088,7 +1088,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Include this masking statement:
 
   ```md
-  Marketplace APIs never return provider tokens, Pine Connect tokens, auth codes,
+  Marketplace APIs never return provider tokens, MCP Nexus tokens, auth codes,
   callback state, session cookies, endpoint auth refs, raw review notes, raw
   validation evidence, raw provider payloads, or endpoint URLs.
   ```
@@ -1161,7 +1161,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   `GET /marketplace/listings/:providerSlug/:mcpServerSlug`.
 - Code quality/security review: passed; docs do not include tokens, endpoint
   URLs, raw review notes, raw validation evidence, raw provider payloads, or
-  provider/Pine Connect secrets.
+  provider/MCP Nexus secrets.
 - Audit eligibility: not applicable because this task changes docs only.
 - Audit compliance: not applicable.
 - Observability eligibility: not applicable because this task changes docs only.

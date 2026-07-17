@@ -70,7 +70,7 @@ export function createMigrationProvider(): MigrationProvider {
 }
 
 /**
- * Creates a Kysely migrator for Pine Connect database migrations.
+ * Creates a Kysely migrator for MCP Nexus database migrations.
  */
 export function createMigrator(db: Kysely<PineDatabase>): Migrator {
   return new Migrator({

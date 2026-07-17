@@ -1,20 +1,20 @@
-# Pine Connect Design System
+# MCP Nexus Design System
 
 > Superseded direction: use
 > [MCP Nexus Interface Design System](./mcp-nexus-interface-design-system.md) for new customer UI,
-> admin UI, docs UI, and SDK/API reference work. This file records the earlier Pine Connect
+> admin UI, docs UI, and SDK/API reference work. This file records the earlier MCP Nexus
 > green/Docusaurus direction and should not guide new visual design unless explicitly revived.
 > Phase 6 tracks the replacement direction in
 > `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`: MCP Nexus
 > product UI, Markdoc-authored docs, and Scalar API reference.
 
-This guide records the original visual direction for Pine Connect docs and product UI. It is kept
+This guide records the original visual direction for MCP Nexus docs and product UI. It is kept
 for historical context only. Do not use it as the source of truth when styling new `apps/docs`,
 `apps/web`, or shared UI component work.
 
 ## Design Intent
 
-Pine Connect should feel like a secure infrastructure product for developers:
+MCP Nexus should feel like a secure infrastructure product for developers:
 
 - Quiet, focused, and technical.
 - High-trust rather than marketing-heavy.
@@ -213,7 +213,7 @@ Use cards for repeated items and navigational groups. Avoid nesting cards inside
 
 Navbar structure:
 
-- Left: Pine Connect mark and "Developer Docs" label.
+- Left: MCP Nexus mark and "Developer Docs" label.
 - Center: Docs, API Reference, Validation, Operations, Changelog.
 - Right: search control, OpenAPI shortcut, primary local setup action.
 
@@ -263,7 +263,7 @@ TOC should be compact and quiet.
 
 ### Code Blocks
 
-Code blocks should use the Pine Connect dark code surface across docs and app UI.
+Code blocks should use the MCP Nexus dark code surface across docs and app UI.
 
 ```css
 .pc-code {
@@ -428,7 +428,7 @@ The accepted visual direction from the mockup includes:
 - Translucent sticky topbar.
 - Horizontal topic nav below the main navbar.
 - Large docs landing hero.
-- Dark Pine Connect code terminal.
+- Dark MCP Nexus code terminal.
 - Rounded docs sidebar and TOC panels.
 - White content panel with gradient-tinted page header.
 - Card grid for next steps.

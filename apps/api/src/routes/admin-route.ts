@@ -1470,7 +1470,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read current admin session and capabilities',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -1503,7 +1503,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List safe commercial provider profiles',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         querystring: adminCommercialProfileListQueryJsonSchema,
       },
     },
@@ -1563,7 +1563,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read a safe provider commercial profile',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: adminCommercialProviderParamsJsonSchema,
         querystring: adminCommercialProfileQueryJsonSchema,
       },
@@ -1650,7 +1650,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Upsert safe provider commercial metadata',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: adminCommercialProviderParamsJsonSchema,
         body: adminCommercialProfileUpsertBodyJsonSchema,
       },
@@ -1733,7 +1733,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Generate a safe aggregate provider commercial usage report',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: adminCommercialProviderParamsJsonSchema,
         body: adminCommercialUsageReportGenerateBodyJsonSchema,
       },
@@ -1818,7 +1818,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read a safe aggregate provider commercial usage report',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: adminCommercialReportParamsJsonSchema,
       },
     },
@@ -1880,7 +1880,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List code-owned organization marketplace policy templates',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -1919,7 +1919,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read an organization marketplace policy',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: organizationMarketplacePolicyParamsJsonSchema,
       },
     },
@@ -1967,7 +1967,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update an organization marketplace policy',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: organizationMarketplacePolicyParamsJsonSchema,
         body: organizationMarketplacePolicyUpdateBodyJsonSchema,
       },
@@ -2022,7 +2022,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Apply a code-owned organization marketplace policy template',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: organizationMarketplacePolicyParamsJsonSchema,
         body: organizationMarketplacePolicyTemplateApplyBodyJsonSchema,
       },
@@ -2078,7 +2078,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List marketplace listings for Pine admin review',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         querystring: marketplaceListingListQueryJsonSchema,
       },
     },
@@ -2146,7 +2146,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read safe marketplace listing detail and publish eligibility',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
       },
     },
@@ -2236,7 +2236,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List marketplace verification badge history for Pine admin review',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
       },
     },
@@ -2317,7 +2317,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Grant a Pine-reviewed marketplace verification badge',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
         body: marketplaceBadgeGrantBodyJsonSchema,
       },
@@ -2397,7 +2397,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Revoke an active marketplace verification badge',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceBadgeParamsJsonSchema,
         body: marketplaceBadgeRevokeBodyJsonSchema,
       },
@@ -2477,7 +2477,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Apply a Pine admin marketplace listing review decision',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
         body: marketplaceListingReviewBodyJsonSchema,
       },
@@ -2557,7 +2557,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Publish an eligible approved marketplace listing',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
       },
     },
@@ -2633,7 +2633,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Unpublish a published marketplace listing',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
         body: marketplaceListingSummaryBodyJsonSchema,
       },
@@ -2707,7 +2707,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read admin registry aggregate counts',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -2738,7 +2738,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List unified provider and MCP submission review queue',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -2773,7 +2773,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'submission_review_queue_unavailable',
-          message: 'Pine Connect could not load submission reviews. Try again shortly.',
+          message: 'MCP Nexus could not load submission reviews. Try again shortly.',
         });
       }
     },
@@ -2795,7 +2795,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read safe unified submission review detail',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: submissionReviewParamsJsonSchema,
       },
     },
@@ -2828,7 +2828,7 @@ export function registerAdminRoute(
           );
           return reply.code(404).send({
             error: 'submission_review_not_found',
-            message: 'Pine Connect could not find that submission review.',
+            message: 'MCP Nexus could not find that submission review.',
           });
         }
 
@@ -2860,7 +2860,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'submission_review_detail_unavailable',
-          message: 'Pine Connect could not load that submission review. Try again shortly.',
+          message: 'MCP Nexus could not load that submission review. Try again shortly.',
         });
       }
     },
@@ -2887,7 +2887,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Add a safe admin review comment',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: submissionReviewParamsJsonSchema,
         body: submissionReviewCommentBodyJsonSchema,
       },
@@ -2934,7 +2934,7 @@ export function registerAdminRoute(
           );
           return reply.code(400).send({
             error: 'unsafe_review_comment',
-            message: 'Pine Connect rejected that review comment because it may contain unsafe material.',
+            message: 'MCP Nexus rejected that review comment because it may contain unsafe material.',
             reason: result.reason,
           });
         }
@@ -2967,7 +2967,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'submission_review_comment_unavailable',
-          message: 'Pine Connect could not add that review comment. Try again shortly.',
+          message: 'MCP Nexus could not add that review comment. Try again shortly.',
         });
       }
     },
@@ -2994,7 +2994,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update submission review checklist gates',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: submissionReviewParamsJsonSchema,
         body: submissionReviewChecklistPatchBodyJsonSchema,
       },
@@ -3032,7 +3032,7 @@ export function registerAdminRoute(
             error: result.reason.startsWith('security_admin')
               ? 'insufficient_admin_role'
               : 'unsafe_review_checklist',
-            message: 'Pine Connect could not apply that review checklist update.',
+            message: 'MCP Nexus could not apply that review checklist update.',
             reason: result.reason,
           });
         }
@@ -3065,7 +3065,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'submission_review_checklist_unavailable',
-          message: 'Pine Connect could not update that review checklist. Try again shortly.',
+          message: 'MCP Nexus could not update that review checklist. Try again shortly.',
         });
       }
     },
@@ -3087,7 +3087,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Apply a submission review decision',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: submissionReviewParamsJsonSchema,
         body: submissionReviewDecisionBodyJsonSchema,
       },
@@ -3135,7 +3135,7 @@ export function registerAdminRoute(
           );
           return reply.code(403).send({
             error: 'submission_review_decision_denied',
-            message: 'Pine Connect denied that submission review decision.',
+            message: 'MCP Nexus denied that submission review decision.',
             reason: result.reason,
           });
         }
@@ -3168,7 +3168,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'submission_review_decision_unavailable',
-          message: 'Pine Connect could not apply that review decision. Try again shortly.',
+          message: 'MCP Nexus could not apply that review decision. Try again shortly.',
         });
       }
     },
@@ -3188,7 +3188,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List provider developer memberships for admin management',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -3226,7 +3226,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List provider submissions for admin review',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -3250,7 +3250,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'provider_submission_review_unavailable',
-          message: 'Pine Connect could not load provider submissions. Try again shortly.',
+          message: 'MCP Nexus could not load provider submissions. Try again shortly.',
         });
       }
     },
@@ -3272,7 +3272,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Review a submitted provider profile draft',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
         body: providerSubmissionReviewBodyJsonSchema,
       },
@@ -3312,7 +3312,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'provider_submission_review_unavailable',
-          message: 'Pine Connect could not review that provider submission. Try again shortly.',
+          message: 'MCP Nexus could not review that provider submission. Try again shortly.',
         });
       }
     },
@@ -3332,7 +3332,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List MCP server submissions for admin review',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -3356,7 +3356,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'mcp_server_submission_review_unavailable',
-          message: 'Pine Connect could not load MCP server submissions. Try again shortly.',
+          message: 'MCP Nexus could not load MCP server submissions. Try again shortly.',
         });
       }
     },
@@ -3377,7 +3377,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List safe MCP endpoint validation evidence for admin review',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
       },
     },
@@ -3407,7 +3407,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'mcp_endpoint_validation_evidence_unavailable',
-          message: 'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+          message: 'MCP Nexus could not load MCP endpoint validation evidence. Try again shortly.',
         });
       }
     },
@@ -3429,7 +3429,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List safe MCP tool preview evidence for admin review',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
       },
     },
@@ -3459,7 +3459,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'mcp_tool_preview_evidence_unavailable',
-          message: 'Pine Connect could not load MCP tool preview evidence. Try again shortly.',
+          message: 'MCP Nexus could not load MCP tool preview evidence. Try again shortly.',
         });
       }
     },
@@ -3481,7 +3481,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Import safe MCP tool preview evidence into admin tool review',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpToolPreviewRunParamsJsonSchema,
       },
     },
@@ -3520,7 +3520,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'mcp_tool_preview_import_unavailable',
-          message: 'Pine Connect could not import that MCP tool preview. Try again shortly.',
+          message: 'MCP Nexus could not import that MCP tool preview. Try again shortly.',
         });
       }
     },
@@ -3542,7 +3542,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Review a submitted MCP server and endpoint draft',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
         body: mcpServerSubmissionReviewBodyJsonSchema,
       },
@@ -3583,7 +3583,7 @@ export function registerAdminRoute(
         );
         return reply.code(503).send({
           error: 'mcp_server_submission_review_unavailable',
-          message: 'Pine Connect could not review that MCP server submission. Try again shortly.',
+          message: 'MCP Nexus could not review that MCP server submission. Try again shortly.',
         });
       }
     },
@@ -3605,7 +3605,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Create a provider developer membership',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         body: providerMembershipCreateBodyJsonSchema,
       },
     },
@@ -3663,7 +3663,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update a provider developer membership',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerMembershipParamsJsonSchema,
         body: providerMembershipUpdateBodyJsonSchema,
       },
@@ -3727,7 +3727,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List masked audit events for admin security views',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         querystring: auditEventReadQueryJsonSchema,
       },
     },
@@ -3789,7 +3789,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read safe operations health summary for admin views',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -3828,7 +3828,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read safe runtime safety controls for admin views',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         querystring: runtimeSafetyReadQueryJsonSchema,
       },
     },
@@ -3878,7 +3878,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Activate an emergency runtime kill switch',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         body: adminRuntimeSafetyKillSwitchCreateBodyJsonSchema,
       },
     },
@@ -3930,7 +3930,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Deactivate an emergency runtime kill switch',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: runtimeSafetyKillSwitchParamsJsonSchema,
       },
     },
@@ -3976,7 +3976,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Upsert a runtime rate-limit policy',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         body: adminRuntimeSafetyRateLimitPolicyUpsertBodyJsonSchema,
       },
     },
@@ -4031,7 +4031,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List provider companies for admin registry views',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
       },
     },
     async (request, reply) => {
@@ -4065,7 +4065,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Create a provider company in the admin registry',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         body: providerCreateBodyJsonSchema,
       },
     },
@@ -4114,7 +4114,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Read one provider company for admin registry views',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerParamsJsonSchema,
       },
     },
@@ -4132,7 +4132,7 @@ export function registerAdminRoute(
       if (provider === null) {
         return reply.code(404).send({
           error: 'provider_not_found',
-          message: 'Pine Connect could not find that provider.',
+          message: 'MCP Nexus could not find that provider.',
         });
       }
 
@@ -4157,7 +4157,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update a provider company in the admin registry',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerParamsJsonSchema,
         body: providerUpdateBodyJsonSchema,
       },
@@ -4216,7 +4216,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update provider company status',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerParamsJsonSchema,
         body: statusUpdateBodyJsonSchema,
       },
@@ -4269,7 +4269,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List MCP servers under one provider for admin registry views',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerParamsJsonSchema,
       },
     },
@@ -4309,7 +4309,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Create an MCP server under a provider in the admin registry',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: providerParamsJsonSchema,
         body: mcpServerCreateBodyJsonSchema,
       },
@@ -4376,7 +4376,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update an MCP server in the admin registry',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerParamsJsonSchema,
         body: mcpServerUpdateBodyJsonSchema,
       },
@@ -4446,7 +4446,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update MCP server status',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerParamsJsonSchema,
         body: statusUpdateBodyJsonSchema,
       },
@@ -4505,7 +4505,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List safe MCP endpoint summaries for one provider MCP server',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerParamsJsonSchema,
       },
     },
@@ -4554,7 +4554,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Create an MCP endpoint under a provider MCP server',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerParamsJsonSchema,
         body: mcpEndpointCreateBodyJsonSchema,
       },
@@ -4626,7 +4626,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update an MCP endpoint under a provider MCP server',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpEndpointParamsJsonSchema,
         body: mcpEndpointUpdateBodyJsonSchema,
       },
@@ -4703,7 +4703,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update MCP endpoint status',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpEndpointParamsJsonSchema,
         body: statusUpdateBodyJsonSchema,
       },
@@ -4768,7 +4768,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'List safe MCP tool summaries for one provider MCP server',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerParamsJsonSchema,
       },
     },
@@ -4822,7 +4822,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Discover MCP tools from one configured endpoint',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: mcpServerParamsJsonSchema,
         body: toolDiscoverBodyJsonSchema,
       },
@@ -4881,7 +4881,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update reviewed MCP tool metadata',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: toolParamsJsonSchema,
         body: mcpToolUpdateBodyJsonSchema,
       },
@@ -4935,7 +4935,7 @@ export function registerAdminRoute(
       schema: {
         tags: ['Admin'],
         summary: 'Update MCP tool status',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: toolParamsJsonSchema,
         body: statusUpdateBodyJsonSchema,
       },
@@ -5161,42 +5161,42 @@ function toAdminMarketplaceListingPublishEligibilityResponse(
 function invalidMarketplaceListingInputBody() {
   return {
     error: 'invalid_marketplace_listing_input',
-    message: 'Pine Connect could not validate that marketplace listing request.',
+    message: 'MCP Nexus could not validate that marketplace listing request.',
   };
 }
 
 function invalidMarketplaceBadgeInputBody() {
   return {
     error: 'marketplace_badge_invalid_input',
-    message: 'Pine Connect could not validate that marketplace badge request.',
+    message: 'MCP Nexus could not validate that marketplace badge request.',
   };
 }
 
 function marketplaceListingNotFoundBody() {
   return {
     error: 'marketplace_listing_not_found',
-    message: 'Pine Connect could not find that marketplace listing.',
+    message: 'MCP Nexus could not find that marketplace listing.',
   };
 }
 
 function marketplaceBadgeListingNotFoundBody() {
   return {
     error: 'marketplace_listing_not_found',
-    message: 'Pine Connect could not find that marketplace listing.',
+    message: 'MCP Nexus could not find that marketplace listing.',
   };
 }
 
 function marketplaceBadgeNotFoundBody() {
   return {
     error: 'marketplace_badge_not_found',
-    message: 'Pine Connect could not find that marketplace verification badge.',
+    message: 'MCP Nexus could not find that marketplace verification badge.',
   };
 }
 
 function marketplaceListingForbiddenBody(reason: string) {
   return {
     error: 'marketplace_listing_forbidden',
-    message: 'Your Pine Connect account cannot perform that marketplace listing action.',
+    message: 'Your MCP Nexus account cannot perform that marketplace listing action.',
     reason,
   };
 }
@@ -5204,7 +5204,7 @@ function marketplaceListingForbiddenBody(reason: string) {
 function marketplaceBadgeForbiddenBody(reason: string) {
   return {
     error: 'marketplace_badge_forbidden',
-    message: 'Your Pine Connect account cannot perform that marketplace badge action.',
+    message: 'Your MCP Nexus account cannot perform that marketplace badge action.',
     reason,
   };
 }
@@ -5212,28 +5212,28 @@ function marketplaceBadgeForbiddenBody(reason: string) {
 function marketplaceListingUnavailableBody() {
   return {
     error: 'marketplace_listing_unavailable',
-    message: 'Pine Connect could not complete that marketplace listing action right now.',
+    message: 'MCP Nexus could not complete that marketplace listing action right now.',
   };
 }
 
 function marketplaceBadgeUnavailableBody() {
   return {
     error: 'marketplace_listing_unavailable',
-    message: 'Pine Connect could not complete that marketplace listing action right now.',
+    message: 'MCP Nexus could not complete that marketplace listing action right now.',
   };
 }
 
 function invalidCommercialRequestBody() {
   return {
     error: 'invalid_commercial_request',
-    message: 'Pine Connect could not validate that commercial request.',
+    message: 'MCP Nexus could not validate that commercial request.',
   };
 }
 
 function commercialForbiddenBody(reason: string) {
   return {
     error: 'commercial_forbidden',
-    message: 'Your Pine Connect account cannot perform that commercial action.',
+    message: 'Your MCP Nexus account cannot perform that commercial action.',
     reason,
   };
 }
@@ -5241,21 +5241,21 @@ function commercialForbiddenBody(reason: string) {
 function commercialUnavailableBody() {
   return {
     error: 'commercial_unavailable',
-    message: 'Pine Connect could not complete that commercial request right now.',
+    message: 'MCP Nexus could not complete that commercial request right now.',
   };
 }
 
 function commercialProfileNotFoundBody() {
   return {
     error: 'commercial_profile_not_found',
-    message: 'Pine Connect could not find that commercial profile.',
+    message: 'MCP Nexus could not find that commercial profile.',
   };
 }
 
 function commercialReportNotFoundBody() {
   return {
     error: 'commercial_usage_report_not_found',
-    message: 'Pine Connect could not find that commercial usage report.',
+    message: 'MCP Nexus could not find that commercial usage report.',
   };
 }
 
@@ -5775,14 +5775,14 @@ function toAdminMcpToolStatusMutationResponse(tool: AdminMcpToolStatusMutation) 
 function registryMutationForbiddenBody() {
   return {
     error: 'insufficient_admin_role',
-    message: 'Your Pine Connect account cannot mutate admin registry objects.',
+    message: 'Your MCP Nexus account cannot mutate admin registry objects.',
   };
 }
 
 function providerMembershipMutationForbiddenBody() {
   return {
     error: 'insufficient_admin_role',
-    message: 'Your Pine Connect account cannot mutate provider developer memberships.',
+    message: 'Your MCP Nexus account cannot mutate provider developer memberships.',
   };
 }
 
@@ -5822,154 +5822,154 @@ function denyRegistryMutation(request: FastifyRequest, currentAdmin: Authenticat
 function invalidRegistryInputBody() {
   return {
     error: 'invalid_registry_mutation_input',
-    message: 'Pine Connect could not validate that registry mutation request.',
+    message: 'MCP Nexus could not validate that registry mutation request.',
   };
 }
 
 function submissionReviewNotFoundBody() {
   return {
     error: 'submission_review_not_found',
-    message: 'Pine Connect could not find that submission review.',
+    message: 'MCP Nexus could not find that submission review.',
   };
 }
 
 function invalidProviderMembershipInputBody() {
   return {
     error: 'invalid_provider_membership_input',
-    message: 'Pine Connect could not validate that developer membership request.',
+    message: 'MCP Nexus could not validate that developer membership request.',
   };
 }
 
 function providerMembershipNotFoundBody() {
   return {
     error: 'provider_membership_not_found',
-    message: 'Pine Connect could not find that developer membership.',
+    message: 'MCP Nexus could not find that developer membership.',
   };
 }
 
 function providerMembershipReadUnavailableBody() {
   return {
     error: 'provider_memberships_unavailable',
-    message: 'Pine Connect could not read developer memberships. Try again shortly.',
+    message: 'MCP Nexus could not read developer memberships. Try again shortly.',
   };
 }
 
 function providerMembershipMutationUnavailableBody() {
   return {
     error: 'provider_membership_mutation_unavailable',
-    message: 'Pine Connect could not apply that developer membership change. Try again shortly.',
+    message: 'MCP Nexus could not apply that developer membership change. Try again shortly.',
   };
 }
 
 function runtimeSafetyForbiddenBody() {
   return {
     error: 'insufficient_admin_role',
-    message: 'Your Pine Connect account cannot access runtime safety controls.',
+    message: 'Your MCP Nexus account cannot access runtime safety controls.',
   };
 }
 
 function invalidRuntimeSafetyInputBody() {
   return {
     error: 'invalid_runtime_safety_input',
-    message: 'Pine Connect could not validate that runtime safety request.',
+    message: 'MCP Nexus could not validate that runtime safety request.',
   };
 }
 
 function invalidOrganizationMarketplacePolicyInputBody() {
   return {
     error: 'invalid_organization_marketplace_policy_input',
-    message: 'Pine Connect could not validate that organization policy request.',
+    message: 'MCP Nexus could not validate that organization policy request.',
   };
 }
 
 function organizationMarketplacePolicyUnavailableBody() {
   return {
     error: 'organization_marketplace_policy_unavailable',
-    message: 'Pine Connect could not complete that organization policy request right now.',
+    message: 'MCP Nexus could not complete that organization policy request right now.',
   };
 }
 
 function runtimeSafetyControlNotFoundBody() {
   return {
     error: 'runtime_safety_control_not_found',
-    message: 'Pine Connect could not find that runtime safety control.',
+    message: 'MCP Nexus could not find that runtime safety control.',
   };
 }
 
 function runtimeSafetyUnavailableBody() {
   return {
     error: 'runtime_safety_unavailable',
-    message: 'Pine Connect could not apply runtime safety controls. Try again shortly.',
+    message: 'MCP Nexus could not apply runtime safety controls. Try again shortly.',
   };
 }
 
 function securityReadForbiddenBody() {
   return {
     error: 'insufficient_admin_role',
-    message: 'Your Pine Connect account cannot view admin security events.',
+    message: 'Your MCP Nexus account cannot view admin security events.',
   };
 }
 
 function invalidAuditEventFilterBody() {
   return {
     error: 'invalid_audit_event_filter',
-    message: 'Pine Connect could not validate that audit event request.',
+    message: 'MCP Nexus could not validate that audit event request.',
   };
 }
 
 function auditEventReaderUnavailableBody() {
   return {
     error: 'audit_events_unavailable',
-    message: 'Pine Connect could not read audit events. Try again shortly.',
+    message: 'MCP Nexus could not read audit events. Try again shortly.',
   };
 }
 
 function operationsSummaryUnavailableBody() {
   return {
     error: 'operations_summary_unavailable',
-    message: 'Pine Connect could not read operations summary. Try again shortly.',
+    message: 'MCP Nexus could not read operations summary. Try again shortly.',
   };
 }
 
 function providerNotFoundBody() {
   return {
     error: 'provider_not_found',
-    message: 'Pine Connect could not find that provider.',
+    message: 'MCP Nexus could not find that provider.',
   };
 }
 
 function mcpServerNotFoundBody() {
   return {
     error: 'mcp_server_not_found',
-    message: 'Pine Connect could not find that MCP server.',
+    message: 'MCP Nexus could not find that MCP server.',
   };
 }
 
 function mcpEndpointNotFoundBody() {
   return {
     error: 'mcp_endpoint_not_found',
-    message: 'Pine Connect could not find that MCP endpoint.',
+    message: 'MCP Nexus could not find that MCP endpoint.',
   };
 }
 
 function toolNotFoundBody() {
   return {
     error: 'mcp_tool_not_found',
-    message: 'Pine Connect could not find that MCP tool.',
+    message: 'MCP Nexus could not find that MCP tool.',
   };
 }
 
 function providerCategoryNotFoundBody() {
   return {
     error: 'provider_category_not_found',
-    message: 'Pine Connect could not find that provider category.',
+    message: 'MCP Nexus could not find that provider category.',
   };
 }
 
 function duplicateRegistryObjectBody() {
   return {
     error: 'registry_object_already_exists',
-    message: 'Pine Connect already has a registry object with that slug.',
+    message: 'MCP Nexus already has a registry object with that slug.',
   };
 }
 
@@ -5977,7 +5977,7 @@ function registryMutationConflictBody() {
   return {
     error: 'registry_mutation_conflict',
     message:
-      'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
+      'MCP Nexus could not apply that registry mutation because it conflicts with existing registry records.',
   };
 }
 
@@ -6209,7 +6209,7 @@ function sendProviderSubmissionReviewResult(
 
   return reply.code(404).send({
     error: 'provider_submission_not_found',
-    message: 'Pine Connect could not find a submitted provider submission to review.',
+    message: 'MCP Nexus could not find a submitted provider submission to review.',
   });
 }
 
@@ -6232,14 +6232,14 @@ function sendMcpServerSubmissionReviewResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'mcp_server_submission_review_denied',
-      message: 'Your Pine Connect admin account cannot review that MCP server submission.',
+      message: 'Your MCP Nexus admin account cannot review that MCP server submission.',
       reason: result.reason,
     });
   }
 
   return reply.code(404).send({
     error: 'mcp_server_submission_not_found',
-    message: 'Pine Connect could not find a submitted MCP server submission to review.',
+    message: 'MCP Nexus could not find a submitted MCP server submission to review.',
   });
 }
 
@@ -6261,7 +6261,7 @@ function sendAdminMcpToolPreviewImportResult(
   if (result.status === 'denied') {
     return reply.code(403).send({
       error: 'mcp_tool_preview_import_denied',
-      message: 'Your Pine Connect admin account cannot import that MCP tool preview.',
+      message: 'Your MCP Nexus admin account cannot import that MCP tool preview.',
       reason: result.reason,
     });
   }
@@ -6269,13 +6269,13 @@ function sendAdminMcpToolPreviewImportResult(
   if (result.status === 'unavailable') {
     return reply.code(503).send({
       error: 'mcp_tool_preview_import_unavailable',
-      message: 'Pine Connect could not import that MCP tool preview. Try again shortly.',
+      message: 'MCP Nexus could not import that MCP tool preview. Try again shortly.',
     });
   }
 
   return reply.code(404).send({
     error: 'mcp_tool_preview_run_not_found',
-    message: 'Pine Connect could not find that MCP tool preview run.',
+    message: 'MCP Nexus could not find that MCP tool preview run.',
   });
 }
 
@@ -6299,7 +6299,7 @@ async function requireAdminSession(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to access admin management.',
+          message: 'Sign in to MCP Nexus to access admin management.',
         },
       };
     }
@@ -6320,7 +6320,7 @@ async function requireAdminSession(
         statusCode: 403,
         body: {
           error: 'insufficient_admin_role',
-          message: 'Your Pine Connect account cannot access admin management.',
+          message: 'Your MCP Nexus account cannot access admin management.',
         },
       };
     }
@@ -6339,7 +6339,7 @@ async function requireAdminSession(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your admin session. Try again shortly.',
+          message: 'MCP Nexus could not verify your admin session. Try again shortly.',
         },
       };
     }
@@ -6368,7 +6368,7 @@ async function requireAdmin(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to access admin management.',
+          message: 'Sign in to MCP Nexus to access admin management.',
         },
       };
     }
@@ -6389,7 +6389,7 @@ async function requireAdmin(
         statusCode: 403,
         body: {
           error: 'insufficient_admin_role',
-          message: 'Your Pine Connect account cannot access admin management.',
+          message: 'Your MCP Nexus account cannot access admin management.',
         },
       };
     }
@@ -6408,7 +6408,7 @@ async function requireAdmin(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your admin session. Try again shortly.',
+          message: 'MCP Nexus could not verify your admin session. Try again shortly.',
         },
       };
     }

@@ -8,7 +8,7 @@
 
 This runbook defines the npm organization access, release roles, pre-publish account requirements,
 manual access checks, and sanitized evidence rules required before a human operator can publish the
-Pine Connect SDK packages.
+MCP Nexus SDK packages.
 
 Phase 12 does not publish packages. Actual npm publication remains a separate operator-owned action
 and must not be performed by repository automation, smoke tests, CI readiness checks, or Codex.

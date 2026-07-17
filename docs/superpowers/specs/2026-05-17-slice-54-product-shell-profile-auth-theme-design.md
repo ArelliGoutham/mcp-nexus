@@ -21,7 +21,7 @@ persistence, and local Keycloak theme assets without changing backend authorizat
 
 ## Non-Negotiable Security Boundaries
 
-- Pine Connect web pages must not render password, OTP, MFA, reset-password, or required-action
+- MCP Nexus web pages must not render password, OTP, MFA, reset-password, or required-action
   credential fields. Those remain inside Keycloak.
 - Profile dropdowns and account pages must not expose session cookies, access tokens, refresh
   tokens, auth codes, client secrets, endpoint auth references, API keys, raw provider payloads, or
@@ -55,7 +55,7 @@ In scope:
 - Customer shell migration to the shared shell.
 - Admin shell migration to the shared shell.
 - Account/profile page redesign using safe session data.
-- Pine Connect auth landing screen restyle using MCP Nexus tokens.
+- MCP Nexus auth landing screen restyle using MCP Nexus tokens.
 - Local Keycloak theme assets and Docker mount.
 - Tests and smoke contracts for shell/profile/theme behavior.
 

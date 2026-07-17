@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Slice 6 exposes Pine Connect as a remote MCP server at `/mcp` with OAuth metadata,
+Slice 6 exposes MCP Nexus as a remote MCP server at `/mcp` with OAuth metadata,
 dynamic client registration, PKCE authorization-code exchange, and bearer access-token
 validation.
 
 The local runtime accepts:
 
-- A Pine Connect MCP OAuth access token issued by `/oauth/token`.
+- A MCP Nexus MCP OAuth access token issued by `/oauth/token`.
 - The `pine_connect_session` HTTP-only cookie set by local dev-auth.
-- A local-only bearer value containing the same signed Pine Connect session value for CLI testing.
+- A local-only bearer value containing the same signed MCP Nexus session value for CLI testing.
 
 The bearer-session bridge is local development support. Use the OAuth flow below for
 ChatGPT-style remote MCP registration demos.
@@ -156,7 +156,7 @@ export CODE_VERIFIER=$(node -e "console.log(require('node:crypto').randomBytes(3
 export CODE_CHALLENGE=$(node -e "const crypto=require('node:crypto'); console.log(crypto.createHash('sha256').update(process.env.CODE_VERIFIER).digest('base64url'))")
 ```
 
-Start authorization. When `PINE_ENV=local` and `AUTH_MODE=dev`, Pine Connect
+Start authorization. When `PINE_ENV=local` and `AUTH_MODE=dev`, MCP Nexus
 uses the deterministic local test user and redirects directly back to the
 registered redirect URI with an MCP OAuth authorization code.
 
@@ -177,11 +177,11 @@ echo "$AUTH_LOCATION"
 ```
 
 In non-local Keycloak mode, unauthenticated `/oauth/authorize` requests do not
-issue a code immediately. Pine Connect redirects the browser to
+issue a code immediately. MCP Nexus redirects the browser to
 `/auth/pine-connect/authorize` with a validated `return_to` value for the
 original authorize request. From there, the user signs in with Keycloak. The
 Keycloak start route stores short-lived callback state, the callback consumes
-that state once, creates the Pine Connect server session, sets the
+that state once, creates the MCP Nexus server session, sets the
 `pine_connect_session` HTTP-only cookie, and redirects back to the validated
 `/oauth/authorize` URL. The resumed authorize request then uses the session
 cookie and redirects to the registered MCP OAuth client callback with the Pine
@@ -196,7 +196,7 @@ logs, tickets, chat messages, or screenshots. Safe summaries such as status
 codes, redirect host/path, and token response fields like `{token_type,
 expires_in, scope}` are enough for documentation or review notes.
 
-Exchange the code for a Pine Connect MCP access token:
+Exchange the code for a MCP Nexus MCP access token:
 
 ```bash
 TOKEN_JSON=$(curl -s "$API_PUBLIC_URL/oauth/token" \
@@ -222,7 +222,7 @@ curl -s "$MCP_PUBLIC_URL" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | jq
 ```
 
-Expected: the management tools list includes `_meta.securitySchemes` with Pine Connect
+Expected: the management tools list includes `_meta.securitySchemes` with MCP Nexus
 OAuth authorization and token endpoints.
 
 ## Call tools/list
@@ -332,10 +332,10 @@ list and verifies allow, deny, and revoke without printing cookies, bearer
 tokens, deep-link sessions, raw response bodies, database URLs, ciphertext, or
 secrets.
 
-Inserted Slice 10 completed Pine Connect Keycloak browser login, callback
+Inserted Slice 10 completed MCP Nexus Keycloak browser login, callback
 persistence, session creation, and MCP OAuth authorize resume. Slice 11B owns
 the local no-auth downstream MCP fixture-call validation and the live Swiggy
-validation runbook. The local path validates Pine Connect request handling,
+validation runbook. The local path validates MCP Nexus request handling,
 persistence, audit-safe mutation behavior, permission state transitions,
 policy-gated external tool exposure, approved local provider routing, and
 blocked local provider routing without using real provider credentials.

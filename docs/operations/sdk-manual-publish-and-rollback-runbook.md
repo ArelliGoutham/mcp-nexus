@@ -2,7 +2,7 @@
 
 **Status:** Ready for operator review
 **Phase:** Phase 12 - SDK Publishing Operator Handoff
-**Scope:** Human-operated first publication and bad-release response for Pine Connect SDK packages
+**Scope:** Human-operated first publication and bad-release response for MCP Nexus SDK packages
 
 ## Purpose
 
@@ -101,11 +101,11 @@ Add a minimal import/typecheck smoke in the temporary consumer project:
 ```bash
 npm install --save-dev typescript
 cat > index.ts <<'TYPESCRIPT'
-import { PineConnectClient } from '@pine-connect/client';
+import { MCPNexusClient } from '@pine-connect/client';
 import { defineProviderConnector } from '@pine-connect/provider';
 import { redactDiagnosticValue } from '@pine-connect/sdk-safety';
 
-void PineConnectClient;
+void MCPNexusClient;
 void defineProviderConnector;
 void redactDiagnosticValue;
 TYPESCRIPT

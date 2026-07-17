@@ -248,7 +248,7 @@ async function seedConnectionFixtures(db: Kysely<PineDatabase>): Promise<{
   const user = await authRepository.upsertUser({
     authProvider: 'dev',
     authSubject: 'connection-repository-user',
-    email: 'connection-repository-user@pineconnect.local',
+    email: 'connection-repository-user@mcpnexus.local',
     displayName: 'Connection Repository User',
     roles: ['end_user'],
     status: 'active',

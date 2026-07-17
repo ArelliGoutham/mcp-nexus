@@ -167,7 +167,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository badge per
           environment: 'local',
           status: 'active',
           evidenceSummary: 'Provider identity verified for local marketplace testing.',
-          guidance: 'Pine Connect has granted this badge for the scoped environment.',
+          guidance: 'MCP Nexus has granted this badge for the scoped environment.',
         }),
         expect.objectContaining({
           badgeKey: 'oauth_verified',

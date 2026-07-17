@@ -5,7 +5,7 @@ hide_title: true
 
 <section className="pc-doc-hero">
   <p className="pc-eyebrow">Validation runbooks</p>
-  <h1>Validate the Pine Connect gateway loop</h1>
+  <h1>Validate the MCP Nexus gateway loop</h1>
   <p>Validation covers local no-auth MCP testing, Swiggy/live-gated evidence, OAuth client flow checks, and audit/observability review before demo or release sign-off.</p>
   <div className="pc-doc-actions">
     <a className="pc-doc-primary" href="/validation/phase-1-release-gate">Phase 1 release gate</a>

@@ -23,7 +23,7 @@ type ProviderTokenRevokeAuditEventType = Extract<
 export interface RevokeProviderTokensForDisconnectInput {
   /** Request correlation ID for audit events and service calls. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: PineConfig['environment'];
   /** Authenticated actor user ID responsible for the disconnect. */
   readonly actorUserId: string;

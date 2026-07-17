@@ -7,7 +7,7 @@
 
 ## Context
 
-Phase 3 requires high-risk and restricted tool calls to require explicit user confirmation before Pine Connect routes the call to an external provider MCP. This slice builds the confirmation policy, short-lived confirmation sessions, runtime enforcement, customer confirmation page, audit-safe denial messages, and repeatable evidence.
+Phase 3 requires high-risk and restricted tool calls to require explicit user confirmation before MCP Nexus routes the call to an external provider MCP. This slice builds the confirmation policy, short-lived confirmation sessions, runtime enforcement, customer confirmation page, audit-safe denial messages, and repeatable evidence.
 
 This follows:
 
@@ -91,7 +91,7 @@ Add `/confirmations/[sessionId]` in the customer UI:
 - Offers approve and deny actions.
 - Shows the one-time token only as a client-copyable value intended for the MCP client retry flow.
 - Shows expired/used/denied states safely.
-- Uses the existing Pine Connect design system and public runtime API config.
+- Uses the existing MCP Nexus design system and public runtime API config.
 
 ## Tasks
 

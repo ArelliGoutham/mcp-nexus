@@ -151,7 +151,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-16T00:00:00.000Z');
@@ -754,7 +754,7 @@ describe('user marketplace routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     });
     const policyDenyAudit = auditWriter.write.mock.calls[0]?.[0];
     expect(policyDenyAudit).toMatchObject({
@@ -937,7 +937,7 @@ describe('user marketplace routes', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to browse the marketplace.',
+      message: 'Sign in to MCP Nexus to browse the marketplace.',
     });
     await app.close();
   });
@@ -964,7 +964,7 @@ describe('user marketplace routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1073,7 +1073,7 @@ describe('user marketplace routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'insufficient_role',
-      message: 'Your Pine Connect account cannot access the marketplace.',
+      message: 'Your MCP Nexus account cannot access the marketplace.',
     });
     expect(repository.listForUserMarketplace).not.toHaveBeenCalled();
     expect(auditWriter.write).toHaveBeenCalledWith(

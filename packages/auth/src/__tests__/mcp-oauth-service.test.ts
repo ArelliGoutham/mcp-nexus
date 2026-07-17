@@ -10,8 +10,8 @@ import { McpOAuthService } from '../mcp-oauth-service.js';
 import { JoseMcpAccessTokenCodec } from '../mcp-oauth-token-codec.js';
 
 const fixedNow = new Date('2026-05-07T12:00:00.000Z');
-const issuer = 'https://api.pineconnect.example';
-const audience = 'https://api.pineconnect.example/mcp';
+const issuer = 'https://api.mcpnexus.example';
+const audience = 'https://api.mcpnexus.example/mcp';
 const redirectUri = 'https://chat.openai.com/aip/plugin';
 const userId = '95f268b3-b017-4ede-a266-254b2cc55ef1';
 

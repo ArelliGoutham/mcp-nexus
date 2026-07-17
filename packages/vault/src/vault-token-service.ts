@@ -27,7 +27,7 @@ export interface VaultTokenServiceOptions {
 export interface VaultRequestContext {
   /** Request correlation ID for audit events. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: 'local' | 'dev' | 'uat' | 'prod';
   /** Authenticated actor user ID responsible for the mutation. */
   readonly actorUserId: string;

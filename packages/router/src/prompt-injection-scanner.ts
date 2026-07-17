@@ -7,7 +7,7 @@ export type PromptInjectionScanResult =
     };
 
 const SAFE_REPLACEMENT =
-  '[Pine Connect: tool response blocked — potential prompt injection detected]';
+  '[MCP Nexus: tool response blocked — potential prompt injection detected]';
 
 interface InjectionPattern {
   readonly category: string;

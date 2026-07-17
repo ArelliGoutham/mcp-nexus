@@ -13,7 +13,7 @@ describe('AdminShell', () => {
       <AdminShell
         currentUser={{
           id: 'admin-1',
-          email: 'local-admin@pineconnect.local',
+          email: 'local-admin@mcpnexus.local',
           displayName: 'Local Admin',
           roles: ['pine_admin'],
         }}
@@ -61,7 +61,7 @@ describe('AdminShell', () => {
     expect(
       within(sidebar).getByRole('link', { name: 'Customer portal' }).getAttribute('href'),
     ).toBe('/connectors');
-    expect(screen.getByText('local-admin@pineconnect.local')).toBeTruthy();
+    expect(screen.getByText('local-admin@mcpnexus.local')).toBeTruthy();
     expect(screen.getByText('pine_admin')).toBeTruthy();
     expect(screen.getByText('Env: uat')).toBeTruthy();
     expect(screen.getByText('Org: Acme Operations')).toBeTruthy();
@@ -75,7 +75,7 @@ describe('AdminShell', () => {
         activeSection="audit"
         currentUser={{
           id: 'admin-1',
-          email: 'local-admin@pineconnect.local',
+          email: 'local-admin@mcpnexus.local',
           displayName: 'Local Admin',
           roles: ['pine_admin'],
         }}

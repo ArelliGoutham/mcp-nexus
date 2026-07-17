@@ -14,7 +14,7 @@ export class LocalDevAuthAdapter implements PineIdentityProvider {
     return Promise.resolve({
       authProvider: 'dev',
       authSubject: 'local-test-user',
-      email: 'local-user@pineconnect.local',
+      email: 'local-user@mcpnexus.local',
       displayName: 'Local Test User',
       roles: ['end_user'],
       status: 'active',

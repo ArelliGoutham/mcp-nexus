@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Create the Pine Connect modular monolith foundation with a TypeScript workspace, Fastify API, Next.js web app, validated environment config, Kysely database migration plumbing, local Docker runtime, health checks, and baseline verification commands.
+**Goal:** Create the MCP Nexus modular monolith foundation with a TypeScript workspace, Fastify API, Next.js web app, validated environment config, Kysely database migration plumbing, local Docker runtime, health checks, and baseline verification commands.
 
 **Architecture:** Build a modular monolith using `apps/*` for deployable surfaces and `packages/*` for shared boundaries. Slice 1 must not implement MCP routing, OAuth flows, provider registry tables, token vault, permissions, or Swiggy behavior; it creates the runtime surface those slices build on. Configuration is parsed once through a typed Zod module and consumed through explicit package dependencies.
 
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This plan creates the first executable foundation for Pine Connect. It produces a working local developer loop:
+This plan creates the first executable foundation for MCP Nexus. It produces a working local developer loop:
 
 - Install dependencies with pnpm.
 - Start PostgreSQL, Redis, and Keycloak with Docker Compose.
@@ -25,14 +25,14 @@ This plan creates the first executable foundation for Pine Connect. It produces 
 Slice 1 intentionally excludes:
 
 - MCP protocol endpoints.
-- Pine Connect OAuth.
+- MCP Nexus OAuth.
 - Keycloak JWT validation.
 - Provider registry domain tables.
 - User connections, token vault, permissions, routing, audit events, and provider calls.
 
 ## Required Repo Standards For Workers
 
-Before executing any task in this plan, every inline agent, background worker, and Superpowers subagent must read and follow `docs/engineering/agent-development-process.md`. That document is the Pine Connect engineering standard for implementation behavior, even when a Superpowers execution skill is also active.
+Before executing any task in this plan, every inline agent, background worker, and Superpowers subagent must read and follow `docs/engineering/agent-development-process.md`. That document is the MCP Nexus engineering standard for implementation behavior, even when a Superpowers execution skill is also active.
 
 Required process points:
 
@@ -111,7 +111,7 @@ Web app:
 - `apps/api` may depend on `packages/config` and `packages/db`.
 - `apps/web` may depend on `packages/config` only when server-side config is needed.
 - `packages/db` may depend on `packages/config` for connection settings.
-- `packages/config` must not depend on any Pine Connect package.
+- `packages/config` must not depend on any MCP Nexus package.
 - Business logic does not belong in routes or React components.
 - Exported functions, exported interfaces, and exported classes require TSDoc.
 
@@ -527,7 +527,7 @@ export interface PineConfig {
 }
 
 /**
- * Parses and validates Pine Connect runtime configuration from environment variables.
+ * Parses and validates MCP Nexus runtime configuration from environment variables.
  */
 export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string>): PineConfig {
   const parsed = rawConfigSchema.parse(env);
@@ -1068,7 +1068,7 @@ export function createMigrationProvider(): MigrationProvider {
 }
 
 /**
- * Creates a Kysely migrator for Pine Connect database migrations.
+ * Creates a Kysely migrator for MCP Nexus database migrations.
  */
 export function createMigrator(db: Kysely<PineDatabase>): Migrator {
   return new Migrator({
@@ -1291,10 +1291,10 @@ import { describe, expect, it } from 'vitest';
 import HomePage from './page.js';
 
 describe('HomePage', () => {
-  it('renders the Pine Connect management shell', () => {
+  it('renders the MCP Nexus management shell', () => {
     render(<HomePage />);
 
-    expect(screen.getByRole('heading', { name: 'Pine Connect' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'MCP Nexus' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Connectors' })).toHaveAttribute(
       'href',
       '/connectors',
@@ -1323,8 +1323,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Pine Connect',
-  description: 'Secure MCP connector management for Pine Connect users and admins.',
+  title: 'MCP Nexus',
+  description: 'Secure MCP connector management for MCP Nexus users and admins.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -1349,7 +1349,7 @@ export default function HomePage() {
   return (
     <main className="app-shell">
       <aside className="sidebar" aria-label="Primary navigation">
-        <h1>Pine Connect</h1>
+        <h1>MCP Nexus</h1>
         <nav>
           {navigation.map((item) => (
             <a key={item.href} href={item.href}>
@@ -1619,7 +1619,7 @@ Create `infra/keycloak/pine-connect-realm.json`:
     "realm": [
       {
         "name": "end_user",
-        "description": "Default Pine Connect end user"
+        "description": "Default MCP Nexus end user"
       },
       {
         "name": "pine_admin",
@@ -1638,7 +1638,7 @@ Create `infra/keycloak/pine-connect-realm.json`:
   "clients": [
     {
       "clientId": "pine-connect-web",
-      "name": "Pine Connect Web",
+      "name": "MCP Nexus Web",
       "enabled": true,
       "publicClient": false,
       "secret": "local-secret",
@@ -1649,7 +1649,7 @@ Create `infra/keycloak/pine-connect-realm.json`:
     },
     {
       "clientId": "pine-connect-api",
-      "name": "Pine Connect API",
+      "name": "MCP Nexus API",
       "enabled": true,
       "publicClient": false,
       "secret": "local-api-secret",
@@ -1664,7 +1664,7 @@ Create `infra/keycloak/pine-connect-realm.json`:
       "username": "local-user",
       "enabled": true,
       "emailVerified": true,
-      "email": "local-user@pineconnect.local",
+      "email": "local-user@mcpnexus.local",
       "firstName": "Local",
       "lastName": "User",
       "credentials": [
@@ -1689,7 +1689,7 @@ Create `docs/development/local-runtime.md`:
 
 ## Purpose
 
-Slice 1 gives developers a local Pine Connect runtime with PostgreSQL, Redis, Keycloak, an API health endpoint, a web dashboard shell, and validated configuration.
+Slice 1 gives developers a local MCP Nexus runtime with PostgreSQL, Redis, Keycloak, an API health endpoint, a web dashboard shell, and validated configuration.
 
 ## Prerequisites
 
@@ -1770,11 +1770,11 @@ Real provider OAuth works locally only when the provider allows the tunnel callb
 Create `docs/engineering/module-boundaries.md`:
 
 ```md
-# Pine Connect Module Boundaries
+# MCP Nexus Module Boundaries
 
 ## Runtime Shape
 
-Pine Connect starts as a modular monolith. Deployable apps live in `apps/*`. Reusable internal modules live in `packages/*`. Each package owns one responsibility and exposes a small public API through `src/index.ts`.
+MCP Nexus starts as a modular monolith. Deployable apps live in `apps/*`. Reusable internal modules live in `packages/*`. Each package owns one responsibility and exposes a small public API through `src/index.ts`.
 
 ## Dependency Direction
 
@@ -1911,7 +1911,7 @@ Open:
 http://localhost:3000
 ```
 
-Expected: the Pine Connect dashboard shell loads with navigation links for `Connectors`, `Connections`, and `Admin`.
+Expected: the MCP Nexus dashboard shell loads with navigation links for `Connectors`, `Connections`, and `Admin`.
 
 Stop the web process after the page is verified.
 

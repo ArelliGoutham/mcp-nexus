@@ -13,7 +13,7 @@
 
 ## Goal
 
-Define the publication contract for the Pine Connect SDK packages before any package metadata is
+Define the publication contract for the MCP Nexus SDK packages before any package metadata is
 implemented.
 
 This slice is intentionally docs-only. It must not change:
@@ -152,7 +152,7 @@ package.
 ### Dependency Boundaries
 
 The SDK packages must avoid pulling in server-only dependencies, workspace-only packages, test-only
-utilities, or runtime code that requires Pine Connect monorepo paths. Consumer-owned dependencies
+utilities, or runtime code that requires MCP Nexus monorepo paths. Consumer-owned dependencies
 must be peer dependencies only when the consumer must supply them.
 
 ### Security And No-Secrets Requirements

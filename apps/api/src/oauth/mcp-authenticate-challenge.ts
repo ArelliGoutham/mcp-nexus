@@ -1,7 +1,7 @@
 import type { PineConfig } from '@pine-connect/config';
 
 /**
- * Builds the standards-aligned bearer challenge for Pine Connect's MCP resource.
+ * Builds the standards-aligned bearer challenge for MCP Nexus's MCP resource.
  */
 export function createMcpAuthenticateChallenge(
   config: PineConfig,

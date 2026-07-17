@@ -52,7 +52,7 @@ export function registerMcpRoute(
       summary: 'Handle MCP JSON-RPC over HTTP',
       description:
         'Accepts MCP JSON-RPC requests. Tool contracts are exposed through MCP tools/list metadata.',
-      security: [{ PineConnectMcpBearer: [] }],
+      security: [{ MCPNexusMcpBearer: [] }],
       body: mcpJsonRpcRequestSchema,
     },
   }, async (request, reply) => {
@@ -62,7 +62,7 @@ export function registerMcpRoute(
       request.log.info({ requestId: request.id }, 'mcp_origin_denied');
       return reply
         .code(403)
-        .send(jsonRpcError(request.body, -32004, 'Pine Connect MCP origin is not allowed.'));
+        .send(jsonRpcError(request.body, -32004, 'MCP Nexus MCP origin is not allowed.'));
     }
 
     let currentUser: Awaited<ReturnType<typeof resolveMcpCurrentUser>>;
@@ -83,7 +83,7 @@ export function registerMcpRoute(
           jsonRpcError(
             request.body,
             -32002,
-            'Pine Connect MCP authentication could not be checked.',
+            'MCP Nexus MCP authentication could not be checked.',
           ),
         );
     }
@@ -99,7 +99,7 @@ export function registerMcpRoute(
       return reply
         .header('WWW-Authenticate', createMcpAuthenticateChallenge(config))
         .code(401)
-        .send(jsonRpcError(request.body, -32001, 'Pine Connect MCP authentication is required.'));
+        .send(jsonRpcError(request.body, -32001, 'MCP Nexus MCP authentication is required.'));
     }
 
     const requiredScope = requiredMcpScopeForRequest(request.body);
@@ -118,7 +118,7 @@ export function registerMcpRoute(
           jsonRpcError(
             request.body,
             -32003,
-            'Pine Connect MCP token does not include the required scope.',
+            'MCP Nexus MCP token does not include the required scope.',
           ),
         );
     }
@@ -175,7 +175,7 @@ export function registerMcpRoute(
     schema: {
       tags: ['MCP'],
       summary: 'Reject MCP GET requests',
-      security: [{ PineConnectMcpBearer: [] }],
+      security: [{ MCPNexusMcpBearer: [] }],
     },
   }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');
@@ -193,7 +193,7 @@ export function registerMcpRoute(
     schema: {
       tags: ['MCP'],
       summary: 'Reject MCP DELETE requests',
-      security: [{ PineConnectMcpBearer: [] }],
+      security: [{ MCPNexusMcpBearer: [] }],
     },
   }, async (request, reply) => {
     request.log.info({ requestId: request.id }, 'mcp_method_not_allowed');

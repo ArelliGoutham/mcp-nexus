@@ -11,7 +11,7 @@ export interface ProviderMcpCallInput {
   readonly endpointUrl: string;
   /** Request correlation ID used as the JSON-RPC request ID. */
   readonly requestId: string;
-  /** Native provider tool name, without Pine Connect wire-name prefixing. */
+  /** Native provider tool name, without MCP Nexus wire-name prefixing. */
   readonly nativeToolName: string;
   /** Raw MCP tool arguments supplied by the caller. */
   readonly arguments: unknown;

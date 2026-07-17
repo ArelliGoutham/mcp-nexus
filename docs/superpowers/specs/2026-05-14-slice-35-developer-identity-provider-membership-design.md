@@ -58,9 +58,9 @@ Add local realm support for:
 provider_developer
 ```
 
-The role means the authenticated user is allowed to enter the developer onboarding surface only after Pine Connect resolves at least one active provider membership for that user.
+The role means the authenticated user is allowed to enter the developer onboarding surface only after MCP Nexus resolves at least one active provider membership for that user.
 
-The role does not imply ownership of every provider. Ownership comes only from the Pine Connect provider membership table.
+The role does not imply ownership of every provider. Ownership comes only from the MCP Nexus provider membership table.
 
 ### Local Seed Users
 
@@ -68,11 +68,11 @@ Local development should provide deterministic test users without production har
 
 | Purpose | Example Local User | Roles |
 | --- | --- | --- |
-| Customer user | `local-user@pineconnect.local` | `end_user` |
-| Provider developer | `local-developer@pineconnect.local` | `provider_developer` |
-| Admin user | `local-admin@pineconnect.local` | `pine_admin` |
-| Security admin | `local-security@pineconnect.local` | `pine_security_admin` |
-| Read-only admin | `local-readonly@pineconnect.local` | `pine_readonly_admin` |
+| Customer user | `local-user@mcpnexus.local` | `end_user` |
+| Provider developer | `local-developer@mcpnexus.local` | `provider_developer` |
+| Admin user | `local-admin@mcpnexus.local` | `pine_admin` |
+| Security admin | `local-security@mcpnexus.local` | `pine_security_admin` |
+| Read-only admin | `local-readonly@mcpnexus.local` | `pine_readonly_admin` |
 
 Exact usernames/passwords must remain environment/local-doc controlled. Do not bake credentials into application code.
 
@@ -111,7 +111,7 @@ developer
 owner
 ```
 
-`owner` is provider-organization ownership inside Pine Connect. It is not a Pine admin role and cannot approve production registry changes.
+`owner` is provider-organization ownership inside MCP Nexus. It is not a Pine admin role and cannot approve production registry changes.
 
 ### Persistence Rules
 

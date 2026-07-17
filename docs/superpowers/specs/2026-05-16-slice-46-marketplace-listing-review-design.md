@@ -2,7 +2,7 @@
 
 ## Context
 
-Phase 5 turns Pine Connect from a private connector gateway into a controlled marketplace. Slice 45 created the Phase 5 roadmap and fixed the process rule: all Phase 5 feature slices use subagent-driven development with TDD, spec review, code-quality review, audit review, observability review, and security/masking review after each task.
+Phase 5 turns MCP Nexus from a private connector gateway into a controlled marketplace. Slice 45 created the Phase 5 roadmap and fixed the process rule: all Phase 5 feature slices use subagent-driven development with TDD, spec review, code-quality review, audit review, observability review, and security/masking review after each task.
 
 Slice 46 is the first implementation slice for that marketplace. It adds the internal listing record that developers can draft and submit, and Pine admins can review, approve, publish, unpublish, or reject. End-user marketplace discovery is intentionally not included here; Slice 47 will expose published listings to customers.
 

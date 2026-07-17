@@ -16,10 +16,10 @@ This slice improves developer and QA reliability only. It does not add provider 
 
 ## Success Criteria
 
-- A local tester can clear Pine Connect session state and Keycloak SSO state from the Account page.
+- A local tester can clear MCP Nexus session state and Keycloak SSO state from the Account page.
 - A local tester can force the next Keycloak sign-in screen when validating first-login behavior.
 - Claude Desktop through `mcp-remote` can probe canonical and path-scoped MCP OAuth metadata URLs without avoidable `404` responses.
-- Documentation captures the difference between Pine Connect app logout, Keycloak SSO logout, and `mcp-remote` cache reset.
+- Documentation captures the difference between MCP Nexus app logout, Keycloak SSO logout, and `mcp-remote` cache reset.
 - No docs, logs, tests, or UI surfaces expose OAuth codes, OAuth `state`, session cookies, MCP bearer tokens, provider tokens, or cached token file contents.
 
 ## Files
@@ -292,7 +292,7 @@ In `apps/web/src/app/auth/pine-connect/page.test.tsx`, add:
 it('adds prompt login to the Keycloak sign-in URL when force_login is requested', async () => {
   process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-  const element = await PineConnectAuthPage({
+  const element = await MCPNexusAuthPage({
     searchParams: Promise.resolve({
       force_login: 'true',
       client_name: 'Claude Desktop',
@@ -361,7 +361,7 @@ Expected: both commands pass.
 Add tests in `apps/api/src/__tests__/auth-route.test.ts`:
 
 ```ts
-it('clears Pine Connect session and returns a Keycloak logout URL', async () => {
+it('clears MCP Nexus session and returns a Keycloak logout URL', async () => {
   const keycloakAuthAdapter = createKeycloakAdapterMock({
     keycloakLogoutUrl: 'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
   });
@@ -614,7 +614,7 @@ Update `apps/docs/docs/validation/demo-readiness.md` with a short section:
 
 For local Keycloak testing, use **Reset login session** on the Account page when
 you need the next sign-in to show the Keycloak login page. **Sign out** clears
-only the Pine Connect browser session and may keep Keycloak SSO active.
+only the MCP Nexus browser session and may keep Keycloak SSO active.
 ```
 
 - [x] **Step 3: Update phase tracker**
@@ -680,11 +680,11 @@ Recorded result:
 
 ```text
 Audit eligibility: applicable because this slice changes auth logout and OAuth metadata behavior.
-Audit compliance: passed. Keycloak start records only safe boolean prompt-login metadata; Keycloak SSO reset reuses the existing session logout path when a Pine Connect session cookie is present; static metadata aliases do not create audit-relevant state changes.
+Audit compliance: passed. Keycloak start records only safe boolean prompt-login metadata; Keycloak SSO reset reuses the existing session logout path when a MCP Nexus session cookie is present; static metadata aliases do not create audit-relevant state changes.
 Observability eligibility: applicable because this slice changes API auth routes and MCP OAuth metadata route compatibility.
 Observability compliance: passed. No raw query strings, auth codes, OAuth state, session cookies, bearer tokens, provider tokens, or cached token file contents are logged or documented; Fastify request logging remains the route/request boundary.
 Spec compliance: passed. Subagent spec reviewers passed metadata aliases, Keycloak logout/force-login API behavior, and customer portal/docs behavior.
-Code quality review: passed for Slice 19 scope after review fixes. Metadata aliases share builders, alias OpenAPI output is hidden, UI logout/reset behavior uses the API client instead of duplicating redirect validation, stale Pine Connect session cookies are cleared during Keycloak SSO reset, and the generated OpenAPI logout request body is explicitly optional.
+Code quality review: passed for Slice 19 scope after review fixes. Metadata aliases share builders, alias OpenAPI output is hidden, UI logout/reset behavior uses the API client instead of duplicating redirect validation, stale MCP Nexus session cookies are cleared during Keycloak SSO reset, and the generated OpenAPI logout request body is explicitly optional.
 ```
 
 - [x] **Step 4: Commit**

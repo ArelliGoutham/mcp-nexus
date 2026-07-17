@@ -4,7 +4,7 @@ import type { CurrentUserDetails } from '../auth/current-user.js';
  * Authenticated actor context used by organization policy application services.
  */
 export interface OrganizationPolicyActor {
-  /** Current authenticated Pine Connect user. */
+  /** Current authenticated MCP Nexus user. */
   readonly user: CurrentUserDetails;
   /** Request correlation identifier written to logs and audit events. */
   readonly requestId: string;

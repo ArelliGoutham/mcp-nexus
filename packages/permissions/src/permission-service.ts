@@ -107,7 +107,7 @@ export interface PermissionServiceOptions {
 export interface PermissionRequestContext {
   /** Request correlation ID for audit events. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: ConnectionEnvironment;
   /** Authenticated actor user ID responsible for the operation. */
   readonly actorUserId: string;
@@ -117,7 +117,7 @@ export interface PermissionRequestContext {
  * Tool context required to resolve a user's effective tool permission.
  */
 export interface ResolveToolPermissionInput extends PermissionRequestContext {
-  /** Pine Connect user ID that owns the permission decision. */
+  /** MCP Nexus user ID that owns the permission decision. */
   readonly userId: string;
   /** Provider registry ID that owns the MCP server. */
   readonly providerId: string;
@@ -169,7 +169,7 @@ export interface PermissionToolContext {
  * Input for listing all effective permission states for one connector.
  */
 export interface ListToolPermissionsInput extends PermissionRequestContext {
-  /** Pine Connect user ID that owns the permission decision. */
+  /** MCP Nexus user ID that owns the permission decision. */
   readonly userId: string;
   /** Provider registry ID that owns the MCP server. */
   readonly providerId: string;

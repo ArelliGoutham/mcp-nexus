@@ -12,7 +12,7 @@
 ## Goal
 
 Bring shared MCP Nexus visual primitives closer to the approved prototype so customer, admin,
-developer, auth-adjacent, and docs surfaces use one visual language instead of a mix of Pine Connect
+developer, auth-adjacent, and docs surfaces use one visual language instead of a mix of MCP Nexus
 and MCP Nexus styling.
 
 ## Ownership

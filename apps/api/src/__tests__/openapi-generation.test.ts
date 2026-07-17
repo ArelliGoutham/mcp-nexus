@@ -139,10 +139,10 @@ describe('OpenAPI generation', () => {
       const document = app.swagger() as OpenApiTestDocument;
 
       expect(document.openapi).toBe('3.1.0');
-      expect(document.info.title).toBe('Pine Connect API');
+      expect(document.info.title).toBe('MCP Nexus API');
       expect(Object.keys(document.components?.securitySchemes ?? {}).sort()).toEqual([
-        'PineConnectMcpBearer',
-        'PineConnectSession',
+        'MCPNexusMcpBearer',
+        'MCPNexusSession',
       ]);
       expect(document['x-tagGroups']).toEqual([
         { name: 'Start and auth', tags: ['Health', 'Auth', 'OAuth'] },
@@ -517,8 +517,8 @@ describe('OpenAPI generation', () => {
           'message',
         ),
       ).toEqual([
-        'Pine Connect could not verify marketplace listing access. Try again shortly.',
-        'Pine Connect could not verify your session. Try again shortly.',
+        'MCP Nexus could not verify marketplace listing access. Try again shortly.',
+        'MCP Nexus could not verify your session. Try again shortly.',
       ]);
       expect(
         responsePropertyConstValues(document, '/admin/marketplace-listings', 'get', '503', 'error'),
@@ -591,8 +591,8 @@ describe('OpenAPI generation', () => {
           'message',
         ),
       ).toEqual([
-        'Pine Connect could not complete that marketplace listing action right now.',
-        'Pine Connect could not verify your admin session. Try again shortly.',
+        'MCP Nexus could not complete that marketplace listing action right now.',
+        'MCP Nexus could not verify your admin session. Try again shortly.',
       ]);
       const runtimeSafetyProperties = responseSchema(
         document,

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` or `superpowers:executing-plans` to implement this plan task-by-task. Workers must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, code quality review, audit eligibility review, observability eligibility review, and final verification.
 
-**Goal:** Let Pine Connect admins discover tools from configured MCP endpoints and review/classify tool metadata before those tools become user-visible or callable.
+**Goal:** Let MCP Nexus admins discover tools from configured MCP endpoints and review/classify tool metadata before those tools become user-visible or callable.
 
 **Architecture:** Extend the existing modular monolith boundaries. Provider MCP protocol discovery lives behind the router provider-client port. Registry tool read/update/discovery persistence lives in `packages/registry` and `packages/db`. Admin orchestration, RBAC, audit, safe response mapping, and OpenAPI routes live in `apps/api`. The admin dashboard consumes only safe DTOs from `apps/web`.
 
@@ -379,6 +379,6 @@ Final review findings were addressed before merge:
 - Invalid provider discovery payloads return safe operational failures instead of raw parse exceptions.
 - Missing MCP servers return `404` from the admin tool list API.
 - Admin UI surfaces safe endpoint/tool load failures instead of swallowing them.
-- Admin and runtime audit metadata use safe Pine Connect wire names instead of provider-native tool names.
+- Admin and runtime audit metadata use safe MCP Nexus wire names instead of provider-native tool names.
 - OpenAPI status docs include the `404` response on the admin tool list route.
 - Generated wire names are bounded for long valid provider/server/tool names.

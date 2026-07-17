@@ -3,8 +3,8 @@
 ## Scope
 
 - Target environment:
-- Pine Connect API public URL:
-- Pine Connect web public URL:
+- MCP Nexus API public URL:
+- MCP Nexus web public URL:
 - Swiggy provider slug:
 - Swiggy MCP server slug:
 - Approved tool wire name:
@@ -16,10 +16,10 @@
 
 - [ ] Swiggy OAuth client ID loaded from approved configuration.
 - [ ] Swiggy OAuth client secret loaded from approved secret manager.
-- [ ] Pine Connect callback URL allow-listed by Swiggy.
+- [ ] MCP Nexus callback URL allow-listed by Swiggy.
 - [ ] Swiggy MCP endpoint active for the target environment.
-- [ ] Pine Connect audit enabled.
-- [ ] Pine Connect log masking enabled.
+- [ ] MCP Nexus audit enabled.
+- [ ] MCP Nexus log masking enabled.
 - [ ] Emergency provider disable path known to operator.
 
 ## Preflight Result
@@ -31,11 +31,11 @@
 
 ## Validation Result
 
-- [ ] User completed Pine Connect login.
+- [ ] User completed MCP Nexus login.
 - [ ] User completed Swiggy OAuth.
-- [ ] Pine Connect connection status became active.
+- [ ] MCP Nexus connection status became active.
 - [ ] User allowed one low-risk Swiggy tool.
-- [ ] Pine Connect exposed the approved Swiggy tool.
+- [ ] MCP Nexus exposed the approved Swiggy tool.
 - [ ] Approved Swiggy tool call routed successfully.
 - [ ] Unapproved Swiggy tool call was blocked before downstream execution.
 - [ ] Audit events contain request IDs and safe provider/MCP/tool identifiers.

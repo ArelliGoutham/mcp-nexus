@@ -6,7 +6,7 @@
 
 **Architecture:** Keep the existing modular monolith. Add server-side admin authorization in the API, add admin read models to the registry repository, then replace the hardcoded admin dashboard with API-backed data. The admin portal remains separate from the customer portal and React hiding is never treated as authorization.
 
-**Tech Stack:** Fastify, Next.js, React, TypeScript, Zod-compatible DTO validation, Kysely/PostgreSQL, Vitest, existing Pine Connect auth/session services, existing registry repository boundaries.
+**Tech Stack:** Fastify, Next.js, React, TypeScript, Zod-compatible DTO validation, Kysely/PostgreSQL, Vitest, existing MCP Nexus auth/session services, existing registry repository boundaries.
 
 ---
 
@@ -172,7 +172,7 @@ import { resolveAdminAccess } from '../admin/admin-rbac.js';
 function accessFor(roles: readonly PineRole[]) {
   return resolveAdminAccess({
     id: '11111111-1111-4111-8111-111111111111',
-    email: 'admin@pineconnect.local',
+    email: 'admin@mcpnexus.local',
     displayName: 'Admin User',
     roles,
   });
@@ -244,7 +244,7 @@ const adminRolePriority: readonly PineRole[] = [
 ];
 
 /**
- * Resolves admin portal capabilities from the authenticated Pine Connect roles.
+ * Resolves admin portal capabilities from the authenticated MCP Nexus roles.
  */
 export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
   const role = adminRolePriority.find((candidate) => user.roles.includes(candidate)) ?? null;
@@ -714,7 +714,7 @@ expect(response.json()).toEqual({
   authenticated: true,
   user: {
     id: '11111111-1111-4111-8111-111111111111',
-    email: 'local-admin@pineconnect.local',
+    email: 'local-admin@mcpnexus.local',
     displayName: 'Local Admin',
     roles: [role],
   },
@@ -733,14 +733,14 @@ Use these safe denial bodies:
 ```ts
 {
   error: 'authentication_required',
-  message: 'Sign in to Pine Connect to access admin management.'
+  message: 'Sign in to MCP Nexus to access admin management.'
 }
 ```
 
 ```ts
 {
   error: 'insufficient_admin_role',
-  message: 'Your Pine Connect account cannot access admin management.'
+  message: 'Your MCP Nexus account cannot access admin management.'
 }
 ```
 
@@ -876,7 +876,7 @@ Create `apps/web/src/lib/admin-api-client.ts`:
 ```ts
 import { fetchJson, type SessionResponse } from './connector-api-client.js';
 
-const genericAdminApiErrorMessage = 'Pine Connect could not load admin data. Please try again.';
+const genericAdminApiErrorMessage = 'MCP Nexus could not load admin data. Please try again.';
 
 export class AdminApiError extends Error {
   readonly userMessage: string;
@@ -1035,7 +1035,7 @@ describe('AdminRegistryOverview', () => {
       authenticated: true,
       user: {
         id: 'user-id',
-        email: 'end-user@pineconnect.local',
+        email: 'end-user@mcpnexus.local',
         displayName: 'End User',
         roles: ['end_user'],
       },
@@ -1058,7 +1058,7 @@ describe('AdminRegistryOverview', () => {
       authenticated: true,
       user: {
         id: 'admin-id',
-        email: 'admin@pineconnect.local',
+        email: 'admin@mcpnexus.local',
         displayName: 'Admin User',
         roles: ['pine_admin'],
       },
@@ -1150,8 +1150,8 @@ export function AdminSignInState() {
   return (
     <section className="pc-hero-panel">
       <p className="eyebrow">Admin management</p>
-      <h2>Sign in to Pine Connect admin</h2>
-      <p>Use an account with a Pine Connect admin role to continue.</p>
+      <h2>Sign in to MCP Nexus admin</h2>
+      <p>Use an account with a MCP Nexus admin role to continue.</p>
       <a className="auth-primary-action" href="/auth/pine-connect">
         Sign in
       </a>
@@ -1164,7 +1164,7 @@ export function AdminAccessDeniedState() {
     <section className="pc-hero-panel">
       <p className="eyebrow">Access denied</p>
       <h2>Admin access required</h2>
-      <p>Your Pine Connect account cannot access admin management.</p>
+      <p>Your MCP Nexus account cannot access admin management.</p>
     </section>
   );
 }
@@ -1268,7 +1268,7 @@ Create `apps/docs/docs/operations/admin-dashboard.md`:
 ```md
 # Admin Dashboard
 
-The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
+The MCP Nexus admin dashboard is the internal management surface for registry and operational workflows.
 
 Slice 21 enables read-only registry visibility and server-side admin RBAC.
 

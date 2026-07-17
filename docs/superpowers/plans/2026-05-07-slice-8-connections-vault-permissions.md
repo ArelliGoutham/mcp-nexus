@@ -4,9 +4,9 @@
 
 **Goal:** Add durable user connection, encrypted vault token, and per-tool permission persistence without adding external provider OAuth callbacks or downstream MCP routing.
 
-**Architecture:** Keep Pine Connect as a modular monolith. Add focused `connections`, `vault`, and `permissions` packages for domain rules and ports; add Kysely-backed persistence adapters in `packages/db`; wire authenticated end-user APIs through `apps/api`; update the user portal and local smoke only after backend persistence is in place.
+**Architecture:** Keep MCP Nexus as a modular monolith. Add focused `connections`, `vault`, and `permissions` packages for domain rules and ports; add Kysely-backed persistence adapters in `packages/db`; wire authenticated end-user APIs through `apps/api`; update the user portal and local smoke only after backend persistence is in place.
 
-**Tech Stack:** TypeScript, Zod, Fastify, Kysely/PostgreSQL, Vitest, Next.js App Router, Pino redaction, Pine Connect audit writer.
+**Tech Stack:** TypeScript, Zod, Fastify, Kysely/PostgreSQL, Vitest, Next.js App Router, Pino redaction, MCP Nexus audit writer.
 
 ---
 
@@ -434,8 +434,8 @@ it('rejects local vault encryption outside local and dev', () => {
       NODE_ENV: 'production',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
-      APP_BASE_URL: 'https://app.pineconnect.example',
-      API_PUBLIC_URL: 'https://api.pineconnect.example',
+      APP_BASE_URL: 'https://app.mcpnexus.example',
+      API_PUBLIC_URL: 'https://api.mcpnexus.example',
       TOKEN_ENCRYPTION_MODE: 'local',
       TOKEN_ENCRYPTION_LOCAL_SECRET: 'local-development-vault-secret-change-me-0001',
       TOKEN_ENCRYPTION_KEY_VERSION: 'local-v1',
@@ -935,7 +935,7 @@ Extend `scripts/smoke/local-e2e-demo-smoke.test.mjs` so mocked fetch must observ
 Assert the smoke runner logs only:
 
 ```text
-Pine Connect local E2E smoke passed
+MCP Nexus local E2E smoke passed
 ```
 
 - [ ] **Step 2: Run smoke test and confirm red**
@@ -1007,7 +1007,7 @@ set -a; . ./.env; set +a; pnpm db:seed:registry
 set -a; . ./.env; set +a; pnpm smoke:local
 ```
 
-Expected: `Pine Connect local E2E smoke passed`.
+Expected: `MCP Nexus local E2E smoke passed`.
 
 - [ ] **Step 2: Update trackers**
 

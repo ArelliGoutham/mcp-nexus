@@ -37,11 +37,11 @@ export interface KeycloakAuthStateRecord {
   readonly stateHash: string;
   /** Whether the browser started a sign-in or registration flow. */
   readonly mode: KeycloakAuthMode;
-  /** Pine Connect environment that created the state. */
+  /** MCP Nexus environment that created the state. */
   readonly environment: AuthEnvironment;
   /** Keycloak callback redirect URI used for this authorization request. */
   readonly redirectUri: string;
-  /** Validated Pine Connect destination after auth completion. */
+  /** Validated MCP Nexus destination after auth completion. */
   readonly returnTo: string;
   /** Optional AI-client metadata to record after successful sign-in. */
   readonly aiClient: KeycloakAuthStateAiClient | null;
@@ -59,7 +59,7 @@ export interface KeycloakAuthStateRecord {
 export interface ConsumeKeycloakAuthStateInput {
   /** SHA-256 hash of the callback state value. */
   readonly stateHash: string;
-  /** Expected Pine Connect environment for the callback. */
+  /** Expected MCP Nexus environment for the callback. */
   readonly environment: AuthEnvironment;
   /** Current request time used for expiry and consumption. */
   readonly now: Date;

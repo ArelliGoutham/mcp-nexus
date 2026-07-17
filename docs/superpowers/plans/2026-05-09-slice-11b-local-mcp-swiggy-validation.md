@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must also follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Finish Phase 1 validation by proving a real local no-auth downstream MCP call through Pine Connect and documenting the live Swiggy validation path safely.
+**Goal:** Finish Phase 1 validation by proving a real local no-auth downstream MCP call through MCP Nexus and documenting the live Swiggy validation path safely.
 
 **Architecture:** Keep Slice 11B as a validation slice. Add a deterministic local JSON-RPC MCP fixture process for `local_test/echo`, extend the local smoke flow to call the real downstream fixture only after connection and permission allow, add denied-call validation, and update Docusaurus/runbook docs with safe Swiggy steps. Live Swiggy execution stays manual and credential-gated until target credentials, callback allow-lists, and active endpoints are available.
 
@@ -213,7 +213,7 @@ In `runLocalE2eSmoke`, auto-start the local MCP fixture only when:
 env.PINE_LOCAL_MCP_FIXTURE_AUTO_START === 'true'
 ```
 
-Use the fixture URL only for the downstream server. Do not rewrite Pine Connect registry data from the smoke script.
+Use the fixture URL only for the downstream server. Do not rewrite MCP Nexus registry data from the smoke script.
 
 - [x] **Step 5: Verify focused smoke tests**
 
@@ -382,6 +382,6 @@ git commit -m "test: validate local mcp fixture smoke"
 - Swiggy tools can be discovered or imported for the target environment: Task 4 documents credential-gated setup and endpoint activation.
 - User can connect Swiggy auth where credentials and callback allow-lists are available: Task 4.
 - User can grant Swiggy tool permissions: Task 4 documents the validation flow; local deterministic permission mutation remains Task 2.
-- Approved Swiggy tool call through Pine Connect: Task 4, manual credential-gated.
+- Approved Swiggy tool call through MCP Nexus: Task 4, manual credential-gated.
 - Blocked Swiggy tool call before downstream provider: Task 4, manual credential-gated; local deterministic denied-call proof remains Task 2.
 - Audit events and logs remain masked: Task 5.

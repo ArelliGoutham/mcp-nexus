@@ -8,7 +8,7 @@ sidebar_label: Organization marketplace policy
 
 Organization marketplace policy lets authorized organization admins control
 which marketplace listings and runtime MCP tools are available to their users.
-The policy is enforced by Pine Connect services before marketplace results,
+The policy is enforced by MCP Nexus services before marketplace results,
 listing detail pages, connector handoffs, and MCP runtime tool exposure are
 returned to the caller.
 
@@ -74,7 +74,7 @@ marketplace, connector, or MCP URLs.
 
 Marketplace list and detail APIs call the organization policy evaluator before
 returning listings. Blocked detail requests use the same safe hidden/not-found
-shape as unknown listings so Pine Connect does not reveal blocked inventory.
+shape as unknown listings so MCP Nexus does not reveal blocked inventory.
 
 MCP runtime exposure applies the same organization policy when marketplace
 policy affects tools. Tool exposure respects provider, MCP server, category,

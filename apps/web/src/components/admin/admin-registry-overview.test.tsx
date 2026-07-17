@@ -23,7 +23,7 @@ describe('AdminRegistryOverview', () => {
           json: () =>
             Promise.resolve({
               error: 'authentication_required',
-              message: 'Sign in to Pine Connect to access admin management.',
+              message: 'Sign in to MCP Nexus to access admin management.',
               token: 'raw-session-token',
             }),
         }),
@@ -52,7 +52,7 @@ describe('AdminRegistryOverview', () => {
           json: () =>
             Promise.resolve({
               error: 'insufficient_admin_role',
-              message: 'Your Pine Connect account cannot access admin management.',
+              message: 'Your MCP Nexus account cannot access admin management.',
               cookie: 'pine_session=secret',
             }),
         }),
@@ -63,7 +63,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Admin access denied' })).toBeTruthy();
     expect(
-      screen.getByText('Your Pine Connect account cannot access admin management.'),
+      screen.getByText('Your MCP Nexus account cannot access admin management.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('pine_session=secret');
   });
@@ -259,7 +259,7 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview />);
 
     expect(
-      await screen.findByText('Pine Connect could not load admin registry data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load admin registry data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('postgres://secret-db');
     expect(document.body.textContent).not.toContain('raw-token');
@@ -1173,7 +1173,7 @@ describe('AdminRegistryOverview', () => {
     );
 
     await expect(listAdminMarketplaceListingBadges('listing-1')).rejects.toMatchObject({
-      userMessage: 'Pine Connect could not load admin registry data. Please try again.',
+      userMessage: 'MCP Nexus could not load admin registry data. Please try again.',
     });
   });
 
@@ -2578,7 +2578,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(
       await screen.findByText(
-        'Pine Connect could not load masked audit events. Try again shortly.',
+        'MCP Nexus could not load masked audit events. Try again shortly.',
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
@@ -2628,7 +2628,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(
       await screen.findByText(
-        'Pine Connect could not load masked audit events. Try again shortly.',
+        'MCP Nexus could not load masked audit events. Try again shortly.',
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
@@ -2653,7 +2653,7 @@ describe('AdminRegistryOverview', () => {
           json: () =>
             Promise.resolve({
               error: 'admin_operations_summary_unavailable',
-              message: 'Pine Connect could not load operations summary. Try again shortly.',
+              message: 'MCP Nexus could not load operations summary. Try again shortly.',
               endpointUrl: 'https://provider.example.com/mcp?token=raw-token',
             }),
         })
@@ -2663,7 +2663,7 @@ describe('AdminRegistryOverview', () => {
     render(<AdminRegistryOverview />);
 
     expect(
-      await screen.findByText('Pine Connect could not load operations summary. Try again shortly.'),
+      await screen.findByText('MCP Nexus could not load operations summary. Try again shortly.'),
     ).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Governance overview' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://provider.example.com');

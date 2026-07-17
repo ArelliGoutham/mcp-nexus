@@ -4,7 +4,7 @@
 >
 > **Repo standard:** Every worker and reviewer must follow `docs/engineering/agent-development-process.md`. This includes TDD first, server-side authorization thinking, audit/observability eligibility checks, SOLID/module-boundary discipline, spec compliance review, code quality review, and final verification.
 
-**Goal:** Implement the Pine Connect registry model for provider companies, multiple MCP servers per provider, MCP endpoints, MCP tools, categories, local no-auth fixtures, and Swiggy example fixtures.
+**Goal:** Implement the MCP Nexus registry model for provider companies, multiple MCP servers per provider, MCP endpoints, MCP tools, categories, local no-auth fixtures, and Swiggy example fixtures.
 
 **Architecture:** Keep Slice 2 as a modular-monolith foundation. Add a pure `@pine-connect/registry` package for domain schemas, enums, repository contracts, and seed fixtures; implement PostgreSQL persistence in `@pine-connect/db` through Kysely migrations and a Kysely-backed repository adapter. This slice does not implement user auth, provider OAuth, vault storage, MCP routing, or portal UI flows.
 
@@ -88,17 +88,17 @@ In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, replace this current
 with:
 
 ```markdown
-- End-user connector management and Pine Connect admin management are separate portal responsibilities.
-- Initial deployment should use separate web surfaces for the user portal and admin portal while sharing the same Keycloak realm and Pine Connect API.
+- End-user connector management and MCP Nexus admin management are separate portal responsibilities.
+- Initial deployment should use separate web surfaces for the user portal and admin portal while sharing the same Keycloak realm and MCP Nexus API.
 - Same portal versus separate developer dashboard for external provider self-serve onboarding: Deferred.
 ```
 
 - [ ] **Step 2: Update product documentation**
 
-In `docs/product/2026-05-05-pine-connect-product.md`, under `### Pine Connect Admin / Management`, add:
+In `docs/product/2026-05-05-pine-connect-product.md`, under `### MCP Nexus Admin / Management`, add:
 
 ```markdown
-The admin dashboard is a separate management surface from the end-user connector portal. Both surfaces use the same Pine Connect identity system, but admin access requires admin roles and server-side authorization policies. Admin roles are not granted by self-service end-user signup.
+The admin dashboard is a separate management surface from the end-user connector portal. Both surfaces use the same MCP Nexus identity system, but admin access requires admin roles and server-side authorization policies. Admin roles are not granted by self-service end-user signup.
 ```
 
 Under `## End User Stories`, add:
@@ -112,7 +112,7 @@ The end-user portal is the canonical user-facing surface for connector discovery
 In `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`, replace the first paragraph under `## Dashboard Authentication And RBAC` with:
 
 ```markdown
-Pine Connect has two web portal responsibilities: an end-user connector portal and an admin management portal. They can be deployed as separate Next.js apps or separate web surfaces, but they share the same Pine Connect identity system. Users authenticate through Keycloak-backed OIDC in dev, UAT, and prod. Local development can use dev-auth mode or local Keycloak depending on the test scenario.
+MCP Nexus has two web portal responsibilities: an end-user connector portal and an admin management portal. They can be deployed as separate Next.js apps or separate web surfaces, but they share the same MCP Nexus identity system. Users authenticate through Keycloak-backed OIDC in dev, UAT, and prod. Local development can use dev-auth mode or local Keycloak depending on the test scenario.
 ```
 
 Then add this paragraph after the role list:
@@ -1279,7 +1279,7 @@ export type StringArrayColumn = ColumnType<
 >;
 
 /**
- * Row shape for Pine Connect runtime metadata values created by foundational migrations.
+ * Row shape for MCP Nexus runtime metadata values created by foundational migrations.
  */
 export interface RuntimeMetadataTable {
   readonly key: string;
@@ -1352,7 +1352,7 @@ export interface McpToolTable {
 }
 
 /**
- * Database schema known to the Pine Connect database package.
+ * Database schema known to the MCP Nexus database package.
  */
 export interface PineDatabase {
   readonly pine_runtime_metadata: RuntimeMetadataTable;
@@ -1542,7 +1542,7 @@ export function createMigrationProvider(): MigrationProvider {
 }
 
 /**
- * Creates a Kysely migrator for Pine Connect database migrations.
+ * Creates a Kysely migrator for MCP Nexus database migrations.
  */
 export function createMigrator(db: Kysely<PineDatabase>): Migrator {
   return new Migrator({

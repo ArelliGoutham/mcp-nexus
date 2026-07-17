@@ -1,6 +1,6 @@
 # @pine-connect/sdk-safety
 
-Shared TypeScript safety helpers for Pine Connect SDK error serialization and redaction.
+Shared TypeScript safety helpers for MCP Nexus SDK error serialization and redaction.
 
 ## Publication Status
 
@@ -41,7 +41,7 @@ log credentials.
 Never log tokens, authorization headers, cookies, OAuth codes, provider secrets, or
 credential-bearing URLs before passing evidence through redaction and no-secrets checks.
 
-Report SDK security issues and suspected vulnerabilities through the existing Pine Connect issue
+Report SDK security issues and suspected vulnerabilities through the existing MCP Nexus issue
 tracker: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues. Do not paste tokens,
 authorization headers, cookies, OAuth codes, provider secrets, private keys, credential-bearing URLs,
 raw provider payloads, raw MCP tool arguments, or other secrets into issues, logs, screenshots, or

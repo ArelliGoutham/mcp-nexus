@@ -53,7 +53,7 @@ type NullableTimestampColumn = ColumnType<
 >;
 
 /**
- * Row shape for Pine Connect runtime metadata values created by foundational migrations.
+ * Row shape for MCP Nexus runtime metadata values created by foundational migrations.
  */
 export interface RuntimeMetadataTable {
   readonly key: string;
@@ -142,7 +142,7 @@ export interface McpToolTable {
 }
 
 /**
- * Row shape for Pine Connect users resolved from dev or external identity providers.
+ * Row shape for MCP Nexus users resolved from dev or external identity providers.
  */
 export interface PineUserTable {
   readonly id: Generated<string>;
@@ -158,7 +158,7 @@ export interface PineUserTable {
 }
 
 /**
- * Row shape for Pine Connect user consent records.
+ * Row shape for MCP Nexus user consent records.
  */
 export interface UserConsentTable {
   readonly id: Generated<string>;
@@ -173,7 +173,7 @@ export interface UserConsentTable {
 }
 
 /**
- * Row shape for server-side Pine Connect sessions storing only hashed session bindings.
+ * Row shape for server-side MCP Nexus sessions storing only hashed session bindings.
  */
 export interface PineSessionTable {
   readonly id: Generated<string>;
@@ -186,7 +186,7 @@ export interface PineSessionTable {
 }
 
 /**
- * Row shape for AI-client connection state owned by Pine Connect users.
+ * Row shape for AI-client connection state owned by MCP Nexus users.
  */
 export interface AiClientConnectionTable {
   readonly id: Generated<string>;
@@ -841,7 +841,7 @@ export interface RuntimeRateLimitPolicyTable {
 }
 
 /**
- * Database schema known to the Pine Connect database package.
+ * Database schema known to the MCP Nexus database package.
  */
 export interface PineDatabase {
   readonly pine_runtime_metadata: RuntimeMetadataTable;

@@ -572,12 +572,12 @@ const rawConfigSchema = z
   });
 
 /**
- * Supported Pine Connect deployment environments.
+ * Supported MCP Nexus deployment environments.
  */
 export type PineEnvironment = z.infer<typeof environmentSchema>;
 
 /**
- * Supported authentication modes for Pine Connect startup configuration.
+ * Supported authentication modes for MCP Nexus startup configuration.
  */
 export type AuthMode = z.infer<typeof authModeSchema>;
 
@@ -638,7 +638,7 @@ export interface ProviderOAuthRuntimeConfig {
 }
 
 /**
- * Parsed and validated Pine Connect runtime configuration.
+ * Parsed and validated MCP Nexus runtime configuration.
  */
 export interface PineConfig {
   readonly environment: PineEnvironment;
@@ -756,7 +756,7 @@ export interface PineConfig {
 }
 
 /**
- * Parses and validates Pine Connect runtime configuration from environment variables.
+ * Parses and validates MCP Nexus runtime configuration from environment variables.
  */
 export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string>): PineConfig {
   const parsed = rawConfigSchema.parse(env);

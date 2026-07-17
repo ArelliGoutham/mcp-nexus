@@ -88,7 +88,7 @@ export const highRiskConfirmationSessionRecordSchema = highRiskConfirmationTarge
  * Safe target metadata that scopes a high-risk confirmation session.
  */
 export interface HighRiskConfirmationTarget {
-  /** Pine Connect authenticated user identifier. */
+  /** MCP Nexus authenticated user identifier. */
   readonly userId: string;
   /** Provider registry slug. */
   readonly providerSlug: string;
@@ -173,7 +173,7 @@ export interface HighRiskConfirmationStoreReadInput {
 export interface HighRiskConfirmationStoreApproveInput {
   /** Opaque confirmation session identifier. */
   readonly sessionId: string;
-  /** Pine Connect authenticated user identifier that must own the session. */
+  /** MCP Nexus authenticated user identifier that must own the session. */
   readonly userId: string;
   /** Replacement hash for the approval-issued one-time token. */
   readonly tokenHash: string;
@@ -187,7 +187,7 @@ export interface HighRiskConfirmationStoreApproveInput {
 export interface HighRiskConfirmationStoreDenyInput {
   /** Opaque confirmation session identifier. */
   readonly sessionId: string;
-  /** Pine Connect authenticated user identifier that must own the session. */
+  /** MCP Nexus authenticated user identifier that must own the session. */
   readonly userId: string;
   /** Current timestamp supplied by the caller for deterministic expiry checks. */
   readonly now: Date;
@@ -381,7 +381,7 @@ export interface ReadHighRiskConfirmationSessionInput {
 export interface ApproveHighRiskConfirmationSessionInput {
   /** Opaque confirmation session identifier. */
   readonly sessionId: string;
-  /** Pine Connect authenticated user identifier that must own the session. */
+  /** MCP Nexus authenticated user identifier that must own the session. */
   readonly userId: string;
 }
 
@@ -673,7 +673,7 @@ export class HighRiskConfirmationService {
 }
 
 /**
- * Removes Pine Connect confirmation token transport fields from tool arguments
+ * Removes MCP Nexus confirmation token transport fields from tool arguments
  * before digesting or forwarding arguments to a provider MCP.
  */
 export function stripConfirmationTokenFields<T>(value: T): T {

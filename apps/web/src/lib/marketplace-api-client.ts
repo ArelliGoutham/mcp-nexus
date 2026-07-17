@@ -1,14 +1,14 @@
 import { getPublicApiBaseUrl } from './public-runtime-config.js';
 
 const genericMarketplaceApiErrorMessage =
-  'Pine Connect could not load marketplace data. Please try again.';
+  'MCP Nexus could not load marketplace data. Please try again.';
 
 const safeMarketplaceApiErrorMessages = new Set([
-  'Sign in to Pine Connect to browse the marketplace.',
-  'Your Pine Connect account cannot access the marketplace.',
-  'Pine Connect could not find that marketplace listing.',
-  'Pine Connect could not verify your session. Try again shortly.',
-  'Pine Connect could not load marketplace data. Please try again.',
+  'Sign in to MCP Nexus to browse the marketplace.',
+  'Your MCP Nexus account cannot access the marketplace.',
+  'MCP Nexus could not find that marketplace listing.',
+  'MCP Nexus could not verify your session. Try again shortly.',
+  'MCP Nexus could not load marketplace data. Please try again.',
   'Your organization policy does not allow marketplace access.',
 ]);
 
@@ -169,7 +169,7 @@ export function getMarketplaceApiErrorMessage(error: unknown): string {
   }
 
   if (error instanceof TypeError) {
-    return 'Pine Connect API is unavailable. Try again shortly.';
+    return 'MCP Nexus API is unavailable. Try again shortly.';
   }
 
   return genericMarketplaceApiErrorMessage;

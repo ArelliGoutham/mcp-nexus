@@ -17,7 +17,7 @@ test('builds a sanitized phase 1 local validation report', () => {
         id: 'local_smoke',
         label: 'Local MCP smoke',
         status: 'pass',
-        evidence: 'Pine Connect local E2E smoke passed',
+        evidence: 'MCP Nexus local E2E smoke passed',
       },
     ],
   });
@@ -111,7 +111,7 @@ test('runner writes caller-supplied sanitized local command evidence from env JS
       id: 'local_smoke',
       label: 'pnpm smoke:local',
       status: 'pass',
-      evidence: 'Pine Connect local E2E smoke passed',
+      evidence: 'MCP Nexus local E2E smoke passed',
     },
     {
       id: 'docs_build',
@@ -140,7 +140,7 @@ test('runner writes caller-supplied sanitized local command evidence from env JS
   assert.match(writtenMarkdown, /Local command evidence status: pass/u);
   assert.match(
     writtenMarkdown,
-    /\| pnpm smoke:local \| pass \| Pine Connect local E2E smoke passed \|/u,
+    /\| pnpm smoke:local \| pass \| MCP Nexus local E2E smoke passed \|/u,
   );
   assert.match(
     writtenMarkdown,

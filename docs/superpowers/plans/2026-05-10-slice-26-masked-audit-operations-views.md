@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Give Pine Connect admins safe visibility into masked audit events and operational provider health without exposing secrets or raw provider data.
+**Goal:** Give MCP Nexus admins safe visibility into masked audit events and operational provider health without exposing secrets or raw provider data.
 
 **Architecture:** Add a masked audit read model in `packages/audit` and a Kysely-backed read adapter in `packages/db`. Expose read-only admin endpoints through the existing admin route/RBAC boundary and render audit/operations sections inside the existing admin portal shell. Keep all masking logic server-side and repeat safe-response validation in the web client.
 

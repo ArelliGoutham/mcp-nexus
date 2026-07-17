@@ -124,7 +124,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-16T00:00:00.000Z');
@@ -363,7 +363,7 @@ describe('organization marketplace policy admin routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'organization_marketplace_policy_forbidden',
-      message: 'Your Pine Connect account cannot access that organization policy.',
+      message: 'Your MCP Nexus account cannot access that organization policy.',
       reason: 'organization_membership_required',
     });
     expect(JSON.stringify(response.json())).not.toMatch(unsafeTextPattern);
@@ -410,7 +410,7 @@ describe('organization marketplace policy admin routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'organization_marketplace_policy_forbidden',
-      message: 'Your Pine Connect account cannot access that organization policy.',
+      message: 'Your MCP Nexus account cannot access that organization policy.',
       reason: 'organization_admin_membership_required',
     });
     expect(repository.findPolicyForOrganization).not.toHaveBeenCalled();
@@ -570,7 +570,7 @@ describe('organization marketplace policy admin routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'organization_marketplace_policy_unavailable',
-      message: 'Pine Connect could not complete that organization policy request right now.',
+      message: 'MCP Nexus could not complete that organization policy request right now.',
     });
     expect(repository.upsertPolicy).toHaveBeenCalledWith({
       organizationId,
@@ -604,7 +604,7 @@ describe('organization marketplace policy admin routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'organization_marketplace_policy_unavailable',
-      message: 'Pine Connect could not complete that organization policy request right now.',
+      message: 'MCP Nexus could not complete that organization policy request right now.',
     });
     expect(repository.applyTemplate).toHaveBeenCalledWith({
       organizationId,
@@ -768,7 +768,7 @@ describe('organization marketplace policy admin routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'organization_marketplace_policy_unavailable',
-      message: 'Pine Connect could not complete that organization policy request right now.',
+      message: 'MCP Nexus could not complete that organization policy request right now.',
     });
     expect(JSON.stringify(response.json())).not.toMatch(unsafeTextPattern);
 

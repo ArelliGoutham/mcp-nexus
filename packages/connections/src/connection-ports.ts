@@ -4,7 +4,7 @@ import type { ConnectionAuthBoundary, ConnectionEnvironment, ConnectionStatus, U
  * Target that uniquely identifies a user connection boundary.
  */
 export interface UserConnectionTarget {
-  /** Pine Connect user ID that owns the connection. */
+  /** MCP Nexus user ID that owns the connection. */
   readonly userId: string;
   /** Provider registry ID for the connection. */
   readonly providerId: string;

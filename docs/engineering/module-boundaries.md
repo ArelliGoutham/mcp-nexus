@@ -1,8 +1,8 @@
-# Pine Connect Module Boundaries
+# MCP Nexus Module Boundaries
 
 ## Runtime Shape
 
-Pine Connect starts as a modular monolith. Deployable apps live in `apps/*`. Reusable internal modules live in `packages/*`. Each package owns one responsibility and exposes a small public API through `src/index.ts`.
+MCP Nexus starts as a modular monolith. Deployable apps live in `apps/*`. Reusable internal modules live in `packages/*`. Each package owns one responsibility and exposes a small public API through `src/index.ts`.
 
 ## Dependency Direction
 

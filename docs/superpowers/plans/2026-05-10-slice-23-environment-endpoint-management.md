@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Workers must also follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, code quality review, audit eligibility review, observability eligibility review, and final verification.
 
-**Goal:** Let Pine Connect admins manage environment-specific MCP endpoint metadata from the admin dashboard without exposing secrets or allowing no-auth production endpoints.
+**Goal:** Let MCP Nexus admins manage environment-specific MCP endpoint metadata from the admin dashboard without exposing secrets or allowing no-auth production endpoints.
 
 **Architecture:** Extend the Slice 21/22 admin boundary. Endpoint domain schemas and repository contracts live in `packages/registry`; Kysely persistence lives in `packages/db`; RBAC, audit orchestration, and safe HTTP response mapping live in `apps/api/src/admin` and `apps/api/src/routes/admin-route.ts`; admin UI and client-side response guards live in `apps/web/src/components/admin` and `apps/web/src/lib/admin-api-client.ts`. Endpoint URLs and auth config refs are write-only from the browser perspective after mutation submit: admin read/mutation responses may return masked host/path summaries but must not return raw endpoint URLs, query strings, credentials, tokens, cookies, auth codes, callback state, or raw provider responses.
 

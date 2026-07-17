@@ -19,9 +19,9 @@ Live Swiggy validation remains a separate approved-environment gate.
 ## User-Owned Live Swiggy Checks
 
 - Swiggy OAuth credentials are available only through the approved environment.
-- Swiggy callback allow-list includes the Pine Connect provider callback URL.
+- Swiggy callback allow-list includes the MCP Nexus provider callback URL.
 - Swiggy OTP/provider challenge is completed by the operator.
-- One approved low-risk Swiggy tool call succeeds through Pine Connect.
+- One approved low-risk Swiggy tool call succeeds through MCP Nexus.
 - One unapproved Swiggy tool call is blocked before provider execution.
 - Sanitized evidence is captured without callback URLs, auth codes, callback state, cookies, provider data, tenant/user identifiers, account identifiers, tokens, secrets, or screenshots that expose sensitive runtime details.
 
@@ -40,7 +40,7 @@ set -a; . ./.env; set +a; pnpm smoke:swiggy:preflight
 The local evidence command records HTTP checks directly. Command evidence rows default to `pending`;
 after running the remaining local commands, regenerate the evidence with
 `PHASE1_LOCAL_COMMAND_CHECKS_JSON` set to sanitized pass/fail rows. Only include short summaries such
-as `Pine Connect local E2E smoke passed`, never raw command output, URLs with query parameters,
+as `MCP Nexus local E2E smoke passed`, never raw command output, URLs with query parameters,
 tokens, IDs, cookies, provider payloads, or screenshots.
 
 ## Status Rule

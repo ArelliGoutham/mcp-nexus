@@ -291,7 +291,7 @@ export interface McpGatewayServiceOptions {
 }
 
 /**
- * Dispatches pure Pine Connect MCP gateway management tools.
+ * Dispatches pure MCP Nexus MCP gateway management tools.
  */
 export class McpGatewayService {
   private readonly catalog: ConnectorCatalogPort;
@@ -420,7 +420,7 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: `Pine Connect found ${connectors.length} connector(s).`,
+          text: `MCP Nexus found ${connectors.length} connector(s).`,
         },
       ],
       structuredContent: { connectors },
@@ -481,7 +481,7 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect connection state is not available yet.',
+          text: 'MCP Nexus connection state is not available yet.',
         },
       ],
       structuredContent: {
@@ -526,7 +526,7 @@ export class McpGatewayService {
         content: [
           {
             type: 'text',
-            text: `Open the Pine Connect link to connect ${connector.providerDisplayName} ${connector.mcpServerDisplayName}.`,
+            text: `Open the MCP Nexus link to connect ${connector.providerDisplayName} ${connector.mcpServerDisplayName}.`,
           },
         ],
         structuredContent: {
@@ -543,7 +543,7 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect connection flows are not available yet.',
+          text: 'MCP Nexus connection flows are not available yet.',
         },
       ],
       structuredContent: {
@@ -590,7 +590,7 @@ export class McpGatewayService {
         content: [
           {
             type: 'text',
-            text: `Open the Pine Connect link to manage permissions for ${connector.providerDisplayName} ${connector.mcpServerDisplayName}.`,
+            text: `Open the MCP Nexus link to manage permissions for ${connector.providerDisplayName} ${connector.mcpServerDisplayName}.`,
           },
         ],
         structuredContent: {
@@ -607,7 +607,7 @@ export class McpGatewayService {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect permission management is not available yet.',
+          text: 'MCP Nexus permission management is not available yet.',
         },
       ],
       structuredContent: {
@@ -653,7 +653,7 @@ function invalidArgumentsResult(): GatewayToolCallResult {
     content: [
       {
         type: 'text',
-        text: 'Pine Connect received invalid tool arguments.',
+        text: 'MCP Nexus received invalid tool arguments.',
       },
     ],
   };
@@ -665,7 +665,7 @@ function connectorNotFoundResult(): GatewayToolCallResult {
     content: [
       {
         type: 'text',
-        text: 'Pine Connect could not find that connector.',
+        text: 'MCP Nexus could not find that connector.',
       },
     ],
   };
@@ -677,7 +677,7 @@ function unknownToolResult(): GatewayToolCallResult {
     content: [
       {
         type: 'text',
-        text: 'Pine Connect does not expose the requested tool.',
+        text: 'MCP Nexus does not expose the requested tool.',
       },
     ],
   };

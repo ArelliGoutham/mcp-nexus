@@ -11,7 +11,7 @@ import {
 
 type SearchParamValue = string | string[] | undefined;
 
-type PineConnectAuthPageProps = {
+type MCPNexusAuthPageProps = {
   searchParams: Promise<Record<string, SearchParamValue>>;
 };
 
@@ -120,7 +120,7 @@ function buildKeycloakStartUrl(
   return `${apiBaseUrl}/auth/keycloak/start?${params.toString()}`;
 }
 
-export default async function PineConnectAuthPage({ searchParams }: PineConnectAuthPageProps) {
+export default async function MCPNexusAuthPage({ searchParams }: MCPNexusAuthPageProps) {
   const params = await searchParams;
   const apiBaseUrl = getPublicApiBaseUrl();
   const appBaseUrl = getPublicAppBaseUrl();

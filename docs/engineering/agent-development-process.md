@@ -6,7 +6,7 @@
 
 ## Purpose
 
-This document defines how implementation work must be done in Pine Connect. The goal is to prevent rushed coding, large unreviewable files, missed requirements, weak tests, and false completion claims.
+This document defines how implementation work must be done in MCP Nexus. The goal is to prevent rushed coding, large unreviewable files, missed requirements, weak tests, and false completion claims.
 
 All coding agents must follow this process unless the user explicitly overrides it for a specific task.
 

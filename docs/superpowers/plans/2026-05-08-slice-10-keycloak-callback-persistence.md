@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All implementer and reviewer agents must follow `docs/engineering/agent-development-process.md`.
 
-**Goal:** Complete Keycloak browser auth callback persistence so Pine Connect can create a server-side user session and resume MCP OAuth authorization after sign-in.
+**Goal:** Complete Keycloak browser auth callback persistence so MCP Nexus can create a server-side user session and resume MCP OAuth authorization after sign-in.
 
-**Architecture:** Keep identity/session orchestration in `packages/auth`, keep Redis-backed Keycloak auth state in `apps/api`, and route browser flow decisions through focused API route helpers. The callback consumes single-use state, exchanges the Keycloak code, delegates user/session creation to `PineAuthService.continueWithIdentity`, sets the existing session cookie, and redirects only to an allow-listed Pine Connect return target.
+**Architecture:** Keep identity/session orchestration in `packages/auth`, keep Redis-backed Keycloak auth state in `apps/api`, and route browser flow decisions through focused API route helpers. The callback consumes single-use state, exchanges the Keycloak code, delegates user/session creation to `PineAuthService.continueWithIdentity`, sets the existing session cookie, and redirects only to an allow-listed MCP Nexus return target.
 
-**Tech Stack:** TypeScript, Fastify, openid-client, ioredis, Zod, Vitest, Pino redaction, existing Pine Connect auth/session/audit ports.
+**Tech Stack:** TypeScript, Fastify, openid-client, ioredis, Zod, Vitest, Pino redaction, existing MCP Nexus auth/session/audit ports.
 
 ---
 
@@ -42,7 +42,7 @@ pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts src/__t
 - `apps/api/src/app.ts`: validate the new store in service bundles and pass it to auth routes.
 - `apps/api/src/routes/auth-route.ts`: persist start state, complete callback, set cookies, redirect to safe return targets, and pass `return_to` through the auth page redirect.
 - `apps/api/src/__tests__/auth-route.test.ts`: route-level coverage for Keycloak start, callback success, invalid state, callback failures, cookie setting, and secret-free responses.
-- `apps/api/src/oauth/mcp-oauth-route.ts`: redirect unauthenticated non-dev `/oauth/authorize` requests into Pine Connect auth with a safe `return_to`.
+- `apps/api/src/oauth/mcp-oauth-route.ts`: redirect unauthenticated non-dev `/oauth/authorize` requests into MCP Nexus auth with a safe `return_to`.
 - `apps/api/src/__tests__/mcp-oauth-route.test.ts`: cover production-like login redirect and local dev-auth preservation.
 - `apps/web/src/app/auth/pine-connect/page.tsx`: preserve `return_to` in Keycloak start links and local dev form posts.
 - `docs/development/auth-local-testing.md`: replace callback-limitation text with full local Keycloak completion guidance.
@@ -146,7 +146,7 @@ it('rejects disabled users during Keycloak sign-in before creating a session', a
       },
       reason: 'identity_provider_auth',
     }),
-  ).rejects.toThrow('Invalid Pine Connect session');
+  ).rejects.toThrow('Invalid MCP Nexus session');
 
   expect(repository.sessions).toHaveLength(0);
   expect(auditWriter.events).toContainEqual(
@@ -173,12 +173,12 @@ In `packages/auth/src/auth-service.ts`, add:
 
 ```ts
 /**
- * Input for continuing auth after any trusted Pine Connect identity provider returns an identity.
+ * Input for continuing auth after any trusted MCP Nexus identity provider returns an identity.
  */
 export interface ContinueWithIdentityInput {
   /** Request correlation ID for audit events. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: AuthEnvironment;
   /** Trusted identity returned by a local or external identity provider. */
   readonly identity: AuthenticatedIdentity;
@@ -844,7 +844,7 @@ it('stores Keycloak auth state before redirecting to Keycloak', async () => {
 });
 ```
 
-Add Pine Connect authorize pass-through coverage:
+Add MCP Nexus authorize pass-through coverage:
 
 ```ts
 it('forwards a safe return_to value to the web auth page', async () => {
@@ -1129,7 +1129,7 @@ Observability eligibility: applicable because this touches request handling, Red
 In `apps/api/src/__tests__/mcp-oauth-route.test.ts`, add:
 
 ```ts
-it('redirects unauthenticated Keycloak-mode authorize requests into Pine Connect auth', async () => {
+it('redirects unauthenticated Keycloak-mode authorize requests into MCP Nexus auth', async () => {
   const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
   const services = createServices();
   const app = await buildApiApp(keycloakConfig, { serviceFactory: () => services });
@@ -1241,7 +1241,7 @@ if (!user.authenticated) {
   });
   return reply.code(503).send({
     error: 'temporarily_unavailable',
-    message: 'Sign in to Pine Connect before authorizing MCP access.',
+    message: 'Sign in to MCP Nexus before authorizing MCP access.',
   });
 }
 ```
@@ -1317,7 +1317,7 @@ In `docs/development/auth-local-testing.md`, replace the obsolete callback-limit
 ```md
 The Keycloak callback completes browser sign-in in Slice 10. After successful
 Keycloak login or registration, the API consumes short-lived Redis auth state,
-creates a Pine Connect session, sets the `pine_connect_session` cookie, and
+creates a MCP Nexus session, sets the `pine_connect_session` cookie, and
 redirects back to the connector portal or the validated MCP OAuth authorize URL.
 ```
 
@@ -1357,7 +1357,7 @@ local Keycloak credentials listed below. A successful callback redirects to
 In `docs/development/local-runtime.md`, update the Slice 9 handoff sentence to:
 
 ```md
-Slice 10 completes Pine Connect Keycloak browser login and MCP OAuth authorize
+Slice 10 completes MCP Nexus Keycloak browser login and MCP OAuth authorize
 resume. Provider OAuth callbacks, Swiggy token exchange, and live provider MCP
 validation remain separate work.
 ```
@@ -1600,11 +1600,11 @@ Verification evidence:
 
 ```text
 RED:
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute Pine Connect return_to"
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute MCP Nexus return_to"
   failed because the Keycloak start href omitted return_to for an absolute same-origin API URL.
 
 GREEN:
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute Pine Connect return_to"
+pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute MCP Nexus return_to"
   passed: 1 test.
 pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "drops unsafe direct return_to values"
   passed: 1 test.

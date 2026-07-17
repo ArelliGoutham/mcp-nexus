@@ -7,7 +7,7 @@
 
 ## Context
 
-Phase 4 is locally complete through Slice 44. Pine Connect now has controlled external developer onboarding, provider submissions, validation evidence, review workflows, provider docs, and explicit production readiness gates.
+Phase 4 is locally complete through Slice 44. MCP Nexus now has controlled external developer onboarding, provider submissions, validation evidence, review workflows, provider docs, and explicit production readiness gates.
 
 The next product step is Phase 5: marketplace and commercialization. The phase tracker already defines Phase 5 at a high level, but the project needs a dedicated product document and implementation roadmap before any marketplace code begins.
 
@@ -31,7 +31,7 @@ The next product step is Phase 5: marketplace and commercialization. The phase t
 
 ## Product Design
 
-Phase 5 is a trusted marketplace layer over the controlled registry and onboarding foundations. It should expose approved provider MCP services to users at scale while preserving Pine Connect controls:
+Phase 5 is a trusted marketplace layer over the controlled registry and onboarding foundations. It should expose approved provider MCP services to users at scale while preserving MCP Nexus controls:
 
 - Approved registry state remains the source of truth.
 - Provider developers can draft listing content, but Pine admins and security admins publish listings.
