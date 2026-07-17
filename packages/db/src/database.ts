@@ -567,7 +567,7 @@ export type CommercialUsageReportArtifactColumn = ColumnType<
 >;
 
 /**
- * Row shape for Pine-granted marketplace verification badges. Badge evidence is
+ * Row shape for MCP Nexus-granted marketplace verification badges. Badge evidence is
  * a safe admin-reviewed summary only; raw endpoint URLs, auth refs, provider
  * payloads, reviewer notes, and token material are never stored here.
  */

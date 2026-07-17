@@ -50,7 +50,7 @@ sandbox credentials, or fake-data endpoints as production evidence.
 ## Safe write and read boundary
 
 Endpoint URLs and auth references are write-side sensitive. Submit them only
-through the provider onboarding write workflow or Pine admin review workflow.
+through the provider onboarding write workflow or MCP Nexus admin review workflow.
 Do not paste raw endpoint URLs, private hostnames, auth reference values,
 headers, credentials, tokens, raw auth metadata, raw logs, traces, or provider
 response bodies into docs, tickets, screenshots, review comments, or support
