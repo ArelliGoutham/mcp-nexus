@@ -42,7 +42,7 @@ const phase15SourceManifest = [
           'API_HOST: 0.0.0.0',
           'NEXT_PUBLIC_APP_BASE_URL: http://localhost:3000',
           'GET /realms/mcp-nexus HTTP/1.1',
-          'DATABASE_URL: postgres://MCP Nexus:pinedev@postgres:5432/mcp_nexus',
+          'DATABASE_URL: postgres://nexus:nexusdev@postgres:5432/mcp_nexus',
           'REDIS_URL: redis://redis:6379',
           'IMMUTABLE_AUDIT_FILE_PATH: /var/log/mcp-nexus/immutable-audit.jsonl',
           'ALERT_FILE_PATH: /var/log/mcp-nexus/alerts.jsonl',
