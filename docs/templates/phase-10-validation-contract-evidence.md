@@ -9,9 +9,9 @@ Hosted AI-client UI status: hosted_ui_not_validated
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| product_scope_contract | automated_pass | docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md contains required markers. |
+| product_scope_contract | automated_pass | docs/product/2026-05-21-mcp-nexus-phase-10-automated-live-ai-client-validation.md contains required markers. |
 | implementation_roadmap | automated_pass | docs/superpowers/plans/2026-05-21-phase-10-automated-live-ai-client-validation-roadmap.md contains required markers. |
-| phase_tracker_entry | automated_pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required markers. |
+| phase_tracker_entry | automated_pass | docs/product/2026-05-05-mcp-nexus-phase-tracker.md contains required markers. |
 | package_script | automated_pass | package.json contains required markers. |
 
 ## Automated protocol-boundary checks

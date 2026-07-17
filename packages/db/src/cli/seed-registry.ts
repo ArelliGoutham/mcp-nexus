@@ -1,4 +1,4 @@
-import { loadConfigFromEnv } from '@pine-connect/config';
+import { loadConfigFromEnv } from '@mcp-nexus/config';
 import { pathToFileURL } from 'node:url';
 import { createDatabase } from '../database.js';
 import { createMigrator } from '../migrator.js';

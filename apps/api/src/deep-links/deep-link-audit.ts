@@ -1,6 +1,6 @@
-import type { AuditDecision, AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
-import type { DeepLinkAction } from '@pine-connect/deep-links';
+import type { AuditDecision, AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
+import type { DeepLinkAction } from '@mcp-nexus/deep-links';
 
 /**
  * Safe metadata needed to audit deep-link lifecycle decisions.

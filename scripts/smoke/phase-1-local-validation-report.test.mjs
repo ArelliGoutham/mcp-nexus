@@ -65,15 +65,15 @@ test('builds sanitized local command evidence rows for the release gate', () => 
   assert.match(report.markdown, /\| pnpm smoke:local \| pending \| Caller-supplied local command evidence pending \|/u);
   assert.match(
     report.markdown,
-    /\| pnpm --filter @pine-connect\/config test -- src\/__tests__\/config-schema\.test\.ts \| pending \| Caller-supplied local command evidence pending \|/u,
+    /\| pnpm --filter @mcp-nexus\/config test -- src\/__tests__\/config-schema\.test\.ts \| pending \| Caller-supplied local command evidence pending \|/u,
   );
   assert.match(
     report.markdown,
-    /\| pnpm --filter @pine-connect\/router test -- src\/__tests__\/runtime-policy-service\.test\.ts \| pending \| Caller-supplied local command evidence pending \|/u,
+    /\| pnpm --filter @mcp-nexus\/router test -- src\/__tests__\/runtime-policy-service\.test\.ts \| pending \| Caller-supplied local command evidence pending \|/u,
   );
   assert.match(
     report.markdown,
-    /\| pnpm --filter @pine-connect\/docs typecheck && pnpm --filter @pine-connect\/docs build \| pending \| Caller-supplied local command evidence pending \|/u,
+    /\| pnpm --filter @mcp-nexus\/docs typecheck && pnpm --filter @mcp-nexus\/docs build \| pending \| Caller-supplied local command evidence pending \|/u,
   );
   assert.match(
     report.markdown,
@@ -115,7 +115,7 @@ test('runner writes caller-supplied sanitized local command evidence from env JS
     },
     {
       id: 'docs_build',
-      label: 'pnpm --filter @pine-connect/docs build',
+      label: 'pnpm --filter @mcp-nexus/docs build',
       status: 'pass',
       evidence: 'Docs build exited 0',
     },
@@ -144,7 +144,7 @@ test('runner writes caller-supplied sanitized local command evidence from env JS
   );
   assert.match(
     writtenMarkdown,
-    /\| pnpm --filter @pine-connect\/docs build \| pass \| Docs build exited 0 \|/u,
+    /\| pnpm --filter @mcp-nexus\/docs build \| pass \| Docs build exited 0 \|/u,
   );
 });
 

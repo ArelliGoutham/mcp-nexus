@@ -9,7 +9,7 @@ updated: 2026-05-22
 
 # Provider TypeScript SDK
 
-`@pine-connect/provider` helps provider teams prepare MCP Nexus metadata for providers, MCP servers,
+`@mcp-nexus/provider` helps provider teams prepare MCP Nexus metadata for providers, MCP servers,
 endpoints, and tools. Actual npm publication has not been performed; see
 [SDK installation handoff](/sdks/installation) for intended registry commands and local tarball
 commands.
@@ -23,7 +23,7 @@ import {
   createProviderMetadata,
   createProviderSubmissionArtifact,
   createToolMetadata,
-} from '@pine-connect/provider';
+} from '@mcp-nexus/provider';
 
 const provider = createProviderMetadata({
   slug: 'demo-provider',
@@ -89,6 +89,6 @@ SDK callers should submit metadata references and safe descriptive fields only.
 
 ## Package-specific usage
 
-Use `@pine-connect/provider` for provider submission artifacts. Use `@pine-connect/client` when a
-consumer application calls MCP Nexus APIs. Use `@pine-connect/sdk-safety` when application code needs
+Use `@mcp-nexus/provider` for provider submission artifacts. Use `@mcp-nexus/client` when a
+consumer application calls MCP Nexus APIs. Use `@mcp-nexus/sdk-safety` when application code needs
 shared redaction and evidence checks.

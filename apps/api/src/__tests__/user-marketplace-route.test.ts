@@ -1,9 +1,9 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   OrganizationMarketplacePolicyForUser,
   UserMarketplaceListing,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';

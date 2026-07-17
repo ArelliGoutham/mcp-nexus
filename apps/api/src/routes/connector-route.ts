@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import type { ConnectorCatalogItem } from '@pine-connect/mcp-gateway';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { ConnectorCatalogItem } from '@mcp-nexus/mcp-gateway';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   CurrentUserResolutionError,

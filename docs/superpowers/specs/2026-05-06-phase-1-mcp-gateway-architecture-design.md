@@ -227,7 +227,7 @@ Required config categories:
 
 ```text
 environment
-  PINE_ENV
+  MCP_NEXUS_ENV
   NODE_ENV
 
 public URLs
@@ -1098,7 +1098,7 @@ created_at
 Example local integration configuration:
 
 ```text
-PINE_ENV=local
+MCP_NEXUS_ENV=local
 AUTH_MODE=dev
 APP_BASE_URL=https://pine-local.example-tunnel.dev
 MCP_PUBLIC_URL=https://pine-local.example-tunnel.dev/mcp

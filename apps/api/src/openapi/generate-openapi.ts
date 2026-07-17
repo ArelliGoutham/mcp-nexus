@@ -1,4 +1,4 @@
-import { loadConfigFromEnv } from '@pine-connect/config';
+import { loadConfigFromEnv } from '@mcp-nexus/config';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ const modulePath = fileURLToPath(import.meta.url);
 const __dirname = dirname(modulePath);
 const outputPath = resolve(
   __dirname,
-  '../../../../apps/docs/static/openapi/pine-connect-api.json',
+  '../../../../apps/docs/static/openapi/mcp-nexus-api.json',
 );
 const envExamplePath = resolve(__dirname, '../../../../.env.example');
 

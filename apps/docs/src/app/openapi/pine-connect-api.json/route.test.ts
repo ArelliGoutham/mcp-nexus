@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GET } from './route';
 
-describe('GET /openapi/pine-connect-api.json', () => {
+describe('GET /openapi/mcp-nexus-api.json', () => {
   it('serves the generated OpenAPI artifact for Scalar', async () => {
     const response = await GET();
 

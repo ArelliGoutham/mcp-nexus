@@ -1,11 +1,11 @@
-import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
-import type { UserConnection } from '@pine-connect/connections';
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { UserConnection } from '@mcp-nexus/connections';
 import type {
   McpEndpointRecord,
   McpServerRecord,
   McpToolRecord,
   ProviderRecord,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ProviderMcpClient } from '../provider-mcp-client.js';

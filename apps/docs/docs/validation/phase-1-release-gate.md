@@ -30,9 +30,9 @@ Live Swiggy validation remains a separate approved-environment gate.
 ```bash
 set -a; . ./.env; set +a; pnpm smoke:phase1:local-evidence
 set -a; . ./.env; set +a; pnpm smoke:local
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/docs typecheck && pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/docs typecheck && pnpm --filter @mcp-nexus/docs build
 # User/operator-owned: requires approved Swiggy credentials, provider challenge completion, and callback allow-list readiness.
 set -a; . ./.env; set +a; pnpm smoke:swiggy:preflight
 ```

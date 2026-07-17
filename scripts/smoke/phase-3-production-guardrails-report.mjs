@@ -47,27 +47,27 @@ const safeEndpointInputFields = new Set([
 const defaultPhase3GuardrailCommandChecks = [
   {
     id: 'registry_production_endpoint_policy_tests',
-    label: 'pnpm --filter @pine-connect/registry test -- production-endpoint-policy.test.ts',
+    label: 'pnpm --filter @mcp-nexus/registry test -- production-endpoint-policy.test.ts',
     status: 'pending',
     evidence: defaultPendingEvidence,
   },
   {
     id: 'admin_production_no_auth_write_tests',
     label:
-      'pnpm --filter @pine-connect/api test -- admin-registry-mutation-service.test.ts admin-status-service.test.ts admin-route.test.ts',
+      'pnpm --filter @mcp-nexus/api test -- admin-registry-mutation-service.test.ts admin-status-service.test.ts admin-route.test.ts',
     status: 'pending',
     evidence: defaultPendingEvidence,
   },
   {
     id: 'runtime_policy_production_no_auth_tests',
-    label: 'pnpm --filter @pine-connect/router test -- runtime-policy-service.test.ts',
+    label: 'pnpm --filter @mcp-nexus/router test -- runtime-policy-service.test.ts',
     status: 'pending',
     evidence: defaultPendingEvidence,
   },
   {
     id: 'database_production_no_auth_constraint_tests',
     label:
-      'pnpm --filter @pine-connect/db test -- registry-repository.test.ts migration-smoke.test.ts registry-migration-provider.test.ts',
+      'pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts migration-smoke.test.ts registry-migration-provider.test.ts',
     status: 'pending',
     evidence: defaultPendingEvidence,
   },

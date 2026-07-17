@@ -33,7 +33,7 @@ Fulfilment deadline: **30 days** from request (extendable to 90 days for complex
 
 ```
 GET /user/data
-Cookie: pine-connect-session=<session-token>
+Cookie: mcp-nexus-session=<session-token>
 ```
 
 - Authenticated via existing session cookie (`requireEndUser` pattern)

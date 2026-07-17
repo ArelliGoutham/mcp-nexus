@@ -6,7 +6,7 @@
 
 **Goal:** Implement MCP Nexus user identity, local dev-auth, Keycloak sign-in/sign-up start flow, session handling, AI-client connection records, and auth audit foundations.
 
-**Architecture:** Keep auth inside the modular monolith with a pure `@pine-connect/auth` package for domain models, ports, session policy, local dev-auth, and service orchestration. Persist users, sessions, AI-client connections, and auth audit events through `@pine-connect/db`; expose auth routes from `apps/api`; render the OAuth-facing sign-in/create-account screen in `apps/web`.
+**Architecture:** Keep auth inside the modular monolith with a pure `@mcp-nexus/auth` package for domain models, ports, session policy, local dev-auth, and service orchestration. Persist users, sessions, AI-client connections, and auth audit events through `@mcp-nexus/db`; expose auth routes from `apps/api`; render the OAuth-facing sign-in/create-account screen in `apps/web`.
 
 **Tech Stack:** TypeScript, Fastify, Next.js, Keycloak, PostgreSQL, Kysely, Zod, Vitest, `openid-client` 6.8.4 for OIDC, `jose` 6.2.3 for signed session JWTs, `@fastify/cookie` 11.0.2 for secure HTTP-only cookies, `@fastify/formbody` 8.0.2 for browser form posts.
 
@@ -48,7 +48,7 @@ Out of scope:
 - Modify `packages/db/` - add auth/audit migrations, table types, and Kysely repositories.
 - Modify `apps/api/` - add cookie registration, auth service wiring, current-user helper, and auth routes.
 - Modify `apps/web/` - add OAuth-facing auth page and auth status UI.
-- Modify `infra/keycloak/pine-connect-realm.json` - enable registration and local role fixtures.
+- Modify `infra/keycloak/mcp-nexus-realm.json` - enable registration and local role fixtures.
 - Modify `.env.example` and `docs/development/local-runtime.md` - document auth and local tunnel flow.
 - Modify `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md` only after implementation completes.
 
@@ -56,7 +56,7 @@ Out of scope:
 
 - Do not store Keycloak access tokens, ID tokens, refresh tokens, OAuth authorization codes, or provider tokens in Slice 3 tables.
 - Session cookies must be `HttpOnly`, `SameSite=Lax`, and config-driven for `secure`.
-- `AUTH_MODE=dev` remains valid only with `PINE_ENV=local`.
+- `AUTH_MODE=dev` remains valid only with `MCP_NEXUS_ENV=local`.
 - Local dev-auth must work when `APP_BASE_URL` points to a public HTTPS tunnel.
 - All user/session mutations are audit-eligible and must write masked audit events.
 - Logs and error responses must not include tokens, codes, cookies, session hashes, passwords, or Keycloak raw payloads.
@@ -81,7 +81,7 @@ it('loads auth session and public API settings', () => {
   const config = loadConfigFromEnv({
     ...validEnv,
     API_PUBLIC_URL: 'http://127.0.0.1:4000',
-    SESSION_COOKIE_NAME: 'pine_connect_session',
+    SESSION_COOKIE_NAME: 'mcp_nexus_session',
     SESSION_SECRET: 'a'.repeat(64),
     SESSION_TTL_SECONDS: '3600',
     SESSION_COOKIE_SECURE: 'false',
@@ -89,7 +89,7 @@ it('loads auth session and public API settings', () => {
   });
 
   expect(config.urls.apiPublicUrl).toBe('http://127.0.0.1:4000');
-  expect(config.session.cookieName).toBe('pine_connect_session');
+  expect(config.session.cookieName).toBe('mcp_nexus_session');
   expect(config.session.ttlSeconds).toBe(3600);
   expect(config.session.cookieSecure).toBe(false);
   expect(config.auth.stateTtlSeconds).toBe(600);
@@ -108,7 +108,7 @@ it('rejects secure session cookies on non-https app URLs outside local', () => {
   expect(() =>
     loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'uat',
+      MCP_NEXUS_ENV: 'uat',
       AUTH_MODE: 'keycloak',
       APP_BASE_URL: 'http://localhost:3000',
       SESSION_COOKIE_SECURE: 'true',
@@ -122,7 +122,7 @@ it('rejects secure session cookies on non-https app URLs outside local', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test
+pnpm --filter @mcp-nexus/config test
 ```
 
 Expected: FAIL because the new config keys are not parsed yet.
@@ -137,7 +137,7 @@ const positiveSecondsSchema = z.coerce.number().int().min(60).max(60 * 60 * 24 *
 const rawConfigSchema = z
   .object({
     API_PUBLIC_URL: httpUrlSchema,
-    SESSION_COOKIE_NAME: z.string().min(1).default('pine_connect_session'),
+    SESSION_COOKIE_NAME: z.string().min(1).default('mcp_nexus_session'),
     SESSION_SECRET: z.string().min(32),
     SESSION_TTL_SECONDS: positiveSecondsSchema.default(60 * 60),
     SESSION_COOKIE_SECURE: z
@@ -147,15 +147,15 @@ const rawConfigSchema = z
     AUTH_STATE_TTL_SECONDS: positiveSecondsSchema.default(10 * 60),
   })
   .superRefine((value, ctx) => {
-    if (value.PINE_ENV !== 'local' && value.AUTH_MODE === 'dev') {
+    if (value.MCP_NEXUS_ENV !== 'local' && value.AUTH_MODE === 'dev') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['AUTH_MODE'],
-        message: 'AUTH_MODE=dev is allowed only when PINE_ENV=local',
+        message: 'AUTH_MODE=dev is allowed only when MCP_NEXUS_ENV=local',
       });
     }
 
-    if (value.PINE_ENV !== 'local' && value.SESSION_COOKIE_SECURE && !value.APP_BASE_URL.startsWith('https://')) {
+    if (value.MCP_NEXUS_ENV !== 'local' && value.SESSION_COOKIE_SECURE && !value.APP_BASE_URL.startsWith('https://')) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['SESSION_COOKIE_SECURE'],
@@ -191,7 +191,7 @@ Add:
 
 ```dotenv
 API_PUBLIC_URL=http://127.0.0.1:4000
-SESSION_COOKIE_NAME=pine_connect_session
+SESSION_COOKIE_NAME=mcp_nexus_session
 SESSION_SECRET=local-development-session-secret-change-me-0001
 SESSION_TTL_SECONDS=3600
 SESSION_COOKIE_SECURE=false
@@ -204,8 +204,8 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test
-pnpm --filter @pine-connect/config typecheck
+pnpm --filter @mcp-nexus/config test
+pnpm --filter @mcp-nexus/config typecheck
 ```
 
 Commit:
@@ -237,7 +237,7 @@ Create `packages/audit/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/audit",
+  "name": "@mcp-nexus/audit",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -312,7 +312,7 @@ describe('auditEventSchema', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test
+pnpm --filter @mcp-nexus/audit test
 ```
 
 Expected: FAIL because the package and schemas do not exist yet.
@@ -389,8 +389,8 @@ Run:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm --filter @pine-connect/audit test
-pnpm --filter @pine-connect/audit typecheck
+pnpm --filter @mcp-nexus/audit test
+pnpm --filter @mcp-nexus/audit typecheck
 ```
 
 Commit:
@@ -429,7 +429,7 @@ Use dependencies:
 ```json
 {
   "dependencies": {
-    "@pine-connect/audit": "workspace:*",
+    "@mcp-nexus/audit": "workspace:*",
     "jose": "^6.2.3",
     "zod": "^4.2.0"
   }
@@ -542,7 +542,7 @@ it('creates local user session and AI-client connection', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test
+pnpm --filter @mcp-nexus/auth test
 ```
 
 Expected: FAIL because the auth package does not exist yet.
@@ -611,8 +611,8 @@ Run:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm --filter @pine-connect/auth test
-pnpm --filter @pine-connect/auth typecheck
+pnpm --filter @mcp-nexus/auth test
+pnpm --filter @mcp-nexus/auth typecheck
 ```
 
 Commit:
@@ -645,8 +645,8 @@ git commit -m "feat: add pine auth domain"
 Add:
 
 ```json
-"@pine-connect/auth": "workspace:*",
-"@pine-connect/audit": "workspace:*"
+"@mcp-nexus/auth": "workspace:*",
+"@mcp-nexus/audit": "workspace:*"
 ```
 
 - [x] **Step 2: Write failing migration provider tests**
@@ -702,7 +702,7 @@ In `audit-event-writer.test.ts`, cover sensitive metadata rejection before persi
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test
+pnpm --filter @mcp-nexus/db test
 ```
 
 Expected: FAIL because migration and repositories do not exist yet.
@@ -799,10 +799,10 @@ Add Kysely table interfaces for `PineUserTable`, `PineSessionTable`, `AiClientCo
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test
+pnpm --filter @mcp-nexus/db test
 pnpm docker:up
 set -a; . ./.env; set +a; pnpm db:migrate
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test
 pnpm docker:down
 ```
 
@@ -841,9 +841,9 @@ Add:
 ```json
 "@fastify/cookie": "^11.0.2",
 "@fastify/formbody": "^8.0.2",
-"@pine-connect/auth": "workspace:*",
-"@pine-connect/audit": "workspace:*",
-"@pine-connect/db": "workspace:*",
+"@mcp-nexus/auth": "workspace:*",
+"@mcp-nexus/audit": "workspace:*",
+"@mcp-nexus/db": "workspace:*",
 "openid-client": "^6.8.4"
 ```
 
@@ -852,7 +852,7 @@ Add:
 Cover local dev-auth and production rejection:
 
 ```ts
-it('continues as local test user when AUTH_MODE=dev and PINE_ENV=local', async () => {
+it('continues as local test user when AUTH_MODE=dev and MCP_NEXUS_ENV=local', async () => {
   const app = await buildApiApp(localDevConfig);
   const response = await app.inject({
     method: 'POST',
@@ -867,7 +867,7 @@ it('continues as local test user when AUTH_MODE=dev and PINE_ENV=local', async (
   });
 
   expect(response.statusCode).toBe(200);
-  expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
+  expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(true);
   expect(response.json()).toMatchObject({ user: { email: 'local-user@mcpnexus.local' } });
 });
 
@@ -889,12 +889,12 @@ Cover session lookup:
 it('returns the current user from a valid MCP Nexus session cookie', async () => {
   const app = await buildApiApp(localDevConfig);
   const signIn = await app.inject({ method: 'POST', url: '/auth/dev/continue' });
-  const cookie = signIn.cookies.find((item) => item.name === 'pine_connect_session');
+  const cookie = signIn.cookies.find((item) => item.name === 'mcp_nexus_session');
 
   const response = await app.inject({
     method: 'GET',
     url: '/auth/session',
-    cookies: { pine_connect_session: cookie?.value ?? '' },
+    cookies: { mcp_nexus_session: cookie?.value ?? '' },
   });
 
   expect(response.statusCode).toBe(200);
@@ -907,7 +907,7 @@ it('returns the current user from a valid MCP Nexus session cookie', async () =>
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test
+pnpm --filter @mcp-nexus/api test
 ```
 
 Expected: FAIL because auth routes are not registered.
@@ -931,7 +931,7 @@ await app.register(formBody);
 Routes:
 
 ```text
-GET  /auth/pine-connect/authorize
+GET  /auth/mcp-nexus/authorize
 POST /auth/dev/continue
 GET  /auth/keycloak/start
 GET  /auth/keycloak/callback
@@ -941,8 +941,8 @@ POST /auth/logout
 
 Behavior:
 
-- `/auth/pine-connect/authorize` validates query parameters, then redirects to `${APP_BASE_URL}/auth/pine-connect` with safe query parameters.
-- `/auth/dev/continue` is enabled only when `PINE_ENV=local` and `AUTH_MODE=dev`. It accepts JSON and `application/x-www-form-urlencoded` form submissions. JSON callers receive a JSON response; browser form callers receive a redirect after the cookie is set.
+- `/auth/mcp-nexus/authorize` validates query parameters, then redirects to `${APP_BASE_URL}/auth/mcp-nexus` with safe query parameters.
+- `/auth/dev/continue` is enabled only when `MCP_NEXUS_ENV=local` and `AUTH_MODE=dev`. It accepts JSON and `application/x-www-form-urlencoded` form submissions. JSON callers receive a JSON response; browser form callers receive a redirect after the cookie is set.
 - `/auth/keycloak/start?mode=login` starts Keycloak login.
 - `/auth/keycloak/start?mode=register` starts Keycloak registration.
 - `/auth/keycloak/callback` returns a safe `501 keycloak_callback_not_available` placeholder; full authorization-code exchange, user upsert, and session creation are deferred.
@@ -985,9 +985,9 @@ Run:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Commit:
@@ -1004,8 +1004,8 @@ git commit -m "feat: expose pine auth api routes"
 **Files:**
 
 - Create: `apps/web/src/lib/public-runtime-config.ts`
-- Create: `apps/web/src/app/auth/pine-connect/page.tsx`
-- Create: `apps/web/src/app/auth/pine-connect/page.test.tsx`
+- Create: `apps/web/src/app/auth/mcp-nexus/page.tsx`
+- Create: `apps/web/src/app/auth/mcp-nexus/page.test.tsx`
 - Modify: `apps/web/src/app/page.tsx`
 - Modify: `apps/web/src/app/page.test.tsx`
 - Modify: `apps/web/src/app/globals.css`
@@ -1035,7 +1035,7 @@ it('renders login, create-account, and local-dev auth actions', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test
+pnpm --filter @mcp-nexus/web test
 ```
 
 Expected: FAIL because the auth page does not exist.
@@ -1101,9 +1101,9 @@ Slice 5 can replace this with server-backed auth state.
 Run:
 
 ```bash
-NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000 pnpm --filter @pine-connect/web test
-NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000 pnpm --filter @pine-connect/web typecheck
-NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000 pnpm --filter @pine-connect/web lint
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000 pnpm --filter @mcp-nexus/web test
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000 pnpm --filter @mcp-nexus/web typecheck
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000 pnpm --filter @mcp-nexus/web lint
 ```
 
 Commit:
@@ -1119,17 +1119,17 @@ git commit -m "feat: add pine connect auth web screen"
 
 **Files:**
 
-- Modify: `infra/keycloak/pine-connect-realm.json`
+- Modify: `infra/keycloak/mcp-nexus-realm.json`
 - Create: `docs/development/auth-local-testing.md`
 - Modify: `docs/development/local-runtime.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] **Step 1: Write JSON validation check command**
 
 Run before editing:
 
 ```bash
-node -e "JSON.parse(require('node:fs').readFileSync('infra/keycloak/pine-connect-realm.json', 'utf8')); console.log('valid')"
+node -e "JSON.parse(require('node:fs').readFileSync('infra/keycloak/mcp-nexus-realm.json', 'utf8')); console.log('valid')"
 ```
 
 Expected: `valid`.
@@ -1174,17 +1174,17 @@ Create `docs/development/auth-local-testing.md` with:
 
 ## Local Dev-Auth
 
-1. Set `PINE_ENV=local` and `AUTH_MODE=dev`.
+1. Set `MCP_NEXUS_ENV=local` and `AUTH_MODE=dev`.
 2. Set `APP_BASE_URL` to the web URL.
 3. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL.
-4. Open `${APP_BASE_URL}/auth/pine-connect`.
+4. Open `${APP_BASE_URL}/auth/mcp-nexus`.
 5. Use "Continue as local test user".
 
 ## Keycloak Mode
 
 1. Run `pnpm docker:up`.
 2. Set `AUTH_MODE=keycloak`.
-3. Open `${APP_BASE_URL}/auth/pine-connect`.
+3. Open `${APP_BASE_URL}/auth/mcp-nexus`.
 4. Use "Sign in" for an existing local user or "Create account" for Keycloak registration.
 
 ## HTTPS Tunnel Testing
@@ -1211,14 +1211,14 @@ This item was marked complete after Slice 3 implementation was verified and merg
 Run:
 
 ```bash
-node -e "JSON.parse(require('node:fs').readFileSync('infra/keycloak/pine-connect-realm.json', 'utf8')); console.log('valid')"
+node -e "JSON.parse(require('node:fs').readFileSync('infra/keycloak/mcp-nexus-realm.json', 'utf8')); console.log('valid')"
 git diff --check
 ```
 
 Commit:
 
 ```bash
-git add infra/keycloak/pine-connect-realm.json docs/development/auth-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add infra/keycloak/mcp-nexus-realm.json docs/development/auth-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: document pine auth local testing"
 ```
 
@@ -1229,7 +1229,7 @@ git commit -m "docs: document pine auth local testing"
 **Files:**
 
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
-- Modify: `docs/superpowers/plans/2026-05-06-slice-3-pine-connect-auth-local-dev-auth.md`
+- Modify: `docs/superpowers/plans/2026-05-06-slice-3-mcp-nexus-auth-local-dev-auth.md`
 
 - [x] **Step 1: Run full verification**
 
@@ -1250,7 +1250,7 @@ Run:
 ```bash
 pnpm docker:up
 set -a; . ./.env; set +a; pnpm db:migrate
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test
 pnpm docker:down
 ```
 
@@ -1294,7 +1294,7 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4000 pnpm dev:web
 Open:
 
 ```text
-http://localhost:3000/auth/pine-connect?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin
+http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin
 ```
 
 Expected:
@@ -1324,7 +1324,7 @@ In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, confir
 - [x] **Step 7: Final commit**
 
 ```bash
-git add docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/superpowers/plans/2026-05-06-slice-3-pine-connect-auth-local-dev-auth.md
+git add docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/superpowers/plans/2026-05-06-slice-3-mcp-nexus-auth-local-dev-auth.md
 git commit -m "docs: mark slice 3 auth complete"
 ```
 
@@ -1339,7 +1339,7 @@ Before implementation is considered complete, checked items apply to implemented
 - [x] DB repositories do not return secrets or session hashes to routes.
 - [x] Keycloak raw tokens and authorization codes are not persisted.
 - [x] Session cookie is HTTP-only and signed.
-- [x] Local dev-auth is impossible outside `PINE_ENV=local`.
+- [x] Local dev-auth is impossible outside `MCP_NEXUS_ENV=local`.
 - [x] Auth events are audited with masked metadata.
 - [x] Auth errors include request ID and safe diagnostic reason.
 - [x] `pnpm verify`, `pnpm build`, and Docker-backed DB tests pass.
@@ -1356,11 +1356,11 @@ Verification evidence:
 - `set -a; . ./.env.example; set +a; pnpm verify` exited 0; workspace tests, typecheck, and lint passed.
 - `set -a; . ./.env.example; set +a; pnpm build` exited 0; all workspace builds passed, including the Next.js production build.
 - `git diff --check` exited 0.
-- Standard Docker Compose ports 5432 and 6379 were occupied by unrelated `agenticorg-*` containers, so DB verification used isolated container `pine-connect-task8-postgres` on host port 55432.
-- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/pine_connect pnpm db:migrate` exited 0 and included `0004_create_auth_foundation: Success`.
-- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/pine_connect RUN_DB_TESTS=true pnpm --filter @pine-connect/db test` exited 0 with 9 test files and 25 tests passed.
-- Manual `POST /auth/dev/continue` returned HTTP 200, set `pine_connect_session`, and returned only authenticated local user fields without token values.
-- Manual web fetch of `/auth/pine-connect?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin` on alternate port 3001 showed Sign in, Create account, and Continue as local test user, with no visible token, cookie, authorization code, or raw state strings.
+- Standard Docker Compose ports 5432 and 6379 were occupied by unrelated `agenticorg-*` containers, so DB verification used isolated container `mcp-nexus-task8-postgres` on host port 55432.
+- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/mcp_nexus pnpm db:migrate` exited 0 and included `0004_create_auth_foundation: Success`.
+- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/mcp_nexus RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test` exited 0 with 9 test files and 25 tests passed.
+- Manual `POST /auth/dev/continue` returned HTTP 200, set `mcp_nexus_session`, and returned only authenticated local user fields without token values.
+- Manual web fetch of `/auth/mcp-nexus?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin` on alternate port 3001 showed Sign in, Create account, and Continue as local test user, with no visible token, cookie, authorization code, or raw state strings.
 
 Audit eligibility: applicable
 Audit compliance: passed for implemented local dev-auth, logout, session/session rejection, and AI-client connection events because those flows write audit events through the audit writer with sensitive metadata validation, and Docker-backed audit DB tests passed with `RUN_DB_TESTS=true`. Keycloak auth-start generates safe redirect/start behavior but does not write audit events. This does not claim successful Keycloak callback audit coverage while callback persistence remains deferred behind the safe 501 placeholder.
@@ -1371,7 +1371,7 @@ Cleanup:
 
 - API dev server was stopped after the manual dev-auth route check.
 - Web dev server on port 3001 was stopped after the manual auth page check.
-- Isolated DB container `pine-connect-task8-postgres` was stopped and removed after verification.
+- Isolated DB container `mcp-nexus-task8-postgres` was stopped and removed after verification.
 
 ## Execution Handoff
 

@@ -4,7 +4,7 @@
 
 **Goal:** Build the authenticated user connector portal and secure, short-lived deep links returned by MCP Nexus MCP management tools.
 
-**Architecture:** Add a pure `@pine-connect/deep-links` package for token lifecycle rules, keep Redis and audit wiring inside the API app, and keep the MCP gateway package infrastructure-free by injecting a management-link port. The web app remains a browser-driven user portal that calls the API with `credentials: 'include'` so API-owned HTTP-only session cookies work in local, UAT, and production deployments.
+**Architecture:** Add a pure `@mcp-nexus/deep-links` package for token lifecycle rules, keep Redis and audit wiring inside the API app, and keep the MCP gateway package infrastructure-free by injecting a management-link port. The web app remains a browser-driven user portal that calls the API with `credentials: 'include'` so API-owned HTTP-only session cookies work in local, UAT, and production deployments.
 
 **Tech Stack:** TypeScript, pnpm workspaces, Zod, Vitest, Fastify, Kysely/PostgreSQL, ioredis, Next.js App Router, React Testing Library.
 
@@ -16,8 +16,8 @@ Every implementation agent must read and follow:
 
 - `docs/engineering/agent-development-process.md`
 - `docs/superpowers/specs/2026-05-07-slice-5-connector-web-deep-links-design.md`
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 The process file is mandatory repo policy, not background reading. Before any subagent or inline worker starts a task, it must explicitly confirm that it has read `docs/engineering/agent-development-process.md` and must follow its workflow for TDD, spec compliance, audit compliance, observability compliance, code quality review, verification, commit hygiene, and completion reporting.
 
@@ -104,16 +104,16 @@ Create:
 Modify:
 
 - `.env.example` - add `DEEP_LINK_TTL_SECONDS=600`.
-- `tsconfig.base.json` - add `@pine-connect/deep-links` path.
+- `tsconfig.base.json` - add `@mcp-nexus/deep-links` path.
 - `packages/config/src/config-schema.ts` - parse `deepLinks.ttlSeconds`.
 - `packages/config/src/__tests__/config-schema.test.ts` - config tests.
-- `apps/api/package.json` - add `@pine-connect/deep-links` and `ioredis`.
+- `apps/api/package.json` - add `@mcp-nexus/deep-links` and `ioredis`.
 - `apps/api/src/app.ts` - validate service bundle and register connector routes.
 - `apps/api/src/runtime/api-service-factory.ts` - create Redis client, deep-link service, audit writer, and close both DB/Redis.
 - `apps/api/src/routes/mcp-route.ts` - inject management-link provider into MCP gateway.
 - `apps/api/src/__tests__/api-service-factory.test.ts` - service bundle validation tests.
 - `apps/api/src/__tests__/mcp-route.test.ts` - MCP tools return real deep links.
-- `packages/mcp-gateway/package.json` - add `@pine-connect/deep-links` only if shared action types are imported; otherwise keep it unchanged.
+- `packages/mcp-gateway/package.json` - add `@mcp-nexus/deep-links` only if shared action types are imported; otherwise keep it unchanged.
 - `packages/mcp-gateway/src/mcp-gateway-service.ts` - add management-link port and call it.
 - `packages/mcp-gateway/src/__tests__/management-tools.test.ts` - link-provider tests.
 - `apps/web/src/app/page.tsx` - make home route the user connector portal entry.
@@ -121,7 +121,7 @@ Modify:
 - `apps/web/src/app/globals.css` - operational user portal styling.
 - `docs/development/local-runtime.md` - local deep-link test commands.
 - `docs/development/mcp-local-testing.md` - MCP tools returning deep links.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md` - mark Slice 5 progress when complete.
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` - mark Slice 5 progress when complete.
 
 ## Task 1: Config And Deep-Link Domain Package
 
@@ -169,7 +169,7 @@ it('rejects deep-link TTL values below 60 seconds', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- --runInBand
+pnpm --filter @mcp-nexus/config test -- --runInBand
 ```
 
 Expected: fail because `config.deepLinks` does not exist or `DEEP_LINK_TTL_SECONDS` is not parsed.
@@ -209,7 +209,7 @@ DEEP_LINK_TTL_SECONDS=600
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- --runInBand
+pnpm --filter @mcp-nexus/config test -- --runInBand
 ```
 
 Expected: pass.
@@ -220,7 +220,7 @@ Create `packages/deep-links/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/deep-links",
+  "name": "@mcp-nexus/deep-links",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -240,7 +240,7 @@ Create `packages/deep-links/package.json`:
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
-    "@pine-connect/registry": "workspace:*",
+    "@mcp-nexus/registry": "workspace:*",
     "zod": "^3.25.76"
   }
 }
@@ -291,7 +291,7 @@ export default defineConfig({
 Add this path to `tsconfig.base.json`:
 
 ```json
-"@pine-connect/deep-links": ["packages/deep-links/src/index.ts"]
+"@mcp-nexus/deep-links": ["packages/deep-links/src/index.ts"]
 ```
 
 - [x] **Step 6: Write failing deep-link domain tests**
@@ -480,7 +480,7 @@ describe('DeepLinkService', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/deep-links test -- --runInBand
+pnpm --filter @mcp-nexus/deep-links test -- --runInBand
 ```
 
 Expected: fail because package exports and service do not exist yet.
@@ -490,7 +490,7 @@ Expected: fail because package exports and service do not exist yet.
 Create `packages/deep-links/src/deep-link-schemas.ts`:
 
 ```ts
-import { endpointEnvironments, slugSchema } from '@pine-connect/registry';
+import { endpointEnvironments, slugSchema } from '@mcp-nexus/registry';
 import { z } from 'zod';
 
 export const deepLinkActions = ['connect_connector', 'manage_permissions'] as const;
@@ -661,9 +661,9 @@ export * from './deep-link-service.js';
 Run:
 
 ```bash
-pnpm --filter @pine-connect/deep-links test -- --runInBand
-pnpm --filter @pine-connect/deep-links typecheck
-pnpm --filter @pine-connect/deep-links lint
+pnpm --filter @mcp-nexus/deep-links test -- --runInBand
+pnpm --filter @mcp-nexus/deep-links typecheck
+pnpm --filter @mcp-nexus/deep-links lint
 ```
 
 Expected: all pass.
@@ -696,7 +696,7 @@ git commit -m "feat: add deep-link domain package"
 Run:
 
 ```bash
-pnpm add @pine-connect/deep-links@workspace:* ioredis --filter @pine-connect/api
+pnpm add @mcp-nexus/deep-links@workspace:* ioredis --filter @mcp-nexus/api
 ```
 
 Expected: `apps/api/package.json` and `pnpm-lock.yaml` update.
@@ -706,7 +706,7 @@ Expected: `apps/api/package.json` and `pnpm-lock.yaml` update.
 Create `apps/api/src/__tests__/redis-deep-link-store.test.ts`:
 
 ```ts
-import type { DeepLinkRecord } from '@pine-connect/deep-links';
+import type { DeepLinkRecord } from '@mcp-nexus/deep-links';
 import { describe, expect, it, vi } from 'vitest';
 import { RedisDeepLinkStore, type RedisCommandClient } from '../deep-links/redis-deep-link-store.js';
 
@@ -737,7 +737,7 @@ describe('RedisDeepLinkStore', () => {
     await store.save(record, 600);
 
     expect(redis.set).toHaveBeenCalledWith(
-      'pine-connect:deep-link:abc123hash',
+      'mcp-nexus:deep-link:abc123hash',
       expect.stringContaining('"providerSlug":"swiggy"'),
       'EX',
       600,
@@ -793,7 +793,7 @@ describe('RedisDeepLinkStore', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/redis-deep-link-store.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/redis-deep-link-store.test.ts --runInBand
 ```
 
 Expected: fail because `RedisDeepLinkStore` does not exist.
@@ -807,7 +807,7 @@ import type {
   ConsumeStoredDeepLinkInput,
   DeepLinkRecord,
   DeepLinkStore,
-} from '@pine-connect/deep-links';
+} from '@mcp-nexus/deep-links';
 
 export class InMemoryDeepLinkStore implements DeepLinkStore {
   private readonly records = new Map<string, DeepLinkRecord>();
@@ -847,7 +847,7 @@ import type {
   ConsumeStoredDeepLinkInput,
   DeepLinkRecord,
   DeepLinkStore,
-} from '@pine-connect/deep-links';
+} from '@mcp-nexus/deep-links';
 
 export interface RedisCommandClient {
   set(
@@ -860,7 +860,7 @@ export interface RedisCommandClient {
   eval(script: string, keys: number, key: string, expected: string): Promise<unknown>;
 }
 
-const keyPrefix = 'pine-connect:deep-link:';
+const keyPrefix = 'mcp-nexus:deep-link:';
 
 export class RedisDeepLinkStore implements DeepLinkStore {
   constructor(private readonly redis: RedisCommandClient) {}
@@ -956,7 +956,7 @@ return cjson.encode(record)
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/redis-deep-link-store.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/redis-deep-link-store.test.ts --runInBand
 ```
 
 Expected: pass.
@@ -999,7 +999,7 @@ Add invalid validation cases:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/api-service-factory.test.ts --runInBand
 ```
 
 Expected: fail because `ApiServiceBundle` does not expose `deepLinkService` or `auditWriter`.
@@ -1009,7 +1009,7 @@ Expected: fail because `ApiServiceBundle` does not expose `deepLinkService` or `
 Create `apps/api/src/deep-links/registry-connector-target-resolver.ts`:
 
 ```ts
-import type { CreateDeepLinkInput, DeepLinkTargetResolver } from '@pine-connect/deep-links';
+import type { CreateDeepLinkInput, DeepLinkTargetResolver } from '@mcp-nexus/deep-links';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
@@ -1037,9 +1037,9 @@ export class RegistryConnectorTargetResolver implements DeepLinkTargetResolver {
 Create `apps/api/src/deep-links/deep-link-audit.ts`:
 
 ```ts
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
-import type { DeepLinkAction } from '@pine-connect/deep-links';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
+import type { DeepLinkAction } from '@mcp-nexus/deep-links';
 
 export interface DeepLinkAuditInput {
   readonly writer: AuditEventWriter;
@@ -1106,8 +1106,8 @@ export async function writeConnectorCatalogAuditEvent(input: {
 In `apps/api/src/runtime/api-service-factory.ts`, import:
 
 ```ts
-import type { AuditEventWriter } from '@pine-connect/audit';
-import { DeepLinkService } from '@pine-connect/deep-links';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import { DeepLinkService } from '@mcp-nexus/deep-links';
 import Redis from 'ioredis';
 import { RedisDeepLinkStore } from '../deep-links/redis-deep-link-store.js';
 import { RegistryConnectorTargetResolver } from '../deep-links/registry-connector-target-resolver.js';
@@ -1183,9 +1183,9 @@ throw new Error('Deep-link service is unavailable for deprecated authServiceFact
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts --runInBand
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/api-service-factory.test.ts --runInBand
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: all pass.
@@ -1338,7 +1338,7 @@ it('returns safe connector details with visible tools', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-route.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-route.test.ts --runInBand
 ```
 
 Expected: fail because connector routes are not registered.
@@ -1348,7 +1348,7 @@ Expected: fail because connector routes are not registered.
 Create `apps/api/src/routes/connector-route.ts` with:
 
 ```ts
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { resolveCurrentUser } from '../auth/current-user.js';
 import { writeConnectorCatalogAuditEvent } from '../deep-links/deep-link-audit.js';
@@ -1496,7 +1496,7 @@ await registerConnectorRoute(app, config, {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-route.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-route.test.ts --runInBand
 ```
 
 Expected: pass.
@@ -1598,7 +1598,7 @@ it('returns a generic invalid response for expired, consumed, missing, or wrong-
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-deep-link-route.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-deep-link-route.test.ts --runInBand
 ```
 
 Expected: fail because consume route is not registered.
@@ -1608,8 +1608,8 @@ Expected: fail because consume route is not registered.
 Create `apps/api/src/routes/connector-deep-link-route.ts`:
 
 ```ts
-import type { PineConfig } from '@pine-connect/config';
-import { consumeDeepLinkInputSchema } from '@pine-connect/deep-links';
+import type { PineConfig } from '@mcp-nexus/config';
+import { consumeDeepLinkInputSchema } from '@mcp-nexus/deep-links';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { resolveCurrentUser } from '../auth/current-user.js';
@@ -1735,9 +1735,9 @@ await registerConnectorDeepLinkRoute(app, config, {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-route.test.ts src/__tests__/connector-deep-link-route.test.ts --runInBand
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-route.test.ts src/__tests__/connector-deep-link-route.test.ts --runInBand
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: all pass.
@@ -1844,7 +1844,7 @@ it('returns a real permissions deep link when a management link provider is conf
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test -- src/__tests__/management-tools.test.ts --runInBand
+pnpm --filter @mcp-nexus/mcp-gateway test -- src/__tests__/management-tools.test.ts --runInBand
 ```
 
 Expected: fail because `managementLinks` is not supported.
@@ -1891,9 +1891,9 @@ Make `startConnectorConnection` and `manageConnectorPermissions` async, fetch co
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test -- src/__tests__/management-tools.test.ts --runInBand
-pnpm --filter @pine-connect/mcp-gateway typecheck
-pnpm --filter @pine-connect/mcp-gateway lint
+pnpm --filter @mcp-nexus/mcp-gateway test -- src/__tests__/management-tools.test.ts --runInBand
+pnpm --filter @mcp-nexus/mcp-gateway typecheck
+pnpm --filter @mcp-nexus/mcp-gateway lint
 ```
 
 Expected: all pass.
@@ -1960,7 +1960,7 @@ permissionsUrl: 'http://localhost:3000/connectors/swiggy/instamart/permissions?s
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts --runInBand
 ```
 
 Expected: fail because `/mcp` does not wire a management-link provider.
@@ -1970,8 +1970,8 @@ Expected: fail because `/mcp` does not wire a management-link provider.
 Create `apps/api/src/deep-links/management-link-provider.ts`:
 
 ```ts
-import type { PineConfig } from '@pine-connect/config';
-import type { ManagementLinkInput, ManagementLinkPort, ManagementLinkResult } from '@pine-connect/mcp-gateway';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { ManagementLinkInput, ManagementLinkPort, ManagementLinkResult } from '@mcp-nexus/mcp-gateway';
 import { writeDeepLinkAuditEvent } from './deep-link-audit.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 
@@ -2055,10 +2055,10 @@ Update `buildApiApp` MCP route registration to pass `deepLinkService` and `audit
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test -- src/__tests__/management-tools.test.ts --runInBand
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts --runInBand
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/mcp-gateway test -- src/__tests__/management-tools.test.ts --runInBand
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts --runInBand
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: all pass.
@@ -2136,7 +2136,7 @@ describe('ConnectorCatalogView', () => {
 
     expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href')).toBe(
-      '/auth/pine-connect',
+      '/auth/mcp-nexus',
     );
   });
 
@@ -2207,7 +2207,7 @@ describe('ConnectorCatalogView', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-catalog-view.test.tsx --runInBand
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-catalog-view.test.tsx --runInBand
 ```
 
 Expected: fail because components and API client do not exist.
@@ -2334,7 +2334,7 @@ export function UserPortalShell({ children }: { readonly children: ReactNode }) 
         <h1>MCP Nexus</h1>
         <nav>
           <a href="/connectors">Connectors</a>
-          <a href="/auth/pine-connect">Account</a>
+          <a href="/auth/mcp-nexus">Account</a>
         </nav>
       </aside>
       <section className="workspace" aria-label="Connector workspace">
@@ -2390,7 +2390,7 @@ export function ConnectorCatalogView() {
           <p className="eyebrow">Account</p>
           <h2>Connect MCP Nexus</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">Sign in or create account</a>
+        <a className="auth-primary-action" href="/auth/mcp-nexus">Sign in or create account</a>
       </UserPortalShell>
     );
   }
@@ -2458,7 +2458,7 @@ export default function ConnectorsPage() {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-catalog-view.test.tsx --runInBand
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-catalog-view.test.tsx --runInBand
 ```
 
 Expected: pass.
@@ -2635,7 +2635,7 @@ describe('ConnectorActionView', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx --runInBand
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx --runInBand
 ```
 
 Expected: fail because detail and action components do not exist.
@@ -2687,7 +2687,7 @@ export function ConnectorDetailView(props: { readonly providerSlug: string; read
           <p className="eyebrow">Account</p>
           <h2>Connect MCP Nexus</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">Sign in or create account</a>
+        <a className="auth-primary-action" href="/auth/mcp-nexus">Sign in or create account</a>
       </UserPortalShell>
     );
   }
@@ -2781,7 +2781,7 @@ export function ConnectorActionView(props: {
           <p className="eyebrow">Account</p>
           <h2>Connect MCP Nexus</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">Sign in or create account</a>
+        <a className="auth-primary-action" href="/auth/mcp-nexus">Sign in or create account</a>
       </UserPortalShell>
     );
   }
@@ -2932,9 +2932,9 @@ Extend `apps/web/src/app/globals.css` with dense portal styling:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-catalog-view.test.tsx src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx --runInBand
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-catalog-view.test.tsx src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx --runInBand
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected: all pass.
@@ -2964,7 +2964,7 @@ git commit -m "feat: add user connector portal"
 
 - Modify: `docs/development/local-runtime.md`
 - Modify: `docs/development/mcp-local-testing.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-07-slice-5-connector-web-deep-links.md`
 
 - [x] **Step 1: Update local runtime docs**
@@ -2983,7 +2983,7 @@ Document local URLs:
 
 ```text
 Web portal: http://localhost:3000/connectors
-Local auth: http://localhost:3000/auth/pine-connect
+Local auth: http://localhost:3000/auth/mcp-nexus
 API session check: http://127.0.0.1:4000/auth/session
 ```
 
@@ -3000,7 +3000,7 @@ In `docs/development/mcp-local-testing.md`, document that:
 
 - [x] **Step 3: Update phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, mark Slice 5 as complete only after all verification commands below pass. Add a short note:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, mark Slice 5 as complete only after all verification commands below pass. Add a short note:
 
 ```text
 Slice 5 completed the user connector portal, authenticated catalog/detail APIs, Redis-backed deep links, MCP management tool links, and safe deferred states for provider OAuth/token-vault work in Slice 6.
@@ -3011,10 +3011,10 @@ Slice 5 completed the user connector portal, authenticated catalog/detail APIs, 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/deep-links test
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/mcp-gateway test
-pnpm --filter @pine-connect/web test
+pnpm --filter @mcp-nexus/deep-links test
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/mcp-gateway test
+pnpm --filter @mcp-nexus/web test
 ```
 
 Expected: all pass.
@@ -3042,7 +3042,7 @@ set -a; . ./.env.example; set +a; pnpm dev:web
 Smoke sequence:
 
 ```text
-1. Open http://localhost:3000/auth/pine-connect.
+1. Open http://localhost:3000/auth/mcp-nexus.
 2. Continue as local test user.
 3. Open http://localhost:3000/connectors.
 4. Confirm Local Echo MCP appears from the active local_test/echo endpoint.
@@ -3052,7 +3052,7 @@ Smoke sequence:
 8. Refresh the same URL and confirm the link is no longer available.
 ```
 
-Use Swiggy Instamart for this smoke sequence only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata; their endpoints are `environment: dev` and `status: draft`, so they do not appear in the default local connector catalog or MCP management tool tests.
+Use Swiggy Instamart for this smoke sequence only after Swiggy has an active endpoint for the current `MCP_NEXUS_ENV`. The seeded Swiggy records are example metadata; their endpoints are `environment: dev` and `status: draft`, so they do not appear in the default local connector catalog or MCP management tool tests.
 
 - [x] **Step 7: Final compliance report**
 

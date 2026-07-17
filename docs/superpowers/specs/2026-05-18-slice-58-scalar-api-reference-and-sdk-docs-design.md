@@ -44,7 +44,7 @@ The API app already generates OpenAPI from Fastify route schemas through:
 
 - `apps/api/src/openapi/generate-openapi.ts`
 - `apps/api/src/openapi/openapi-plugin.ts`
-- `apps/docs/static/openapi/pine-connect-api.json`
+- `apps/docs/static/openapi/mcp-nexus-api.json`
 
 The current docs app still contains Docusaurus API docs:
 
@@ -61,7 +61,7 @@ too noisy for the Phase 6 docs direction and should be replaced by Scalar render
 ## Non-Negotiable Boundaries
 
 - Keep OpenAPI generation as the source artifact. Do not hand-edit
-  `apps/docs/static/openapi/pine-connect-api.json`.
+  `apps/docs/static/openapi/mcp-nexus-api.json`.
 - Do not publish SDK packages, add package registry metadata, or document install commands that imply
   a published package exists.
 - Do not prefill, persist, render, log, or example real bearer tokens, session cookies, auth codes,
@@ -83,7 +83,7 @@ too noisy for the Phase 6 docs direction and should be replaced by Scalar render
 The source artifact remains generated JSON at:
 
 ```text
-apps/docs/static/openapi/pine-connect-api.json
+apps/docs/static/openapi/mcp-nexus-api.json
 ```
 
 Implementation may improve the generator or route schemas, but the generated file remains a build
@@ -97,7 +97,7 @@ Scalar must read the artifact by URL, not by embedding a large JSON object in a 
 public docs URL should remain:
 
 ```text
-/openapi/pine-connect-api.json
+/openapi/mcp-nexus-api.json
 ```
 
 If the API app serves a live reference route, it should expose the live generated document at
@@ -110,7 +110,7 @@ Preferred rendering after Slice 57:
 
 - Use the docs app route `/api-reference` for the main Scalar page.
 - Render Scalar with `@scalar/api-reference-react` inside the Markdoc/Next.js docs shell.
-- Load the OpenAPI artifact from `/openapi/pine-connect-api.json`.
+- Load the OpenAPI artifact from `/openapi/mcp-nexus-api.json`.
 - Use MCP Nexus top nav, left docs nav, and mobile drawer from Slice 57.
 
 Fallback if the API app serves the reference route:
@@ -127,7 +127,7 @@ and make all old generated routes redirect or point to it.
 
 Required baseline configuration:
 
-- `url: '/openapi/pine-connect-api.json'` for the docs app route, or `url: '/openapi.json'` for a
+- `url: '/openapi/mcp-nexus-api.json'` for the docs app route, or `url: '/openapi.json'` for a
   Fastify-hosted reference.
 - `hideTestRequestButton: true` by default.
 - `hideClientButton: true` until hand-curated examples are available.
@@ -241,7 +241,7 @@ Observability eligibility:
 
 Security review must include:
 
-- No-secret scan over `apps/docs/static/openapi/pine-connect-api.json`, authored SDK docs, route
+- No-secret scan over `apps/docs/static/openapi/mcp-nexus-api.json`, authored SDK docs, route
   examples, Scalar configuration, and generated snippets.
 - Manual review for fake secrets that look credential-like.
 - Verification that provider tokens, refresh tokens, auth codes, session cookies, endpoint auth

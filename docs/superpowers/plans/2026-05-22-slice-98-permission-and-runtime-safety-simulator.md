@@ -26,7 +26,7 @@ types and sanitizer helpers, deterministic in-memory fixtures, and no runtime in
 
 - [ ] Read and follow `docs/engineering/agent-development-process.md` before implementation.
 - [ ] Read the Phase 13 product spec:
-      `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`.
+      `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`.
 - [ ] Read the Phase 13 roadmap:
       `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`.
 - [ ] Read the preceding MCP simulator plan:
@@ -125,7 +125,7 @@ Do not modify:
 - [ ] Do not add imports from `apps/api`, `apps/web`, `apps/docs`, portal packages, SDK packages,
       provider SDKs, HTTP clients, database clients, Redis clients, queue clients, OAuth clients,
       KMS clients, browser tooling, Docker tooling, or Node runtime metadata helpers.
-- [ ] Do not add reverse imports from existing apps/packages to `@pine-connect/playground`.
+- [ ] Do not add reverse imports from existing apps/packages to `@mcp-nexus/playground`.
 - [ ] Reuse the existing safe JSON data boundary from `packages/playground/src/types.ts`:
       `PlaygroundMcpSafeJsonValue` and `PlaygroundMcpSafeJsonObject`.
 - [ ] Reuse the existing sanitizer helper from `packages/playground/src/mcp-client-simulator.ts`:
@@ -470,7 +470,7 @@ describe('playground policy simulator contract', () => {
       `PlaygroundPolicyInput`, and `simulatePlaygroundPolicyDecision` are not exported:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- policy-simulator.test.ts
+pnpm --filter @mcp-nexus/playground test -- policy-simulator.test.ts
 ```
 
 Expected failure:
@@ -540,7 +540,7 @@ it('allows a simulated low-risk tool call when every safety gate passes', () => 
       missing or returns the wrong decision:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- policy-simulator.test.ts
+pnpm --filter @mcp-nexus/playground test -- policy-simulator.test.ts
 ```
 
 Expected failure:
@@ -842,7 +842,7 @@ export { simulatePlaygroundPolicyDecision } from './policy-simulator.js';
 - [ ] **Green:** Run the focused test:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- policy-simulator.test.ts
+pnpm --filter @mcp-nexus/playground test -- policy-simulator.test.ts
 ```
 
 Expected result:
@@ -1072,7 +1072,7 @@ it('allows a high-risk simulated call after explicit simulated confirmation', ()
       logic:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- policy-simulator.test.ts
+pnpm --filter @mcp-nexus/playground test -- policy-simulator.test.ts
 ```
 
 Expected failure before implementation is complete:
@@ -1220,7 +1220,7 @@ it('rejects raw prompt, provider payload, and raw tool-argument markers in polic
       raw prompt marker, raw provider payload marker, or raw real MCP arg marker:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- policy-simulator.test.ts
+pnpm --filter @mcp-nexus/playground test -- policy-simulator.test.ts
 ```
 
 Expected failure before hygiene enforcement is complete:
@@ -1309,7 +1309,7 @@ it('evaluates missing permission before missing provider scope', () => {
 - [ ] **Red:** Run the focused test and confirm any incorrect precedence fails:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- policy-simulator.test.ts
+pnpm --filter @mcp-nexus/playground test -- policy-simulator.test.ts
 ```
 
 Expected failure before precedence is correct:
@@ -1342,7 +1342,7 @@ AssertionError: expected trace gate order to equal deterministic gate order
 - [ ] **Red:** Run typecheck after the tests compile against planned public exports:
 
 ```bash
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground typecheck
 ```
 
 Expected failure before exports are complete:
@@ -1359,7 +1359,7 @@ error TS2305: Module './index.js' has no exported member
 - [ ] **Green:** Run typecheck:
 
 ```bash
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground typecheck
 ```
 
 Expected result:
@@ -1378,7 +1378,7 @@ SDK impact:
 - [ ] Treat this slice as SDK-adjacent but not SDK-contract-changing by default.
 - [ ] Do not modify SDK package source, docs, examples, package metadata, exports, release scripts,
       or release evidence.
-- [ ] Do not make SDK packages import `@pine-connect/playground`.
+- [ ] Do not make SDK packages import `@mcp-nexus/playground`.
 - [ ] Do not make `packages/playground` import SDK internals.
 - [ ] If implementation changes public API routes, SDK-mirrored schemas, auth flows, OAuth flows,
       connector flows, tool permission flows, provider onboarding flows, runtime safety decisions
@@ -1387,9 +1387,9 @@ SDK impact:
 - [ ] Completion report must state:
 
 ```text
-SDK impact: not applicable because Slice 98 adds simulation-only playground policy types and pure local decision logic under @pine-connect/playground; it does not change SDK packages or public API contracts.
+SDK impact: not applicable because Slice 98 adds simulation-only playground policy types and pure local decision logic under @mcp-nexus/playground; it does not change SDK packages or public API contracts.
 SDK compliance: not applicable
-SDK verification: reverse import scan confirms no SDK package imports @pine-connect/playground and no SDK package files changed.
+SDK verification: reverse import scan confirms no SDK package imports @mcp-nexus/playground and no SDK package files changed.
 ```
 
 Security impact:
@@ -1410,7 +1410,7 @@ Security impact:
 ```text
 Security impact: applicable
 Security compliance: passed
-Security verification: pnpm --filter @pine-connect/playground test; pnpm --filter @pine-connect/playground typecheck; pnpm --filter @pine-connect/playground lint; pnpm --filter @pine-connect/playground build; policy simulator data-hygiene tests for deterministic traces and unsafe input rejection
+Security verification: pnpm --filter @mcp-nexus/playground test; pnpm --filter @mcp-nexus/playground typecheck; pnpm --filter @mcp-nexus/playground lint; pnpm --filter @mcp-nexus/playground build; policy simulator data-hygiene tests for deterministic traces and unsafe input rejection
 ```
 
 Audit eligibility:
@@ -1448,7 +1448,7 @@ Observability compliance: not applicable
 Spec compliance review:
 
 - [ ] Confirm implementation follows
-      `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`.
+      `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`.
 - [ ] Confirm implementation follows
       `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md` Slice 98.
 - [ ] Confirm implementation follows
@@ -1507,7 +1507,7 @@ Boundary review:
 - [ ] Confirm `packages/playground/src/policy-simulator.ts` imports only from allowed local package
       files.
 - [ ] Confirm existing runtime apps and non-playground runtime packages do not import
-      `@pine-connect/playground`.
+      `@mcp-nexus/playground`.
 - [ ] Confirm no Dockerfiles exist under `apps/playground` or `packages/playground`.
 - [ ] Confirm no tracked generated evidence artifacts were created.
 
@@ -1516,21 +1516,21 @@ Boundary review:
 Run these commands before completion:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
-pnpm --filter @pine-connect/playground lint
-pnpm --filter @pine-connect/playground build
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
+pnpm --filter @mcp-nexus/playground lint
+pnpm --filter @mcp-nexus/playground build
 git diff --check
-rg -n "@pine-connect/playground|packages/playground" apps/api apps/web apps/docs packages --glob '!packages/playground/**'
+rg -n "@mcp-nexus/playground|packages/playground" apps/api apps/web apps/docs packages --glob '!packages/playground/**'
 find apps/playground packages/playground \( -iname '*Dockerfile*' -o -iname 'Dockerfile' \)
 ```
 
 Expected result:
 
-- [ ] `pnpm --filter @pine-connect/playground test` exits 0.
-- [ ] `pnpm --filter @pine-connect/playground typecheck` exits 0.
-- [ ] `pnpm --filter @pine-connect/playground lint` exits 0.
-- [ ] `pnpm --filter @pine-connect/playground build` exits 0.
+- [ ] `pnpm --filter @mcp-nexus/playground test` exits 0.
+- [ ] `pnpm --filter @mcp-nexus/playground typecheck` exits 0.
+- [ ] `pnpm --filter @mcp-nexus/playground lint` exits 0.
+- [ ] `pnpm --filter @mcp-nexus/playground build` exits 0.
 - [ ] `git diff --check` exits 0.
 - [ ] Reverse import scan prints no reverse imports from `apps/api`, `apps/web`, `apps/docs`, or
       non-playground runtime packages.

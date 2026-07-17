@@ -1,8 +1,8 @@
 import type {
   PineRole,
   ProviderDeveloperMembership,
-} from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+} from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -177,7 +177,7 @@ describe('developer session route', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/session',
-      cookies: { pine_connect_session: 'signed-session-cookie-value' },
+      cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
     });
 
     expect(response.statusCode).toBe(403);
@@ -208,7 +208,7 @@ describe('developer session route', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/session',
-      cookies: { pine_connect_session: 'signed-session-cookie-value' },
+      cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
     });
 
     expect(response.statusCode).toBe(403);
@@ -235,7 +235,7 @@ describe('developer session route', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/session',
-      cookies: { pine_connect_session: 'signed-session-cookie-value' },
+      cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
     });
 
     expect(response.statusCode).toBe(200);
@@ -278,7 +278,7 @@ describe('developer session route', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/session',
-      cookies: { pine_connect_session: 'signed-session-cookie-value' },
+      cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
     });
 
     expect(response.statusCode).toBe(503);

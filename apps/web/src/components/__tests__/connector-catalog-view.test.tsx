@@ -28,7 +28,7 @@ describe('ConnectorCatalogView', () => {
     expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href'),
-    ).toBe('/auth/pine-connect');
+    ).toBe('/auth/mcp-nexus');
   });
 
   it('shows a safe unavailable message when the session API fails', async () => {
@@ -41,7 +41,7 @@ describe('ConnectorCatalogView', () => {
           json: () =>
             Promise.resolve({
               message: 'MCP Nexus could not load this data. Please try again.',
-              internal: 'postgres://user:password@localhost/pine_connect',
+              internal: 'postgres://user:password@localhost/mcp_nexus',
             }),
         }),
       ),

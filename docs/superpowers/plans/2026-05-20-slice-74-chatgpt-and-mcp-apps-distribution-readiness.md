@@ -21,9 +21,9 @@ workspace scripts, generated sanitized evidence templates.
 
 ## Source Documents
 
-- Product: `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
+- Product: `docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md`
 - Roadmap: `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`
-- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Phase tracker: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Process: `docs/engineering/agent-development-process.md`
 - Existing private setup guide:
   `apps/docs/src/content/docs/auth/private-remote-mcp-client-setup.mdoc`
@@ -39,8 +39,8 @@ workspace scripts, generated sanitized evidence templates.
 - Modify:
   - `apps/docs/src/lib/docs-navigation.ts`
   - `package.json`
-  - `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
-  - `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+  - `docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md`
+  - `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   - `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`
 
 ## Task 1: Red Test For App Readiness Evidence
@@ -84,7 +84,7 @@ Expected: fail with `ERR_MODULE_NOT_FOUND` for
 - Create: `apps/docs/src/content/docs/auth/chatgpt-apps-readiness.mdoc`
 - Create: `apps/docs/src/content/docs/auth/mcp-apps-compatibility.mdoc`
 - Modify: `apps/docs/src/lib/docs-navigation.ts`
-- Modify: `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
+- Modify: `docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md`
 
 - [x] **Step 1: Add the ChatGPT/OpenAI Apps SDK readiness guide**
 
@@ -165,7 +165,7 @@ Add:
 ## Task 4: Roadmap, Tracker, And Completion Notes
 
 **Files:**
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`
 - Modify: `docs/superpowers/plans/2026-05-20-slice-74-chatgpt-and-mcp-apps-distribution-readiness.md`
 
@@ -201,7 +201,7 @@ pnpm smoke:phase9:apps-readiness
 - [x] **Step 2: Run docs verification**
 
 ```bash
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 ```
 
 - [x] **Step 3: Run formatting guard and placeholder scan**
@@ -261,6 +261,6 @@ Verification:
 - `node --test scripts/smoke/phase-9-apps-readiness-report.test.mjs`: passed.
 - `pnpm smoke:phase9:apps-readiness`: passed and wrote
   `docs/templates/phase-9-apps-readiness-evidence.md`.
-- `pnpm --filter @pine-connect/docs check`: passed.
+- `pnpm --filter @mcp-nexus/docs check`: passed.
 - `git diff --check`: passed.
 - Placeholder scan across Slice 74 docs, scripts, generated evidence, and plan: passed.

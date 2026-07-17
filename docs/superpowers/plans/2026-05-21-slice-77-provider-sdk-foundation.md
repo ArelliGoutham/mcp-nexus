@@ -18,7 +18,7 @@ submission mistakes locally.
 
 ## Scope
 
-- `packages/sdk-provider` package published internally as `@pine-connect/provider`.
+- `packages/sdk-provider` package published internally as `@mcp-nexus/provider`.
 - Metadata builders for provider, MCP server, endpoint, and tool inputs.
 - Local validation aligned with existing registry/developer submission vocabulary:
   - provider slug and category slug format;
@@ -45,7 +45,7 @@ submission mistakes locally.
 - [x] Red test: add provider SDK tests before package implementation.
 - [x] Implement package boundary and typed metadata builders.
 - [x] Implement local validation and sanitized artifact export.
-- [x] Focused tests: `pnpm --filter @pine-connect/provider test`.
+- [x] Focused tests: `pnpm --filter @mcp-nexus/provider test`.
 - [x] Typecheck, lint, build, and diff hygiene.
 - [x] Spec compliance review.
 - [x] Audit eligibility review.

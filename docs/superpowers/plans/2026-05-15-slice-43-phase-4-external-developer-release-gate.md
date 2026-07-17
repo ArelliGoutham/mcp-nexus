@@ -6,7 +6,7 @@
 
 **Architecture:** Add a source-derived smoke-report command modeled after the existing Phase 2 and Phase 3 release gates. The report reads committed files, validates required evidence groups, rejects sensitive evidence, writes sanitized Markdown, and is documented in Docusaurus. No runtime behavior changes are allowed.
 
-**Tech Stack:** Node `node:test`, ESM smoke scripts, Docusaurus Markdown, TypeScript sidebar config, existing docs/templates evidence pattern, `rg` secret scans, `pnpm --filter @pine-connect/docs build`.
+**Tech Stack:** Node `node:test`, ESM smoke scripts, Docusaurus Markdown, TypeScript sidebar config, existing docs/templates evidence pattern, `rg` secret scans, `pnpm --filter @mcp-nexus/docs build`.
 
 ---
 
@@ -45,7 +45,7 @@ Modify:
 - `apps/docs/sidebars.ts`
 - `apps/docs/docs/validation/overview.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - this plan file
 
 Do not modify:
@@ -182,7 +182,7 @@ Task 4 inline gate:
 
 ```bash
 rg -n "phase-4-developer-release-gate|Phase 4 developer release gate|smoke:phase4:developer-release" apps/docs/sidebars.ts apps/docs/docs/validation/overview.md apps/docs/docs/validation/phase-4-developer-release-gate.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 5.
@@ -194,16 +194,16 @@ Task 5 inline gate:
 - [x] Security review: docs state external developers cannot self-approve production exposure and list prohibited sensitive evidence.
 - [x] Audit review: docs explain release evidence and audit/masking coverage without creating new audit behavior.
 - [x] Observability review: docs keep operator-owned observability routing separate from local deterministic evidence.
-- [x] Focused verification: docs `rg` scan passed; `pnpm --filter @pine-connect/docs build` passed after installing worktree dependencies and building workspace package dist.
+- [x] Focused verification: docs `rg` scan passed; `pnpm --filter @mcp-nexus/docs build` passed after installing worktree dependencies and building workspace package dist.
 
 ## Task 6: Tracker And Roadmap Reconciliation
 
 - [x] Mark Slice 43 completed locally in `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`.
-- [x] Update `docs/product/2026-05-05-pine-connect-phase-tracker.md` with Phase 4 release-gate status and evidence path.
+- [x] Update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` with Phase 4 release-gate status and evidence path.
 - [ ] Run:
 
 ```bash
-rg -n "Slice 43|Phase 4 External Developer Release Gate|phase-4-developer-release-evidence" docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+rg -n "Slice 43|Phase 4 External Developer Release Gate|phase-4-developer-release-evidence" docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 6.
@@ -215,7 +215,7 @@ Task 6 inline gate:
 - [x] Security review: tracker records deployment/operator-owned residuals instead of claiming production approval.
 - [x] Audit review: tracker references sanitized release evidence.
 - [x] Observability review: tracker notes managed observability routing remains operator-owned deployment evidence.
-- [x] Focused verification: `rg -n "Slice 43|Phase 4 External Developer Release Gate|phase-4-developer-release-evidence" docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md` passed.
+- [x] Focused verification: `rg -n "Slice 43|Phase 4 External Developer Release Gate|phase-4-developer-release-evidence" docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md` passed.
 
 ## Task 7: Final Verification And Review
 
@@ -224,7 +224,7 @@ Task 6 inline gate:
 ```bash
 node --test scripts/smoke/phase-4-developer-release-report.test.mjs
 pnpm smoke:phase4:developer-release
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 git diff --check
 git status --short
 ```
@@ -248,6 +248,6 @@ Task 7 inline gate:
 
 - `node --test scripts/smoke/phase-4-developer-release-report.test.mjs` passed 9 tests.
 - `pnpm smoke:phase4:developer-release` passed and generated `docs/templates/phase-4-developer-release-evidence.md`.
-- `pnpm --filter @pine-connect/docs build` passed. Docusaurus still reports the existing generated `SchemaTabs` warning and CSS minimizer font-size warning.
+- `pnpm --filter @mcp-nexus/docs build` passed. Docusaurus still reports the existing generated `SchemaTabs` warning and CSS minimizer font-size warning.
 - `git diff --check` passed with no whitespace findings.
 - `git status --short` showed only Slice 43 docs, smoke script, package script, sidebar, tracker, and roadmap changes.

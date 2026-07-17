@@ -10,7 +10,7 @@ import {
   type HighRiskConfirmationStoreDenyInput,
   type HighRiskConfirmationStoreDenyResult,
   type HighRiskConfirmationStoreReadInput,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 
 export interface RedisHighRiskConfirmationClient {
   readonly set: (...args: readonly unknown[]) => Promise<unknown>;

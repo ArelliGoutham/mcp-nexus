@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import { consumeDeepLinkInputSchema } from '@pine-connect/deep-links';
+import type { PineConfig } from '@mcp-nexus/config';
+import { consumeDeepLinkInputSchema } from '@mcp-nexus/deep-links';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   CurrentUserResolutionError,

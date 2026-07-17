@@ -16,8 +16,8 @@
 - `docs/engineering/module-boundaries.md`
 - `docs/superpowers/specs/2026-05-14-slice-35-developer-identity-provider-membership-design.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Scope Decision
 
@@ -33,7 +33,7 @@ Slice 35 is API-first. It adds the role, membership model, ownership policy, ser
   Map `provider_developer` from Keycloak claims.
 - Modify: `apps/api/src/__tests__/keycloak-auth-adapter.test.ts`
   Verify Keycloak role mapping includes `provider_developer`.
-- Modify: `infra/keycloak/pine-connect-realm.json`
+- Modify: `infra/keycloak/mcp-nexus-realm.json`
   Add local role and deterministic local provider developer user.
 - Create: `packages/auth/src/developer-authorization-policy.ts`
   Define provider developer membership DTOs and server-side ownership decisions.
@@ -79,7 +79,7 @@ Slice 35 is API-first. It adds the role, membership model, ownership policy, ser
   Verify new endpoints are documented.
 - Run: `pnpm docs:openapi`
   Refresh generated OpenAPI docs after routes exist.
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   Record Slice 35 completion after verification.
 - Modify: `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
   Record Slice 35 implementation evidence after verification.
@@ -151,7 +151,7 @@ Observability compliance expectations:
 - Modify: `packages/auth/src/__tests__/auth-schemas.test.ts`
 - Modify: `apps/api/src/auth/keycloak-auth-adapter.ts`
 - Modify: `apps/api/src/__tests__/keycloak-auth-adapter.test.ts`
-- Modify: `infra/keycloak/pine-connect-realm.json`
+- Modify: `infra/keycloak/mcp-nexus-realm.json`
 
 - [x] **Step 1: Write failing auth schema tests**
 
@@ -188,7 +188,7 @@ expect(parsed.roles).toEqual(['provider_developer']);
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
 ```
 
 Expected: fail because `provider_developer` is not in `pineRoleSchema`.
@@ -222,7 +222,7 @@ expect(identity.roles).toEqual(['provider_developer']);
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- keycloak-auth-adapter.test.ts
+pnpm --filter @mcp-nexus/api test -- keycloak-auth-adapter.test.ts
 ```
 
 Expected: fail because `knownRoles` does not include `provider_developer`.
@@ -243,7 +243,7 @@ const knownRoles = new Set<PineRole>([
 
 - [x] **Step 7: Add local Keycloak fixture role and user**
 
-Modify `infra/keycloak/pine-connect-realm.json`:
+Modify `infra/keycloak/mcp-nexus-realm.json`:
 
 - Add a realm role named `provider_developer`.
 - Add a local user such as `local-developer@mcpnexus.local`.
@@ -255,8 +255,8 @@ Modify `infra/keycloak/pine-connect-realm.json`:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
-pnpm --filter @pine-connect/api test -- keycloak-auth-adapter.test.ts
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/api test -- keycloak-auth-adapter.test.ts
 ```
 
 Expected: both pass.
@@ -397,7 +397,7 @@ describe('developer authorization policy', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- developer-authorization-policy.test.ts
+pnpm --filter @mcp-nexus/auth test -- developer-authorization-policy.test.ts
 ```
 
 Expected: fail because the module does not exist.
@@ -428,7 +428,7 @@ export * from './developer-authorization-policy.js';
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- developer-authorization-policy.test.ts auth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth test -- developer-authorization-policy.test.ts auth-schemas.test.ts
 ```
 
 Expected: pass.
@@ -462,7 +462,7 @@ Use existing database test helpers and `describe.skipIf(!runDatabaseTests)` patt
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- developer-membership-repository.test.ts
+pnpm --filter @mcp-nexus/db test -- developer-membership-repository.test.ts
 ```
 
 Expected: fail because migration/table/repository do not exist.
@@ -546,7 +546,7 @@ export { KyselyDeveloperMembershipRepository } from './developer/kysely-develope
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- developer-membership-repository.test.ts migration-provider.test.ts
+pnpm --filter @mcp-nexus/db test -- developer-membership-repository.test.ts migration-provider.test.ts
 ```
 
 Expected: pass.
@@ -580,7 +580,7 @@ Test cases:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- developer-session-route.test.ts
+pnpm --filter @mcp-nexus/api test -- developer-session-route.test.ts
 ```
 
 Expected: fail because `/developer/session` does not exist.
@@ -618,7 +618,7 @@ Modify:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- developer-session-route.test.ts
+pnpm --filter @mcp-nexus/api test -- developer-session-route.test.ts
 ```
 
 Expected: pass.
@@ -653,7 +653,7 @@ Test cases:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-provider-membership-route.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-provider-membership-route.test.ts
 ```
 
 Expected: fail because `/admin/provider-memberships` routes do not exist.
@@ -688,7 +688,7 @@ Use OpenAPI `swaggerTransform` response schemas.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-provider-membership-route.test.ts admin-route.test.ts admin-rbac.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-provider-membership-route.test.ts admin-route.test.ts admin-rbac.test.ts
 ```
 
 Expected: pass.
@@ -721,7 +721,7 @@ Add a sensitive metadata rejection assertion for developer membership events.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts
 ```
 
 Expected: fail because event types do not exist.
@@ -748,7 +748,7 @@ Modify `packages/audit/src/composite-audit-event-writer.ts` so security-critical
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts
 ```
 
 Expected: pass.
@@ -762,7 +762,7 @@ Expected: pass.
 - Generated/Modify: `apps/docs/docs/api-reference/generated/*.api.mdx`
 - Modify: `apps/docs/docs/validation/overview.md` or a developer onboarding docs page
 - Modify: `docs/development/auth-local-testing.md` or nearest existing local auth docs
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
 - Modify: `docs/superpowers/plans/2026-05-14-slice-35-developer-identity-provider-membership.md`
 
@@ -781,7 +781,7 @@ Update `apps/api/src/__tests__/openapi-generation.test.ts` to assert paths exist
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api test -- openapi-generation.test.ts
 ```
 
 Expected before schema updates: fail if OpenAPI does not expose the new routes correctly.
@@ -812,7 +812,7 @@ Document:
 
 Update:
 
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
 
 Record Slice 35 completion only after verification commands pass.
@@ -828,10 +828,10 @@ Record Slice 35 completion only after verification commands pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts developer-authorization-policy.test.ts
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts
-pnpm --filter @pine-connect/db test -- developer-membership-repository.test.ts migration-provider.test.ts
-pnpm --filter @pine-connect/api test -- developer-session-route.test.ts admin-provider-membership-route.test.ts openapi-generation.test.ts
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts developer-authorization-policy.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts
+pnpm --filter @mcp-nexus/db test -- developer-membership-repository.test.ts migration-provider.test.ts
+pnpm --filter @mcp-nexus/api test -- developer-session-route.test.ts admin-provider-membership-route.test.ts openapi-generation.test.ts
 ```
 
 Expected: all pass.
@@ -883,15 +883,15 @@ Expected: focused Slice 35 commit on `codex/slice-35-developer-identity-membersh
 ## Implementation Notes
 
 - Focused verification:
-  - `pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts developer-authorization-policy.test.ts` passed.
-  - `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts` passed.
-  - `pnpm --filter @pine-connect/db test -- developer-membership-repository.test.ts migration-provider.test.ts` passed.
-  - `pnpm --filter @pine-connect/api test -- developer-session-route.test.ts admin-provider-membership-route.test.ts openapi-generation.test.ts` passed.
+  - `pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts developer-authorization-policy.test.ts` passed.
+  - `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts composite-audit-event-writer.test.ts` passed.
+  - `pnpm --filter @mcp-nexus/db test -- developer-membership-repository.test.ts migration-provider.test.ts` passed.
+  - `pnpm --filter @mcp-nexus/api test -- developer-session-route.test.ts admin-provider-membership-route.test.ts openapi-generation.test.ts` passed.
 - Broad verification:
   - `pnpm test` passed.
   - `pnpm typecheck` passed.
   - `pnpm lint` passed.
-  - `pnpm --filter @pine-connect/docs build` passed with existing Docusaurus warnings for generated `SchemaTabs` and CSS minimizer font-size handling.
+  - `pnpm --filter @mcp-nexus/docs build` passed with existing Docusaurus warnings for generated `SchemaTabs` and CSS minimizer font-size handling.
   - `git diff --check` passed.
 - Audit eligibility: applicable.
 - Audit compliance: passed.

@@ -164,7 +164,7 @@ async function readSdkPackageMetadata({ readFile: readFileImpl, rootDir }) {
     packages.push({
       manifestPath,
       name: manifest.name,
-      status: manifest.name?.startsWith('@pine-connect/') && manifest.version ? 'present' : 'blocked',
+      status: manifest.name?.startsWith('@mcp-nexus/') && manifest.version ? 'present' : 'blocked',
       version: manifest.version,
     });
   }

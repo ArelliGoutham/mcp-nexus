@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-static';
 
-const openApiArtifactPath = join(process.cwd(), 'static/openapi/pine-connect-api.json');
+const openApiArtifactPath = join(process.cwd(), 'static/openapi/mcp-nexus-api.json');
 
 export async function GET(): Promise<NextResponse> {
   const artifact = await readFile(openApiArtifactPath, 'utf8');

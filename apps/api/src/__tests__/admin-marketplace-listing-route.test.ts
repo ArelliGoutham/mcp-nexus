@@ -1,10 +1,10 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import {
   MarketplaceListingTransitionError,
   type MarketplaceListingPublishEligibility,
   type StoredMarketplaceListing,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
@@ -284,7 +284,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -368,7 +368,7 @@ describe('admin marketplace listing routes', () => {
     const listResponse = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings?status=submitted&providerSlug=swiggy&mcpServerSlug=checkout&environment=local',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(listResponse.statusCode).toBe(200);
@@ -383,7 +383,7 @@ describe('admin marketplace listing routes', () => {
     const reviewResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', summary: 'Raw review note should stay internal.' },
     });
 
@@ -438,7 +438,7 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method,
         url,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload,
       });
 
@@ -488,7 +488,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'request_changes', summary: 'Safe change request summary.' },
     });
 
@@ -566,28 +566,28 @@ describe('admin marketplace listing routes', () => {
     const listResponse = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const detailResponse = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const reviewResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', summary: 'Safe review summary.' },
     });
     const publishResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const unpublishResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { summary: 'Safe unpublish summary.' },
     });
 
@@ -683,7 +683,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { summary: 'Safe unpublish summary.' },
     });
 
@@ -720,7 +720,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -751,7 +751,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
@@ -784,7 +784,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
@@ -820,7 +820,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
@@ -853,7 +853,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(409);
@@ -896,7 +896,7 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/admin/marketplace-listings/${listingId}/publish`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(409);
@@ -925,7 +925,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -980,7 +980,7 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/admin/marketplace-listings/${listingId}/publish`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(403);
@@ -1031,7 +1031,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -1088,7 +1088,7 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         ...(payload !== undefined ? { payload } : {}),
       });
 
@@ -1124,7 +1124,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', summary: 'Safe review summary.' },
     });
 
@@ -1171,7 +1171,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
@@ -1197,7 +1197,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { summary: 'Internal unpublish note should stay out of audit.' },
     });
 

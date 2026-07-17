@@ -7,7 +7,7 @@ import {
   type MaskedAuditEventList,
   type OperationsProviderHealth,
   type OperationsSummary,
-} from '@pine-connect/audit';
+} from '@mcp-nexus/audit';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type { AuditEventTable, PineDatabase, ProviderTable } from '../database.js';
 

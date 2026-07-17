@@ -1,4 +1,4 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import {
   auditEventSchema,
   maskAuditProviderId,
@@ -7,8 +7,8 @@ import {
   type AuditEventWriter,
   type ProviderAnalyticsReport,
   type ProviderAnalyticsSummary,
-} from '@pine-connect/audit';
-import type { StoredProviderDeveloperMembership } from '@pine-connect/db';
+} from '@mcp-nexus/audit';
+import type { StoredProviderDeveloperMembership } from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -316,7 +316,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       headers: {
         'x-request-id': rawRequestId,
         authorization: rawToken,
@@ -363,7 +363,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics?from=2026-05-15T00:00:00.000Z&to=2026-05-16T00:00:00.000Z&bucket=day`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       headers: {
         'x-request-id': rawRequestId,
         authorization: rawToken,
@@ -421,7 +421,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -459,7 +459,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${otherProviderId}/analytics`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -497,7 +497,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics?environment=prod`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(400);
@@ -535,7 +535,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics?from=2025-01-01T00:00:00.000Z&to=2026-05-16T00:00:00.000Z&bucket=hour`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -563,7 +563,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics/report`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -597,7 +597,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics/report`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
@@ -619,7 +619,7 @@ describe('developer provider analytics routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/providers/${providerId}/analytics/report`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);

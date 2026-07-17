@@ -1,4 +1,4 @@
-import type { PineConfig, ProviderOAuthRuntimeConfig } from '@pine-connect/config';
+import type { PineConfig, ProviderOAuthRuntimeConfig } from '@mcp-nexus/config';
 
 /**
  * Resolves provider OAuth runtime configuration by registry auth config reference.

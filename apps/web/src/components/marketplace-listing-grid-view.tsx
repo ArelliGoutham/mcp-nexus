@@ -137,7 +137,7 @@ export function MarketplaceListingGridView() {
           <p className="eyebrow">Account</p>
           <h2>Connect MCP Nexus</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
+        <a className="auth-primary-action" href="/auth/mcp-nexus">
           Sign in or create account
         </a>
       </UserPortalShell>

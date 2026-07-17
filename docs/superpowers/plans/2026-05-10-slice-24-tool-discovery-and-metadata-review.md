@@ -61,7 +61,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- provider-mcp-client.test.ts
+pnpm --filter @mcp-nexus/router test -- provider-mcp-client.test.ts
 ```
 
 Expected: fails because `listTools()` does not exist.
@@ -82,8 +82,8 @@ The HTTP adapter must call `tools/list`, reuse the existing timeout/retry logic,
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- provider-mcp-client.test.ts
-pnpm --filter @pine-connect/router typecheck
+pnpm --filter @mcp-nexus/router test -- provider-mcp-client.test.ts
+pnpm --filter @mcp-nexus/router typecheck
 ```
 
 Expected: all focused router tests pass.
@@ -112,7 +112,7 @@ Add tests for:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
+pnpm --filter @mcp-nexus/registry test -- registry-schemas.test.ts
 ```
 
 Expected: fails because the new schemas do not exist.
@@ -138,7 +138,7 @@ Add DB tests proving:
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: fails because migration/repository methods do not exist.
@@ -162,10 +162,10 @@ Preserve reviewed metadata on rediscovery.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
-pnpm --filter @pine-connect/registry typecheck
-pnpm --filter @pine-connect/db typecheck
+pnpm --filter @mcp-nexus/registry test -- registry-schemas.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
+pnpm --filter @mcp-nexus/registry typecheck
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 Expected: all focused checks pass.
@@ -197,7 +197,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-tool-discovery-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-tool-discovery-service.test.ts
 ```
 
 Expected: fails because service does not exist.
@@ -228,7 +228,7 @@ Add route tests for:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts
 ```
 
 Expected: fails because routes do not exist.
@@ -248,8 +248,8 @@ Map validation, not-found, conflict, and discovery failures to documented safe r
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts src/admin/__tests__/admin-tool-discovery-service.test.ts src/admin/__tests__/admin-registry-mutation-service.test.ts src/__tests__/openapi-generation.test.ts
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts src/admin/__tests__/admin-tool-discovery-service.test.ts src/admin/__tests__/admin-registry-mutation-service.test.ts src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 Expected: all focused API checks pass.
@@ -277,7 +277,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
 ```
 
 Expected: fails because tool APIs/UI do not exist.
@@ -308,8 +308,8 @@ Under each MCP server card:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected: focused web tests and typecheck pass.
@@ -319,7 +319,7 @@ Expected: focused web tests and typecheck pass.
 **Files:**
 
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify generated OpenAPI docs via docs build.
 
 - [x] **Step 1: Update docs**
@@ -347,11 +347,11 @@ Add:
 Run:
 
 ```bash
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/docs build
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/web test
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/docs build
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/web test
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 pnpm typecheck
 git diff --check
 ```
@@ -360,11 +360,11 @@ Expected: all required checks pass. Existing Docusaurus `SchemaTabs` and CSS min
 
 - [x] Verification completed:
 
-- `pnpm --filter @pine-connect/docs build`
-- `set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test`
-- `pnpm --filter @pine-connect/web test`
-- `pnpm --filter @pine-connect/router test`
-- `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts registry-migration-provider.test.ts auth-migration-provider.test.ts mcp-oauth-migration-provider.test.ts`
+- `pnpm --filter @mcp-nexus/docs build`
+- `set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/api test`
+- `pnpm --filter @mcp-nexus/web test`
+- `pnpm --filter @mcp-nexus/router test`
+- `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts registry-migration-provider.test.ts auth-migration-provider.test.ts mcp-oauth-migration-provider.test.ts`
 - `pnpm typecheck`
 - `git diff --check`
 

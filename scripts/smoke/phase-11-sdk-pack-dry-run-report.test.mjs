@@ -13,9 +13,9 @@ import {
 } from './phase-11-sdk-pack-dry-run-report.mjs';
 
 const expectedPackageNames = [
-  '@pine-connect/client',
-  '@pine-connect/provider',
-  '@pine-connect/sdk-safety',
+  '@mcp-nexus/client',
+  '@mcp-nexus/provider',
+  '@mcp-nexus/sdk-safety',
 ];
 
 test('exports the Slice 86 package target contract', () => {
@@ -44,16 +44,16 @@ test('builds a passing SDK pack dry-run report from real package metadata', asyn
       if (command === 'npm') {
         const packageDir = options.cwd.replace(/\\/gu, '/');
         const packageName = packageDir.endsWith('sdk-client')
-          ? '@pine-connect/client'
+          ? '@mcp-nexus/client'
           : packageDir.endsWith('sdk-provider')
-            ? '@pine-connect/provider'
-            : '@pine-connect/sdk-safety';
+            ? '@mcp-nexus/provider'
+            : '@mcp-nexus/sdk-safety';
         return {
           stdout: JSON.stringify([
             {
               name: packageName,
               version: '0.1.0',
-              filename: `${packageName.replace('@pine-connect/', 'pine-connect-')}-0.1.0.tgz`,
+              filename: `${packageName.replace('@mcp-nexus/', 'mcp-nexus-')}-0.1.0.tgz`,
               integrity: 'sha512-sanitized',
               files: [
                 { path: 'package.json' },
@@ -102,9 +102,9 @@ test('rejects unexpected packed files outside the SDK allowlist', async () => {
             ? {
                 stdout: JSON.stringify([
                   {
-                    name: '@pine-connect/client',
+                    name: '@mcp-nexus/client',
                     version: '0.1.0',
-                    filename: 'pine-connect-client-0.1.0.tgz',
+                    filename: 'mcp-nexus-client-0.1.0.tgz',
                     integrity: 'sha512-sanitized',
                     files: [{ path: 'package.json' }, { path: 'src/index.ts' }],
                   },
@@ -126,9 +126,9 @@ test('rejects sensitive dry-run output', async () => {
             ? {
                 stdout: JSON.stringify([
                   {
-                    name: '@pine-connect/client',
+                    name: '@mcp-nexus/client',
                     version: '0.1.0',
-                    filename: 'pine-connect-client-0.1.0.tgz',
+                    filename: 'mcp-nexus-client-0.1.0.tgz',
                     integrity: 'sha512-sanitized',
                     files: [{ path: 'dist/index.js' }],
                     accessToken: 'redacted',
@@ -155,12 +155,12 @@ test('writes deterministic evidence output', async () => {
               stdout: JSON.stringify([
                 {
                   name: options.cwd.endsWith('sdk-client')
-                    ? '@pine-connect/client'
+                    ? '@mcp-nexus/client'
                     : options.cwd.endsWith('sdk-provider')
-                      ? '@pine-connect/provider'
-                      : '@pine-connect/sdk-safety',
+                      ? '@mcp-nexus/provider'
+                      : '@mcp-nexus/sdk-safety',
                   version: '0.1.0',
-                  filename: 'pine-connect-sdk-0.1.0.tgz',
+                  filename: 'mcp-nexus-sdk-0.1.0.tgz',
                   integrity: 'sha512-sanitized',
                   files: [
                     { path: 'package.json' },

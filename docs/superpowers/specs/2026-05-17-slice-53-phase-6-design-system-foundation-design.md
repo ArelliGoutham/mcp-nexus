@@ -425,7 +425,7 @@ Focused:
 ```bash
 node --test scripts/smoke/phase-6-design-system-contract.test.mjs
 pnpm smoke:phase6:design-system
-pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
+pnpm --filter @mcp-nexus/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
 ```
 
 Broad:

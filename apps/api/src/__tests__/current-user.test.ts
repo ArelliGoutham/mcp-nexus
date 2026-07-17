@@ -1,4 +1,4 @@
-import type { PineSessionWithUser, ResolveSessionInput } from '@pine-connect/auth';
+import type { PineSessionWithUser, ResolveSessionInput } from '@mcp-nexus/auth';
 import { describe, expect, it, vi } from 'vitest';
 import { CurrentUserResolutionError, resolveCurrentUser } from '../auth/current-user.js';
 import { createApiTestConfig } from './api-test-config.js';

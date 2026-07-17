@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/unbound-method -- Route tests assert directly on JSON payloads and Vitest mock call state on service object methods. */
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   McpEndpointValidationRunStatus,
   StoredMcpEndpointValidationRun,
@@ -8,8 +8,8 @@ import type {
   StoredMcpToolPreviewRun,
   StoredMcpToolPreviewSuggestion,
   StoredProviderDeveloperMembership,
-} from '@pine-connect/db';
-import type { ProviderMcpClient } from '@pine-connect/router';
+} from '@mcp-nexus/db';
+import type { ProviderMcpClient } from '@mcp-nexus/router';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -462,7 +462,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/mcp-server-submissions/${submissionId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -492,7 +492,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/mcp-server-submissions/${submissionId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(404);
@@ -508,7 +508,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(201);
@@ -558,7 +558,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -576,7 +576,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -614,7 +614,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -660,7 +660,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -682,7 +682,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(201);
@@ -717,7 +717,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
@@ -742,7 +742,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/tool-preview-items/${previewItemId}/suggestion`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         suggestedDisplayName: 'Search catalog',
         suggestedDescription: 'Read-only catalog search.',
@@ -805,7 +805,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/tool-preview-items/${previewItemId}/suggestion`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         suggestedRiskLevel: 'medium',
         suggestedDefaultPermission: 'deny',
@@ -831,7 +831,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/tool-preview-items/${previewItemId}/suggestion`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         suggestedRiskLevel: 'medium',
         suggestedDefaultPermission: 'deny',
@@ -851,7 +851,7 @@ describe('developer MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/tool-preview-items/${previewItemId}/suggestion`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         suggestedRiskLevel: 'critical',
         suggestedDefaultPermission: 'always_allow',

@@ -188,7 +188,7 @@ For local/dev testing only, Slice 8 can add a safe local completion endpoint tha
 POST /connectors/:providerSlug/:mcpServerSlug/connection/local-complete
 ```
 
-This endpoint is allowed only when `PINE_ENV=local` and `AUTH_MODE=dev`. It creates an active connection and vault token using fake local-only token values that still pass through the encryption path. This gives developers a way to test connection persistence without a real provider OAuth callback.
+This endpoint is allowed only when `MCP_NEXUS_ENV=local` and `AUTH_MODE=dev`. It creates an active connection and vault token using fake local-only token values that still pass through the encryption path. This gives developers a way to test connection persistence without a real provider OAuth callback.
 
 ### Disconnect
 

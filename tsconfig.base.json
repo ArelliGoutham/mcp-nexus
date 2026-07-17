@@ -16,14 +16,14 @@
     "sourceMap": true,
     "baseUrl": ".",
     "paths": {
-      "@pine-connect/audit": ["packages/audit/src/index.ts"],
-      "@pine-connect/auth": ["packages/auth/src/index.ts"],
-      "@pine-connect/config": ["packages/config/src/index.ts"],
-      "@pine-connect/deep-links": ["packages/deep-links/src/index.ts"],
-      "@pine-connect/db": ["packages/db/src/index.ts"],
-      "@pine-connect/mcp-gateway": ["packages/mcp-gateway/src/index.ts"],
-      "@pine-connect/playground": ["packages/playground/src/index.ts"],
-      "@pine-connect/registry": ["packages/registry/src/index.ts"]
+      "@mcp-nexus/audit": ["packages/audit/src/index.ts"],
+      "@mcp-nexus/auth": ["packages/auth/src/index.ts"],
+      "@mcp-nexus/config": ["packages/config/src/index.ts"],
+      "@mcp-nexus/deep-links": ["packages/deep-links/src/index.ts"],
+      "@mcp-nexus/db": ["packages/db/src/index.ts"],
+      "@mcp-nexus/mcp-gateway": ["packages/mcp-gateway/src/index.ts"],
+      "@mcp-nexus/playground": ["packages/playground/src/index.ts"],
+      "@mcp-nexus/registry": ["packages/registry/src/index.ts"]
     }
   }
 }

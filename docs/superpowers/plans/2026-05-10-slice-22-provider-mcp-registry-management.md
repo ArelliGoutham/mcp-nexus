@@ -47,7 +47,7 @@ Slice 21 already provides:
 - `packages/db/src/registry/kysely-registry-repository.ts`
 - `apps/web/src/lib/admin-api-client.ts`
 - `apps/web/src/components/admin/admin-registry-overview.tsx`
-- Generated OpenAPI under `apps/docs/docs/api-reference/generated` and `apps/docs/static/openapi/pine-connect-api.json`
+- Generated OpenAPI under `apps/docs/docs/api-reference/generated` and `apps/docs/static/openapi/mcp-nexus-api.json`
 
 The current repository already has upsert methods for seeds and lower-level setup. Slice 22 must add strict admin mutation methods so admin update calls do not accidentally create records.
 
@@ -86,7 +86,7 @@ Modify:
 - `apps/web/src/app/globals.css`
   Add focused admin form styles only if existing classes are insufficient.
 - `apps/docs/sidebars.ts`, generated OpenAPI files, and operation docs if route generation changes.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Public API Contract
 
@@ -327,7 +327,7 @@ it('creates and updates MCP server metadata under an existing provider', async (
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: fail because `createAdminProvider`, `updateAdminProvider`, `createAdminMcpServer`, and `updateAdminMcpServer` do not exist.
@@ -501,7 +501,7 @@ async updateAdminMcpServer(
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: pass.
@@ -657,7 +657,7 @@ describe('AdminRegistryMutationService', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
 ```
 
 Expected: fail because the service and audit helper do not exist.
@@ -667,9 +667,9 @@ Expected: fail because the service and audit helper do not exist.
 Create `apps/api/src/admin/admin-registry-audit.ts`:
 
 ```ts
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { AuthEnvironment } from '@pine-connect/auth';
-import type { AuthBoundary, ProviderStatus } from '@pine-connect/registry';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { AuthEnvironment } from '@mcp-nexus/auth';
+import type { AuthBoundary, ProviderStatus } from '@mcp-nexus/registry';
 
 interface BaseAdminRegistryAuditInput {
   readonly auditWriter: AuditEventWriter;
@@ -741,8 +741,8 @@ export async function writeAdminMcpServerAudit(input: AdminMcpServerAuditInput):
 Create `apps/api/src/admin/admin-registry-mutation-service.ts`:
 
 ```ts
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { AuthEnvironment } from '@pine-connect/auth';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { AuthEnvironment } from '@mcp-nexus/auth';
 import type {
   McpServerInput,
   McpServerRecord,
@@ -751,7 +751,7 @@ import type {
   ProviderRecord,
   ProviderUpdateInput,
   RegistryRepository,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { writeAdminMcpServerAudit, writeAdminProviderAudit } from './admin-registry-audit.js';
 
 interface AdminRegistryMutationServiceOptions {
@@ -871,7 +871,7 @@ export class AdminRegistryMutationService {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
 ```
 
 Expected: pass.
@@ -1034,7 +1034,7 @@ it('allows pine_admin to create an MCP server under a provider', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts
 ```
 
 Expected: fail because mutation routes do not exist.
@@ -1100,7 +1100,7 @@ Add handlers that:
 
 - call `requireAdmin`
 - return `403` when `currentAdmin.adminAccess.canMutateRegistry === false`
-- parse bodies with the Zod schemas from `@pine-connect/registry`
+- parse bodies with the Zod schemas from `@mcp-nexus/registry`
 - call `AdminRegistryMutationService`
 - map duplicate errors to `409`
 - map `null` updates to `404`
@@ -1144,7 +1144,7 @@ function toAdminMcpServerMutationResponse(
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts
 ```
 
 Expected: pass.
@@ -1154,17 +1154,17 @@ Expected: pass.
 Run:
 
 ```bash
-PINE_ENV=local \
+MCP_NEXUS_ENV=local \
 PORT=4000 \
 APP_BASE_URL=http://localhost:3000 \
 API_BASE_URL=http://localhost:4000 \
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000 \
 MCP_PUBLIC_URL=http://localhost:4000/mcp \
-DATABASE_URL=postgres://pine:pinedev@localhost:5432/pine_connect \
+DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus \
 REDIS_URL=redis://localhost:6379 \
 KEYCLOAK_BASE_URL=http://localhost:8080 \
-KEYCLOAK_REALM=pine-connect \
-KEYCLOAK_CLIENT_ID=pine-connect-web \
+KEYCLOAK_REALM=mcp-nexus \
+KEYCLOAK_CLIENT_ID=mcp-nexus-web \
 KEYCLOAK_CLIENT_SECRET=local-keycloak-client-secret \
 SESSION_SECRET=local-session-secret-at-least-32-characters \
 DEEP_LINK_SECRET=local-deep-link-secret-at-least-32-characters \
@@ -1194,7 +1194,7 @@ Expected: no whitespace errors.
 git add apps/api/src/routes/admin-route.ts \
   apps/api/src/__tests__/admin-route.test.ts \
   apps/docs/docs/api-reference/generated \
-  apps/docs/static/openapi/pine-connect-api.json
+  apps/docs/static/openapi/mcp-nexus-api.json
 git commit -m "feat: add admin registry mutation routes"
 ```
 
@@ -1324,7 +1324,7 @@ describe('AdminRegistryOverview management controls', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
 ```
 
 Expected: fail because the controls and client methods do not exist.
@@ -1377,7 +1377,7 @@ Keep forms inline and utilitarian. Do not add a modal unless the existing admin 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
 ```
 
 Expected: pass.
@@ -1387,9 +1387,9 @@ Expected: pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected: all pass.
@@ -1408,7 +1408,7 @@ git commit -m "feat: add admin registry management controls"
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 - Modify: `docs/superpowers/plans/2026-05-10-slice-22-provider-mcp-registry-management.md`
 
@@ -1440,11 +1440,11 @@ During implementation, keep the completion item unchecked until final verificati
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 pnpm typecheck
 git diff --check
 ```
@@ -1456,17 +1456,17 @@ Expected: all pass.
 Run:
 
 ```bash
-PINE_ENV=local \
+MCP_NEXUS_ENV=local \
 PORT=4000 \
 APP_BASE_URL=http://localhost:3000 \
 API_BASE_URL=http://localhost:4000 \
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000 \
 MCP_PUBLIC_URL=http://localhost:4000/mcp \
-DATABASE_URL=postgres://pine:pinedev@localhost:5432/pine_connect \
+DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus \
 REDIS_URL=redis://localhost:6379 \
 KEYCLOAK_BASE_URL=http://localhost:8080 \
-KEYCLOAK_REALM=pine-connect \
-KEYCLOAK_CLIENT_ID=pine-connect-web \
+KEYCLOAK_REALM=mcp-nexus \
+KEYCLOAK_CLIENT_ID=mcp-nexus-web \
 KEYCLOAK_CLIENT_SECRET=local-keycloak-client-secret \
 SESSION_SECRET=local-session-secret-at-least-32-characters \
 DEEP_LINK_SECRET=local-deep-link-secret-at-least-32-characters \
@@ -1474,7 +1474,7 @@ MCP_OAUTH_ISSUER=http://localhost:4000 \
 MCP_OAUTH_TOKEN_SECRET=local-mcp-token-secret-at-least-32-characters \
 PROVIDER_OAUTH_STATE_SECRET=local-provider-oauth-secret-32chars \
 VAULT_MASTER_KEY=local-vault-master-key-at-least-32-chars \
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: docs build succeeds. Warnings are acceptable only if they match existing Docusaurus warnings and do not indicate broken generated admin docs.
@@ -1497,7 +1497,7 @@ Observability compliance:
 - [x] **Step 6: Commit docs and completion marker**
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md \
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md \
   apps/docs/docs/operations/admin-dashboard.md \
   docs/superpowers/plans/2026-05-10-slice-22-provider-mcp-registry-management.md
 git commit -m "docs: mark slice 22 complete"

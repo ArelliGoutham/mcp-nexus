@@ -1,6 +1,6 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { RegistryRepository } from '@pine-connect/registry';
-import type { ProviderMcpClient } from '@pine-connect/router';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { RegistryRepository } from '@mcp-nexus/registry';
+import type { ProviderMcpClient } from '@mcp-nexus/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminToolDiscoveryService } from '../admin-tool-discovery-service.js';
 

@@ -1,7 +1,7 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { UserConnection } from '@pine-connect/connections';
-import type { VaultTokenServiceResult } from '@pine-connect/vault';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { UserConnection } from '@mcp-nexus/connections';
+import type { VaultTokenServiceResult } from '@mcp-nexus/vault';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ProviderRevokeStatus } from '../provider-oauth/provider-token-revoke-service.js';

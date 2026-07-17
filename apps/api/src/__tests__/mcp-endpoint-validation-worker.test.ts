@@ -1,8 +1,8 @@
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   McpEndpointValidationBackendTarget,
   StoredMcpEndpointValidationRun,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   McpEndpointValidationClient,

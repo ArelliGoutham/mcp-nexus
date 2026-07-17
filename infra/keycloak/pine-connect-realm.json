@@ -1,5 +1,5 @@
 {
-  "realm": "pine-connect",
+  "realm": "mcp-nexus",
   "enabled": true,
   "sslRequired": "none",
   "loginTheme": "keycloak",
@@ -38,7 +38,7 @@
   },
   "clients": [
     {
-      "clientId": "pine-connect-web",
+      "clientId": "mcp-nexus-web",
       "name": "MCP Nexus Web",
       "enabled": true,
       "publicClient": false,
@@ -69,7 +69,7 @@
       "directAccessGrantsEnabled": false
     },
     {
-      "clientId": "pine-connect-api",
+      "clientId": "mcp-nexus-api",
       "name": "MCP Nexus API",
       "enabled": true,
       "publicClient": false,

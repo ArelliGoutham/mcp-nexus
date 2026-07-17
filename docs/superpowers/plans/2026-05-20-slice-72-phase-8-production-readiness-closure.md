@@ -21,10 +21,10 @@ Phase 8 docs/roadmap/tracker files, and `docs/engineering/agent-development-proc
 ## Process References
 
 - Product doc:
-  `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+  `docs/product/2026-05-19-mcp-nexus-phase-8-production-deployment-public-connector-readiness.md`
 - Roadmap:
   `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
-- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Phase tracker: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Required process: `docs/engineering/agent-development-process.md`
 - Existing smoke patterns:
   - `scripts/smoke/phase-8-deployment-config-report.mjs`
@@ -45,7 +45,7 @@ Phase 8 docs/roadmap/tracker files, and `docs/engineering/agent-development-proc
 - Modify:
   `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
   - Mark Slice 72 complete, Phase 8 locally complete, and record verification evidence.
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   - Add Phase 8 completion notes and residual operator-owned work.
 
 ## Evidence Identifiers
@@ -234,7 +234,7 @@ Expected: PASS.
 
 - Modify:
   `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] **Step 1: Update roadmap**
 
@@ -267,7 +267,7 @@ Run:
 ```bash
 node --test scripts/smoke/phase-8-release-readiness-report.test.mjs
 pnpm smoke:phase8:release-readiness
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 
@@ -278,7 +278,7 @@ Expected: all commands PASS.
 Run:
 
 ```bash
-rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-8-release-readiness-report.mjs scripts/smoke/phase-8-release-readiness-report.test.mjs docs/templates/phase-8-production-readiness-evidence.md docs/superpowers/plans/2026-05-20-slice-72-phase-8-production-readiness-closure.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md || true
+rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-8-release-readiness-report.mjs scripts/smoke/phase-8-release-readiness-report.test.mjs docs/templates/phase-8-production-readiness-evidence.md docs/superpowers/plans/2026-05-20-slice-72-phase-8-production-readiness-closure.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md || true
 ```
 
 Expected: no output.
@@ -302,7 +302,7 @@ Security review: passed because evidence rejects secrets and production approval
 Run:
 
 ```bash
-git add scripts/smoke/phase-8-release-readiness-report.mjs scripts/smoke/phase-8-release-readiness-report.test.mjs docs/templates/phase-8-production-readiness-evidence.md docs/superpowers/plans/2026-05-20-slice-72-phase-8-production-readiness-closure.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md package.json
+git add scripts/smoke/phase-8-release-readiness-report.mjs scripts/smoke/phase-8-release-readiness-report.test.mjs docs/templates/phase-8-production-readiness-evidence.md docs/superpowers/plans/2026-05-20-slice-72-phase-8-production-readiness-closure.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md package.json
 git commit -m "docs: add phase 8 production readiness closure"
 ```
 
@@ -332,7 +332,7 @@ Verification:
 ```bash
 node --test scripts/smoke/phase-8-release-readiness-report.test.mjs
 pnpm smoke:phase8:release-readiness
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
-rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-8-release-readiness-report.mjs scripts/smoke/phase-8-release-readiness-report.test.mjs docs/templates/phase-8-production-readiness-evidence.md docs/superpowers/plans/2026-05-20-slice-72-phase-8-production-readiness-closure.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md || true
+rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-8-release-readiness-report.mjs scripts/smoke/phase-8-release-readiness-report.test.mjs docs/templates/phase-8-production-readiness-evidence.md docs/superpowers/plans/2026-05-20-slice-72-phase-8-production-readiness-closure.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md || true
 ```

@@ -1,5 +1,5 @@
 {
-  "name": "@pine-connect/deep-links",
+  "name": "@mcp-nexus/deep-links",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,13 +13,13 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "pnpm --filter @pine-connect/registry build && vitest run",
+    "test": "pnpm --filter @mcp-nexus/registry build && vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
-    "@pine-connect/registry": "workspace:*",
+    "@mcp-nexus/registry": "workspace:*",
     "zod": "^3.25.76"
   }
 }

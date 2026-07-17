@@ -12,25 +12,25 @@ export const defaultPhase11SdkPackDryRunGeneratedAt = '2026-05-22T00:00:00.000Z'
 
 export const phase11SdkPackageTargets = [
   {
-    packageName: '@pine-connect/client',
+    packageName: '@mcp-nexus/client',
     packageDir: 'packages/sdk-client',
-    requiredKeywords: ['pine-connect', 'mcp-nexus', 'sdk', 'typescript', 'client', 'consumer'],
+    requiredKeywords: ['mcp-nexus', 'mcp-nexus', 'sdk', 'typescript', 'client', 'consumer'],
   },
   {
-    packageName: '@pine-connect/provider',
+    packageName: '@mcp-nexus/provider',
     packageDir: 'packages/sdk-provider',
-    requiredKeywords: ['pine-connect', 'mcp-nexus', 'sdk', 'typescript', 'provider', 'metadata'],
+    requiredKeywords: ['mcp-nexus', 'mcp-nexus', 'sdk', 'typescript', 'provider', 'metadata'],
   },
   {
-    packageName: '@pine-connect/sdk-safety',
+    packageName: '@mcp-nexus/sdk-safety',
     packageDir: 'packages/sdk-safety',
-    requiredKeywords: ['pine-connect', 'mcp-nexus', 'sdk', 'typescript', 'safety', 'redaction'],
+    requiredKeywords: ['mcp-nexus', 'mcp-nexus', 'sdk', 'typescript', 'safety', 'redaction'],
   },
 ];
 
 const requiredFilesAllowlist = ['dist', 'README.md', 'LICENSE'];
 const requiredPackageVersion = '0.1.0';
-const requiredRepositoryUrl = 'git+https://github.com/Arelli-Goutham_pinegit/pine-connect.git';
+const requiredRepositoryUrl = 'git+https://github.com/Arelli-Goutham_pinegit/mcp-nexus.git';
 const allowedPackedFilePatterns = [
   /^package\.json$/u,
   /^README\.md$/u,
@@ -167,7 +167,7 @@ function validateManifest(target, manifest) {
       id: 'homepage',
       status:
         manifest.homepage ===
-        `https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/${target.packageDir}#readme`
+        `https://github.com/Arelli-Goutham_pinegit/mcp-nexus/tree/main/${target.packageDir}#readme`
           ? 'pass'
           : 'fail',
       evidence: 'Expected package README homepage.',
@@ -176,7 +176,7 @@ function validateManifest(target, manifest) {
       id: 'bugs',
       status:
         manifest.bugs?.url ===
-        'https://github.com/Arelli-Goutham_pinegit/pine-connect/issues'
+        'https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues'
           ? 'pass'
           : 'fail',
       evidence: 'Expected GitHub issues URL.',

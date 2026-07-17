@@ -1,6 +1,6 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { StoredProviderDeveloperMembership, StoredProviderSubmission } from '@pine-connect/db';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { StoredProviderDeveloperMembership, StoredProviderSubmission } from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -214,7 +214,7 @@ describe('developer provider submission routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/provider-submissions',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -235,7 +235,7 @@ describe('developer provider submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/developer/provider-submissions',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         providerId,
         providerDisplayName: 'Swiggy',
@@ -279,7 +279,7 @@ describe('developer provider submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/developer/provider-submissions',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         providerId: '99999999-9999-4999-8999-999999999999',
         providerDisplayName: 'Unowned',
@@ -299,7 +299,7 @@ describe('developer provider submission routes', () => {
     const updateResponse = await app.inject({
       method: 'PATCH',
       url: `/developer/provider-submissions/${submissionId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         providerDisplayName: 'Updated Swiggy',
         description: 'Updated profile.',
@@ -314,7 +314,7 @@ describe('developer provider submission routes', () => {
     const submitResponse = await app.inject({
       method: 'POST',
       url: `/developer/provider-submissions/${submissionId}/submit`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(updateResponse.statusCode).toBe(200);
@@ -341,7 +341,7 @@ describe('developer provider submission routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/provider-submissions/${submissionId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         providerDisplayName: 'No update',
         supportEmail: 'support@swiggy.example',

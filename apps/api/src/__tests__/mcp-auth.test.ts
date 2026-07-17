@@ -1,4 +1,4 @@
-import type { PineSessionWithUser, ResolveSessionInput } from '@pine-connect/auth';
+import type { PineSessionWithUser, ResolveSessionInput } from '@mcp-nexus/auth';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';

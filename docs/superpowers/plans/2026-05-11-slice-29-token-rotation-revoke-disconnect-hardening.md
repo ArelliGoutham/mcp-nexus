@@ -86,7 +86,7 @@ Out of scope:
   Order disconnect as provider revoke attempt, vault token tombstone, then connection disconnect; return safe `providerRevokeStatus`.
 - Modify: `apps/api/src/__tests__/connector-connection-route.test.ts`
   Cover provider revoke during disconnect, provider revoke failure still tombstones local vault, and vault tombstone failure returns failure without clean disconnect.
-- Verify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Verify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   Confirm the Slice 29 plan-created line exists. Do not mark implementation complete.
 
 ## Security And Masking Rules For Every Task
@@ -354,8 +354,8 @@ it('rotates access token while retaining current refresh token when provider omi
 Run with an isolated local Postgres database:
 
 ```bash
-createdb pine_connect_slice29 2>/dev/null || true
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/pine_connect_slice29 pnpm --filter @pine-connect/db test -- src/__tests__/vault-token-repository.test.ts
+createdb mcp_nexus_slice29 2>/dev/null || true
+RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: fails with TypeScript or runtime errors because `rotateTokensAfterRefresh` and its port types do not exist.
@@ -531,7 +531,7 @@ Keep all plaintext out of repository inputs and outputs.
 Run:
 
 ```bash
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/pine_connect_slice29 pnpm --filter @pine-connect/db test -- src/__tests__/vault-token-repository.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: vault token repository tests pass.
@@ -681,7 +681,7 @@ it('returns rotation conflict without auditing token values', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
 ```
 
 Expected: fails because `vaultTokenId`, `storeRefreshedProviderTokens`, and repository rotation test double methods do not exist.
@@ -840,7 +840,7 @@ rotateTokensAfterRefresh(
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
 ```
 
 Expected: vault service tests pass and results contain no raw/ciphertext values except backend-only read results explicitly returning `rawToken`.
@@ -960,14 +960,14 @@ it('marks reconnect required and writes masked audit when refresh rotation confl
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts
 ```
 
 Expected: fails because the refresh service still calls `storeToken()` and `storeRefreshedProviderTokens()` is not in the service interface.
 
 - [ ] **Step 3: Update provider refresh vault service interface**
 
-In `apps/api/src/provider-oauth/provider-token-refresh-service.ts`, import `StoreRefreshedProviderTokensInput` and result types from `@pine-connect/vault`, then change:
+In `apps/api/src/provider-oauth/provider-token-refresh-service.ts`, import `StoreRefreshedProviderTokensInput` and result types from `@mcp-nexus/vault`, then change:
 
 ```ts
 export interface ProviderTokenRefreshVaultTokenService {
@@ -1055,7 +1055,7 @@ export type ApiVaultTokenService = Pick<
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts
 ```
 
 Expected: provider refresh tests pass; no serialized test result/audit event includes raw refresh/access token, client secret, or refresh vault token ID.
@@ -1101,7 +1101,7 @@ it('rejects unsafe provider OAuth revocation URLs in production', () => {
   expect(() =>
     loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'prod',
+      MCP_NEXUS_ENV: 'prod',
       NODE_ENV: 'production',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
@@ -1197,8 +1197,8 @@ it('throws a generic revoke failure without secret or token values', async () =>
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-client.test.ts
 ```
 
 Expected: config test fails because `revocationUrl` is not parsed; API test fails because `revokeToken()` is not implemented.
@@ -1337,8 +1337,8 @@ private async requestTokenRevocation(input: {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-client.test.ts
 ```
 
 Expected: tests pass, and error serialization does not include token or client-secret values.
@@ -1364,9 +1364,9 @@ Security critical: yes. This service owns best-effort upstream revoke and masked
 Create `apps/api/src/__tests__/provider-token-revoke-service.test.ts`:
 
 ```ts
-import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
-import type { UserConnection } from '@pine-connect/connections';
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { UserConnection } from '@mcp-nexus/connections';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import type { ProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
 import type { ProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
@@ -1622,7 +1622,7 @@ function createAuditWriter(): AuditEventWriter & { readonly events: AuditEvent[]
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-revoke-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-revoke-service.test.ts
 ```
 
 Expected: fails because `provider-token-revoke-service.ts` does not exist.
@@ -1632,15 +1632,15 @@ Expected: fails because `provider-token-revoke-service.ts` does not exist.
 Create `apps/api/src/provider-oauth/provider-token-revoke-service.ts`:
 
 ```ts
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
-import type { UserConnection } from '@pine-connect/connections';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { UserConnection } from '@mcp-nexus/connections';
 import type {
   ReadVaultAccessTokenInput,
   ReadVaultAccessTokenResult,
   ReadVaultRefreshTokenInput,
   ReadVaultRefreshTokenResult,
-} from '@pine-connect/vault';
+} from '@mcp-nexus/vault';
 import type { ProviderOAuthClient } from './provider-oauth-client.js';
 import type { ProviderOAuthConfigResolver } from './provider-oauth-config.js';
 
@@ -1805,7 +1805,7 @@ export class ProviderTokenRevokeService {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-revoke-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-revoke-service.test.ts
 ```
 
 Expected: tests pass and audit schema rejects no metadata keys.
@@ -1969,7 +1969,7 @@ providerRevokeStatus: 'not_configured',
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-connection-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-connection-route.test.ts
 ```
 
 Expected: fails because `providerTokenRevokeService` is not wired and disconnect ordering is still connection first, vault second.
@@ -2079,7 +2079,7 @@ This order means:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-connection-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-connection-route.test.ts
 ```
 
 Expected: route tests pass, disconnect response contains only safe status enums, and vault failure does not return a clean disconnect response.
@@ -2097,17 +2097,17 @@ Security critical: yes. This task verifies Slice 29 acceptance criteria and docu
 
 **Files:**
 
-- Verify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Verify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [ ] **Step 1: Run focused package tests**
 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/pine_connect_slice29 pnpm --filter @pine-connect/db test -- src/__tests__/vault-token-repository.test.ts
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-revoke-service.test.ts src/__tests__/connector-connection-route.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-revoke-service.test.ts src/__tests__/connector-connection-route.test.ts
 ```
 
 Expected: all focused tests pass.
@@ -2117,10 +2117,10 @@ Expected: all focused tests pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault typecheck
-pnpm --filter @pine-connect/db typecheck
-pnpm --filter @pine-connect/config typecheck
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/vault typecheck
+pnpm --filter @mcp-nexus/db typecheck
+pnpm --filter @mcp-nexus/config typecheck
+pnpm --filter @mcp-nexus/api typecheck
 pnpm exec eslint packages/vault/src/vault-ports.ts packages/vault/src/vault-token-service.ts packages/vault/src/__tests__/vault-token-service.test.ts
 pnpm exec eslint packages/db/src/vault/kysely-vault-token-repository.ts packages/db/src/__tests__/vault-token-repository.test.ts
 pnpm exec eslint packages/config/src/config-schema.ts packages/config/src/__tests__/config-schema.test.ts
@@ -2152,7 +2152,7 @@ Expected: tests pass. If this is too slow for the execution window, record that 
 
 - [ ] **Step 4: Verify phase tracker plan-created line only**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, confirm this checklist item exists near the Slice 28 Phase 3 tracker items:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, confirm this checklist item exists near the Slice 28 Phase 3 tracker items:
 
 ```md
 - [x] Create Slice 29 Token Rotation, Revoke, And Disconnect Hardening implementation plan.
@@ -2163,7 +2163,7 @@ Do not add or check an implementation-complete item for Slice 29 until code is i
 - [ ] **Step 5: Commit Task 7 if implementation verification changed documentation**
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: track slice 29 verification"
 ```
 
@@ -2224,14 +2224,14 @@ Observability compliance requirements:
 Run these before claiming Slice 29 implementation complete:
 
 ```bash
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/pine_connect_slice29 pnpm --filter @pine-connect/db test -- src/__tests__/vault-token-repository.test.ts
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-revoke-service.test.ts src/__tests__/connector-connection-route.test.ts
-pnpm --filter @pine-connect/vault typecheck
-pnpm --filter @pine-connect/db typecheck
-pnpm --filter @pine-connect/config typecheck
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-revoke-service.test.ts src/__tests__/connector-connection-route.test.ts
+pnpm --filter @mcp-nexus/vault typecheck
+pnpm --filter @mcp-nexus/db typecheck
+pnpm --filter @mcp-nexus/config typecheck
+pnpm --filter @mcp-nexus/api typecheck
 pnpm exec eslint packages/vault/src/vault-ports.ts packages/vault/src/vault-token-service.ts packages/vault/src/__tests__/vault-token-service.test.ts
 pnpm exec eslint packages/db/src/vault/kysely-vault-token-repository.ts packages/db/src/__tests__/vault-token-repository.test.ts
 pnpm exec eslint packages/config/src/config-schema.ts packages/config/src/__tests__/config-schema.test.ts

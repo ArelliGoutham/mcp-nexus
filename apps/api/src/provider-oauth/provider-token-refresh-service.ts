@@ -1,6 +1,6 @@
-import type { AuditDecision, AuditEventType, AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
-import type { UserConnection } from '@pine-connect/connections';
+import type { AuditDecision, AuditEventType, AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { UserConnection } from '@mcp-nexus/connections';
 import type {
   ReadVaultAccessTokenInput,
   ReadVaultAccessTokenResult,
@@ -8,7 +8,7 @@ import type {
   ReadVaultRefreshTokenResult,
   StoreRefreshedProviderTokensInput,
   StoreRefreshedProviderTokensResult,
-} from '@pine-connect/vault';
+} from '@mcp-nexus/vault';
 import type { ProviderOAuthClient } from './provider-oauth-client.js';
 import type { ProviderOAuthConfigResolver } from './provider-oauth-config.js';
 

@@ -1,4 +1,4 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import type { TokenCipher, VaultTokenRecord, VaultTokenRepository } from './vault-ports.js';
 import type { VaultTokenType } from './vault-schemas.js';
 

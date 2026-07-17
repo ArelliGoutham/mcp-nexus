@@ -66,7 +66,7 @@ Update:
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `apps/docs/docs/validation/overview.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Provider Onboarding Overview
 
@@ -149,8 +149,8 @@ The OAuth page must document:
 The page must use only fake callback examples:
 
 ```text
-https://pine-connect.example.test/provider/oauth/callback
-https://sandbox.pine-connect.example.test/provider/oauth/callback
+https://mcp-nexus.example.test/provider/oauth/callback
+https://sandbox.mcp-nexus.example.test/provider/oauth/callback
 ```
 
 ## Tool Metadata And Risk Classification
@@ -237,7 +237,7 @@ The docs must still explain operational evidence boundaries:
 - The docs explain the developer/admin/security ownership boundary.
 - The docs explain MCP endpoint requirements, OAuth requirements, tool metadata/risk guidance, sandbox validation, and submission checklist.
 - The docs avoid real credentials, tokens, auth codes, callback state, cookies, OTPs, provider secrets, raw auth metadata, raw provider response bodies, and real user data.
-- `pnpm --filter @pine-connect/docs build` passes.
+- `pnpm --filter @mcp-nexus/docs build` passes.
 - Secret and placeholder scans over the new docs pass.
 - Phase 4 roadmap and phase tracker are updated with Slice 42 status and residual boundary.
 

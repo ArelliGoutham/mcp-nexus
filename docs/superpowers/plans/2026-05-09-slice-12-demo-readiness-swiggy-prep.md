@@ -23,7 +23,7 @@ Baseline checks before implementation:
 ```bash
 git status --short
 node --test scripts/smoke/local-e2e-demo-smoke.test.mjs
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 git diff --check
 ```
 
@@ -57,7 +57,7 @@ This slice prepares demo and validation workflows. It does not:
 - Modify: `apps/docs/sidebars.ts`
 - Create: `docs/templates/swiggy-live-validation-evidence.md`
 - Modify: `docs/development/local-runtime.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
@@ -113,7 +113,7 @@ test('local E2E smoke runner emits sanitized demo readiness events', async () =>
     assert.equal(typeof step.label, 'string');
     assert.equal(step.label.length > 0, true);
     assert.equal(JSON.stringify(step).includes('signed-session-cookie-value'), false);
-    assert.equal(JSON.stringify(step).includes('pine_connect_session='), false);
+    assert.equal(JSON.stringify(step).includes('mcp_nexus_session='), false);
     assert.equal(JSON.stringify(step).includes('authorization'), false);
     assert.equal(JSON.stringify(step).includes('ciphertext'), false);
   }
@@ -285,7 +285,7 @@ function assertNoSensitiveDemoOutput(value) {
     'authorization',
     'bearer ',
     'cookie',
-    'pine_connect_session=',
+    'mcp_nexus_session=',
     'client_secret',
     'ciphertext',
     'deep-link session',
@@ -417,7 +417,7 @@ Do not capture:
 
 Use this after `pnpm smoke:demo:local` passes:
 
-1. Open `http://localhost:3000/auth/pine-connect`.
+1. Open `http://localhost:3000/auth/mcp-nexus`.
 2. Continue as local test user.
 3. Open `http://localhost:3000/connectors`.
 4. Select `local_test/echo`.
@@ -479,7 +479,7 @@ browser walkthrough.
 - [x] **Step 5: Verify docs typecheck**
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 ```
 
 Expected: exits 0.
@@ -554,7 +554,7 @@ evidence in the approved internal evidence system, not in this repository.
 - [x] **Step 3: Verify template does not contain sensitive literals**
 
 ```bash
-rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|pine_connect_session=[A-Za-z0-9._-]+|ciphertext|postgres://|redis://" docs/templates apps/docs/docs/validation
+rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|mcp_nexus_session=[A-Za-z0-9._-]+|ciphertext|postgres://|redis://" docs/templates apps/docs/docs/validation
 ```
 
 Expected: no real credential values. Mentions of forbidden concepts in negative instructions are acceptable when they do not include concrete token material.
@@ -563,13 +563,13 @@ Expected: no real credential values. Mentions of forbidden concepts in negative 
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
 - [x] **Step 1: Update phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add this implementation status note after the Slice 11 split note:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, add this implementation status note after the Slice 11 split note:
 
 ```md
 - Slice 12 prepares a presentable local demo and live Swiggy evidence workflow without marking live Swiggy validation complete.
@@ -631,7 +631,7 @@ Slice 12 is tracked in `docs/superpowers/plans/2026-05-09-slice-12-demo-readines
 - [x] **Step 3: Verify tracker wording**
 
 ```bash
-rg -n "Slice 12|Validate live Swiggy|Complete Slice 11B" docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
+rg -n "Slice 12|Validate live Swiggy|Complete Slice 11B" docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
 ```
 
 Expected:
@@ -695,13 +695,13 @@ Run:
 ```bash
 node --test scripts/smoke/*.test.mjs
 set -a; . ./.env.example; set +a; pnpm smoke:demo:local
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 git diff --check
-rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|pine_connect_session=[A-Za-z0-9._-]+|ciphertext|local-development-session-secret|local-development-vault-secret|pinedev|postgres://|redis://" docs apps/docs scripts
+rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|mcp_nexus_session=[A-Za-z0-9._-]+|ciphertext|local-development-session-secret|local-development-vault-secret|pinedev|postgres://|redis://" docs apps/docs scripts
 ```
 
 Expected:

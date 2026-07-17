@@ -63,7 +63,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
+pnpm --filter @mcp-nexus/registry test -- registry-schemas.test.ts
 ```
 
 Expected: new safe-summary schema test fails because the schema does not exist yet.
@@ -91,7 +91,7 @@ Add tests proving:
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: fails because endpoint admin repository methods do not exist.
@@ -116,8 +116,8 @@ In `KyselyRegistryRepository`, implement strict methods:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+pnpm --filter @mcp-nexus/registry test -- registry-schemas.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: all focused tests pass.
@@ -145,7 +145,7 @@ Add tests proving endpoint create/update writes only safe audit metadata:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
 ```
 
 Expected: fails because endpoint audit/service methods do not exist.
@@ -178,7 +178,7 @@ Add tests for:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts
 ```
 
 Expected: fails because routes do not exist.
@@ -207,7 +207,7 @@ Map errors:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts src/admin/__tests__/admin-registry-mutation-service.test.ts src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts src/admin/__tests__/admin-registry-mutation-service.test.ts src/__tests__/openapi-generation.test.ts
 ```
 
 Expected: all focused API tests pass.
@@ -234,7 +234,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
 ```
 
 Expected: fails because endpoint client/UI methods do not exist.
@@ -282,8 +282,8 @@ Endpoint form fields:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected: all focused web tests and web typecheck pass.
@@ -293,9 +293,9 @@ Expected: all focused web tests and web typecheck pass.
 **Files:**
 
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md` only if a Slice 23 nuance must be clarified.
-- Modify generated OpenAPI docs via `pnpm --filter @pine-connect/docs build` with env loaded.
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md` only if a Slice 23 nuance must be clarified.
+- Modify generated OpenAPI docs via `pnpm --filter @mcp-nexus/docs build` with env loaded.
 
 - [ ] **Step 1: Update operations docs**
 
@@ -321,10 +321,10 @@ Add:
 Run:
 
 ```bash
-set -a; source .env; set +a; pnpm --filter @pine-connect/docs build
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/web test
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+set -a; source .env; set +a; pnpm --filter @mcp-nexus/docs build
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/web test
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 pnpm typecheck
 git diff --check
 ```

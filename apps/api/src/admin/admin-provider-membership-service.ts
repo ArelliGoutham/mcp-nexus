@@ -1,14 +1,14 @@
 import type {
   ProviderDeveloperMembershipRole,
   ProviderDeveloperMembershipStatus,
-} from '@pine-connect/auth';
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/auth';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import type {
   CreateProviderDeveloperMembershipInput,
   StoredProviderDeveloperMembership,
   UpdateProviderDeveloperMembershipInput,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { z } from 'zod';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 

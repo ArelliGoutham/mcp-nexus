@@ -22,7 +22,7 @@ not import `packages/playground`.
 ## Process References
 
 - Phase 13 product spec:
-  `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`
+  `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`
 - Phase 13 roadmap:
   `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`
 - Required process:
@@ -124,7 +124,7 @@ Modify:
 - `tsconfig.base.json`
 - `.env.example`
 - `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Do not create:
 
@@ -149,7 +149,7 @@ Create `packages/playground/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/playground",
+  "name": "@mcp-nexus/playground",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -239,7 +239,7 @@ export {
 Modify `tsconfig.base.json` and add:
 
 ```json
-"@pine-connect/playground": ["packages/playground/src/index.ts"]
+"@mcp-nexus/playground": ["packages/playground/src/index.ts"]
 ```
 
 Keep the existing paths unchanged.
@@ -249,7 +249,7 @@ Keep the existing paths unchanged.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground typecheck
 ```
 
 Expected before Task 2: FAIL because `packages/playground/src/config.ts` does not exist yet.
@@ -285,7 +285,7 @@ describe('playground runtime config', () => {
       loadPlaygroundRuntimeConfig({
         PLAYGROUND_PUBLIC_BASE_URL: 'https://playground.example.com',
         PLAYGROUND_API_BASE_URL: 'https://api.example.com',
-        PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground',
+        PLAYGROUND_SERVICE_AUDIENCE: 'mcp-nexus-playground',
       }),
     ).toMatchObject(defaultPlaygroundRuntimeConfig);
   });
@@ -306,7 +306,7 @@ describe('playground runtime config', () => {
         PLAYGROUND_EVIDENCE_TTL_DAYS: '3',
         PLAYGROUND_MAX_RUN_STEPS: '25',
         PLAYGROUND_MAX_EVIDENCE_BYTES: '131072',
-        PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground-dev',
+        PLAYGROUND_SERVICE_AUDIENCE: 'mcp-nexus-playground-dev',
       }),
     ).toEqual({
       enabled: true,
@@ -318,7 +318,7 @@ describe('playground runtime config', () => {
       evidenceTtlDays: 3,
       maxRunSteps: 25,
       maxEvidenceBytes: 131072,
-      serviceAudience: 'pine-connect-playground-dev',
+      serviceAudience: 'mcp-nexus-playground-dev',
     });
   });
 
@@ -371,7 +371,7 @@ describe('playground runtime config', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground test
+pnpm --filter @mcp-nexus/playground test
 ```
 
 Expected: FAIL because `packages/playground/src/config.ts` does not exist yet.
@@ -617,9 +617,9 @@ PLAYGROUND_SERVICE_AUDIENCE=mcp-nexus-playground
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
-pnpm --filter @pine-connect/playground build
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
+pnpm --filter @mcp-nexus/playground build
 ```
 
 Expected: all pass.
@@ -645,21 +645,21 @@ Create `apps/playground/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/playground-app",
+  "name": "@mcp-nexus/playground-app",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3003",
-    "build": "pnpm --filter @pine-connect/playground build && next build",
+    "build": "pnpm --filter @mcp-nexus/playground build && next build",
     "start": "next start --port 3003",
-    "test": "pnpm --filter @pine-connect/playground build && vitest run",
+    "test": "pnpm --filter @mcp-nexus/playground build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/playground build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @mcp-nexus/playground build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts next.config.mjs eslint.config.mjs"
   },
   "dependencies": {
-    "@pine-connect/playground": "workspace:*",
+    "@mcp-nexus/playground": "workspace:*",
     "next": "^15.5.18",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -843,7 +843,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 Create `apps/playground/src/app/page.tsx`:
 
 ```tsx
-import { loadPlaygroundRuntimeConfig } from '@pine-connect/playground';
+import { loadPlaygroundRuntimeConfig } from '@mcp-nexus/playground';
 
 export default function PlaygroundHomePage() {
   const config = loadPlaygroundRuntimeConfig();
@@ -1222,9 +1222,9 @@ describe('PlaygroundHomePage', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app lint
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app lint
 ```
 
 Expected: all pass.
@@ -1317,7 +1317,7 @@ export const phase13PlaygroundRequiredFiles = [
 export const phase13PlaygroundForbiddenRuntimeImportRoots = ['apps/api', 'apps/web', 'apps/docs'];
 
 const forbiddenImportPatterns = [
-  '@pine-connect/playground',
+  '@mcp-nexus/playground',
   'packages/playground',
   '../../packages/playground',
   '../../../packages/playground',
@@ -1490,7 +1490,7 @@ Expected: all pass and `.tmp/phase-13-playground-boundary-evidence.md` is genera
 **Files:**
 
 - Modify: `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [ ] **Step 1: Update Phase 13 roadmap Slice 95 section**
 
@@ -1512,7 +1512,7 @@ Evidence:
 
 - [ ] **Step 2: Update phase tracker**
 
-Add a Slice 95 note to `docs/product/2026-05-05-pine-connect-phase-tracker.md`:
+Add a Slice 95 note to `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`:
 
 ```markdown
 - Slice 95 adds the standalone playground service foundation with `apps/playground`,
@@ -1526,7 +1526,7 @@ Add a Slice 95 note to `docs/product/2026-05-05-pine-connect-phase-tracker.md`:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 
@@ -1537,15 +1537,15 @@ Expected: all pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
-pnpm --filter @pine-connect/playground build
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app lint
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
+pnpm --filter @mcp-nexus/playground build
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app lint
 node --test scripts/smoke/phase-13-playground-boundary-report.test.mjs
 pnpm smoke:phase13:playground-boundary
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'
 ```

@@ -176,7 +176,7 @@ describe('HighRiskConfirmationView', () => {
     render(<HighRiskConfirmationView sessionId="confirmation-session-1" />);
 
     const link = await screen.findByRole('link', { name: 'Sign in or create account' });
-    expect(link.getAttribute('href')).toBe('/auth/pine-connect');
+    expect(link.getAttribute('href')).toBe('/auth/mcp-nexus');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

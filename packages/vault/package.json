@@ -1,5 +1,5 @@
 {
-  "name": "@pine-connect/vault",
+  "name": "@mcp-nexus/vault",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,14 +12,14 @@
     }
   },
   "scripts": {
-    "build": "pnpm --filter @pine-connect/audit build && tsc -p tsconfig.build.json",
-    "test": "pnpm --filter @pine-connect/audit build && vitest run",
+    "build": "pnpm --filter @mcp-nexus/audit build && tsc -p tsconfig.build.json",
+    "test": "pnpm --filter @mcp-nexus/audit build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/audit build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @mcp-nexus/audit build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
-    "@pine-connect/audit": "workspace:*",
+    "@mcp-nexus/audit": "workspace:*",
     "zod": "^3.25.0"
   }
 }

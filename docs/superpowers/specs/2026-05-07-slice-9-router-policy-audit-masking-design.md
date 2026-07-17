@@ -113,8 +113,8 @@ Routes must not own runtime policy. `apps/api` wires concrete adapters only.
 Local runtime remains usable without real provider OAuth:
 
 - `local_test/echo` can be connected through the Slice 8 local completion path.
-- In `PINE_ENV=local`, no-auth MCP routing is allowed only when `ALLOW_NO_AUTH_MCP=true`.
-- In `PINE_ENV=prod`, config validation rejects `ALLOW_NO_AUTH_MCP=true`.
+- In `MCP_NEXUS_ENV=local`, no-auth MCP routing is allowed only when `ALLOW_NO_AUTH_MCP=true`.
+- In `MCP_NEXUS_ENV=prod`, config validation rejects `ALLOW_NO_AUTH_MCP=true`.
 - Slice 9 tests use mocked provider clients. Slice 10 adds the local fixture server and live Swiggy validation.
 
 ## Agent Process

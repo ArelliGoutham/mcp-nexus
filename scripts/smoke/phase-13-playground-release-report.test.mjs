@@ -219,7 +219,7 @@ test('phase 13 playground release report blocks reverse runtime imports of playg
     files: {
       'apps/api/package.json': JSON.stringify({
         dependencies: {
-          '@pine-connect/playground': 'workspace:*',
+          '@mcp-nexus/playground': 'workspace:*',
         },
       }),
     },
@@ -230,7 +230,7 @@ test('phase 13 playground release report blocks reverse runtime imports of playg
   assert.deepEqual(report.serviceSeparation.reverseRuntimeImports.matches, [
     {
       file: 'apps/api/package.json',
-      matchedPattern: '@pine-connect/playground',
+      matchedPattern: '@mcp-nexus/playground',
     },
   ]);
 });
@@ -240,7 +240,7 @@ test('phase 13 playground release report blocks playground imports of runtime ap
     files: {
       'apps/playground/package.json': JSON.stringify({
         dependencies: {
-          '@pine-connect/api': 'workspace:*',
+          '@mcp-nexus/api': 'workspace:*',
         },
       }),
     },
@@ -251,7 +251,7 @@ test('phase 13 playground release report blocks playground imports of runtime ap
   assert.deepEqual(report.serviceSeparation.playgroundRuntimeImports.matches, [
     {
       file: 'apps/playground/package.json',
-      matchedPattern: '@pine-connect/api',
+      matchedPattern: '@mcp-nexus/api',
     },
   ]);
 });

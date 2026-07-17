@@ -30,14 +30,14 @@ This slice improves developer and QA reliability only. It does not add provider 
 - Modify: `apps/api/src/__tests__/auth-route.test.ts`
 - Modify: `apps/api/src/__tests__/mcp-oauth-route.test.ts`
 - Modify: `apps/api/src/__tests__/openapi-generation.test.ts`
-- Modify: `apps/web/src/app/auth/pine-connect/page.tsx`
-- Modify: `apps/web/src/app/auth/pine-connect/page.test.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.test.tsx`
 - Modify: `apps/web/src/components/account-view.tsx`
 - Modify: `apps/web/src/components/__tests__/account-view.test.tsx`
 - Modify: `apps/web/src/lib/connector-api-client.ts`
 - Modify: `apps/docs/docs/validation/customer-mcp-oauth-local-evidence.md`
 - Modify: `apps/docs/docs/validation/demo-readiness.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: this plan file
 
 ## Task 1: MCP OAuth Metadata Compatibility Aliases
@@ -94,7 +94,7 @@ it.each([
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- --run src/__tests__/mcp-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- --run src/__tests__/mcp-oauth-route.test.ts
 ```
 
 Expected: tests fail because the alias routes return `404`.
@@ -156,8 +156,8 @@ Only the canonical paths need to be included in generated OpenAPI docs. If alias
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- --run src/__tests__/mcp-oauth-route.test.ts
-pnpm --filter @pine-connect/api test -- --run src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api test -- --run src/__tests__/mcp-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- --run src/__tests__/openapi-generation.test.ts
 ```
 
 Expected: both commands pass.
@@ -169,8 +169,8 @@ Expected: both commands pass.
 - Modify: `apps/api/src/auth/keycloak-auth-adapter.ts`
 - Modify: `apps/api/src/routes/auth-route.ts`
 - Modify: `apps/api/src/__tests__/auth-route.test.ts`
-- Modify: `apps/web/src/app/auth/pine-connect/page.tsx`
-- Modify: `apps/web/src/app/auth/pine-connect/page.test.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.test.tsx`
 
 - [x] **Step 1: Write failing API tests for `prompt=login`**
 
@@ -211,7 +211,7 @@ it('rejects prompt login outside login mode', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- --run src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- --run src/__tests__/auth-route.test.ts
 ```
 
 Expected: tests fail because `prompt` is not parsed or passed to the adapter.
@@ -286,7 +286,7 @@ const authorizationUrl = buildAuthorizationUrl(configuration, {
 
 - [x] **Step 4: Add web tests for force-login propagation**
 
-In `apps/web/src/app/auth/pine-connect/page.test.tsx`, add:
+In `apps/web/src/app/auth/mcp-nexus/page.test.tsx`, add:
 
 ```ts
 it('adds prompt login to the Keycloak sign-in URL when force_login is requested', async () => {
@@ -314,7 +314,7 @@ Expected failure: `prompt=login` is absent.
 
 - [x] **Step 5: Implement web force-login propagation**
 
-In `apps/web/src/app/auth/pine-connect/page.tsx`, resolve a safe boolean:
+In `apps/web/src/app/auth/mcp-nexus/page.tsx`, resolve a safe boolean:
 
 ```ts
 const forceLogin = firstValue(params.force_login) === 'true';
@@ -339,8 +339,8 @@ if (mode === 'login' && fields.forceLogin) {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- --run src/__tests__/auth-route.test.ts
-pnpm --filter @pine-connect/web test -- --run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/api test -- --run src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/web test -- --run src/app/auth/mcp-nexus/page.test.tsx
 ```
 
 Expected: both commands pass.
@@ -363,23 +363,23 @@ Add tests in `apps/api/src/__tests__/auth-route.test.ts`:
 ```ts
 it('clears MCP Nexus session and returns a Keycloak logout URL', async () => {
   const keycloakAuthAdapter = createKeycloakAdapterMock({
-    keycloakLogoutUrl: 'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+    keycloakLogoutUrl: 'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web',
   });
   const { app, sessionCookie } = await buildAuthenticatedAuthTestApp({ keycloakAuthAdapter });
 
   const response = await app.inject({
     method: 'POST',
     url: '/auth/keycloak/logout',
-    cookies: { pine_connect_session: sessionCookie },
+    cookies: { mcp_nexus_session: sessionCookie },
   });
 
   expect(response.statusCode).toBe(200);
   expect(response.json()).toEqual({
     authenticated: false,
     keycloakLogoutUrl:
-      'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+      'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web',
   });
-  expect(response.headers['set-cookie']).toContain('pine_connect_session=');
+  expect(response.headers['set-cookie']).toContain('mcp_nexus_session=');
 });
 
 it('rejects unsafe Keycloak logout return targets', async () => {
@@ -388,7 +388,7 @@ it('rejects unsafe Keycloak logout return targets', async () => {
   const response = await app.inject({
     method: 'POST',
     url: '/auth/keycloak/logout',
-    payload: { returnTo: 'https://evil.example/auth/pine-connect' },
+    payload: { returnTo: 'https://evil.example/auth/mcp-nexus' },
   });
 
   expect(response.statusCode).toBe(400);
@@ -402,7 +402,7 @@ it('rejects unsafe Keycloak logout return targets', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- --run src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- --run src/__tests__/auth-route.test.ts
 ```
 
 Expected: tests fail because `/auth/keycloak/logout` does not exist.
@@ -422,8 +422,8 @@ Implement for local Keycloak:
 ```ts
 async buildEndSessionUrl(input: { readonly postLogoutRedirectUri: string }): Promise<string> {
   const logoutUrl = new URL(
-    '/realms/pine-connect/protocol/openid-connect/logout',
-    this.config.keycloak.issuerUrl.replace(/\/realms\/pine-connect\/?$/u, ''),
+    '/realms/mcp-nexus/protocol/openid-connect/logout',
+    this.config.keycloak.issuerUrl.replace(/\/realms\/mcp-nexus\/?$/u, ''),
   );
   logoutUrl.searchParams.set('client_id', this.config.keycloak.clientId);
   logoutUrl.searchParams.set('post_logout_redirect_uri', input.postLogoutRedirectUri);
@@ -475,7 +475,7 @@ app.post('/auth/keycloak/logout', { ... }, async (request, reply) => {
 Default `returnTo` to:
 
 ```ts
-new URL('/auth/pine-connect?force_login=true', config.urls.appBaseUrl).toString()
+new URL('/auth/mcp-nexus?force_login=true', config.urls.appBaseUrl).toString()
 ```
 
 Validate `returnTo` through `resolveSafeAuthReturnTo`.
@@ -508,7 +508,7 @@ it('resets the Keycloak login session from the account page', async () => {
         Promise.resolve({
           authenticated: false,
           keycloakLogoutUrl:
-            'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+            'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web',
         }),
     });
   vi.stubGlobal('fetch', fetchMock);
@@ -524,7 +524,7 @@ it('resets the Keycloak login session from the account page', async () => {
     );
   });
   expect(assign).toHaveBeenCalledWith(
-    'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+    'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web',
   );
 });
 ```
@@ -579,8 +579,8 @@ In `AccountView`, add a second button:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- --run src/__tests__/auth-route.test.ts
-pnpm --filter @pine-connect/web test -- --run src/components/__tests__/account-view.test.tsx
+pnpm --filter @mcp-nexus/api test -- --run src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/web test -- --run src/components/__tests__/account-view.test.tsx
 ```
 
 Expected: both commands pass.
@@ -591,7 +591,7 @@ Expected: both commands pass.
 
 - Modify: `apps/docs/docs/validation/customer-mcp-oauth-local-evidence.md`
 - Modify: `apps/docs/docs/validation/demo-readiness.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: this plan file
 
 - [x] **Step 1: Update validation docs**
@@ -630,8 +630,8 @@ Add to the active tracker:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs typecheck
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: both commands pass.
@@ -645,9 +645,9 @@ Expected: both commands pass.
 - [x] **Step 1: Run API verification**
 
 ```bash
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: all commands pass.
@@ -655,10 +655,10 @@ Expected: all commands pass.
 - [x] **Step 2: Run web verification**
 
 ```bash
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
-pnpm --filter @pine-connect/web build
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
+pnpm --filter @mcp-nexus/web build
 ```
 
 Expected: all commands pass.

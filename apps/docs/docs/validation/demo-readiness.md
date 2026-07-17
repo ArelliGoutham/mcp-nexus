@@ -91,7 +91,7 @@ provider response bodies.
 
 Use this after `pnpm smoke:demo:local` passes:
 
-1. Open `http://localhost:3000/auth/pine-connect`.
+1. Open `http://localhost:3000/auth/mcp-nexus`.
 2. Continue as local test user.
 3. Open `http://localhost:3000/connectors`.
 4. Select `local_test/echo`.

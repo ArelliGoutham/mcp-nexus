@@ -1,7 +1,7 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import type { PineConfig } from '@pine-connect/config';
-import { McpGatewayService } from '@pine-connect/mcp-gateway';
+import type { PineConfig } from '@mcp-nexus/config';
+import { McpGatewayService } from '@mcp-nexus/mcp-gateway';
 import type { FastifyInstance } from 'fastify';
 import { ApiManagementLinkProvider } from '../deep-links/management-link-provider.js';
 import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';

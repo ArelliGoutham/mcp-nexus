@@ -11,7 +11,7 @@ Create a production-grade internal TypeScript client SDK package for consumers t
 
 ## Scope
 
-- Add workspace package `@pine-connect/client` under `packages/sdk-client`.
+- Add workspace package `@mcp-nexus/client` under `packages/sdk-client`.
 - Provide `McpNexusClient` with environment-driven `baseUrl`, caller-supplied access token, optional `fetch`, timeout, and request ID propagation.
 - Provide typed methods for:
   - connector catalog listing
@@ -51,7 +51,7 @@ Create a production-grade internal TypeScript client SDK package for consumers t
 
 ## Acceptance Criteria
 
-- `@pine-connect/client` builds as a workspace package.
+- `@mcp-nexus/client` builds as a workspace package.
 - Unit tests cover auth header confinement, typed errors, request IDs, timeout, tool call safety, and connected connector composition.
 - Public exports include TSDoc on classes, functions, interfaces, and cross-module types.
 - No hardcoded deployment origin or live-looking token appears in package source or tests.

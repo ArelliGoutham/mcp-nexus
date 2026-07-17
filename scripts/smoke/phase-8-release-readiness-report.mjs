@@ -182,7 +182,7 @@ const phase8ReleaseReadinessSourceManifest = [
     label: 'Phase 8 tracker closure is documented',
     paths: [
       {
-        path: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+        path: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
         markers: [
           'Complete Slice 72 Phase 8 Production Readiness Closure',
           'Phase 8 is locally complete',

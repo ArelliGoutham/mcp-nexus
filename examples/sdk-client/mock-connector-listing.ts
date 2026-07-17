@@ -1,4 +1,4 @@
-import { McpNexusClient } from '@pine-connect/client';
+import { McpNexusClient } from '@mcp-nexus/client';
 import { createMockFetch, exampleClientOptions } from './mock-support.js';
 
 const client = new McpNexusClient({

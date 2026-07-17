@@ -61,8 +61,8 @@ If a task cannot reasonably be tested first, the agent must state why in the imp
 
 Before claiming a task is complete, the agent must compare the implementation against:
 
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
 - The active implementation plan in `docs/superpowers/plans/`
 
@@ -80,7 +80,7 @@ The review must check:
 
 Every code change must include an SDK impact check before completion. This does not mean every
 change must edit SDK packages. It means the agent must decide whether the change affects public
-contracts consumed by `@pine-connect/*` SDK users.
+contracts consumed by `@mcp-nexus/*` SDK users.
 
 SDK package paths:
 
@@ -122,9 +122,9 @@ If SDK-impacting, the agent must verify:
 - Relevant SDK checks run, choosing the narrowest useful commands first:
 
 ```bash
-pnpm --filter @pine-connect/client typecheck
-pnpm --filter @pine-connect/provider typecheck
-pnpm --filter @pine-connect/sdk-safety typecheck
+pnpm --filter @mcp-nexus/client typecheck
+pnpm --filter @mcp-nexus/provider typecheck
+pnpm --filter @mcp-nexus/sdk-safety typecheck
 pnpm smoke:phase11:sdk-pack-dry-run
 pnpm smoke:phase11:sdk-install-from-tarball
 pnpm smoke:phase11:sdk-publication-release-gate

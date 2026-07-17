@@ -43,13 +43,13 @@ Phase 5 is a trusted marketplace layer over the controlled registry and onboardi
 
 Create:
 
-- `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
+- `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
 - `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
 - `docs/superpowers/plans/2026-05-15-slice-45-phase-5-product-roadmap-foundation.md`
 
 Modify:
 
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Phase 5 Slice Map
 
@@ -74,10 +74,10 @@ Run:
 
 ```bash
 rg -n "Phase 5|Slice 45|Marketplace|Commercialization" \
-  docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md \
+  docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md \
   docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md \
   docs/superpowers/plans/2026-05-15-slice-45-phase-5-product-roadmap-foundation.md \
-  docs/product/2026-05-05-pine-connect-phase-tracker.md
+  docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 
 git diff --check
 ```

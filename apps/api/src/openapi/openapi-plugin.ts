@@ -1,5 +1,5 @@
 import swagger from '@fastify/swagger';
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { FastifyInstance } from 'fastify';
 
 interface OpenApiTag {

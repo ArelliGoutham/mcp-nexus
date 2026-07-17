@@ -7,7 +7,7 @@ import {
   type VaultTokenRecord,
   type VaultTokenRepository,
   type VaultTokenTarget,
-} from '@pine-connect/vault';
+} from '@mcp-nexus/vault';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type { PineDatabase, VaultTokenTable } from '../database.js';
 
@@ -19,7 +19,7 @@ export type {
   RotateTokensAfterRefreshResult,
   StoreEncryptedVaultTokenInput,
   VaultTokenTarget,
-} from '@pine-connect/vault';
+} from '@mcp-nexus/vault';
 
 /**
  * Current encryption key metadata used to identify stale vault tokens.

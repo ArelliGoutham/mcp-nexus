@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import { endpointEnvironments, type EndpointEnvironment } from '@pine-connect/registry';
+import type { PineConfig } from '@mcp-nexus/config';
+import { endpointEnvironments, type EndpointEnvironment } from '@mcp-nexus/registry';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   CurrentUserResolutionError,

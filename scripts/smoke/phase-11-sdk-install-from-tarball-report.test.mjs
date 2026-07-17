@@ -14,9 +14,9 @@ import {
 
 const rootDir = path.resolve(new URL('../..', import.meta.url).pathname);
 const expectedPackages = [
-  '@pine-connect/client',
-  '@pine-connect/provider',
-  '@pine-connect/sdk-safety',
+  '@mcp-nexus/client',
+  '@mcp-nexus/provider',
+  '@mcp-nexus/sdk-safety',
 ];
 
 test('exports the Slice 87 install-from-tarball evidence contract', () => {
@@ -62,10 +62,10 @@ test('runs build, pack, install, typecheck, and runtime checks in consumer order
               ],
               version: '0.1.0',
               filename: args.at(-1).endsWith('sdk-client')
-                ? 'pine-connect-client-0.1.0.tgz'
+                ? 'mcp-nexus-client-0.1.0.tgz'
                 : args.at(-1).endsWith('sdk-provider')
-                  ? 'pine-connect-provider-0.1.0.tgz'
-                  : 'pine-connect-sdk-safety-0.1.0.tgz',
+                  ? 'mcp-nexus-provider-0.1.0.tgz'
+                  : 'mcp-nexus-sdk-safety-0.1.0.tgz',
               integrity: 'sha512-sanitized',
             },
           ]),
@@ -107,9 +107,9 @@ test('runs build, pack, install, typecheck, and runtime checks in consumer order
   assert.deepEqual(
     commands.filter((entry) => entry.command === 'pnpm').map((entry) => entry.args),
     [
-      ['--filter', '@pine-connect/client', 'build'],
-      ['--filter', '@pine-connect/provider', 'build'],
-      ['--filter', '@pine-connect/sdk-safety', 'build'],
+      ['--filter', '@mcp-nexus/client', 'build'],
+      ['--filter', '@mcp-nexus/provider', 'build'],
+      ['--filter', '@mcp-nexus/sdk-safety', 'build'],
     ],
   );
   assert.equal(
@@ -179,9 +179,9 @@ test('rejects workspace, link, and local monorepo consumer dependencies', async 
           if (filePath.endsWith('package.json')) {
             return JSON.stringify({
               dependencies: {
-                '@pine-connect/client': 'file:../../../packages/sdk-client',
-                '@pine-connect/provider': 'workspace:*',
-                '@pine-connect/sdk-safety': 'link:../../packages/sdk-safety',
+                '@mcp-nexus/client': 'file:../../../packages/sdk-client',
+                '@mcp-nexus/provider': 'workspace:*',
+                '@mcp-nexus/sdk-safety': 'link:../../packages/sdk-safety',
               },
               devDependencies: { typescript: '^5.9.3' },
             });
@@ -218,7 +218,7 @@ test('rejects workspace symlink installs after npm install', async () => {
               })
             : '',
         lstat: async (filePath) => ({
-          isSymbolicLink: () => filePath.includes('@pine-connect/client'),
+          isSymbolicLink: () => filePath.includes('@mcp-nexus/client'),
         }),
       }),
     /workspace symlink/u,
@@ -236,9 +236,9 @@ test('rejects sensitive install-from-tarball evidence output', async () => {
             ? {
                 stdout: JSON.stringify([
                   {
-                    name: '@pine-connect/client',
+                    name: '@mcp-nexus/client',
                     version: '0.1.0',
-                    filename: 'pine-connect-client-0.1.0.tgz',
+                    filename: 'mcp-nexus-client-0.1.0.tgz',
                     integrity: 'sha512-sanitized',
                     accessToken: 'redacted',
                   },
@@ -264,16 +264,16 @@ test('writes deterministic sanitized evidence output', async () => {
       runCommand: async (command, args, options) => {
         if (command === 'npm' && args[0] === 'pack') {
           const packageName = options.cwd.endsWith('sdk-client')
-            ? '@pine-connect/client'
+            ? '@mcp-nexus/client'
             : options.cwd.endsWith('sdk-provider')
-              ? '@pine-connect/provider'
-              : '@pine-connect/sdk-safety';
+              ? '@mcp-nexus/provider'
+              : '@mcp-nexus/sdk-safety';
           return {
             stdout: JSON.stringify([
               {
                 name: packageName,
                 version: '0.1.0',
-                filename: `${packageName.replace('@pine-connect/', 'pine-connect-')}-0.1.0.tgz`,
+                filename: `${packageName.replace('@mcp-nexus/', 'mcp-nexus-')}-0.1.0.tgz`,
                 integrity: 'sha512-sanitized',
               },
             ]),
@@ -306,16 +306,16 @@ test('writes deterministic sanitized evidence output', async () => {
 
 function mockPackResult(cwd) {
   const packageName = cwd.endsWith('sdk-client')
-    ? '@pine-connect/client'
+    ? '@mcp-nexus/client'
     : cwd.endsWith('sdk-provider')
-      ? '@pine-connect/provider'
-      : '@pine-connect/sdk-safety';
+      ? '@mcp-nexus/provider'
+      : '@mcp-nexus/sdk-safety';
   return {
     stdout: JSON.stringify([
       {
         name: packageName,
         version: '0.1.0',
-        filename: `${packageName.replace('@pine-connect/', 'pine-connect-')}-0.1.0.tgz`,
+        filename: `${packageName.replace('@mcp-nexus/', 'mcp-nexus-')}-0.1.0.tgz`,
         integrity: 'sha512-sanitized',
       },
     ]),

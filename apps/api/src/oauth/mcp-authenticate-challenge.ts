@@ -1,4 +1,4 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 
 /**
  * Builds the standards-aligned bearer challenge for MCP Nexus's MCP resource.

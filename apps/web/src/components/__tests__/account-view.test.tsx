@@ -25,7 +25,7 @@ describe('AccountView', () => {
               email: 'user@example.com',
               displayName: 'User Example',
               roles: ['end_user'],
-              sessionCookie: 'pine_connect_session=secret',
+              sessionCookie: 'mcp_nexus_session=secret',
             },
           }),
       }),
@@ -47,7 +47,7 @@ describe('AccountView', () => {
     expect(screen.getByText('Keycloak')).toBeTruthy();
     expect(screen.getByText('Browser session active')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Use dark theme' })).toBeTruthy();
-    expect(document.body.textContent).not.toContain('pine_connect_session');
+    expect(document.body.textContent).not.toContain('mcp_nexus_session');
   });
 
   it('posts logout and returns the user to MCP Nexus auth', async () => {
@@ -83,7 +83,7 @@ describe('AccountView', () => {
         expect.objectContaining({ method: 'POST', credentials: 'include' }),
       );
     });
-    expect(assign).toHaveBeenCalledWith('/auth/pine-connect');
+    expect(assign).toHaveBeenCalledWith('/auth/mcp-nexus');
   });
 
   it('resets the Keycloak login session from the account page', async () => {
@@ -109,7 +109,7 @@ describe('AccountView', () => {
           Promise.resolve({
             authenticated: false,
             keycloakLogoutUrl:
-              'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+              'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web',
           }),
       });
     vi.stubGlobal('fetch', fetchMock);
@@ -125,7 +125,7 @@ describe('AccountView', () => {
       );
     });
     expect(assign).toHaveBeenCalledWith(
-      'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web',
+      'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web',
     );
   });
 });

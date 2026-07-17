@@ -13,7 +13,7 @@ import {
   type CommercialStatus,
   type EndpointEnvironment,
   type JsonObject,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { randomUUID } from 'node:crypto';
 import type { Kysely, Selectable } from 'kysely';
 import type {

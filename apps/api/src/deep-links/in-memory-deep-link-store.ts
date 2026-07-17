@@ -2,7 +2,7 @@ import type {
   ConsumeStoredDeepLinkInput,
   DeepLinkRecord,
   DeepLinkStore,
-} from '@pine-connect/deep-links';
+} from '@mcp-nexus/deep-links';
 
 /**
  * In-memory deep-link store for tests and local dependency overrides.

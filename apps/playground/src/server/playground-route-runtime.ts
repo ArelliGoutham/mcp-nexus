@@ -1,4 +1,4 @@
-import type { PlaygroundRuntimeConfig } from '@pine-connect/playground';
+import type { PlaygroundRuntimeConfig } from '@mcp-nexus/playground';
 
 import { loadPlaygroundRouteConfig } from './playground-route-config.js';
 import {

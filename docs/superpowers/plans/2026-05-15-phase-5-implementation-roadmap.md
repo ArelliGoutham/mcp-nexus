@@ -82,7 +82,7 @@ Verification:
 - [x] Listings cannot publish for unapproved provider/MCP records.
 - [x] Publish/unpublish decisions are audited with safe metadata.
 - [x] Listing reads never expose endpoint URLs, auth refs, tokens, secrets, raw review notes, or raw validation bodies.
-- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, focused package tests, and `pnpm --filter @pine-connect/docs build` passed locally.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, focused package tests, and `pnpm --filter @mcp-nexus/docs build` passed locally.
 
 Residual boundary:
 

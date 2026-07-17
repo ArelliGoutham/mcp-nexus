@@ -5,7 +5,7 @@ const { buildApiAppMock, loadConfigFromEnvMock } = vi.hoisted(() => ({
   loadConfigFromEnvMock: vi.fn(),
 }));
 
-vi.mock('@pine-connect/config', () => ({
+vi.mock('@mcp-nexus/config', () => ({
   loadConfigFromEnv: loadConfigFromEnvMock,
 }));
 

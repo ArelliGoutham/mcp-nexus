@@ -1,4 +1,4 @@
-import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@mcp-nexus/audit';
 import { describe, expect, it } from 'vitest';
 import type {
   EncryptedTokenValue,

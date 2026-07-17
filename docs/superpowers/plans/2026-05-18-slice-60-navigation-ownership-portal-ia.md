@@ -117,7 +117,7 @@ return (
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web exec vitest run \
+pnpm --filter @mcp-nexus/web exec vitest run \
   src/components/admin/admin-shell.test.tsx \
   src/components/developer/developer-shell.test.tsx \
   src/components/__tests__/user-portal-shell.test.tsx
@@ -201,7 +201,7 @@ within(screen.getByRole('navigation', { name: 'Admin management links' })).getBy
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web exec vitest run \
+pnpm --filter @mcp-nexus/web exec vitest run \
   src/components/admin/admin-shell.test.tsx \
   src/components/developer/developer-shell.test.tsx \
   src/components/admin/admin-access-state.test.tsx \
@@ -273,7 +273,7 @@ expect(within(sidebar).getByRole('link', { name: 'Workspace connector catalog' }
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web exec vitest run \
+pnpm --filter @mcp-nexus/web exec vitest run \
   src/components/__tests__/user-portal-shell.test.tsx \
   src/components/__tests__/connector-catalog-view.test.tsx \
   src/app/page.test.tsx
@@ -292,7 +292,7 @@ Expected: all selected tests pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web exec vitest run \
+pnpm --filter @mcp-nexus/web exec vitest run \
   src/components/admin/admin-shell.test.tsx \
   src/components/developer/developer-shell.test.tsx \
   src/components/__tests__/user-portal-shell.test.tsx \
@@ -309,7 +309,7 @@ Expected: all selected tests pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected: TypeScript exits cleanly.

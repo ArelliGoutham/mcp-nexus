@@ -169,9 +169,9 @@ Verification:
 
 Local verification evidence:
 
-- `pnpm --filter @pine-connect/web test`: passed, 28 test files and 299 tests.
-- `pnpm --filter @pine-connect/web typecheck`: passed.
-- `pnpm --filter @pine-connect/web lint`: passed.
+- `pnpm --filter @mcp-nexus/web test`: passed, 28 test files and 299 tests.
+- `pnpm --filter @mcp-nexus/web typecheck`: passed.
+- `pnpm --filter @mcp-nexus/web lint`: passed.
 - `pnpm smoke:phase6:design-system`: passed, 6 checks.
 - `pnpm smoke:phase6:shell-auth-theme`: passed, 3 checks.
 - The six Slice 55 customer routes listed in `docs/design/phase-6-visual-qa-checklist.md` rendered

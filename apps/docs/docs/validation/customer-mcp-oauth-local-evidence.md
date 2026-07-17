@@ -69,7 +69,7 @@ session active.
 
 Use **Reset login session** when validating the full first-login path. This clears
 MCP Nexus session state, opens the Keycloak end-session URL, and returns to
-`/auth/pine-connect?force_login=true`. The next MCP Nexus sign-in passes
+`/auth/mcp-nexus?force_login=true`. The next MCP Nexus sign-in passes
 `prompt=login` only for login mode so Keycloak should show the login challenge
 instead of silently reusing SSO.
 

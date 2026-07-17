@@ -10,7 +10,7 @@
       "MCPNexusSession": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "pine_connect_session",
+        "name": "mcp_nexus_session",
         "description": "HTTP-only MCP Nexus browser session cookie."
       },
       "MCPNexusMcpBearer": {
@@ -52,7 +52,7 @@
                     "service": {
                       "type": "string",
                       "enum": [
-                        "pine-connect-api"
+                        "mcp-nexus-api"
                       ]
                     },
                     "environment": {
@@ -104,7 +104,7 @@
                     "service": {
                       "type": "string",
                       "enum": [
-                        "pine-connect-api"
+                        "mcp-nexus-api"
                       ]
                     },
                     "environment": {
@@ -195,7 +195,7 @@
                     "service": {
                       "type": "string",
                       "enum": [
-                        "pine-connect-api"
+                        "mcp-nexus-api"
                       ]
                     },
                     "environment": {
@@ -264,7 +264,7 @@
         }
       }
     },
-    "/auth/pine-connect/authorize": {
+    "/auth/mcp-nexus/authorize": {
       "get": {
         "summary": "Start MCP Nexus browser authorization",
         "tags": [

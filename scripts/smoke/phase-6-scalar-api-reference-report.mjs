@@ -41,9 +41,9 @@ console.log('- No banned credential-looking patterns found.');
 console.log('- No SDK package publishing metadata was added.');
 
 function checkOpenApiArtifact() {
-  const artifactPath = join(docsRoot, 'static/openapi/pine-connect-api.json');
+  const artifactPath = join(docsRoot, 'static/openapi/mcp-nexus-api.json');
   if (!existsSync(artifactPath)) {
-    failures.push('Missing apps/docs/static/openapi/pine-connect-api.json.');
+    failures.push('Missing apps/docs/static/openapi/mcp-nexus-api.json.');
     return;
   }
 
@@ -71,7 +71,7 @@ function checkOpenApiArtifact() {
 
 function checkNoSecrets() {
   const paths = [
-    join(docsRoot, 'static/openapi/pine-connect-api.json'),
+    join(docsRoot, 'static/openapi/mcp-nexus-api.json'),
     join(docsRoot, 'src/lib/api-reference/scalar-config.ts'),
     ...listFiles(join(docsRoot, 'src/content/sdks'), ['.mdoc']),
   ].filter((path) => existsSync(path));
@@ -90,7 +90,7 @@ function checkNoSecrets() {
 function checkScalarConfig() {
   const configPath = join(docsRoot, 'src/lib/api-reference/scalar-config.ts');
   const routePath = join(docsRoot, 'src/app/api-reference/page.tsx');
-  const openApiRoutePath = join(docsRoot, 'src/app/openapi/pine-connect-api.json/route.ts');
+  const openApiRoutePath = join(docsRoot, 'src/app/openapi/mcp-nexus-api.json/route.ts');
   const wrapperPath = join(docsRoot, 'src/components/api-reference/scalar-api-reference.tsx');
 
   for (const path of [configPath, routePath, openApiRoutePath, wrapperPath]) {
@@ -143,7 +143,7 @@ function checkSdkPublishingMetadata() {
   const rootPackage = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
   const serialized = JSON.stringify({ docsPackage, rootPackage });
 
-  for (const forbidden of ['@pine-connect/sdk', 'pine-connect-sdk', 'sdk:publish', 'publish:sdk']) {
+  for (const forbidden of ['@mcp-nexus/sdk', 'mcp-nexus-sdk', 'sdk:publish', 'publish:sdk']) {
     if (serialized.includes(forbidden)) {
       failures.push(`Unexpected SDK package publishing metadata found: ${forbidden}.`);
     }

@@ -137,7 +137,7 @@ export function HighRiskConfirmationView(props: { readonly sessionId: string }) 
           <p className="eyebrow">High-risk confirmation</p>
           <h2>Sign in to continue</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
+        <a className="auth-primary-action" href="/auth/mcp-nexus">
           Sign in or create account
         </a>
       </UserPortalShell>

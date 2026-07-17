@@ -282,7 +282,7 @@ describe('LocalAlertSink', () => {
   it.each([
     ['rawPrompt', 'masked'],
     ['summary', 'Authorization: Bearer provider-token-secret'],
-    ['summary', 'postgres://pine:secret@db.internal:5432/pine_connect'],
+    ['summary', 'postgres://pine:secret@db.internal:5432/mcp_nexus'],
     [
       'summary',
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyIn0.signature',

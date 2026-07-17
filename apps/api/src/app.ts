@@ -2,7 +2,7 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import formbody from '@fastify/formbody';
 import helmet from '@fastify/helmet';
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyRequest, FastifyServerOptions } from 'fastify';
 import { randomUUID } from 'node:crypto';
@@ -378,7 +378,7 @@ function sanitizeRequestUrlForLogs(rawUrl: string): string {
 
 function sanitizeUrlLikeValueForLogs(rawValue: string, depth: number): string {
   try {
-    const parsed = new URL(rawValue, 'http://pine-connect.local');
+    const parsed = new URL(rawValue, 'http://mcp-nexus.local');
     sanitizeUrlSearchParamsForLogs(parsed.searchParams, depth, parsed.pathname);
     parsed.hash = '';
 
@@ -471,7 +471,7 @@ function findUrlLikeLogValueVariants(value: string): readonly string[] {
 function hasUnparseableUrlLikeLogValueVariant(value: string): boolean {
   for (const variant of findUrlLikeLogValueVariants(value)) {
     try {
-      new URL(variant, 'http://pine-connect.local');
+      new URL(variant, 'http://mcp-nexus.local');
     } catch {
       return true;
     }

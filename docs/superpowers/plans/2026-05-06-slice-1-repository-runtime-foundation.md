@@ -18,8 +18,8 @@ This plan creates the first executable foundation for MCP Nexus. It produces a w
 - Start PostgreSQL, Redis, and Keycloak with Docker Compose.
 - Run a Fastify API health endpoint.
 - Run a Next.js dashboard shell.
-- Parse environment variables through `@pine-connect/config`.
-- Run Kysely migrations through `@pine-connect/db`.
+- Parse environment variables through `@mcp-nexus/config`.
+- Run Kysely migrations through `@mcp-nexus/db`.
 - Run baseline `pnpm test`, `pnpm typecheck`, and `pnpm lint`.
 
 Slice 1 intentionally excludes:
@@ -58,7 +58,7 @@ Root workspace:
 - Create: `.gitignore`
 - Create: `.env.example`
 - Create: `docker-compose.yml`
-- Create: `infra/keycloak/pine-connect-realm.json`
+- Create: `infra/keycloak/mcp-nexus-realm.json`
 - Create: `docs/development/local-runtime.md`
 - Create: `docs/engineering/module-boundaries.md`
 
@@ -132,7 +132,7 @@ Create `package.json`:
 
 ```json
 {
-  "name": "pine-connect",
+  "name": "mcp-nexus",
   "private": true,
   "packageManager": "pnpm@10.10.0",
   "engines": {
@@ -146,9 +146,9 @@ Create `package.json`:
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "format": "prettier --write .",
-    "dev:api": "pnpm --filter @pine-connect/api dev",
-    "dev:web": "pnpm --filter @pine-connect/web dev",
-    "db:migrate": "pnpm --filter @pine-connect/db migrate",
+    "dev:api": "pnpm --filter @mcp-nexus/api dev",
+    "dev:web": "pnpm --filter @mcp-nexus/web dev",
+    "db:migrate": "pnpm --filter @mcp-nexus/db migrate",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "verify": "pnpm test && pnpm typecheck && pnpm lint"
@@ -190,8 +190,8 @@ Create `tsconfig.base.json`:
     "sourceMap": true,
     "baseUrl": ".",
     "paths": {
-      "@pine-connect/config": ["packages/config/src/index.ts"],
-      "@pine-connect/db": ["packages/db/src/index.ts"]
+      "@mcp-nexus/config": ["packages/config/src/index.ts"],
+      "@mcp-nexus/db": ["packages/db/src/index.ts"]
     }
   }
 }
@@ -314,7 +314,7 @@ Create `packages/config/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/config",
+  "name": "@mcp-nexus/config",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -391,16 +391,16 @@ import { describe, expect, it } from 'vitest';
 import { loadConfigFromEnv } from '../config-schema.js';
 
 const validEnv = {
-  PINE_ENV: 'local',
+  MCP_NEXUS_ENV: 'local',
   NODE_ENV: 'development',
   API_HOST: '127.0.0.1',
   API_PORT: '4000',
   APP_BASE_URL: 'http://localhost:3000',
   MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
-  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
+  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
   REDIS_URL: 'redis://localhost:6379',
-  KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/pine-connect',
-  KEYCLOAK_CLIENT_ID: 'pine-connect-web',
+  KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/mcp-nexus',
+  KEYCLOAK_CLIENT_ID: 'mcp-nexus-web',
   KEYCLOAK_CLIENT_SECRET: 'local-secret',
   AUTH_MODE: 'dev',
   LOG_LEVEL: 'debug',
@@ -431,11 +431,11 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'dev',
       }),
-    ).toThrow(/AUTH_MODE=dev is allowed only when PINE_ENV=local/);
+    ).toThrow(/AUTH_MODE=dev is allowed only when MCP_NEXUS_ENV=local/);
   });
 });
 ```
@@ -445,7 +445,7 @@ describe('loadConfigFromEnv', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test
+pnpm --filter @mcp-nexus/config test
 ```
 
 Expected: FAIL because `../config-schema.js` does not exist.
@@ -464,7 +464,7 @@ const logLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace
 
 const rawConfigSchema = z
   .object({
-    PINE_ENV: environmentSchema,
+    MCP_NEXUS_ENV: environmentSchema,
     NODE_ENV: nodeEnvironmentSchema,
     API_HOST: z.string().min(1),
     API_PORT: z.coerce.number().int().positive(),
@@ -483,11 +483,11 @@ const rawConfigSchema = z
       .transform((value) => value === 'true'),
   })
   .superRefine((value, ctx) => {
-    if (value.PINE_ENV !== 'local' && value.AUTH_MODE === 'dev') {
+    if (value.MCP_NEXUS_ENV !== 'local' && value.AUTH_MODE === 'dev') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['AUTH_MODE'],
-        message: 'AUTH_MODE=dev is allowed only when PINE_ENV=local',
+        message: 'AUTH_MODE=dev is allowed only when MCP_NEXUS_ENV=local',
       });
     }
   });
@@ -533,7 +533,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
   const parsed = rawConfigSchema.parse(env);
 
   return {
-    environment: parsed.PINE_ENV,
+    environment: parsed.MCP_NEXUS_ENV,
     nodeEnvironment: parsed.NODE_ENV,
     api: {
       host: parsed.API_HOST,
@@ -577,8 +577,8 @@ export { loadConfigFromEnv } from './config-schema.js';
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test
-pnpm --filter @pine-connect/config typecheck
+pnpm --filter @mcp-nexus/config test
+pnpm --filter @mcp-nexus/config typecheck
 ```
 
 Expected: both commands exit with code `0`.
@@ -612,7 +612,7 @@ Create `apps/api/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/api",
+  "name": "@mcp-nexus/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -628,7 +628,7 @@ Create `apps/api/package.json`:
   "dependencies": {
     "@fastify/cors": "^10.0.0",
     "@fastify/helmet": "^12.0.0",
-    "@pine-connect/config": "workspace:*",
+    "@mcp-nexus/config": "workspace:*",
     "fastify": "^5.0.0",
     "pino": "^9.0.0"
   },
@@ -695,14 +695,14 @@ const config = {
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
   database: {
-    url: 'postgres://pine:pinedev@localhost:5432/pine_connect',
+    url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
   },
   redis: {
     url: 'redis://localhost:6379',
   },
   keycloak: {
-    issuerUrl: 'http://localhost:8080/realms/pine-connect',
-    clientId: 'pine-connect-web',
+    issuerUrl: 'http://localhost:8080/realms/mcp-nexus',
+    clientId: 'mcp-nexus-web',
     clientSecret: 'local-secret',
   },
   auth: {
@@ -726,7 +726,7 @@ describe('GET /health', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       status: 'ok',
-      service: 'pine-connect-api',
+      service: 'mcp-nexus-api',
       environment: 'local',
     });
     expect(response.body).not.toContain('local-secret');
@@ -742,7 +742,7 @@ describe('GET /health', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test
+pnpm --filter @mcp-nexus/api test
 ```
 
 Expected: FAIL because `../app.js` does not exist.
@@ -753,11 +753,11 @@ Create `apps/api/src/routes/health-route.ts`:
 
 ```ts
 import type { FastifyInstance } from 'fastify';
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 
 interface HealthResponse {
   readonly status: 'ok';
-  readonly service: 'pine-connect-api';
+  readonly service: 'mcp-nexus-api';
   readonly environment: PineConfig['environment'];
 }
 
@@ -767,7 +767,7 @@ interface HealthResponse {
 export async function registerHealthRoute(app: FastifyInstance, config: PineConfig): Promise<void> {
   app.get<{ Reply: HealthResponse }>('/health', async () => ({
     status: 'ok',
-    service: 'pine-connect-api',
+    service: 'mcp-nexus-api',
     environment: config.environment,
   }));
 }
@@ -781,7 +781,7 @@ import helmet from '@fastify/helmet';
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import { registerHealthRoute } from './routes/health-route.js';
 
 /**
@@ -814,7 +814,7 @@ export async function buildApiApp(config: PineConfig): Promise<FastifyInstance> 
 Create `apps/api/src/server.ts`:
 
 ```ts
-import { loadConfigFromEnv } from '@pine-connect/config';
+import { loadConfigFromEnv } from '@mcp-nexus/config';
 import { buildApiApp } from './app.js';
 
 const config = loadConfigFromEnv(process.env);
@@ -836,8 +836,8 @@ try {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 Expected: both commands exit with code `0`.
@@ -874,7 +874,7 @@ Create `packages/db/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/db",
+  "name": "@mcp-nexus/db",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -895,7 +895,7 @@ Create `packages/db/package.json`:
     "lint": "eslint ."
   },
   "dependencies": {
-    "@pine-connect/config": "workspace:*",
+    "@mcp-nexus/config": "workspace:*",
     "kysely": "^0.27.0",
     "pg": "^8.13.0"
   },
@@ -973,7 +973,7 @@ describe('createMigrationProvider', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test
+pnpm --filter @mcp-nexus/db test
 ```
 
 Expected: FAIL because `../migrator.js` does not exist.
@@ -1089,7 +1089,7 @@ export { createMigrationProvider, createMigrator } from './migrator.js';
 Create `packages/db/src/cli/migrate.ts`:
 
 ```ts
-import { loadConfigFromEnv } from '@pine-connect/config';
+import { loadConfigFromEnv } from '@mcp-nexus/config';
 import { createDatabase } from '../database.js';
 import { createMigrator } from '../migrator.js';
 
@@ -1123,7 +1123,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL || 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL || 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('database migrations', () => {
   let db: Kysely<PineDatabase>;
@@ -1156,8 +1156,8 @@ describe.skipIf(!runDatabaseTests)('database migrations', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test
-pnpm --filter @pine-connect/db typecheck
+pnpm --filter @mcp-nexus/db test
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 Expected: both commands exit with code `0`. The smoke test is skipped unless `RUN_DB_TESTS=true`.
@@ -1193,7 +1193,7 @@ Create `apps/web/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/web",
+  "name": "@mcp-nexus/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -1309,7 +1309,7 @@ describe('HomePage', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test
+pnpm --filter @mcp-nexus/web test
 ```
 
 Expected: FAIL because `./page.js` does not exist.
@@ -1506,8 +1506,8 @@ a {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected: both commands exit with code `0`.
@@ -1529,7 +1529,7 @@ Expected: commit succeeds.
 
 - Create: `.env.example`
 - Create: `docker-compose.yml`
-- Create: `infra/keycloak/pine-connect-realm.json`
+- Create: `infra/keycloak/mcp-nexus-realm.json`
 - Create: `docs/development/local-runtime.md`
 - Create: `docs/engineering/module-boundaries.md`
 
@@ -1538,16 +1538,16 @@ Expected: commit succeeds.
 Create `.env.example`:
 
 ```dotenv
-PINE_ENV=local
+MCP_NEXUS_ENV=local
 NODE_ENV=development
 API_HOST=127.0.0.1
 API_PORT=4000
 APP_BASE_URL=http://localhost:3000
 MCP_PUBLIC_URL=http://localhost:4000/mcp
-DATABASE_URL=postgres://pine:pinedev@localhost:5432/pine_connect
+DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus
 REDIS_URL=redis://localhost:6379
-KEYCLOAK_ISSUER_URL=http://localhost:8080/realms/pine-connect
-KEYCLOAK_CLIENT_ID=pine-connect-web
+KEYCLOAK_ISSUER_URL=http://localhost:8080/realms/mcp-nexus
+KEYCLOAK_CLIENT_ID=mcp-nexus-web
 KEYCLOAK_CLIENT_SECRET=local-secret
 AUTH_MODE=dev
 LOG_LEVEL=debug
@@ -1562,24 +1562,24 @@ Create `docker-compose.yml`:
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: pine-connect-postgres
+    container_name: mcp-nexus-postgres
     environment:
       POSTGRES_USER: pine
       POSTGRES_PASSWORD: pinedev
-      POSTGRES_DB: pine_connect
+      POSTGRES_DB: mcp_nexus
     ports:
       - "5432:5432"
     volumes:
-      - pine-connect-postgres:/var/lib/postgresql/data
+      - mcp-nexus-postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pine -d pine_connect"]
+      test: ["CMD-SHELL", "pg_isready -U pine -d mcp_nexus"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: pine-connect-redis
+    container_name: mcp-nexus-redis
     ports:
       - "6379:6379"
     healthcheck:
@@ -1590,7 +1590,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.2
-    container_name: pine-connect-keycloak
+    container_name: mcp-nexus-keycloak
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -1598,22 +1598,22 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./infra/keycloak/pine-connect-realm.json:/opt/keycloak/data/import/pine-connect-realm.json:ro
+      - ./infra/keycloak/mcp-nexus-realm.json:/opt/keycloak/data/import/mcp-nexus-realm.json:ro
     depends_on:
       postgres:
         condition: service_healthy
 
 volumes:
-  pine-connect-postgres:
+  mcp-nexus-postgres:
 ```
 
 - [ ] **Step 3: Create local Keycloak realm seed**
 
-Create `infra/keycloak/pine-connect-realm.json`:
+Create `infra/keycloak/mcp-nexus-realm.json`:
 
 ```json
 {
-  "realm": "pine-connect",
+  "realm": "mcp-nexus",
   "enabled": true,
   "roles": {
     "realm": [
@@ -1637,7 +1637,7 @@ Create `infra/keycloak/pine-connect-realm.json`:
   },
   "clients": [
     {
-      "clientId": "pine-connect-web",
+      "clientId": "mcp-nexus-web",
       "name": "MCP Nexus Web",
       "enabled": true,
       "publicClient": false,
@@ -1648,7 +1648,7 @@ Create `infra/keycloak/pine-connect-realm.json`:
       "directAccessGrantsEnabled": false
     },
     {
-      "clientId": "pine-connect-api",
+      "clientId": "mcp-nexus-api",
       "name": "MCP Nexus API",
       "enabled": true,
       "publicClient": false,
@@ -1746,12 +1746,12 @@ curl http://127.0.0.1:4000/health
 Expected response:
 
 ```json
-{"status":"ok","service":"pine-connect-api","environment":"local"}
+{"status":"ok","service":"mcp-nexus-api","environment":"local"}
 ```
 
 ## Local Auth Note
 
-`AUTH_MODE=dev` is valid only with `PINE_ENV=local`. Keycloak is available locally so Slice 3 can add real OIDC behavior without changing the local runtime shape.
+`AUTH_MODE=dev` is valid only with `MCP_NEXUS_ENV=local`. Keycloak is available locally so Slice 3 can add real OIDC behavior without changing the local runtime shape.
 
 ## Public Tunnel Note
 
@@ -1813,7 +1813,7 @@ Run:
 ```bash
 pnpm docker:up
 pnpm db:migrate
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test
 ```
 
 Expected: Docker services are healthy, migration command exits with code `0`, and the database smoke test passes.
@@ -1892,7 +1892,7 @@ curl http://127.0.0.1:4000/health
 Expected response:
 
 ```json
-{"status":"ok","service":"pine-connect-api","environment":"local"}
+{"status":"ok","service":"mcp-nexus-api","environment":"local"}
 ```
 
 Stop the API process after the health response is verified.
@@ -1952,12 +1952,12 @@ Expected: commit succeeds when there are verification fixes. If there are no cha
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md` only if the build order status is updated after Slice 1 execution.
 
 - [ ] **Step 1: Mark Slice 1 plan creation complete**
 
-Update `docs/product/2026-05-05-pine-connect-phase-tracker.md`:
+Update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`:
 
 ```md
 - [x] Create Slice 1 detailed implementation plan.
@@ -1965,7 +1965,7 @@ Update `docs/product/2026-05-05-pine-connect-phase-tracker.md`:
 
 - [ ] **Step 2: Mark Slice 1 build complete after implementation verification**
 
-After Tasks 1-7 are implemented and verified, update `docs/product/2026-05-05-pine-connect-phase-tracker.md`:
+After Tasks 1-7 are implemented and verified, update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`:
 
 ```md
 - [x] Build phase 1 foundation.
@@ -1976,7 +1976,7 @@ After Tasks 1-7 are implemented and verified, update `docs/product/2026-05-05-pi
 Run:
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
 git commit -m "docs: update slice 1 tracker"
 ```
 
@@ -1988,7 +1988,7 @@ Expected: commit succeeds.
 - [ ] The plan includes exact file paths for every created file.
 - [ ] Every implementation task follows a red, green, verification, commit flow.
 - [ ] Config is environment-driven and validated with Zod.
-- [ ] Local `AUTH_MODE=dev` is blocked outside `PINE_ENV=local`.
+- [ ] Local `AUTH_MODE=dev` is blocked outside `MCP_NEXUS_ENV=local`.
 - [ ] API health response does not leak database passwords, Keycloak client secrets, tokens, or auth headers.
 - [ ] Fastify request IDs and log redaction are configured in the foundation.
 - [ ] Database migration plumbing can run against local PostgreSQL.

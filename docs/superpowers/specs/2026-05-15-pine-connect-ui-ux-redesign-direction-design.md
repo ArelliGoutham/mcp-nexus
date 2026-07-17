@@ -3,7 +3,7 @@
 **Status:** Superseded by the approved MCP Nexus Phase 6 UI/UX and docs modernization direction
 **Date:** 2026-05-15
 **Product:** MCP Nexus
-**Related backlog:** `docs/product/2026-05-14-pine-connect-future-implementation-ideas.md`
+**Related backlog:** `docs/product/2026-05-14-mcp-nexus-future-implementation-ideas.md`
 
 > Current source of truth: use `docs/design/mcp-nexus-interface-design-system.md` and
 > `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`.

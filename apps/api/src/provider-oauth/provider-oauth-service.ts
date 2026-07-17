@@ -1,7 +1,7 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
-import type { UserConnection } from '@pine-connect/connections';
-import type { RegistryRepository } from '@pine-connect/registry';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { UserConnection } from '@mcp-nexus/connections';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 import { createHash, randomBytes } from 'node:crypto';
 import type { ResolvedRegistryConnector } from '../mcp/registry-connector-resolution.js';
 import { resolveRegistryConnectorDetails } from '../mcp/registry-connector-resolution.js';

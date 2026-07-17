@@ -72,8 +72,8 @@ environment.
 Use only these callback examples in provider onboarding discussions:
 
 ```text
-https://pine-connect.example.test/provider/oauth/callback
-https://sandbox.pine-connect.example.test/provider/oauth/callback
+https://mcp-nexus.example.test/provider/oauth/callback
+https://sandbox.mcp-nexus.example.test/provider/oauth/callback
 ```
 
 Production, sandbox, and local registrations must be reviewed as separate
@@ -107,10 +107,10 @@ file exists in this repository.
 
 MCP Nexus OAuth and MCP OAuth metadata:
 
-- [`GET /auth/pine-connect/authorize`](/api-reference/generated/start-pine-connect-browser-authorization)
-- [`GET /oauth/authorize`](/api-reference/generated/authorize-mcp-client-access-to-pine-connect)
+- [`GET /auth/mcp-nexus/authorize`](/api-reference/generated/start-mcp-nexus-browser-authorization)
+- [`GET /oauth/authorize`](/api-reference/generated/authorize-mcp-client-access-to-mcp-nexus)
 - [`POST /oauth/token`](/api-reference/generated/exchange-mcp-o-auth-authorization-code-for-access-token)
-- [`GET /oauth/jwks`](/api-reference/generated/read-pine-connect-o-auth-jwks)
+- [`GET /oauth/jwks`](/api-reference/generated/read-mcp-nexus-o-auth-jwks)
 - [`POST /oauth/register`](/api-reference/generated/register-a-public-mcp-o-auth-client)
 - [`GET /.well-known/oauth-protected-resource`](/api-reference/generated/read-mcp-o-auth-protected-resource-metadata)
 - [`GET /.well-known/oauth-authorization-server`](/api-reference/generated/read-mcp-o-auth-authorization-server-metadata)

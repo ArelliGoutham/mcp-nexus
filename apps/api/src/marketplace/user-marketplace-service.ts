@@ -1,5 +1,5 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import type {
   FindUserMarketplaceListingInput,
   ListUserMarketplaceListingsInput,
@@ -7,14 +7,14 @@ import type {
   UserMarketplaceListing,
   UserMarketplaceListingPage,
   UserMarketplaceVerificationBadge,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import {
   evaluateOrganizationMarketplacePolicy,
   type EndpointEnvironment,
   type OrganizationMarketplacePolicyDecision,
   type OrganizationMarketplacePolicyRules,
   type OrganizationMarketplaceRiskClass,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import {
   hasUnsafeMarketplaceAssetRef,

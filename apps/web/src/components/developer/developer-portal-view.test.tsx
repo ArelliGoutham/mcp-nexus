@@ -1229,7 +1229,7 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Developer account' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(logoutSession).toHaveBeenCalled());
-    expect(assign).toHaveBeenCalledWith('/auth/pine-connect');
+    expect(assign).toHaveBeenCalledWith('/auth/mcp-nexus');
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset login session' }));
     await waitFor(() => expect(logoutKeycloakSession).toHaveBeenCalled());
@@ -1253,7 +1253,7 @@ describe('DeveloperPortalView', () => {
     ).toBeTruthy();
     expect(
       within(card).getByRole('link', { name: 'Sign in to developer portal' }).getAttribute('href'),
-    ).toBe('/auth/pine-connect');
+    ).toBe('/auth/mcp-nexus');
   });
 
   it('renders a safe denied state for non-developer users', async () => {

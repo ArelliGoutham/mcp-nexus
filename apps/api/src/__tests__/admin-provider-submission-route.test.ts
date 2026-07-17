@@ -1,6 +1,6 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { StoredProviderSubmission } from '@pine-connect/db';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { StoredProviderSubmission } from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -222,7 +222,7 @@ describe('admin provider submission routes', () => {
       const response = await app.inject({
         method: 'GET',
         url: '/admin/provider-submissions',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(200);
@@ -237,7 +237,7 @@ describe('admin provider submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/provider-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', reviewComment: 'Looks good.' },
     });
 
@@ -272,7 +272,7 @@ describe('admin provider submission routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/admin/provider-submissions/${submissionId}/review`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { decision, reviewComment: 'Review note.' },
       });
 

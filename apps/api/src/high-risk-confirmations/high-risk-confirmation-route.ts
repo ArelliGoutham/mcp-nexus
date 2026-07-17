@@ -1,9 +1,9 @@
-import type { AuditEventWriter, JsonValue } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+import type { AuditEventWriter, JsonValue } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import {
   readHighRiskConfirmationSessionInputSchema,
   type HighRiskConfirmationSessionDetails,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   CurrentUserResolutionError,

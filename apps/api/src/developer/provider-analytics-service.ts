@@ -1,13 +1,13 @@
-import type { ProviderDeveloperMembership } from '@pine-connect/auth';
+import type { ProviderDeveloperMembership } from '@mcp-nexus/auth';
 import {
   maskAuditProviderId,
   providerAnalyticsReportSchema,
   type AuditEventWriter,
   type ProviderAnalyticsReport,
   type ProviderAnalyticsSummary,
-} from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
-import type { GetProviderAnalyticsSummaryInput } from '@pine-connect/db';
+} from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { GetProviderAnalyticsSummaryInput } from '@mcp-nexus/db';
 import { z } from 'zod';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import type { DeveloperMembershipRepository } from './developer-session-service.js';

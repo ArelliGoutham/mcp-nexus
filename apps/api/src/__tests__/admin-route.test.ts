@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/unbound-method -- This route suite asserts directly on Vitest asymmetric matchers and mock methods. */
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminRuntimeSafetyRepository } from '../admin/admin-runtime-safety-service.js';

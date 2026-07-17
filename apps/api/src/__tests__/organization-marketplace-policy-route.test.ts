@@ -1,16 +1,16 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import {
   auditEventSchema,
   type AuditEvent,
   type AuditEventWriter,
-} from '@pine-connect/audit';
+} from '@mcp-nexus/audit';
 import type {
   KyselyOrganizationPolicyRepository,
   StoredOrganizationMarketplacePolicy,
   StoredPineOrganization,
   StoredPineOrganizationMembership,
-} from '@pine-connect/db';
-import type { OrganizationMarketplacePolicyTemplate } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { OrganizationMarketplacePolicyTemplate } from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -207,7 +207,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/organizations/marketplace-policy/templates',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -240,7 +240,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/organizations/marketplace-policy/templates',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -270,7 +270,7 @@ describe('organization marketplace policy admin routes', () => {
     const readResponse = await app.inject({
       method: 'GET',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(readResponse.statusCode).toBe(200);
@@ -283,7 +283,7 @@ describe('organization marketplace policy admin routes', () => {
     const updateResponse = await app.inject({
       method: 'PUT',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         defaultListingAvailability: 'block',
         allowedCategorySlugs: ['quick-commerce'],
@@ -357,7 +357,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -404,7 +404,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -444,7 +444,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'PUT',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         defaultListingAvailability: 'allow',
         blockedRiskClasses: ['restricted'],
@@ -470,7 +470,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'PUT',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         defaultListingAvailability: 'allow',
         blockedRiskClasses: ['restricted'],
@@ -497,7 +497,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -524,12 +524,12 @@ describe('organization marketplace policy admin routes', () => {
       const readResponse = await app.inject({
         method: 'GET',
         url: `/admin/organizations/${organizationId}/marketplace-policy`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
       const updateResponse = await app.inject({
         method: 'POST',
         url: `/admin/organizations/${organizationId}/marketplace-policy/apply-template`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { templateKey: 'low_risk_only' },
       });
 
@@ -558,7 +558,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'PUT',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         defaultListingAvailability: 'block',
         allowedCategorySlugs: ['quick-commerce'],
@@ -597,7 +597,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/organizations/${organizationId}/marketplace-policy/apply-template`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { templateKey: 'low_risk_only' },
     });
 
@@ -631,7 +631,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'PUT',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         defaultListingAvailability: 'block',
         allowedCategorySlugs: ['quick-commerce'],
@@ -661,7 +661,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/organizations/${organizationId}/marketplace-policy/apply-template`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { templateKey: 'low_risk_only' },
     });
 
@@ -684,7 +684,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/organizations/${organizationId}/marketplace-policy/apply-template`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { templateKey: 'low_risk_only' },
     });
 
@@ -729,7 +729,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'PUT',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         defaultListingAvailability: 'allow',
         allowedProviderSlugs: ['https://internal.swiggy.example/mcp'],
@@ -762,7 +762,7 @@ describe('organization marketplace policy admin routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/organizations/${organizationId}/marketplace-policy`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);

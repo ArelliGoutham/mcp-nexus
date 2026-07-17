@@ -52,7 +52,7 @@ Document the consumer TypeScript SDK foundation from Slice 75 with safe examples
 ### Task 3: Safe Examples
 
 - Add `examples/sdk-client/` examples that use a mock `fetch` adapter or local placeholders.
-- Examples must import `McpNexusClient` from `@pine-connect/client`.
+- Examples must import `McpNexusClient` from `@mcp-nexus/client`.
 - Examples must demonstrate connector listing, permission checks, tool call handling, reconnect handling, high-risk confirmation handling, and rate-limit handling.
 - Examples must not contain live credentials or callback query strings.
 

@@ -1,5 +1,5 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import { writeConnectionPermissionAuditEvent } from '../connections/connection-audit.js';

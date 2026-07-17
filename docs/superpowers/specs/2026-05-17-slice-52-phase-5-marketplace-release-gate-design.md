@@ -129,7 +129,7 @@ Focused verification:
 ```bash
 node --test scripts/smoke/phase-5-marketplace-release-report.test.mjs
 pnpm smoke:phase5:marketplace-release
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Broad verification:

@@ -69,7 +69,7 @@ Owned files:
 - `docs/product/2026-05-24-mcp-nexus-phase-14-ai-client-connector-distribution-readiness.md`
 - `docs/superpowers/specs/2026-05-24-phase-14-ai-client-connector-distribution-readiness-design.md`
 - `docs/superpowers/plans/2026-05-24-phase-14-ai-client-connector-distribution-readiness-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Tasks:
 
@@ -83,7 +83,7 @@ Tasks:
 Verification:
 
 ```bash
-rg -n "TO[D]O|TB[D]|Bearer[ ]|client[_-]secret|password[=]|postgres[:][/][/]|postgresql[:][/][/]|redis[:][/][/]" docs/product/2026-05-24-mcp-nexus-phase-14-ai-client-connector-distribution-readiness.md docs/superpowers/specs/2026-05-24-phase-14-ai-client-connector-distribution-readiness-design.md docs/superpowers/plans/2026-05-24-phase-14-ai-client-connector-distribution-readiness-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+rg -n "TO[D]O|TB[D]|Bearer[ ]|client[_-]secret|password[=]|postgres[:][/][/]|postgresql[:][/][/]|redis[:][/][/]" docs/product/2026-05-24-mcp-nexus-phase-14-ai-client-connector-distribution-readiness.md docs/superpowers/specs/2026-05-24-phase-14-ai-client-connector-distribution-readiness-design.md docs/superpowers/plans/2026-05-24-phase-14-ai-client-connector-distribution-readiness-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git diff --check
 ```
 
@@ -116,7 +116,7 @@ Verification:
 ```bash
 node --test scripts/smoke/phase-14-chatgpt-readiness-report.test.mjs
 pnpm smoke:phase14:chatgpt-readiness
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 
@@ -147,7 +147,7 @@ Verification:
 ```bash
 node --test scripts/smoke/phase-14-claude-readiness-report.test.mjs
 pnpm smoke:phase14:claude-readiness
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 
@@ -179,7 +179,7 @@ Verification:
 ```bash
 node --test scripts/smoke/phase-14-remote-mcp-conformance-report.test.mjs
 pnpm smoke:phase14:remote-mcp-conformance
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 
@@ -224,7 +224,7 @@ Owned files:
 - `docs/templates/phase-14-ai-client-distribution-release-evidence.md`
 - `apps/docs/src/content/validation/phase-14-ai-client-distribution-release-gate.md`
 - `package.json`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Tasks:
 
@@ -241,7 +241,7 @@ Verification:
 ```bash
 node --test scripts/smoke/phase-14-ai-client-distribution-release-report.test.mjs
 pnpm smoke:phase14:ai-client-distribution-release
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 

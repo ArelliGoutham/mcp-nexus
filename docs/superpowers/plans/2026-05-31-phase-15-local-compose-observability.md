@@ -64,7 +64,7 @@ Official references checked for config syntax:
   - Link production observability guidance to the local Compose development runbook.
 - Create: `docs/product/2026-05-31-mcp-nexus-phase-15-local-compose-observability.md`
   - Product-facing Phase 15 summary.
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   - Add Phase 15 scope, success criteria, and current tracker note.
 - Create/update: `docs/templates/phase-15-local-compose-observability-evidence.md`
   - Generated sanitized smoke evidence.
@@ -125,7 +125,7 @@ test('package.json exposes the Phase 15 local compose observability smoke script
 test('rejects sensitive Phase 15 local observability evidence values', () => {
   for (const unsafeValue of [
     'Authorization: Bearer abcdefghijklmnopqrstuvwxyz',
-    'Cookie: pine_connect_session=abcdefghijklmnop',
+    'Cookie: mcp_nexus_session=abcdefghijklmnop',
     'client_secret=super-secret-value',
     'https://api.example.com/oauth/callback?code=abc123&state=xyz456',
     'DATABASE_URL=postgres://user:password@db.example.com/pine',
@@ -517,7 +517,7 @@ Update the `initialSourceManifest` entry for `compose_runtime_services` in
         '4000:4000',
         '3000:3000',
         'API_HOST: 0.0.0.0',
-        'DATABASE_URL: postgres://pine:pinedev@postgres:5432/pine_connect',
+        'DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus',
         'REDIS_URL: redis://redis:6379',
         'IMMUTABLE_AUDIT_FILE_PATH: /var/log/mcp-nexus/immutable-audit.jsonl',
         'ALERT_FILE_PATH: /var/log/mcp-nexus/alerts.jsonl',
@@ -585,7 +585,7 @@ web, one-shot jobs, and required volumes:
 services:
   workspace-install:
     image: node:22-bookworm-slim
-    container_name: pine-connect-workspace-install
+    container_name: mcp-nexus-workspace-install
     working_dir: /workspace
     entrypoint: ['sh', '-lc']
     command: >
@@ -596,29 +596,29 @@ services:
       PNPM_HOME: /pnpm
     volumes:
       - .:/workspace
-      - pine-connect-node-modules:/workspace/node_modules
-      - pine-connect-pnpm-store:/pnpm/store
+      - mcp-nexus-node-modules:/workspace/node_modules
+      - mcp-nexus-pnpm-store:/pnpm/store
 
   postgres:
     image: postgres:16-alpine
-    container_name: pine-connect-postgres
+    container_name: mcp-nexus-postgres
     environment:
       POSTGRES_USER: pine
       POSTGRES_PASSWORD: pinedev
-      POSTGRES_DB: pine_connect
+      POSTGRES_DB: mcp_nexus
     ports:
       - '5432:5432'
     volumes:
-      - pine-connect-postgres:/var/lib/postgresql/data
+      - mcp-nexus-postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U pine -d pine_connect']
+      test: ['CMD-SHELL', 'pg_isready -U pine -d mcp_nexus']
       interval: 10s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: pine-connect-redis
+    container_name: mcp-nexus-redis
     ports:
       - '6379:6379'
     healthcheck:
@@ -629,7 +629,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.2
-    container_name: pine-connect-keycloak
+    container_name: mcp-nexus-keycloak
     command: ['start-dev', '--import-realm']
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -641,15 +641,15 @@ services:
     ports:
       - '8080:8080'
     volumes:
-      - ./infra/keycloak/pine-connect-realm.json:/opt/keycloak/data/import/pine-connect-realm.json:ro
-      - ./infra/keycloak/themes/pine-connect:/opt/keycloak/themes/pine-connect:ro
+      - ./infra/keycloak/mcp-nexus-realm.json:/opt/keycloak/data/import/mcp-nexus-realm.json:ro
+      - ./infra/keycloak/themes/mcp-nexus:/opt/keycloak/themes/mcp-nexus:ro
     depends_on:
       postgres:
         condition: service_healthy
 
   db-migrate:
     image: node:22-bookworm-slim
-    container_name: pine-connect-db-migrate
+    container_name: mcp-nexus-db-migrate
     working_dir: /workspace
     entrypoint: ['sh', '-lc']
     command: >
@@ -657,11 +657,11 @@ services:
       pnpm config set store-dir /pnpm/store &&
       pnpm db:migrate
     environment:
-      DATABASE_URL: postgres://pine:pinedev@postgres:5432/pine_connect
+      DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus
     volumes:
       - .:/workspace
-      - pine-connect-node-modules:/workspace/node_modules
-      - pine-connect-pnpm-store:/pnpm/store
+      - mcp-nexus-node-modules:/workspace/node_modules
+      - mcp-nexus-pnpm-store:/pnpm/store
     depends_on:
       workspace-install:
         condition: service_completed_successfully
@@ -670,7 +670,7 @@ services:
 
   db-seed:
     image: node:22-bookworm-slim
-    container_name: pine-connect-db-seed
+    container_name: mcp-nexus-db-seed
     working_dir: /workspace
     entrypoint: ['sh', '-lc']
     command: >
@@ -678,22 +678,22 @@ services:
       pnpm config set store-dir /pnpm/store &&
       pnpm db:seed:registry
     environment:
-      PINE_ENV: local
-      DATABASE_URL: postgres://pine:pinedev@postgres:5432/pine_connect
+      MCP_NEXUS_ENV: local
+      DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus
       API_PUBLIC_URL: http://localhost:4000
       APP_BASE_URL: http://localhost:3000
       MCP_PUBLIC_URL: http://localhost:4000/mcp
     volumes:
       - .:/workspace
-      - pine-connect-node-modules:/workspace/node_modules
-      - pine-connect-pnpm-store:/pnpm/store
+      - mcp-nexus-node-modules:/workspace/node_modules
+      - mcp-nexus-pnpm-store:/pnpm/store
     depends_on:
       db-migrate:
         condition: service_completed_successfully
 
   api:
     image: node:22-bookworm-slim
-    container_name: pine-connect-api
+    container_name: mcp-nexus-api
     working_dir: /workspace
     entrypoint: ['sh', '-lc']
     command: >
@@ -701,20 +701,20 @@ services:
       pnpm config set store-dir /pnpm/store &&
       pnpm dev:api
     environment:
-      PINE_ENV: local
+      MCP_NEXUS_ENV: local
       API_HOST: 0.0.0.0
       API_PORT: '4000'
       API_PUBLIC_URL: http://localhost:4000
       APP_BASE_URL: http://localhost:3000
       MCP_PUBLIC_URL: http://localhost:4000/mcp
-      DATABASE_URL: postgres://pine:pinedev@postgres:5432/pine_connect
+      DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus
       REDIS_URL: redis://redis:6379
-      KEYCLOAK_ISSUER_URL: http://localhost:8080/realms/pine-connect
-      KEYCLOAK_CLIENT_ID: pine-connect-web
+      KEYCLOAK_ISSUER_URL: http://localhost:8080/realms/mcp-nexus
+      KEYCLOAK_CLIENT_ID: mcp-nexus-web
       KEYCLOAK_CLIENT_SECRET: local-secret
       AUTH_MODE: dev
       NEXT_PUBLIC_AUTH_MODE: dev
-      SESSION_COOKIE_NAME: pine_connect_session
+      SESSION_COOKIE_NAME: mcp_nexus_session
       SESSION_SECRET: local-development-session-secret-change-me-0001
       SESSION_TTL_SECONDS: '3600'
       SESSION_COOKIE_SECURE: 'false'
@@ -751,7 +751,7 @@ services:
       PROVIDER_ANALYTICS_EXPORT_ENABLED: 'true'
       PROVIDER_ANALYTICS_SMALL_COUNT_THRESHOLD: '3'
       MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER: memory
-      MCP_ENDPOINT_VALIDATION_QUEUE_NAME: pine-connect:mcp-endpoint-validation
+      MCP_ENDPOINT_VALIDATION_QUEUE_NAME: mcp-nexus:mcp-endpoint-validation
       MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY: '1'
       MCP_ENDPOINT_VALIDATION_TIMEOUT_MS: '5000'
       MCP_ENDPOINT_VALIDATION_MAX_RETRIES: '1'
@@ -768,8 +768,8 @@ services:
     volumes:
       - .:/workspace
       - ./.local/observability/audit:/var/log/mcp-nexus
-      - pine-connect-node-modules:/workspace/node_modules
-      - pine-connect-pnpm-store:/pnpm/store
+      - mcp-nexus-node-modules:/workspace/node_modules
+      - mcp-nexus-pnpm-store:/pnpm/store
     healthcheck:
       test:
         [
@@ -787,7 +787,7 @@ services:
 
   web:
     image: node:22-bookworm-slim
-    container_name: pine-connect-web
+    container_name: mcp-nexus-web
     working_dir: /workspace
     entrypoint: ['sh', '-lc']
     command: >
@@ -801,8 +801,8 @@ services:
       - '3000:3000'
     volumes:
       - .:/workspace
-      - pine-connect-node-modules:/workspace/node_modules
-      - pine-connect-pnpm-store:/pnpm/store
+      - mcp-nexus-node-modules:/workspace/node_modules
+      - mcp-nexus-pnpm-store:/pnpm/store
     healthcheck:
       test:
         [
@@ -817,9 +817,9 @@ services:
         condition: service_healthy
 
 volumes:
-  pine-connect-postgres:
-  pine-connect-node-modules:
-  pine-connect-pnpm-store:
+  mcp-nexus-postgres:
+  mcp-nexus-node-modules:
+  mcp-nexus-pnpm-store:
 ```
 
 - [ ] **Step 6: Run the focused tests**
@@ -931,7 +931,7 @@ Add these manifest entries in `scripts/smoke/phase-15-local-compose-observabilit
         'http://grafana:3000/api/health',
         'http://loki:3100/ready',
         'http://prometheus:9090/-/ready',
-        'http://keycloak:8080/realms/pine-connect',
+        'http://keycloak:8080/realms/mcp-nexus',
       ],
     },
     {
@@ -1061,7 +1061,7 @@ scrape_configs:
           - http://grafana:3000/api/health
           - http://loki:3100/ready
           - http://prometheus:9090/-/ready
-          - http://keycloak:8080/realms/pine-connect
+          - http://keycloak:8080/realms/mcp-nexus
     relabel_configs:
       - source_labels:
           - __address__
@@ -1146,13 +1146,13 @@ Append these services before `volumes:` in `docker-compose.yml`:
 ```yaml
 loki:
   image: grafana/loki:latest
-  container_name: pine-connect-loki
+  container_name: mcp-nexus-loki
   command: ['-config.file=/etc/loki/loki-config.yml']
   ports:
     - '3100:3100'
   volumes:
     - ./infra/observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
-    - pine-connect-loki:/loki
+    - mcp-nexus-loki:/loki
   healthcheck:
     test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:3100/ready || exit 1']
     interval: 10s
@@ -1161,15 +1161,15 @@ loki:
 
 tempo:
   image: grafana/tempo:latest
-  container_name: pine-connect-tempo
+  container_name: mcp-nexus-tempo
   command: ['-config.file=/etc/tempo/tempo.yml']
   volumes:
     - ./infra/observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
-    - pine-connect-tempo:/var/tempo
+    - mcp-nexus-tempo:/var/tempo
 
 prometheus:
   image: prom/prometheus:latest
-  container_name: pine-connect-prometheus
+  container_name: mcp-nexus-prometheus
   command:
     - --config.file=/etc/prometheus/prometheus.yml
     - --storage.tsdb.path=/prometheus
@@ -1177,7 +1177,7 @@ prometheus:
     - '9090:9090'
   volumes:
     - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    - pine-connect-prometheus:/prometheus
+    - mcp-nexus-prometheus:/prometheus
   depends_on:
     blackbox-exporter:
       condition: service_started
@@ -1189,14 +1189,14 @@ prometheus:
 
 blackbox-exporter:
   image: prom/blackbox-exporter:latest
-  container_name: pine-connect-blackbox-exporter
+  container_name: mcp-nexus-blackbox-exporter
   command: ['--config.file=/etc/blackbox_exporter/config.yml']
   volumes:
     - ./infra/observability/prometheus/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
 
 alloy:
   image: grafana/alloy:latest
-  container_name: pine-connect-alloy
+  container_name: mcp-nexus-alloy
   command:
     - run
     - --server.http.listen-addr=0.0.0.0:12345
@@ -1206,14 +1206,14 @@ alloy:
     - ./infra/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
     - ./.local/observability/audit:/var/log/mcp-nexus:ro
     - /var/run/docker.sock:/var/run/docker.sock:ro
-    - pine-connect-alloy:/var/lib/alloy
+    - mcp-nexus-alloy:/var/lib/alloy
   depends_on:
     loki:
       condition: service_healthy
 
 grafana:
   image: grafana/grafana:latest
-  container_name: pine-connect-grafana
+  container_name: mcp-nexus-grafana
   environment:
     GF_AUTH_ANONYMOUS_ENABLED: 'true'
     GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
@@ -1225,7 +1225,7 @@ grafana:
   volumes:
     - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
     - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    - pine-connect-grafana:/var/lib/grafana
+    - mcp-nexus-grafana:/var/lib/grafana
   depends_on:
     loki:
       condition: service_healthy
@@ -1243,11 +1243,11 @@ grafana:
 Add these volumes under `volumes:`:
 
 ```yaml
-pine-connect-loki:
-pine-connect-tempo:
-pine-connect-prometheus:
-pine-connect-alloy:
-pine-connect-grafana:
+mcp-nexus-loki:
+mcp-nexus-tempo:
+mcp-nexus-prometheus:
+mcp-nexus-alloy:
+mcp-nexus-grafana:
 ```
 
 - [ ] **Step 8: Run focused tests**
@@ -1523,7 +1523,7 @@ git commit -m "feat(observability): provision local grafana dashboards"
 - Modify: `docs/development/local-runtime.md`
 - Modify: `apps/docs/src/content/docs/admin/observability-and-incidents.mdoc`
 - Create: `docs/product/2026-05-31-mcp-nexus-phase-15-local-compose-observability.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Create/update: `docs/templates/phase-15-local-compose-observability-evidence.md`
 
 - [ ] **Step 1: Add failing docs and tracker tests**
@@ -1606,7 +1606,7 @@ Add these manifest entries:
       ],
     },
     {
-      path: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+      path: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
       markers: [
         'Phase 15: Local Compose Observability',
         'containerized local API and web runtime',
@@ -1776,7 +1776,7 @@ Grafana Cloud routing, app metrics instrumentation, or app trace instrumentation
 
 - [ ] **Step 6: Update phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, insert after Phase 14:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, insert after Phase 14:
 
 ```md
 ## Phase 15: Local Compose Observability
@@ -1837,7 +1837,7 @@ Expected: PASS.
 Run:
 
 ```bash
-git add apps/docs/src/content/docs/admin/observability-and-incidents.mdoc docs/development/local-runtime.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-31-mcp-nexus-phase-15-local-compose-observability.md docs/templates/phase-15-local-compose-observability-evidence.md scripts/smoke/phase-15-local-compose-observability-report.mjs scripts/smoke/phase-15-local-compose-observability-report.test.mjs
+git add apps/docs/src/content/docs/admin/observability-and-incidents.mdoc docs/development/local-runtime.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-31-mcp-nexus-phase-15-local-compose-observability.md docs/templates/phase-15-local-compose-observability-evidence.md scripts/smoke/phase-15-local-compose-observability-report.mjs scripts/smoke/phase-15-local-compose-observability-report.test.mjs
 git commit -m "docs: add phase 15 local compose observability runbook"
 ```
 
@@ -1882,17 +1882,17 @@ pnpm docker:ps
 Expected: output includes these services:
 
 ```text
-pine-connect-api
-pine-connect-web
-pine-connect-postgres
-pine-connect-redis
-pine-connect-keycloak
-pine-connect-grafana
-pine-connect-loki
-pine-connect-prometheus
-pine-connect-tempo
-pine-connect-alloy
-pine-connect-blackbox-exporter
+mcp-nexus-api
+mcp-nexus-web
+mcp-nexus-postgres
+mcp-nexus-redis
+mcp-nexus-keycloak
+mcp-nexus-grafana
+mcp-nexus-loki
+mcp-nexus-prometheus
+mcp-nexus-tempo
+mcp-nexus-alloy
+mcp-nexus-blackbox-exporter
 ```
 
 - [ ] **Step 4: Verify host endpoints**

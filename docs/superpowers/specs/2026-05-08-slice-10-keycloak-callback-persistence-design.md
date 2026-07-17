@@ -15,7 +15,7 @@ Included:
 
 - Redis-backed, single-use Keycloak auth state storage.
 - Keycloak login and registration start flows that persist state before redirecting to Keycloak.
-- Keycloak callback handling that consumes state, validates callback state, exchanges the authorization code, upserts the MCP Nexus user, creates a MCP Nexus session, and sets the `pine_connect_session` cookie.
+- Keycloak callback handling that consumes state, validates callback state, exchanges the authorization code, upserts the MCP Nexus user, creates a MCP Nexus session, and sets the `mcp_nexus_session` cookie.
 - Safe continuation after login:
   - direct auth page and direct dashboard sign-in redirect to the connector portal;
   - MCP OAuth authorization redirect returns to the original validated `/oauth/authorize` request so ChatGPT or Claude can receive the MCP Nexus authorization code.
@@ -53,7 +53,7 @@ That gap blocked real Keycloak login completion. It also blocked production-like
 ### Direct Dashboard Sign-In
 
 ```text
-User opens /auth/pine-connect
+User opens /auth/mcp-nexus
   -> clicks Sign in or Create account
   -> web link calls /auth/keycloak/start?mode=login|register
   -> API creates auth state in Redis
@@ -63,7 +63,7 @@ User opens /auth/pine-connect
   -> API exchanges code with Keycloak
   -> API upserts Pine user
   -> API creates Pine session
-  -> API sets pine_connect_session
+  -> API sets mcp_nexus_session
   -> API redirects to APP_BASE_URL/connectors
 ```
 
@@ -73,10 +73,10 @@ User opens /auth/pine-connect
 ChatGPT / Claude opens /oauth/authorize
   -> API validates OAuth authorization request
   -> no MCP Nexus session exists
-  -> API redirects browser to /auth/pine-connect with safe client display fields
+  -> API redirects browser to /auth/mcp-nexus with safe client display fields
      and a server-safe return_to for the validated /oauth/authorize request
   -> user signs in or registers through Keycloak
-  -> API completes Keycloak callback and sets pine_connect_session
+  -> API completes Keycloak callback and sets mcp_nexus_session
   -> API redirects back to the validated /oauth/authorize URL
   -> /oauth/authorize now resolves the Pine session
   -> API issues MCP Nexus MCP authorization code
@@ -88,7 +88,7 @@ ChatGPT / Claude opens /oauth/authorize
 Local dev-auth remains unchanged:
 
 ```text
-AUTH_MODE=dev and PINE_ENV=local
+AUTH_MODE=dev and MCP_NEXUS_ENV=local
   -> Continue as local test user
   -> deterministic local identity
   -> Pine session
@@ -216,7 +216,7 @@ Behavior:
 3. If state is missing, expired, consumed, or mismatched, return `400 invalid_keycloak_callback`.
 4. Call `keycloakAuthAdapter.handleCallback({ code, state, expectedState, redirectUri })`.
 5. Call `authService.continueWithIdentity(...)`.
-6. Set `pine_connect_session`.
+6. Set `mcp_nexus_session`.
 7. Redirect to stored `returnTo`.
 
 Failure behavior:
@@ -234,8 +234,8 @@ Rules:
 
 - Validate the OAuth request first.
 - Build a safe `return_to` containing the validated `/oauth/authorize` request.
-- Redirect to `/auth/pine-connect/authorize`, which forwards to `APP_BASE_URL/auth/pine-connect` with safe display fields and the safe `return_to` value.
-- Keep existing local dev-auth auto-auth behavior in `PINE_ENV=local` and `AUTH_MODE=dev`.
+- Redirect to `/auth/mcp-nexus/authorize`, which forwards to `APP_BASE_URL/auth/mcp-nexus` with safe display fields and the safe `return_to` value.
+- Keep existing local dev-auth auto-auth behavior in `MCP_NEXUS_ENV=local` and `AUTH_MODE=dev`.
 - If current session lookup fails operationally, keep returning safe `503` instead of redirecting.
 
 ## Redis Store Boundary
@@ -304,7 +304,7 @@ This slice does not add metrics, but it must keep enough structured reason codes
 Local Keycloak testing must work with Docker Compose:
 
 ```text
-PINE_ENV=local
+MCP_NEXUS_ENV=local
 AUTH_MODE=keycloak
 NEXT_PUBLIC_AUTH_MODE=keycloak
 APP_BASE_URL=http://localhost:3000
@@ -313,7 +313,7 @@ API_PUBLIC_URL=http://localhost:4000
 
 Expected local browser checks:
 
-1. Open `http://localhost:3000/auth/pine-connect`.
+1. Open `http://localhost:3000/auth/mcp-nexus`.
 2. Click Sign in or Create account.
 3. Complete Keycloak login or registration.
 4. Return to MCP Nexus with a session cookie.
@@ -329,7 +329,7 @@ Update:
 - `docs/development/auth-local-testing.md`
 - `docs/development/local-runtime.md`
 - `docs/development/mcp-local-testing.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Docs must stop saying the Keycloak callback is a placeholder after this slice is implemented. They must still state that provider OAuth callbacks such as Swiggy remain separate work.
 

@@ -1,11 +1,11 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   CompleteMcpEndpointValidationRunInput,
   McpEndpointValidationBackendTarget,
   StoredMcpEndpointValidationRun,
   WriteMcpEndpointValidationCheckResultInput,
-} from '@pine-connect/db';
-import type { PineEnvironment } from '@pine-connect/config';
+} from '@mcp-nexus/db';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import type { McpEndpointValidationQueuePayload } from './mcp-endpoint-validation-queue.js';
 import type {
   McpEndpointValidationCheckOutcome,

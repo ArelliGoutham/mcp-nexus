@@ -1,4 +1,4 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import type { UserConnectionRepository } from './connection-ports.js';
 import type {
   ConnectionAuthBoundary,

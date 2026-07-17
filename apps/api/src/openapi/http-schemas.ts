@@ -1,4 +1,4 @@
-import { highRiskConfirmationIdentifierPatternSource } from '@pine-connect/security';
+import { highRiskConfirmationIdentifierPatternSource } from '@mcp-nexus/security';
 
 export const errorResponseSchema = {
   type: 'object',
@@ -2225,7 +2225,7 @@ export const healthResponseSchema = {
   required: ['status', 'service', 'environment'],
   properties: {
     status: { type: 'string', const: 'ok' },
-    service: { type: 'string', const: 'pine-connect-api' },
+    service: { type: 'string', const: 'mcp-nexus-api' },
     environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
   },
 } as const;
@@ -2262,7 +2262,7 @@ export const readinessResponseSchema = {
   required: ['status', 'service', 'environment', 'checks'],
   properties: {
     status: { type: 'string', enum: ['ready', 'degraded', 'blocked'] },
-    service: { type: 'string', const: 'pine-connect-api' },
+    service: { type: 'string', const: 'mcp-nexus-api' },
     environment: pineEnvironmentJsonSchema,
     checks: {
       type: 'array',

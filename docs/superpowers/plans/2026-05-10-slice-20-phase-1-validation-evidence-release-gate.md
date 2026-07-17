@@ -40,7 +40,7 @@ The user must run or provide sanitized evidence for:
 - Modify: `package.json`
 - Modify: `apps/docs/sidebars.ts`
 - Modify: `apps/docs/docs/validation/overview.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
 ## Task 1: Sanitized Local Validation Report Script
@@ -283,8 +283,8 @@ Live Swiggy validation remains a separate approved-environment gate.
 ```bash
 set -a; . ./.env; set +a; pnpm smoke:phase1:local-evidence
 set -a; . ./.env; set +a; pnpm smoke:local
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
 ```
 
 ## Status Rule
@@ -319,8 +319,8 @@ Use the [Phase 1 Release Gate](./phase-1-release-gate.md) to separate automated 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs typecheck
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: pass.
@@ -329,7 +329,7 @@ Expected: pass.
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
 - [ ] **Step 1: Add Slice 20 to roadmap**
@@ -371,7 +371,7 @@ The current Phase 1 execution focus is Slice 20: capture sanitized local validat
 
 - [ ] **Step 2: Update phase tracker**
 
-Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md` active tracker:
+Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` active tracker:
 
 ```md
 - Slice 20 captures local validation evidence and defines the final Phase 1 release gate. Local validation can be completed by Codex automation. Live Swiggy validation remains user/operator-owned because it requires approved Swiggy credentials, OTP/provider challenge completion, callback allow-list confirmation, and sanitized runtime evidence.
@@ -382,7 +382,7 @@ Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md` active tracker:
 Run:
 
 ```bash
-rg -n "access_token|refresh_token|authorization code|callback state|cookie|secret" docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md apps/docs/docs/validation/phase-1-release-gate.md docs/templates/phase-1-local-validation-evidence.md
+rg -n "access_token|refresh_token|authorization code|callback state|cookie|secret" docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md apps/docs/docs/validation/phase-1-release-gate.md docs/templates/phase-1-local-validation-evidence.md
 ```
 
 Expected: only policy/prohibition text appears, not values.
@@ -447,8 +447,8 @@ Stop the temporary `4010` API after this check.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
 ```
 
 Expected: both pass.
@@ -459,7 +459,7 @@ Run:
 
 ```bash
 node --test scripts/smoke/phase-1-local-validation-report.test.mjs
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 git diff --check
 ```
 
@@ -487,7 +487,7 @@ Expected: only Slice 20 report/docs/tracker files changed.
 Run:
 
 ```bash
-git add scripts/smoke/phase-1-local-validation-report.mjs scripts/smoke/phase-1-local-validation-report.test.mjs package.json docs/templates/phase-1-local-validation-evidence.md apps/docs/docs/validation/phase-1-release-gate.md apps/docs/docs/validation/overview.md apps/docs/sidebars.ts docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/superpowers/plans/2026-05-10-slice-20-phase-1-validation-evidence-release-gate.md
+git add scripts/smoke/phase-1-local-validation-report.mjs scripts/smoke/phase-1-local-validation-report.test.mjs package.json docs/templates/phase-1-local-validation-evidence.md apps/docs/docs/validation/phase-1-release-gate.md apps/docs/docs/validation/overview.md apps/docs/sidebars.ts docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/superpowers/plans/2026-05-10-slice-20-phase-1-validation-evidence-release-gate.md
 git commit -m "docs: add phase 1 validation release gate plan"
 ```
 

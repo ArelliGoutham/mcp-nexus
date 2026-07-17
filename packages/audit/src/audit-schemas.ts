@@ -337,7 +337,7 @@ export const auditEventTypes = [
   'auth.keycloak_start_denied',
   'auth.login_succeeded',
   'auth.logout_succeeded',
-  'auth.pine_connect_authorize_denied',
+  'auth.mcp_nexus_authorize_denied',
   'auth.session_created',
   'auth.session_rejected',
   'connection.disconnected',

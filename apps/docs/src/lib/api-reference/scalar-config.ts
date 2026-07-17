@@ -1,6 +1,6 @@
 import type { ApiReferenceConfiguration } from '@scalar/api-reference-react';
 
-export const OPENAPI_ARTIFACT_URL = '/openapi/pine-connect-api.json';
+export const OPENAPI_ARTIFACT_URL = '/openapi/mcp-nexus-api.json';
 
 export type ScalarApiReferenceEnvironment = string;
 

@@ -49,7 +49,7 @@ MCP Nexus is a **secure MCP (Model Context Protocol) gateway and registry platfo
 
 ### Product Vision Assessment
 
-**Source:** `docs/product/2026-05-05-pine-connect-product.md`
+**Source:** `docs/product/2026-05-05-mcp-nexus-product.md`
 
 The product vision is clear and well-scoped: a secure gateway that users connect once from AI clients, with MCP Nexus managing the complexity of multi-provider authentication, permissions, and routing.
 
@@ -359,7 +359,7 @@ The project correctly identifies itself as a modular monolith with split-ready d
 - **Note:** Runtime safety rate limits exist but only for authenticated tool calls, not HTTP endpoints
 
 **SEC-3: Secrets in Version Control** 🔴
-- **Location:** `.env` (working tree), `infra/keycloak/pine-connect-realm.json:45-195`
+- **Location:** `.env` (working tree), `infra/keycloak/mcp-nexus-realm.json:45-195`
 - **Issue:** Keycloak realm contains embedded client secrets, admin passwords, and user credentials committed to git
 - **Impact:** If repo is public or leaked, full auth infrastructure credentials are exposed
 
@@ -547,10 +547,10 @@ Local Development:
 
 ### Current State
 
-**Source:** `docs/design/mcp-nexus-interface-design-system.md`, `docs/design/pine-connect-design-system.md`
+**Source:** `docs/design/mcp-nexus-interface-design-system.md`, `docs/design/mcp-nexus-design-system.md`
 
 The design system has undergone a **deliberate transition**:
-- Old: MCP Nexus green-heavy design → **deprecated** (`pine-connect-design-system.md:3-13`)
+- Old: MCP Nexus green-heavy design → **deprecated** (`mcp-nexus-design-system.md:3-13`)
 - New: MCP Nexus Interface Design System → **active source of truth**
 
 ### Design System Strengths

@@ -55,7 +55,7 @@ Modify:
 - `apps/web/src/components/admin/admin-registry-overview.test.tsx`
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Task 1: Persistence Model
 
@@ -66,10 +66,10 @@ Modify:
 - [x] Add `0014_create_mcp_server_submissions.ts` migration.
 - [x] Add `McpServerSubmissionTable`, `McpEndpointSubmissionTable`, and table mappings to `PineDatabase`.
 - [x] Add `KyselyMcpServerSubmissionRepository` with safe DTO mapping.
-- [x] Export repository and input/output types from `@pine-connect/db`.
+- [x] Export repository and input/output types from `@mcp-nexus/db`.
 - [x] Run:
-  - `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
-  - `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-server-submission-repository.test.ts`
+  - `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts`
+  - `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-server-submission-repository.test.ts`
 
 Expected repository behaviors:
 
@@ -99,7 +99,7 @@ Expected repository behaviors:
 - [x] Add OpenAPI response schemas for safe MCP server submission DTOs.
 - [x] Wire repository into `ApiServiceBundle` and service factory.
 - [x] Run:
-  - `pnpm --filter @pine-connect/api test -- developer-mcp-server-submission-route.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- developer-mcp-server-submission-route.test.ts`
 
 Expected developer API paths:
 
@@ -123,7 +123,7 @@ Expected developer API paths:
 - [x] Use `canMutateRegistry` for review decisions and `canViewSecurity` for production endpoint approvals.
 - [x] Reuse existing registry repository methods for `upsertMcpServer` and `upsertMcpEndpoint`.
 - [x] Run:
-  - `pnpm --filter @pine-connect/api test -- admin-mcp-server-submission-route.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- admin-mcp-server-submission-route.test.ts`
 
 Expected admin API paths:
 
@@ -138,7 +138,7 @@ Expected admin API paths:
 - [x] Extend `/developer/submissions` with MCP server submission section and form.
 - [x] Ensure the UI never renders raw endpoint URLs after API reads, auth config refs, auth secrets, or raw auth metadata values.
 - [x] Run:
-  - `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
+  - `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
 
 Expected developer UI behavior:
 
@@ -158,7 +158,7 @@ Expected developer UI behavior:
 - [x] Hide mutation controls for admins without `canMutateRegistry`.
 - [x] Show production endpoint submissions as security-sensitive.
 - [x] Run:
-  - `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
+  - `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
 
 Expected admin UI behavior:
 
@@ -174,8 +174,8 @@ Expected admin UI behavior:
 - [x] Update phase tracker.
 - [x] Regenerate OpenAPI docs if the repo script supports it.
 - [x] Run docs/API verification:
-  - `pnpm --filter @pine-connect/api test -- openapi-generation.test.ts`
-  - `pnpm --filter @pine-connect/docs build`
+  - `pnpm --filter @mcp-nexus/api test -- openapi-generation.test.ts`
+  - `pnpm --filter @mcp-nexus/docs build`
 
 ## Task 7: Compliance Review And Final Verification
 
@@ -185,9 +185,9 @@ Expected admin UI behavior:
 - [x] Observability eligibility: applicable because route failure behavior, DB failures, endpoint validation inputs, and approval side effects affect operational debugging.
 - [x] Verify route logs include `requestId` and safe reasons on expected failures.
 - [x] Run focused package tests:
-  - `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-server-submission-repository.test.ts`
-  - `pnpm --filter @pine-connect/api test -- developer-mcp-server-submission-route.test.ts admin-mcp-server-submission-route.test.ts`
-  - `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx admin-api-client.test.ts admin-registry-overview.test.tsx`
+  - `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-server-submission-repository.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- developer-mcp-server-submission-route.test.ts admin-mcp-server-submission-route.test.ts`
+  - `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx admin-api-client.test.ts admin-registry-overview.test.tsx`
 - [x] Run broader checks:
   - `pnpm test`
   - `pnpm typecheck`

@@ -1,7 +1,7 @@
 import cookie from '@fastify/cookie';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { PineSessionWithUser, ResolveSessionInput } from '@pine-connect/auth';
-import type { UserConnection } from '@pine-connect/connections';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineSessionWithUser, ResolveSessionInput } from '@mcp-nexus/auth';
+import type { UserConnection } from '@mcp-nexus/connections';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { PineConfigProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';
@@ -51,7 +51,7 @@ describe('provider OAuth route', () => {
     const response = await harness.app.inject({
       method: 'POST',
       url: '/connectors/swiggy/instamart/connection/oauth/start',
-      headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
+      headers: { cookie: 'mcp_nexus_session=signed-session-cookie-value' },
     });
 
     expect(response.statusCode).toBe(200);
@@ -75,7 +75,7 @@ describe('provider OAuth route', () => {
     const response = await harness.app.inject({
       method: 'POST',
       url: '/connectors/swiggy/instamart/connection/oauth/start',
-      headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
+      headers: { cookie: 'mcp_nexus_session=signed-session-cookie-value' },
     });
 
     expect(response.statusCode).toBe(400);
@@ -91,7 +91,7 @@ describe('provider OAuth route', () => {
     const start = await harness.app.inject({
       method: 'POST',
       url: '/connectors/swiggy/instamart/connection/oauth/start',
-      headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
+      headers: { cookie: 'mcp_nexus_session=signed-session-cookie-value' },
     });
     const state = new URL(
       parseProviderOAuthStartBody(start.body).authorizationUrl,
@@ -140,7 +140,7 @@ describe('provider OAuth route', () => {
     const start = await harness.app.inject({
       method: 'POST',
       url: '/connectors/swiggy/instamart/connection/oauth/start',
-      headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
+      headers: { cookie: 'mcp_nexus_session=signed-session-cookie-value' },
     });
     const state = new URL(
       parseProviderOAuthStartBody(start.body).authorizationUrl,

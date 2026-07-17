@@ -90,7 +90,7 @@ test('report output excludes sensitive values and rejects unsafe evidence before
 
   const report = await runPhase3AuditAlertingReport({
     env: {
-      PINE_ENV: 'local',
+      MCP_NEXUS_ENV: 'local',
       DATABASE_URL: 'postgres://user:pass@db.example/pine?sslmode=require',
       REDIS_URL: 'redis://:pass@cache.example:6379/0',
       PROVIDER_TOKEN: 'raw-provider-token',

@@ -1,8 +1,8 @@
-import type { UserConnection, UserConnectionRepository } from '@pine-connect/connections';
+import type { UserConnection, UserConnectionRepository } from '@mcp-nexus/connections';
 import {
   resolveScopedEffectiveToolPermission,
   type UserToolPermissionRepository,
-} from '@pine-connect/permissions';
+} from '@mcp-nexus/permissions';
 import {
   type AuthBoundary,
   type McpEndpointRecord,
@@ -16,12 +16,12 @@ import {
   evaluateOrganizationMarketplacePolicy,
   evaluateProductionEndpointGuardrail,
   wireNameSchema,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import {
   runtimeSafetyDecisionSchema,
   type RuntimeSafetyDecision,
   type RuntimeSafetyTarget,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 
 import type { RuntimeDenialReason } from './router-schemas.js';
 

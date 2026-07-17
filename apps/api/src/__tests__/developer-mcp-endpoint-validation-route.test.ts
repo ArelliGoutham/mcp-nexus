@@ -1,11 +1,11 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   McpEndpointValidationRunStatus,
   StoredMcpEndpointValidationRun,
   StoredMcpServerSubmission,
   StoredProviderDeveloperMembership,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -332,7 +332,7 @@ describe('developer MCP endpoint validation routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/mcp-server-submissions/${submissionId}/validation-runs`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -361,7 +361,7 @@ describe('developer MCP endpoint validation routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/validation-runs`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(202);
@@ -402,7 +402,7 @@ describe('developer MCP endpoint validation routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/validation-runs`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -428,7 +428,7 @@ describe('developer MCP endpoint validation routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/validation-runs`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -449,7 +449,7 @@ describe('developer MCP endpoint validation routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/developer/mcp-server-submissions/${submissionId}/endpoints/${endpointId}/validation-runs`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);

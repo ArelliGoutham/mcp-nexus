@@ -145,7 +145,7 @@ Required verification:
 - focused node tests for the new production-readiness report,
 - `pnpm smoke:phase4:production-readiness` default blocked behavior,
 - `PHASE4_PRODUCTION_READINESS_EVIDENCE_JSON=<safe passing JSON> pnpm smoke:phase4:production-readiness` passing behavior,
-- `pnpm --filter @pine-connect/docs build`,
+- `pnpm --filter @mcp-nexus/docs build`,
 - `pnpm typecheck`,
 - `pnpm lint`.
 

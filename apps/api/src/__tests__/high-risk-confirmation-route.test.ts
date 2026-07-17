@@ -1,6 +1,6 @@
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { PineRole } from '@pine-connect/auth';
-import { HighRiskConfirmationService, type HighRiskConfirmationSessionRecord } from '@pine-connect/security';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { HighRiskConfirmationService, type HighRiskConfirmationSessionRecord } from '@mcp-nexus/security';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import { MemoryHighRiskConfirmationStore } from '../high-risk-confirmations/memory-high-risk-confirmation-store.js';

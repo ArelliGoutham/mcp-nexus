@@ -8,7 +8,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
   let db: Kysely<PineDatabase>;
@@ -32,7 +32,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
     const client = await repository.createClient({
       clientId: 'pc_client_test',
       clientName: 'ChatGPT Dev Mode',
-      redirectUris: ['https://chat.openai.com/aip/pine-connect/callback'],
+      redirectUris: ['https://chat.openai.com/aip/mcp-nexus/callback'],
       scope: ['mcp:tools.read', 'mcp:tools.call'],
       createdAt,
     });
@@ -41,7 +41,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
     expect(client).toEqual({
       clientId: 'pc_client_test',
       clientName: 'ChatGPT Dev Mode',
-      redirectUris: ['https://chat.openai.com/aip/pine-connect/callback'],
+      redirectUris: ['https://chat.openai.com/aip/mcp-nexus/callback'],
       scope: ['mcp:tools.read', 'mcp:tools.call'],
       createdAt,
     });

@@ -29,12 +29,12 @@ the repository and generated tarballs.
 
 In scope:
 
-- `@pine-connect/client`
-- `@pine-connect/provider`
-- `@pine-connect/sdk-safety`
+- `@mcp-nexus/client`
+- `@mcp-nexus/provider`
+- `@mcp-nexus/sdk-safety`
 - Package metadata and SemVer contract.
 - Explicit package contents allowlists.
-- Public scoped npm readiness requiring `publishConfig.access: "public"` for `@pine-connect/*`
+- Public scoped npm readiness requiring `publishConfig.access: "public"` for `@mcp-nexus/*`
   packages unless a future product decision moves SDK distribution to a private registry.
 - Dry-run pack and tarball inspection evidence.
 - Install-from-tarball conformance.
@@ -87,7 +87,7 @@ Deliverables:
 - [x] First public local readiness version fixed at `0.1.0` for all three SDK packages unless a
       later reviewed product decision changes the value before Slice 86 implementation begins.
 - [x] Public scoped npm access contract requiring `publishConfig.access: "public"` under
-      `@pine-connect/*` unless a future product decision moves SDK distribution to a private registry.
+      `@mcp-nexus/*` unless a future product decision moves SDK distribution to a private registry.
 - [x] Cross-slice rule that Slice 86 may remove `private: true` for local dry-run readiness, while
       Slice 89 validates final release readiness before any operator-owned real npm publication.
 - [x] README and LICENSE coverage decision.
@@ -114,7 +114,7 @@ Deliverables:
 - [x] Explicit `files` allowlists for each SDK package.
 - [x] Remove `private: true` for local package dry-run readiness.
 - [x] Set package versions to `0.1.0`.
-- [x] Add `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*`
+- [x] Add `publishConfig.access: "public"` for public npm readiness under the `@mcp-nexus/*`
       scope.
 - [x] Package README and license coverage.
 - [x] Dry-run pack command wiring.
@@ -175,8 +175,8 @@ Evidence:
 - Runtime evidence is generated into ignored `.tmp/phase-11-sdk-install-from-tarball-evidence.md`;
   the committed `docs/templates/phase-11-sdk-install-from-tarball-evidence.md` remains a placeholder
   template only.
-- Public exports resolve through package `exports` and `types` for `@pine-connect/client`,
-  `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+- Public exports resolve through package `exports` and `types` for `@mcp-nexus/client`,
+  `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`.
 - SDK packages do not require monorepo-only files at runtime.
 - Actual npm publication was not performed.
 
@@ -228,11 +228,11 @@ Evidence:
 - Docs do not claim actual npm publication unless a later operator-owned evidence file proves it.
 - Docs distinguish local tarball validation from registry publication.
 - SDK installation handoff docs include intended post-publication registry commands for
-  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+  `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`.
 - SDK installation handoff docs include Slice 87 local tarball commands for
-  `outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-client-0.1.0.tgz`,
-  `outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-provider-0.1.0.tgz`, and
-  `outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-sdk-safety-0.1.0.tgz`.
+  `outputs/phase-11-sdk-install-from-tarball/tarballs/mcp-nexus-client-0.1.0.tgz`,
+  `outputs/phase-11-sdk-install-from-tarball/tarballs/mcp-nexus-provider-0.1.0.tgz`, and
+  `outputs/phase-11-sdk-install-from-tarball/tarballs/mcp-nexus-sdk-safety-0.1.0.tgz`.
 - SDK docs link the dry-run pack and install-from-tarball evidence templates:
   `docs/templates/phase-11-sdk-pack-dry-run-evidence.md` and
   `docs/templates/phase-11-sdk-install-from-tarball-evidence.md`.
@@ -246,7 +246,7 @@ Evidence:
 Local implementation note:
 
 - Implementer: current Codex implementation worker in
-  `/Users/arelligoutham/Desktop/pine-connect/.worktrees/sdk-publishing-readiness`, with owned files
+  `/Users/arelligoutham/Desktop/mcp-nexus/.worktrees/sdk-publishing-readiness`, with owned files
   limited to SDK docs, SDK docs content tests, SDK navigation, package README links, Phase 11
   roadmap, and phase tracker updates.
 - Spec review gate: pass; Slice 88 deliverables, publication boundary wording, local tarball
@@ -261,8 +261,8 @@ Local implementation note:
   provider payloads, raw prompts, raw MCP tool arguments, database URLs, and Redis URLs.
 - Audit eligibility: not applicable; no runtime product audit event behavior changed.
 - Observability eligibility: not applicable; no runtime telemetry or alerting behavior changed.
-- Focused verification result: pass after remediation with `pnpm --filter @pine-connect/docs check`,
-  `pnpm --filter @pine-connect/docs test`, `pnpm smoke:phase11:sdk-pack-dry-run`,
+- Focused verification result: pass after remediation with `pnpm --filter @mcp-nexus/docs check`,
+  `pnpm --filter @mcp-nexus/docs test`, `pnpm smoke:phase11:sdk-pack-dry-run`,
   `pnpm smoke:phase11:sdk-install-from-tarball`, publication/secrets `rg` checks, and
   `git diff --check`.
 - CI evidence impact: existing docs checks and Phase 11 smoke scripts cover the Slice 88 docs
@@ -303,13 +303,13 @@ Evidence:
   handling, manual publish execution, registry visibility, post-publication install check, and
   sanitized evidence attachment.
 - Existing docs checks are recorded in release-gate evidence as
-  `pnpm --filter @pine-connect/docs check` and `pnpm --filter @pine-connect/docs test`.
+  `pnpm --filter @mcp-nexus/docs check` and `pnpm --filter @mcp-nexus/docs test`.
 - Actual npm publication was not performed.
 
 Local implementation note:
 
 - Implementer: current Codex implementation worker in
-  `/Users/arelligoutham/Desktop/pine-connect/.worktrees/sdk-publishing-readiness`, with owned files
+  `/Users/arelligoutham/Desktop/mcp-nexus/.worktrees/sdk-publishing-readiness`, with owned files
   limited to the Slice 89 release-gate smoke workflow, tests, evidence template, SDK installation
   handoff docs, root script wiring, and Phase 11 tracker updates.
 - Spec review gate: pass; Slice 89 deliverables, publication boundary wording, child smoke

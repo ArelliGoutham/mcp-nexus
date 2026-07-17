@@ -221,14 +221,14 @@ function buildSinkConfigEvidence(sources) {
       sources.config.includes("ALERT_SINK: evidenceSinkSchema.default('memory')") &&
       sources.config.includes("IMMUTABLE_AUDIT_FAIL_CLOSED: booleanStringSchema.default('false')"),
     productionRequiresFileSinks:
-      sources.config.includes('IMMUTABLE_AUDIT_SINK=file is required when PINE_ENV=prod') &&
-      sources.config.includes('ALERT_SINK=file is required when PINE_ENV=prod'),
+      sources.config.includes('IMMUTABLE_AUDIT_SINK=file is required when MCP_NEXUS_ENV=prod') &&
+      sources.config.includes('ALERT_SINK=file is required when MCP_NEXUS_ENV=prod'),
     productionRequiresFailClosed: sources.config.includes(
-      'IMMUTABLE_AUDIT_FAIL_CLOSED=true is required when PINE_ENV=prod',
+      'IMMUTABLE_AUDIT_FAIL_CLOSED=true is required when MCP_NEXUS_ENV=prod',
     ),
     productionRequiresAbsolutePaths:
-      sources.config.includes('IMMUTABLE_AUDIT_FILE_PATH must be absolute when PINE_ENV=prod') &&
-      sources.config.includes('ALERT_FILE_PATH must be absolute when PINE_ENV=prod'),
+      sources.config.includes('IMMUTABLE_AUDIT_FILE_PATH must be absolute when MCP_NEXUS_ENV=prod') &&
+      sources.config.includes('ALERT_FILE_PATH must be absolute when MCP_NEXUS_ENV=prod'),
     filePathsRequiredForFileSinks:
       sources.config.includes('IMMUTABLE_AUDIT_FILE_PATH is required when IMMUTABLE_AUDIT_SINK=file') &&
       sources.config.includes('ALERT_FILE_PATH is required when ALERT_SINK=file'),

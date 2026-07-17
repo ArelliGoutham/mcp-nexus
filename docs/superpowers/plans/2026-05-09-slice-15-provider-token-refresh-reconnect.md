@@ -23,10 +23,10 @@ Baseline setup for this worktree:
 ```bash
 pnpm install --frozen-lockfile
 git status --short
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-router-service.test.ts src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts src/__tests__/provider-oauth-route.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-router-service.test.ts src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/api-service-factory.test.ts src/__tests__/provider-oauth-route.test.ts
 git diff --check
 ```
 
@@ -73,7 +73,7 @@ Live Swiggy remains unchecked until the approved target environment runs the san
 - Modify: `apps/api/src/__tests__/provider-oauth-route.test.ts`
 - Modify: `apps/docs/docs/validation/slice-11b-runbook.md`
 - Modify: `apps/docs/docs/validation/demo-readiness.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
@@ -177,7 +177,7 @@ it('reactivates an existing OAuth connection during reconnect without changing t
 - [x] **Step 2: Run failing connection tests**
 
 ```bash
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
 ```
 
 Expected: fail because `markReconnectRequired` and `updateConnectionDetails` do not exist.
@@ -251,8 +251,8 @@ async updateConnectionDetails(input: {
 - [x] **Step 5: Verify connection tests**
 
 ```bash
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- src/__tests__/connection-repository.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- src/__tests__/connection-repository.test.ts
 ```
 
 Expected: package tests pass. DB test can be skipped only if local PostgreSQL is not running; record that in final verification if skipped.
@@ -327,7 +327,7 @@ it('stores rotated tokens with rotatedAt for refresh flows', async () => {
 - [x] **Step 2: Run failing vault tests**
 
 ```bash
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
 ```
 
 Expected: fail because `readRefreshToken` and `rotatedAt` input are not supported.
@@ -351,20 +351,20 @@ Add DB coverage proving `rotated_at` is persisted when supplied and that `findCu
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- src/__tests__/vault-token-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: pass when PostgreSQL is available.
 
 Local verification note: attempted on 2026-05-09, but local PostgreSQL was unavailable
 (`connect ECONNREFUSED 127.0.0.1:5432` and `connect ECONNREFUSED ::1:5432`).
-Fallback checks passed with `pnpm --filter @pine-connect/db typecheck` and
-`pnpm --filter @pine-connect/db lint`.
+Fallback checks passed with `pnpm --filter @mcp-nexus/db typecheck` and
+`pnpm --filter @mcp-nexus/db lint`.
 
 - [x] **Step 5: Verify vault package tests**
 
 ```bash
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
 ```
 
 Expected: pass.
@@ -440,7 +440,7 @@ describe('FetchProviderOAuthClient', () => {
 - [x] **Step 2: Run failing API client tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-client.test.ts
 ```
 
 Expected: fail because `refreshToken()` is not implemented.
@@ -470,7 +470,7 @@ Implement `FetchProviderOAuthClient.refreshToken()` with `grant_type=refresh_tok
 - [x] **Step 4: Verify provider OAuth client tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-client.test.ts
 ```
 
 Expected: pass.
@@ -519,7 +519,7 @@ expect(JSON.stringify(auditEvents)).not.toMatch(
 - [x] **Step 2: Run failing refresh-service tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts
 ```
 
 Expected: fail because `ProviderTokenRefreshService` does not exist.
@@ -569,7 +569,7 @@ Behavior:
 - [x] **Step 4: Verify refresh-service tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-token-refresh-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts
 ```
 
 Expected: pass.
@@ -640,7 +640,7 @@ it('returns reconnect-required without calling downstream MCP when refresh canno
 - [x] **Step 2: Run failing runtime router tests**
 
 ```bash
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-router-service.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-router-service.test.ts
 ```
 
 Expected: fail because the router still calls `vaultTokenReader` directly and `provider_reconnect_required` is not a denial reason.
@@ -696,7 +696,7 @@ Only include `reconnectUrl` when the resolver returned one. Do not include provi
 - [x] **Step 5: Verify runtime router tests**
 
 ```bash
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-router-service.test.ts src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-router-service.test.ts src/__tests__/runtime-policy-service.test.ts
 ```
 
 Expected: pass.
@@ -727,7 +727,7 @@ Also assert the resolver receives the provider OAuth config resolver, OAuth clie
 - [x] **Step 2: Run failing factory tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/api-service-factory.test.ts
 ```
 
 Expected: fail because the factory still wires `vaultTokenService` directly into `RuntimeRouterService`.
@@ -750,7 +750,7 @@ In `apps/api/src/runtime/api-service-factory.ts`:
 - [x] **Step 4: Verify API factory tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/api-service-factory.test.ts
 ```
 
 Expected: pass.
@@ -774,7 +774,7 @@ it('reconnects an existing provider OAuth connection and stores rotated tokens a
   const start = await harness.app.inject({
     method: 'POST',
     url: '/connectors/swiggy/instamart/connection/oauth/start',
-    headers: { cookie: 'pine_connect_session=signed-session-cookie-value' },
+    headers: { cookie: 'mcp_nexus_session=signed-session-cookie-value' },
   });
   const state = new URL(start.json().authorizationUrl).searchParams.get('state');
 
@@ -802,7 +802,7 @@ it('reconnects an existing provider OAuth connection and stores rotated tokens a
 - [x] **Step 2: Run failing provider OAuth route tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-route.test.ts
 ```
 
 Expected: fail until connection service reconnect behavior and test harness support are updated.
@@ -814,7 +814,7 @@ Prefer keeping `ProviderOAuthService` unchanged if `ConnectionService.completeOA
 - [x] **Step 4: Verify provider OAuth route tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-route.test.ts
 ```
 
 Expected: pass.
@@ -825,7 +825,7 @@ Expected: pass.
 
 - Modify: `apps/docs/docs/validation/slice-11b-runbook.md`
 - Modify: `apps/docs/docs/validation/demo-readiness.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
 - [x] **Step 1: Update docs for refresh and reconnect behavior**
@@ -854,7 +854,7 @@ Keep live Swiggy validation unchecked until target-environment evidence exists.
 - [x] **Step 3: Verify docs**
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 ```
 
@@ -869,10 +869,10 @@ Expected: pass. A known non-blocking Docusaurus `SchemaTabs` warning may appear 
 - [x] **Step 1: Run focused tests**
 
 ```bash
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-router-service.test.ts src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-refresh-service.test.ts src/__tests__/api-service-factory.test.ts src/__tests__/provider-oauth-route.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-router-service.test.ts src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-refresh-service.test.ts src/__tests__/api-service-factory.test.ts src/__tests__/provider-oauth-route.test.ts
 ```
 
 Expected: pass.
@@ -881,10 +881,10 @@ Expected: pass.
 
 ```bash
 pnpm --filter './packages/**' --workspace-concurrency=1 --if-present build
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 git diff --check
 ```
@@ -949,7 +949,7 @@ git add packages/connections/src/connection-ports.ts \
   apps/api/src/__tests__/provider-oauth-route.test.ts \
   apps/docs/docs/validation/slice-11b-runbook.md \
   apps/docs/docs/validation/demo-readiness.md \
-  docs/product/2026-05-05-pine-connect-phase-tracker.md \
+  docs/product/2026-05-05-mcp-nexus-phase-tracker.md \
   docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md \
   docs/superpowers/plans/2026-05-09-slice-15-provider-token-refresh-reconnect.md
 git commit -m "feat: add provider token refresh reconnect flow"

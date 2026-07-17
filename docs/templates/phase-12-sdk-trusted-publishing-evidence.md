@@ -18,9 +18,9 @@ Actual npm publication: not performed
 
 | Package | Version | Repository identity | Trusted publisher mapping | Approval gate | Workflow/manual path | Provenance status | Publish status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| @pine-connect/client | `<package-version>` | `<github-repository-identity>` | `<status>` | `<manual-approval-status>` | `<workflow-name-or-manual-operator-path>` | `<provenance-status>` | `blocked_operator_owned` |
-| @pine-connect/provider | `<package-version>` | `<github-repository-identity>` | `<status>` | `<manual-approval-status>` | `<workflow-name-or-manual-operator-path>` | `<provenance-status>` | `blocked_operator_owned` |
-| @pine-connect/sdk-safety | `<package-version>` | `<github-repository-identity>` | `<status>` | `<manual-approval-status>` | `<workflow-name-or-manual-operator-path>` | `<provenance-status>` | `blocked_operator_owned` |
+| @mcp-nexus/client | `<package-version>` | `<github-repository-identity>` | `<status>` | `<manual-approval-status>` | `<workflow-name-or-manual-operator-path>` | `<provenance-status>` | `blocked_operator_owned` |
+| @mcp-nexus/provider | `<package-version>` | `<github-repository-identity>` | `<status>` | `<manual-approval-status>` | `<workflow-name-or-manual-operator-path>` | `<provenance-status>` | `blocked_operator_owned` |
+| @mcp-nexus/sdk-safety | `<package-version>` | `<github-repository-identity>` | `<status>` | `<manual-approval-status>` | `<workflow-name-or-manual-operator-path>` | `<provenance-status>` | `blocked_operator_owned` |
 
 ## Fallback Review
 

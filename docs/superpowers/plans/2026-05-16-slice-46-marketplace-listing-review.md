@@ -4,7 +4,7 @@
 
 **Design spec:** `docs/superpowers/specs/2026-05-16-slice-46-marketplace-listing-review-design.md`
 
-**Phase context:** `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
+**Phase context:** `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
 
 **Process requirements:** `docs/engineering/agent-development-process.md`
 
@@ -84,8 +84,8 @@ Workers are not alone in the codebase. They must not revert unrelated edits, and
 **Focused verification:**
 
 ```bash
-pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts
-pnpm --filter @pine-connect/db lint
+pnpm --filter @mcp-nexus/db test -- marketplace-listing-repository.test.ts
+pnpm --filter @mcp-nexus/db lint
 ```
 
 **Review gate:**
@@ -125,8 +125,8 @@ pnpm --filter @pine-connect/db lint
 **Focused verification:**
 
 ```bash
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts
-pnpm --filter @pine-connect/audit lint
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts
+pnpm --filter @mcp-nexus/audit lint
 ```
 
 **Review gate:**
@@ -170,8 +170,8 @@ pnpm --filter @pine-connect/audit lint
 **Focused verification:**
 
 ```bash
-pnpm --filter @pine-connect/api test -- developer-marketplace-listing-route.test.ts
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- developer-marketplace-listing-route.test.ts
+pnpm --filter @mcp-nexus/api lint
 ```
 
 **Review gate:**
@@ -217,8 +217,8 @@ pnpm --filter @pine-connect/api lint
 **Focused verification:**
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-marketplace-listing-route.test.ts
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- admin-marketplace-listing-route.test.ts
+pnpm --filter @mcp-nexus/api lint
 ```
 
 **Review gate:**
@@ -258,8 +258,8 @@ pnpm --filter @pine-connect/api lint
 **Focused verification:**
 
 ```bash
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/web lint
 ```
 
 **Review gate:**
@@ -294,8 +294,8 @@ pnpm --filter @pine-connect/web lint
 **Focused verification:**
 
 ```bash
-pnpm --filter @pine-connect/api test -- openapi-generation.test.ts
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/api test -- openapi-generation.test.ts
+pnpm --filter @mcp-nexus/docs build
 ```
 
 **Review gate:**
@@ -311,11 +311,11 @@ pnpm --filter @pine-connect/docs build
 ```bash
 pnpm lint
 pnpm test
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/db test
-pnpm --filter @pine-connect/audit test
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/db test
+pnpm --filter @mcp-nexus/audit test
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/docs build
 ```
 
 If full `pnpm test` is too slow or blocked by unrelated repo issues, run the package-level commands above and document the blocker with exact failing command output.
@@ -358,23 +358,23 @@ Completed in this worktree:
 
 Subagent review evidence:
 
-- Task 6 docs/OpenAPI worker completed `pnpm docs:openapi`, `pnpm --filter @pine-connect/api exec vitest run src/__tests__/openapi-generation.test.ts`, and `pnpm --filter @pine-connect/docs build`.
+- Task 6 docs/OpenAPI worker completed `pnpm docs:openapi`, `pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/openapi-generation.test.ts`, and `pnpm --filter @mcp-nexus/docs build`.
 - Task 6 independent review approved generated endpoint coverage, sidebar links, 403/409 docs, and safe-data boundary wording.
 - Final independent review found two issues: security-admin publish was unreachable in the admin UI, and admin operations docs incorrectly listed missing security-admin capability as a `409` case.
-- A focused fix worker updated the admin UI gate and operations doc, then passed `pnpm --filter @pine-connect/web exec vitest run src/components/admin/admin-registry-overview.test.tsx` and `pnpm --filter @pine-connect/docs build`.
+- A focused fix worker updated the admin UI gate and operations doc, then passed `pnpm --filter @mcp-nexus/web exec vitest run src/components/admin/admin-registry-overview.test.tsx` and `pnpm --filter @mcp-nexus/docs build`.
 - Re-review approved the security-admin publish fix and documentation correction.
 
 Final automated verification:
 
-- `pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts` passed.
-- `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts` passed.
-- `pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-marketplace-listing-route.test.ts src/__tests__/developer-marketplace-listing-route.test.ts src/__tests__/openapi-generation.test.ts src/__tests__/api-service-factory.test.ts` passed.
-- `pnpm --filter @pine-connect/web exec vitest run src/lib/admin-api-client.test.ts src/lib/developer-api-client.test.ts src/components/admin/admin-registry-overview.test.tsx src/components/developer/developer-portal-view.test.tsx` passed.
+- `pnpm --filter @mcp-nexus/db test -- marketplace-listing-repository.test.ts` passed.
+- `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts` passed.
+- `pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-marketplace-listing-route.test.ts src/__tests__/developer-marketplace-listing-route.test.ts src/__tests__/openapi-generation.test.ts src/__tests__/api-service-factory.test.ts` passed.
+- `pnpm --filter @mcp-nexus/web exec vitest run src/lib/admin-api-client.test.ts src/lib/developer-api-client.test.ts src/components/admin/admin-registry-overview.test.tsx src/components/developer/developer-portal-view.test.tsx` passed.
 - `pnpm lint` passed.
 - `pnpm typecheck` passed.
 - `pnpm test` passed.
-- `pnpm --filter @pine-connect/docs build` passed. Docusaurus emitted existing non-blocking generated-doc warnings for `@theme/SchemaTabs` default export and CSS minimizer font size, but exited successfully.
-- Post-review focused checks passed: `pnpm --filter @pine-connect/web exec vitest run src/components/admin/admin-registry-overview.test.tsx src/lib/admin-api-client.test.ts`, `pnpm --filter @pine-connect/web lint`, and `pnpm --filter @pine-connect/docs build`.
+- `pnpm --filter @mcp-nexus/docs build` passed. Docusaurus emitted existing non-blocking generated-doc warnings for `@theme/SchemaTabs` default export and CSS minimizer font size, but exited successfully.
+- Post-review focused checks passed: `pnpm --filter @mcp-nexus/web exec vitest run src/components/admin/admin-registry-overview.test.tsx src/lib/admin-api-client.test.ts`, `pnpm --filter @mcp-nexus/web lint`, and `pnpm --filter @mcp-nexus/docs build`.
 
 Residual boundary:
 

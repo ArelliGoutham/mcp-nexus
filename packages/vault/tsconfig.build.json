@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": "src",
     "paths": {
-      "@pine-connect/audit": ["packages/audit/dist/index.d.ts"]
+      "@mcp-nexus/audit": ["packages/audit/dist/index.d.ts"]
     }
   },
   "exclude": ["src/**/*.test.ts", "src/**/__tests__/**", "vitest.config.ts"]

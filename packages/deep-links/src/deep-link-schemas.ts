@@ -1,4 +1,4 @@
-import { endpointEnvironments, slugSchema } from '@pine-connect/registry';
+import { endpointEnvironments, slugSchema } from '@mcp-nexus/registry';
 import { z } from 'zod';
 
 /**

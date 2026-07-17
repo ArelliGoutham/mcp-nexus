@@ -80,7 +80,7 @@ it('rejects private provider endpoint URLs before fetch in non-local mode', asyn
 });
 ```
 
-Run: `pnpm --filter @pine-connect/router test -- provider-mcp-client.test.ts`
+Run: `pnpm --filter @mcp-nexus/router test -- provider-mcp-client.test.ts`
 
 Expected: FAIL because `provider_endpoint_rejected` and endpoint validation do not exist yet.
 
@@ -91,7 +91,7 @@ hostname resolver, `allowPrivateNetworkUrls`, and `redirect: 'error'` on provide
 
 - [ ] **Step 3: Verify router tests pass**
 
-Run: `pnpm --filter @pine-connect/router test -- provider-mcp-client.test.ts`
+Run: `pnpm --filter @mcp-nexus/router test -- provider-mcp-client.test.ts`
 
 Expected: PASS.
 
@@ -106,8 +106,8 @@ rate limiting, and `/health` exemption.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- config-schema.test.ts
-pnpm --filter @pine-connect/api test -- health-route.test.ts
+pnpm --filter @mcp-nexus/config test -- config-schema.test.ts
+pnpm --filter @mcp-nexus/api test -- health-route.test.ts
 ```
 
 Expected: FAIL because `config.http`, Fastify `bodyLimit`, and the rate-limit hook do not exist yet.
@@ -128,8 +128,8 @@ non-local environments validate resolved hostnames. Update
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- config-schema.test.ts
-pnpm --filter @pine-connect/api test -- health-route.test.ts api-service-factory.test.ts
+pnpm --filter @mcp-nexus/config test -- config-schema.test.ts
+pnpm --filter @mcp-nexus/api test -- health-route.test.ts api-service-factory.test.ts
 ```
 
 Expected: PASS.
@@ -180,9 +180,9 @@ Expected: PASS.
 
 ## Final Verification
 
-- [ ] Run `pnpm --filter @pine-connect/router test -- provider-mcp-client.test.ts`.
-- [ ] Run `pnpm --filter @pine-connect/config test -- config-schema.test.ts`.
-- [ ] Run `pnpm --filter @pine-connect/api test -- health-route.test.ts api-service-factory.test.ts`.
+- [ ] Run `pnpm --filter @mcp-nexus/router test -- provider-mcp-client.test.ts`.
+- [ ] Run `pnpm --filter @mcp-nexus/config test -- config-schema.test.ts`.
+- [ ] Run `pnpm --filter @mcp-nexus/api test -- health-route.test.ts api-service-factory.test.ts`.
 - [ ] Run `node --test scripts/smoke/ci-workflow-contract.test.mjs scripts/smoke/phase-15-local-compose-observability-report.test.mjs`.
 - [ ] Run `pnpm test`.
 - [ ] Run `pnpm typecheck`.

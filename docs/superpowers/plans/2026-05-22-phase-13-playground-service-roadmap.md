@@ -129,10 +129,10 @@ Tasks:
 Required verification:
 
 ```bash
-pnpm --filter @pine-connect/playground typecheck
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground-app typecheck
-rg -n "packages/playground|@pine-connect/playground" apps/api apps/web apps/docs packages --glob '!packages/playground/**'
+pnpm --filter @mcp-nexus/playground typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground-app typecheck
+rg -n "packages/playground|@mcp-nexus/playground" apps/api apps/web apps/docs packages --glob '!packages/playground/**'
 git diff --check
 ```
 
@@ -184,8 +184,8 @@ Tasks:
 Required verification:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
 git diff --check
 ```
 
@@ -219,8 +219,8 @@ Tasks:
 Required verification:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
 git diff --check
 ```
 
@@ -257,8 +257,8 @@ Tasks:
 Required verification:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
 git diff --check
 ```
 
@@ -298,8 +298,8 @@ Tasks:
 Required verification:
 
 ```bash
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app test
 git diff --check
 ```
 
@@ -330,8 +330,8 @@ Tasks:
 Required verification:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
 rg -n "playground" apps/api
 git diff --check
 ```
@@ -363,9 +363,9 @@ Tasks:
 Required verification:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
 git diff --check
 ```
 
@@ -379,7 +379,7 @@ Owned files:
 - Create `scripts/smoke/phase-13-playground-release-report.mjs`
 - Create `scripts/smoke/phase-13-playground-release-report.test.mjs`
 - Modify `package.json`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Tasks:
 
@@ -400,9 +400,9 @@ Required verification:
 
 ```bash
 pnpm smoke:phase13:playground-release
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
 git diff --check
 git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'
 ```
@@ -413,11 +413,11 @@ Run these before Phase 13 is considered locally complete:
 
 ```bash
 pnpm smoke:phase13:playground-release
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'
 ```

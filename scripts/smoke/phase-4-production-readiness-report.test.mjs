@@ -131,7 +131,7 @@ test('runner writes a blocked default artifact with deterministic timestamp', as
   const report = await runPhase4ProductionReadinessReport({
     fileSystem,
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
   });
 
   assert.equal(report.status, 'blocked');
@@ -156,7 +156,7 @@ test('runner accepts safe operator JSON evidence and writes a pass artifact', as
   const report = await runPhase4ProductionReadinessReport({
     fileSystem,
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     evidenceJson: JSON.stringify(allGroups()),
     now: () => new Date('2026-05-15T00:00:00.000Z'),
   });

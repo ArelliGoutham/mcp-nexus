@@ -107,7 +107,7 @@ describe('RedisKeycloakAuthStateStore', () => {
     await store.save(record, 600);
 
     expect(redis.set).toHaveBeenCalledWith(
-      `pine-connect:keycloak-auth-state:${record.stateHash}`,
+      `mcp-nexus:keycloak-auth-state:${record.stateHash}`,
       expect.stringContaining('"clientName":"ChatGPT"'),
       'EX',
       600,
@@ -182,7 +182,7 @@ describe('RedisKeycloakAuthStateStore', () => {
   it('atomically consumes matching state and preserves the Redis TTL', async () => {
     const redis = new FakeRedisKeycloakAuthStateCommandClient();
     const store = new RedisKeycloakAuthStateStore(redis);
-    const key = `pine-connect:keycloak-auth-state:${record.stateHash}`;
+    const key = `mcp-nexus:keycloak-auth-state:${record.stateHash}`;
     const now = new Date('2026-05-08T00:01:00.000Z');
 
     await store.save(record, 600);

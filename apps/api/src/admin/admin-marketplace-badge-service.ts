@@ -3,14 +3,14 @@ import {
   type AuditDecision,
   type AuditEventType,
   type AuditEventWriter,
-} from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+} from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import {
   type GrantMarketplaceVerificationBadgeInput,
   type RevokeMarketplaceVerificationBadgeInput,
   type StoredMarketplaceListing,
   type StoredMarketplaceVerificationBadge,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import {
   canGrantMarketplaceBadgeForEnvironment,
   canGrantMarketplaceBadgeForListingStatus,
@@ -22,7 +22,7 @@ import {
   type EndpointEnvironment,
   type MarketplaceVerificationBadgeDefinition,
   type MarketplaceVerificationBadgeKey,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import { resolveAdminAccess } from './admin-rbac.js';
 import { buildSafeReviewComment } from './admin-review-workflow-service.js';

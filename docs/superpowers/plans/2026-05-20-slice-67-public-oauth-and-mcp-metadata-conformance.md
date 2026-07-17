@@ -6,7 +6,7 @@
 
 **Architecture:** Keep metadata generated from `PineConfig` public URL fields only. API tests prove the protected-resource metadata, authorization-server metadata, and MCP bearer challenges stay internally consistent; a deterministic Node smoke report proves source evidence without requiring live secrets; docs explain private remote client testing without exposing credential-bearing values.
 
-**Tech Stack:** Fastify route tests with Vitest, `@pine-connect/config` runtime config, Node `node:test` smoke reports, Next/Markdoc docs content.
+**Tech Stack:** Fastify route tests with Vitest, `@mcp-nexus/config` runtime config, Node `node:test` smoke reports, Next/Markdoc docs content.
 
 ---
 
@@ -22,7 +22,7 @@
 - Create: `apps/docs/src/content/docs/auth/private-remote-mcp-client-setup.mdoc`
 - Modify: `apps/docs/src/lib/docs-navigation.ts`
 - Modify: `apps/docs/src/content/docs/changelog/phase-8-deployment-config.mdoc`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
 
 ---
@@ -67,7 +67,7 @@
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/api test -- mcp-oauth-route mcp-route
+  pnpm --filter @mcp-nexus/api test -- mcp-oauth-route mcp-route
   ```
 
   Expected before implementation: GET/DELETE challenge tests fail because those routes do not set `WWW-Authenticate`.
@@ -100,7 +100,7 @@
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/api test -- mcp-oauth-route mcp-route
+  pnpm --filter @mcp-nexus/api test -- mcp-oauth-route mcp-route
   ```
 
   Expected: PASS.
@@ -218,8 +218,8 @@
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/docs check
-  pnpm --filter @pine-connect/docs typecheck
+  pnpm --filter @mcp-nexus/docs check
+  pnpm --filter @mcp-nexus/docs typecheck
   ```
 
   Expected: PASS.
@@ -235,7 +235,7 @@
 ### Task 5: Phase 8 Tracking And Verification
 
 **Files:**
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
 
 - [x] **Step 1: Update trackers**
@@ -252,11 +252,11 @@
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/api test -- mcp-oauth-route mcp-route
+  pnpm --filter @mcp-nexus/api test -- mcp-oauth-route mcp-route
   node --test scripts/smoke/phase-8-metadata-report.test.mjs
   pnpm smoke:phase8:metadata
-  pnpm --filter @pine-connect/docs check
-  pnpm --filter @pine-connect/docs typecheck
+  pnpm --filter @mcp-nexus/docs check
+  pnpm --filter @mcp-nexus/docs typecheck
   git diff --check
   ```
 
@@ -267,8 +267,8 @@
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/api typecheck
-  pnpm --filter @pine-connect/api lint
+  pnpm --filter @mcp-nexus/api typecheck
+  pnpm --filter @mcp-nexus/api lint
   ```
 
   Expected: PASS.
@@ -289,7 +289,7 @@
 
   ```bash
   git status --short
-  git add apps/api/src/__tests__/mcp-oauth-route.test.ts apps/api/src/__tests__/mcp-route.test.ts apps/api/src/routes/mcp-route.ts scripts/smoke/phase-8-metadata-report.mjs scripts/smoke/phase-8-metadata-report.test.mjs package.json docs/templates/phase-8-metadata-evidence.md apps/docs/src/content/docs/auth/private-remote-mcp-client-setup.mdoc apps/docs/src/lib/docs-navigation.ts apps/docs/src/content/docs/changelog/phase-8-deployment-config.mdoc docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/superpowers/plans/2026-05-20-slice-67-public-oauth-and-mcp-metadata-conformance.md
+  git add apps/api/src/__tests__/mcp-oauth-route.test.ts apps/api/src/__tests__/mcp-route.test.ts apps/api/src/routes/mcp-route.ts scripts/smoke/phase-8-metadata-report.mjs scripts/smoke/phase-8-metadata-report.test.mjs package.json docs/templates/phase-8-metadata-evidence.md apps/docs/src/content/docs/auth/private-remote-mcp-client-setup.mdoc apps/docs/src/lib/docs-navigation.ts apps/docs/src/content/docs/changelog/phase-8-deployment-config.mdoc docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md docs/superpowers/plans/2026-05-20-slice-67-public-oauth-and-mcp-metadata-conformance.md
   git commit -m "feat: validate public oauth mcp metadata"
   ```
 
@@ -308,8 +308,8 @@
 - Task 3 review: `pnpm smoke:phase8:metadata` writes deterministic source evidence and keeps remote MCP client evidence blocked until sanitized operator summaries are supplied.
 - Task 4 review: private remote MCP client docs separate AI-client duties from MCP Nexus duties and list values that must never be shared.
 - Task 5 review: Phase 8 tracking and the product tracker mark Slice 67 complete with public metadata, challenge, smoke, and docs evidence.
-- Verification: `pnpm --filter @pine-connect/api test -- mcp-oauth-route mcp-route` passed with 50 API test files and 791 tests.
+- Verification: `pnpm --filter @mcp-nexus/api test -- mcp-oauth-route mcp-route` passed with 50 API test files and 791 tests.
 - Verification: `node --test scripts/smoke/phase-8-metadata-report.test.mjs` passed with 8 tests.
 - Verification: `pnpm smoke:phase8:metadata` passed and wrote `docs/templates/phase-8-metadata-evidence.md`.
-- Verification: `pnpm --filter @pine-connect/docs check` and `pnpm --filter @pine-connect/docs typecheck` passed.
-- Verification: `pnpm --filter @pine-connect/api typecheck`, `pnpm --filter @pine-connect/api lint`, and `git diff --check` passed.
+- Verification: `pnpm --filter @mcp-nexus/docs check` and `pnpm --filter @mcp-nexus/docs typecheck` passed.
+- Verification: `pnpm --filter @mcp-nexus/api typecheck`, `pnpm --filter @mcp-nexus/api lint`, and `git diff --check` passed.

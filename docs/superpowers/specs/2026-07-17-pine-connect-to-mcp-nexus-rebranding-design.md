@@ -1,4 +1,4 @@
-# Rebranding Design: pine-connect → MCP Nexus
+# Rebranding Design: mcp-nexus → MCP Nexus
 
 **Date:** 2026-07-17  
 **Status:** Approved  
@@ -8,7 +8,7 @@
 
 ## Summary
 
-The project was developed under the name **pine-connect** and is being rebranded to **MCP Nexus** for external distribution. All references to "pine" in the source code, configuration, package names, environment variables, and infrastructure definitions must be replaced. Functionality must not change.
+The project was developed under the name **mcp-nexus** and is being rebranded to **MCP Nexus** for external distribution. All references to "pine" in the source code, configuration, package names, environment variables, and infrastructure definitions must be replaced. Functionality must not change.
 
 ---
 
@@ -21,10 +21,10 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 | `MCP Nexus` | `MCP Nexus` | UI strings, display names, documentation |
 | `MCPNexus` | `MCPNexus` | TypeScript class/type/function names (PascalCase) |
 | `mcpnexus` | `mcpnexus` | Lowercase concatenated identifiers |
-| `pine-connect` | `mcp-nexus` | npm package names, URLs, Docker service names, kebab-case |
-| `pine_connect` | `mcp_nexus` | Database names, session cookie names, snake_case env vars |
-| `PINE_CONNECT` | `MCP_NEXUS` | Uppercase env var prefixes |
-| `PINE_ENV` | `MCP_NEXUS_ENV` | Standalone environment variable (186 occurrences) |
+| `mcp-nexus` | `mcp-nexus` | npm package names, URLs, Docker service names, kebab-case |
+| `mcp_nexus` | `mcp_nexus` | Database names, session cookie names, snake_case env vars |
+| `MCP_NEXUS` | `MCP_NEXUS` | Uppercase env var prefixes |
+| `MCP_NEXUS_ENV` | `MCP_NEXUS_ENV` | Standalone environment variable (186 occurrences) |
 | `POSTGRES_USER: pine` | `POSTGRES_USER: nexus` | Docker Compose DB credentials |
 | `POSTGRES_PASSWORD: pinedev` | `POSTGRES_PASSWORD: nexusdev` | Docker Compose DB credentials |
 | `pg_isready -U pine` | `pg_isready -U nexus` | Docker Compose healthcheck command |
@@ -36,9 +36,9 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 
 | From | To |
 |------|----|
-| `infra/keycloak/pine-connect-realm.json` | `infra/keycloak/mcp-nexus-realm.json` |
-| `infra/keycloak/themes/pine-connect/` | `infra/keycloak/themes/mcp-nexus/` |
-| Any file whose name contains `pine-connect` | Replace with `mcp-nexus` in filename |
+| `infra/keycloak/mcp-nexus-realm.json` | `infra/keycloak/mcp-nexus-realm.json` |
+| `infra/keycloak/themes/mcp-nexus/` | `infra/keycloak/themes/mcp-nexus/` |
+| Any file whose name contains `mcp-nexus` | Replace with `mcp-nexus` in filename |
 
 ---
 
@@ -74,10 +74,10 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 
 | Risk | Mitigation |
 |------|-----------|
-| Package internal cross-references (`@pine-connect/db` imported in `@pine-connect/api`) | The bulk rename covers import strings too; typecheck validates |
-| Keycloak realm config references realm name `pine-connect` | Covered by `pine-connect` → `mcp-nexus` pattern; realm JSON file also renamed |
-| Docker volume names (e.g. `pine-connect-postgres`) | Covered by pattern; existing local volumes will need manual recreation (data loss OK for dev) |
-| Database name `pine_connect` in DATABASE_URL | Covered by pattern; existing local DB must be recreated or renamed |
+| Package internal cross-references (`@mcp-nexus/db` imported in `@mcp-nexus/api`) | The bulk rename covers import strings too; typecheck validates |
+| Keycloak realm config references realm name `mcp-nexus` | Covered by `mcp-nexus` → `mcp-nexus` pattern; realm JSON file also renamed |
+| Docker volume names (e.g. `mcp-nexus-postgres`) | Covered by pattern; existing local volumes will need manual recreation (data loss OK for dev) |
+| Database name `mcp_nexus` in DATABASE_URL | Covered by pattern; existing local DB must be recreated or renamed |
 | `pnpm-workspace.yaml` references | Covered by bulk pattern |
 | `.env` / `.env.example` env var names | Covered by patterns; actual `.env` file is gitignored (user must update manually) |
 

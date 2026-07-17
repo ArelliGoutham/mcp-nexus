@@ -5,9 +5,9 @@ import {
   mcpOAuthSupportedScopes,
   pineRoleSchema,
   tokenRequestSchema,
-} from '@pine-connect/auth';
-import type { AuditEventType } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/auth';
+import type { AuditEventType } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   CurrentUserResolutionError,
@@ -511,7 +511,7 @@ function buildAuthorizeLoginRedirect(
     returnTo.searchParams.set('state', authorizationRequest.state);
   }
 
-  const login = new URL('/auth/pine-connect/authorize', config.urls.apiPublicUrl);
+  const login = new URL('/auth/mcp-nexus/authorize', config.urls.apiPublicUrl);
   login.searchParams.set('client_name', authorizationRequest.client_id);
   login.searchParams.set('client_type', 'unknown');
   login.searchParams.set('redirect_uri', authorizationRequest.redirect_uri);

@@ -131,7 +131,7 @@ Focused verification must include:
 - `node --test scripts/smoke/phase-4-developer-release-report.test.mjs`
 - `pnpm smoke:phase4:developer-release`
 - `rg -n "Bearer|refresh_token|access_token|client_secret|password=|session=|state=|code=" docs/templates/phase-4-developer-release-evidence.md` returns no matches.
-- `pnpm --filter @pine-connect/docs build`
+- `pnpm --filter @mcp-nexus/docs build`
 
 ## Completion Criteria
 

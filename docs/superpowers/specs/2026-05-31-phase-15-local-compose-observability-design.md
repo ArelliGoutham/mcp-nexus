@@ -103,13 +103,13 @@ source so code changes can be picked up by the development servers.
 The API service must override local host-only settings for container networking:
 
 ```dotenv
-PINE_ENV=local
+MCP_NEXUS_ENV=local
 API_HOST=0.0.0.0
 API_PORT=4000
 API_PUBLIC_URL=http://localhost:4000
 APP_BASE_URL=http://localhost:3000
 MCP_PUBLIC_URL=http://localhost:4000/mcp
-DATABASE_URL=postgres://pine:pinedev@postgres:5432/pine_connect
+DATABASE_URL=postgres://pine:pinedev@postgres:5432/mcp_nexus
 REDIS_URL=redis://redis:6379
 AUTH_MODE=dev
 NEXT_PUBLIC_AUTH_MODE=dev
@@ -230,7 +230,7 @@ Compose health checks should cover:
 - web root route;
 - Postgres readiness;
 - Redis ping;
-- Keycloak realm readiness at `/realms/pine-connect`;
+- Keycloak realm readiness at `/realms/mcp-nexus`;
 - Grafana HTTP readiness;
 - Loki readiness;
 - Prometheus readiness.
@@ -242,7 +242,7 @@ Prometheus blackbox probes should independently check these Compose-network URLs
 - `http://grafana:3000/api/health`;
 - `http://loki:3100/ready`;
 - `http://prometheus:9090/-/ready`;
-- `http://keycloak:8080/realms/pine-connect`.
+- `http://keycloak:8080/realms/mcp-nexus`.
 
 Grafana should make those probe results visible as up/down panels.
 

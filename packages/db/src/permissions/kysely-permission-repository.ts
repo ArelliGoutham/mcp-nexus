@@ -1,7 +1,7 @@
 import {
   type UserToolPermission,
   type UserToolPermissionRepository,
-} from '@pine-connect/permissions';
+} from '@mcp-nexus/permissions';
 import { type Kysely, type Selectable } from 'kysely';
 import type {
   McpToolTable,

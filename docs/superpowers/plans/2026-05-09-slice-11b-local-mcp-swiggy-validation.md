@@ -15,15 +15,15 @@
 The Slice 11B worktree was created at:
 
 ```text
-/Users/arelligoutham/Desktop/pine-connect/.worktrees/slice-11b-local-mcp-swiggy-validation
+/Users/arelligoutham/Desktop/mcp-nexus/.worktrees/slice-11b-local-mcp-swiggy-validation
 ```
 
 Baseline checks run before this plan:
 
 ```bash
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
+pnpm --filter @mcp-nexus/docs typecheck
 node --test scripts/smoke/local-e2e-demo-smoke.test.mjs
 ```
 
@@ -55,7 +55,7 @@ Missing:
 - Modify: `docs/development/mcp-local-testing.md`
 - Modify: `docs/development/local-runtime.md`
 - Modify: `apps/docs/docs/validation/slice-11b-runbook.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
 ## Task 1: Local MCP Fixture Server
@@ -186,7 +186,7 @@ After permission allow and after the second `tools/list`, call:
   "method": "tools/call",
   "params": {
     "name": "local_test_echo__echo",
-    "arguments": { "message": "pine-connect-local-validation" }
+    "arguments": { "message": "mcp-nexus-local-validation" }
   }
 }
 ```
@@ -194,7 +194,7 @@ After permission allow and after the second `tools/list`, call:
 Assert the result includes:
 
 ```js
-body.result?.structuredContent?.message === 'pine-connect-local-validation'
+body.result?.structuredContent?.message === 'mcp-nexus-local-validation'
 ```
 
 After setting explicit permission to `deny`, call `local_test_echo__echo` again and assert:
@@ -240,7 +240,7 @@ Read:
 
 Confirm coverage for:
 
-- `PINE_ENV=prod` with `ALLOW_NO_AUTH_MCP=true` fails config validation
+- `MCP_NEXUS_ENV=prod` with `ALLOW_NO_AUTH_MCP=true` fails config validation
 - runtime policy returns `no_auth_mcp_blocked` when no-auth endpoint exposure is disabled
 
 - [x] **Step 2: Add coverage only if a gap remains**
@@ -250,8 +250,8 @@ If the existing tests do not assert these conditions directly, add the smallest 
 - [x] **Step 3: Run focused validation commands**
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
 ```
 
 Expected: pass.
@@ -298,7 +298,7 @@ Do not include real Swiggy URLs, credentials, tokens, auth codes, cookies, callb
 - [x] **Step 3: Verify docs**
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 ```
 
@@ -308,7 +308,7 @@ Expected: pass. Existing Docusaurus `SchemaTabs` warning is non-fatal if the com
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
@@ -354,13 +354,13 @@ Run:
 
 ```bash
 node --test scripts/smoke/local-e2e-demo-smoke.test.mjs
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 git diff --check
-rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|pine_connect_session=[A-Za-z0-9._-]+|ciphertext|local-development-session-secret|local-development-vault-secret|pinedev|postgres://|redis://" docs apps/docs scripts
+rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|mcp_nexus_session=[A-Za-z0-9._-]+|ciphertext|local-development-session-secret|local-development-vault-secret|pinedev|postgres://|redis://" docs apps/docs scripts
 ```
 
 The final `rg` command should return no real secret values. Expected placeholder references such as `${SESSION_VALUE}` are allowed when they do not include literal token material.

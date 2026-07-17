@@ -1345,7 +1345,7 @@ describe('MCPNexusAuthPage', () => {
 
   it('drops unsafe OAuth return_to resource values before rendering links or hidden inputs', async () => {
     const unsafeReturnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Faccess_token%3Draw-token%23refresh_token%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Faccess_token%3Draw-token%23refresh_token%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
     const keycloakElement = await MCPNexusAuthPage({
@@ -1385,7 +1385,7 @@ describe('MCPNexusAuthPage', () => {
 
   it('drops unsafe double-encoded OAuth return_to resource and redirect_uri values', async () => {
     const unsafeReturnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback%253Fclient_secret%253Draw-secret&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback%253Fclient_secret%253Draw-secret&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
     const unsafeRedirectUri = 'https://chat.openai.com/aip/plugin%3Fclient_secret%3Draw-secret';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
@@ -1429,7 +1429,7 @@ describe('MCPNexusAuthPage', () => {
 
   it('preserves clean OAuth return_to resource values and state in links and hidden inputs', async () => {
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
 
     process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
     const keycloakElement = await MCPNexusAuthPage({

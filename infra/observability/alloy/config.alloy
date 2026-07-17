@@ -2,12 +2,12 @@ discovery.docker "local" {
   host = "unix:///var/run/docker.sock"
 }
 
-discovery.relabel "pine_connect_compose" {
+discovery.relabel "mcp_nexus_compose" {
   targets = discovery.docker.local.targets
 
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
-    regex         = "pine-connect-local"
+    regex         = "mcp-nexus-local"
     action        = "keep"
   }
 
@@ -45,7 +45,7 @@ loki.relabel "docker_labels" {
 
 loki.source.docker "containers" {
   host       = "unix:///var/run/docker.sock"
-  targets    = discovery.relabel.pine_connect_compose.output
+  targets    = discovery.relabel.mcp_nexus_compose.output
   labels     = { "component" = "docker" }
   forward_to = [loki.relabel.docker_labels.receiver]
 }

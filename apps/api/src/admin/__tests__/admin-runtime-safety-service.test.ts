@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import {
   AdminRuntimeSafetyAccessDeniedError,
   AdminRuntimeSafetyService,

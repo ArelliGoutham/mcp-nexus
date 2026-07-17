@@ -6,7 +6,7 @@
 
 **Goal:** Implement the MCP Nexus registry model for provider companies, multiple MCP servers per provider, MCP endpoints, MCP tools, categories, local no-auth fixtures, and Swiggy example fixtures.
 
-**Architecture:** Keep Slice 2 as a modular-monolith foundation. Add a pure `@pine-connect/registry` package for domain schemas, enums, repository contracts, and seed fixtures; implement PostgreSQL persistence in `@pine-connect/db` through Kysely migrations and a Kysely-backed repository adapter. This slice does not implement user auth, provider OAuth, vault storage, MCP routing, or portal UI flows.
+**Architecture:** Keep Slice 2 as a modular-monolith foundation. Add a pure `@mcp-nexus/registry` package for domain schemas, enums, repository contracts, and seed fixtures; implement PostgreSQL persistence in `@mcp-nexus/db` through Kysely migrations and a Kysely-backed repository adapter. This slice does not implement user auth, provider OAuth, vault storage, MCP routing, or portal UI flows.
 
 **Tech Stack:** TypeScript, pnpm workspaces, Zod, Kysely, PostgreSQL, Vitest, ESLint, Prettier, Docker Compose.
 
@@ -62,8 +62,8 @@ Modify:
 - `packages/db/src/index.ts` - export registry adapter and seed functions.
 - `packages/db/package.json` - add registry dependency and scripts.
 - `package.json` - add root `db:seed:registry` script.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md` - record separate user/admin portal decision.
-- `docs/product/2026-05-05-pine-connect-product.md` - record separate user/admin portal responsibility.
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` - record separate user/admin portal decision.
+- `docs/product/2026-05-05-mcp-nexus-product.md` - record separate user/admin portal responsibility.
 - `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md` - clarify portal auth model.
 - `docs/development/local-runtime.md` - document registry seed command.
 
@@ -73,13 +73,13 @@ Modify:
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-05-pine-connect-product.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-product.md`
 - Modify: `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
 
 - [ ] **Step 1: Update phase tracker decisions**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, replace this current decision:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, replace this current decision:
 
 ```markdown
 - Same portal versus separate developer dashboard: Deferred.
@@ -95,7 +95,7 @@ with:
 
 - [ ] **Step 2: Update product documentation**
 
-In `docs/product/2026-05-05-pine-connect-product.md`, under `### MCP Nexus Admin / Management`, add:
+In `docs/product/2026-05-05-mcp-nexus-product.md`, under `### MCP Nexus Admin / Management`, add:
 
 ```markdown
 The admin dashboard is a separate management surface from the end-user connector portal. Both surfaces use the same MCP Nexus identity system, but admin access requires admin roles and server-side authorization policies. Admin roles are not granted by self-service end-user signup.
@@ -126,7 +126,7 @@ The end-user portal accepts users with the `end_user` role for their own connect
 Run:
 
 ```bash
-git diff -- docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-05-pine-connect-product.md docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md
+git diff -- docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-05-mcp-nexus-product.md docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md
 ```
 
 Expected: the diff only records the accepted portal split. It does not change the registry model or implementation roadmap.
@@ -136,7 +136,7 @@ Expected: the diff only records the accepted portal split. It does not change th
 Run:
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-05-pine-connect-product.md docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-05-mcp-nexus-product.md docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md
 git commit -m "docs: clarify user and admin portal split"
 ```
 
@@ -423,10 +423,10 @@ describe('registry schemas', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test
+pnpm --filter @mcp-nexus/registry test
 ```
 
-Expected: FAIL because `@pine-connect/registry` does not exist.
+Expected: FAIL because `@mcp-nexus/registry` does not exist.
 
 - [ ] **Step 3: Create package metadata**
 
@@ -434,7 +434,7 @@ Create `packages/registry/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/registry",
+  "name": "@mcp-nexus/registry",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -794,7 +794,7 @@ Run:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm --filter @pine-connect/registry test
+pnpm --filter @mcp-nexus/registry test
 ```
 
 Expected: PASS with 10 registry schema tests, including local HTTP endpoint acceptance, credential-bearing endpoint URL rejection, and built-in object instance rejection for JSON schemas.
@@ -911,7 +911,7 @@ describe('registry seed fixtures', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test -- registry-seed-fixtures
+pnpm --filter @mcp-nexus/registry test -- registry-seed-fixtures
 ```
 
 Expected: FAIL because `registry-seed-fixtures.ts` does not exist.
@@ -1162,7 +1162,7 @@ export * from './registry-seed-fixtures.js';
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test
+pnpm --filter @mcp-nexus/registry test
 ```
 
 Expected: PASS with registry schema and fixture tests.
@@ -1219,7 +1219,7 @@ describe('registry migrations', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- registry-migration-provider
+pnpm --filter @mcp-nexus/db test -- registry-migration-provider
 ```
 
 Expected: FAIL because migration `0002_create_registry` and the follow-up auth config reference constraint migration are not registered.
@@ -1231,18 +1231,18 @@ Modify `packages/db/package.json` so dependencies include registry and scripts b
 ```json
 {
   "dependencies": {
-    "@pine-connect/config": "workspace:*",
-    "@pine-connect/registry": "workspace:*",
+    "@mcp-nexus/config": "workspace:*",
+    "@mcp-nexus/registry": "workspace:*",
     "kysely": "^0.27.0",
     "pg": "^8.13.0"
   },
   "scripts": {
-    "build": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsc -p tsconfig.build.json",
+    "build": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/registry build && tsc -p tsconfig.build.json",
     "migrate": "tsx src/cli/migrate.ts",
-    "seed:registry": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsx src/cli/seed-registry.ts",
-    "test": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && vitest run",
+    "seed:registry": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/registry build && tsx src/cli/seed-registry.ts",
+    "test": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/registry build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/registry build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   }
 }
@@ -1267,7 +1267,7 @@ import type {
   ToolDefaultPermission,
   ToolDefaultVisibility,
   ToolRiskLevel,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import type { ColumnType, Generated } from 'kysely';
 
 export type TimestampColumn = ColumnType<Date, Date | undefined, Date | undefined>;
@@ -1557,8 +1557,8 @@ export function createMigrator(db: Kysely<PineDatabase>): Migrator {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- registry-migration-provider
-pnpm --filter @pine-connect/db typecheck
+pnpm --filter @mcp-nexus/db test -- registry-migration-provider
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 Expected: migration provider test passes and DB package typecheck passes.
@@ -1596,7 +1596,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
   let db: Kysely<PineDatabase>;
@@ -1718,7 +1718,7 @@ describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- registry-repository
+pnpm --filter @mcp-nexus/db test -- registry-repository
 ```
 
 Expected: PASS with the file skipped unless `RUN_DB_TESTS=true`.
@@ -1772,9 +1772,9 @@ export { KyselyRegistryRepository } from './registry/kysely-registry-repository.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test
-pnpm --filter @pine-connect/db typecheck
-pnpm --filter @pine-connect/db lint
+pnpm --filter @mcp-nexus/db test
+pnpm --filter @mcp-nexus/db typecheck
+pnpm --filter @mcp-nexus/db lint
 ```
 
 Expected: PASS. The repository integration tests remain skipped unless `RUN_DB_TESTS=true`.
@@ -1790,7 +1790,7 @@ pnpm docker:up
 Then run:
 
 ```bash
-set -a; . ./.env; set +a; RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository
+set -a; . ./.env; set +a; RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository
 ```
 
 Expected: PASS with repository tests against PostgreSQL.
@@ -1863,7 +1863,7 @@ it('seeds local and Swiggy registry fixtures idempotently', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- registry-repository
+pnpm --filter @mcp-nexus/db test -- registry-repository
 ```
 
 Expected: PASS with skipped tests by default. When run with `RUN_DB_TESTS=true`, FAIL because `registry-seed.ts` does not exist.
@@ -1873,7 +1873,7 @@ Expected: PASS with skipped tests by default. When run with `RUN_DB_TESTS=true`,
 Create `packages/db/src/registry/registry-seed.ts`:
 
 ```ts
-import { defaultRegistrySeeds, type RegistryRepository } from '@pine-connect/registry';
+import { defaultRegistrySeeds, type RegistryRepository } from '@mcp-nexus/registry';
 
 /**
  * Seeds the deterministic local and Swiggy registry fixtures through a repository.
@@ -1906,7 +1906,7 @@ export async function seedDefaultRegistry(repository: RegistryRepository): Promi
 Create `packages/db/src/cli/seed-registry.ts`:
 
 ```ts
-import { loadConfig } from '@pine-connect/config';
+import { loadConfig } from '@mcp-nexus/config';
 import { createDatabase } from '../database.js';
 import { createMigrator } from '../migrator.js';
 import { KyselyRegistryRepository } from '../registry/kysely-registry-repository.js';
@@ -1949,13 +1949,13 @@ export { seedDefaultRegistry } from './registry/registry-seed.js';
 In `packages/db/package.json`, ensure the script exists:
 
 ```json
-"seed:registry": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/registry build && tsx src/cli/seed-registry.ts"
+"seed:registry": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/registry build && tsx src/cli/seed-registry.ts"
 ```
 
 In root `package.json`, add:
 
 ```json
-"db:seed:registry": "pnpm --filter @pine-connect/db seed:registry"
+"db:seed:registry": "pnpm --filter @mcp-nexus/db seed:registry"
 ```
 
 - [ ] **Step 7: Document local seed command**
@@ -1984,7 +1984,7 @@ Run:
 cp .env.example .env
 pnpm docker:up
 set -a; . ./.env; set +a; pnpm db:seed:registry
-set -a; . ./.env; set +a; RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository
+set -a; . ./.env; set +a; RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository
 pnpm docker:down
 ````
 
@@ -2043,7 +2043,7 @@ Run:
 pnpm docker:up
 set -a; . ./.env; set +a; pnpm db:migrate
 set -a; . ./.env; set +a; pnpm db:seed:registry
-set -a; . ./.env; set +a; RUN_DB_TESTS=true pnpm --filter @pine-connect/db test
+set -a; . ./.env; set +a; RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test
 pnpm docker:down
 ```
 

@@ -1,5 +1,5 @@
 {
-  "name": "@pine-connect/registry",
+  "name": "@mcp-nexus/registry",
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -3,7 +3,7 @@ import type {
   EndpointEnvironment,
   EndpointTransport,
   JsonObject,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   McpEndpointSubmissionTable,

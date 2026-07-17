@@ -193,7 +193,7 @@ Expected safe client operations:
 - `listTools(input)`
 - `readOAuthMetadata(input)`
 
-The validation client may reuse parsing utilities from `@pine-connect/router` where appropriate, but it must return safe result objects only:
+The validation client may reuse parsing utilities from `@mcp-nexus/router` where appropriate, but it must return safe result objects only:
 
 - safe error code
 - safe message

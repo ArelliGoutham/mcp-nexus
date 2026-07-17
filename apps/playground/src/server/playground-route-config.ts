@@ -1,4 +1,4 @@
-import { loadPlaygroundRuntimeConfig, type PlaygroundRuntimeConfig } from '@pine-connect/playground';
+import { loadPlaygroundRuntimeConfig, type PlaygroundRuntimeConfig } from '@mcp-nexus/playground';
 
 /**
  * Route handlers need to classify unsafe production-mode requests as a safe API

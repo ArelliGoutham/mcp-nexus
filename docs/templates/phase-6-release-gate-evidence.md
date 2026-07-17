@@ -104,8 +104,8 @@ Command evidence status: pass
 - pass: scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs exists - scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs source artifact present
 - pass: docs/superpowers/plans/2026-05-17-slice-54-product-shell-profile-auth-theme.md exists - docs/superpowers/plans/2026-05-17-slice-54-product-shell-profile-auth-theme.md source artifact present
 - pass: apps/web/src/components/account-view.tsx exists - apps/web/src/components/account-view.tsx source artifact present
-- pass: apps/web/src/app/auth/pine-connect/page.tsx exists - apps/web/src/app/auth/pine-connect/page.tsx source artifact present
-- pass: infra/keycloak/themes/pine-connect/login/theme.properties exists - infra/keycloak/themes/pine-connect/login/theme.properties source artifact present
+- pass: apps/web/src/app/auth/mcp-nexus/page.tsx exists - apps/web/src/app/auth/mcp-nexus/page.tsx source artifact present
+- pass: infra/keycloak/themes/mcp-nexus/login/theme.properties exists - infra/keycloak/themes/mcp-nexus/login/theme.properties source artifact present
 - pass: product_shell_auth_profile_contract marker profile - product_shell_auth_profile_contract marker present: profile
 - pass: product_shell_auth_profile_contract marker account - product_shell_auth_profile_contract marker present: account
 - pass: product_shell_auth_profile_contract marker Keycloak - product_shell_auth_profile_contract marker present: Keycloak
@@ -147,7 +147,7 @@ Command evidence status: pass
 
 ### Scalar OpenAPI reference render
 
-- pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json source artifact present
+- pass: apps/docs/static/openapi/mcp-nexus-api.json exists - apps/docs/static/openapi/mcp-nexus-api.json source artifact present
 - pass: apps/docs/src/app/api-reference/page.tsx exists - apps/docs/src/app/api-reference/page.tsx source artifact present
 - pass: apps/docs/src/components/api-reference/scalar-api-reference.tsx exists - apps/docs/src/components/api-reference/scalar-api-reference.tsx source artifact present
 - pass: apps/docs/src/lib/api-reference/scalar-config.ts exists - apps/docs/src/lib/api-reference/scalar-config.ts source artifact present
@@ -218,7 +218,7 @@ Command evidence status: pass
 - pass: docs/release-notes/phase-6-ui-docs-modernization.md exists - docs/release-notes/phase-6-ui-docs-modernization.md scanned with no unsafe values
 - pass: apps/docs/src/content exists - apps/docs/src/content recursively scanned 40 file(s) with no unsafe values
 - pass: apps/docs/src exists - apps/docs/src recursively scanned 67 file(s) with no unsafe values
-- pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json scanned with no unsafe values
+- pass: apps/docs/static/openapi/mcp-nexus-api.json exists - apps/docs/static/openapi/mcp-nexus-api.json scanned with no unsafe values
 
 ### Accessibility evidence
 

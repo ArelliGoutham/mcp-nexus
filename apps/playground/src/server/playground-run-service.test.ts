@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { playgroundScenarios, type PlaygroundRuntimeConfig } from '@pine-connect/playground';
+import { playgroundScenarios, type PlaygroundRuntimeConfig } from '@mcp-nexus/playground';
 
 import { PlaygroundApiError } from './playground-api-errors.js';
 import { createPlaygroundRunStore } from './playground-run-store.js';
@@ -21,7 +21,7 @@ const enabledConfig = {
   maxEvidenceBytes: 262_144,
   sandboxDefaultTimeoutMs: 250,
   sandboxTargets: [],
-  serviceAudience: 'pine-connect-playground-test',
+  serviceAudience: 'mcp-nexus-playground-test',
 } as const satisfies PlaygroundRuntimeConfig;
 
 const sandboxTarget = {

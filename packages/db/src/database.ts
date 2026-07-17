@@ -7,16 +7,16 @@ import type {
   PineUser,
   ProviderDeveloperMembershipRole,
   ProviderDeveloperMembershipStatus,
-} from '@pine-connect/auth';
-import type { UserConnection } from '@pine-connect/connections';
-import type { AuditDecision } from '@pine-connect/audit';
-import type { UserToolPermission } from '@pine-connect/permissions';
+} from '@mcp-nexus/auth';
+import type { UserConnection } from '@mcp-nexus/connections';
+import type { AuditDecision } from '@mcp-nexus/audit';
+import type { UserToolPermission } from '@mcp-nexus/permissions';
 import type {
   KillSwitchScope,
   RateLimitScopeKind,
   RiskClass,
   RuntimeSafetyEnvironment,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 import type {
   AuthBoundary,
   CommercialPlanKey,
@@ -35,8 +35,8 @@ import type {
   ToolDefaultPermission,
   ToolDefaultVisibility,
   ToolRiskLevel,
-} from '@pine-connect/registry';
-import type { VaultTokenType } from '@pine-connect/vault';
+} from '@mcp-nexus/registry';
+import type { VaultTokenType } from '@mcp-nexus/vault';
 import type { ColumnType, Generated } from 'kysely';
 
 export type TimestampColumn = ColumnType<Date, Date | undefined, Date | undefined>;

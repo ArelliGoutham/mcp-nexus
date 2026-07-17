@@ -1,4 +1,4 @@
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import { sql, type Kysely } from 'kysely';
 import type { PineDatabase } from '../database.js';
 

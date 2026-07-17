@@ -37,7 +37,7 @@ export function AccountView() {
   }, []);
 
   useEffect(() => {
-    const storedTheme = window.localStorage.getItem('pine-connect-theme');
+    const storedTheme = window.localStorage.getItem('mcp-nexus-theme');
     const nextTheme = storedTheme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = nextTheme;
     setTheme(nextTheme);
@@ -49,7 +49,7 @@ export function AccountView() {
 
     try {
       await logoutSession();
-      window.location.assign('/auth/pine-connect');
+      window.location.assign('/auth/mcp-nexus');
     } catch (error) {
       setIsLoggingOut(false);
       setErrorMessage(getConnectorApiErrorMessage(error));
@@ -92,7 +92,7 @@ export function AccountView() {
           <p className="eyebrow">Account</p>
           <h2>Connect MCP Nexus</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
+        <a className="auth-primary-action" href="/auth/mcp-nexus">
           <SignInActionIcon />
           <span>Sign in or create account</span>
         </a>
@@ -109,7 +109,7 @@ export function AccountView() {
 
   function handleThemePreference(): void {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    window.localStorage.setItem('pine-connect-theme', nextTheme);
+    window.localStorage.setItem('mcp-nexus-theme', nextTheme);
     document.documentElement.dataset.theme = nextTheme;
     setTheme(nextTheme);
   }

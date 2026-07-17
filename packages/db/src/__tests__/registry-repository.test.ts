@@ -1,5 +1,5 @@
 import type { Kysely } from 'kysely';
-import type { RegistryRepository } from '@pine-connect/registry';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../database.js';
 import { createMigrator } from '../migrator.js';
@@ -7,7 +7,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyRegistryRepository', () => {
   let db: Kysely<PineDatabase>;
