@@ -57,13 +57,13 @@ Organization admins can:
 Organization admins cannot:
 
 - mutate Pine registry objects;
-- bypass Pine admin/security review;
+- bypass MCP Nexus admin/security review;
 - mutate policy for another organization;
 - access provider secrets, endpoint URLs, auth refs, or raw runtime payloads.
 
-### Pine Admin And Security Admin
+### MCP Nexus Admin And Security Admin
 
-`pine_admin` and `pine_security_admin` can read organization policy for support and review. Mutations should remain organization-scoped and audited. Pine admins may seed local/demo policy but should not silently override organization-owned policy without audit.
+`pine_admin` and `pine_security_admin` can read organization policy for support and review. Mutations should remain organization-scoped and audited. MCP Nexus admins may seed local/demo policy but should not silently override organization-owned policy without audit.
 
 ### Readonly Admin
 

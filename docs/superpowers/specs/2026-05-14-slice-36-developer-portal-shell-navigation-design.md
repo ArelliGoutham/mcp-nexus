@@ -29,7 +29,7 @@ Slice 36 does not add provider submission writes. It only gives authorized provi
 | `end_user` | Sees a safe developer access denied state. No provider membership data is shown. |
 | `provider_developer` with no active membership | Sees a safe access denied state explaining provider access is not active. |
 | `provider_developer` with active membership | Can load the developer portal and see only safe membership metadata returned by `GET /developer/session`. |
-| Pine admin/security/readonly admin | Does not gain developer access unless also granted `provider_developer` and active membership. Admin portal remains separate. |
+| MCP Nexus admin/security/readonly admin | Does not gain developer access unless also granted `provider_developer` and active membership. Admin portal remains separate. |
 
 ## Routes
 
@@ -112,7 +112,7 @@ Developer portal shell:
 - Show the signed-in developer email/display name in the top action area when available.
 - Provide explicit links to:
   - Customer portal (`/connectors`).
-  - Admin dashboard (`/admin`) only when the current user has a Pine admin role.
+  - Admin dashboard (`/admin`) only when the current user has a MCP Nexus admin role.
 - Do not embed the developer portal into the customer or admin shell.
 - Do not show customer connection state or internal admin registry state.
 
@@ -125,7 +125,7 @@ Overview content:
   - MCP server submission.
   - Endpoint validation.
   - Tool discovery review.
-  - Pine review.
+  - MCP Nexus review.
 - Submission status overview placeholders:
   - Draft submissions: `0`.
   - Submitted for review: `0`.

@@ -220,7 +220,7 @@ test('rejects secret-like fields and raw tool input before returning evidence', 
     {
       id: 'unsafe_database_url',
       status: 'pass',
-      evidence: 'DATABASE_URL=postgres://user:pass@db/pine',
+      evidence: 'DATABASE_URL=postgres://user:pass@db/mcp_nexus',
     },
     { id: 'unsafe_redis_url', status: 'pass', evidence: 'REDIS_URL=redis://:pass@cache/0' },
     {

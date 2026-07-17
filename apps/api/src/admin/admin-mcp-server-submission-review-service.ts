@@ -118,7 +118,7 @@ export type AdminMcpServerSubmissionReviewResult =
   | { readonly status: 'not_found' };
 
 /**
- * Handles Pine admin review and registry promotion for MCP server submissions.
+ * Handles MCP Nexus admin review and registry promotion for MCP server submissions.
  */
 export class AdminMcpServerSubmissionReviewService {
   constructor(

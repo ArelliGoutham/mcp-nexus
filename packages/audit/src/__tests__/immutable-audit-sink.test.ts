@@ -160,7 +160,7 @@ describe('FileImmutableAuditSink', () => {
   });
 
   it('throws sanitized filesystem errors without raw event metadata', async () => {
-    const directoryPath = await mkdtemp(join(tmpdir(), 'pine-immutable-audit-directory-'));
+    const directoryPath = await mkdtemp(join(tmpdir(), 'nexus-immutable-audit-directory-'));
     const sink = new FileImmutableAuditSink({ sinkId: 'file-test', filePath: directoryPath });
 
     let thrownError: unknown;
@@ -182,7 +182,7 @@ describe('FileImmutableAuditSink', () => {
 });
 
 async function createTempFilePath(filename: string): Promise<string> {
-  const directoryPath = await mkdtemp(join(tmpdir(), 'pine-immutable-audit-'));
+  const directoryPath = await mkdtemp(join(tmpdir(), 'nexus-immutable-audit-'));
 
   return join(directoryPath, 'nested', filename);
 }

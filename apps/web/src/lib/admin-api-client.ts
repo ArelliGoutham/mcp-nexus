@@ -605,7 +605,7 @@ export type AdminMcpToolPreviewRunStatus =
 /** Safe masking state for sanitized MCP tool preview metadata. */
 export type AdminMcpToolPreviewMaskingStatus = 'clean' | 'masked' | 'rejected';
 
-/** Advisory developer suggested risk levels shown to Pine admins only as review hints. */
+/** Advisory developer suggested risk levels shown to MCP Nexus admins only as review hints. */
 export type AdminMcpToolPreviewSuggestedRiskLevel =
   | 'low'
   | 'medium'
@@ -613,7 +613,7 @@ export type AdminMcpToolPreviewSuggestedRiskLevel =
   | 'restricted'
   | 'unknown';
 
-/** Advisory developer suggested default permissions shown to Pine admins only as review hints. */
+/** Advisory developer suggested default permissions shown to MCP Nexus admins only as review hints. */
 export type AdminMcpToolPreviewSuggestedDefaultPermission =
   | 'allow_after_connection'
   | 'ask_user'
@@ -1435,7 +1435,7 @@ export async function listAdminAuditEvents(
   );
 }
 
-/** Lists safe provider profile submissions for Pine admin review. */
+/** Lists safe provider profile submissions for MCP Nexus admin review. */
 export async function listAdminProviderSubmissions(): Promise<AdminProviderSubmissionsResponse> {
   const body = await fetchAdminJson(
     '/admin/provider-submissions',
@@ -1445,7 +1445,7 @@ export async function listAdminProviderSubmissions(): Promise<AdminProviderSubmi
   return toSafeAdminProviderSubmissionsResponse(body);
 }
 
-/** Applies a Pine admin decision to a submitted provider profile draft. */
+/** Applies a MCP Nexus admin decision to a submitted provider profile draft. */
 export async function reviewAdminProviderSubmission(
   submissionId: string,
   input: AdminProviderSubmissionReviewInput,
@@ -1457,7 +1457,7 @@ export async function reviewAdminProviderSubmission(
   );
 }
 
-/** Lists safe MCP server submissions for Pine admin review. */
+/** Lists safe MCP server submissions for MCP Nexus admin review. */
 export async function listAdminMcpServerSubmissions(): Promise<AdminMcpServerSubmissionsResponse> {
   const body = await fetchAdminJson(
     '/admin/mcp-server-submissions',
@@ -1479,7 +1479,7 @@ export async function listAdminMcpEndpointValidationRuns(
   return toSafeAdminMcpEndpointValidationRunsResponse(body);
 }
 
-/** Lists sanitized MCP tools/list preview evidence for Pine admin review. */
+/** Lists sanitized MCP tools/list preview evidence for MCP Nexus admin review. */
 export async function listAdminMcpToolPreviewRuns(
   submissionId: string,
 ): Promise<AdminMcpToolPreviewRunsResponse> {
@@ -1503,7 +1503,7 @@ export async function importAdminMcpToolPreviewRun(
   return toSafeAdminMcpToolPreviewImportResponse(body);
 }
 
-/** Applies a Pine admin decision to a submitted MCP server draft. */
+/** Applies a MCP Nexus admin decision to a submitted MCP server draft. */
 export async function reviewAdminMcpServerSubmission(
   submissionId: string,
   input: AdminMcpServerSubmissionReviewInput,
@@ -1577,7 +1577,7 @@ export async function applyAdminSubmissionReviewDecision(
   return toSafeAdminSubmissionReviewDecisionResponse(body);
 }
 
-/** Lists safe marketplace listings for Pine admin review and operations. */
+/** Lists safe marketplace listings for MCP Nexus admin review and operations. */
 export async function listAdminMarketplaceListings(
   filters: AdminMarketplaceListingFilters = {},
 ): Promise<AdminMarketplaceListingsResponse> {
@@ -1619,7 +1619,7 @@ export async function listAdminMarketplaceListingBadges(
   return toSafeAdminMarketplaceVerificationBadgeListResponse(body);
 }
 
-/** Grants a Pine-reviewed marketplace verification badge. */
+/** Grants a MCP Nexus-reviewed marketplace verification badge. */
 export async function grantAdminMarketplaceListingBadge(
   listingId: string,
   input: AdminMarketplaceVerificationBadgeGrantInput,
@@ -1632,7 +1632,7 @@ export async function grantAdminMarketplaceListingBadge(
   return toSafeAdminMarketplaceVerificationBadgeMutationResponse(body);
 }
 
-/** Revokes an active Pine-reviewed marketplace verification badge. */
+/** Revokes an active MCP Nexus-reviewed marketplace verification badge. */
 export async function revokeAdminMarketplaceListingBadge(
   listingId: string,
   badgeId: string,

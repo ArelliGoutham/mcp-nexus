@@ -4,7 +4,7 @@
 
 Phase 5 turns MCP Nexus from a private connector gateway into a controlled marketplace. Slice 45 created the Phase 5 roadmap and fixed the process rule: all Phase 5 feature slices use subagent-driven development with TDD, spec review, code-quality review, audit review, observability review, and security/masking review after each task.
 
-Slice 46 is the first implementation slice for that marketplace. It adds the internal listing record that developers can draft and submit, and Pine admins can review, approve, publish, unpublish, or reject. End-user marketplace discovery is intentionally not included here; Slice 47 will expose published listings to customers.
+Slice 46 is the first implementation slice for that marketplace. It adds the internal listing record that developers can draft and submit, and MCP Nexus admins can review, approve, publish, unpublish, or reject. End-user marketplace discovery is intentionally not included here; Slice 47 will expose published listings to customers.
 
 The design follows these existing boundaries:
 
@@ -19,8 +19,8 @@ The design follows these existing boundaries:
 ### Actors
 
 - Provider developer: creates and maintains marketplace listing drafts for providers they belong to.
-- Pine admin: reviews submitted listings and can approve, reject, request changes, publish, and unpublish.
-- Pine security admin: required when a listing publish request includes security-sensitive claims or production-marketplace exposure.
+- MCP Nexus admin: reviews submitted listings and can approve, reject, request changes, publish, and unpublish.
+- MCP Nexus security admin: required when a listing publish request includes security-sensitive claims or production-marketplace exposure.
 - End user: not in this slice. End users only see marketplace listings after Slice 47.
 
 ### Listing State Machine
@@ -28,9 +28,9 @@ The design follows these existing boundaries:
 Marketplace listing states:
 
 - `draft`: developer-editable working copy.
-- `submitted`: locked developer submission awaiting Pine review.
-- `changes_requested`: developer-editable after Pine review asks for changes.
-- `approved`: reviewed by Pine and eligible for publish if provider/MCP records remain active.
+- `submitted`: locked developer submission awaiting MCP Nexus review.
+- `changes_requested`: developer-editable after MCP Nexus review asks for changes.
+- `approved`: reviewed by MCP Nexus and eligible for publish if provider/MCP records remain active.
 - `published`: visible to marketplace read surfaces added later.
 - `unpublished`: removed from marketplace read surfaces but still editable/resubmittable.
 - `rejected`: not published; developer can revise into a new draft revision.
@@ -46,12 +46,12 @@ Allowed transitions:
 | `rejected` | developer | update | `draft` |
 | `rejected` | developer | submit | `submitted` |
 | `unpublished` | developer | update | `draft` |
-| `submitted` | Pine admin | request changes | `changes_requested` |
-| `submitted` | Pine admin | reject | `rejected` |
-| `submitted` | Pine admin | approve | `approved` |
-| `approved` | Pine admin/security admin | publish | `published` |
-| `published` | Pine admin | unpublish | `unpublished` |
-| `unpublished` | Pine admin/security admin | publish | `published` |
+| `submitted` | MCP Nexus admin | request changes | `changes_requested` |
+| `submitted` | MCP Nexus admin | reject | `rejected` |
+| `submitted` | MCP Nexus admin | approve | `approved` |
+| `approved` | MCP Nexus admin/security admin | publish | `published` |
+| `published` | MCP Nexus admin | unpublish | `unpublished` |
+| `unpublished` | MCP Nexus admin/security admin | publish | `published` |
 
 Invalid transitions fail with typed 409 responses and safe audit records.
 
@@ -62,8 +62,8 @@ A listing can publish only when:
 - The linked provider exists and is active.
 - The linked MCP server exists, belongs to the provider, and is active.
 - At least one active endpoint exists for the MCP server in the target environment.
-- The listing has completed Pine admin approval.
-- If the listing includes security-sensitive claims or production exposure, the caller has Pine security admin capability.
+- The listing has completed MCP Nexus admin approval.
+- If the listing includes security-sensitive claims or production exposure, the caller has MCP Nexus security admin capability.
 
 Security-sensitive claims are detected through safe listing fields only. Endpoint URLs, auth refs, secrets, raw provider validation output, and raw review notes are never used as publishable listing content.
 
@@ -116,7 +116,7 @@ Repository outputs must expose only safe fields. They must never include endpoin
 
 ### Developer APIs
 
-All developer APIs require authenticated Pine user session and provider membership.
+All developer APIs require authenticated MCP Nexus user session and provider membership.
 
 - `GET /developer/marketplace-listings`
   - Lists listing drafts for providers the developer belongs to.
@@ -137,7 +137,7 @@ All developer APIs require authenticated Pine user session and provider membersh
 
 ### Admin APIs
 
-All admin APIs require Pine admin capability unless stated otherwise.
+All admin APIs require MCP Nexus admin capability unless stated otherwise.
 
 - `GET /admin/marketplace-listings`
   - Lists listings for review and operations.
@@ -154,7 +154,7 @@ All admin APIs require Pine admin capability unless stated otherwise.
 
 - `POST /admin/marketplace-listings/:listingId/publish`
   - Publishes `approved` or `unpublished` listings after eligibility checks.
-  - Requires Pine security admin when `security_review_required=true` or `target_environments` includes `prod`.
+  - Requires MCP Nexus security admin when `security_review_required=true` or `target_environments` includes `prod`.
 
 - `POST /admin/marketplace-listings/:listingId/unpublish`
   - Unpublishes `published` listings.
@@ -225,7 +225,7 @@ Add a provider developer marketplace-listing workflow surface. It should:
 - Show listing draft status for provider-owned MCP servers.
 - Allow creating/editing a draft.
 - Allow submitting editable listings.
-- Show Pine review result summaries safely.
+- Show MCP Nexus review result summaries safely.
 - Never show internal admin notes, endpoint URLs, auth refs, or provider secrets.
 
 ### Admin UI
@@ -235,7 +235,7 @@ Add marketplace listing review UI to the admin portal. It should:
 - Show listing review queues by status.
 - Show safe listing details and publish eligibility.
 - Support approve, request changes, reject, publish, and unpublish actions.
-- Indicate when Pine security admin is required.
+- Indicate when MCP Nexus security admin is required.
 - Keep metadata compact and readable.
 
 End-user marketplace browsing is excluded until Slice 47.

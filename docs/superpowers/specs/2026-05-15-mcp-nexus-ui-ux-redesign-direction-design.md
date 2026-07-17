@@ -238,7 +238,7 @@ Use a restrained operational palette:
 - Background: light cool gray.
 - Panels: white.
 - Lines: subtle blue-gray.
-- Primary action: Pine green.
+- Primary action: MCP green.
 - Secondary accents: restrained blue, amber, red, and purple only where semantically useful.
 
 Do not use:

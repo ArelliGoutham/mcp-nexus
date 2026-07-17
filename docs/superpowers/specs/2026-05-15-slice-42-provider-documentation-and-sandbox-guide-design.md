@@ -14,10 +14,10 @@ Slice 42 creates the provider onboarding documentation and sandbox guidance. It 
 ## Goals
 
 - Add a dedicated Docusaurus provider onboarding guide.
-- Document the controlled provider submission lifecycle from membership through Pine approval.
+- Document the controlled provider submission lifecycle from membership through MCP Nexus approval.
 - Document MCP endpoint transport, health, timeout, auth, and metadata requirements.
 - Document OAuth callback, resource metadata, and auth-boundary expectations.
-- Document tool metadata, risk classification, advisory suggestions, and final Pine review ownership.
+- Document tool metadata, risk classification, advisory suggestions, and final MCP Nexus review ownership.
 - Add a sandbox and local MCP validation guide with safe examples.
 - Add a provider submission checklist that developers can follow before review.
 - Link onboarding pages to generated API reference pages where relevant.
@@ -43,7 +43,7 @@ Primary audience:
 
 Secondary audience:
 
-- Pine admins and security admins reviewing provider-submitted MCP integrations.
+- MCP Nexus admins and security admins reviewing provider-submitted MCP integrations.
 - Internal engineers extending the developer onboarding workflow.
 
 ## Documentation Information Architecture
@@ -75,8 +75,8 @@ The overview page must explain:
 - MCP Nexus is a controlled registry and gateway, not a public marketplace in Phase 4.
 - Provider developers need the `provider_developer` role plus active membership to an owned provider.
 - Provider developers can draft and submit metadata, run validation, preview tools, and read safe review feedback.
-- Provider developers cannot self-approve, enable production endpoints, enable tools for customers, view internal reviewer notes, or access Pine admin dashboards.
-- Pine admins and security admins retain production approval and final tool classification.
+- Provider developers cannot self-approve, enable production endpoints, enable tools for customers, view internal reviewer notes, or access MCP Nexus admin dashboards.
+- MCP Nexus admins and security admins retain production approval and final tool classification.
 
 ## Submission Lifecycle Guide
 
@@ -90,7 +90,7 @@ The submission lifecycle page must document:
   - `rejected`
 - MCP server submission states use the same lifecycle.
 - Developers can edit only `draft` and `changes_requested`.
-- Pine admin approval promotes controlled registry records.
+- MCP Nexus admin approval promotes controlled registry records.
 - Production-sensitive approval gates may require security-visible admin capability.
 - Review feedback returned to developers is safe and may omit internal notes.
 
@@ -160,7 +160,7 @@ The tool metadata page must document:
 - Tool preview is advisory.
 - MCP Nexus discovers tool names, descriptions, schemas, and safe counts through validation/preview flows.
 - Provider developers can suggest categories, risk notes, and visibility rationale.
-- Pine admins retain final classification and default permission decisions.
+- MCP Nexus admins retain final classification and default permission decisions.
 - High-risk and restricted tools require extra controls from Phase 3.
 - Tool descriptions should be concrete, user-safe, and should not include credentials, private URLs, proprietary request examples, or raw customer data.
 - Input schemas should avoid broad untyped payloads where possible.
@@ -205,7 +205,7 @@ The checklist page must group readiness checks:
 - Review readiness.
 - Secret-handling confirmation.
 
-Each item must be phrased as a concrete developer action. It must not require direct database access or internal Pine admin tools.
+Each item must be phrased as a concrete developer action. It must not require direct database access or internal MCP Nexus admin tools.
 
 ## Security And Masking
 
@@ -215,7 +215,7 @@ All pages must follow these rules:
 - Do not show bearer tokens, refresh tokens, provider tokens, auth codes, OTPs, passwords, API keys, cookies, OAuth client secrets, session IDs, or real callback state values.
 - Do not show raw provider response bodies.
 - Do not instruct developers to paste secrets into metadata, comments, tickets, screenshots, or docs.
-- Do not suggest bypassing Pine admin/security review.
+- Do not suggest bypassing MCP Nexus admin/security review.
 - Explicitly state that production no-auth endpoints are rejected.
 - Explicitly state that developer suggestions do not enable tools or publish registry changes.
 

@@ -98,29 +98,29 @@ describe('OpenAPI generation', () => {
         API_PUBLIC_URL: 'https://api.example.test',
       },
       {
-        DATABASE_URL: 'postgres://fallback.example.test/pine',
+        DATABASE_URL: 'postgres://fallback.example.test/mcp_nexus',
         SESSION_SECRET: 'fallback-session-secret',
       },
     );
 
     expect(env.API_PUBLIC_URL).toBe('https://api.example.test');
-    expect(env.DATABASE_URL).toBe('postgres://fallback.example.test/pine');
+    expect(env.DATABASE_URL).toBe('postgres://fallback.example.test/mcp_nexus');
     expect(env.SESSION_SECRET).toBe('fallback-session-secret');
   });
 
   it('lets caller-provided OpenAPI generation env values override fallbacks', () => {
     const env = buildOpenApiGenerationEnv(
       {
-        DATABASE_URL: 'postgres://runtime.example.test/pine',
+        DATABASE_URL: 'postgres://runtime.example.test/mcp_nexus',
         SESSION_SECRET: 'runtime-session-secret',
       },
       {
-        DATABASE_URL: 'postgres://fallback.example.test/pine',
+        DATABASE_URL: 'postgres://fallback.example.test/mcp_nexus',
         SESSION_SECRET: 'fallback-session-secret',
       },
     );
 
-    expect(env.DATABASE_URL).toBe('postgres://runtime.example.test/pine');
+    expect(env.DATABASE_URL).toBe('postgres://runtime.example.test/mcp_nexus');
     expect(env.SESSION_SECRET).toBe('runtime-session-secret');
   });
 

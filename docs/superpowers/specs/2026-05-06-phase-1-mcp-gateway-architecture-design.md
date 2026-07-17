@@ -1100,15 +1100,15 @@ Example local integration configuration:
 ```text
 MCP_NEXUS_ENV=local
 AUTH_MODE=dev
-APP_BASE_URL=https://pine-local.example-tunnel.dev
-MCP_PUBLIC_URL=https://pine-local.example-tunnel.dev/mcp
+APP_BASE_URL=https://mcp-nexus-local.example-tunnel.dev
+MCP_PUBLIC_URL=https://mcp-nexus-local.example-tunnel.dev/mcp
 LOGGING_ENABLED=false
 ```
 
 Example local provider callback:
 
 ```text
-https://pine-local.example-tunnel.dev/provider-auth/swiggy/callback
+https://mcp-nexus-local.example-tunnel.dev/provider-auth/swiggy/callback
 ```
 
 ### Dev

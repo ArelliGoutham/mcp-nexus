@@ -128,7 +128,7 @@ test('rejects sensitive Phase 15 local observability evidence values', () => {
     'Cookie: mcp_nexus_session=abcdefghijklmnop',
     'client_secret=super-secret-value',
     'https://api.example.com/oauth/callback?code=abc123&state=xyz456',
-    'DATABASE_URL=postgres://user:password@db.example.com/pine',
+    'DATABASE_URL=postgres://user:password@db.example.com/mcp_nexus',
     'REDIS_URL=redis://:password@redis.example.com:6379',
     'raw logs from the auth service',
     'raw traces from the MCP call',
@@ -517,7 +517,7 @@ Update the `initialSourceManifest` entry for `compose_runtime_services` in
         '4000:4000',
         '3000:3000',
         'API_HOST: 0.0.0.0',
-        'DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus',
+        'DATABASE_URL: postgres://mcp_nexus:pinedev@postgres:5432/mcp_nexus',
         'REDIS_URL: redis://redis:6379',
         'IMMUTABLE_AUDIT_FILE_PATH: /var/log/mcp-nexus/immutable-audit.jsonl',
         'ALERT_FILE_PATH: /var/log/mcp-nexus/alerts.jsonl',
@@ -657,7 +657,7 @@ services:
       pnpm config set store-dir /pnpm/store &&
       pnpm db:migrate
     environment:
-      DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus
+      DATABASE_URL: postgres://mcp_nexus:pinedev@postgres:5432/mcp_nexus
     volumes:
       - .:/workspace
       - mcp-nexus-node-modules:/workspace/node_modules
@@ -679,7 +679,7 @@ services:
       pnpm db:seed:registry
     environment:
       MCP_NEXUS_ENV: local
-      DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus
+      DATABASE_URL: postgres://mcp_nexus:pinedev@postgres:5432/mcp_nexus
       API_PUBLIC_URL: http://localhost:4000
       APP_BASE_URL: http://localhost:3000
       MCP_PUBLIC_URL: http://localhost:4000/mcp
@@ -707,7 +707,7 @@ services:
       API_PUBLIC_URL: http://localhost:4000
       APP_BASE_URL: http://localhost:3000
       MCP_PUBLIC_URL: http://localhost:4000/mcp
-      DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus
+      DATABASE_URL: postgres://mcp_nexus:pinedev@postgres:5432/mcp_nexus
       REDIS_URL: redis://redis:6379
       KEYCLOAK_ISSUER_URL: http://localhost:8080/realms/mcp-nexus
       KEYCLOAK_CLIENT_ID: mcp-nexus-web

@@ -609,7 +609,7 @@ describe('admin unified review workflow routes', () => {
     expect(services.submissionReviewRepository.createEvent).not.toHaveBeenCalled();
   });
 
-  it('allows pine admins to add developer-visible safe review comments with safe audit metadata', async () => {
+  it('allows mcp-nexus admins to add developer-visible safe review comments with safe audit metadata', async () => {
     const services = createServices({ roles: ['pine_admin'] });
     const app = await buildApiApp(config, { serviceFactory: () => services });
 
@@ -657,7 +657,7 @@ describe('admin unified review workflow routes', () => {
     );
   });
 
-  it('allows pine admins to add internal safe review comments', async () => {
+  it('allows mcp-nexus admins to add internal safe review comments', async () => {
     const services = createServices({ roles: ['pine_admin'] });
     const app = await buildApiApp(config, { serviceFactory: () => services });
 
@@ -684,7 +684,7 @@ describe('admin unified review workflow routes', () => {
     );
   });
 
-  it('allows pine admins to update checklist gates with safe audit metadata', async () => {
+  it('allows mcp-nexus admins to update checklist gates with safe audit metadata', async () => {
     const services = createServices({ roles: ['pine_admin'] });
     const app = await buildApiApp(config, { serviceFactory: () => services });
 

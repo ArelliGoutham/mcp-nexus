@@ -30,7 +30,7 @@ describe('marketplace verification badge catalog', () => {
       identity_verified: {
         key: 'identity_verified',
         label: 'Identity verified',
-        description: 'Pine verified the provider identity for the scoped environment.',
+        description: 'MCP Nexus verified the provider identity for the scoped environment.',
         sensitivity: 'standard',
         eligibleListingStatuses: ['approved', 'published'],
         allowedEnvironments: allEnvironments,
@@ -38,7 +38,7 @@ describe('marketplace verification badge catalog', () => {
       oauth_verified: {
         key: 'oauth_verified',
         label: 'OAuth verified',
-        description: 'Pine verified the provider OAuth setup for the scoped environment.',
+        description: 'MCP Nexus verified the provider OAuth setup for the scoped environment.',
         sensitivity: 'standard',
         eligibleListingStatuses: ['approved', 'published'],
         allowedEnvironments: allEnvironments,
@@ -46,7 +46,7 @@ describe('marketplace verification badge catalog', () => {
       security_reviewed: {
         key: 'security_reviewed',
         label: 'Security reviewed',
-        description: 'Pine security reviewed the listing for the scoped environment.',
+        description: 'MCP Nexus security reviewed the listing for the scoped environment.',
         sensitivity: 'security_sensitive',
         eligibleListingStatuses: ['published'],
         allowedEnvironments: allEnvironments,
@@ -54,7 +54,7 @@ describe('marketplace verification badge catalog', () => {
       production_ready: {
         key: 'production_ready',
         label: 'Production ready',
-        description: 'Pine security approved production marketplace readiness.',
+        description: 'MCP Nexus security approved production marketplace readiness.',
         sensitivity: 'security_sensitive',
         eligibleListingStatuses: ['published'],
         allowedEnvironments: ['prod'],
@@ -62,7 +62,7 @@ describe('marketplace verification badge catalog', () => {
       data_handling_reviewed: {
         key: 'data_handling_reviewed',
         label: 'Data handling reviewed',
-        description: 'Pine reviewed safe data handling for the scoped environment.',
+        description: 'MCP Nexus reviewed safe data handling for the scoped environment.',
         sensitivity: 'security_sensitive',
         eligibleListingStatuses: ['published'],
         allowedEnvironments: allEnvironments,

@@ -9,7 +9,7 @@
 
 Add the minimum production-grade identity and provider membership foundation for external provider developers.
 
-This slice introduces a new actor type, `provider_developer`, without weakening the existing customer and Pine admin boundaries. It must prove that provider developers can access only developer-onboarding resources owned by their provider organization, while `end_user`, `pine_admin`, `pine_security_admin`, and `pine_readonly_admin` keep their existing behavior.
+This slice introduces a new actor type, `provider_developer`, without weakening the existing customer and MCP Nexus admin boundaries. It must prove that provider developers can access only developer-onboarding resources owned by their provider organization, while `end_user`, `pine_admin`, `pine_security_admin`, and `pine_readonly_admin` keep their existing behavior.
 
 ## Product Boundary
 
@@ -22,7 +22,7 @@ In scope:
 - Developer session capability API.
 - Server-side provider ownership policy.
 - Access-denied responses for developer onboarding routes.
-- Pine admin membership management primitives.
+- MCP Nexus admin membership management primitives.
 - Audit events for membership changes and denied developer access.
 - Documentation for local developer/admin test users.
 
@@ -78,7 +78,7 @@ Exact usernames/passwords must remain environment/local-doc controlled. Do not b
 
 ## Data Model
 
-Add a provider developer membership model that links an authenticated Pine user to a provider organization.
+Add a provider developer membership model that links an authenticated MCP Nexus user to a provider organization.
 
 Recommended logical shape:
 
@@ -111,7 +111,7 @@ developer
 owner
 ```
 
-`owner` is provider-organization ownership inside MCP Nexus. It is not a Pine admin role and cannot approve production registry changes.
+`owner` is provider-organization ownership inside MCP Nexus. It is not a MCP Nexus admin role and cannot approve production registry changes.
 
 ### Persistence Rules
 
@@ -163,7 +163,7 @@ Behavior:
 - Authenticated `end_user` only: `403`.
 - Authenticated `provider_developer` with no active membership: `403` with safe access-denied details.
 - Authenticated `provider_developer` with active membership: `200`.
-- Authenticated Pine admin without `provider_developer`: not a developer session unless they also have a developer membership.
+- Authenticated MCP Nexus admin without `provider_developer`: not a developer session unless they also have a developer membership.
 
 ### Owned Provider Check
 
@@ -179,7 +179,7 @@ Expected decisions:
 - Deny inactive memberships.
 - Deny same-role but different-provider access.
 - Deny `end_user` without provider membership.
-- Deny Pine admin-as-admin unless the API explicitly supports admin override.
+- Deny MCP Nexus admin-as-admin unless the API explicitly supports admin override.
 
 This policy should live outside route handlers and be testable without HTTP.
 
@@ -342,7 +342,7 @@ Slice 35 is complete when:
 - Provider membership persistence exists and is covered by tests.
 - Developer session API returns safe capabilities and memberships for active owned providers.
 - Server-side policy denies non-owned provider access.
-- Pine admin can manage memberships; read-only/security-only users cannot mutate.
+- MCP Nexus admin can manage memberships; read-only/security-only users cannot mutate.
 - `end_user` cannot access developer onboarding APIs.
 - Provider developers cannot access internal admin APIs.
 - Membership changes and denied access emit masked audit events.

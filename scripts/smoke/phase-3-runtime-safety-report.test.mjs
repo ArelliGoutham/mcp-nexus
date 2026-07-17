@@ -110,7 +110,7 @@ test('explicit PostgreSQL scan fails when required production runtime safety row
       status: 'fail',
       reason: 'postgres_scan_failed',
     });
-    assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/pine/u);
+    assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/mcp_nexus/u);
   }
 });
 
@@ -129,13 +129,13 @@ test('explicit PostgreSQL scan passes when required production runtime safety ro
     status: 'pass',
     reason: 'postgres_scan_passed',
   });
-  assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/pine/u);
+  assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/mcp_nexus/u);
 });
 
 test('explicit PostgreSQL scan connection and query errors fail with sanitized evidence', async () => {
   for (const pgModule of [
-    buildFakePgModule([], { connectError: new Error('postgres://user:pass@db.example/pine') }),
-    buildFakePgModule([], { queryError: new Error('DATABASE_URL=postgres://user:pass@db.example/pine') }),
+    buildFakePgModule([], { connectError: new Error('postgres://user:pass@db.example/mcp_nexus') }),
+    buildFakePgModule([], { queryError: new Error('DATABASE_URL=postgres://user:pass@db.example/mcp_nexus') }),
   ]) {
     const report = await buildPhase3RuntimeSafetyReport({
       env: buildProductionPostgresScanEnv(),
@@ -148,7 +148,7 @@ test('explicit PostgreSQL scan connection and query errors fail with sanitized e
       status: 'fail',
       reason: 'postgres_scan_failed',
     });
-    assert.doesNotMatch(JSON.stringify(report), /DATABASE_URL|postgres:\/\/user:pass@db\.example\/pine/u);
+    assert.doesNotMatch(JSON.stringify(report), /DATABASE_URL|postgres:\/\/user:pass@db\.example\/mcp_nexus/u);
   }
 });
 
@@ -158,7 +158,7 @@ test('report output excludes sensitive runtime values and unsafe references', as
   const report = await runPhase3RuntimeSafetyReport({
     env: {
       MCP_NEXUS_ENV: 'local',
-      DATABASE_URL: 'postgres://user:pass@db.example/pine?sslmode=require',
+      DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus?sslmode=require',
       REDIS_URL: 'redis://:pass@cache.example:6379/0',
       AUTH_CONFIG_REF: 'provider-auth-config:unsafe',
       PROVIDER_ENDPOINT_URL: 'https://mcp.example.test/tool?token=unsafe',
@@ -209,7 +209,7 @@ function buildProductionPostgresScanEnv() {
     RUNTIME_SAFETY_POLICY_SOURCE: 'database',
     RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
     RUNTIME_SAFETY_REPORT_POSTGRES_SCAN: '1',
-    DATABASE_URL: 'postgres://user:pass@db.example/pine',
+    DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus',
     REDIS_URL: 'redis://cache.example:6379/0',
   };
 }

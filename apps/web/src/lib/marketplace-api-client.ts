@@ -40,7 +40,7 @@ const compactUnsafeMarketplaceListingUrlMaterialPattern =
 type JsonObject = Record<string, unknown>;
 type ResponseValidator<T> = (body: unknown) => body is T;
 
-/** Pine environment filter supported by user marketplace discovery. */
+/** MCP Nexus environment filter supported by user marketplace discovery. */
 export type MarketplaceEnvironment = 'local' | 'dev' | 'uat' | 'prod';
 export type MarketplaceVerificationBadgeKey = keyof typeof marketplaceVerificationBadgeLabels;
 

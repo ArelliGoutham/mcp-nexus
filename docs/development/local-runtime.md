@@ -293,7 +293,7 @@ tools only after registry, endpoint, connection, scope, no-auth policy, and
 permission checks pass for the authenticated user. Inserted Slice 10 completed
 MCP Nexus Keycloak browser login and MCP OAuth authorize resume. Slice 11B
 validates the local no-auth downstream fixture call and documents the
-credential-gated Swiggy validation path. The local completion path proves Pine
+credential-gated Swiggy validation path. The local completion path proves MCP Nexus
 Connect persistence, vault boundaries, deep-link handling, permission mutation
 behavior, external tool exposure, approved local provider routing, and blocked
 local provider routing without using real provider credentials.

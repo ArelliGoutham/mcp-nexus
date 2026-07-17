@@ -18,7 +18,7 @@ In scope:
 - Submission state machine: `draft`, `submitted`, `changes_requested`, `approved`, `rejected`.
 - Developer APIs for owned provider submissions.
 - Developer portal submission UI backed by live API data.
-- Pine admin review queue and review actions.
+- MCP Nexus admin review queue and review actions.
 - Approved submissions create or update provider registry records through admin-controlled service logic.
 - Audit events for create, update, submit, approve, reject, and request-changes transitions.
 
@@ -124,7 +124,7 @@ Developer APIs:
 - `PATCH /developer/provider-submissions/:submissionId`
   - Updates editable fields for an owned `draft` or `changes_requested` submission.
 - `POST /developer/provider-submissions/:submissionId/submit`
-  - Submits an owned `draft` or `changes_requested` submission for Pine review.
+  - Submits an owned `draft` or `changes_requested` submission for MCP Nexus review.
 
 Admin APIs:
 
@@ -198,7 +198,7 @@ Update provider developer docs with:
 - Developers cannot create or mutate submissions for unowned providers.
 - Developers cannot update approved or rejected submissions.
 - Developers cannot approve or directly write production registry.
-- Pine admins can approve, reject, or request changes.
+- MCP Nexus admins can approve, reject, or request changes.
 - Read-only admins can view review queue but cannot review.
 - Approved submission updates registry provider display name and description through admin service.
 - Audit events are written for state changes and contain no secrets.

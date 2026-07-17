@@ -490,7 +490,7 @@ export type MarketplaceListingStatus =
   | 'rejected';
 
 /**
- * Row shape for internal marketplace listing drafts and Pine review state.
+ * Row shape for internal marketplace listing drafts and MCP Nexus review state.
  * Listing rows store only safe marketplace content and safe reviewer summaries.
  */
 export interface MarketplaceListingTable {
