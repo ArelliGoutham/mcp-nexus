@@ -101,8 +101,8 @@ const developerSession = {
     {
       id: 'membership-2',
       providerId: 'provider-2',
-      providerSlug: 'pinecommerce',
-      providerDisplayName: 'Pinecommerce',
+      providerSlug: 'mcpcommerce',
+      providerDisplayName: 'MCPCommerce',
       userId: 'developer-1',
       userSubject: 'keycloak|developer',
       userEmail: 'developer@example.test',
@@ -152,10 +152,10 @@ describe('DeveloperPortalView', () => {
           submittedByUserId: 'developer-1',
           reviewedByUserId: null,
           status: 'submitted',
-          providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pinecommerce',
+          providerSlug: 'mcpcommerce',
+          providerDisplayName: 'MCPCommerce',
           description: null,
-          supportEmail: 'support@pinecommerce.example',
+          supportEmail: 'support@mcpcommerce.example',
           supportUrl: null,
           businessWebsiteUrl: null,
           documentationUrl: null,
@@ -239,9 +239,9 @@ describe('DeveloperPortalView', () => {
           submittedByUserId: 'developer-1',
           reviewedByUserId: 'admin-1',
           status: 'approved',
-          providerSlug: 'pinecommerce',
-          mcpServerSlug: 'pinecommerce-catalog',
-          mcpServerDisplayName: 'Pinecommerce Catalog',
+          providerSlug: 'mcpcommerce',
+          mcpServerSlug: 'mcpcommerce-catalog',
+          mcpServerDisplayName: 'MCPCommerce Catalog',
           description: 'Catalog MCP.',
           categorySlug: 'catalog',
           authBoundary: 'provider',
@@ -415,7 +415,7 @@ describe('DeveloperPortalView', () => {
         createReviewFeedback({
           resourceType: 'provider_submission',
           resourceId: 'submission-2',
-          title: 'Pinecommerce',
+          title: 'MCPCommerce',
           status: 'changes_requested',
           safeMessage: 'Please add validation evidence for the production endpoint.',
         }),
@@ -459,10 +459,10 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Build and validate provider MCP integrations' })).toBeTruthy();
     const providerSwitcher = screen.getByLabelText('Active provider membership');
     expect(within(providerSwitcher).getByRole('button', { name: 'Swiggy' })).toBeTruthy();
-    expect(within(providerSwitcher).getByRole('button', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(within(providerSwitcher).getByRole('button', { name: 'MCPCommerce' })).toBeTruthy();
 
-    fireEvent.click(within(providerSwitcher).getByRole('button', { name: 'Pinecommerce' }));
-    expect(screen.getByText('Selected provider: Pinecommerce')).toBeTruthy();
+    fireEvent.click(within(providerSwitcher).getByRole('button', { name: 'MCPCommerce' }));
+    expect(screen.getByText('Selected provider: MCPCommerce')).toBeTruthy();
 
     const checklist = screen.getByRole('list', { name: 'Onboarding checklist' });
     expect(within(checklist).getByText('Provider profile')).toBeTruthy();
@@ -483,7 +483,7 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Provider memberships' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Swiggy' })).toBeTruthy();
     expect(screen.getByText('developer')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'MCPCommerce' })).toBeTruthy();
     expect(screen.getByText('owner')).toBeTruthy();
   });
 
@@ -494,7 +494,7 @@ describe('DeveloperPortalView', () => {
 
     const controls = screen.getByLabelText('Provider analytics controls');
     expect(within(controls).getByRole('button', { name: 'Swiggy' })).toBeTruthy();
-    expect(within(controls).getByRole('button', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(within(controls).getByRole('button', { name: 'MCPCommerce' })).toBeTruthy();
 
     expect(await screen.findByRole('heading', { name: 'Swiggy' })).toBeTruthy();
     expect(getProviderAnalyticsSummary).toHaveBeenCalledWith('provider-1');
@@ -527,10 +527,10 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView activeSection="analytics" />);
 
     await screen.findByRole('heading', { name: 'Provider analytics' });
-    fireEvent.click(screen.getByRole('button', { name: 'Pinecommerce' }));
+    fireEvent.click(screen.getByRole('button', { name: 'MCPCommerce' }));
 
     await waitFor(() => expect(getProviderAnalyticsSummary).toHaveBeenCalledWith('provider-2'));
-    expect(screen.getByText('Selected provider: Pinecommerce')).toBeTruthy();
+    expect(screen.getByText('Selected provider: MCPCommerce')).toBeTruthy();
   });
 
   it('ignores stale provider analytics report responses after provider switch', async () => {
@@ -547,11 +547,11 @@ describe('DeveloperPortalView', () => {
 
     await screen.findByRole('heading', { name: 'Provider analytics' });
     fireEvent.click(await screen.findByRole('button', { name: 'Load report summary' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Pinecommerce' }));
+    fireEvent.click(screen.getByRole('button', { name: 'MCPCommerce' }));
     resolveReport(createProviderAnalyticsReport());
 
     await waitFor(() => expect(getProviderAnalyticsSummary).toHaveBeenCalledWith('provider-2'));
-    expect(screen.getByText('Selected provider: Pinecommerce')).toBeTruthy();
+    expect(screen.getByText('Selected provider: MCPCommerce')).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Provider analytics report summary' })).toBeNull(),
     );
@@ -663,7 +663,7 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Validation' })).toBeTruthy();
     expect(await screen.findByText('Swiggy Food')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Swiggy' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'MCPCommerce' })).toBeTruthy();
     expect(screen.getAllByText('failed').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Provider OAuth metadata is unreachable.').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('mcp.swiggy.example')).toBeTruthy();
@@ -835,10 +835,10 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView activeSection="submissions" />);
 
     const providerCard = await screen.findByRole('article', {
-      name: 'Pinecommerce provider submission',
+      name: 'MCPCommerce provider submission',
     });
 
-    expect(within(providerCard).getByText('Latest Pine feedback')).toBeTruthy();
+    expect(within(providerCard).getByText('Latest MCP Nexus feedback')).toBeTruthy();
     expect(within(providerCard).getByText('Review status: changes requested')).toBeTruthy();
     expect(
       within(providerCard).getByText('Please add validation evidence for the production endpoint.'),
@@ -854,7 +854,7 @@ describe('DeveloperPortalView', () => {
       name: 'Swiggy Food MCP server submission',
     });
 
-    expect(within(mcpCard).getByText('Latest Pine feedback')).toBeTruthy();
+    expect(within(mcpCard).getByText('Latest MCP Nexus feedback')).toBeTruthy();
     expect(
       within(mcpCard).getByText(
         'Tool preview is approved; production gate still needs security review.',
@@ -1430,7 +1430,7 @@ describe('DeveloperPortalView', () => {
       within(serverSelect).getByRole('option', { name: 'swiggy / Swiggy Marketplace Food' }),
     ).toBeTruthy();
     expect(
-      within(serverSelect).queryByRole('option', { name: 'pinecommerce / Pinecommerce Catalog' }),
+      within(serverSelect).queryByRole('option', { name: 'mcpcommerce / MCPCommerce Catalog' }),
     ).toBeNull();
 
     fireEvent.change(providerSelect, { target: { value: 'provider-2' } });
@@ -1441,20 +1441,20 @@ describe('DeveloperPortalView', () => {
       within(serverSelect).queryByRole('option', { name: 'swiggy / Swiggy Marketplace Food' }),
     ).toBeNull();
     expect(
-      within(serverSelect).getByRole('option', { name: 'pinecommerce / Pinecommerce Catalog' }),
+      within(serverSelect).getByRole('option', { name: 'mcpcommerce / MCPCommerce Catalog' }),
     ).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Title'), {
-      target: { value: 'Pinecommerce Catalog Listing' },
+      target: { value: 'MCPCommerce Catalog Listing' },
     });
     fireEvent.change(screen.getByLabelText('Slug'), {
-      target: { value: 'pinecommerce-catalog-listing' },
+      target: { value: 'mcpcommerce-catalog-listing' },
     });
     fireEvent.change(screen.getByLabelText('Short description'), {
-      target: { value: 'Browse Pinecommerce catalog data.' },
+      target: { value: 'Browse MCPCommerce catalog data.' },
     });
     fireEvent.change(screen.getByLabelText('Long description'), {
-      target: { value: 'Safe Pinecommerce catalog marketplace copy.' },
+      target: { value: 'Safe MCPCommerce catalog marketplace copy.' },
     });
     fireEvent.change(screen.getByLabelText('Categories'), { target: { value: 'catalog' } });
     fireEvent.change(screen.getByLabelText('Target environments'), {

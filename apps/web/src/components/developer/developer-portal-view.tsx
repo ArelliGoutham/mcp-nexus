@@ -930,7 +930,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
                     <span className="pc-badge">{submission.categorySlug}</span>
                   )}
                   {submission.reviewComment === null && reviewFeedback === undefined ? null : (
-                    <span className="pc-badge pc-badge-warning">Pine feedback available</span>
+                    <span className="pc-badge pc-badge-warning">MCP Nexus feedback available</span>
                   )}
                 </span>
                 <DeveloperReviewFeedbackPanel reviewFeedback={reviewFeedback} />
@@ -1150,7 +1150,7 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
         <p className="eyebrow">Developer portal</p>
         <h2>Marketplace listings</h2>
         <p>
-          Prepare safe marketplace copy for provider-owned MCP servers and submit drafts for Pine
+          Prepare safe marketplace copy for provider-owned MCP servers and submit drafts for MCP Nexus
           review.
         </p>
       </header>
@@ -2296,7 +2296,7 @@ function DeveloperReviewFeedbackPanel({
       className="pc-inline-detail"
       aria-label={`${reviewFeedback.item.title} MCP Nexus review feedback`}
     >
-      <strong>Latest Pine feedback</strong>
+      <strong>Latest MCP Nexus feedback</strong>
       <span>Review status: {formatSubmissionStatus(reviewFeedback.item.status)}</span>
       <span>Validation: {reviewFeedback.validationSummary.status}</span>
       <span>Tool preview: {reviewFeedback.toolPreviewSummary.status}</span>
@@ -2399,7 +2399,7 @@ function McpServerSubmissionCard({
         })}
       </section>
       {submission.reviewComment === null ? null : (
-        <span className="pc-badge pc-badge-warning">Pine feedback available</span>
+        <span className="pc-badge pc-badge-warning">MCP Nexus feedback available</span>
       )}
       <DeveloperReviewFeedbackPanel reviewFeedback={reviewFeedback} />
       <div className="connector-actions">
