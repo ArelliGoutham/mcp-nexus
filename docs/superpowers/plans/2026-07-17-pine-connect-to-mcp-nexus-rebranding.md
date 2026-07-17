@@ -291,7 +291,7 @@ Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 
 ## Task 4: Replace Credential and Edge-Case Variants
 
-Replace `POSTGRES_USER: pine`, `POSTGRES_PASSWORD: pinedev`, `pg_isready -U pine`, and the single lowercase `pine connect` occurrence.
+Replace `POSTGRES_USER: pine`, `POSTGRES_PASSWORD: pinedev`, `pg_isready -U nexus`, and the single lowercase `mcp nexus` occurrence.
 
 **Files:** `docker-compose.yml` primarily; residual scan across all source files.
 
@@ -309,33 +309,33 @@ cd /Users/arelligoutham/Desktop/mcp-nexus
 perl -pi -e 's/POSTGRES_PASSWORD: pinedev/POSTGRES_PASSWORD: nexusdev/g' docker-compose.yml
 ```
 
-- [ ] **Step 3: Replace `pg_isready -U pine` → `pg_isready -U nexus`**
+- [ ] **Step 3: Replace `pg_isready -U nexus` → `pg_isready -U nexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-perl -pi -e 's/pg_isready -U pine/pg_isready -U nexus/g' docker-compose.yml
+perl -pi -e 's/pg_isready -U nexus/pg_isready -U nexus/g' docker-compose.yml
 ```
 
 Also run across any other files that might reference it:
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-rg -l "pg_isready -U pine" \
+rg -l "pg_isready -U nexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" \
-  | xargs perl -pi -e 's/pg_isready -U pine/pg_isready -U nexus/g'
+  | xargs perl -pi -e 's/pg_isready -U nexus/pg_isready -U nexus/g'
 ```
 
-- [ ] **Step 4: Replace `pine connect` (lowercase) → `mcp nexus`**
+- [ ] **Step 4: Replace `mcp nexus` (lowercase) → `mcp nexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-rg -l "pine connect" \
+rg -l "mcp nexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
-  | xargs perl -pi -e 's/pine connect/mcp nexus/g'
+  | xargs perl -pi -e 's/mcp nexus/mcp nexus/g'
 ```
 
 - [ ] **Step 5: Also update the .env.example file** (DATABASE_URL user if present)

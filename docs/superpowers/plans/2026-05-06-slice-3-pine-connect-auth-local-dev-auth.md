@@ -1110,7 +1110,7 @@ Commit:
 
 ```bash
 git add apps/web
-git commit -m "feat: add pine connect auth web screen"
+git commit -m "feat: add mcp nexus auth web screen"
 ```
 
 ---
