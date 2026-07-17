@@ -9,7 +9,7 @@
 
 Slices 35-40 added external provider developer identity, developer portal navigation, provider profile submissions, MCP server and endpoint submissions, validation evidence, and sanitized MCP tool preview handoff. The current admin dashboard can review provider and MCP server submissions, but the review experience is fragmented by resource type and lacks a unified operator trail for reviewer comments, change requests, security checklist decisions, and promotion readiness.
 
-Slice 41 adds a unified review and approval workflow for Pine operators. It must consolidate reviewable provider, MCP server, endpoint, validation, and tool preview evidence while keeping production approval controlled by Pine admin and security policy. This slice should not relax any Phase 3 production control, should not let developers self-approve, and should not automatically enable runtime tools.
+Slice 41 adds a unified review and approval workflow for MCP Nexus operators. It must consolidate reviewable provider, MCP server, endpoint, validation, and tool preview evidence while keeping production approval controlled by MCP Nexus admin and security policy. This slice should not relax any Phase 3 production control, should not let developers self-approve, and should not automatically enable runtime tools.
 
 ## Goals
 
@@ -29,7 +29,7 @@ Slice 41 adds a unified review and approval workflow for Pine operators. It must
 - No provider self-approval.
 - No billing or commercial review workflow.
 - No replacement of Phase 2 runtime tool status controls.
-- No automatic production exposure without Pine admin/security approval.
+- No automatic production exposure without MCP Nexus admin/security approval.
 - No raw provider response bodies, endpoint secrets, auth config refs, auth metadata values, tokens, cookies, auth codes, passwords, API keys, OAuth client secrets, or raw rejected schemas in review comments, audit metadata, UI, docs, or logs.
 
 ## Actor Model
@@ -319,11 +319,11 @@ These gates are required after each task, not only at the end of the slice.
 
 ## Acceptance Criteria
 
-- Pine admins have one queue for provider and MCP server submissions.
+- MCP Nexus admins have one queue for provider and MCP server submissions.
 - Read-only admins cannot mutate review comments, checklists, or decisions.
 - Provider developers can read only developer-visible feedback for owned submissions.
 - Provider developers cannot see internal reviewer notes.
-- Standard Pine admins can approve standard submissions only when validation and checklist gates pass.
+- Standard MCP Nexus admins can approve standard submissions only when validation and checklist gates pass.
 - Security-visible admins are required for production endpoint approval, validation overrides, and high-risk/restricted evidence gates.
 - Approval uses existing registry promotion paths.
 - Rejection and change requests write review events and safe audit metadata.

@@ -7,7 +7,7 @@
 
 ## Context
 
-Phase 4 added the controlled external developer onboarding path: developer identity and provider membership, the developer portal, provider and MCP server submissions, endpoint validation jobs, tool discovery preview, review handoff, Pine approval workflows, and provider-facing sandbox documentation.
+Phase 4 added the controlled external developer onboarding path: developer identity and provider membership, the developer portal, provider and MCP server submissions, endpoint validation jobs, tool discovery preview, review handoff, MCP Nexus approval workflows, and provider-facing sandbox documentation.
 
 Slice 43 closes Phase 4 with a deterministic local release gate. It must prove, from committed source, tests, docs, and smoke-report boundaries, that controlled external developer onboarding is safe to release in local or lower environments. It does not replace live provider testing or production operator evidence.
 
@@ -15,7 +15,7 @@ Slice 43 closes Phase 4 with a deterministic local release gate. It must prove, 
 
 - Add a repeatable Phase 4 release-gate smoke command.
 - Produce a sanitized Markdown evidence artifact under `docs/templates`.
-- Verify source-derived evidence for developer RBAC, provider ownership isolation, submission workflows, endpoint validation, tool preview/review handoff, Pine approval control, provider docs, and audit/masking boundaries.
+- Verify source-derived evidence for developer RBAC, provider ownership isolation, submission workflows, endpoint validation, tool preview/review handoff, MCP Nexus approval control, provider docs, and audit/masking boundaries.
 - Add focused tests that fail closed for missing evidence groups, blocked evidence groups, unexpected groups, and sensitive evidence.
 - Document how to run and interpret the Phase 4 release gate in Docusaurus.
 - Update Phase 4 roadmap and phase tracker status.

@@ -61,8 +61,8 @@ User opens /auth/mcp-nexus
   -> Keycloak redirects to /auth/keycloak/callback?code=...&state=...
   -> API consumes matching auth state once
   -> API exchanges code with Keycloak
-  -> API upserts Pine user
-  -> API creates Pine session
+  -> API upserts MCP Nexus user
+  -> API creates MCP Nexus session
   -> API sets mcp_nexus_session
   -> API redirects to APP_BASE_URL/connectors
 ```
@@ -78,7 +78,7 @@ ChatGPT / Claude opens /oauth/authorize
   -> user signs in or registers through Keycloak
   -> API completes Keycloak callback and sets mcp_nexus_session
   -> API redirects back to the validated /oauth/authorize URL
-  -> /oauth/authorize now resolves the Pine session
+  -> /oauth/authorize now resolves the MCP Nexus session
   -> API issues MCP Nexus MCP authorization code
   -> AI client exchanges code at /oauth/token
 ```
@@ -91,7 +91,7 @@ Local dev-auth remains unchanged:
 AUTH_MODE=dev and MCP_NEXUS_ENV=local
   -> Continue as local test user
   -> deterministic local identity
-  -> Pine session
+  -> MCP Nexus session
 ```
 
 Keycloak completion is used when `AUTH_MODE=keycloak`.
@@ -168,7 +168,7 @@ continueWithIdentity(input: {
 
 Shared rules:
 
-- Upsert the Pine user by `(authProvider, authSubject)`.
+- Upsert the MCP Nexus user by `(authProvider, authSubject)`.
 - Reject disabled users before creating a session.
 - Create a server-side session using the existing hashed session binding approach.
 - Sign the session cookie using the existing session codec.

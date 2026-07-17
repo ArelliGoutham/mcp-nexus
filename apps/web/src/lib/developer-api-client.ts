@@ -908,7 +908,7 @@ export async function updateProviderSubmissionDraft(
   return toProviderSubmissionMutationResponse(body);
 }
 
-/** Submits a developer-owned provider submission draft for Pine review. */
+/** Submits a developer-owned provider submission draft for MCP Nexus review. */
 export async function submitProviderSubmissionDraft(
   submissionId: string,
 ): Promise<ProviderSubmissionMutationResponse> {
@@ -948,7 +948,7 @@ export async function updateMcpServerSubmissionDraft(
   return toMcpServerSubmissionMutationResponse(body);
 }
 
-/** Submits a developer-owned MCP server submission draft for Pine review. */
+/** Submits a developer-owned MCP server submission draft for MCP Nexus review. */
 export async function submitMcpServerSubmissionDraft(
   submissionId: string,
 ): Promise<McpServerSubmissionMutationResponse> {
@@ -974,7 +974,7 @@ export async function listDeveloperMarketplaceListings(
   return toDeveloperMarketplaceListingsResponse(body);
 }
 
-/** Lists Pine-reviewed badge status for a developer-owned marketplace listing. */
+/** Lists MCP Nexus-reviewed badge status for a developer-owned marketplace listing. */
 export async function listDeveloperMarketplaceListingBadges(
   listingId: string,
 ): Promise<DeveloperMarketplaceBadgeListResponse> {
@@ -1004,7 +1004,7 @@ export async function updateDeveloperMarketplaceListingDraft(
   return toDeveloperMarketplaceListingMutationResponse(body);
 }
 
-/** Submits a developer-owned marketplace listing draft for Pine review. */
+/** Submits a developer-owned marketplace listing draft for MCP Nexus review. */
 export async function submitDeveloperMarketplaceListingDraft(
   listingId: string,
 ): Promise<DeveloperMarketplaceListingMutationResponse> {
@@ -1075,13 +1075,13 @@ export async function updateMcpToolPreviewSuggestion(
   return toMcpToolPreviewSuggestionMutationResponse(body);
 }
 
-/** Lists developer-visible Pine review feedback for owned submissions. */
+/** Lists developer-visible MCP Nexus review feedback for owned submissions. */
 export async function listDeveloperReviewFeedback(): Promise<DeveloperReviewFeedbackListResponse> {
   const body = await fetchJson('/developer/reviews');
   return toDeveloperReviewFeedbackListResponse(body);
 }
 
-/** Reads one developer-visible Pine review feedback detail for an owned submission. */
+/** Reads one developer-visible MCP Nexus review feedback detail for an owned submission. */
 export async function getDeveloperReviewFeedback(
   resourceType: DeveloperReviewFeedbackResourceType,
   resourceId: string,

@@ -981,7 +981,7 @@ export function registerDeveloperRoute(
         }),
       },
       schema: {
-        summary: 'Submit a developer-owned marketplace listing for Pine review',
+        summary: 'Submit a developer-owned marketplace listing for MCP Nexus review',
         tags: ['Developer'],
         security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
@@ -1150,7 +1150,7 @@ export function registerDeveloperRoute(
         }),
       },
       schema: {
-        summary: 'Submit a developer-owned provider submission for Pine review',
+        summary: 'Submit a developer-owned provider submission for MCP Nexus review',
         tags: ['Developer'],
         security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,
@@ -1312,7 +1312,7 @@ export function registerDeveloperRoute(
         }),
       },
       schema: {
-        summary: 'Submit a developer-owned MCP server submission for Pine review',
+        summary: 'Submit a developer-owned MCP server submission for MCP Nexus review',
         tags: ['Developer'],
         security: [{ MCPNexusSession: [] }],
         params: providerSubmissionParamsJsonSchema,

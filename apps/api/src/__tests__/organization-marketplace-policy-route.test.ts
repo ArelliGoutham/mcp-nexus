@@ -457,7 +457,7 @@ describe('organization marketplace policy admin routes', () => {
     await app.close();
   });
 
-  it('forbids pine admins without organization admin role from mutating organization policy', async () => {
+  it('forbids mcp-nexus admins without organization admin role from mutating organization policy', async () => {
     const repository = createOrganizationPolicyRepository();
     const services = createServices({
       roles: ['pine_admin'],

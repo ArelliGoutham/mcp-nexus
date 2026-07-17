@@ -2077,7 +2077,7 @@ export function registerAdminRoute(
       },
       schema: {
         tags: ['Admin'],
-        summary: 'List marketplace listings for Pine admin review',
+        summary: 'List marketplace listings for MCP Nexus admin review',
         security: [{ MCPNexusSession: [] }],
         querystring: marketplaceListingListQueryJsonSchema,
       },
@@ -2235,7 +2235,7 @@ export function registerAdminRoute(
       },
       schema: {
         tags: ['Admin'],
-        summary: 'List marketplace verification badge history for Pine admin review',
+        summary: 'List marketplace verification badge history for MCP Nexus admin review',
         security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
       },
@@ -2316,7 +2316,7 @@ export function registerAdminRoute(
       },
       schema: {
         tags: ['Admin'],
-        summary: 'Grant a Pine-reviewed marketplace verification badge',
+        summary: 'Grant an MCP Nexus-reviewed marketplace verification badge',
         security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
         body: marketplaceBadgeGrantBodyJsonSchema,
@@ -2476,7 +2476,7 @@ export function registerAdminRoute(
       },
       schema: {
         tags: ['Admin'],
-        summary: 'Apply a Pine admin marketplace listing review decision',
+        summary: 'Apply an MCP Nexus admin marketplace listing review decision',
         security: [{ MCPNexusSession: [] }],
         params: marketplaceListingParamsJsonSchema,
         body: marketplaceListingReviewBodyJsonSchema,

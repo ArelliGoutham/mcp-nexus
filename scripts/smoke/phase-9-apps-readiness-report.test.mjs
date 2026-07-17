@@ -130,7 +130,7 @@ test('rejects sensitive app-readiness evidence', () => {
     'raw provider payload',
     'raw prompt',
     'raw tool arguments',
-    'postgres://user:pass@localhost:5432/pine',
+    'postgres://user:pass@localhost:5432/mcp_nexus',
     'redis://:pass@localhost:6379/0',
     '-----BEGIN PRIVATE KEY-----',
   ];

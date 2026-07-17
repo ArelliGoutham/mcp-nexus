@@ -70,7 +70,7 @@ export interface DeveloperMarketplaceListingRepository {
   ): Promise<StoredMarketplaceListing>;
 
   /**
-   * Submits a developer-editable listing draft for Pine review.
+   * Submits a developer-editable listing draft for MCP Nexus review.
    */
   submitDeveloperDraft(
     input: SubmitMarketplaceListingDraftInput,
@@ -530,7 +530,7 @@ export class DeveloperMarketplaceListingService {
   }
 
   /**
-   * Submits an owned developer-editable listing for Pine review.
+   * Submits an owned developer-editable listing for MCP Nexus review.
    */
   async submitDraft(input: {
     readonly requestId: string;

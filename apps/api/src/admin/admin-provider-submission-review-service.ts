@@ -71,7 +71,7 @@ export type AdminProviderSubmissionReviewResult =
   | { readonly status: 'not_found' };
 
 /**
- * Handles Pine admin provider profile review workflows.
+ * Handles MCP Nexus admin provider profile review workflows.
  */
 export class AdminProviderSubmissionReviewService {
   constructor(

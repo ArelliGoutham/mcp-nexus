@@ -79,7 +79,7 @@ const draftListing = {
 const developerBadgeStatus = {
   badgeKey: 'identity_verified',
   label: 'Identity verified',
-  description: 'Pine verified the provider identity for the scoped environment.',
+  description: 'MCP Nexus verified the provider identity for the scoped environment.',
   environment: 'dev',
   status: 'active',
   evidenceSummary: 'Provider identity verified for dev testing.',
@@ -408,7 +408,7 @@ describe('developer marketplace listing routes', () => {
       {
         badgeKey: 'identity_verified',
         label: 'Identity verified',
-        description: 'Pine verified the provider identity for the scoped environment.',
+        description: 'MCP Nexus verified the provider identity for the scoped environment.',
         environment: 'dev',
         environmentLabel: 'Development',
         status: 'active',
@@ -555,7 +555,7 @@ describe('developer marketplace listing routes', () => {
           reason: reasonCode,
         }),
       );
-      expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('postgres://pine');
+      expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('postgres://mcp_nexus');
     },
   );
 
@@ -893,7 +893,7 @@ describe('developer marketplace listing routes', () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository({
       findForDeveloper: vi.fn(() =>
-        Promise.reject(new Error('database unavailable postgres://pine:pinedev@localhost')),
+        Promise.reject(new Error('database unavailable postgres://mcp_nexus:pinedev@localhost')),
       ),
     });
     const services = createServices({ auditWriter, marketplaceListingRepository });
@@ -910,7 +910,7 @@ describe('developer marketplace listing routes', () => {
     expect(response.json()).toMatchObject({
       error: 'marketplace_listing_unavailable',
     });
-    expect(response.body).not.toContain('postgres://pine');
+    expect(response.body).not.toContain('postgres://mcp_nexus');
     expect(auditWriter.write).not.toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: 'MARKETPLACE_LISTING_ACCESS_DENIED',
@@ -1058,7 +1058,7 @@ function updatePayload() {
 function dependencyInactiveError(
   code: 'provider_inactive' | 'mcp_server_inactive',
 ): Error & { readonly code: 'provider_inactive' | 'mcp_server_inactive' } {
-  const error = new Error(`${code} postgres://pine:pinedev@localhost`);
+  const error = new Error(`${code} postgres://mcp_nexus:pinedev@localhost`);
   Object.defineProperty(error, 'code', { value: code });
   return error as Error & { readonly code: 'provider_inactive' | 'mcp_server_inactive' };
 }

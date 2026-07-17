@@ -6,9 +6,9 @@
 
 ## Context
 
-Slice 37 added provider company profile submissions. External provider developers can now create provider profile drafts for providers they own through MCP Nexus memberships, submit them for Pine review, and Pine admins can approve, reject, or request changes.
+Slice 37 added provider company profile submissions. External provider developers can now create provider profile drafts for providers they own through MCP Nexus memberships, submit them for MCP Nexus review, and MCP Nexus admins can approve, reject, or request changes.
 
-Slice 38 extends that pattern to provider-hosted MCP servers and their environment-scoped endpoints. Developers still cannot publish directly to the production registry. They prepare MCP server metadata and endpoint metadata; MCP Nexus records the draft, validates ownership and state transitions, and Pine admins review the submitted configuration before it is promoted into the registry.
+Slice 38 extends that pattern to provider-hosted MCP servers and their environment-scoped endpoints. Developers still cannot publish directly to the production registry. They prepare MCP server metadata and endpoint metadata; MCP Nexus records the draft, validates ownership and state transitions, and MCP Nexus admins review the submitted configuration before it is promoted into the registry.
 
 ## Goals
 
@@ -16,7 +16,7 @@ Slice 38 extends that pattern to provider-hosted MCP servers and their environme
 - Let developers include one or more endpoint environment submissions under the MCP server draft.
 - Capture endpoint transport, auth type, auth boundary, and safe auth metadata without exposing raw endpoint secrets in reads, logs, audit, OpenAPI examples, or UI.
 - Reject production no-auth endpoints at the API and repository boundary.
-- Let Pine admins review submitted MCP server and endpoint submissions.
+- Let MCP Nexus admins review submitted MCP server and endpoint submissions.
 - Promote approved submissions into the controlled registry via existing admin registry repository methods.
 - Preserve audit, observability, RBAC, and environment separation boundaries.
 
@@ -240,7 +240,7 @@ Observability:
 - Developers cannot mutate approved/rejected submissions.
 - Production no-auth endpoint submissions are rejected.
 - Endpoint secret input is accepted only as write-only input and never appears in reads, audit, UI, or generated docs.
-- Pine admins can approve lower-environment submissions and promote safe registry rows.
-- Pine admins can approve production endpoint submissions only through security-visible admin review.
+- MCP Nexus admins can approve lower-environment submissions and promote safe registry rows.
+- MCP Nexus admins can approve production endpoint submissions only through security-visible admin review.
 - Read-only admins can list but cannot approve/reject/request changes.
 - Generated OpenAPI docs include developer/admin submission routes without credential examples.

@@ -359,7 +359,7 @@ describe('admin marketplace listing routes', () => {
     }
   });
 
-  it('allows Pine admins to list and review marketplace listings safely', async () => {
+  it('allows MCP Nexus admins to list and review marketplace listings safely', async () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository();
     const services = createServices({ auditWriter, marketplaceListingRepository });
@@ -908,7 +908,7 @@ describe('admin marketplace listing routes', () => {
     },
   );
 
-  it('prevents Pine security admins from publishing ordinary listings without registry mutation permission', async () => {
+  it('prevents MCP Nexus security admins from publishing ordinary listings without registry mutation permission', async () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository({
       findForAdmin: vi.fn<MarketplaceListingRepository['findForAdmin']>(() =>
@@ -953,7 +953,7 @@ describe('admin marketplace listing routes', () => {
       createListing({ status: 'approved', securityReviewRequired: true }),
     ],
   ] as const)(
-    'prevents non-security Pine admins from publishing %s even when the repository reports eligible',
+    'prevents non-security MCP Nexus admins from publishing %s even when the repository reports eligible',
     async (_caseName, listing) => {
       const auditWriter = createAuditWriter();
       const marketplaceListingRepository = createMarketplaceListingRepository({
@@ -1002,7 +1002,7 @@ describe('admin marketplace listing routes', () => {
     },
   );
 
-  it('allows Pine security admins to publish security-gated eligible listings without broad registry mutation permission', async () => {
+  it('allows MCP Nexus security admins to publish security-gated eligible listings without broad registry mutation permission', async () => {
     const auditWriter = createAuditWriter();
     const securityGatedListing = createListing({
       status: 'approved',
@@ -1184,7 +1184,7 @@ describe('admin marketplace listing routes', () => {
     expect(logs.output()).toMatch(/marketplace_listing_mutation_failed/u);
   });
 
-  it('allows Pine admins to unpublish published marketplace listings', async () => {
+  it('allows MCP Nexus admins to unpublish published marketplace listings', async () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository({
       findForAdmin: vi.fn<MarketplaceListingRepository['findForAdmin']>(() =>

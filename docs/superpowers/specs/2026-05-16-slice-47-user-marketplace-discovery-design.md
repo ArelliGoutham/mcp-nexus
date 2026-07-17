@@ -2,7 +2,7 @@
 
 ## Context
 
-Phase 5 adds a controlled MCP Nexus marketplace on top of the reviewed registry and provider onboarding model. Slice 46 created safe marketplace listing persistence, provider-developer draft submission, and Pine admin review/publish workflows. Slice 47 is the first end-user read surface for that marketplace.
+Phase 5 adds a controlled MCP Nexus marketplace on top of the reviewed registry and provider onboarding model. Slice 46 created safe marketplace listing persistence, provider-developer draft submission, and MCP Nexus admin review/publish workflows. Slice 47 is the first end-user read surface for that marketplace.
 
 This slice does not replace the existing connector catalog, connector connection, or permission management flows. It adds a marketplace layer that helps authenticated end users discover published listings, understand safe provider-supplied marketplace copy, and then continue through the existing `/connectors/:providerSlug/:mcpServerSlug` connection and permissions pages.
 
@@ -38,7 +38,7 @@ This slice does not add:
 - SDKs;
 - hosted provider UI, embedded provider UI, iframe rendering, or MCP app UI;
 - public unauthenticated marketplace browsing;
-- provider self-publishing or bypass of Pine admin review.
+- provider self-publishing or bypass of MCP Nexus admin review.
 
 ## Actors And Access
 

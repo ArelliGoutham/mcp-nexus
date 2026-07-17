@@ -108,7 +108,7 @@ The product vision is clear and well-scoped: a secure gateway that users connect
 └─────────────┘     │  │ MCP │  │ Auth │  │Vault │  │Router │  │Audit │ │     └──────────────────┘
                     │  │Gate │  │      │  │      │  │       │  │      │ │
 ┌─────────────┐     │  └─────┘  └──────┘  └──────┘  └───────┘  └──────┘ │
-│  Pine Web   │────▶│                                                      │
+│ MCP Nexus Web│────▶│                                                      │
 │  Dashboard  │     │  ┌──────────┐  ┌──────────┐  ┌──────────────────┐  │
 └─────────────┘     │  │Registry  │  │Permissions│  │Runtime Safety    │  │
                     │  └──────────┘  └──────────┘  └──────────────────┘  │

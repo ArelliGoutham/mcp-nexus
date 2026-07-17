@@ -128,7 +128,7 @@ function mockFetch({
           provider: {
             id: 'provider-id',
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Commerce provider registry row.',
             status: 'disabled',
             previousStatus: 'active',
@@ -375,7 +375,7 @@ function getRequestUrl(input: RequestInfo | URL): string {
 describe('AdminRegistryOverview management controls', () => {
   const pineCommerceProvider = {
     providerSlug: 'pinecommerce',
-    providerDisplayName: 'Pine Commerce',
+    providerDisplayName: 'MCP Commerce',
     description: 'Commerce provider registry row.',
     status: 'active',
     mcpServerCount: 1,
@@ -778,7 +778,7 @@ describe('AdminRegistryOverview management controls', () => {
       providers: [
         {
           providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pine Commerce',
+          providerDisplayName: 'MCP Commerce',
           description: 'Commerce provider registry row.',
           status: 'active',
           mcpServerCount: 0,

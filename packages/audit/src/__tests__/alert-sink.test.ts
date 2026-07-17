@@ -375,7 +375,7 @@ describe('FileAlertSink', () => {
   });
 
   it('throws sanitized filesystem errors without raw alert metadata', async () => {
-    const directoryPath = await mkdtemp(join(tmpdir(), 'pine-alert-directory-'));
+    const directoryPath = await mkdtemp(join(tmpdir(), 'nexus-alert-directory-'));
     const sink = new FileAlertSink({ filePath: directoryPath });
     const alert = securityAlertSchema.parse({
       alertType: 'admin.kill_switch_activated',
@@ -407,7 +407,7 @@ describe('FileAlertSink', () => {
 });
 
 async function createTempAlertFilePath(filename: string): Promise<string> {
-  const directoryPath = await mkdtemp(join(tmpdir(), 'pine-alert-'));
+  const directoryPath = await mkdtemp(join(tmpdir(), 'nexus-alert-'));
 
   return join(directoryPath, 'nested', filename);
 }

@@ -34,7 +34,7 @@ The next product step is Phase 5: marketplace and commercialization. The phase t
 Phase 5 is a trusted marketplace layer over the controlled registry and onboarding foundations. It should expose approved provider MCP services to users at scale while preserving MCP Nexus controls:
 
 - Approved registry state remains the source of truth.
-- Provider developers can draft listing content, but Pine admins and security admins publish listings.
+- Provider developers can draft listing content, but MCP Nexus admins and security admins publish listings.
 - User discovery is policy-filtered by environment, organization rules, provider status, and runtime safety posture.
 - Provider analytics are aggregated and safe by default.
 - Commercial readiness starts with metadata, usage reports, and billing placeholders, not payment processing.

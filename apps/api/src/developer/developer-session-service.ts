@@ -13,7 +13,7 @@ import type { CurrentUserDetails } from '../auth/current-user.js';
  */
 export interface DeveloperMembershipRepository {
   /**
-   * Lists active provider memberships for a Pine user.
+   * Lists active provider memberships for an MCP Nexus user.
    */
   listActiveMembershipsForUser(
     userId: string,

@@ -7,17 +7,17 @@
 
 ## Context
 
-Slice 39 gives provider developers a safe way to validate endpoint submissions before Pine approval. Validation can prove endpoint reachability, MCP protocol behavior, and OAuth metadata shape, but it intentionally stores only minimal safe validation facts.
+Slice 39 gives provider developers a safe way to validate endpoint submissions before MCP Nexus approval. Validation can prove endpoint reachability, MCP protocol behavior, and OAuth metadata shape, but it intentionally stores only minimal safe validation facts.
 
-Slice 40 builds the next developer-facing step: let providers preview the MCP tools their endpoint exposes and provide suggested metadata for Pine review. MCP Nexus still owns final tool enablement, risk classification, default permission, and production exposure decisions.
+Slice 40 builds the next developer-facing step: let providers preview the MCP tools their endpoint exposes and provide suggested metadata for MCP Nexus review. MCP Nexus still owns final tool enablement, risk classification, default permission, and production exposure decisions.
 
 ## Goals
 
 - Let active provider developers preview sanitized `tools/list` output for owned endpoint submissions.
 - Store safe tool preview records that are separate from live registry tool records.
 - Let developers suggest display names, descriptions, categories, risk notes, and intended use cases.
-- Surface provider suggestions in Pine admin review without applying them automatically.
-- Let Pine admins import sanitized preview records into the existing Phase 2 tool discovery/review workflow.
+- Surface provider suggestions in MCP Nexus admin review without applying them automatically.
+- Let MCP Nexus admins import sanitized preview records into the existing Phase 2 tool discovery/review workflow.
 - Ensure tool schemas and descriptions are size-limited, masked, and safe before display or persistence.
 - Audit preview requests, suggestion changes, and admin handoff actions.
 
@@ -126,7 +126,7 @@ Important columns:
 
 ### `mcp_tool_preview_suggestions`
 
-Developer-provided suggestions for Pine review.
+Developer-provided suggestions for MCP Nexus review.
 
 Important columns:
 
@@ -164,7 +164,7 @@ Rules:
 - Developers can update suggestions only while the MCP server submission is not approved/rejected.
 - Preview import is admin-only.
 - Imported preview items become inputs to the existing admin tool review workflow, not active runtime tools by themselves.
-- Pine admins retain final `riskLevel`, `defaultPermission`, `defaultVisibility`, and `status` decisions.
+- MCP Nexus admins retain final `riskLevel`, `defaultPermission`, `defaultVisibility`, and `status` decisions.
 
 ## API Boundary
 
@@ -284,7 +284,7 @@ Audit metadata must not include schemas, descriptions, endpoint URLs, auth refs,
 - Developers cannot enable, disable, or classify runtime tools.
 - Tool preview data is sanitized before persistence and display.
 - Developer suggestions are stored as advisory metadata only.
-- Pine admins can import sanitized preview items into the existing admin tool review workflow.
-- Pine admins retain final risk, status, visibility, and default permission decisions.
+- MCP Nexus admins can import sanitized preview items into the existing admin tool review workflow.
+- MCP Nexus admins retain final risk, status, visibility, and default permission decisions.
 - Audit events are written for preview, suggestion, denial, and import actions.
 - Logs, audit metadata, UI, and docs do not expose secrets or raw provider response bodies.

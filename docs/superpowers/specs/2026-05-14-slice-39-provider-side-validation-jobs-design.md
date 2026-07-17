@@ -7,7 +7,7 @@
 
 ## Context
 
-Slices 37 and 38 introduced controlled provider and MCP server submission workflows. Provider developers can now draft provider metadata, draft MCP server metadata, attach environment-scoped endpoint submissions, and submit those records for Pine review. Pine admins can promote approved records into the registry.
+Slices 37 and 38 introduced controlled provider and MCP server submission workflows. Provider developers can now draft provider metadata, draft MCP server metadata, attach environment-scoped endpoint submissions, and submit those records for MCP Nexus review. MCP Nexus admins can promote approved records into the registry.
 
 What is still missing is a production-grade validation loop before approval. Today the submitted endpoint metadata is structurally validated, but MCP Nexus does not yet run endpoint reachability checks, MCP protocol checks, OAuth metadata checks, or persist validation evidence for developer and admin review.
 
@@ -23,8 +23,8 @@ Slice 39 adds that validation layer without changing the core rule that develope
 - Validate OAuth protected-resource and authorization-server metadata when endpoint auth is configured.
 - Persist only sanitized validation results and safe failure reasons.
 - Show provider-visible validation history in the developer portal.
-- Show validation evidence in Pine admin MCP server submission review.
-- Block approval when required validation checks are missing or failed, unless Pine policy explicitly allows a security-admin override.
+- Show validation evidence in MCP Nexus admin MCP server submission review.
+- Block approval when required validation checks are missing or failed, unless MCP Nexus policy explicitly allows a security-admin override.
 
 ## Non-Goals
 
@@ -373,7 +373,7 @@ Update developer docs with:
 - What each validation status means.
 - How OAuth endpoint validation differs from no-auth local/dev endpoints.
 - What data MCP Nexus stores and what it never stores.
-- How Pine admins use validation evidence.
+- How MCP Nexus admins use validation evidence.
 
 Update operations docs with:
 
@@ -394,7 +394,7 @@ Update operations docs with:
 - No-auth local/dev endpoints can pass reachability, MCP `initialize`, and MCP `tools/list` checks.
 - OAuth endpoints validate protected-resource/authorization metadata and show safe outcomes.
 - Developers can see validation history and actionable safe errors.
-- Pine admins can see validation evidence during MCP server submission review.
+- MCP Nexus admins can see validation evidence during MCP server submission review.
 - MCP server approval is blocked when validation evidence is missing, failed, blocked, or stale.
 - Security-visible admin override is explicit, audited, and safe.
 - OpenAPI docs include validation routes without secret examples.

@@ -214,7 +214,7 @@ test('Swiggy live preflight blocks unsafe public URL metadata', async () => {
 
   const preflight = module.buildSwiggyLivePreflight({
     MCP_NEXUS_ENV: 'uat',
-    API_PUBLIC_URL: 'postgres://user:password@db.internal:5432/pine',
+    API_PUBLIC_URL: 'postgres://user:password@db.internal:5432/mcp_nexus',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example?token=unsafe',
     AUTH_MODE: 'keycloak',
     AUDIT_ENABLED: 'true',

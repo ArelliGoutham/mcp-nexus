@@ -10,7 +10,7 @@ Phase 5 adds a reviewed marketplace on top of MCP Nexus's registry, provider onb
 
 Slice 49 adds verification badges that summarize Pine-reviewed trust evidence for marketplace listings. Badges help users understand which listings have completed identity, OAuth, security, production, or data-handling checks without exposing raw evidence, provider payloads, endpoint URLs, token material, or private review notes.
 
-Badges are not provider self-assertions. They are MCP Nexus trust records granted and revoked by authorized Pine admins. Security-sensitive badges require `pine_security_admin`.
+Badges are not provider self-assertions. They are MCP Nexus trust records granted and revoked by authorized MCP Nexus admins. Security-sensitive badges require `pine_security_admin`.
 
 ## Required Process
 
@@ -72,11 +72,11 @@ Authenticated provider developers can see badge status and missing evidence guid
 
 Provider developers cannot grant, revoke, or edit badges. Provider-facing badge guidance must be safe and non-secret.
 
-### Pine Admin
+### MCP Nexus Admin
 
 `pine_admin` can grant or revoke standard badges when listing policy allows it.
 
-### Pine Security Admin
+### MCP Nexus Security Admin
 
 `pine_security_admin` is required for sensitive badges. Security admin can grant or revoke every badge, subject to listing state and environment-scope policy.
 
@@ -96,7 +96,7 @@ Initial badge keys:
 | `oauth_verified` | OAuth verified | standard | approved or published | Pine verified the provider OAuth setup for the scoped environment. |
 | `security_reviewed` | Security reviewed | security-sensitive | published | Pine security reviewed the listing for the scoped environment. |
 | `production_ready` | Production ready | security-sensitive | published and `prod` scope | Pine security approved production marketplace readiness. |
-| `data_handling_reviewed` | Data handling reviewed | security-sensitive | published | Pine reviewed safe data handling for the scoped environment. |
+| `data_handling_reviewed` | Data handling reviewed | security-sensitive | published | MCP Nexus reviewed safe data handling for the scoped environment. |
 
 Badge records must include an explicit environment scope. Lower-environment scopes (`local`, `dev`, `uat`) must never be rendered or described as production trust. `production_ready` can only be granted for `prod`.
 

@@ -140,7 +140,7 @@ export class AdminMarketplaceBadgeNotFoundError extends Error {
 }
 
 /**
- * Application service for Pine admin marketplace verification badge operations.
+ * Application service for MCP Nexus admin marketplace verification badge operations.
  */
 export class AdminMarketplaceBadgeService {
   private readonly repository: AdminMarketplaceBadgeRepository;

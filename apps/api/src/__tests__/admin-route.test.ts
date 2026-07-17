@@ -136,7 +136,7 @@ function createServices(
           Promise.resolve({
             id: '33333333-3333-4333-8333-333333333333',
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Local commerce provider.',
             status: 'disabled' as const,
             previousStatus: 'active' as const,
@@ -207,7 +207,7 @@ function createServices(
         Promise.resolve([
           {
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Local commerce provider.',
             status: 'active' as const,
             mcpServerCount: 1,
@@ -225,7 +225,7 @@ function createServices(
           Promise.resolve({
             id: '33333333-3333-4333-8333-333333333333',
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Local commerce provider.',
             status: 'active' as const,
             mcpServerCount: 1,
@@ -436,7 +436,7 @@ function createServices(
             provider: {
               id: 'provider-id',
               slug: 'pinecommerce',
-              displayName: 'Pine Commerce',
+              displayName: 'MCP Commerce',
               description: null,
               status: 'active' as const,
             },
@@ -520,7 +520,7 @@ function createServices(
               {
                 providerId: 'provider_abc123def456',
                 providerSlug: 'pinecommerce',
-                displayName: 'Pine Commerce',
+                displayName: 'MCP Commerce',
                 environment: 'local',
                 status: 'degraded',
                 enabled: true,
@@ -909,7 +909,7 @@ describe('admin routes', () => {
       payload: {
         scope: 'tool',
         providerSlug: 'pinecommerce',
-        reason: 'contains secret Bearer raw-token and database postgres://user:pass@db/pine',
+        reason: 'contains secret Bearer raw-token and database postgres://user:pass@db/mcp_nexus',
       },
     });
 
@@ -1231,7 +1231,7 @@ describe('admin routes', () => {
           {
             providerId: 'provider_abc123def456',
             providerSlug: 'pinecommerce',
-            displayName: 'Pine Commerce',
+            displayName: 'MCP Commerce',
             environment: 'local',
             status: 'degraded',
             enabled: true,
@@ -1328,7 +1328,7 @@ describe('admin routes', () => {
       providers: [
         {
           providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pine Commerce',
+          providerDisplayName: 'MCP Commerce',
           description: 'Local commerce provider.',
           status: 'active',
           mcpServerCount: 1,
@@ -1710,7 +1710,7 @@ describe('admin routes', () => {
       provider: {
         id: '33333333-3333-4333-8333-333333333333',
         providerSlug: 'pinecommerce',
-        providerDisplayName: 'Pine Commerce',
+        providerDisplayName: 'MCP Commerce',
         description: 'Local commerce provider.',
         status: 'disabled',
         previousStatus: 'active',
