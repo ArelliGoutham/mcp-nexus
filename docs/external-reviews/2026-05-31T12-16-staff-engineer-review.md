@@ -425,7 +425,7 @@ The project correctly identifies itself as a modular monolith with split-ready d
 
 ```
 Local Development:
-├── Postgres 16 (port 5432, user: pine, password: pinedev)
+├── Postgres 16 (port 5432, user: MCP Nexus, password: pinedev)
 ├── Redis 7 (port 6379, no auth)
 ├── Keycloak 26.2 (port 8080, admin/admin, dev mode)
 ├── API (port 4000, Fastify)

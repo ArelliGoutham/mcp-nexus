@@ -388,7 +388,7 @@ describe('auth routes', () => {
   it('returns a safe error without setting a cookie when local dev-auth fails operationally', async () => {
     const authService = createAuthService();
     authService.continueAsLocalUser.mockRejectedValueOnce(
-      new Error('database unavailable postgres://pine:pinedev@localhost'),
+      new Error('database unavailable postgres://nexus:pinedev@localhost'),
     );
     const app = await buildApp(localDevConfig, authService);
     const response = await app.inject({
@@ -409,7 +409,7 @@ describe('auth routes', () => {
     });
     expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(false);
     expect(response.body).not.toContain('database unavailable');
-    expect(response.body).not.toContain('postgres://pine:pinedev@localhost');
+    expect(response.body).not.toContain('postgres://nexus:pinedev@localhost');
     expect(response.body).not.toContain('pinedev');
 
     await app.close();
@@ -461,7 +461,7 @@ describe('auth routes', () => {
   it('returns a safe error when session lookup fails operationally with a cookie present', async () => {
     const authService = createAuthService();
     authService.resolveSession.mockRejectedValueOnce(
-      new Error('database unavailable postgres://pine:pinedev@localhost'),
+      new Error('database unavailable postgres://nexus:pinedev@localhost'),
     );
     const app = await buildApp(localDevConfig, authService);
     const response = await app.inject({

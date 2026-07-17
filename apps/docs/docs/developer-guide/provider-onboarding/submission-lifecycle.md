@@ -18,7 +18,7 @@ and final tool exposure decisions under MCP Nexus admin and security admin contr
 | `draft` | The submission is being prepared for an owned provider and has not entered MCP Nexus review. | Edit metadata, add required details, and submit to MCP Nexus review. |
 | `submitted` | The submission is locked for MCP Nexus review. | Read safe developer-visible status and feedback only. |
 | `changes_requested` | MCP Nexus returned safe review feedback and needs the developer to revise the submission. | Edit the submission and resubmit it for review. |
-| `approved` | Pine approved the submission and promoted controlled registry records. | Read the final developer-visible status; do not mutate the promoted registry record directly. |
+| `approved` | MCP Nexus approved the submission and promoted controlled registry records. | Read the final developer-visible status; do not mutate the promoted registry record directly. |
 | `rejected` | MCP Nexus rejected the submission. | Read safe developer-visible feedback; create a new draft only when the provider still has an active onboarding path. |
 
 Provider profile approvals promote controlled provider registry metadata. MCP
@@ -80,8 +80,8 @@ exists in this repository.
 - [`GET /developer/provider-submissions`](/api-reference/generated/list-developer-owned-provider-submissions)
 - [`POST /developer/provider-submissions`](/api-reference/generated/create-a-provider-submission-draft)
 - [`PATCH /developer/provider-submissions/:submissionId`](/api-reference/generated/update-a-developer-owned-provider-submission-draft)
-- [`POST /developer/provider-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-provider-submission-for-pine-review)
+- [`POST /developer/provider-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-provider-submission-for-mcp-nexus-review)
 - [`GET /developer/mcp-server-submissions`](/api-reference/generated/list-developer-owned-mcp-server-submissions)
 - [`POST /developer/mcp-server-submissions`](/api-reference/generated/create-an-mcp-server-submission-draft)
 - [`PATCH /developer/mcp-server-submissions/:submissionId`](/api-reference/generated/update-a-developer-owned-mcp-server-submission-draft)
-- [`POST /developer/mcp-server-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-pine-review)
+- [`POST /developer/mcp-server-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-mcp-nexus-review)

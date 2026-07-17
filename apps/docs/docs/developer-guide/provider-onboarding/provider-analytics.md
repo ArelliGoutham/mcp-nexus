@@ -14,7 +14,7 @@ triage, and marketplace readiness, not billing or customer-level reporting.
 ## Access boundary
 
 Provider analytics are scoped by active provider membership. A developer can
-read analytics only for providers where they have an active membership. Pine
+read analytics only for providers where they have an active membership. MCP Nexus
 Connect returns the same safe denial message whether the provider is missing,
 disabled, or not owned by the caller.
 

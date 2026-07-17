@@ -539,7 +539,7 @@ Run:
 
 ```bash
 pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-status-service.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/registry-repository.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/registry-repository.test.ts
 ```
 
 Expected: PASS.
@@ -749,7 +749,7 @@ Run:
 
 ```bash
 pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/migration-smoke.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/migration-smoke.test.ts
 ```
 
 Expected: FAIL because migration `0010_backfill_prod_no_auth_endpoint_constraint` is not registered.
@@ -812,7 +812,7 @@ Run:
 
 ```bash
 pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/migration-smoke.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/migration-smoke.test.ts
 ```
 
 Expected: PASS.
@@ -1044,7 +1044,7 @@ pnpm --filter @mcp-nexus/registry exec vitest run src/__tests__/production-endpo
 pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts src/admin/__tests__/admin-status-service.test.ts src/__tests__/admin-route.test.ts
 pnpm --filter @mcp-nexus/router exec vitest run src/__tests__/runtime-policy-service.test.ts
 pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/registry-repository.test.ts src/__tests__/migration-smoke.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/registry-repository.test.ts src/__tests__/migration-smoke.test.ts
 node --test scripts/smoke/phase-3-production-guardrails-report.test.mjs
 pnpm typecheck
 git diff --check

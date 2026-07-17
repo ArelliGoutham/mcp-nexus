@@ -4721,7 +4721,7 @@
     },
     "/admin/marketplace-listings": {
       "get": {
-        "summary": "List marketplace listings for Pine admin review",
+        "summary": "List marketplace listings for MCP Nexus admin review",
         "tags": [
           "Admin"
         ],
@@ -5847,7 +5847,7 @@
     },
     "/admin/marketplace/listings/{listingId}/badges": {
       "get": {
-        "summary": "List marketplace verification badge history for Pine admin review",
+        "summary": "List marketplace verification badge history for MCP Nexus admin review",
         "tags": [
           "Admin"
         ],
@@ -6214,7 +6214,7 @@
         }
       },
       "post": {
-        "summary": "Grant a Pine-reviewed marketplace verification badge",
+        "summary": "Grant a MCP Nexus-reviewed marketplace verification badge",
         "tags": [
           "Admin"
         ],
@@ -6947,7 +6947,7 @@
     },
     "/admin/marketplace-listings/{listingId}/review": {
       "post": {
-        "summary": "Apply a Pine admin marketplace listing review decision",
+        "summary": "Apply a MCP Nexus admin marketplace listing review decision",
         "tags": [
           "Admin"
         ],
@@ -24298,7 +24298,7 @@
     },
     "/developer/marketplace-listings/{listingId}/submit": {
       "post": {
-        "summary": "Submit a developer-owned marketplace listing for Pine review",
+        "summary": "Submit a developer-owned marketplace listing for MCP Nexus review",
         "tags": [
           "Developer"
         ],
@@ -25852,7 +25852,7 @@
     },
     "/developer/provider-submissions/{submissionId}/submit": {
       "post": {
-        "summary": "Submit a developer-owned provider submission for Pine review",
+        "summary": "Submit a developer-owned provider submission for MCP Nexus review",
         "tags": [
           "Developer"
         ],
@@ -27160,7 +27160,7 @@
     },
     "/developer/mcp-server-submissions/{submissionId}/submit": {
       "post": {
-        "summary": "Submit a developer-owned MCP server submission for Pine review",
+        "summary": "Submit a developer-owned MCP server submission for MCP Nexus review",
         "tags": [
           "Developer"
         ],

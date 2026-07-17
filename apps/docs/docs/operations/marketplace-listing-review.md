@@ -101,8 +101,8 @@ invalid-transition paths must use safe identifiers and reason codes only.
 
 ## Generated API reference
 
-- [`GET /admin/marketplace-listings`](/api-reference/generated/list-marketplace-listings-for-pine-admin-review)
+- [`GET /admin/marketplace-listings`](/api-reference/generated/list-marketplace-listings-for-mcp-nexus-admin-review)
 - [`GET /admin/marketplace-listings/:listingId`](/api-reference/generated/read-safe-marketplace-listing-detail-and-publish-eligibility)
-- [`POST /admin/marketplace-listings/:listingId/review`](/api-reference/generated/apply-a-pine-admin-marketplace-listing-review-decision)
+- [`POST /admin/marketplace-listings/:listingId/review`](/api-reference/generated/apply-a-mcp-nexus-admin-marketplace-listing-review-decision)
 - [`POST /admin/marketplace-listings/:listingId/publish`](/api-reference/generated/publish-an-eligible-approved-marketplace-listing)
 - [`POST /admin/marketplace-listings/:listingId/unpublish`](/api-reference/generated/unpublish-a-published-marketplace-listing)

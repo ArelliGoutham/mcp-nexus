@@ -50,7 +50,7 @@ http://localhost:3000/developer
 The portal uses `GET /developer/session` as its access gate. Authorized
 provider developers can see active provider memberships, switch between owned
 providers, review the onboarding checklist, and use safe account/logout
-controls. Customer connector management remains under `/connectors`, and Pine
+controls. Customer connector management remains under `/connectors`, and MCP Nexus
 admin management remains under `/admin`.
 
 Provider onboarding docs start with the
@@ -249,7 +249,7 @@ visibility, default permission, and runtime exposure decisions. OAuth-backed
 preview calls can return the safe failure `provider_auth_required_for_preview`
 until a provider discovery credential model is configured.
 
-## Review feedback from Pine
+## Review feedback from MCP Nexus
 
 Slice 41 adds developer-visible review feedback for owned provider profile and
 MCP server submissions. Provider developers can read the latest safe review

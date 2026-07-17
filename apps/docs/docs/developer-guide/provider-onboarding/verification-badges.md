@@ -10,7 +10,7 @@ Verification badges are MCP Nexus-reviewed trust signals for marketplace listing
 They summarize completed checks without exposing raw evidence, provider
 payloads, endpoint details, private reviewer notes, or credential material.
 
-Badges are scoped to an environment. A lower-environment badge means Pine
+Badges are scoped to an environment. A lower-environment badge means MCP Nexus
 reviewed evidence for that local, development, or UAT scope only. It does not
 mean the production listing is approved, published, or ready for customer use.
 
@@ -64,7 +64,7 @@ production approval, security classification, or runtime enablement.
 
 Local, development, and UAT badge evidence is useful for provider readiness and
 review preparation. It must stay clearly labeled with its environment and must
-not be reused as production evidence unless Pine explicitly repeats or accepts
+not be reused as production evidence unless MCP Nexus explicitly repeats or accepts
 the review for production.
 
 The `production_ready` badge is intentionally production-only. Other badges can
@@ -74,6 +74,6 @@ customer availability, billing readiness, or enterprise approval.
 ## API reference
 
 - [List developer-visible badge status for an owned marketplace listing](/api-reference/generated/list-developer-visible-badge-status-for-an-owned-marketplace-listing)
-- [List marketplace verification badge history for MCP Nexus admin review](/api-reference/generated/list-marketplace-verification-badge-history-for-pine-admin-review)
-- [Grant an MCP Nexus-reviewed marketplace verification badge](/api-reference/generated/grant-a-pine-reviewed-marketplace-verification-badge)
+- [List marketplace verification badge history for MCP Nexus admin review](/api-reference/generated/list-marketplace-verification-badge-history-for-mcp-nexus-admin-review)
+- [Grant an MCP Nexus-reviewed marketplace verification badge](/api-reference/generated/grant-a-mcp-nexus-reviewed-marketplace-verification-badge)
 - [Revoke an active marketplace verification badge](/api-reference/generated/revoke-an-active-marketplace-verification-badge)

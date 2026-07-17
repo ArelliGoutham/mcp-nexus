@@ -41,7 +41,7 @@ identifiers, raw auth metadata, endpoint credentials, and raw provider response
 bodies.
 
 Use safe provider names, environment names, submission IDs, validation run IDs,
-and sanitized failure codes when discussing an integration with Pine.
+and sanitized failure codes when discussing an integration with MCP Nexus.
 
 ## Next pages
 

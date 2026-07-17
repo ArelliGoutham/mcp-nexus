@@ -6,7 +6,7 @@ import { createMigrator } from '../migrator.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
+  process.env.DATABASE_URL ?? 'postgres://nexus:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyCommercialReadinessRepository', () => {
   let db: Kysely<PineDatabase>;

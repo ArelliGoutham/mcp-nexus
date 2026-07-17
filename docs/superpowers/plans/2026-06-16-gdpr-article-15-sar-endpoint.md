@@ -734,7 +734,7 @@ describe('GET /user/data', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/user/data',
-      headers: { cookie: 'pine-session=valid-token' },
+      headers: { cookie: 'MCP Nexus-session=valid-token' },
     });
 
     expect(res.statusCode).toBe(200);
@@ -756,7 +756,7 @@ describe('GET /user/data', () => {
     await app.inject({
       method: 'GET',
       url: '/user/data',
-      headers: { cookie: 'pine-session=valid-token' },
+      headers: { cookie: 'MCP Nexus-session=valid-token' },
     });
 
     expect(mockServices.auditWriter.write).toHaveBeenCalledWith(

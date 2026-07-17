@@ -21,9 +21,9 @@ prepared for later marketplace read surfaces.
 | `draft` | Editable listing content that has not entered MCP Nexus review. | Update listing metadata and submit it. |
 | `submitted` | Locked listing awaiting MCP Nexus admin review. | Read safe listing status only. |
 | `changes_requested` | MCP Nexus requested safe developer-visible changes. | Update listing content and resubmit it. |
-| `approved` | Pine approved the listing for publish eligibility checks. | Read safe listing status only. |
-| `published` | Pine published the listing for future marketplace read surfaces. | Read safe listing status only. |
-| `unpublished` | Pine removed a previously published listing from marketplace exposure. | Update listing content into a new draft revision. |
+| `approved` | MCP Nexus approved the listing for publish eligibility checks. | Read safe listing status only. |
+| `published` | MCP Nexus published the listing for future marketplace read surfaces. | Read safe listing status only. |
+| `unpublished` | MCP Nexus removed a previously published listing from marketplace exposure. | Update listing content into a new draft revision. |
 | `rejected` | MCP Nexus rejected the submitted listing. | Update listing content into a new draft revision when the provider path remains active. |
 
 Developers can update only `draft`, `changes_requested`, `rejected`, and
@@ -96,4 +96,4 @@ notes into listing copy, summaries, screenshots, tickets, or documentation.
 - [`GET /developer/marketplace-listings`](/api-reference/generated/list-developer-owned-marketplace-listings)
 - [`POST /developer/marketplace-listings`](/api-reference/generated/create-a-developer-owned-marketplace-listing-draft)
 - [`PATCH /developer/marketplace-listings/:listingId`](/api-reference/generated/update-a-developer-owned-marketplace-listing-draft)
-- [`POST /developer/marketplace-listings/:listingId/submit`](/api-reference/generated/submit-a-developer-owned-marketplace-listing-for-pine-review)
+- [`POST /developer/marketplace-listings/:listingId/submit`](/api-reference/generated/submit-a-developer-owned-marketplace-listing-for-mcp-nexus-review)

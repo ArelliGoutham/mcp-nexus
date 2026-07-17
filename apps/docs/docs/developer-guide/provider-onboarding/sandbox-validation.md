@@ -54,7 +54,7 @@ Transport: streamable_http
 
 Local no-auth endpoints are not acceptable production endpoints. Production
 endpoints require reviewed auth configuration, environment-appropriate provider
-data handling, and Pine approval before runtime use.
+data handling, and MCP Nexus approval before runtime use.
 
 ## Reading validation results
 
@@ -82,7 +82,7 @@ private material.
 
 ## Safe support evidence
 
-When asking Pine for support, share only evidence that is safe for provider
+When asking MCP Nexus for support, share only evidence that is safe for provider
 developers and MCP Nexus reviewers to handle:
 
 - request ID.
@@ -93,7 +93,7 @@ developers and MCP Nexus reviewers to handle:
 - safe failure code.
 - timestamp.
 
-Safe support evidence should be enough for Pine to find the relevant validation
+Safe support evidence should be enough for MCP Nexus to find the relevant validation
 or review records without receiving secrets, raw logs, or raw provider payloads
 from the provider team.
 
@@ -120,9 +120,9 @@ keep it out of provider onboarding evidence.
 ## Audit and observability boundary
 
 Validation and review flows create operational evidence inside MCP Nexus, but
-provider onboarding docs should not require developers to access Pine audit logs
+provider onboarding docs should not require developers to access MCP Nexus audit logs
 or export raw traces. Review decisions and registry promotions are
-Pine-controlled and audit-eligible in the implementation paths that mutate those
+MCP Nexus-controlled and audit-eligible in the implementation paths that mutate those
 states.
 
 For debugging, use safe identifiers such as request ID, validation run ID,

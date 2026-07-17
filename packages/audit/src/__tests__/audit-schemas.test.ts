@@ -1472,7 +1472,7 @@ describe('auditEventSchema', () => {
     ['provider response body', 'provider response body: {"access_token":"secret"}'],
     ['tool request payload', 'tool request payload: {"customer":"raw"}'],
     ['raw prompt', 'raw prompt: summarize this private user input'],
-    ['database URL', 'postgres://pine:secret@db.internal:5432/mcp_nexus'],
+    ['database URL', 'postgres://nexus:secret@db.internal:5432/mcp_nexus'],
     ['Redis URL', 'rediss://:secret@redis.internal:6379'],
     ['KMS material', 'kms key material: plaintext-data-key-secret'],
     ['bearer auth', 'Authorization: Bearer provider-token-secret'],

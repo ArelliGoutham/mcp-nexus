@@ -683,7 +683,7 @@ const validProdEnv = {
   API_PUBLIC_URL: 'https://api.mcpnexus.example',
   APP_BASE_URL: 'https://app.mcpnexus.example',
   MCP_PUBLIC_URL: 'https://api.mcpnexus.example/mcp',
-  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
+  DATABASE_URL: 'postgres://nexus:pinedev@localhost:5432/mcp_nexus',
   REDIS_URL: 'redis://localhost:6379',
   KEYCLOAK_ISSUER_URL: 'https://auth.mcpnexus.example/realms/mcp-nexus',
   KEYCLOAK_CLIENT_ID: 'mcp-nexus-web',
