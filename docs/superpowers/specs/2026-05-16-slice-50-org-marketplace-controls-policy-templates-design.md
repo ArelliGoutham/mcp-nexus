@@ -56,7 +56,7 @@ Organization admins can:
 
 Organization admins cannot:
 
-- mutate Pine registry objects;
+- mutate MCP Nexus registry objects;
 - bypass MCP Nexus admin/security review;
 - mutate policy for another organization;
 - access provider secrets, endpoint URLs, auth refs, or raw runtime payloads.
@@ -265,7 +265,7 @@ Metadata must not include:
 - endpoint URL;
 - auth config refs;
 - provider tokens;
-- Pine tokens;
+- MCP Nexus tokens;
 - auth codes;
 - cookies;
 - user email;

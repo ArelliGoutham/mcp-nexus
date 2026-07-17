@@ -95,13 +95,13 @@ Local mode and fake-KMS adapters are lower-environment only. Local adapters must
 
 ## Security Personas
 
-### Pine Security Admin
+### MCP Nexus Security Admin
 
 Reviews audit trails, provider risk, suspicious behavior, masking evidence, emergency controls, and high-risk tool policy. This role owns most Phase 3 controls.
 
-### Pine Admin
+### MCP Nexus Admin
 
-Continues to manage providers, MCP servers, endpoints, tools, and statuses. Pine admins can request or apply allowed status changes but cannot bypass security policy.
+Continues to manage providers, MCP servers, endpoints, tools, and statuses. MCP Nexus admins can request or apply allowed status changes but cannot bypass security policy.
 
 ### On-Call Operator
 

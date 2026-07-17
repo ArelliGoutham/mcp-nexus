@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED PROCESS: Follow `docs/engineering/agent-development-process.md`. Implementation is inline-only for this slice unless the user changes that instruction. Treat each task as an isolated “subagent-like” unit: finish the task’s TDD loop, spec check, code-quality check, security review, audit review, observability review, and focused verification before moving to the next task.
 
-**Goal:** Let provider developers preview sanitized MCP `tools/list` metadata for owned endpoint submissions, suggest advisory metadata, and hand sanitized preview records to Pine admins without enabling runtime tools automatically.
+**Goal:** Let provider developers preview sanitized MCP `tools/list` metadata for owned endpoint submissions, suggest advisory metadata, and hand sanitized preview records to MCP Nexus admins without enabling runtime tools automatically.
 
-**Architecture:** Add preview persistence separate from live registry tables, reuse the safe provider MCP discovery client and sanitizer patterns, expose developer-owned preview/suggestion APIs, expose admin review/import APIs, and render preview evidence in developer/admin portals. Import writes into the existing admin tool review workflow with conservative defaults; Pine admins keep final runtime risk, visibility, status, and permission decisions.
+**Architecture:** Add preview persistence separate from live registry tables, reuse the safe provider MCP discovery client and sanitizer patterns, expose developer-owned preview/suggestion APIs, expose admin review/import APIs, and render preview evidence in developer/admin portals. Import writes into the existing admin tool review workflow with conservative defaults; MCP Nexus admins keep final runtime risk, visibility, status, and permission decisions.
 
 **Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI/Docusaurus docs, existing audit/observability/config patterns.
 
@@ -250,7 +250,7 @@ Expected behavior:
 
 Task 5 inline gate:
 
-- [x] Spec check: admin preview review and import handoff matches the Slice 40 design; admin APIs list safe evidence, import sanitized accepted preview items through the existing registry discovery handoff, and keep runtime status/risk/default permission/final exposure decisions under Pine admin review.
+- [x] Spec check: admin preview review and import handoff matches the Slice 40 design; admin APIs list safe evidence, import sanitized accepted preview items through the existing registry discovery handoff, and keep runtime status/risk/default permission/final exposure decisions under MCP Nexus admin review.
 - [x] Code-quality check: admin routes remain thin, import decisions live in `AdminMcpToolPreviewImportService`, safe import target resolution lives in `KyselyMcpToolPreviewRepository`, and no unrelated registry or runtime control refactor was introduced.
 - [x] Security review: admin RBAC is server-side; non-admin access is denied; high-risk/restricted suggestions require security visibility; rejected preview items cannot be imported; admin DTOs omit raw developer notes and never expose endpoint URLs, auth refs, auth metadata, raw provider payloads, or secrets.
 - [x] Audit review: successful imports write `admin.mcp_tool_preview_imported`; denied imports write `admin.mcp_tool_preview_import_denied`; metadata contains safe IDs, slugs, counts, and reason codes only.
@@ -260,7 +260,7 @@ Task 5 inline gate:
 Expected behavior:
 
 - Admin import creates or updates reviewable tool metadata but keeps conservative defaults.
-- Pine admins retain final status, risk, default permission, default visibility, and runtime exposure decisions.
+- MCP Nexus admins retain final status, risk, default permission, default visibility, and runtime exposure decisions.
 
 ## Task 6: Web API Clients And Developer UI
 
@@ -358,7 +358,7 @@ Expected behavior:
 - [x] No preview code stores or displays raw provider response bodies or secrets.
 - [x] Developers can preview/suggest only for owned submissions.
 - [x] Developers cannot enable tools for users.
-- [x] Pine admins retain final risk/status/permission/visibility decisions.
+- [x] MCP Nexus admins retain final risk/status/permission/visibility decisions.
 - [x] Audit events are safe and covered.
 - [x] Observability is safe and useful.
 - [x] Focused and broad verification commands pass.

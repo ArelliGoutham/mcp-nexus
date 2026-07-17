@@ -108,7 +108,7 @@ Provider developer membership roles:
 - `developer`
 - `owner`
 
-`owner` is provider-organization ownership. It is not a Pine admin role and cannot approve production registry changes.
+`owner` is provider-organization ownership. It is not a MCP Nexus admin role and cannot approve production registry changes.
 
 ## Audit And Observability Review
 
@@ -450,7 +450,7 @@ Create `packages/db/src/__tests__/developer-membership-repository.test.ts`.
 Required behaviors:
 
 - creates an active provider developer membership for an existing provider
-- lists active memberships by Pine user ID
+- lists active memberships by MCP Nexus user ID
 - lists admin membership summaries
 - updates role/status without deleting the row
 - denies missing provider IDs through FK constraints

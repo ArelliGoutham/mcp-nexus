@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED PROCESS: Follow `docs/engineering/agent-development-process.md`. Implementation is inline-only for this slice unless the user changes that instruction. Treat each task as an isolated “subagent-like” unit: finish the task’s TDD loop, spec check, code-quality check, security review, audit review, observability review, and focused verification before moving to the next task.
 
-**Goal:** Provide Pine admin/security admin workflows for reviewing provider and MCP submissions through one safe review queue, with checklist gates, safe comments, developer-visible feedback, audit events, and registry promotion through existing approval paths.
+**Goal:** Provide MCP Nexus admin/security admin workflows for reviewing provider and MCP submissions through one safe review queue, with checklist gates, safe comments, developer-visible feedback, audit events, and registry promotion through existing approval paths.
 
 **Architecture:** Add a review activity/checklist persistence layer separate from submission lifecycle tables, create one unified review service that wraps existing provider/MCP review services, expose admin/developer review APIs, and render the workflow in admin/developer portals. Existing provider/MCP review routes stay compatible, but new behavior converges through shared review policy and audit-safe DTOs.
 
@@ -254,7 +254,7 @@ Task 5 inline gate:
   - [x] unified review queue renders provider and MCP submissions.
   - [x] review detail renders validation/tool preview/checklist evidence.
   - [x] read-only admins see read-only copy and no mutation buttons.
-  - [x] Pine admins see standard decision controls.
+  - [x] MCP Nexus admins see standard decision controls.
   - [x] security-required gates show disabled or required reason controls when needed.
   - [x] internal/developer-visible comment controls render safely.
   - [x] raw endpoint URLs, auth refs, auth metadata, provider bodies, raw schemas, and secrets do not render.

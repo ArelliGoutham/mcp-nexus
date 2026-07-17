@@ -87,7 +87,7 @@ Phase 4 command evidence status: pending
 - pass: tool_preview_handoff marker masked - tool_preview_handoff marker present: masked
 - pass: tool_preview_handoff marker import - tool_preview_handoff marker present: import
 
-### Pine review and approval control evidence
+### MCP Nexus review and approval control evidence
 
 - pass: apps/api/src/admin/admin-provider-submission-review-service.ts exists - apps/api/src/admin/admin-provider-submission-review-service.ts source artifact present
 - pass: apps/api/src/admin/admin-mcp-server-submission-review-service.ts exists - apps/api/src/admin/admin-mcp-server-submission-review-service.ts source artifact present
@@ -144,7 +144,7 @@ Phase 4 command evidence status: pending
 
 This report is generated from committed Phase 4 source, tests, docs, generated OpenAPI output, and local smoke-report boundaries. It does not require live provider credentials, running services, or production infrastructure.
 
-The gate proves local and lower-environment readiness for controlled external developer onboarding. External provider developers still cannot approve provider submissions, promote production endpoints, enable runtime tools, or bypass Pine admin/security review.
+The gate proves local and lower-environment readiness for controlled external developer onboarding. External provider developers still cannot approve provider submissions, promote production endpoints, enable runtime tools, or bypass MCP Nexus admin/security review.
 
 Live provider validation, production allow-listing, managed secret storage, SIEM or PagerDuty routing, and production credential provisioning remain operator-owned deployment evidence.
 

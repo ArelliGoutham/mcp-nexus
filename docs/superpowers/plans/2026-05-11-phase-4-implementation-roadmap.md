@@ -26,7 +26,7 @@ In scope:
 - MCP server submission workflow.
 - Endpoint validation and lower-environment test runs.
 - Tool discovery preview for provider developers.
-- Review and approval workflow for Pine admins/security admins.
+- Review and approval workflow for MCP Nexus admins/security admins.
 - Provider-facing documentation and integration guide.
 - Provider sandbox/test environment visibility.
 - Provider status, validation error, and review feedback visibility.
@@ -54,7 +54,7 @@ Deliverables:
 - [x] Developer session capability API.
 - [x] Server-side authorization policy for provider-owned resources.
 - [x] Developer access-denied states.
-- [x] Pine admin membership management API primitives.
+- [x] MCP Nexus admin membership management API primitives.
 - [x] Audit events for membership changes and denied developer access.
 
 Verification:
@@ -98,7 +98,7 @@ Residual boundary:
 
 ### Slice 37: Provider Submission Workflow
 
-Goal: Let external developers submit provider company metadata for Pine review.
+Goal: Let external developers submit provider company metadata for MCP Nexus review.
 
 Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-37-provider-submission-workflow.md`.
 
@@ -109,14 +109,14 @@ Deliverables:
 - [x] Support/contact metadata.
 - [x] Category and business metadata capture.
 - [x] Submission state machine: draft, submitted, changes_requested, approved, rejected.
-- [x] Pine admin review queue for provider submissions.
+- [x] MCP Nexus admin review queue for provider submissions.
 - [x] Audit events for submission state changes.
 
 Verification:
 
 - [x] Developers can create and edit drafts for owned provider organizations.
 - [x] Developers cannot publish directly into production registry.
-- [x] Pine admins can approve, reject, or request changes.
+- [x] MCP Nexus admins can approve, reject, or request changes.
 - [x] Approved submissions create or update controlled registry records through admin policy.
 
 Residual boundary:
@@ -144,7 +144,7 @@ Verification:
 - [x] Developers can submit lower-environment endpoint metadata for owned providers.
 - [x] Endpoint secrets are write-only and masked in all reads.
 - [x] Developers cannot submit no-auth production endpoints.
-- [x] Pine admins can approve endpoint promotion into registry.
+- [x] MCP Nexus admins can approve endpoint promotion into registry.
 
 Residual boundary:
 
@@ -153,7 +153,7 @@ Residual boundary:
 
 ### Slice 39: Provider-Side Validation Jobs
 
-Goal: Let developers run safe validation against submitted MCP endpoints before Pine approval.
+Goal: Let developers run safe validation against submitted MCP endpoints before MCP Nexus approval.
 
 Status: Completed locally in `docs/superpowers/plans/2026-05-14-slice-39-provider-side-validation-jobs.md`.
 
@@ -176,8 +176,8 @@ Verification:
 - [x] Validation jobs never store raw provider response bodies or secrets.
 - [x] Queue payloads contain only validation run ID and request ID.
 - [x] Developers see actionable safe validation errors.
-- [x] Pine admins can see validation evidence during review.
-- [x] Failed validation blocks approval until resolved or explicitly overridden by Pine security policy.
+- [x] MCP Nexus admins can see validation evidence during review.
+- [x] Failed validation blocks approval until resolved or explicitly overridden by MCP Nexus security policy.
 - [x] Production configuration cannot silently use the memory validation queue.
 - [x] Focused db/config/api/web validation tests cover persistence, queue config, worker behavior, developer routes, admin routes, developer UI, and admin UI evidence.
 
@@ -207,7 +207,7 @@ Verification:
 
 - [x] Developers can preview tools for owned submissions only.
 - [x] Developers cannot enable tools for users.
-- [x] Pine admins retain final risk, status, and default permission decisions.
+- [x] MCP Nexus admins retain final risk, status, and default permission decisions.
 - [x] Tool preview data is sanitized before display.
 
 Residual boundary:
@@ -218,7 +218,7 @@ Residual boundary:
 
 ### Slice 41: Review And Approval Workflow
 
-Goal: Provide Pine admin/security admin workflows for reviewing external submissions and promoting approved configuration.
+Goal: Provide MCP Nexus admin/security admin workflows for reviewing external submissions and promoting approved configuration.
 
 Status: Completed locally in `docs/superpowers/plans/2026-05-15-slice-41-review-and-approval-workflow.md`.
 
@@ -235,7 +235,7 @@ Deliverables:
 Verification:
 
 - [x] Read-only admins cannot approve or reject.
-- [x] Pine admins can approve standard submissions.
+- [x] MCP Nexus admins can approve standard submissions.
 - [x] Security-visible admins are required for production-sensitive approval gates, validation override gates, and high-risk/restricted checklist gates where policy requires it.
 - [x] Review comments reject secret-like values before persistence.
 - [x] Developer APIs and UI expose only developer-visible feedback for provider-owned submissions.
@@ -291,9 +291,9 @@ Deliverables:
 Verification:
 
 - [x] Release evidence is sanitized.
-- [x] External developers cannot bypass Pine approval.
+- [x] External developers cannot bypass MCP Nexus approval.
 - [x] Developer-owned resource isolation is proven.
-- [x] Production approval remains controlled by Pine admin/security policy.
+- [x] Production approval remains controlled by MCP Nexus admin/security policy.
 
 Residual boundary:
 

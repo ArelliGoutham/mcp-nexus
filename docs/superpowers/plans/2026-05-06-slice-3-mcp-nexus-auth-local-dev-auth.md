@@ -786,7 +786,7 @@ Add Kysely table interfaces for `PineUserTable`, `PineSessionTable`, `AiClientCo
 - Hash session tokens outside logs; store only `sessionHash`.
 - Sort AI-client connection reads by `updated_at`.
 - Return only safe user/session fields.
-- Throw `Error('Pine user not found: <userId>')` for missing user references.
+- Throw `Error('MCP Nexus user not found: <userId>')` for missing user references.
 
 `KyselyAuditEventWriter` must:
 

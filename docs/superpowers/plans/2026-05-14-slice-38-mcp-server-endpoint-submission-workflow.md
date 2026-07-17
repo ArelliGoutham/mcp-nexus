@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED PROCESS: Follow `docs/engineering/agent-development-process.md`. Subagents are intentionally disabled for this slice by user instruction; execute inline in this worktree. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let external provider developers submit MCP server metadata and environment-scoped endpoint details under providers they own, while Pine admins keep final approval and registry promotion control.
+**Goal:** Let external provider developers submit MCP server metadata and environment-scoped endpoint details under providers they own, while MCP Nexus admins keep final approval and registry promotion control.
 
 **Architecture:** Add repository-backed MCP server submission and endpoint submission models. Developer routes enforce active provider membership and never mutate the live registry. Admin review routes use existing admin RBAC and promote approved submissions through the existing registry repository. Endpoint URL and auth references are backend-only; API/UI reads expose only safe host/path and boolean flags.
 
@@ -113,9 +113,9 @@ Expected developer API paths:
 - [x] Add failing admin route tests for:
   - read-only admin can list MCP server submissions.
   - read-only admin cannot approve/reject/request changes.
-  - pine admin can request changes.
-  - pine admin can reject.
-  - pine admin can approve and promote server plus endpoints into the registry.
+  - mcp-nexus admin can request changes.
+  - mcp-nexus admin can reject.
+  - mcp-nexus admin can approve and promote server plus endpoints into the registry.
   - production endpoint approval requires security-visible admin capability.
   - audit events are safe and do not include endpoint URLs, auth refs, auth metadata values, or review comments.
 - [x] Implement `AdminMcpServerSubmissionReviewService`.
@@ -206,4 +206,4 @@ Expected admin UI behavior:
 - [x] Production no-auth endpoint submissions are rejected.
 - [x] Developers can submit dev/UAT endpoint metadata for owned providers.
 - [x] Endpoint secrets are write-only and masked in all reads.
-- [x] Pine admins can approve endpoint promotion into registry.
+- [x] MCP Nexus admins can approve endpoint promotion into registry.

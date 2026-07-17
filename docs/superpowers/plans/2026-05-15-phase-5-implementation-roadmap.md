@@ -62,15 +62,15 @@ Residual boundary:
 
 Status: Implemented, verified, and merged to local `main` at `1d698b5`.
 
-Goal: Add marketplace listing persistence and Pine admin/security review workflows.
+Goal: Add marketplace listing persistence and MCP Nexus admin/security review workflows.
 
 Deliverables:
 
 - [x] Marketplace listing and listing draft persistence.
 - [x] Listing review state machine: draft, submitted, changes_requested, approved, published, unpublished, rejected.
 - [x] Provider developer draft/list/update/submit APIs scoped to owned providers.
-- [x] Pine admin listing review APIs.
-- [x] Pine security admin gate for security-sensitive trust claims.
+- [x] MCP Nexus admin listing review APIs.
+- [x] MCP Nexus security admin gate for security-sensitive trust claims.
 - [x] Safe audit events for listing state changes.
 - [x] Generated OpenAPI docs.
 - [x] Admin review UI for marketplace listing drafts.

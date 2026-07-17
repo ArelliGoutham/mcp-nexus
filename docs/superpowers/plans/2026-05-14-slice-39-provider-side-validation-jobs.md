@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED PROCESS: Follow `docs/engineering/agent-development-process.md`. Implementation is running in the Slice 39 isolated worktree with inline implementation only unless the user changes that instruction. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let provider developers run safe asynchronous validation against owned MCP endpoint submissions before Pine approval, and make validation evidence visible to developers and Pine admins.
+**Goal:** Let provider developers run safe asynchronous validation against owned MCP endpoint submissions before MCP Nexus approval, and make validation evidence visible to developers and MCP Nexus admins.
 
 **Architecture:** Add persisted validation run/check tables, a validation repository/service, a queue abstraction with Redis/BullMQ adapter for deployable environments, a safe validation client for reachability/MCP/OAuth metadata checks, developer/admin APIs, UI evidence surfaces, and an approval gate in MCP server submission review. Queue payloads carry only validation run IDs; raw endpoint details stay backend-only and provider responses are never stored.
 
@@ -272,7 +272,7 @@ Docs must explicitly state:
 
 - Validation jobs store only sanitized evidence.
 - OAuth endpoints validate challenge/metadata differently from no-auth endpoints.
-- Pine admins still control approval.
+- MCP Nexus admins still control approval.
 - Failed validation blocks approval unless security override policy is used.
 
 ## Task Compliance Ledger
@@ -414,7 +414,7 @@ Docs must explicitly state:
 - Observability review: applicable because docs define queue/worker
   troubleshooting. Passed: docs direct operators to safe status, code, message,
   retryability, duration, environment, and request/run IDs.
-- Security review: passed. Docs state Pine admins retain approval control,
+- Security review: passed. Docs state MCP Nexus admins retain approval control,
   approval fails closed, and only security-visible admins can use explicit
   audited validation overrides.
 - Code-quality review: passed with regenerated OpenAPI docs and docs build.
@@ -464,4 +464,4 @@ Commit remains intentionally pending until the user asks to commit or merge.
 - [x] Explicit security override path is available and audited.
 - [x] No raw provider response bodies or secrets are stored.
 - [x] Developers see actionable safe errors.
-- [x] Pine admins can see validation evidence during review.
+- [x] MCP Nexus admins can see validation evidence during review.
