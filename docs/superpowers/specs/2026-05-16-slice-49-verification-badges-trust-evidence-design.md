@@ -8,7 +8,7 @@
 
 Phase 5 adds a reviewed marketplace on top of MCP Nexus's registry, provider onboarding, security, audit, and runtime controls. Slices 46 and 47 added marketplace listing review and authenticated end-user discovery. Slice 48 added provider-owned aggregate analytics.
 
-Slice 49 adds verification badges that summarize Pine-reviewed trust evidence for marketplace listings. Badges help users understand which listings have completed identity, OAuth, security, production, or data-handling checks without exposing raw evidence, provider payloads, endpoint URLs, token material, or private review notes.
+Slice 49 adds verification badges that summarize MCP Nexus-reviewed trust evidence for marketplace listings. Badges help users understand which listings have completed identity, OAuth, security, production, or data-handling checks without exposing raw evidence, provider payloads, endpoint URLs, token material, or private review notes.
 
 Badges are not provider self-assertions. They are MCP Nexus trust records granted and revoked by authorized MCP Nexus admins. Security-sensitive badges require `pine_security_admin`.
 
@@ -92,10 +92,10 @@ Initial badge keys:
 
 | Key | Label | Sensitivity | Listing Requirement | Public Meaning |
 | --- | --- | --- | --- | --- |
-| `identity_verified` | Identity verified | standard | approved or published | Pine verified the provider identity for the scoped environment. |
-| `oauth_verified` | OAuth verified | standard | approved or published | Pine verified the provider OAuth setup for the scoped environment. |
-| `security_reviewed` | Security reviewed | security-sensitive | published | Pine security reviewed the listing for the scoped environment. |
-| `production_ready` | Production ready | security-sensitive | published and `prod` scope | Pine security approved production marketplace readiness. |
+| `identity_verified` | Identity verified | standard | approved or published | MCP Nexus verified the provider identity for the scoped environment. |
+| `oauth_verified` | OAuth verified | standard | approved or published | MCP Nexus verified the provider OAuth setup for the scoped environment. |
+| `security_reviewed` | Security reviewed | security-sensitive | published | MCP Nexus security reviewed the listing for the scoped environment. |
+| `production_ready` | Production ready | security-sensitive | published and `prod` scope | MCP Nexus security approved production marketplace readiness. |
 | `data_handling_reviewed` | Data handling reviewed | security-sensitive | published | MCP Nexus reviewed safe data handling for the scoped environment. |
 
 Badge records must include an explicit environment scope. Lower-environment scopes (`local`, `dev`, `uat`) must never be rendered or described as production trust. `production_ready` can only be granted for `prod`.

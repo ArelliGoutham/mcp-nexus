@@ -112,15 +112,15 @@ Admin workflows must make the target environment explicit when editing or review
 
 ## Admin Personas
 
-### Pine Admin
+### MCP Nexus Admin
 
 Manages provider companies, MCP servers, endpoints, categories, tool metadata, and availability. This role owns most registry changes.
 
-### Pine Security Admin
+### MCP Nexus Security Admin
 
 Reviews masked audit events, security-sensitive operational views, blocked tool-call patterns, and provider/tool risk posture. This role may eventually manage emergency controls, but Phase 2 focuses on visibility and controlled status changes.
 
-### Pine Readonly Admin
+### MCP Nexus Readonly Admin
 
 Can inspect admin dashboards and registry state without making changes. This role is useful for support, product review, QA, and demos.
 
@@ -403,7 +403,7 @@ Phase 2 can be called complete when:
 - Admin route access is enforced server-side.
 - End users cannot access admin APIs or admin pages.
 - Read-only admins cannot mutate registry objects.
-- Pine admins can manage provider, MCP server, endpoint, and tool metadata from the dashboard.
+- MCP Nexus admins can manage provider, MCP server, endpoint, and tool metadata from the dashboard.
 - Tool discovery and review workflows exist.
 - Provider/tool status changes affect runtime routing.
 - Admin mutations write masked audit events.

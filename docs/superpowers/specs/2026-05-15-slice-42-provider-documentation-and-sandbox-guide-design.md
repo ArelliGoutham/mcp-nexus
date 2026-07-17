@@ -7,7 +7,7 @@
 
 ## Context
 
-Slices 35-41 establish the external provider developer boundary: developer identity, provider memberships, developer portal shell, provider profile submissions, MCP server and endpoint submissions, validation jobs, tool discovery preview, and Pine-controlled review approval. The remaining gap before Phase 4 release evidence is developer-facing documentation that lets provider teams integrate without ad hoc MCP Nexus guidance.
+Slices 35-41 establish the external provider developer boundary: developer identity, provider memberships, developer portal shell, provider profile submissions, MCP server and endpoint submissions, validation jobs, tool discovery preview, and MCP Nexus-controlled review approval. The remaining gap before Phase 4 release evidence is developer-facing documentation that lets provider teams integrate without ad hoc MCP Nexus guidance.
 
 Slice 42 creates the provider onboarding documentation and sandbox guidance. It must explain what a provider developer can do, what MCP Nexus still controls, how to shape MCP endpoints for validation, how OAuth expectations work, how tool metadata is reviewed, and how developers can run local or lower-environment validation without exposing secrets.
 

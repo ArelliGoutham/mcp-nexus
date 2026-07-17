@@ -119,6 +119,6 @@ For Slice 35 local testing:
    provider membership metadata.
 
 Provider developers cannot create or activate their own memberships in Slice 35.
-Only Pine admin membership APIs can create, update, or deactivate memberships.
+Only MCP Nexus admin membership APIs can create, update, or deactivate memberships.
 The full developer portal and provider submission workflows are intentionally
 deferred to later Phase 4 slices.

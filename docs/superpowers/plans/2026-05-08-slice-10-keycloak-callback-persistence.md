@@ -193,7 +193,7 @@ Add a public `continueWithIdentity` method by moving the existing post-identity 
 
 ```ts
 /**
- * Creates or refreshes a Pine user, creates a server session, and records safe audit events.
+ * Creates or refreshes a MCP Nexus user, creates a server session, and records safe audit events.
  */
 async continueWithIdentity(input: ContinueWithIdentityInput): Promise<ContinueAsLocalUserResult> {
   const environment = authEnvironmentSchema.parse(input.environment);

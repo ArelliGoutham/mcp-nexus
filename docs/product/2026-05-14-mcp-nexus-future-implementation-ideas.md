@@ -378,7 +378,7 @@ Recommended redesign process:
 
 Open decisions:
 
-- Whether the redesign should preserve the current Pine Labs-inspired visual direction or explore a new MCP Nexus-native brand.
+- Whether the redesign should preserve the current MCP Nexus Labs-inspired visual direction or explore a new MCP Nexus-native brand.
 - Whether customer, admin, developer, and docs should share one shell or use related but distinct shells.
 - Whether the redesign should happen before marketplace/commercialization work.
 - Which product surface is the most important first impression: ChatGPT connector auth, customer portal, developer portal, or docs.

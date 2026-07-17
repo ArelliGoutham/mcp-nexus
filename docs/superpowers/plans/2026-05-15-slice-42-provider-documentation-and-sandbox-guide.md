@@ -97,7 +97,7 @@ sidebar_label: Overview
   - MCP Nexus Phase 4 is controlled onboarding, not a public marketplace.
   - A provider developer needs `provider_developer` plus active provider membership.
   - Developers can submit metadata, run validation, preview tools, and read safe review feedback.
-  - Pine admins/security admins retain production approval and final tool decisions.
+  - MCP Nexus admins/security admins retain production approval and final tool decisions.
   - Developers must never submit secrets in text fields, screenshots, docs, tickets, or review comments.
 - [x] Link the overview page to:
   - `/developer-guide/provider-developer-membership`
@@ -142,7 +142,7 @@ sidebar_label: Submission lifecycle
 - [x] Document allowed developer actions:
   - create drafts for owned providers.
   - edit `draft` and `changes_requested` submissions.
-  - submit drafts to Pine review.
+  - submit drafts to MCP Nexus review.
   - read safe developer-visible review feedback.
 - [x] Document disallowed developer actions:
   - approve submissions.
@@ -369,7 +369,7 @@ sidebar_label: Sandbox validation
   - draft MCP server and endpoint.
   - run endpoint validation.
   - run tool preview when validation passes.
-  - submit to Pine review.
+  - submit to MCP Nexus review.
 - [x] Include safe local example:
 
 ```text

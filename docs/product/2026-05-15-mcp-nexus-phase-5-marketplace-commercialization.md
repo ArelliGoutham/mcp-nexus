@@ -20,7 +20,7 @@ In scope:
 - Provider verification badges backed by review evidence and status.
 - Provider-facing usage analytics using aggregated, non-sensitive events.
 - Organization-level marketplace controls for allowed providers, categories, risk classes, and policy templates.
-- Marketplace publishing workflow controlled by Pine admin and security review.
+- Marketplace publishing workflow controlled by MCP Nexus admin and security review.
 - Commercial readiness model for pricing metadata, plan eligibility, billing-account placeholders, and usage aggregation.
 - Marketplace release evidence and operator-owned production rollout gate.
 
@@ -40,7 +40,7 @@ Related future ideas remain tracked in `docs/product/2026-05-14-mcp-nexus-future
 
 ### Marketplace Trust Is Earned, Not Self-Declared
 
-Marketplace listings must be based on approved registry and review state. A provider developer can prepare listing metadata, but Pine admins and security admins decide whether the listing can be published.
+Marketplace listings must be based on approved registry and review state. A provider developer can prepare listing metadata, but MCP Nexus admins and security admins decide whether the listing can be published.
 
 Trust labels must be derived from evidence:
 
@@ -105,11 +105,11 @@ Defines which marketplace providers, categories, and risk classes are allowed fo
 
 Maintains provider profile, MCP submissions, listing draft metadata, documentation links, support links, and provider-facing analytics.
 
-### Pine Admin
+### MCP Nexus Admin
 
 Reviews marketplace listing drafts, publishes approved listings, manages marketplace categories, and owns registry promotion decisions.
 
-### Pine Security Admin
+### MCP Nexus Security Admin
 
 Reviews verification badge evidence, security posture, risk classification, marketplace policy gates, and production-sensitive listing changes.
 
@@ -122,8 +122,8 @@ Reviews usage aggregates, plan metadata, commercial eligibility, and exportable 
 ```text
 Provider onboarding approved
   -> Provider prepares marketplace listing draft
-  -> Pine admin reviews listing completeness
-  -> Pine security admin reviews trust and risk evidence
+  -> MCP Nexus admin reviews listing completeness
+  -> MCP Nexus security admin reviews trust and risk evidence
   -> Listing is published for allowed environments and organizations
   -> Users discover and connect approved MCP services
   -> Provider sees safe aggregated usage and operational analytics
@@ -135,14 +135,14 @@ Provider onboarding approved
 
 ### Publish Approved Marketplace Listings
 
-As a Pine admin, I want to publish marketplace listings only for approved providers and MCP servers, so that users discover trusted services without bypassing review.
+As a MCP Nexus admin, I want to publish marketplace listings only for approved providers and MCP servers, so that users discover trusted services without bypassing review.
 
 Acceptance criteria:
 
 - Listing drafts can reference only provider and MCP server records the developer owns.
 - Listing publish requires approved provider/MCP state.
-- Listing publish requires Pine admin permission.
-- Security-sensitive badges require Pine security review.
+- Listing publish requires MCP Nexus admin permission.
+- Security-sensitive badges require MCP Nexus security review.
 - Publish, unpublish, and change-request events are audited with safe metadata.
 - Disabled or emergency-disabled registry objects are not user-visible even if a listing exists.
 
@@ -170,7 +170,7 @@ Acceptance criteria:
 
 ### Show Provider Verification Badges
 
-As an end user, I want visible trust signals for marketplace listings, so that I understand whether a provider has passed Pine review and what risk posture applies.
+As an end user, I want visible trust signals for marketplace listings, so that I understand whether a provider has passed MCP Nexus review and what risk posture applies.
 
 Acceptance criteria:
 
@@ -208,8 +208,8 @@ Acceptance criteria:
 Phase 5 introduces these product concepts:
 
 - Marketplace listing: approved user-facing catalog entry for a provider MCP server.
-- Listing draft: provider-owned editable metadata before Pine approval.
-- Listing review: Pine admin/security admin decision and feedback trail.
+- Listing draft: provider-owned editable metadata before MCP Nexus approval.
+- Listing review: MCP Nexus admin/security admin decision and feedback trail.
 - Verification badge: evidence-backed trust signal displayed on listings.
 - Organization marketplace policy: policy rules for listing visibility and tool exposure.
 - Policy template: reusable rule set for categories, risk classes, providers, or environments.

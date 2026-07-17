@@ -64,7 +64,7 @@ Out of scope:
   - Create `apps/web/src/components/developer/developer-shell.test.tsx`.
   - Verify concrete developer top-nav and sidebar links.
   - Verify customer portal link exists.
-  - Verify admin dashboard link appears only for Pine admin roles.
+  - Verify admin dashboard link appears only for MCP Nexus admin roles.
   - Run focused test and confirm it fails because the shell does not exist.
 
 - [x] **Task 5: Implement developer shell**

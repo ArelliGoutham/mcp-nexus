@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add provider company metadata submissions so external provider developers can draft and submit provider profiles for Pine admin review without direct registry publishing.
+**Goal:** Add provider company metadata submissions so external provider developers can draft and submit provider profiles for MCP Nexus admin review without direct registry publishing.
 
 **Architecture:** Add a focused provider submission repository and application services between Fastify routes and Kysely persistence. Developer routes enforce active provider membership before mutation; admin review routes use existing admin RBAC and promote approved submissions through controlled registry mutation logic. Web UI consumes safe DTOs from API clients and does not hardcode provider data.
 
@@ -101,9 +101,9 @@ Expected developer API paths:
 - [x] Add failing admin route tests for:
   - read-only admin can list provider submissions.
   - read-only admin cannot approve/reject/request changes.
-  - pine admin can request changes.
-  - pine admin can reject.
-  - pine admin can approve and update registry provider fields.
+  - mcp-nexus admin can request changes.
+  - mcp-nexus admin can reject.
+  - mcp-nexus admin can approve and update registry provider fields.
   - audit events are safe.
 - [x] Implement `AdminProviderSubmissionReviewService`.
 - [x] Add admin review routes to `registerAdminRoute`.
@@ -186,9 +186,9 @@ Expected admin UI behavior:
 - [x] Support/contact metadata.
 - [x] Category and business metadata capture.
 - [x] State machine.
-- [x] Pine admin review queue.
+- [x] MCP Nexus admin review queue.
 - [x] Audit events for state changes.
 - [x] Developers can create/edit owned drafts.
 - [x] Developers cannot publish directly to production registry.
-- [x] Pine admins can approve, reject, or request changes.
+- [x] MCP Nexus admins can approve, reject, or request changes.
 - [x] Approved submissions update controlled registry provider records.

@@ -27,7 +27,7 @@ This follows:
 - High-risk and restricted tools are denied unless a valid confirmation token is supplied.
 - Low and medium risk tools do not require confirmation.
 - Confirmation is scoped to:
-  - authenticated Pine user ID;
+  - authenticated MCP Nexus user ID;
   - provider slug;
   - MCP server slug;
   - tool wire name;

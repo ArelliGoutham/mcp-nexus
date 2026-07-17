@@ -12,7 +12,7 @@
 
 Status: implemented and verified locally in `codex/slice-46-marketplace-listing-review`.
 
-This slice adds internal marketplace listing persistence, provider-developer draft submission APIs, Pine admin review/publish APIs, safe audit events, OpenAPI docs, and admin/developer UI surfaces. End-user discovery remains Slice 47.
+This slice adds internal marketplace listing persistence, provider-developer draft submission APIs, MCP Nexus admin review/publish APIs, safe audit events, OpenAPI docs, and admin/developer UI surfaces. End-user discovery remains Slice 47.
 
 ## Worktree
 
@@ -193,11 +193,11 @@ pnpm --filter @mcp-nexus/api lint
 **Test first:**
 
 - Non-admin requests fail with 403.
-- Pine admin can list/review listings.
+- MCP Nexus admin can list/review listings.
 - Admin cannot publish before approval.
 - Admin cannot publish inactive provider/MCP/endpoint listings.
 - Non-security admin cannot publish production or security-sensitive listings.
-- Pine security admin can publish security-sensitive eligible listings.
+- MCP Nexus security admin can publish security-sensitive eligible listings.
 - Admin can unpublish published listings.
 - Review, publish, unpublish, and denial decisions emit safe audit events.
 
@@ -323,9 +323,9 @@ If full `pnpm test` is too slow or blocked by unrelated repo issues, run the pac
 **Manual smoke checks after services start:**
 
 - Provider developer can draft and submit a marketplace listing.
-- Pine admin sees submitted listing.
-- Pine admin can approve but cannot publish if provider/MCP/endpoint is inactive.
-- Pine security admin can publish production/security-sensitive eligible listing.
+- MCP Nexus admin sees submitted listing.
+- MCP Nexus admin can approve but cannot publish if provider/MCP/endpoint is inactive.
+- MCP Nexus security admin can publish production/security-sensitive eligible listing.
 - Non-security admin receives a clear denial for security-sensitive publish.
 - Audit log shows safe marketplace listing events.
 - Admin UI route pages render only their own content.
@@ -350,7 +350,7 @@ Completed in this worktree:
 
 - Marketplace listing persistence and repository state machine with one listing per provider/MCP server pair.
 - Developer-owned draft/list/update/submit APIs scoped to active provider memberships.
-- Pine admin review, publish, and unpublish APIs with security-visible admin publish gates.
+- MCP Nexus admin review, publish, and unpublish APIs with security-visible admin publish gates.
 - Safe marketplace listing audit events and safe metadata schemas.
 - Developer portal listing management UI backed by live API data.
 - Admin marketplace review UI backed by live API data, including security-admin publish handling.
