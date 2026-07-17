@@ -73,14 +73,14 @@ Candidate capabilities:
 Example target shape:
 
 ```ts
-const pine = new MCPNexusClient({
+const MCP Nexus = new MCPNexusClient({
   baseUrl: process.env.MCP_NEXUS_API_BASE_URL,
   accessToken,
 });
 
-const tools = await pine.tools.list();
+const tools = await MCP Nexus.tools.list();
 
-const result = await pine.tools.call("pinecommerce_swiggy_mock__search_products", {
+const result = await MCP Nexus.tools.call("pinecommerce_swiggy_mock__search_products", {
   search: "milk",
 });
 ```

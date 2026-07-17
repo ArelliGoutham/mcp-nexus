@@ -680,7 +680,7 @@ describe('/mcp route', () => {
   });
 
   it('returns a safe auth lookup error when session resolution fails operationally', async () => {
-    const rawFailureMessage = 'postgres://pine:pinedev@db auth-header-secret';
+    const rawFailureMessage = 'postgres://nexus:pinedev@db auth-header-secret';
     const app = await buildApiApp(config, {
       serviceFactory: () =>
         createServices({
@@ -709,7 +709,7 @@ describe('/mcp route', () => {
         message: 'MCP Nexus MCP authentication could not be checked.',
       },
     });
-    expect(response.body).not.toContain('postgres://pine:pinedev@db');
+    expect(response.body).not.toContain('postgres://nexus:pinedev@db');
     expect(response.body).not.toContain('auth-header-secret');
 
     await app.close();
@@ -1055,7 +1055,7 @@ describe('/mcp route', () => {
   });
 
   it('returns a generic safe MCP tool error when the gateway fails', async () => {
-    const rawFailureMessage = 'postgres://pine:pinedev@db provider-token-secret';
+    const rawFailureMessage = 'postgres://nexus:pinedev@db provider-token-secret';
     const app = await buildApiApp(config, {
       serviceFactory: () =>
         createServices({
@@ -1094,7 +1094,7 @@ describe('/mcp route', () => {
         },
       ],
     });
-    expect(response.body).not.toContain('postgres://pine:pinedev@db');
+    expect(response.body).not.toContain('postgres://nexus:pinedev@db');
     expect(response.body).not.toContain('provider-token-secret');
     expect(response.body).not.toContain(rawFailureMessage);
 

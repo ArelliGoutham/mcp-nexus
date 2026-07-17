@@ -619,7 +619,7 @@ Commit:
 
 ```bash
 git add package.json pnpm-lock.yaml packages/auth
-git commit -m "feat: add pine auth domain"
+git commit -m "feat: add MCP Nexus auth domain"
 ```
 
 ---
@@ -815,7 +815,7 @@ Expected:
 
 ```bash
 git add packages/db
-git commit -m "feat: persist pine auth state"
+git commit -m "feat: persist MCP Nexus auth state"
 ```
 
 ---
@@ -994,7 +994,7 @@ Commit:
 
 ```bash
 git add apps/api package.json pnpm-lock.yaml
-git commit -m "feat: expose pine auth api routes"
+git commit -m "feat: expose MCP Nexus auth api routes"
 ```
 
 ---
@@ -1219,7 +1219,7 @@ Commit:
 
 ```bash
 git add infra/keycloak/mcp-nexus-realm.json docs/development/auth-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
-git commit -m "docs: document pine auth local testing"
+git commit -m "docs: document MCP Nexus auth local testing"
 ```
 
 ---
@@ -1357,8 +1357,8 @@ Verification evidence:
 - `set -a; . ./.env.example; set +a; pnpm build` exited 0; all workspace builds passed, including the Next.js production build.
 - `git diff --check` exited 0.
 - Standard Docker Compose ports 5432 and 6379 were occupied by unrelated `agenticorg-*` containers, so DB verification used isolated container `mcp-nexus-task8-postgres` on host port 55432.
-- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/mcp_nexus pnpm db:migrate` exited 0 and included `0004_create_auth_foundation: Success`.
-- `DATABASE_URL=postgres://pine:pinedev@127.0.0.1:55432/mcp_nexus RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test` exited 0 with 9 test files and 25 tests passed.
+- `DATABASE_URL=postgres://MCP Nexus:pinedev@127.0.0.1:55432/mcp_nexus pnpm db:migrate` exited 0 and included `0004_create_auth_foundation: Success`.
+- `DATABASE_URL=postgres://MCP Nexus:pinedev@127.0.0.1:55432/mcp_nexus RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test` exited 0 with 9 test files and 25 tests passed.
 - Manual `POST /auth/dev/continue` returned HTTP 200, set `mcp_nexus_session`, and returned only authenticated local user fields without token values.
 - Manual web fetch of `/auth/mcp-nexus?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin` on alternate port 3001 showed Sign in, Create account, and Continue as local test user, with no visible token, cookie, authorization code, or raw state strings.
 

@@ -264,8 +264,8 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/list-marketplace-listings-for-pine-admin-review",
-          label: "List marketplace listings for Pine admin review",
+          id: "api-reference/generated/list-marketplace-listings-for-mcp-nexus-admin-review",
+          label: "List marketplace listings for MCP Nexus admin review",
           className: "api-method get",
         },
         {
@@ -276,14 +276,14 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/list-marketplace-verification-badge-history-for-pine-admin-review",
-          label: "List marketplace verification badge history for Pine admin review",
+          id: "api-reference/generated/list-marketplace-verification-badge-history-for-mcp-nexus-admin-review",
+          label: "List marketplace verification badge history for MCP Nexus admin review",
           className: "api-method get",
         },
         {
           type: "doc",
-          id: "api-reference/generated/grant-a-pine-reviewed-marketplace-verification-badge",
-          label: "Grant a Pine-reviewed marketplace verification badge",
+          id: "api-reference/generated/grant-a-mcp-nexus-reviewed-marketplace-verification-badge",
+          label: "Grant a MCP Nexus-reviewed marketplace verification badge",
           className: "api-method post",
         },
         {
@@ -294,8 +294,8 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/apply-a-pine-admin-marketplace-listing-review-decision",
-          label: "Apply a Pine admin marketplace listing review decision",
+          id: "api-reference/generated/apply-a-mcp-nexus-admin-marketplace-listing-review-decision",
+          label: "Apply a MCP Nexus admin marketplace listing review decision",
           className: "api-method post",
         },
         {
@@ -624,8 +624,8 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/submit-a-developer-owned-marketplace-listing-for-pine-review",
-          label: "Submit a developer-owned marketplace listing for Pine review",
+          id: "api-reference/generated/submit-a-developer-owned-marketplace-listing-for-mcp-nexus-review",
+          label: "Submit a developer-owned marketplace listing for MCP Nexus review",
           className: "api-method post",
         },
         {
@@ -648,8 +648,8 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/submit-a-developer-owned-provider-submission-for-pine-review",
-          label: "Submit a developer-owned provider submission for Pine review",
+          id: "api-reference/generated/submit-a-developer-owned-provider-submission-for-mcp-nexus-review",
+          label: "Submit a developer-owned provider submission for MCP Nexus review",
           className: "api-method post",
         },
         {
@@ -672,8 +672,8 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-pine-review",
-          label: "Submit a developer-owned MCP server submission for Pine review",
+          id: "api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-mcp-nexus-review",
+          label: "Submit a developer-owned MCP server submission for MCP Nexus review",
           className: "api-method post",
         },
         {

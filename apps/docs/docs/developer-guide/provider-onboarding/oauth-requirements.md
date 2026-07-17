@@ -57,7 +57,7 @@ identity, supported grant behavior, and signing keys or key discovery according
 to the provider's OAuth implementation. Keep sandbox metadata separate from
 production metadata.
 
-OAuth metadata is operational configuration, not support evidence. If Pine asks
+OAuth metadata is operational configuration, not support evidence. If MCP Nexus asks
 for help debugging discovery, share only safe identifiers such as environment,
 submission ID, endpoint submission ID, validation run ID, safe failure code, and
 timestamp. Do not export raw OAuth logs or token-bearing traces.

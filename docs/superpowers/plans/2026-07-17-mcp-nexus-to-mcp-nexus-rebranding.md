@@ -64,7 +64,7 @@ git stash push -m "pre-rebranding stash"
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-rg "pine.connect|Pine.Connect|MCPNexus|mcpnexus" \
+rg "nexus.connect|Pine.Connect|MCPNexus|mcpnexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \
@@ -291,15 +291,15 @@ Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 
 ## Task 4: Replace Credential and Edge-Case Variants
 
-Replace `POSTGRES_USER: pine`, `POSTGRES_PASSWORD: pinedev`, `pg_isready -U nexus`, and the single lowercase `mcp nexus` occurrence.
+Replace `POSTGRES_USER: nexus`, `POSTGRES_PASSWORD: pinedev`, `pg_isready -U nexus`, and the single lowercase `mcp nexus` occurrence.
 
 **Files:** `docker-compose.yml` primarily; residual scan across all source files.
 
-- [ ] **Step 1: Replace `POSTGRES_USER: pine` → `POSTGRES_USER: nexus`**
+- [ ] **Step 1: Replace `POSTGRES_USER: nexus` → `POSTGRES_USER: nexus`**
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-perl -pi -e 's/POSTGRES_USER: pine/POSTGRES_USER: nexus/g' docker-compose.yml
+perl -pi -e 's/POSTGRES_USER: nexus/POSTGRES_USER: nexus/g' docker-compose.yml
 ```
 
 - [ ] **Step 2: Replace `POSTGRES_PASSWORD: pinedev` → `POSTGRES_PASSWORD: nexusdev`**
@@ -342,13 +342,13 @@ rg -l "mcp nexus" \
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-# Update any remaining standalone pine in .env.example that isn't a compound match
-grep "pine" .env.example || echo "No remaining pine in .env.example"
+# Update any remaining standalone nexus in .env.example that isn't a compound match
+grep "nexus" .env.example || echo "No remaining nexus in .env.example"
 ```
 
 If any remain, fix manually (edit .env.example with the correct replacement).
 
-- [ ] **Step 6: Verify no more credential pine references**
+- [ ] **Step 6: Verify no more credential nexus references**
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
@@ -362,7 +362,7 @@ Expected: no output
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
 git add -A
-git commit -m "refactor: replace pine DB credentials and edge-case pine references
+git commit -m "refactor: replace nexus DB credentials and edge-case nexus references
 
 Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
@@ -482,9 +482,9 @@ Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 
 ## Task 6: Residual Pine Scan
 
-Scan for any remaining standalone or partial `pine` references that the primary passes didn't catch.
+Scan for any remaining standalone or partial `nexus` references that the primary passes didn't catch.
 
-- [ ] **Step 1: Scan for remaining `pine` word in source files**
+- [ ] **Step 1: Scan for remaining `nexus` word in source files**
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
@@ -501,7 +501,7 @@ Expected: zero output. If there are results, review each match.
 
 For each remaining match, determine context:
 - If it is a branding reference → replace with the appropriate MCP Nexus variant
-- If it is an unrelated word that happens to spell "pine" (e.g. "pipeline", "pineapple") → leave it alone
+- If it is an unrelated word that happens to spell "nexus" (e.g. "pipeline", "pineapple") → leave it alone
 - If it is a comment referencing the old name historically → replace with MCP Nexus
 
 Example fix pattern (replace `\bpine\b` in a specific file):
@@ -526,7 +526,7 @@ Expected: zero output (or unrelated words like "pipeline").
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-git diff --quiet || git add -A && git commit -m "refactor: fix residual pine references from scan
+git diff --quiet || git add -A && git commit -m "refactor: fix residual nexus references from scan
 
 Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
@@ -595,7 +595,7 @@ Expected: zero errors. If there are lint errors unrelated to the rename, note th
 
 ```bash
 cd /Users/arelligoutham/Desktop/mcp-nexus
-rg "pine.connect|Pine.Connect|MCPNexus|mcpnexus" \
+rg "nexus.connect|Pine.Connect|MCPNexus|mcpnexus" \
   --no-ignore-vcs \
   -g "!node_modules" -g "!.git" -g "!pnpm-lock.yaml" \
   -g "!**/dist/**" -g "!**/.docusaurus/**" -g "!**/build/**" -g "!**/*.d.ts" \

@@ -93,7 +93,7 @@ provider developer responsibility for an owned provider.
   server submissions that I am allowed to edit.
 - [ ] I checked MCP Nexus review feedback and updated only provider-owned metadata
   fields before resubmitting.
-- [ ] I confirmed my submission does not ask Pine to bypass production
+- [ ] I confirmed my submission does not ask MCP Nexus to bypass production
   approval, final tool classification, default permission review, or security
   review.
 - [ ] I linked reviewers to sanitized validation and tool preview evidence
@@ -118,4 +118,4 @@ provider developer responsibility for an owned provider.
 - [Sandbox validation](/developer-guide/provider-onboarding/sandbox-validation)
   explains safe lower-environment validation evidence.
 - [Tool metadata and risk](/developer-guide/provider-onboarding/tool-metadata-risk)
-  explains advisory tool suggestions and final Pine decisions.
+  explains advisory tool suggestions and final MCP Nexus decisions.

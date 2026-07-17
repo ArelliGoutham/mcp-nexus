@@ -397,7 +397,7 @@ const validEnv = {
   API_PORT: '4000',
   APP_BASE_URL: 'http://localhost:3000',
   MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
-  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
+  DATABASE_URL: 'postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus',
   REDIS_URL: 'redis://localhost:6379',
   KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/mcp-nexus',
   KEYCLOAK_CLIENT_ID: 'mcp-nexus-web',
@@ -695,7 +695,7 @@ const config = {
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
   database: {
-    url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
+    url: 'postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus',
   },
   redis: {
     url: 'redis://localhost:6379',
@@ -1123,7 +1123,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL || 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
+  process.env.DATABASE_URL || 'postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('database migrations', () => {
   let db: Kysely<PineDatabase>;
@@ -1544,7 +1544,7 @@ API_HOST=127.0.0.1
 API_PORT=4000
 APP_BASE_URL=http://localhost:3000
 MCP_PUBLIC_URL=http://localhost:4000/mcp
-DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus
+DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus
 REDIS_URL=redis://localhost:6379
 KEYCLOAK_ISSUER_URL=http://localhost:8080/realms/mcp-nexus
 KEYCLOAK_CLIENT_ID=mcp-nexus-web

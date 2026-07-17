@@ -674,7 +674,7 @@ must be relative.
 
   ```text
   Authorization: Bearer FAKE_STRIPE_TEST_KEY_raw_secret
-  postgres://user:password@localhost:5432/pine
+  postgres://user:password@localhost:5432/MCP Nexus
   Cookie: session=raw-cookie
   ```
 

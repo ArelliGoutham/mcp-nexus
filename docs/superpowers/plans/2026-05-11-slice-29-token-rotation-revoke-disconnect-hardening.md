@@ -355,7 +355,7 @@ Run with an isolated local Postgres database:
 
 ```bash
 createdb mcp_nexus_slice29 2>/dev/null || true
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: fails with TypeScript or runtime errors because `rotateTokensAfterRefresh` and its port types do not exist.
@@ -531,7 +531,7 @@ Keep all plaintext out of repository inputs and outputs.
 Run:
 
 ```bash
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: vault token repository tests pass.
@@ -2105,7 +2105,7 @@ Run:
 
 ```bash
 pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
 pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-revoke-service.test.ts src/__tests__/connector-connection-route.test.ts
 ```
@@ -2225,7 +2225,7 @@ Run these before claiming Slice 29 implementation complete:
 
 ```bash
 pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus_slice29 pnpm --filter @mcp-nexus/db test -- src/__tests__/vault-token-repository.test.ts
 pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-token-refresh-service.test.ts src/__tests__/provider-oauth-client.test.ts src/__tests__/provider-token-revoke-service.test.ts src/__tests__/connector-connection-route.test.ts
 pnpm --filter @mcp-nexus/vault typecheck

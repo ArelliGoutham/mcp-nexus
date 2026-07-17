@@ -39,7 +39,7 @@ const baseApiTestConfig: PineConfig = {
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
   database: {
-    url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
+    url: 'postgres://nexus:pinedev@localhost:5432/mcp_nexus',
   },
   redis: {
     url: 'redis://localhost:6379',

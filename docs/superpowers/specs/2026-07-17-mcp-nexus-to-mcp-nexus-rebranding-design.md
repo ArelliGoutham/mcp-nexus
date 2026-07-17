@@ -2,13 +2,13 @@
 
 **Date:** 2026-07-17  
 **Status:** Approved  
-**Scope:** Full codebase rename — no "pine" branding anywhere in source
+**Scope:** Full codebase rename — no "nexus" branding anywhere in source
 
 ---
 
 ## Summary
 
-The project was developed under the name **mcp-nexus** and is being rebranded to **MCP Nexus** for external distribution. All references to "pine" in the source code, configuration, package names, environment variables, and infrastructure definitions must be replaced. Functionality must not change.
+The project was developed under the name **mcp-nexus** and is being rebranded to **MCP Nexus** for external distribution. All references to "nexus" in the source code, configuration, package names, environment variables, and infrastructure definitions must be replaced. Functionality must not change.
 
 ---
 
@@ -25,7 +25,7 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 | `mcp_nexus` | `mcp_nexus` | Database names, session cookie names, snake_case env vars |
 | `MCP_NEXUS` | `MCP_NEXUS` | Uppercase env var prefixes |
 | `MCP_NEXUS_ENV` | `MCP_NEXUS_ENV` | Standalone environment variable (186 occurrences) |
-| `POSTGRES_USER: pine` | `POSTGRES_USER: nexus` | Docker Compose DB credentials |
+| `POSTGRES_USER: nexus` | `POSTGRES_USER: nexus` | Docker Compose DB credentials |
 | `POSTGRES_PASSWORD: pinedev` | `POSTGRES_PASSWORD: nexusdev` | Docker Compose DB credentials |
 | `pg_isready -U nexus` | `pg_isready -U nexus` | Docker Compose healthcheck command |
 | `mcp nexus` | `mcp nexus` | Lowercase display string (1 occurrence) |
@@ -62,7 +62,7 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 
 2. **File/directory renames** — rename Keycloak realm file and theme directory. Update all references to the old filenames in docker-compose.yml and any infra scripts.
 
-3. **Residual scan** — after primary replacements, run `rg "\bpine\b"` (case-insensitive) to catch any remaining standalone "pine" words not covered by the patterns above. Address each case-by-case.
+3. **Residual scan** — after primary replacements, run `rg "\bpine\b"` (case-insensitive) to catch any remaining standalone "nexus" words not covered by the patterns above. Address each case-by-case.
 
 4. **Verify** — run `pnpm typecheck && pnpm lint` to confirm no compilation errors. Run `pnpm test` (or targeted smoke tests) to confirm functionality is intact.
 
@@ -85,7 +85,7 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 
 ## Success Criteria
 
-- `rg "pine" -l -g "!node_modules" -g "!.git" -g "!**/dist/**"` returns zero results (or only approved non-branding uses)
+- `rg "nexus" -l -g "!node_modules" -g "!.git" -g "!**/dist/**"` returns zero results (or only approved non-branding uses)
 - `pnpm typecheck` passes with no new errors
 - `pnpm lint` passes with no new errors
 - Application starts and core flows function correctly

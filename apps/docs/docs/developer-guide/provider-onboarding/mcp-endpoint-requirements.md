@@ -7,7 +7,7 @@ sidebar_label: MCP endpoint requirements
 # MCP endpoint requirements
 
 MCP Nexus expects partner-hosted MCP servers. Provider teams host the MCP
-server, own the endpoint implementation, and submit endpoint metadata for Pine
+server, own the endpoint implementation, and submit endpoint metadata for MCP Nexus
 Connect validation and review. MCP Nexus validates the submitted endpoint
 and, after approval, routes runtime MCP traffic to the partner-hosted server.
 
@@ -85,7 +85,7 @@ corresponding generated MDX file exists in this repository.
 
 - [`POST /developer/mcp-server-submissions`](/api-reference/generated/create-an-mcp-server-submission-draft)
 - [`PATCH /developer/mcp-server-submissions/:submissionId`](/api-reference/generated/update-a-developer-owned-mcp-server-submission-draft)
-- [`POST /developer/mcp-server-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-pine-review)
+- [`POST /developer/mcp-server-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-mcp-nexus-review)
 - [`POST /developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/validation-runs`](/api-reference/generated/request-safe-mcp-endpoint-validation-for-a-developer-submission)
 - [`GET /developer/mcp-server-submissions/:submissionId/validation-runs`](/api-reference/generated/list-safe-mcp-endpoint-validation-runs-for-a-developer-submission)
 - [`POST /developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/tool-previews`](/api-reference/generated/request-a-safe-mcp-tools-list-preview-for-a-developer-submission)

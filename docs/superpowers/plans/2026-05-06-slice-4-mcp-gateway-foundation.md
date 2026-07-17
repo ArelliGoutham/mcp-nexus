@@ -1648,7 +1648,7 @@ const config = {
     apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
-  database: { url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus' },
+  database: { url: 'postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus' },
   redis: { url: 'redis://localhost:6379' },
   keycloak: {
     issuerUrl: 'http://localhost:8080/realms/mcp-nexus',
@@ -1911,7 +1911,7 @@ const config = {
     apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
-  database: { url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus' },
+  database: { url: 'postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus' },
   redis: { url: 'redis://localhost:6379' },
   keycloak: {
     issuerUrl: 'http://localhost:8080/realms/mcp-nexus',
@@ -2106,7 +2106,7 @@ const config = {
     apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
-  database: { url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus' },
+  database: { url: 'postgres://MCP Nexus:pinedev@localhost:5432/mcp_nexus' },
   redis: { url: 'redis://localhost:6379' },
   keycloak: {
     issuerUrl: 'http://localhost:8080/realms/mcp-nexus',

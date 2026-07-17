@@ -81,7 +81,7 @@ describe('resolveCurrentUser', () => {
   it('rejects operational session resolution failures with a safe error', async () => {
     const failingService = {
       resolveSession: vi.fn(() => {
-        throw new Error('database unavailable postgres://pine:pinedev@localhost');
+        throw new Error('database unavailable postgres://nexus:pinedev@localhost');
       }),
     };
 

@@ -8,7 +8,7 @@ x-api-environment: &api-environment
   API_PUBLIC_URL: http://localhost:4000
   APP_BASE_URL: http://localhost:3000
   MCP_PUBLIC_URL: http://localhost:4000/mcp
-  DATABASE_URL: postgres://pine:pinedev@postgres:5432/mcp_nexus
+  DATABASE_URL: postgres://nexus:pinedev@postgres:5432/mcp_nexus
   REDIS_URL: redis://redis:6379
   KEYCLOAK_ISSUER_URL: http://keycloak:8080/realms/mcp-nexus
   KEYCLOAK_PUBLIC_ISSUER_URL: http://localhost:8080/realms/mcp-nexus

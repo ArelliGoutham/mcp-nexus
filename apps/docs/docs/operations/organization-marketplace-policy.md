@@ -14,7 +14,7 @@ returned to the caller.
 
 The policy surface is intentionally narrow. Organization admins can select
 code-owned templates or maintain bounded allow/block rules for provider
-categories, provider slugs, MCP server slugs, and tool risk classes. Pine
+categories, provider slugs, MCP server slugs, and tool risk classes. MCP Nexus
 Connect still owns provider approval, marketplace publication, tool review,
 runtime safety controls, and emergency disables.
 

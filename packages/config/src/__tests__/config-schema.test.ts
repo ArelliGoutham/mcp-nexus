@@ -9,7 +9,7 @@ const validEnv = {
   API_PUBLIC_URL: 'http://localhost:4000',
   APP_BASE_URL: 'http://localhost:3000',
   MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
-  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
+  DATABASE_URL: 'postgres://nexus:pinedev@localhost:5432/mcp_nexus',
   REDIS_URL: 'redis://localhost:6379',
   KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/mcp-nexus',
   KEYCLOAK_CLIENT_ID: 'mcp-nexus-web',
@@ -1462,7 +1462,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...prodEnvWithRuntimeSafety,
-        DATABASE_URL: 'postgres://pine:pine@localhost.localdomain:5432/mcp_nexus',
+        DATABASE_URL: 'postgres://nexus:nexus@localhost.localdomain:5432/mcp_nexus',
       }),
     ).toThrow(/DATABASE_URL must (?:not use local or container-only hosts|use a managed non-local production host)/u);
 
@@ -1994,7 +1994,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        DATABASE_URL: 'mysql://pine:pinedev@localhost:3306/mcp_nexus',
+        DATABASE_URL: 'mysql://nexus:nexusdev@localhost:3306/mcp_nexus',
       }),
     ).toThrow(/DATABASE_URL/);
   });
