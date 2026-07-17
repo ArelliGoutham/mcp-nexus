@@ -344,10 +344,10 @@ pnpm --filter @mcp-nexus/docs build
 
 Task 5 inline gate:
 
-- [x] Spec check: tool docs cover advisory suggestions, risk examples, and Pine final ownership.
+- [x] Spec check: tool docs cover advisory suggestions, risk examples, and MCP Nexus final ownership.
 - [x] Content-quality check: guidance is specific enough for providers to improve tool descriptions and schemas.
 - [x] Security review: docs prohibit credentials, private URLs, and raw customer data in tool metadata.
-- [x] Audit review: docs mention final review decisions are Pine-controlled and audit-eligible without requiring developers to access audit logs.
+- [x] Audit review: docs mention final review decisions are MCP Nexus-controlled and audit-eligible without requiring developers to access audit logs.
 - [x] Observability review: not applicable because tool metadata docs do not add runtime observability guidance.
 - [x] Focused verification: record tool metadata content scan and docs build result.
 
@@ -414,7 +414,7 @@ pnpm --filter @mcp-nexus/docs build
 Task 6 inline gate:
 
 - [x] Spec check: sandbox docs cover local examples, validation flow, safe evidence, and unsafe evidence.
-- [x] Content-quality check: sandbox flow is actionable without requiring Pine database access.
+- [x] Content-quality check: sandbox flow is actionable without requiring MCP Nexus database access.
 - [x] Security review: docs limit no-auth examples to local/sandbox and prohibit sharing secrets or raw provider responses.
 - [x] Audit review: docs explain safe evidence boundaries without exposing audit internals to provider developers.
 - [x] Observability review: docs name safe support identifiers and warn against raw logs or token-bearing traces.
@@ -464,7 +464,7 @@ pnpm --filter @mcp-nexus/docs build
 Task 7 inline gate:
 
 - [x] Spec check: checklist covers all acceptance criteria and links are placed in existing docs.
-- [x] Content-quality check: checklist items are concrete developer actions, not internal Pine operator steps.
+- [x] Content-quality check: checklist items are concrete developer actions, not internal MCP Nexus operator steps.
 - [x] Security review: checklist includes explicit secret-handling confirmation.
 - [x] Audit review: not applicable because this task only adds readiness checklist docs.
 - [x] Observability review: checklist references safe evidence and request identifiers through the sandbox page.

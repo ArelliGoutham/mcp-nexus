@@ -731,11 +731,11 @@ For `GET /oauth/authorize`:
 
 - parse `authorizationRequestSchema`.
 - require `request.resource === config.urls.mcpPublicUrl`.
-- if a Pine session cookie exists, resolve it.
-- if no Pine session exists and `MCP_NEXUS_ENV=local` plus `AUTH_MODE=dev`, create a local user session through `continueAsLocalUser`.
-- if no Pine session exists outside local dev mode, redirect to `/auth/mcp-nexus` with safe AI-client fields and return after future Keycloak callback work.
+- if a MCP Nexus session cookie exists, resolve it.
+- if no MCP Nexus session exists and `MCP_NEXUS_ENV=local` plus `AUTH_MODE=dev`, create a local user session through `continueAsLocalUser`.
+- if no MCP Nexus session exists outside local dev mode, redirect to `/auth/mcp-nexus` with safe AI-client fields and return after future Keycloak callback work.
 - create an authorization code through `mcpOAuthService.createAuthorizationCode`.
-- set Pine session cookie when local dev mode created one.
+- set MCP Nexus session cookie when local dev mode created one.
 - redirect to exact `redirect_uri` with `code` and optional `state`.
 
 - [x] **Step 5: Implement token exchange**

@@ -1564,8 +1564,8 @@ services:
     image: postgres:16-alpine
     container_name: mcp-nexus-postgres
     environment:
-      POSTGRES_USER: pine
-      POSTGRES_PASSWORD: pinedev
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: nexusdev
       POSTGRES_DB: mcp_nexus
     ports:
       - "5432:5432"
