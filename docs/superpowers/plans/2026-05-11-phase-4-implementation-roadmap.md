@@ -322,7 +322,7 @@ Verification:
 - [x] Default run fails closed without operator evidence.
 - [x] Safe operator-owned evidence can produce a passing report.
 - [x] Sensitive evidence is rejected before writing unsafe output.
-- [x] Production rollout remains Pine/operator-owned and does not become provider self-approval.
+- [x] Production rollout remains operator-owned and does not become provider self-approval.
 
 Residual boundary:
 

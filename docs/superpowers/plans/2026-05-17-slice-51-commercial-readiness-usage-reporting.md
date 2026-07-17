@@ -41,7 +41,7 @@ Every task must finish with these checks before the next task starts:
 
 Add tests proving:
 
-- `pine_commercial_operator` is accepted as a Pine role.
+- `pine_commercial_operator` is accepted as an MCP Nexus role.
 - admin access resolves `canReadCommercial` and `canMutateCommercial`.
 - commercial plan/status/report schemas accept only code-owned values.
 - billing account/contact refs reject tokens, URLs, emails, phone numbers, card-like values, and secret-looking material.

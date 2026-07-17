@@ -23,7 +23,7 @@ Make the customer-facing MCP Nexus portal usable for local Keycloak testing and 
 - Do not wrap the portal in a centered outer card.
 - Do not add browser-page margins around the portal.
 - Keep app shell border radius, app shell border, and app shell box shadow disabled.
-- Preserve the Pine Labs-inspired visual language from Slice 17 inside the page content.
+- Preserve the platform-inspired visual language from Slice 17 inside the page content.
 
 ## Implementation Tasks
 

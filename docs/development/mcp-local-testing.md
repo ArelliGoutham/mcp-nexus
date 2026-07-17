@@ -184,8 +184,8 @@ Keycloak start route stores short-lived callback state, the callback consumes
 that state once, creates the MCP Nexus server session, sets the
 `mcp_nexus_session` HTTP-only cookie, and redirects back to the validated
 `/oauth/authorize` URL. The resumed authorize request then uses the session
-cookie and redirects to the registered MCP OAuth client callback with the Pine
-Connect authorization code.
+cookie and redirects to the registered MCP OAuth client callback with the MCP Nexus
+authorization code.
 
 For local manual testing of the Keycloak branch, switch the environment to
 `AUTH_MODE=keycloak`, restart the API and web app, and drive the authorize URL in
