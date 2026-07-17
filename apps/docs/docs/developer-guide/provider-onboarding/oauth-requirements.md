@@ -40,7 +40,7 @@ server deployment model:
 
 The selected boundary controls how MCP Nexus reviews auth metadata and which
 MCP server submissions can use the approved provider OAuth configuration. It
-does not let provider developers bypass Pine admin or security admin review.
+does not let provider developers bypass MCP Nexus admin or security admin review.
 
 ## OAuth metadata expectations
 

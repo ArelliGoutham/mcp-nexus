@@ -6,8 +6,8 @@
 
 ## Purpose
 
-This runbook defines the preferred trusted publishing and provenance path for the first public Pine
-Connect SDK package release. It is documentation and handoff material only. Repository automation,
+This runbook defines the preferred trusted publishing and provenance path for the first public MCP Nexus
+SDK package release. It is documentation and handoff material only. Repository automation,
 smoke tests, CI readiness checks, and Codex must not publish packages, create npm tokens, log in to
 npm, or mutate npm/GitHub settings.
 

@@ -9,7 +9,7 @@ sidebar_label: Overview
 MCP Nexus Phase 4 is controlled provider onboarding, not a public
 marketplace. External provider teams can prepare integration metadata and run
 lower-environment checks, but MCP Nexus keeps production registry changes,
-production endpoint approval, and final tool decisions under Pine admin and
+production endpoint approval, and final tool decisions under MCP Nexus admin and
 security admin control.
 
 ## Access boundary
@@ -24,11 +24,11 @@ Provider developers can:
 - submit provider and MCP server metadata for owned providers.
 - run validation against submitted lower-environment endpoints.
 - preview discovered tools for review and advisory metadata.
-- read safe Pine review feedback returned to the developer workflow.
+- read safe MCP Nexus review feedback returned to the developer workflow.
 
 Provider developers cannot self-approve, enable production endpoints, enable
 tools for customers, mutate registry records directly, view internal reviewer
-notes, or access Pine admin dashboards. Pine admins and security admins retain
+notes, or access MCP Nexus admin dashboards. MCP Nexus admins and security admins retain
 production approval, security-sensitive overrides, final tool classification,
 and default permission decisions.
 

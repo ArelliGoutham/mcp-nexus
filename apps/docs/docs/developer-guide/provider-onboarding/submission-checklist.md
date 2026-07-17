@@ -7,7 +7,7 @@ sidebar_label: Submission checklist
 # Provider submission checklist
 
 Use this checklist before sending provider profile, MCP server, endpoint,
-validation, or tool metadata submissions to Pine review. Every item is a
+validation, or tool metadata submissions to MCP Nexus review. Every item is a
 provider developer responsibility for an owned provider.
 
 ## Identity and provider membership
@@ -18,13 +18,13 @@ provider developer responsibility for an owned provider.
   membership for my account.
 - [ ] I selected the correct owned provider before creating or updating profile,
   MCP server, endpoint, validation, or tool preview submissions.
-- [ ] I kept customer connector management, Pine admin review, and security
+- [ ] I kept customer connector management, MCP Nexus admin review, and security
   review tasks out of the provider developer workflow.
 
 ## Provider profile readiness
 
 - [ ] I confirmed the provider display name is accurate, provider-safe, and
-  ready for Pine review.
+  ready for MCP Nexus review.
 - [ ] I confirmed the provider profile uses a monitored support email.
 - [ ] I checked support, website, documentation, category, and description
   fields for non-secret business metadata only.
@@ -91,7 +91,7 @@ provider developer responsibility for an owned provider.
 
 - [ ] I submitted only `draft` or `changes_requested` provider profile and MCP
   server submissions that I am allowed to edit.
-- [ ] I checked Pine review feedback and updated only provider-owned metadata
+- [ ] I checked MCP Nexus review feedback and updated only provider-owned metadata
   fields before resubmitting.
 - [ ] I confirmed my submission does not ask Pine to bypass production
   approval, final tool classification, default permission review, or security
@@ -114,7 +114,7 @@ provider developer responsibility for an owned provider.
 ## Related guidance
 
 - [Provider Onboarding overview](/developer-guide/provider-onboarding/overview)
-  explains the provider developer and Pine review boundary.
+  explains the provider developer and MCP Nexus review boundary.
 - [Sandbox validation](/developer-guide/provider-onboarding/sandbox-validation)
   explains safe lower-environment validation evidence.
 - [Tool metadata and risk](/developer-guide/provider-onboarding/tool-metadata-risk)

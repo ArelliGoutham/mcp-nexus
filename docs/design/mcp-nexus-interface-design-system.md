@@ -78,7 +78,7 @@ expandable rows.
 
 ## Brand And Tone
 
-Use the product name `MCP Nexus` in UI copy, docs, and mockups. Avoid new Pine-branded text in new
+Use the product name `MCP Nexus` in UI copy, docs, and mockups. Avoid new legacy-branded text in new
 product surfaces unless a migration compatibility note requires it.
 
 Tone should be:

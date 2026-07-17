@@ -26,21 +26,21 @@ grant badges.
 | `oauth_verified` | OAuth verified | Pine verified the provider OAuth setup for the scoped environment. | Approved or published listings in local, development, UAT, or production. |
 | `security_reviewed` | Security reviewed | Pine security reviewed the listing for the scoped environment. | Published listings in local, development, UAT, or production. |
 | `production_ready` | Production ready | Pine security approved production marketplace readiness. | Published production listings only. |
-| `data_handling_reviewed` | Data handling reviewed | Pine reviewed safe data handling for the scoped environment. | Published listings in local, development, UAT, or production. |
+| `data_handling_reviewed` | Data handling reviewed | MCP Nexus reviewed safe data handling for the scoped environment. | Published listings in local, development, UAT, or production. |
 
 ## Role requirements
 
 Provider developers need the `provider_developer` role plus active provider
 membership to read badge status for an owned marketplace listing.
 
-Pine admins can read badge history and grant standard badges. Security-sensitive
+MCP Nexus admins can read badge history and grant standard badges. Security-sensitive
 badges require `pine_security_admin` capability. Provider developers cannot
 self-approve badge evidence, grant badges, revoke badges, or bypass listing
 status and environment eligibility checks.
 
 ## Evidence guidance
 
-Badge evidence should be a short, safe summary that lets Pine reviewers and
+Badge evidence should be a short, safe summary that lets MCP Nexus reviewers and
 provider developers understand what was reviewed. Use stable operational
 identifiers, environments, dates, review checklist names, validation result
 states, and sanitized support references.
@@ -57,7 +57,7 @@ Provider-facing badge status can be:
 - `missing`: the listing does not yet have that badge for the environment.
 - `blocked`: the listing status or environment is not eligible for that badge.
 
-Missing or blocked badge guidance is advisory. It does not replace Pine review,
+Missing or blocked badge guidance is advisory. It does not replace MCP Nexus review,
 production approval, security classification, or runtime enablement.
 
 ## Lower-environment scope
@@ -74,6 +74,6 @@ customer availability, billing readiness, or enterprise approval.
 ## API reference
 
 - [List developer-visible badge status for an owned marketplace listing](/api-reference/generated/list-developer-visible-badge-status-for-an-owned-marketplace-listing)
-- [List marketplace verification badge history for Pine admin review](/api-reference/generated/list-marketplace-verification-badge-history-for-pine-admin-review)
+- [List marketplace verification badge history for MCP Nexus admin review](/api-reference/generated/list-marketplace-verification-badge-history-for-pine-admin-review)
 - [Grant a Pine-reviewed marketplace verification badge](/api-reference/generated/grant-a-pine-reviewed-marketplace-verification-badge)
 - [Revoke an active marketplace verification badge](/api-reference/generated/revoke-an-active-marketplace-verification-badge)

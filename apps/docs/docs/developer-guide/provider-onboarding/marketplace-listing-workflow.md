@@ -9,7 +9,7 @@ sidebar_label: Marketplace listing workflow
 Marketplace listings are provider-owned drafts that describe how an approved MCP
 server should appear in MCP Nexus marketplace surfaces. Provider developers
 can create, update, and submit listing content for providers where they have
-active membership. Pine admins own review, publish, and unpublish decisions.
+active membership. MCP Nexus admins own review, publish, and unpublish decisions.
 
 End-user marketplace browsing is not part of this slice. Published listings are
 prepared for later marketplace read surfaces.
@@ -18,8 +18,8 @@ prepared for later marketplace read surfaces.
 
 | State | Meaning | Developer actions |
 | --- | --- | --- |
-| `draft` | Editable listing content that has not entered Pine review. | Update listing metadata and submit it. |
-| `submitted` | Locked listing awaiting Pine admin review. | Read safe listing status only. |
+| `draft` | Editable listing content that has not entered MCP Nexus review. | Update listing metadata and submit it. |
+| `submitted` | Locked listing awaiting MCP Nexus admin review. | Read safe listing status only. |
 | `changes_requested` | Pine requested safe developer-visible changes. | Update listing content and resubmit it. |
 | `approved` | Pine approved the listing for publish eligibility checks. | Read safe listing status only. |
 | `published` | Pine published the listing for future marketplace read surfaces. | Read safe listing status only. |
@@ -38,9 +38,9 @@ Use the developer marketplace listing APIs in this order:
 1. List existing developer-owned listings.
 2. Create a draft for an owned provider MCP server when no listing exists for
    that provider and MCP server pair.
-3. Update editable listing fields until the content is ready for Pine review.
-4. Submit the listing for Pine review.
-5. Wait for Pine review status and safe developer-visible summaries.
+3. Update editable listing fields until the content is ready for MCP Nexus review.
+4. Submit the listing for MCP Nexus review.
+5. Wait for MCP Nexus review status and safe developer-visible summaries.
 
 MCP Nexus enforces provider membership server-side. UI access and client-side
 state are not authorization boundaries.
@@ -54,7 +54,7 @@ Developer marketplace listing requests can return `403` when:
 - the listing belongs to another provider.
 - the request tries to manage a provider or MCP server that the developer cannot
   access.
-- the request attempts a developer action that is reserved for Pine admins.
+- the request attempts a developer action that is reserved for MCP Nexus admins.
 
 These responses use safe reason codes and do not reveal private listing content
 for providers the caller cannot access.
@@ -68,7 +68,7 @@ Developer marketplace listing requests can return `409` when:
 - the listing cannot be submitted from its current state.
 
 Resolve conflicts by reading the current safe listing status, updating only
-editable drafts, or waiting for Pine review to return a developer-editable
+editable drafts, or waiting for MCP Nexus review to return a developer-editable
 state.
 
 ## Safe-data boundary
@@ -83,7 +83,7 @@ Marketplace listing responses and docs intentionally exclude:
 - endpoint URLs.
 - raw auth references.
 - provider tokens, OAuth tokens, API keys, passwords, cookies, and other secrets.
-- raw Pine review notes or internal security notes.
+- raw MCP Nexus review notes or internal security notes.
 - raw validation request or response bodies.
 - raw provider payloads.
 
