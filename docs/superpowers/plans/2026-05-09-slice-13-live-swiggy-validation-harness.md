@@ -227,7 +227,7 @@ export function buildSwiggyLivePreflight(env = process.env) {
   };
 
   const checks = [
-    requiredValue('pine_environment', 'Pine environment is selected', safeMetadata.environment),
+    requiredValue('mcp_nexus_environment', 'Pine environment is selected', safeMetadata.environment),
     requiredValue(
       'api_public_url',
       'MCP Nexus API public URL is configured',

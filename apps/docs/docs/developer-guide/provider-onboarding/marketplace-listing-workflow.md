@@ -20,11 +20,11 @@ prepared for later marketplace read surfaces.
 | --- | --- | --- |
 | `draft` | Editable listing content that has not entered MCP Nexus review. | Update listing metadata and submit it. |
 | `submitted` | Locked listing awaiting MCP Nexus admin review. | Read safe listing status only. |
-| `changes_requested` | Pine requested safe developer-visible changes. | Update listing content and resubmit it. |
+| `changes_requested` | MCP Nexus requested safe developer-visible changes. | Update listing content and resubmit it. |
 | `approved` | Pine approved the listing for publish eligibility checks. | Read safe listing status only. |
 | `published` | Pine published the listing for future marketplace read surfaces. | Read safe listing status only. |
 | `unpublished` | Pine removed a previously published listing from marketplace exposure. | Update listing content into a new draft revision. |
-| `rejected` | Pine rejected the submitted listing. | Update listing content into a new draft revision when the provider path remains active. |
+| `rejected` | MCP Nexus rejected the submitted listing. | Update listing content into a new draft revision when the provider path remains active. |
 
 Developers can update only `draft`, `changes_requested`, `rejected`, and
 `unpublished` listings. Updates from `changes_requested`, `rejected`, or

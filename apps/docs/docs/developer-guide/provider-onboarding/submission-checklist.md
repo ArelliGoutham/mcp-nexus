@@ -35,7 +35,7 @@ provider developer responsibility for an owned provider.
 
 - [ ] I created the MCP server submission for the correct owned provider.
 - [ ] I confirmed the MCP server slug and display name match the integration
-  Pine should review.
+  MCP Nexus should review.
 - [ ] I selected the auth boundary that matches the integration design:
   `provider` for shared provider auth or `mcp_server` for isolated MCP server
   auth.
@@ -82,7 +82,7 @@ provider developer responsibility for an owned provider.
 - [ ] I confirmed validation reached the endpoint, completed MCP `initialize`,
   and produced safe validation evidence.
 - [ ] I fixed failed, blocked, missing, or stale validation runs before asking
-  Pine to review the endpoint.
+  MCP Nexus to review the endpoint.
 - [ ] I used safe support evidence such as request ID, submission ID, endpoint
   submission ID, validation run ID, environment, safe failure code, and
   timestamp when asking for help.
