@@ -56,45 +56,45 @@ importers:
       '@fastify/swagger':
         specifier: 9.7.0
         version: 9.7.0
+      '@mcp-nexus/audit':
+        specifier: workspace:*
+        version: link:../../packages/audit
+      '@mcp-nexus/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@mcp-nexus/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@mcp-nexus/connections':
+        specifier: workspace:*
+        version: link:../../packages/connections
+      '@mcp-nexus/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@mcp-nexus/deep-links':
+        specifier: workspace:*
+        version: link:../../packages/deep-links
+      '@mcp-nexus/mcp-gateway':
+        specifier: workspace:*
+        version: link:../../packages/mcp-gateway
+      '@mcp-nexus/permissions':
+        specifier: workspace:*
+        version: link:../../packages/permissions
+      '@mcp-nexus/registry':
+        specifier: workspace:*
+        version: link:../../packages/registry
+      '@mcp-nexus/router':
+        specifier: workspace:*
+        version: link:../../packages/router
+      '@mcp-nexus/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@mcp-nexus/vault':
+        specifier: workspace:*
+        version: link:../../packages/vault
       '@modelcontextprotocol/sdk':
         specifier: 1.29.0
         version: 1.29.0(zod@3.25.76)
-      '@pine-connect/audit':
-        specifier: workspace:*
-        version: link:../../packages/audit
-      '@pine-connect/auth':
-        specifier: workspace:*
-        version: link:../../packages/auth
-      '@pine-connect/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@pine-connect/connections':
-        specifier: workspace:*
-        version: link:../../packages/connections
-      '@pine-connect/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@pine-connect/deep-links':
-        specifier: workspace:*
-        version: link:../../packages/deep-links
-      '@pine-connect/mcp-gateway':
-        specifier: workspace:*
-        version: link:../../packages/mcp-gateway
-      '@pine-connect/permissions':
-        specifier: workspace:*
-        version: link:../../packages/permissions
-      '@pine-connect/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
-      '@pine-connect/router':
-        specifier: workspace:*
-        version: link:../../packages/router
-      '@pine-connect/security':
-        specifier: workspace:*
-        version: link:../../packages/security
-      '@pine-connect/vault':
-        specifier: workspace:*
-        version: link:../../packages/vault
       bullmq:
         specifier: ^5.76.8
         version: 5.76.8
@@ -147,7 +147,7 @@ importers:
 
   apps/playground:
     dependencies:
-      '@pine-connect/playground':
+      '@mcp-nexus/playground':
         specifier: workspace:*
         version: link:../../packages/playground
       next:
@@ -184,7 +184,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@pine-connect/auth':
+      '@mcp-nexus/auth':
         specifier: workspace:*
         version: link:../../packages/auth
       next:
@@ -221,7 +221,7 @@ importers:
 
   examples/sdk-client:
     dependencies:
-      '@pine-connect/client':
+      '@mcp-nexus/client':
         specifier: workspace:*
         version: link:../../packages/sdk-client
     devDependencies:
@@ -244,7 +244,7 @@ importers:
 
   packages/auth:
     dependencies:
-      '@pine-connect/audit':
+      '@mcp-nexus/audit':
         specifier: workspace:*
         version: link:../audit
       jose:
@@ -266,7 +266,7 @@ importers:
 
   packages/connections:
     dependencies:
-      '@pine-connect/audit':
+      '@mcp-nexus/audit':
         specifier: workspace:*
         version: link:../audit
       zod:
@@ -275,28 +275,28 @@ importers:
 
   packages/db:
     dependencies:
-      '@pine-connect/audit':
+      '@mcp-nexus/audit':
         specifier: workspace:*
         version: link:../audit
-      '@pine-connect/auth':
+      '@mcp-nexus/auth':
         specifier: workspace:*
         version: link:../auth
-      '@pine-connect/config':
+      '@mcp-nexus/config':
         specifier: workspace:*
         version: link:../config
-      '@pine-connect/connections':
+      '@mcp-nexus/connections':
         specifier: workspace:*
         version: link:../connections
-      '@pine-connect/permissions':
+      '@mcp-nexus/permissions':
         specifier: workspace:*
         version: link:../permissions
-      '@pine-connect/registry':
+      '@mcp-nexus/registry':
         specifier: workspace:*
         version: link:../registry
-      '@pine-connect/security':
+      '@mcp-nexus/security':
         specifier: workspace:*
         version: link:../security
-      '@pine-connect/vault':
+      '@mcp-nexus/vault':
         specifier: workspace:*
         version: link:../vault
       kysely:
@@ -312,7 +312,7 @@ importers:
 
   packages/deep-links:
     dependencies:
-      '@pine-connect/registry':
+      '@mcp-nexus/registry':
         specifier: workspace:*
         version: link:../registry
       zod:
@@ -321,7 +321,7 @@ importers:
 
   packages/mcp-gateway:
     dependencies:
-      '@pine-connect/registry':
+      '@mcp-nexus/registry':
         specifier: workspace:*
         version: link:../registry
       zod:
@@ -330,10 +330,10 @@ importers:
 
   packages/permissions:
     dependencies:
-      '@pine-connect/audit':
+      '@mcp-nexus/audit':
         specifier: workspace:*
         version: link:../audit
-      '@pine-connect/connections':
+      '@mcp-nexus/connections':
         specifier: workspace:*
         version: link:../connections
       zod:
@@ -354,22 +354,22 @@ importers:
 
   packages/router:
     dependencies:
-      '@pine-connect/audit':
+      '@mcp-nexus/audit':
         specifier: workspace:*
         version: link:../audit
-      '@pine-connect/connections':
+      '@mcp-nexus/connections':
         specifier: workspace:*
         version: link:../connections
-      '@pine-connect/permissions':
+      '@mcp-nexus/permissions':
         specifier: workspace:*
         version: link:../permissions
-      '@pine-connect/registry':
+      '@mcp-nexus/registry':
         specifier: workspace:*
         version: link:../registry
-      '@pine-connect/security':
+      '@mcp-nexus/security':
         specifier: workspace:*
         version: link:../security
-      '@pine-connect/vault':
+      '@mcp-nexus/vault':
         specifier: workspace:*
         version: link:../vault
       zod:
@@ -390,7 +390,7 @@ importers:
 
   packages/vault:
     dependencies:
-      '@pine-connect/audit':
+      '@mcp-nexus/audit':
         specifier: workspace:*
         version: link:../audit
       zod:
