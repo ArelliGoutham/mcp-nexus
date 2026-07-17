@@ -9,8 +9,8 @@ const expectedManagementTools = [
   'manage_connector_permissions',
 ];
 const expectedExternalTools = ['local_test_echo__echo'];
-const successMessage = 'Pine Connect local E2E smoke passed';
-const echoValidationMessage = 'pine-connect-local-validation';
+const successMessage = 'MCP Nexus local E2E smoke passed';
+const echoValidationMessage = 'mcp-nexus-local-validation';
 
 export async function runLocalE2eSmoke(options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
@@ -37,13 +37,13 @@ export async function runLocalE2eSmoke(options = {}) {
     assert(authResponse.ok, 'local dev-auth should succeed');
     const sessionCookie = readSessionCookie(authResponse);
     assert(sessionCookie.length > 0, 'local dev-auth should set a session cookie');
-    const sessionHeaders = { cookie: `pine_connect_session=${sessionCookie}` };
+    const sessionHeaders = { cookie: `mcp_nexus_session=${sessionCookie}` };
 
     await expectJson(
       fetchImpl,
       `${apiBaseUrl}/auth/session`,
       { headers: sessionHeaders },
-      (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
+      (body) => body.authenticated === true && body.user?.email === 'local-user@mcpnexus.local',
     );
     recordDemoStep(onStep, 'dev_auth_session', 'Local development session created');
 
@@ -88,7 +88,7 @@ export async function runLocalE2eSmoke(options = {}) {
     recordDemoStep(
       onStep,
       'management_tools_visible',
-      'Pine Connect management MCP tools are visible',
+      'MCP Nexus management MCP tools are visible',
     );
     recordDemoStep(
       onStep,
@@ -355,7 +355,7 @@ export async function runLocalE2eSmoke(options = {}) {
     recordDemoStep(
       onStep,
       'allowed_external_call_routed',
-      'Allowed external call routed through Pine Connect',
+      'Allowed external call routed through MCP Nexus',
     );
 
     await expectJson(
@@ -486,7 +486,7 @@ function readDeepLinkSession(url, message) {
 
 function readSessionCookie(response) {
   const setCookie = response.headers.get('set-cookie') ?? '';
-  const match = /pine_connect_session=([^;]+)/u.exec(setCookie);
+  const match = /mcp_nexus_session=([^;]+)/u.exec(setCookie);
   return match?.[1] ?? '';
 }
 

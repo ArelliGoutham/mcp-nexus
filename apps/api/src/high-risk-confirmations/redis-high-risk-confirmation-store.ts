@@ -10,7 +10,7 @@ import {
   type HighRiskConfirmationStoreDenyInput,
   type HighRiskConfirmationStoreDenyResult,
   type HighRiskConfirmationStoreReadInput,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 
 export interface RedisHighRiskConfirmationClient {
   readonly set: (...args: readonly unknown[]) => Promise<unknown>;
@@ -31,7 +31,7 @@ type RedisMutationResult =
   | { readonly ok: true; readonly session: unknown }
   | { readonly ok: false; readonly reason: string; readonly session?: unknown };
 
-const DEFAULT_KEY_PREFIX = 'pine:high-risk-confirmations';
+const DEFAULT_KEY_PREFIX = 'mcp_nexus:high-risk-confirmations';
 
 const APPROVE_SCRIPT = `
 -- APPROVE_HIGH_RISK_CONFIRMATION

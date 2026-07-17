@@ -6,11 +6,11 @@
 
 ## Context
 
-Phase 5 adds a reviewed marketplace on top of Pine Connect's registry, provider onboarding, security, audit, and runtime controls. Slices 46 and 47 added marketplace listing review and authenticated end-user discovery. Slice 48 added provider-owned aggregate analytics.
+Phase 5 adds a reviewed marketplace on top of MCP Nexus's registry, provider onboarding, security, audit, and runtime controls. Slices 46 and 47 added marketplace listing review and authenticated end-user discovery. Slice 48 added provider-owned aggregate analytics.
 
-Slice 49 adds verification badges that summarize Pine-reviewed trust evidence for marketplace listings. Badges help users understand which listings have completed identity, OAuth, security, production, or data-handling checks without exposing raw evidence, provider payloads, endpoint URLs, token material, or private review notes.
+Slice 49 adds verification badges that summarize MCP Nexus-reviewed trust evidence for marketplace listings. Badges help users understand which listings have completed identity, OAuth, security, production, or data-handling checks without exposing raw evidence, provider payloads, endpoint URLs, token material, or private review notes.
 
-Badges are not provider self-assertions. They are Pine Connect trust records granted and revoked by authorized Pine admins. Security-sensitive badges require `pine_security_admin`.
+Badges are not provider self-assertions. They are MCP Nexus trust records granted and revoked by authorized MCP Nexus admins. Security-sensitive badges require `pine_security_admin`.
 
 ## Required Process
 
@@ -30,7 +30,7 @@ All work must follow `docs/engineering/agent-development-process.md`.
 
 Add a safe, evidence-backed badge model that answers:
 
-- Which trust badges can Pine Connect grant to marketplace listings?
+- Which trust badges can MCP Nexus grant to marketplace listings?
 - Which published listing badges are visible to end users?
 - Which badges are active, revoked, missing, or blocked for provider developers?
 - Which admin role is required to grant or revoke a sensitive badge?
@@ -72,11 +72,11 @@ Authenticated provider developers can see badge status and missing evidence guid
 
 Provider developers cannot grant, revoke, or edit badges. Provider-facing badge guidance must be safe and non-secret.
 
-### Pine Admin
+### MCP Nexus Admin
 
 `pine_admin` can grant or revoke standard badges when listing policy allows it.
 
-### Pine Security Admin
+### MCP Nexus Security Admin
 
 `pine_security_admin` is required for sensitive badges. Security admin can grant or revoke every badge, subject to listing state and environment-scope policy.
 
@@ -92,11 +92,11 @@ Initial badge keys:
 
 | Key | Label | Sensitivity | Listing Requirement | Public Meaning |
 | --- | --- | --- | --- | --- |
-| `identity_verified` | Identity verified | standard | approved or published | Pine verified the provider identity for the scoped environment. |
-| `oauth_verified` | OAuth verified | standard | approved or published | Pine verified the provider OAuth setup for the scoped environment. |
-| `security_reviewed` | Security reviewed | security-sensitive | published | Pine security reviewed the listing for the scoped environment. |
-| `production_ready` | Production ready | security-sensitive | published and `prod` scope | Pine security approved production marketplace readiness. |
-| `data_handling_reviewed` | Data handling reviewed | security-sensitive | published | Pine reviewed safe data handling for the scoped environment. |
+| `identity_verified` | Identity verified | standard | approved or published | MCP Nexus verified the provider identity for the scoped environment. |
+| `oauth_verified` | OAuth verified | standard | approved or published | MCP Nexus verified the provider OAuth setup for the scoped environment. |
+| `security_reviewed` | Security reviewed | security-sensitive | published | MCP Nexus security reviewed the listing for the scoped environment. |
+| `production_ready` | Production ready | security-sensitive | published and `prod` scope | MCP Nexus security approved production marketplace readiness. |
+| `data_handling_reviewed` | Data handling reviewed | security-sensitive | published | MCP Nexus reviewed safe data handling for the scoped environment. |
 
 Badge records must include an explicit environment scope. Lower-environment scopes (`local`, `dev`, `uat`) must never be rendered or described as production trust. `production_ready` can only be granted for `prod`.
 
@@ -168,7 +168,7 @@ Grant payload:
 {
   "badgeKey": "identity_verified",
   "environment": "local",
-  "evidenceSummary": "Provider identity verified against Pine Connect local registry evidence."
+  "evidenceSummary": "Provider identity verified against MCP Nexus local registry evidence."
 }
 ```
 
@@ -274,7 +274,7 @@ Developer marketplace listing rows show:
 - missing required badge guidance;
 - environment-scoped status.
 
-Developer copy must make clear that Pine Connect grants badges after review.
+Developer copy must make clear that MCP Nexus grants badges after review.
 
 ### Admin Portal
 

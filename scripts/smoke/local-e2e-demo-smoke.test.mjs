@@ -10,7 +10,7 @@ const expectedManagementTools = [
   'manage_connector_permissions',
 ];
 const expectedExternalTool = 'local_test_echo__echo';
-const echoValidationMessage = 'pine-connect-local-validation';
+const echoValidationMessage = 'mcp-nexus-local-validation';
 
 test('local MCP fixture serves echo calls and records received calls', async () => {
   const { createLocalMcpFixtureServer } = await import(
@@ -270,7 +270,7 @@ test('local E2E smoke runner validates the management MCP tool surface and deep 
       path: 'DELETE /connectors/local_test/echo/permissions/44444444-4444-4444-8444-444444444444',
     },
   ]);
-  assert.deepEqual(logs, ['Pine Connect local E2E smoke passed']);
+  assert.deepEqual(logs, ['MCP Nexus local E2E smoke passed']);
   assertNoSensitiveOutput(logs);
 });
 
@@ -314,7 +314,7 @@ test('local E2E smoke runner emits sanitized demo readiness events', async () =>
     assert.equal(typeof step.label, 'string');
     assert.equal(step.label.length > 0, true);
     assert.equal(JSON.stringify(step).includes('signed-session-cookie-value'), false);
-    assert.equal(JSON.stringify(step).includes('pine_connect_session='), false);
+    assert.equal(JSON.stringify(step).includes('mcp_nexus_session='), false);
     assert.equal(JSON.stringify(step).includes('authorization'), false);
     assert.equal(JSON.stringify(step).includes('ciphertext'), false);
     assert.equal(JSON.stringify(step).includes('local_test'), false);
@@ -381,7 +381,7 @@ test('local E2E smoke runner rejects incomplete management MCP tool lists', asyn
         {},
         {
           headers: {
-            'set-cookie': 'pine_connect_session=signed-session-cookie-value; HttpOnly; Path=/',
+            'set-cookie': 'mcp_nexus_session=signed-session-cookie-value; HttpOnly; Path=/',
           },
         },
       );
@@ -390,7 +390,7 @@ test('local E2E smoke runner rejects incomplete management MCP tool lists', asyn
     if (request.pathname === '/auth/session') {
       return jsonResponse({
         authenticated: true,
-        user: { email: 'local-user@pineconnect.local' },
+        user: { email: 'local-user@mcpnexus.local' },
       });
     }
 
@@ -462,7 +462,7 @@ function createLocalE2eSmokeFixture(options = {}) {
         {},
         {
           headers: {
-            'set-cookie': 'pine_connect_session=signed-session-cookie-value; HttpOnly; Path=/',
+            'set-cookie': 'mcp_nexus_session=signed-session-cookie-value; HttpOnly; Path=/',
           },
         },
       );
@@ -471,7 +471,7 @@ function createLocalE2eSmokeFixture(options = {}) {
     if (request.pathname === '/auth/session') {
       return jsonResponse({
         authenticated: true,
-        user: { email: 'local-user@pineconnect.local' },
+        user: { email: 'local-user@mcpnexus.local' },
       });
     }
 
@@ -677,7 +677,7 @@ async function mcpResponse(payload, state, options = {}) {
           id: payload.id,
           result: {
             isError: true,
-            content: [{ type: 'text', text: 'Tool call denied by Pine Connect permissions.' }],
+            content: [{ type: 'text', text: 'Tool call denied by MCP Nexus permissions.' }],
           },
         });
       }

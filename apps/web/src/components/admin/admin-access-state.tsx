@@ -46,7 +46,7 @@ export function AdminAccessState({
   const copy = stateCopy[kind];
   const actions =
     kind === 'sign-in'
-      ? [{ href: '/auth/pine-connect', label: 'Sign in to admin', variant: 'primary' as const }]
+      ? [{ href: '/auth/mcp-nexus', label: 'Sign in to admin', variant: 'primary' as const }]
       : kind === 'denied'
         ? [{ href: '/connectors', label: 'Open customer portal', variant: 'secondary' as const }]
         : kind === 'error'
@@ -72,7 +72,7 @@ export function AdminAccessState({
           details={[
             {
               label: 'Required access',
-              value: 'Pine admin, security admin, or read-only admin role',
+              value: 'MCP Nexus admin, security admin, or read-only admin role',
             },
             { label: 'Current surface', value: 'Admin management' },
           ]}

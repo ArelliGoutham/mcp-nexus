@@ -6,7 +6,7 @@ import type {
   EndpointTransport,
   JsonObject,
   ProviderStatus,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   McpEndpointSubmissionTable,
@@ -329,7 +329,7 @@ export class KyselyMcpServerSubmissionRepository {
   }
 
   /**
-   * Submits an editable MCP server draft for Pine review.
+   * Submits an editable MCP server draft for MCP Nexus review.
    */
   async submitDeveloperDraft(
     submissionId: string,

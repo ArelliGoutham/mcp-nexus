@@ -12,7 +12,7 @@ import {
 } from '../lib/connector-api-client.js';
 import { UserPortalShell } from './user-portal-shell.js';
 
-const signInMessage = 'Sign in to Pine Connect to manage high-risk confirmations.';
+const signInMessage = 'Sign in to MCP Nexus to manage high-risk confirmations.';
 
 const statusMessages: Record<HighRiskConfirmationSession['status'], string> = {
   approved:
@@ -137,7 +137,7 @@ export function HighRiskConfirmationView(props: { readonly sessionId: string }) 
           <p className="eyebrow">High-risk confirmation</p>
           <h2>Sign in to continue</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
+        <a className="auth-primary-action" href="/auth/mcp-nexus">
           Sign in or create account
         </a>
       </UserPortalShell>

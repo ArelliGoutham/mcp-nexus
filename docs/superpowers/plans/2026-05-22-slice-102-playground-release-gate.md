@@ -59,7 +59,7 @@ Out of scope:
 - Create `scripts/smoke/phase-13-playground-release-report.mjs`
 - Create `scripts/smoke/phase-13-playground-release-report.test.mjs`
 - Modify `package.json`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify this spec file to update task status and evidence notes.
 
 ## Required Safety Properties
@@ -69,10 +69,10 @@ The release gate must fail closed if any of these conditions are not true:
 - `apps/playground/package.json` exists.
 - `packages/playground/package.json` exists.
 - `apps/playground` and `packages/playground` contain no Dockerfile or container image definition.
-- Existing API, web, docs, and non-playground runtime packages do not import `@pine-connect/playground`
+- Existing API, web, docs, and non-playground runtime packages do not import `@mcp-nexus/playground`
   or `packages/playground`.
-- Playground does not import `apps/api`, `apps/web`, `apps/docs`, `@pine-connect/api`,
-  `@pine-connect/web`, or `@pine-connect/docs`.
+- Playground does not import `apps/api`, `apps/web`, `apps/docs`, `@mcp-nexus/api`,
+  `@mcp-nexus/web`, or `@mcp-nexus/docs`.
 - `PLAYGROUND_ALLOW_PRODUCTION_EXECUTION` defaults to false.
 - `PLAYGROUND_EXECUTION_MODE` defaults to `simulation`.
 - `PLAYGROUND_SANDBOX_TARGETS_JSON` defaults to an empty array.
@@ -157,7 +157,7 @@ Owner: implementation subagent.
 Files:
 
 - `package.json`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/plans/2026-05-22-slice-102-playground-release-gate.md`
 
 Steps:
@@ -210,18 +210,18 @@ Required verification:
 
 ```bash
 pnpm smoke:phase13:playground-release
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground test -- config.test.ts sandbox-runner.test.ts
-pnpm --filter @pine-connect/playground typecheck
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground test -- config.test.ts sandbox-runner.test.ts
+pnpm --filter @mcp-nexus/playground typecheck
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
 pnpm smoke:phase13:playground-boundary
 node --test scripts/smoke/phase-13-playground-release-report.test.mjs
 git diff --check
 git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'
 find apps/playground packages/playground -iname '*dockerfile*' -o -name 'Dockerfile'
 rg -n "playground" apps/api || true
-rg -n "from ['\"](?:.*apps/api|.*apps/web|.*apps/docs)|@pine-connect/(?:api|web|docs)" apps/playground/src packages/playground/src || true
+rg -n "from ['\"](?:.*apps/api|.*apps/web|.*apps/docs)|@mcp-nexus/(?:api|web|docs)" apps/playground/src packages/playground/src || true
 ```
 
 ## SDK Impact
@@ -270,15 +270,15 @@ short console status lines only.
 Final verification evidence:
 
 - `pnpm smoke:phase13:playground-release` passed with `playground_release_ready`.
-- `pnpm --filter @pine-connect/playground test` passed.
-- `pnpm --filter @pine-connect/playground test -- config.test.ts sandbox-runner.test.ts` passed.
-- `pnpm --filter @pine-connect/playground typecheck` passed.
-- `pnpm --filter @pine-connect/playground-app test` passed.
-- `pnpm --filter @pine-connect/playground-app typecheck` passed.
+- `pnpm --filter @mcp-nexus/playground test` passed.
+- `pnpm --filter @mcp-nexus/playground test -- config.test.ts sandbox-runner.test.ts` passed.
+- `pnpm --filter @mcp-nexus/playground typecheck` passed.
+- `pnpm --filter @mcp-nexus/playground-app test` passed.
+- `pnpm --filter @mcp-nexus/playground-app typecheck` passed.
 - `pnpm smoke:phase13:playground-boundary` passed.
 - `node --test scripts/smoke/phase-13-playground-release-report.test.mjs` passed.
 - `git diff --check` passed.
 - `git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'` produced no tracked artifacts.
 - `find apps/playground packages/playground \( -iname '*dockerfile*' -o -name 'Dockerfile' \)` produced no files.
 - `rg -n "playground" apps/api || true` produced no matches.
-- `rg -n "from ['\"](?:.*apps/api|.*apps/web|.*apps/docs)|@pine-connect/(?:api|web|docs)" apps/playground/src packages/playground/src || true` produced no matches.
+- `rg -n "from ['\"](?:.*apps/api|.*apps/web|.*apps/docs)|@mcp-nexus/(?:api|web|docs)" apps/playground/src packages/playground/src || true` produced no matches.

@@ -4,7 +4,7 @@
     "outDir": "dist",
     "rootDir": "src",
     "paths": {
-      "@pine-connect/audit": ["packages/audit/dist/index.d.ts"]
+      "@mcp-nexus/audit": ["packages/audit/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts"],

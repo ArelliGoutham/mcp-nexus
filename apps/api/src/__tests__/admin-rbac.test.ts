@@ -1,4 +1,4 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import { describe, expect, it } from 'vitest';
 import { resolveAdminAccess } from '../admin/admin-rbac.js';
 import type { CurrentUserDetails } from '../auth/current-user.js';
@@ -23,7 +23,7 @@ type ExpectedAdminAccess = {
 function createCurrentUser(roles: readonly string[]): CurrentUserDetails {
   return {
     id: '11111111-1111-4111-8111-111111111111',
-    email: 'admin-rbac@pineconnect.local',
+    email: 'admin-rbac@mcpnexus.local',
     displayName: 'Admin RBAC Test User',
     roles,
   };

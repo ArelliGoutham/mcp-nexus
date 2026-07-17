@@ -41,7 +41,7 @@ Before local validation:
 
 - Start Postgres and Redis with local development configuration.
 - Run `pnpm db:migrate`.
-- Run `pnpm --filter @pine-connect/api test -- health-route`.
+- Run `pnpm --filter @mcp-nexus/api test -- health-route`.
 - Confirm `GET /health` returns `ok`.
 - Confirm `GET /ready` returns either `ready` or `degraded`.
 - Treat `degraded` as expected when local-only adapters are selected.

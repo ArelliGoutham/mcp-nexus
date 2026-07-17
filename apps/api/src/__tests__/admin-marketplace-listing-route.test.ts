@@ -1,10 +1,10 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import {
   MarketplaceListingTransitionError,
   type MarketplaceListingPublishEligibility,
   type StoredMarketplaceListing,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
@@ -185,7 +185,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-16T00:00:00.000Z');
@@ -284,7 +284,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -359,7 +359,7 @@ describe('admin marketplace listing routes', () => {
     }
   });
 
-  it('allows Pine admins to list and review marketplace listings safely', async () => {
+  it('allows MCP Nexus admins to list and review marketplace listings safely', async () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository();
     const services = createServices({ auditWriter, marketplaceListingRepository });
@@ -368,7 +368,7 @@ describe('admin marketplace listing routes', () => {
     const listResponse = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings?status=submitted&providerSlug=swiggy&mcpServerSlug=checkout&environment=local',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(listResponse.statusCode).toBe(200);
@@ -383,7 +383,7 @@ describe('admin marketplace listing routes', () => {
     const reviewResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', summary: 'Raw review note should stay internal.' },
     });
 
@@ -438,14 +438,14 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method,
         url,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload,
       });
 
       expect(response.statusCode).toBe(400);
       expect(response.json()).toEqual({
         error: 'invalid_marketplace_listing_input',
-        message: 'Pine Connect could not validate that marketplace listing request.',
+        message: 'MCP Nexus could not validate that marketplace listing request.',
       });
       expect(marketplaceListingRepository.reviewListing).not.toHaveBeenCalled();
       expect(marketplaceListingRepository.unpublishListing).not.toHaveBeenCalled();
@@ -488,7 +488,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'request_changes', summary: 'Safe change request summary.' },
     });
 
@@ -566,28 +566,28 @@ describe('admin marketplace listing routes', () => {
     const listResponse = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const detailResponse = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const reviewResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', summary: 'Safe review summary.' },
     });
     const publishResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const unpublishResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { summary: 'Safe unpublish summary.' },
     });
 
@@ -683,7 +683,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { summary: 'Safe unpublish summary.' },
     });
 
@@ -720,7 +720,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -751,13 +751,13 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);
@@ -784,13 +784,13 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);
@@ -820,13 +820,13 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);
@@ -853,7 +853,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(409);
@@ -896,7 +896,7 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/admin/marketplace-listings/${listingId}/publish`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(409);
@@ -908,7 +908,7 @@ describe('admin marketplace listing routes', () => {
     },
   );
 
-  it('prevents Pine security admins from publishing ordinary listings without registry mutation permission', async () => {
+  it('prevents MCP Nexus security admins from publishing ordinary listings without registry mutation permission', async () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository({
       findForAdmin: vi.fn<MarketplaceListingRepository['findForAdmin']>(() =>
@@ -925,13 +925,13 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_forbidden',
-      message: 'Your Pine Connect account cannot perform that marketplace listing action.',
+      message: 'Your MCP Nexus account cannot perform that marketplace listing action.',
       reason: 'marketplace_listing_publish_forbidden',
     });
     expect(marketplaceListingRepository.getPublishEligibility).not.toHaveBeenCalled();
@@ -953,7 +953,7 @@ describe('admin marketplace listing routes', () => {
       createListing({ status: 'approved', securityReviewRequired: true }),
     ],
   ] as const)(
-    'prevents non-security Pine admins from publishing %s even when the repository reports eligible',
+    'prevents non-security MCP Nexus admins from publishing %s even when the repository reports eligible',
     async (_caseName, listing) => {
       const auditWriter = createAuditWriter();
       const marketplaceListingRepository = createMarketplaceListingRepository({
@@ -980,13 +980,13 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/admin/marketplace-listings/${listingId}/publish`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(403);
       expect(response.json()).toEqual({
         error: 'marketplace_listing_forbidden',
-        message: 'Your Pine Connect account cannot perform that marketplace listing action.',
+        message: 'Your MCP Nexus account cannot perform that marketplace listing action.',
         reason: 'marketplace_listing_security_admin_required',
       });
       expect(marketplaceListingRepository.getPublishEligibility).not.toHaveBeenCalled();
@@ -1002,7 +1002,7 @@ describe('admin marketplace listing routes', () => {
     },
   );
 
-  it('allows Pine security admins to publish security-gated eligible listings without broad registry mutation permission', async () => {
+  it('allows MCP Nexus security admins to publish security-gated eligible listings without broad registry mutation permission', async () => {
     const auditWriter = createAuditWriter();
     const securityGatedListing = createListing({
       status: 'approved',
@@ -1031,7 +1031,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -1088,7 +1088,7 @@ describe('admin marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         ...(payload !== undefined ? { payload } : {}),
       });
 
@@ -1124,7 +1124,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', summary: 'Safe review summary.' },
     });
 
@@ -1171,20 +1171,20 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'marketplace_listing_unavailable',
-      message: 'Pine Connect could not complete that marketplace listing action right now.',
+      message: 'MCP Nexus could not complete that marketplace listing action right now.',
     });
     expect(response.body).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).not.toMatch(unsafeResponsePattern);
     expect(logs.output()).toMatch(/marketplace_listing_mutation_failed/u);
   });
 
-  it('allows Pine admins to unpublish published marketplace listings', async () => {
+  it('allows MCP Nexus admins to unpublish published marketplace listings', async () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository({
       findForAdmin: vi.fn<MarketplaceListingRepository['findForAdmin']>(() =>
@@ -1197,7 +1197,7 @@ describe('admin marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { summary: 'Internal unpublish note should stay out of audit.' },
     });
 

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/unbound-method -- Route tests assert directly on JSON payloads and Vitest mock call state on service object methods. */
-import type { PineRole } from '@pine-connect/auth';
-import type { StoredMcpToolPreviewRun } from '@pine-connect/db';
+import type { PineRole } from '@mcp-nexus/auth';
+import type { StoredMcpToolPreviewRun } from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -72,7 +72,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-15T00:00:00.000Z');
@@ -87,8 +87,8 @@ function createServices(
             user: {
               id: adminUserId,
               authProvider: 'dev',
-              authSubject: 'local-admin@pineconnect.local',
-              email: 'local-admin@pineconnect.local',
+              authSubject: 'local-admin@mcpnexus.local',
+              email: 'local-admin@mcpnexus.local',
               displayName: 'Local Admin',
               roles: [...roles],
               status: 'active',
@@ -190,7 +190,7 @@ describe('admin MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/mcp-server-submissions/${submissionId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -213,7 +213,7 @@ describe('admin MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/mcp-server-submissions/${submissionId}/tool-previews`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -233,7 +233,7 @@ describe('admin MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/tool-preview-runs/${previewRunId}/import`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -311,7 +311,7 @@ describe('admin MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/tool-preview-runs/${previewRunId}/import`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -340,7 +340,7 @@ describe('admin MCP tool preview routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/tool-preview-runs/${previewRunId}/import`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -378,7 +378,7 @@ describe('admin MCP tool preview routes', () => {
       requestId: 'request-id',
       actor: {
         id: adminUserId,
-        email: 'local-admin@pineconnect.local',
+        email: 'local-admin@mcpnexus.local',
         displayName: 'Local Admin',
         roles: ['pine_admin'],
       },

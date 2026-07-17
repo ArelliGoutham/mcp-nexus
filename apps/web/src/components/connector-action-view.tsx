@@ -23,7 +23,7 @@ import {
 import { UserPortalShell } from './user-portal-shell.js';
 
 const missingLinkMessage =
-  'Start the connector action again from your AI client or Pine Connect dashboard.';
+  'Start the connector action again from your AI client or MCP Nexus dashboard.';
 
 type ConnectorActionScope = {
   readonly action: 'connect_connector' | 'manage_permissions';
@@ -325,7 +325,7 @@ export function ConnectorActionView(props: {
           <p className="eyebrow">Account</p>
           <h2>Connect MCP Nexus</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
+        <a className="auth-primary-action" href="/auth/mcp-nexus">
           Sign in or create account
         </a>
       </UserPortalShell>
@@ -515,7 +515,7 @@ function getPendingMessage(sessionToken: string | undefined): string {
     return missingLinkMessage;
   }
 
-  return 'Validating Pine Connect link';
+  return 'Validating MCP Nexus link';
 }
 
 function getConsumeStatusMessage(
@@ -711,7 +711,7 @@ function getPermissionSourceLabel(source: string): string {
   }
 
   if (source.includes('policy')) {
-    return 'Pine Connect policy';
+    return 'MCP Nexus policy';
   }
 
   return 'Connector rule';

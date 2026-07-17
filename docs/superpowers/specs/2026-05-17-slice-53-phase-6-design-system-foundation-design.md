@@ -12,11 +12,11 @@ Prototype reference: `docs/design/mcp-nexus-design-prototype.html`
 Slice 53 creates the reusable MCP Nexus design foundation used by later Phase 6 customer, admin,
 auth, docs, and API-reference slices. It does not redesign full screens. It gives later slices a
 stable token system, primitive component contract, visual QA checklist, and contract tests so UI work
-does not drift back into the older green/lime Pine Connect styling.
+does not drift back into the older green/lime MCP Nexus styling.
 
 ## Problem
 
-The current app styling grew screen-by-screen. It still contains Pine Connect-era `--pc-*` tokens,
+The current app styling grew screen-by-screen. It still contains MCP Nexus-era `--pc-*` tokens,
 large rounded shells, green/lime accents, inconsistent metadata sizing, and component-specific CSS
 that makes later redesign work fragile. Before replacing customer and admin screens, Phase 6 needs a
 small, explicit foundation that:
@@ -131,7 +131,7 @@ Responsibilities:
 - Verify the token CSS contains required semantic token names.
 - Verify dark mode overrides exist.
 - Verify primitive exports exist.
-- Verify primitive CSS uses `--mn-*` tokens and does not introduce old Pine Connect green/lime
+- Verify primitive CSS uses `--mn-*` tokens and does not introduce old MCP Nexus green/lime
   design tokens.
 - Verify the visual QA checklist exists and references required viewport categories and light/dark
   states.
@@ -425,7 +425,7 @@ Focused:
 ```bash
 node --test scripts/smoke/phase-6-design-system-contract.test.mjs
 pnpm smoke:phase6:design-system
-pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
+pnpm --filter @mcp-nexus/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
 ```
 
 Broad:

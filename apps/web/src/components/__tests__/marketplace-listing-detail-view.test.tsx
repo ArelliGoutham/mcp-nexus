@@ -43,7 +43,7 @@ const listingDetail = {
       label: 'Identity verified',
       environment: 'local',
       environmentLabel: 'Local',
-      summary: 'Provider identity verified against Pine Connect local registry evidence.',
+      summary: 'Provider identity verified against MCP Nexus local registry evidence.',
       grantedAt: '2026-05-16T00:00:00.000Z',
     },
   ],
@@ -121,7 +121,7 @@ describe('MarketplaceListingDetailView', () => {
     expect(screen.getByText('1 high risk')).toBeTruthy();
     expect(screen.getByText('Identity verified (Local)')).toBeTruthy();
     expect(
-      screen.getByText('Provider identity verified against Pine Connect local registry evidence.'),
+      screen.getByText('Provider identity verified against MCP Nexus local registry evidence.'),
     ).toBeTruthy();
 
     const actions = screen.getByLabelText('Marketplace listing actions');
@@ -261,7 +261,7 @@ describe('MarketplaceListingDetailView', () => {
     render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="swiggy-mock" />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('internal.example.test');
     expect(document.body.textContent).not.toContain('token=raw');
@@ -364,7 +364,7 @@ describe('MarketplaceListingDetailView', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
-    expect(screen.getByText('Pine Connect could not find that marketplace listing.')).toBeTruthy();
+    expect(screen.getByText('MCP Nexus could not find that marketplace listing.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Wrong listing' })).toBeNull();
   });
 
@@ -382,7 +382,7 @@ describe('MarketplaceListingDetailView', () => {
           status: 404,
           json: () =>
             Promise.resolve({
-              message: 'Pine Connect could not find that marketplace listing.',
+              message: 'MCP Nexus could not find that marketplace listing.',
               endpointUrl: 'https://internal.example.test/mcp',
             }),
         }),
@@ -391,7 +391,7 @@ describe('MarketplaceListingDetailView', () => {
     render(<MarketplaceListingDetailView providerSlug="pinecommerce" mcpServerSlug="missing" />);
 
     expect(
-      await screen.findByText('Pine Connect could not find that marketplace listing.'),
+      await screen.findByText('MCP Nexus could not find that marketplace listing.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('internal.example.test');
   });

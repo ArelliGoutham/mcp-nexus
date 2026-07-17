@@ -1,11 +1,11 @@
-import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
-import type { UserConnection } from '@pine-connect/connections';
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { UserConnection } from '@mcp-nexus/connections';
 import type {
   McpEndpointRecord,
   McpServerRecord,
   McpToolRecord,
   ProviderRecord,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ProviderMcpClient } from '../provider-mcp-client.js';
@@ -170,7 +170,7 @@ class RuntimeRouterHarness {
       highRiskConfirmation: {
         enabled: this.confirmationEnabled,
         requiredRiskLevels: this.confirmationRequiredRiskLevels,
-        baseUrl: 'https://app.dev.pineconnect.example',
+        baseUrl: 'https://app.dev.mcpnexus.example',
       },
     });
   }
@@ -214,7 +214,7 @@ describe('RuntimeRouterService', () => {
           code: 'confirmation_required',
           reason: 'confirmation_required',
           confirmation: {
-            url: 'https://app.dev.pineconnect.example/confirmations/hiconf_session_1',
+            url: 'https://app.dev.mcpnexus.example/confirmations/hiconf_session_1',
             sessionId: 'hiconf_session_1',
             toolWireName: tool.wireName,
             riskLevel: 'high',
@@ -554,7 +554,7 @@ describe('RuntimeRouterService', () => {
       available: false,
       reason: 'provider_reconnect_required',
       reconnectUrl:
-        'https://app.dev.pineconnect.example/connectors/swiggy/instamart?intent=reconnect',
+        'https://app.dev.mcpnexus.example/connectors/swiggy/instamart?intent=reconnect',
     });
 
     const result = await harness.call({ query: 'milk' });
@@ -566,7 +566,7 @@ describe('RuntimeRouterService', () => {
           code: 'provider_reconnect_required',
           reason: 'provider_reconnect_required',
           reconnectUrl:
-            'https://app.dev.pineconnect.example/connectors/swiggy/instamart?intent=reconnect',
+            'https://app.dev.mcpnexus.example/connectors/swiggy/instamart?intent=reconnect',
         },
       },
     });

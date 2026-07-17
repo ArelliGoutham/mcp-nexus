@@ -3,7 +3,7 @@ import type {
   McpEndpointRecord,
   McpToolRecord,
   RegistryRepository,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 
 type RegistryConnectorRecord = NonNullable<
   Awaited<ReturnType<RegistryRepository['getMcpServerWithTools']>>

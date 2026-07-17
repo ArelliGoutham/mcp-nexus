@@ -68,7 +68,7 @@ const phase8SourceManifest = [
         path: '.env.example',
         markers: [
           'Production operator checklist:',
-          'PINE_ENV=prod',
+          'MCP_NEXUS_ENV=prod',
           'NODE_ENV=production',
           'AUTH_MODE=keycloak',
           'API_PUBLIC_URL=https://<api-host>',
@@ -96,7 +96,7 @@ const phase8SourceManifest = [
     label: 'Phase 8 product deployment readiness document exists',
     paths: [
       {
-        path: 'docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md',
+        path: 'docs/product/2026-05-19-mcp-nexus-phase-8-production-deployment-public-connector-readiness.md',
         markers: ['Phase 8 Production Deployment And Public Connector Readiness'],
       },
     ],

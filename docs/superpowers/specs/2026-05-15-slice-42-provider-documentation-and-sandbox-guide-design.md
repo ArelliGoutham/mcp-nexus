@@ -7,17 +7,17 @@
 
 ## Context
 
-Slices 35-41 establish the external provider developer boundary: developer identity, provider memberships, developer portal shell, provider profile submissions, MCP server and endpoint submissions, validation jobs, tool discovery preview, and Pine-controlled review approval. The remaining gap before Phase 4 release evidence is developer-facing documentation that lets provider teams integrate without ad hoc Pine Connect guidance.
+Slices 35-41 establish the external provider developer boundary: developer identity, provider memberships, developer portal shell, provider profile submissions, MCP server and endpoint submissions, validation jobs, tool discovery preview, and MCP Nexus-controlled review approval. The remaining gap before Phase 4 release evidence is developer-facing documentation that lets provider teams integrate without ad hoc MCP Nexus guidance.
 
-Slice 42 creates the provider onboarding documentation and sandbox guidance. It must explain what a provider developer can do, what Pine Connect still controls, how to shape MCP endpoints for validation, how OAuth expectations work, how tool metadata is reviewed, and how developers can run local or lower-environment validation without exposing secrets.
+Slice 42 creates the provider onboarding documentation and sandbox guidance. It must explain what a provider developer can do, what MCP Nexus still controls, how to shape MCP endpoints for validation, how OAuth expectations work, how tool metadata is reviewed, and how developers can run local or lower-environment validation without exposing secrets.
 
 ## Goals
 
 - Add a dedicated Docusaurus provider onboarding guide.
-- Document the controlled provider submission lifecycle from membership through Pine approval.
+- Document the controlled provider submission lifecycle from membership through MCP Nexus approval.
 - Document MCP endpoint transport, health, timeout, auth, and metadata requirements.
 - Document OAuth callback, resource metadata, and auth-boundary expectations.
-- Document tool metadata, risk classification, advisory suggestions, and final Pine review ownership.
+- Document tool metadata, risk classification, advisory suggestions, and final MCP Nexus review ownership.
 - Add a sandbox and local MCP validation guide with safe examples.
 - Add a provider submission checklist that developers can follow before review.
 - Link onboarding pages to generated API reference pages where relevant.
@@ -39,11 +39,11 @@ Slice 42 creates the provider onboarding documentation and sandbox guidance. It 
 Primary audience:
 
 - External provider developers building partner-hosted MCP servers.
-- Pine Connect operator or solutions engineer helping a provider validate an integration.
+- MCP Nexus operator or solutions engineer helping a provider validate an integration.
 
 Secondary audience:
 
-- Pine admins and security admins reviewing provider-submitted MCP integrations.
+- MCP Nexus admins and security admins reviewing provider-submitted MCP integrations.
 - Internal engineers extending the developer onboarding workflow.
 
 ## Documentation Information Architecture
@@ -66,17 +66,17 @@ Update:
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `apps/docs/docs/validation/overview.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Provider Onboarding Overview
 
 The overview page must explain:
 
-- Pine Connect is a controlled registry and gateway, not a public marketplace in Phase 4.
+- MCP Nexus is a controlled registry and gateway, not a public marketplace in Phase 4.
 - Provider developers need the `provider_developer` role plus active membership to an owned provider.
 - Provider developers can draft and submit metadata, run validation, preview tools, and read safe review feedback.
-- Provider developers cannot self-approve, enable production endpoints, enable tools for customers, view internal reviewer notes, or access Pine admin dashboards.
-- Pine admins and security admins retain production approval and final tool classification.
+- Provider developers cannot self-approve, enable production endpoints, enable tools for customers, view internal reviewer notes, or access MCP Nexus admin dashboards.
+- MCP Nexus admins and security admins retain production approval and final tool classification.
 
 ## Submission Lifecycle Guide
 
@@ -90,7 +90,7 @@ The submission lifecycle page must document:
   - `rejected`
 - MCP server submission states use the same lifecycle.
 - Developers can edit only `draft` and `changes_requested`.
-- Pine admin approval promotes controlled registry records.
+- MCP Nexus admin approval promotes controlled registry records.
 - Production-sensitive approval gates may require security-visible admin capability.
 - Review feedback returned to developers is safe and may omit internal notes.
 
@@ -110,7 +110,7 @@ The page must link to generated API reference pages for:
 
 The endpoint requirements page must document:
 
-- Pine Connect expects partner-hosted MCP servers.
+- MCP Nexus expects partner-hosted MCP servers.
 - Endpoints must support the configured transport declared in the submission.
 - Streamable HTTP MCP endpoints must accept MCP JSON-RPC requests at the submitted endpoint.
 - Endpoints must respond predictably to `initialize` and `tools/list` validation checks.
@@ -137,9 +137,9 @@ The page must not include real hostnames for private provider systems unless tho
 
 The OAuth page must document:
 
-- Provider OAuth is distinct from Pine Connect OAuth.
-- Pine Connect authenticates the AI client to Pine Connect first.
-- Provider OAuth is used only when Pine Connect needs provider-granted access for a user/provider connection.
+- Provider OAuth is distinct from MCP Nexus OAuth.
+- MCP Nexus authenticates the AI client to MCP Nexus first.
+- Provider OAuth is used only when MCP Nexus needs provider-granted access for a user/provider connection.
 - OAuth endpoints should present protected resource metadata and authorization server metadata where applicable.
 - Callback URLs must be registered per environment and should not be copied between production and sandbox without provider approval.
 - Authorization codes, refresh tokens, access tokens, cookies, client secrets, and raw auth metadata must never be pasted into docs, tickets, logs, screenshots, review comments, or metadata fields.
@@ -149,8 +149,8 @@ The OAuth page must document:
 The page must use only fake callback examples:
 
 ```text
-https://pine-connect.example.test/provider/oauth/callback
-https://sandbox.pine-connect.example.test/provider/oauth/callback
+https://mcp-nexus.example.test/provider/oauth/callback
+https://sandbox.mcp-nexus.example.test/provider/oauth/callback
 ```
 
 ## Tool Metadata And Risk Classification
@@ -158,9 +158,9 @@ https://sandbox.pine-connect.example.test/provider/oauth/callback
 The tool metadata page must document:
 
 - Tool preview is advisory.
-- Pine Connect discovers tool names, descriptions, schemas, and safe counts through validation/preview flows.
+- MCP Nexus discovers tool names, descriptions, schemas, and safe counts through validation/preview flows.
 - Provider developers can suggest categories, risk notes, and visibility rationale.
-- Pine admins retain final classification and default permission decisions.
+- MCP Nexus admins retain final classification and default permission decisions.
 - High-risk and restricted tools require extra controls from Phase 3.
 - Tool descriptions should be concrete, user-safe, and should not include credentials, private URLs, proprietary request examples, or raw customer data.
 - Input schemas should avoid broad untyped payloads where possible.
@@ -205,7 +205,7 @@ The checklist page must group readiness checks:
 - Review readiness.
 - Secret-handling confirmation.
 
-Each item must be phrased as a concrete developer action. It must not require direct database access or internal Pine admin tools.
+Each item must be phrased as a concrete developer action. It must not require direct database access or internal MCP Nexus admin tools.
 
 ## Security And Masking
 
@@ -215,7 +215,7 @@ All pages must follow these rules:
 - Do not show bearer tokens, refresh tokens, provider tokens, auth codes, OTPs, passwords, API keys, cookies, OAuth client secrets, session IDs, or real callback state values.
 - Do not show raw provider response bodies.
 - Do not instruct developers to paste secrets into metadata, comments, tickets, screenshots, or docs.
-- Do not suggest bypassing Pine admin/security review.
+- Do not suggest bypassing MCP Nexus admin/security review.
 - Explicitly state that production no-auth endpoints are rejected.
 - Explicitly state that developer suggestions do not enable tools or publish registry changes.
 
@@ -237,7 +237,7 @@ The docs must still explain operational evidence boundaries:
 - The docs explain the developer/admin/security ownership boundary.
 - The docs explain MCP endpoint requirements, OAuth requirements, tool metadata/risk guidance, sandbox validation, and submission checklist.
 - The docs avoid real credentials, tokens, auth codes, callback state, cookies, OTPs, provider secrets, raw auth metadata, raw provider response bodies, and real user data.
-- `pnpm --filter @pine-connect/docs build` passes.
+- `pnpm --filter @mcp-nexus/docs build` passes.
 - Secret and placeholder scans over the new docs pass.
 - Phase 4 roadmap and phase tracker are updated with Slice 42 status and residual boundary.
 

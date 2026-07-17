@@ -7,7 +7,7 @@ sidebar_label: User marketplace
 # User marketplace discovery
 
 The user marketplace lets authenticated `end_user` accounts browse published
-MCP listings that Pine Connect has approved for marketplace exposure. The list
+MCP listings that MCP Nexus has approved for marketplace exposure. The list
 view and detail view are read-only discovery surfaces. Connector setup,
 connection status, provider OAuth, and tool permissions continue through the
 existing connector routes.
@@ -24,7 +24,7 @@ Use the marketplace APIs when the customer portal needs:
 A marketplace listing is visible to an end user only when all of these gates
 pass:
 
-- the caller has an authenticated Pine Connect session.
+- the caller has an authenticated MCP Nexus session.
 - the caller has the `end_user` role.
 - the caller satisfies the server-side marketplace visibility policy for the
   current organization, user, and environment context.
@@ -34,7 +34,7 @@ pass:
 - the listing targets the requested environment.
 
 Direct detail requests for listings that fail any visibility gate return the
-same safe not-found shape as unknown listings. Pine Connect does not reveal
+same safe not-found shape as unknown listings. MCP Nexus does not reveal
 whether a hidden listing exists.
 
 Organization marketplace policy is a server-side visibility gate. The customer
@@ -70,7 +70,7 @@ names, title, descriptions, category slugs, tags, target environments, safe
 documentation/support/policy links, asset references, publication timestamp,
 availability, connectability, and safe tool counts.
 
-Marketplace APIs never return provider tokens, Pine Connect tokens, auth codes,
+Marketplace APIs never return provider tokens, MCP Nexus tokens, auth codes,
 callback state, session cookies, endpoint auth refs, raw review notes, raw
 validation evidence, raw provider payloads, or endpoint URLs.
 

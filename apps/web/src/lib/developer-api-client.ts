@@ -6,35 +6,35 @@ const genericDeveloperApiErrorMessage =
 const safeDeveloperApiErrorMessages = new Set([
   'Sign in to access MCP Nexus developer onboarding.',
   'Your MCP Nexus account cannot access developer onboarding.',
-  'Your Pine Connect account cannot manage that provider submission.',
-  'Your Pine Connect account cannot manage that MCP server submission.',
-  'Pine Connect could not find that provider submission.',
-  'Pine Connect could not find that MCP server submission.',
+  'Your MCP Nexus account cannot manage that provider submission.',
+  'Your MCP Nexus account cannot manage that MCP server submission.',
+  'MCP Nexus could not find that provider submission.',
+  'MCP Nexus could not find that MCP server submission.',
   'MCP Nexus could not verify developer access. Try again shortly.',
-  'Pine Connect could not verify provider submission access. Try again shortly.',
-  'Pine Connect could not verify MCP server submission access. Try again shortly.',
-  'Pine Connect could not verify your session. Try again shortly.',
+  'MCP Nexus could not verify provider submission access. Try again shortly.',
+  'MCP Nexus could not verify MCP server submission access. Try again shortly.',
+  'MCP Nexus could not verify your session. Try again shortly.',
   'Provider submission input is invalid.',
   'MCP server submission input is invalid.',
-  'Your Pine Connect account cannot validate that MCP endpoint submission.',
-  'Pine Connect could not find that MCP endpoint submission.',
-  'Pine Connect could not process endpoint validation. Try again shortly.',
-  'Your Pine Connect account cannot preview that MCP endpoint submission.',
-  'Pine Connect could not preview MCP tools. Try again shortly.',
+  'Your MCP Nexus account cannot validate that MCP endpoint submission.',
+  'MCP Nexus could not find that MCP endpoint submission.',
+  'MCP Nexus could not process endpoint validation. Try again shortly.',
+  'Your MCP Nexus account cannot preview that MCP endpoint submission.',
+  'MCP Nexus could not preview MCP tools. Try again shortly.',
   'MCP tool preview input is invalid.',
   'MCP tool preview suggestion input is invalid.',
-  'Your Pine Connect account cannot access developer review feedback.',
-  'Pine Connect could not find developer review feedback for that resource.',
+  'Your MCP Nexus account cannot access developer review feedback.',
+  'MCP Nexus could not find developer review feedback for that resource.',
   'Marketplace listing input is invalid.',
-  'Your Pine Connect account cannot manage that marketplace listing.',
-  'Pine Connect could not find that marketplace listing.',
+  'Your MCP Nexus account cannot manage that marketplace listing.',
+  'MCP Nexus could not find that marketplace listing.',
   'Marketplace listing cannot transition from its current status.',
-  'Pine Connect could not verify marketplace listing access. Try again shortly.',
+  'MCP Nexus could not verify marketplace listing access. Try again shortly.',
   'Provider analytics input is invalid.',
   'Provider analytics can only be requested for the current API environment.',
   'Provider analytics report export is disabled for this environment.',
-  'Your Pine Connect account cannot access provider analytics for that provider.',
-  'Pine Connect could not load provider analytics. Try again shortly.',
+  'Your MCP Nexus account cannot access provider analytics for that provider.',
+  'MCP Nexus could not load provider analytics. Try again shortly.',
 ]);
 
 const developerDeniedReasons = new Set([
@@ -870,7 +870,7 @@ export function getDeveloperApiErrorMessage(error: unknown): string {
   }
 
   if (error instanceof TypeError) {
-    return 'Pine Connect API is unavailable. Try again shortly.';
+    return 'MCP Nexus API is unavailable. Try again shortly.';
   }
 
   return genericDeveloperApiErrorMessage;
@@ -908,7 +908,7 @@ export async function updateProviderSubmissionDraft(
   return toProviderSubmissionMutationResponse(body);
 }
 
-/** Submits a developer-owned provider submission draft for Pine review. */
+/** Submits a developer-owned provider submission draft for MCP Nexus review. */
 export async function submitProviderSubmissionDraft(
   submissionId: string,
 ): Promise<ProviderSubmissionMutationResponse> {
@@ -948,7 +948,7 @@ export async function updateMcpServerSubmissionDraft(
   return toMcpServerSubmissionMutationResponse(body);
 }
 
-/** Submits a developer-owned MCP server submission draft for Pine review. */
+/** Submits a developer-owned MCP server submission draft for MCP Nexus review. */
 export async function submitMcpServerSubmissionDraft(
   submissionId: string,
 ): Promise<McpServerSubmissionMutationResponse> {
@@ -974,7 +974,7 @@ export async function listDeveloperMarketplaceListings(
   return toDeveloperMarketplaceListingsResponse(body);
 }
 
-/** Lists Pine-reviewed badge status for a developer-owned marketplace listing. */
+/** Lists MCP Nexus-reviewed badge status for a developer-owned marketplace listing. */
 export async function listDeveloperMarketplaceListingBadges(
   listingId: string,
 ): Promise<DeveloperMarketplaceBadgeListResponse> {
@@ -1004,7 +1004,7 @@ export async function updateDeveloperMarketplaceListingDraft(
   return toDeveloperMarketplaceListingMutationResponse(body);
 }
 
-/** Submits a developer-owned marketplace listing draft for Pine review. */
+/** Submits a developer-owned marketplace listing draft for MCP Nexus review. */
 export async function submitDeveloperMarketplaceListingDraft(
   listingId: string,
 ): Promise<DeveloperMarketplaceListingMutationResponse> {
@@ -1075,13 +1075,13 @@ export async function updateMcpToolPreviewSuggestion(
   return toMcpToolPreviewSuggestionMutationResponse(body);
 }
 
-/** Lists developer-visible Pine review feedback for owned submissions. */
+/** Lists developer-visible MCP Nexus review feedback for owned submissions. */
 export async function listDeveloperReviewFeedback(): Promise<DeveloperReviewFeedbackListResponse> {
   const body = await fetchJson('/developer/reviews');
   return toDeveloperReviewFeedbackListResponse(body);
 }
 
-/** Reads one developer-visible Pine review feedback detail for an owned submission. */
+/** Reads one developer-visible MCP Nexus review feedback detail for an owned submission. */
 export async function getDeveloperReviewFeedback(
   resourceType: DeveloperReviewFeedbackResourceType,
   resourceId: string,

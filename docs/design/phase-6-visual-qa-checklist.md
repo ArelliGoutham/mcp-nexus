@@ -120,7 +120,7 @@ Inspect the API reference and SDK documentation in desktop and mobile viewports 
 
 Expected result for each route:
 
-- Scalar renders from `/openapi/pine-connect-api.json` inside the MCP Nexus docs shell.
+- Scalar renders from `/openapi/mcp-nexus-api.json` inside the MCP Nexus docs shell.
 - Request execution, generated client snippets, auth persistence, telemetry, developer tools, and
   Scalar Agent are disabled by default.
 - Local try-it remains gated to explicit local development opt-in and local HTTP API origins.
@@ -132,15 +132,15 @@ Expected result for each route:
 
 Slice 58 controller note: a short-lived docs server and Chrome CDP session were started for visual
 QA, then shut down. Evidence screenshots were captured under
-`/tmp/pine-connect-phase6-slice58-cdp/` for `/api-reference` and `/sdks` in desktop/mobile and
+`/tmp/mcp-nexus-phase6-slice58-cdp/` for `/api-reference` and `/sdks` in desktop/mobile and
 light/dark combinations:
 
-- `/tmp/pine-connect-phase6-slice58-cdp/api-reference-desktop-light.png`
-- `/tmp/pine-connect-phase6-slice58-cdp/api-reference-desktop-dark.png`
-- `/tmp/pine-connect-phase6-slice58-cdp/api-reference-mobile-light.png`
-- `/tmp/pine-connect-phase6-slice58-cdp/sdks-desktop-light.png`
-- `/tmp/pine-connect-phase6-slice58-cdp/sdks-mobile-light.png`
-- `/tmp/pine-connect-phase6-slice58-cdp/sdks-mobile-dark.png`
+- `/tmp/mcp-nexus-phase6-slice58-cdp/api-reference-desktop-light.png`
+- `/tmp/mcp-nexus-phase6-slice58-cdp/api-reference-desktop-dark.png`
+- `/tmp/mcp-nexus-phase6-slice58-cdp/api-reference-mobile-light.png`
+- `/tmp/mcp-nexus-phase6-slice58-cdp/sdks-desktop-light.png`
+- `/tmp/mcp-nexus-phase6-slice58-cdp/sdks-mobile-light.png`
+- `/tmp/mcp-nexus-phase6-slice58-cdp/sdks-mobile-dark.png`
 
 CDP layout metrics checked `/api-reference`, `/sdks`, `/sdks/auth`, `/sdks/connectors`,
 `/sdks/permissions`, `/sdks/tool-calls`, and `/sdks/reconnect-and-errors` at 390px in light and dark

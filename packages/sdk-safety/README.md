@@ -1,6 +1,6 @@
-# @pine-connect/sdk-safety
+# @mcp-nexus/sdk-safety
 
-Shared TypeScript safety helpers for Pine Connect SDK error serialization and redaction.
+Shared TypeScript safety helpers for MCP Nexus SDK error serialization and redaction.
 
 ## Publication Status
 
@@ -10,7 +10,7 @@ Actual npm publication has not been performed by this repository change.
 ## Install
 
 ```bash
-npm install @pine-connect/sdk-safety
+npm install @mcp-nexus/sdk-safety
 ```
 
 This install command documents the intended public package name. The repository-local readiness
@@ -19,7 +19,7 @@ evidence is not public registry availability evidence.
 ## Usage
 
 ```ts
-import { assertNoSdkSensitiveEvidence, redactSdkSensitiveString } from '@pine-connect/sdk-safety';
+import { assertNoSdkSensitiveEvidence, redactSdkSensitiveString } from '@mcp-nexus/sdk-safety';
 
 const message = redactSdkSensitiveString('Request failed with status 503.');
 assertNoSdkSensitiveEvidence(message);
@@ -41,17 +41,17 @@ log credentials.
 Never log tokens, authorization headers, cookies, OAuth codes, provider secrets, or
 credential-bearing URLs before passing evidence through redaction and no-secrets checks.
 
-Report SDK security issues and suspected vulnerabilities through the existing Pine Connect issue
-tracker: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues. Do not paste tokens,
+Report SDK security issues and suspected vulnerabilities through the existing MCP Nexus issue
+tracker: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues. Do not paste tokens,
 authorization headers, cookies, OAuth codes, provider secrets, private keys, credential-bearing URLs,
 raw provider payloads, raw MCP tool arguments, or other secrets into issues, logs, screenshots, or
 evidence attachments.
 
 ## Docs And Support
 
-- Public docs: https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/apps/docs/src/content/sdks
-- Installation handoff: https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/apps/docs/src/content/sdks/installation.mdoc
-- Support and issues: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues
+- Public docs: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/tree/main/apps/docs/src/content/sdks
+- Installation handoff: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/apps/docs/src/content/sdks/installation.mdoc
+- Support and issues: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues
 
 Package tarballs include build output from `dist`. Source files and tests are intentionally excluded
 from the package allowlist.

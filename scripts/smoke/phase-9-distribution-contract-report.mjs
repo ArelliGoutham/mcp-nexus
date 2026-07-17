@@ -78,7 +78,7 @@ const phase9DistributionSourceManifest = [
     label: 'Phase 9 product doc defines distribution contract',
     paths: [
       {
-        path: 'docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md',
+        path: 'docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md',
         markers: [
           'Phase 9 AI Client App Distribution And SDK Foundation',
           'Distribution Profile Vocabulary',
@@ -119,7 +119,7 @@ const phase9DistributionSourceManifest = [
     label: 'Phase tracker records Phase 9 and Slice 73',
     paths: [
       {
-        path: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+        path: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
         markers: [
           'Plan Phase 9 AI Client App Distribution And SDK Foundation',
           'Complete Slice 73 Phase 9 Product And Distribution Contract Foundation',
@@ -133,7 +133,7 @@ const phase9DistributionSourceManifest = [
     label: 'Product doc distinguishes portable MCP from ChatGPT Apps SDK',
     paths: [
       {
-        path: 'docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md',
+        path: 'docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md',
         markers: [
           'portable MCP behavior',
           'ChatGPT/OpenAI-specific Apps SDK behavior',

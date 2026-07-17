@@ -1,4 +1,4 @@
-import { loadConfigFromEnv } from '@pine-connect/config';
+import { loadConfigFromEnv } from '@mcp-nexus/config';
 import type { FastifyInstance } from 'fastify';
 
 import { buildApiApp } from './app.js';

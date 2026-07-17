@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { MnAvatar, MnChip, MnMobileBottomNav, MnTabs } from './primitives.js';
 
-const THEME_STORAGE_KEY = 'pine-connect-theme';
+const THEME_STORAGE_KEY = 'mcp-nexus-theme';
 
 type McpNexusTheme = 'light' | 'dark';
 type ProductShellIconName = 'link' | 'log-out' | 'moon' | 'shield' | 'sun' | 'user';

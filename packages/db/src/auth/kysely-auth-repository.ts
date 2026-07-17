@@ -8,7 +8,7 @@ import {
   type PineSessionWithUser,
   type PineUser,
   type UpsertUserInput,
-} from '@pine-connect/auth';
+} from '@mcp-nexus/auth';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   AiClientConnectionTable,
@@ -22,7 +22,7 @@ type PineSessionRow = Selectable<PineSessionTable>;
 type AiClientConnectionRow = Selectable<AiClientConnectionTable>;
 
 /**
- * Kysely-backed persistence adapter for Pine Connect auth users, sessions, and AI-client links.
+ * Kysely-backed persistence adapter for MCP Nexus auth users, sessions, and AI-client links.
  *
  * Session persistence stores the one-way `sessionBinding` value in the `session_hash`
  * column and never accepts or returns raw cookie, JWT, or provider token material.
@@ -176,7 +176,7 @@ export class KyselyAuthRepository implements AuthRepository {
       .executeTakeFirst();
 
     if (!user) {
-      throw new Error(`Pine user not found: ${userId}`);
+      throw new Error(`MCP Nexus user not found: ${userId}`);
     }
 
     return user;

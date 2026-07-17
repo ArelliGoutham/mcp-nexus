@@ -7,7 +7,7 @@ sidebar_label: Submission checklist
 # Provider submission checklist
 
 Use this checklist before sending provider profile, MCP server, endpoint,
-validation, or tool metadata submissions to Pine review. Every item is a
+validation, or tool metadata submissions to MCP Nexus review. Every item is a
 provider developer responsibility for an owned provider.
 
 ## Identity and provider membership
@@ -18,13 +18,13 @@ provider developer responsibility for an owned provider.
   membership for my account.
 - [ ] I selected the correct owned provider before creating or updating profile,
   MCP server, endpoint, validation, or tool preview submissions.
-- [ ] I kept customer connector management, Pine admin review, and security
+- [ ] I kept customer connector management, MCP Nexus admin review, and security
   review tasks out of the provider developer workflow.
 
 ## Provider profile readiness
 
 - [ ] I confirmed the provider display name is accurate, provider-safe, and
-  ready for Pine review.
+  ready for MCP Nexus review.
 - [ ] I confirmed the provider profile uses a monitored support email.
 - [ ] I checked support, website, documentation, category, and description
   fields for non-secret business metadata only.
@@ -35,7 +35,7 @@ provider developer responsibility for an owned provider.
 
 - [ ] I created the MCP server submission for the correct owned provider.
 - [ ] I confirmed the MCP server slug and display name match the integration
-  Pine should review.
+  MCP Nexus should review.
 - [ ] I selected the auth boundary that matches the integration design:
   `provider` for shared provider auth or `mcp_server` for isolated MCP server
   auth.
@@ -82,7 +82,7 @@ provider developer responsibility for an owned provider.
 - [ ] I confirmed validation reached the endpoint, completed MCP `initialize`,
   and produced safe validation evidence.
 - [ ] I fixed failed, blocked, missing, or stale validation runs before asking
-  Pine to review the endpoint.
+  MCP Nexus to review the endpoint.
 - [ ] I used safe support evidence such as request ID, submission ID, endpoint
   submission ID, validation run ID, environment, safe failure code, and
   timestamp when asking for help.
@@ -91,9 +91,9 @@ provider developer responsibility for an owned provider.
 
 - [ ] I submitted only `draft` or `changes_requested` provider profile and MCP
   server submissions that I am allowed to edit.
-- [ ] I checked Pine review feedback and updated only provider-owned metadata
+- [ ] I checked MCP Nexus review feedback and updated only provider-owned metadata
   fields before resubmitting.
-- [ ] I confirmed my submission does not ask Pine to bypass production
+- [ ] I confirmed my submission does not ask MCP Nexus to bypass production
   approval, final tool classification, default permission review, or security
   review.
 - [ ] I linked reviewers to sanitized validation and tool preview evidence
@@ -114,8 +114,8 @@ provider developer responsibility for an owned provider.
 ## Related guidance
 
 - [Provider Onboarding overview](/developer-guide/provider-onboarding/overview)
-  explains the provider developer and Pine review boundary.
+  explains the provider developer and MCP Nexus review boundary.
 - [Sandbox validation](/developer-guide/provider-onboarding/sandbox-validation)
   explains safe lower-environment validation evidence.
 - [Tool metadata and risk](/developer-guide/provider-onboarding/tool-metadata-risk)
-  explains advisory tool suggestions and final Pine decisions.
+  explains advisory tool suggestions and final MCP Nexus decisions.

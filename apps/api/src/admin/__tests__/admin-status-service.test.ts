@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { RegistryRepository } from '@pine-connect/registry';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 import { AdminStatusService } from '../admin-status-service.js';
 
 function createHarness() {

@@ -7,7 +7,7 @@
 
 ## Context
 
-Phase 4 is locally complete through Slice 44. Pine Connect now has controlled external developer onboarding, provider submissions, validation evidence, review workflows, provider docs, and explicit production readiness gates.
+Phase 4 is locally complete through Slice 44. MCP Nexus now has controlled external developer onboarding, provider submissions, validation evidence, review workflows, provider docs, and explicit production readiness gates.
 
 The next product step is Phase 5: marketplace and commercialization. The phase tracker already defines Phase 5 at a high level, but the project needs a dedicated product document and implementation roadmap before any marketplace code begins.
 
@@ -31,10 +31,10 @@ The next product step is Phase 5: marketplace and commercialization. The phase t
 
 ## Product Design
 
-Phase 5 is a trusted marketplace layer over the controlled registry and onboarding foundations. It should expose approved provider MCP services to users at scale while preserving Pine Connect controls:
+Phase 5 is a trusted marketplace layer over the controlled registry and onboarding foundations. It should expose approved provider MCP services to users at scale while preserving MCP Nexus controls:
 
 - Approved registry state remains the source of truth.
-- Provider developers can draft listing content, but Pine admins and security admins publish listings.
+- Provider developers can draft listing content, but MCP Nexus admins and security admins publish listings.
 - User discovery is policy-filtered by environment, organization rules, provider status, and runtime safety posture.
 - Provider analytics are aggregated and safe by default.
 - Commercial readiness starts with metadata, usage reports, and billing placeholders, not payment processing.
@@ -43,13 +43,13 @@ Phase 5 is a trusted marketplace layer over the controlled registry and onboardi
 
 Create:
 
-- `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
+- `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
 - `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
 - `docs/superpowers/plans/2026-05-15-slice-45-phase-5-product-roadmap-foundation.md`
 
 Modify:
 
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Phase 5 Slice Map
 
@@ -74,10 +74,10 @@ Run:
 
 ```bash
 rg -n "Phase 5|Slice 45|Marketplace|Commercialization" \
-  docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md \
+  docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md \
   docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md \
   docs/superpowers/plans/2026-05-15-slice-45-phase-5-product-roadmap-foundation.md \
-  docs/product/2026-05-05-pine-connect-phase-tracker.md
+  docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 
 git diff --check
 ```

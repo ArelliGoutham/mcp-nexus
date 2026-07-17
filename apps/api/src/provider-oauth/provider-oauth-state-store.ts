@@ -1,4 +1,4 @@
-import type { PineEnvironment } from '@pine-connect/config';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import { createHash } from 'node:crypto';
 
 /**
@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 export interface ProviderOAuthStateRecord {
   /** SHA-256 hash of the raw OAuth state value. */
   readonly stateHash: string;
-  /** Pine Connect user that started the external provider OAuth flow. */
+  /** MCP Nexus user that started the external provider OAuth flow. */
   readonly userId: string;
   /** Provider slug from the registry. */
   readonly providerSlug: string;
@@ -19,7 +19,7 @@ export interface ProviderOAuthStateRecord {
   readonly codeVerifier: string;
   /** OAuth scopes requested from the provider. */
   readonly scopes: readonly string[];
-  /** Pine Connect environment that created the state. */
+  /** MCP Nexus environment that created the state. */
   readonly environment: PineEnvironment;
   /** State creation time. */
   readonly createdAt: Date;
@@ -33,7 +33,7 @@ export interface ProviderOAuthStateRecord {
 export interface ConsumeProviderOAuthStateInput {
   /** SHA-256 hash of the raw callback state value. */
   readonly stateHash: string;
-  /** Expected Pine Connect environment. */
+  /** Expected MCP Nexus environment. */
   readonly environment: PineEnvironment;
   /** Current request time used for expiry validation. */
   readonly now: Date;

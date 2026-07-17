@@ -1,4 +1,4 @@
-import type { JsonObject } from '@pine-connect/registry';
+import type { JsonObject } from '@mcp-nexus/registry';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type { PineDatabase, ProviderSubmissionTable } from '../database.js';
 
@@ -205,7 +205,7 @@ export class KyselyProviderSubmissionRepository {
   }
 
   /**
-   * Submits an editable provider draft for Pine review.
+   * Submits an editable provider draft for MCP Nexus review.
    */
   async submitDeveloperDraft(
     submissionId: string,

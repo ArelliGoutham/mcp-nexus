@@ -1,5 +1,5 @@
 import swagger from '@fastify/swagger';
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { FastifyInstance } from 'fastify';
 
 interface OpenApiTag {
@@ -14,7 +14,7 @@ interface OpenApiTagGroup {
 
 const openApiTags = [
   { name: 'Health', description: 'Operational health endpoints.' },
-  { name: 'Auth', description: 'Pine Connect user authentication endpoints.' },
+  { name: 'Auth', description: 'MCP Nexus user authentication endpoints.' },
   { name: 'OAuth', description: 'Remote MCP OAuth endpoints.' },
   { name: 'Connectors', description: 'End-user connector management endpoints.' },
   { name: 'Provider OAuth', description: 'Provider OAuth connection endpoints.' },
@@ -22,7 +22,7 @@ const openApiTags = [
   { name: 'MCP', description: 'MCP JSON-RPC HTTP transport endpoint.' },
   { name: 'Confirmations', description: 'High-risk MCP tool confirmation endpoints.' },
   { name: 'Developer', description: 'Provider developer workflow endpoints.' },
-  { name: 'Admin', description: 'Pine Connect admin governance endpoints.' },
+  { name: 'Admin', description: 'MCP Nexus admin governance endpoints.' },
 ] as const satisfies readonly OpenApiTag[];
 
 const openApiTagGroups = [
@@ -47,10 +47,10 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
     openapi: {
       openapi: '3.1.0',
       info: {
-        title: 'Pine Connect API',
+        title: 'MCP Nexus API',
         version: '0.0.0',
         description:
-          'HTTP and MCP transport boundary documentation for the Pine Connect secure MCP gateway.',
+          'HTTP and MCP transport boundary documentation for the MCP Nexus secure MCP gateway.',
       },
       servers: [
         {
@@ -61,17 +61,17 @@ export async function registerOpenApi(app: FastifyInstance, config: PineConfig):
       tags: [...openApiTags],
       components: {
         securitySchemes: {
-          PineConnectSession: {
+          MCPNexusSession: {
             type: 'apiKey',
             in: 'cookie',
             name: config.session.cookieName,
-            description: 'HTTP-only Pine Connect browser session cookie.',
+            description: 'HTTP-only MCP Nexus browser session cookie.',
           },
-          PineConnectMcpBearer: {
+          MCPNexusMcpBearer: {
             type: 'http',
             scheme: 'bearer',
             bearerFormat: 'JWT',
-            description: 'Pine Connect MCP OAuth access token.',
+            description: 'MCP Nexus MCP OAuth access token.',
           },
         },
       },

@@ -146,7 +146,7 @@ test('rejects sensitive production evidence', async () => {
     'session=super-secret-session-value',
     'password=super-secret-password-value',
     '-----BEGIN PRIVATE KEY-----',
-    'postgres://pine_user:pine_password@db.example.com:5432/pine_connect',
+    'postgres://pine_user:pine_password@db.example.com:5432/mcp_nexus',
     'redis://:pine_password@redis.example.com:6379',
     '4111 1111 1111 1111',
   ];

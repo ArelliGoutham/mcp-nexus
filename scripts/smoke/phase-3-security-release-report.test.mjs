@@ -144,7 +144,7 @@ test('writes the sanitized Markdown artifact through the CLI runner', async () =
   const fileSystem = {
     async mkdir() {},
     async readFile(filePath) {
-      const normalized = String(filePath).replace(/^.*pine-connect\//u, '');
+      const normalized = String(filePath).replace(/^.*mcp-nexus\//u, '');
       if (reads.has(normalized)) {
         return reads.get(normalized);
       }
@@ -158,7 +158,7 @@ test('writes the sanitized Markdown artifact through the CLI runner', async () =
   const report = await runPhase3SecurityReleaseReport({
     fileSystem,
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     outputPath: 'docs/templates/phase-3-security-release-evidence.md',
     now: () => new Date('2026-05-13T00:00:00.000Z'),
     sourceManifest: requiredPhase3SecurityEvidenceIds.map((id) => ({

@@ -1,5 +1,5 @@
-import type { AuthenticatedIdentity, PineRole } from '@pine-connect/auth';
-import type { PineConfig } from '@pine-connect/config';
+import type { AuthenticatedIdentity, PineRole } from '@mcp-nexus/auth';
+import type { PineConfig } from '@mcp-nexus/config';
 import {
   authorizationCodeGrant,
   buildAuthorizationUrl,
@@ -31,9 +31,9 @@ export interface KeycloakAuthAdapter {
     readonly redirectUri: string;
     readonly promptLogin?: boolean;
   }): Promise<string>;
-  /** Builds a Keycloak end-session URL that redirects back to Pine Connect after SSO logout. */
+  /** Builds a Keycloak end-session URL that redirects back to MCP Nexus after SSO logout. */
   buildEndSessionUrl(input: { readonly postLogoutRedirectUri: string }): Promise<string>;
-  /** Exchanges a Keycloak callback authorization code for a safe Pine Connect identity. */
+  /** Exchanges a Keycloak callback authorization code for a safe MCP Nexus identity. */
   handleCallback(input: {
     readonly code: string;
     readonly state: string;
@@ -51,7 +51,7 @@ export class OpenIdClientKeycloakAuthAdapter implements KeycloakAuthAdapter {
   private configurationPromise: Promise<Configuration> | null = null;
 
   /**
-   * Creates a Keycloak adapter from Pine Connect runtime configuration.
+   * Creates a Keycloak adapter from MCP Nexus runtime configuration.
    */
   constructor(private readonly config: PineConfig) {}
 
@@ -372,7 +372,7 @@ export function createKeycloakAuthAdapter(config: PineConfig): KeycloakAuthAdapt
 export function assertExpectedState(input: {
   /** State received from the Keycloak callback. */
   readonly state: string;
-  /** State previously generated and stored by Pine Connect. */
+  /** State previously generated and stored by MCP Nexus. */
   readonly expectedState: string;
 }): void {
   if (input.state !== input.expectedState) {

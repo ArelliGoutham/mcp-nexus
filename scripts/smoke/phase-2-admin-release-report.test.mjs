@@ -43,7 +43,7 @@ test('builds a sanitized phase 2 admin release report with RBAC matrix evidence'
     commandChecks: [
       {
         id: 'admin_route_test',
-        label: 'pnpm --filter @pine-connect/api test -- admin-route.test.ts',
+        label: 'pnpm --filter @mcp-nexus/api test -- admin-route.test.ts',
         status: 'pass',
         evidence: 'Admin route tests passed',
       },
@@ -75,7 +75,7 @@ test('defaults command evidence to pending when caller has not supplied local co
   assert.match(report.markdown, /Phase 2 admin command evidence status: pending/u);
   assert.match(
     report.markdown,
-    /pnpm --filter @pine-connect\/api test -- admin-route.test.ts openapi-generation.test.ts/u,
+    /pnpm --filter @mcp-nexus\/api test -- admin-route.test.ts openapi-generation.test.ts/u,
   );
 });
 
@@ -174,11 +174,11 @@ test('runner returns blocked report when masking marker is missing without rende
       'Slice 21 Slice 22 Slice 23 Slice 24 Slice 25 Slice 26',
     ],
     [
-      'docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md',
+      'docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md',
       'Phase 2 Release Criteria Slice 27',
     ],
     [
-      'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+      'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
       'Complete Slice 21 Complete Slice 22 Complete Slice 23 Complete Slice 24 Complete Slice 25 Complete Slice 26',
     ],
     [
@@ -265,11 +265,11 @@ test('runner returns blocked report when generated registry or mutation OpenAPI 
       'Slice 21 Slice 22 Slice 23 Slice 24 Slice 25 Slice 26 Masking boundary',
     ],
     [
-      'docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md',
+      'docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md',
       'Phase 2 Release Criteria Slice 27',
     ],
     [
-      'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+      'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
       'Complete Slice 21 Complete Slice 22 Complete Slice 23 Complete Slice 24 Complete Slice 25 Complete Slice 26',
     ],
     [
@@ -358,11 +358,11 @@ test('runner writes a sanitized evidence file from committed artifacts', async (
       'Slice 21 Slice 22 Slice 23 Slice 24 Slice 25 Slice 26 Masking boundary',
     ],
     [
-      'docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md',
+      'docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md',
       'Phase 2 Release Criteria Slice 27',
     ],
     [
-      'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+      'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
       'Complete Slice 21 Complete Slice 22 Complete Slice 23 Complete Slice 24 Complete Slice 25 Complete Slice 26',
     ],
     [
@@ -410,7 +410,7 @@ test('runner writes a sanitized evidence file from committed artifacts', async (
       PHASE2_ADMIN_COMMAND_CHECKS_JSON: JSON.stringify([
         {
           id: 'admin_route_test',
-          label: 'pnpm --filter @pine-connect/api test -- admin-route.test.ts',
+          label: 'pnpm --filter @mcp-nexus/api test -- admin-route.test.ts',
           status: 'pass',
           evidence: 'Admin tests passed',
         },

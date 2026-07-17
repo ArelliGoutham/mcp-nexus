@@ -1,6 +1,6 @@
 import type { ApiReferenceConfiguration } from '@scalar/api-reference-react';
 
-export const OPENAPI_ARTIFACT_URL = '/openapi/pine-connect-api.json';
+export const OPENAPI_ARTIFACT_URL = '/openapi/mcp-nexus-api.json';
 
 export type ScalarApiReferenceEnvironment = string;
 
@@ -16,7 +16,7 @@ export type LocalTryItOptions = {
   apiServerUrl?: string;
 };
 
-export type PineConnectScalarConfig = Partial<ApiReferenceConfiguration> & {
+export type MCPNexusScalarConfig = Partial<ApiReferenceConfiguration> & {
   url: typeof OPENAPI_ARTIFACT_URL;
   hideTestRequestButton: boolean;
   hideClientButton: true;
@@ -63,7 +63,7 @@ const localTryItBlockedPathPatterns = [
 /** Builds the Scalar configuration used by the docs API reference route. */
 export function createScalarApiReferenceConfig(
   options: ScalarApiReferenceConfigOptions = {},
-): PineConnectScalarConfig {
+): MCPNexusScalarConfig {
   const environment = options.environment ?? 'production';
   const localTryItAllowed = isLocalApiReferenceTryItAllowed({
     environment,

@@ -2,7 +2,7 @@ import type {
   CreateDeepLinkInput,
   DeepLinkTargetResolution,
   DeepLinkTargetResolver,
-} from '@pine-connect/deep-links';
+} from '@mcp-nexus/deep-links';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 

@@ -168,7 +168,7 @@ describe('ConnectorDetailView', () => {
           status: 503,
           json: () =>
             Promise.resolve({
-              message: 'Pine Connect could not load this data. Please try again.',
+              message: 'MCP Nexus could not load this data. Please try again.',
               token: 'raw-provider-token',
             }),
         }),
@@ -177,7 +177,7 @@ describe('ConnectorDetailView', () => {
     render(<ConnectorDetailView providerSlug="swiggy" mcpServerSlug="food" />);
 
     expect(
-      await screen.findByText('Pine Connect could not load this data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load this data. Please try again.'),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Food MCP' })).toBeNull();
     expect(document.body.textContent).not.toContain('raw-provider-token');

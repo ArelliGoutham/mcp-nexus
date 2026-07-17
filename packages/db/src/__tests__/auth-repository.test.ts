@@ -7,7 +7,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://nexus:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
   let db: Kysely<PineDatabase>;
@@ -30,7 +30,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
     const first = await repository.upsertUser({
       authProvider: 'dev',
       authSubject: 'local-test-user',
-      email: 'local-user@pineconnect.local',
+      email: 'local-user@mcpnexus.local',
       displayName: 'Local User',
       roles: ['end_user'],
       status: 'active',
@@ -38,7 +38,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
     const second = await repository.upsertUser({
       authProvider: 'dev',
       authSubject: 'local-test-user',
-      email: 'updated-user@pineconnect.local',
+      email: 'updated-user@mcpnexus.local',
       displayName: 'Updated User',
       roles: ['end_user', 'pine_readonly_admin'],
       status: 'active',
@@ -52,9 +52,9 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
       .execute();
 
     expect(second.id).toBe(first.id);
-    expect(second.email).toBe('updated-user@pineconnect.local');
+    expect(second.email).toBe('updated-user@mcpnexus.local');
     expect(second.roles).toEqual(['end_user', 'pine_readonly_admin']);
-    expect(rows).toEqual([{ id: first.id, email: 'updated-user@pineconnect.local' }]);
+    expect(rows).toEqual([{ id: first.id, email: 'updated-user@mcpnexus.local' }]);
   });
 
   it('preserves disabled user status during auth upsert', async () => {
@@ -94,7 +94,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
     const user = await repository.upsertUser({
       authProvider: 'dev',
       authSubject: 'local-test-user',
-      email: 'local-user@pineconnect.local',
+      email: 'local-user@mcpnexus.local',
       displayName: 'Local User',
       roles: ['end_user'],
       status: 'active',
@@ -119,7 +119,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
     const user = await repository.upsertUser({
       authProvider: 'dev',
       authSubject: 'revoked-session-user',
-      email: 'revoked-user@pineconnect.local',
+      email: 'revoked-user@mcpnexus.local',
       displayName: 'Revoked User',
       roles: ['end_user'],
       status: 'active',
@@ -144,7 +144,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
     const user = await repository.upsertUser({
       authProvider: 'dev',
       authSubject: 'ai-client-user',
-      email: 'ai-client-user@pineconnect.local',
+      email: 'ai-client-user@mcpnexus.local',
       displayName: 'AI Client User',
       roles: ['end_user'],
       status: 'active',
@@ -155,7 +155,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
       clientName: 'ChatGPT',
       clientType: 'chatgpt',
       externalClientId: 'chatgpt-team-1',
-      redirectUri: 'https://chat.openai.com/aip/pine-connect/callback',
+      redirectUri: 'https://chat.openai.com/aip/mcp-nexus/callback',
       requestedScopes: ['mcp:tools.read'],
       grantedScopes: ['mcp:tools.read'],
       status: 'active',
@@ -165,7 +165,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
       clientName: 'ChatGPT Updated',
       clientType: 'chatgpt',
       externalClientId: 'chatgpt-team-1',
-      redirectUri: 'https://chat.openai.com/aip/pine-connect/updated',
+      redirectUri: 'https://chat.openai.com/aip/mcp-nexus/updated',
       requestedScopes: ['mcp:tools.read', 'mcp:tools.call'],
       grantedScopes: ['mcp:tools.read'],
       status: 'revoked',
@@ -180,7 +180,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
 
     expect(second.id).toBe(first.id);
     expect(second.clientName).toBe('ChatGPT Updated');
-    expect(second.redirectUri).toBe('https://chat.openai.com/aip/pine-connect/updated');
+    expect(second.redirectUri).toBe('https://chat.openai.com/aip/mcp-nexus/updated');
     expect(second.requestedScopes).toEqual(['mcp:tools.read', 'mcp:tools.call']);
     expect(second.grantedScopes).toEqual(['mcp:tools.read']);
     expect(second.status).toBe('revoked');
@@ -199,7 +199,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
         createdAt: new Date('2026-05-06T00:00:00.000Z'),
         expiresAt: new Date('2026-05-06T01:00:00.000Z'),
       }),
-    ).rejects.toThrow(`Pine user not found: ${missingUserId}`);
+    ).rejects.toThrow(`MCP Nexus user not found: ${missingUserId}`);
   });
 
   it('throws a safe repository error before creating AI-client connections for missing users', async () => {
@@ -217,7 +217,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
         grantedScopes: [],
         status: 'active',
       }),
-    ).rejects.toThrow(`Pine user not found: ${missingUserId}`);
+    ).rejects.toThrow(`MCP Nexus user not found: ${missingUserId}`);
   });
 });
 

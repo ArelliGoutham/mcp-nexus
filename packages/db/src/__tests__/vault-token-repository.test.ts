@@ -8,7 +8,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://nexus:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyVaultTokenRepository', () => {
   let db: Kysely<PineDatabase>;
@@ -614,7 +614,7 @@ async function seedVaultFixtures(db: Kysely<PineDatabase>): Promise<{
   const user = await authRepository.upsertUser({
     authProvider: 'dev',
     authSubject: 'vault-token-repository-user',
-    email: 'vault-token-repository-user@pineconnect.local',
+    email: 'vault-token-repository-user@mcpnexus.local',
     displayName: 'Vault Token Repository User',
     roles: ['end_user'],
     status: 'active',

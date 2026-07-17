@@ -25,8 +25,8 @@ The release gate is intentionally safe to run locally without live provider cred
 - Modify: `package.json`
 - Modify: `apps/docs/sidebars.ts`
 - Modify: `apps/docs/docs/validation/overview.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
 
 ## Task 1: Phase 2 Admin Release Evidence Script
 
@@ -63,7 +63,7 @@ test('builds a sanitized phase 2 admin release report with RBAC matrix evidence'
       { role: 'end_user', readRegistry: 'deny', mutateRegistry: 'deny', viewSecurity: 'deny' },
     ],
     commandChecks: [
-      { id: 'admin_route_test', label: 'pnpm --filter @pine-connect/api test -- admin-route.test.ts', status: 'pass', evidence: 'Admin route tests passed' },
+      { id: 'admin_route_test', label: 'pnpm --filter @mcp-nexus/api test -- admin-route.test.ts', status: 'pass', evidence: 'Admin route tests passed' },
     ],
   });
 
@@ -92,7 +92,7 @@ test('defaults command evidence to pending when caller has not supplied local co
   assert.equal(report.status, 'pass');
   assert.equal(report.commandStatus, 'pending');
   assert.match(report.markdown, /Phase 2 admin command evidence status: pending/u);
-  assert.match(report.markdown, /pnpm --filter @pine-connect\/api test -- admin-route.test.ts openapi-generation.test.ts/u);
+  assert.match(report.markdown, /pnpm --filter @mcp-nexus\/api test -- admin-route.test.ts openapi-generation.test.ts/u);
 });
 
 test('rejects sensitive evidence before markdown is returned', () => {
@@ -130,8 +130,8 @@ test('runner writes a sanitized evidence file from committed artifacts', async (
     ['apps/api/src/__tests__/admin-route.test.ts', 'pine_admin pine_security_admin pine_readonly_admin end_user admin_registry_mutation_denied provider response body'],
     ['apps/api/src/__tests__/openapi-generation.test.ts', '/admin/session /admin/audit-events /admin/operations/summary /admin/tools/{toolId}/status'],
     ['apps/docs/docs/operations/admin-dashboard.md', 'Slice 21 Slice 22 Slice 23 Slice 24 Slice 25 Slice 26 Masking boundary'],
-    ['docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md', 'Phase 2 Release Criteria Slice 27'],
-    ['docs/product/2026-05-05-pine-connect-phase-tracker.md', 'Complete Slice 21 Complete Slice 22 Complete Slice 23 Complete Slice 24 Complete Slice 25 Complete Slice 26'],
+    ['docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md', 'Phase 2 Release Criteria Slice 27'],
+    ['docs/product/2026-05-05-mcp-nexus-phase-tracker.md', 'Complete Slice 21 Complete Slice 22 Complete Slice 23 Complete Slice 24 Complete Slice 25 Complete Slice 26'],
     ['apps/docs/docs/api-reference/generated/read-current-admin-session-and-capabilities.api.mdx', 'GET /admin/session'],
     ['apps/docs/docs/api-reference/generated/list-masked-audit-events-for-admin-security-views.api.mdx', 'GET /admin/audit-events'],
     ['apps/docs/docs/api-reference/generated/read-safe-operations-health-summary-for-admin-views.api.mdx', 'GET /admin/operations/summary'],
@@ -142,7 +142,7 @@ test('runner writes a sanitized evidence file from committed artifacts', async (
     sourceRoot: '/repo',
     env: {
       PHASE2_ADMIN_COMMAND_CHECKS_JSON: JSON.stringify([
-        { id: 'admin_route_test', label: 'pnpm --filter @pine-connect/api test -- admin-route.test.ts', status: 'pass', evidence: 'Admin tests passed' },
+        { id: 'admin_route_test', label: 'pnpm --filter @mcp-nexus/api test -- admin-route.test.ts', status: 'pass', evidence: 'Admin tests passed' },
       ]),
     },
     fileSystem: {
@@ -193,9 +193,9 @@ Implementation requirements:
 
 - Normalize all checks and RBAC rows with explicit type validation.
 - Default command checks must include:
-  - `pnpm --filter @pine-connect/api test -- admin-route.test.ts openapi-generation.test.ts`
-  - `pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx`
-  - `pnpm --filter @pine-connect/docs build`
+  - `pnpm --filter @mcp-nexus/api test -- admin-route.test.ts openapi-generation.test.ts`
+  - `pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx`
+  - `pnpm --filter @mcp-nexus/docs build`
   - `pnpm typecheck`
 - `runPhase2AdminReleaseReport` must read committed artifacts and create release checks for:
   - Admin route separation and route registration.
@@ -280,9 +280,9 @@ Phase 2 can be locally release-gated when the admin dashboard hardening checks b
 
 ```bash
 pnpm smoke:phase2:admin-release
-pnpm --filter @pine-connect/api test -- admin-route.test.ts openapi-generation.test.ts
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/api test -- admin-route.test.ts openapi-generation.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/docs build
 pnpm typecheck
 ```
 
@@ -326,7 +326,7 @@ Modify `apps/docs/docs/validation/overview.md`:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: Docusaurus build succeeds. Existing non-blocking Docusaurus warnings may remain, but the new page must resolve.
@@ -343,12 +343,12 @@ git commit -m "docs: add phase 2 admin release gate"
 ## Task 3: Product Tracker And Release Status Reconciliation
 
 **Files:**
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
 
 - [ ] **Step 1: Update the phase tracker for Slice 27**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, add:
 
 ```md
 - [x] Create Slice 27 Phase 2 Admin Release Gate implementation plan.
@@ -359,7 +359,7 @@ Place it after the Slice 26 completion entry.
 
 - [ ] **Step 2: Update the Phase 2 product doc with the release-gate command**
 
-In `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`, under `Slice 27: Phase 2 Admin Release Gate`, add:
+In `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`, under `Slice 27: Phase 2 Admin Release Gate`, add:
 
 ```md
 Implementation note: Slice 27 is validated through `pnpm smoke:phase2:admin-release`, which writes sanitized evidence to `docs/templates/phase-2-admin-release-evidence.md` and links the release-gate runbook at `apps/docs/docs/validation/phase-2-admin-release-gate.md`.
@@ -376,7 +376,7 @@ Release evidence is tracked in `docs/templates/phase-2-admin-release-evidence.md
 Run:
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md
 git commit -m "docs: record phase 2 admin release status"
 ```
 
@@ -392,9 +392,9 @@ Run:
 ```bash
 node --test scripts/smoke/phase-2-admin-release-report.test.mjs
 pnpm smoke:phase2:admin-release
-pnpm --filter @pine-connect/api test -- admin-route.test.ts openapi-generation.test.ts
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/api test -- admin-route.test.ts openapi-generation.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/docs build
 pnpm typecheck
 git diff --check
 ```
@@ -405,8 +405,8 @@ Expected: all commands pass. If a broad command exposes a pre-existing unrelated
 
 Confirm the implementation satisfies:
 
-- `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - This implementation plan.
 
 Required conclusions:

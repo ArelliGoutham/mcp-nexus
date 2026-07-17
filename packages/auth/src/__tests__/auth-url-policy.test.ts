@@ -68,37 +68,37 @@ describe('auth URL policy', () => {
     expect(isSafeAuthReturnTo(publicUrls, '/connectors?author=goutham')).toBe(true);
   });
 
-  it('allows the Pine Connect auth page as a safe force-login return target', () => {
-    expect(resolveSafeAuthReturnTo(publicUrls, '/auth/pine-connect?force_login=true')).toBe(
-      'http://localhost:3000/auth/pine-connect?force_login=true',
+  it('allows the MCP Nexus auth page as a safe force-login return target', () => {
+    expect(resolveSafeAuthReturnTo(publicUrls, '/auth/mcp-nexus?force_login=true')).toBe(
+      'http://localhost:3000/auth/mcp-nexus?force_login=true',
     );
     expect(
       resolveSafeAuthReturnTo(
         publicUrls,
-        'http://localhost:3000/auth/pine-connect?force_login=true',
+        'http://localhost:3000/auth/mcp-nexus?force_login=true',
       ),
-    ).toBe('http://localhost:3000/auth/pine-connect?force_login=true');
+    ).toBe('http://localhost:3000/auth/mcp-nexus?force_login=true');
   });
 
   it('still rejects nested navigation and sensitive connector return targets', () => {
     expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?next=admin/path')).toBeNull();
     expect(resolveSafeAuthReturnTo(publicUrls, '/connectors?private_key=raw-key')).toBeNull();
-    expect(resolveSafeAuthReturnTo(publicUrls, '/auth/pine-connect?token=raw-token')).toBeNull();
+    expect(resolveSafeAuthReturnTo(publicUrls, '/auth/mcp-nexus?token=raw-token')).toBeNull();
   });
 
   it('allows ordinary path-like OAuth URL values while rejecting nested redirects and secrets', () => {
-    expect(isSafeOAuthResourceUri('https://demo.pineconnect.example/mcp?filter=store/123')).toBe(
+    expect(isSafeOAuthResourceUri('https://demo.mcpnexus.example/mcp?filter=store/123')).toBe(
       true,
     );
     expect(isSafeAuthRedirectUri('https://chat.openai.com/aip/plugin?keyboard=qwerty')).toBe(true);
     expect(
       isSafeOAuthResourceUri(
-        'https://demo.pineconnect.example/mcp?access_token_value=raw-token',
+        'https://demo.mcpnexus.example/mcp?access_token_value=raw-token',
       ),
     ).toBe(false);
     expect(
       isSafeOAuthResourceUri(
-        'https://demo.pineconnect.example/mcp?callback=https%3A%2F%2Fevil.example',
+        'https://demo.mcpnexus.example/mcp?callback=https%3A%2F%2Fevil.example',
       ),
     ).toBe(false);
     expect(isSafeAuthRedirectUri('https://chat.openai.com/aip/plugin?client_secret=raw-secret')).toBe(
@@ -147,7 +147,7 @@ describe('auth URL policy', () => {
     expect(isSafeAuthRedirectUri(`https://chat.openai.com/aip/plugin?${key}=raw-sensitive-value`)).toBe(
       false,
     );
-    expect(isSafeOAuthResourceUri(`https://demo.pineconnect.example/mcp?${key}=raw-sensitive-value`)).toBe(
+    expect(isSafeOAuthResourceUri(`https://demo.mcpnexus.example/mcp?${key}=raw-sensitive-value`)).toBe(
       false,
     );
   });

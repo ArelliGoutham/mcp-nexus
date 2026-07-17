@@ -8,7 +8,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://nexus:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
   let db: Kysely<PineDatabase>;
@@ -32,7 +32,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
     const client = await repository.createClient({
       clientId: 'pc_client_test',
       clientName: 'ChatGPT Dev Mode',
-      redirectUris: ['https://chat.openai.com/aip/pine-connect/callback'],
+      redirectUris: ['https://chat.openai.com/aip/mcp-nexus/callback'],
       scope: ['mcp:tools.read', 'mcp:tools.call'],
       createdAt,
     });
@@ -41,7 +41,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
     expect(client).toEqual({
       clientId: 'pc_client_test',
       clientName: 'ChatGPT Dev Mode',
-      redirectUris: ['https://chat.openai.com/aip/pine-connect/callback'],
+      redirectUris: ['https://chat.openai.com/aip/mcp-nexus/callback'],
       scope: ['mcp:tools.read', 'mcp:tools.call'],
       createdAt,
     });
@@ -54,7 +54,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
     const user = await authRepository.upsertUser({
       authProvider: 'dev',
       authSubject: 'oauth-code-user',
-      email: 'oauth-code-user@pineconnect.local',
+      email: 'oauth-code-user@mcpnexus.local',
       displayName: 'OAuth Code User',
       roles: ['end_user'],
       status: 'active',
@@ -73,7 +73,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
       userId: user.id,
       roles: ['end_user'],
       redirectUri: 'http://localhost:8787/oauth/callback',
-      resource: 'https://mcp.pineconnect.dev/mcp',
+      resource: 'https://mcp.mcpnexus.dev/mcp',
       scopes: ['mcp:tools.read'],
       codeChallenge: 's256-challenge',
       createdAt: new Date('2026-05-07T00:00:00.000Z'),
@@ -101,7 +101,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
       userId: user.id,
       roles: ['end_user'],
       redirectUri: 'http://localhost:8787/oauth/callback',
-      resource: 'https://mcp.pineconnect.dev/mcp',
+      resource: 'https://mcp.mcpnexus.dev/mcp',
       scopes: ['mcp:tools.read'],
       codeChallenge: 's256-challenge',
     });
@@ -115,7 +115,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
     const user = await authRepository.upsertUser({
       authProvider: 'dev',
       authSubject: 'expired-oauth-code-user',
-      email: 'expired-oauth-code-user@pineconnect.local',
+      email: 'expired-oauth-code-user@mcpnexus.local',
       displayName: 'Expired OAuth Code User',
       roles: ['end_user'],
       status: 'active',
@@ -134,7 +134,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMcpOAuthRepository', () => {
       userId: user.id,
       roles: ['end_user'],
       redirectUri: 'http://localhost:8787/oauth/callback',
-      resource: 'https://mcp.pineconnect.dev/mcp',
+      resource: 'https://mcp.mcpnexus.dev/mcp',
       scopes: ['mcp:tools.read'],
       codeChallenge: 's256-challenge',
       createdAt: new Date('2026-05-07T00:00:00.000Z'),

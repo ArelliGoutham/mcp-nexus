@@ -1,19 +1,19 @@
 {
-  "name": "@pine-connect/web",
+  "name": "@mcp-nexus/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "pnpm --filter @pine-connect/auth build && next build",
+    "build": "pnpm --filter @mcp-nexus/auth build && next build",
     "start": "next start --port 3000",
-    "test": "pnpm --filter @pine-connect/auth build && vitest run",
+    "test": "pnpm --filter @mcp-nexus/auth build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/auth build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @mcp-nexus/auth build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts next.config.mjs eslint.config.mjs"
   },
   "dependencies": {
-    "@pine-connect/auth": "workspace:*",
+    "@mcp-nexus/auth": "workspace:*",
     "next": "^15.5.18",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

@@ -4,7 +4,7 @@ import {
   type UserConnection,
   type UserConnectionRepository,
   type UserConnectionTarget,
-} from '@pine-connect/connections';
+} from '@mcp-nexus/connections';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type { PineDatabase, UserConnectionTable } from '../database.js';
 

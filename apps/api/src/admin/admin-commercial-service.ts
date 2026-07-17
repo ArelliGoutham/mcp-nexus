@@ -11,7 +11,7 @@ import {
   type CommercialUsageReportArtifact,
   type EndpointEnvironment,
   type JsonObject,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import type {
   CreateCommercialUsageReportInput,
   GetProviderAnalyticsSummaryInput,
@@ -19,13 +19,13 @@ import type {
   StoredCommercialProfile,
   StoredCommercialUsageReport,
   UpsertCommercialProfileInput,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import type {
   AuditEventType,
   AuditEventWriter,
   ProviderAnalyticsSummary,
-} from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { CurrentUserDetails } from '../auth/current-user.js';

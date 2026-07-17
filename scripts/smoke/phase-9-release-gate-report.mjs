@@ -70,7 +70,7 @@ const sourceChecks = [
   {
     id: 'phase_tracker_closure',
     label: 'Phase tracker closure',
-    file: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+    file: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
     markers: [
       'Complete Slice 80 Phase 9 Release Gate And Future Phase Decision',
       'Phase 9 is locally complete',

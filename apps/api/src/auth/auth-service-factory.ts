@@ -9,7 +9,7 @@ import type { ApiAuthService, ApiLegacyAuthService } from '../runtime/api-servic
  * Legacy auth-only dependency bundle returned by the deprecated auth service factory path.
  */
 export interface ApiAuthServiceFactoryResult {
-  /** Pine Connect auth service used by route handlers. */
+  /** MCP Nexus auth service used by route handlers. */
   readonly authService: ApiAuthService | ApiLegacyAuthService;
   /** Releases resources created by the factory, such as database pools. */
   readonly close?: () => Promise<void>;

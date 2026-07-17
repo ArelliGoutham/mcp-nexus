@@ -101,8 +101,8 @@ const developerSession = {
     {
       id: 'membership-2',
       providerId: 'provider-2',
-      providerSlug: 'pinecommerce',
-      providerDisplayName: 'Pinecommerce',
+      providerSlug: 'mcpcommerce',
+      providerDisplayName: 'MCPCommerce',
       userId: 'developer-1',
       userSubject: 'keycloak|developer',
       userEmail: 'developer@example.test',
@@ -152,10 +152,10 @@ describe('DeveloperPortalView', () => {
           submittedByUserId: 'developer-1',
           reviewedByUserId: null,
           status: 'submitted',
-          providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pinecommerce',
+          providerSlug: 'mcpcommerce',
+          providerDisplayName: 'MCPCommerce',
           description: null,
-          supportEmail: 'support@pinecommerce.example',
+          supportEmail: 'support@mcpcommerce.example',
           supportUrl: null,
           businessWebsiteUrl: null,
           documentationUrl: null,
@@ -239,9 +239,9 @@ describe('DeveloperPortalView', () => {
           submittedByUserId: 'developer-1',
           reviewedByUserId: 'admin-1',
           status: 'approved',
-          providerSlug: 'pinecommerce',
-          mcpServerSlug: 'pinecommerce-catalog',
-          mcpServerDisplayName: 'Pinecommerce Catalog',
+          providerSlug: 'mcpcommerce',
+          mcpServerSlug: 'mcpcommerce-catalog',
+          mcpServerDisplayName: 'MCPCommerce Catalog',
           description: 'Catalog MCP.',
           categorySlug: 'catalog',
           authBoundary: 'provider',
@@ -302,25 +302,25 @@ describe('DeveloperPortalView', () => {
         {
           badgeKey: 'identity_verified',
           label: 'Identity verified',
-          description: 'Pine verified the provider identity for the scoped environment.',
+          description: 'MCP Nexus verified the provider identity for the scoped environment.',
           environment: 'local',
           environmentLabel: 'Local',
           status: 'active',
           evidenceSummary: 'Provider identity verified for local testing.',
           grantedAt: '2026-05-16T00:00:00.000Z',
-          guidance: 'No action needed. Pine Connect granted this badge after review.',
+          guidance: 'No action needed. MCP Nexus granted this badge after review.',
           blockedReason: null,
         },
         {
           badgeKey: 'oauth_verified',
           label: 'OAuth verified',
-          description: 'Pine verified the provider OAuth setup for the scoped environment.',
+          description: 'MCP Nexus verified the provider OAuth setup for the scoped environment.',
           environment: 'local',
           environmentLabel: 'Local',
           status: 'missing',
           evidenceSummary: null,
           grantedAt: null,
-          guidance: 'Submit OAuth validation evidence for Pine Connect review.',
+          guidance: 'Submit OAuth validation evidence for MCP Nexus review.',
           blockedReason: null,
         },
       ],
@@ -415,7 +415,7 @@ describe('DeveloperPortalView', () => {
         createReviewFeedback({
           resourceType: 'provider_submission',
           resourceId: 'submission-2',
-          title: 'Pinecommerce',
+          title: 'MCPCommerce',
           status: 'changes_requested',
           safeMessage: 'Please add validation evidence for the production endpoint.',
         }),
@@ -459,17 +459,17 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Build and validate provider MCP integrations' })).toBeTruthy();
     const providerSwitcher = screen.getByLabelText('Active provider membership');
     expect(within(providerSwitcher).getByRole('button', { name: 'Swiggy' })).toBeTruthy();
-    expect(within(providerSwitcher).getByRole('button', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(within(providerSwitcher).getByRole('button', { name: 'MCPCommerce' })).toBeTruthy();
 
-    fireEvent.click(within(providerSwitcher).getByRole('button', { name: 'Pinecommerce' }));
-    expect(screen.getByText('Selected provider: Pinecommerce')).toBeTruthy();
+    fireEvent.click(within(providerSwitcher).getByRole('button', { name: 'MCPCommerce' }));
+    expect(screen.getByText('Selected provider: MCPCommerce')).toBeTruthy();
 
     const checklist = screen.getByRole('list', { name: 'Onboarding checklist' });
     expect(within(checklist).getByText('Provider profile')).toBeTruthy();
     expect(within(checklist).getByText('MCP server submission')).toBeTruthy();
     expect(within(checklist).getByText('Endpoint validation')).toBeTruthy();
     expect(within(checklist).getByText('Tool discovery review')).toBeTruthy();
-    expect(within(checklist).getByText('Pine review')).toBeTruthy();
+    expect(within(checklist).getByText('MCP Nexus review')).toBeTruthy();
 
     const submissionStatus = screen.getByRole('region', { name: 'Submission status overview' });
     expect(within(submissionStatus).getByText('Draft submissions')).toBeTruthy();
@@ -483,7 +483,7 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Provider memberships' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Swiggy' })).toBeTruthy();
     expect(screen.getByText('developer')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'MCPCommerce' })).toBeTruthy();
     expect(screen.getByText('owner')).toBeTruthy();
   });
 
@@ -494,7 +494,7 @@ describe('DeveloperPortalView', () => {
 
     const controls = screen.getByLabelText('Provider analytics controls');
     expect(within(controls).getByRole('button', { name: 'Swiggy' })).toBeTruthy();
-    expect(within(controls).getByRole('button', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(within(controls).getByRole('button', { name: 'MCPCommerce' })).toBeTruthy();
 
     expect(await screen.findByRole('heading', { name: 'Swiggy' })).toBeTruthy();
     expect(getProviderAnalyticsSummary).toHaveBeenCalledWith('provider-1');
@@ -527,10 +527,10 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView activeSection="analytics" />);
 
     await screen.findByRole('heading', { name: 'Provider analytics' });
-    fireEvent.click(screen.getByRole('button', { name: 'Pinecommerce' }));
+    fireEvent.click(screen.getByRole('button', { name: 'MCPCommerce' }));
 
     await waitFor(() => expect(getProviderAnalyticsSummary).toHaveBeenCalledWith('provider-2'));
-    expect(screen.getByText('Selected provider: Pinecommerce')).toBeTruthy();
+    expect(screen.getByText('Selected provider: MCPCommerce')).toBeTruthy();
   });
 
   it('ignores stale provider analytics report responses after provider switch', async () => {
@@ -547,11 +547,11 @@ describe('DeveloperPortalView', () => {
 
     await screen.findByRole('heading', { name: 'Provider analytics' });
     fireEvent.click(await screen.findByRole('button', { name: 'Load report summary' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Pinecommerce' }));
+    fireEvent.click(screen.getByRole('button', { name: 'MCPCommerce' }));
     resolveReport(createProviderAnalyticsReport());
 
     await waitFor(() => expect(getProviderAnalyticsSummary).toHaveBeenCalledWith('provider-2'));
-    expect(screen.getByText('Selected provider: Pinecommerce')).toBeTruthy();
+    expect(screen.getByText('Selected provider: MCPCommerce')).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Provider analytics report summary' })).toBeNull(),
     );
@@ -644,14 +644,14 @@ describe('DeveloperPortalView', () => {
       new DeveloperApiError({
         statusCode: 403,
         reason: 'provider_membership_required',
-        userMessage: 'Your Pine Connect account cannot access provider analytics for that provider.',
+        userMessage: 'Your MCP Nexus account cannot access provider analytics for that provider.',
       }),
     );
 
     render(<DeveloperPortalView activeSection="analytics" />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your Pine Connect account cannot access provider analytics for that provider.',
+      'Your MCP Nexus account cannot access provider analytics for that provider.',
     );
     expect(document.body.textContent).not.toContain('https://mcp.provider.example/sse');
     expect(document.body.textContent).not.toContain('raw-token');
@@ -663,7 +663,7 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Validation' })).toBeTruthy();
     expect(await screen.findByText('Swiggy Food')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Swiggy' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Pinecommerce' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'MCPCommerce' })).toBeTruthy();
     expect(screen.getAllByText('failed').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Provider OAuth metadata is unreachable.').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('mcp.swiggy.example')).toBeTruthy();
@@ -778,14 +778,14 @@ describe('DeveloperPortalView', () => {
       new DeveloperApiError({
         statusCode: 403,
         reason: 'fresh_passed_validation_required',
-        userMessage: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+        userMessage: 'Your MCP Nexus account cannot preview that MCP endpoint submission.',
       }),
     );
 
     render(<DeveloperPortalView activeSection="validation" />);
 
     expect(
-      await screen.findByText('Your Pine Connect account cannot preview that MCP endpoint submission.'),
+      await screen.findByText('Your MCP Nexus account cannot preview that MCP endpoint submission.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('raw-token');
   });
@@ -805,7 +805,7 @@ describe('DeveloperPortalView', () => {
     expect(within(draftCard).getByText('draft')).toBeTruthy();
     expect(within(draftCard).getByText('support@swiggy.example')).toBeTruthy();
     expect(within(draftCard).getByRole('button', { name: 'Edit submission' })).toBeTruthy();
-    expect(within(draftCard).getByRole('button', { name: 'Submit for Pine review' })).toBeTruthy();
+    expect(within(draftCard).getByRole('button', { name: 'Submit for MCP Nexus review' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('provider-secret');
   });
 
@@ -825,7 +825,7 @@ describe('DeveloperPortalView', () => {
     expect(within(mcpCard).getAllByText('Validation: failed').length).toBeGreaterThanOrEqual(1);
     expect(within(mcpCard).getByRole('button', { name: 'Run endpoint validation' })).toBeTruthy();
     expect(within(mcpCard).getByRole('button', { name: 'Edit MCP submission' })).toBeTruthy();
-    expect(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' })).toBeTruthy();
+    expect(within(mcpCard).getByRole('button', { name: 'Submit MCP for MCP Nexus review' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
     expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
     expect(document.body.textContent).not.toContain('oauth-secret');
@@ -835,10 +835,10 @@ describe('DeveloperPortalView', () => {
     render(<DeveloperPortalView activeSection="submissions" />);
 
     const providerCard = await screen.findByRole('article', {
-      name: 'Pinecommerce provider submission',
+      name: 'MCPCommerce provider submission',
     });
 
-    expect(within(providerCard).getByText('Latest Pine feedback')).toBeTruthy();
+    expect(within(providerCard).getByText('Latest MCP Nexus feedback')).toBeTruthy();
     expect(within(providerCard).getByText('Review status: changes requested')).toBeTruthy();
     expect(
       within(providerCard).getByText('Please add validation evidence for the production endpoint.'),
@@ -854,7 +854,7 @@ describe('DeveloperPortalView', () => {
       name: 'Swiggy Food MCP server submission',
     });
 
-    expect(within(mcpCard).getByText('Latest Pine feedback')).toBeTruthy();
+    expect(within(mcpCard).getByText('Latest MCP Nexus feedback')).toBeTruthy();
     expect(
       within(mcpCard).getByText(
         'Tool preview is approved; production gate still needs security review.',
@@ -1134,7 +1134,7 @@ describe('DeveloperPortalView', () => {
       ),
     );
 
-    fireEvent.click(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' }));
+    fireEvent.click(within(mcpCard).getByRole('button', { name: 'Submit MCP for MCP Nexus review' }));
     await waitFor(() =>
       expect(submitMcpServerSubmissionDraft).toHaveBeenCalledWith('mcp-submission-1'),
     );
@@ -1206,7 +1206,7 @@ describe('DeveloperPortalView', () => {
       ),
     );
 
-    fireEvent.click(within(draftCard).getByRole('button', { name: 'Submit for Pine review' }));
+    fireEvent.click(within(draftCard).getByRole('button', { name: 'Submit for MCP Nexus review' }));
     await waitFor(() =>
       expect(submitProviderSubmissionDraft).toHaveBeenCalledWith('submission-1'),
     );
@@ -1229,7 +1229,7 @@ describe('DeveloperPortalView', () => {
     expect(await screen.findByRole('heading', { name: 'Developer account' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(logoutSession).toHaveBeenCalled());
-    expect(assign).toHaveBeenCalledWith('/auth/pine-connect');
+    expect(assign).toHaveBeenCalledWith('/auth/mcp-nexus');
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset login session' }));
     await waitFor(() => expect(logoutKeycloakSession).toHaveBeenCalled());
@@ -1253,7 +1253,7 @@ describe('DeveloperPortalView', () => {
     ).toBeTruthy();
     expect(
       within(card).getByRole('link', { name: 'Sign in to developer portal' }).getAttribute('href'),
-    ).toBe('/auth/pine-connect');
+    ).toBe('/auth/mcp-nexus');
   });
 
   it('renders a safe denied state for non-developer users', async () => {
@@ -1304,7 +1304,7 @@ describe('DeveloperPortalView', () => {
     expect(screen.getByText('1 active badge')).toBeTruthy();
     expect(screen.getByText('Identity verified (Local)')).toBeTruthy();
     expect(screen.getByText('OAuth verified missing (Local)')).toBeTruthy();
-    expect(screen.getByText('Submit OAuth validation evidence for Pine Connect review.')).toBeTruthy();
+    expect(screen.getByText('Submit OAuth validation evidence for MCP Nexus review.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /publish/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /unpublish/i })).toBeNull();
     expect(document.body.textContent).not.toContain('endpointUrl');
@@ -1317,7 +1317,7 @@ describe('DeveloperPortalView', () => {
       expect(submitDeveloperMarketplaceListingDraft).toHaveBeenCalledWith('listing-1');
     });
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Marketplace listing submitted for Pine review.',
+      'Marketplace listing submitted for MCP Nexus review.',
     );
   });
 
@@ -1337,14 +1337,14 @@ describe('DeveloperPortalView', () => {
                 {
                   badgeKey: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   environment: 'local',
                   environmentLabel: 'Local',
                   status: 'active',
                   evidenceSummary:
                     'Provider response at https://internal.example.test/oauth?token=raw',
                   grantedAt: '2026-05-16T00:00:00.000Z',
-                  guidance: 'No action needed. Pine Connect granted this badge after review.',
+                  guidance: 'No action needed. MCP Nexus granted this badge after review.',
                   blockedReason: null,
                 },
               ],
@@ -1352,7 +1352,7 @@ describe('DeveloperPortalView', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
@@ -1384,13 +1384,13 @@ describe('DeveloperPortalView', () => {
                 {
                   badgeKey: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   environment: 'local',
                   environmentLabel: 'Local token=raw',
                   status: 'active',
                   evidenceSummary: 'Provider identity verified for local testing.',
                   grantedAt: '2026-05-16T00:00:00.000Z',
-                  guidance: 'No action needed. Pine Connect granted this badge after review.',
+                  guidance: 'No action needed. MCP Nexus granted this badge after review.',
                   blockedReason: null,
                 },
               ],
@@ -1398,7 +1398,7 @@ describe('DeveloperPortalView', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
@@ -1430,7 +1430,7 @@ describe('DeveloperPortalView', () => {
       within(serverSelect).getByRole('option', { name: 'swiggy / Swiggy Marketplace Food' }),
     ).toBeTruthy();
     expect(
-      within(serverSelect).queryByRole('option', { name: 'pinecommerce / Pinecommerce Catalog' }),
+      within(serverSelect).queryByRole('option', { name: 'mcpcommerce / MCPCommerce Catalog' }),
     ).toBeNull();
 
     fireEvent.change(providerSelect, { target: { value: 'provider-2' } });
@@ -1441,20 +1441,20 @@ describe('DeveloperPortalView', () => {
       within(serverSelect).queryByRole('option', { name: 'swiggy / Swiggy Marketplace Food' }),
     ).toBeNull();
     expect(
-      within(serverSelect).getByRole('option', { name: 'pinecommerce / Pinecommerce Catalog' }),
+      within(serverSelect).getByRole('option', { name: 'mcpcommerce / MCPCommerce Catalog' }),
     ).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Title'), {
-      target: { value: 'Pinecommerce Catalog Listing' },
+      target: { value: 'MCPCommerce Catalog Listing' },
     });
     fireEvent.change(screen.getByLabelText('Slug'), {
-      target: { value: 'pinecommerce-catalog-listing' },
+      target: { value: 'mcpcommerce-catalog-listing' },
     });
     fireEvent.change(screen.getByLabelText('Short description'), {
-      target: { value: 'Browse Pinecommerce catalog data.' },
+      target: { value: 'Browse MCPCommerce catalog data.' },
     });
     fireEvent.change(screen.getByLabelText('Long description'), {
-      target: { value: 'Safe Pinecommerce catalog marketplace copy.' },
+      target: { value: 'Safe MCPCommerce catalog marketplace copy.' },
     });
     fireEvent.change(screen.getByLabelText('Categories'), { target: { value: 'catalog' } });
     fireEvent.change(screen.getByLabelText('Target environments'), {

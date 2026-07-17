@@ -6,12 +6,12 @@ sidebar_label: Commercial readiness
 
 # Commercial readiness
 
-Commercial readiness lets Pine Connect operators maintain provider commercial
+Commercial readiness lets MCP Nexus operators maintain provider commercial
 metadata and generate safe aggregate usage reports. It prepares the marketplace
-for later billing workflows without turning Pine Connect into a payment
+for later billing workflows without turning MCP Nexus into a payment
 processor.
 
-The commercial surface is intentionally narrow. Pine Connect stores provider
+The commercial surface is intentionally narrow. MCP Nexus stores provider
 plan/status metadata, opaque billing references, effective dates, and safe
 operator notes. It does not store checkout credentials, card details, settlement
 instructions, invoices, payment gateway payloads, or revenue-share records.

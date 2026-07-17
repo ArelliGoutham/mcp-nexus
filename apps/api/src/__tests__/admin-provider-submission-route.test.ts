@@ -1,6 +1,6 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { StoredProviderSubmission } from '@pine-connect/db';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { StoredProviderSubmission } from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -98,7 +98,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');
@@ -222,7 +222,7 @@ describe('admin provider submission routes', () => {
       const response = await app.inject({
         method: 'GET',
         url: '/admin/provider-submissions',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(200);
@@ -237,7 +237,7 @@ describe('admin provider submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/provider-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', reviewComment: 'Looks good.' },
     });
 
@@ -272,7 +272,7 @@ describe('admin provider submission routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/admin/provider-submissions/${submissionId}/review`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { decision, reviewComment: 'Review note.' },
       });
 

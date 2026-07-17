@@ -124,7 +124,7 @@ describe('marketplace-api-client', () => {
 
     const detail = await getMarketplaceListingDetail('pinecommerce', 'swiggy-mock');
     await expect(getMarketplaceListings()).rejects.toThrow(
-      'Pine Connect could not load marketplace data. Please try again.',
+      'MCP Nexus could not load marketplace data. Please try again.',
     );
 
     const { visibleToolCount: _visibleToolCount, ...listingDetailBase } = listingSummary;
@@ -145,7 +145,7 @@ describe('marketplace-api-client', () => {
     });
     expect(JSON.stringify(detail)).not.toContain('accessToken');
     expect(getMarketplaceApiErrorMessage(new TypeError('network failed'))).toBe(
-      'Pine Connect API is unavailable. Try again shortly.',
+      'MCP Nexus API is unavailable. Try again shortly.',
     );
   });
 
@@ -268,7 +268,7 @@ describe('marketplace-api-client', () => {
     );
 
     await expect(getMarketplaceListings()).rejects.toThrow(
-      'Pine Connect could not load marketplace data. Please try again.',
+      'MCP Nexus could not load marketplace data. Please try again.',
     );
   });
 

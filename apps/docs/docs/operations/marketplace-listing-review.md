@@ -4,15 +4,15 @@ title: Marketplace Listing Review
 
 # Marketplace Listing Review
 
-Marketplace listing review is the Pine admin workflow for approving safe listing
+Marketplace listing review is the MCP Nexus admin workflow for approving safe listing
 content and controlling marketplace publish state. Provider developers can draft
-and submit listing content, but Pine admins control review decisions. Publishing
+and submit listing content, but MCP Nexus admins control review decisions. Publishing
 adds an additional eligibility gate before a listing can be exposed by later
 marketplace read surfaces.
 
 ## Admin actions
 
-Pine admins can:
+MCP Nexus admins can:
 
 - list marketplace listings across review and operations states.
 - read safe listing details and publish eligibility.
@@ -44,7 +44,7 @@ marketplace listing responses.
 
 A listing can publish only when:
 
-- the listing has completed Pine admin approval.
+- the listing has completed MCP Nexus admin approval.
 - the linked provider is active.
 - the linked MCP server belongs to the provider and is active.
 - at least one active endpoint exists for the target environment.
@@ -59,7 +59,7 @@ validation bodies, or provider payloads.
 
 Admin marketplace listing requests can return `403` when:
 
-- the caller is not a Pine admin.
+- the caller is not a MCP Nexus admin.
 - the caller has a readonly admin role and attempts a mutation.
 - the caller lacks the security-visible admin capability required for production
   or security-sensitive publish gates.
@@ -101,8 +101,8 @@ invalid-transition paths must use safe identifiers and reason codes only.
 
 ## Generated API reference
 
-- [`GET /admin/marketplace-listings`](/api-reference/generated/list-marketplace-listings-for-pine-admin-review)
+- [`GET /admin/marketplace-listings`](/api-reference/generated/list-marketplace-listings-for-mcp-nexus-admin-review)
 - [`GET /admin/marketplace-listings/:listingId`](/api-reference/generated/read-safe-marketplace-listing-detail-and-publish-eligibility)
-- [`POST /admin/marketplace-listings/:listingId/review`](/api-reference/generated/apply-a-pine-admin-marketplace-listing-review-decision)
+- [`POST /admin/marketplace-listings/:listingId/review`](/api-reference/generated/apply-a-mcp-nexus-admin-marketplace-listing-review-decision)
 - [`POST /admin/marketplace-listings/:listingId/publish`](/api-reference/generated/publish-an-eligible-approved-marketplace-listing)
 - [`POST /admin/marketplace-listings/:listingId/unpublish`](/api-reference/generated/unpublish-a-published-marketplace-listing)

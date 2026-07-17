@@ -6,16 +6,16 @@
 
 ## Goal
 
-Make the customer-facing Pine Connect portal usable for local Keycloak testing and connector management. The portal must not look like an incomplete centered card. It should use the full browser viewport with no outer page margins, no app-level card shadow, and no rounded outer shell. Interior cards are allowed for content modules.
+Make the customer-facing MCP Nexus portal usable for local Keycloak testing and connector management. The portal must not look like an incomplete centered card. It should use the full browser viewport with no outer page margins, no app-level card shadow, and no rounded outer shell. Interior cards are allowed for content modules.
 
 ## User Outcomes
 
-- A user can authenticate through Pine Connect and see their active session state in the portal.
+- A user can authenticate through MCP Nexus and see their active session state in the portal.
 - A user can sign out from the Account page and force the next auth test to show Keycloak again.
 - A user can browse approved connectors from the portal, open a connector, and start connect or permission management from the dashboard without requiring a deep-link session token.
 - A user can view connected connectors separately from the full catalog.
 - The Permissions tab has useful portal behavior and links users to connector-level permission management.
-- Local no-auth provider MCP testing still works when Pine Connect itself is using Keycloak auth mode.
+- Local no-auth provider MCP testing still works when MCP Nexus itself is using Keycloak auth mode.
 
 ## Layout Requirements
 
@@ -23,7 +23,7 @@ Make the customer-facing Pine Connect portal usable for local Keycloak testing a
 - Do not wrap the portal in a centered outer card.
 - Do not add browser-page margins around the portal.
 - Keep app shell border radius, app shell border, and app shell box shadow disabled.
-- Preserve the Pine Labs-inspired visual language from Slice 17 inside the page content.
+- Preserve the platform-inspired visual language from Slice 17 inside the page content.
 
 ## Implementation Tasks
 
@@ -54,11 +54,11 @@ Observability eligibility is applicable for API route behavior and error handlin
 
 ## Verification
 
-- `pnpm --filter @pine-connect/web test` - passed, 10 test files and 71 tests.
-- `pnpm --filter @pine-connect/web typecheck && pnpm --filter @pine-connect/web lint` - passed.
-- `pnpm --filter @pine-connect/web build` - passed.
-- `pnpm --filter @pine-connect/api typecheck && pnpm --filter @pine-connect/api lint` - passed.
-- `pnpm --filter @pine-connect/api test` - passed, 22 test files and 258 tests.
+- `pnpm --filter @mcp-nexus/web test` - passed, 10 test files and 71 tests.
+- `pnpm --filter @mcp-nexus/web typecheck && pnpm --filter @mcp-nexus/web lint` - passed.
+- `pnpm --filter @mcp-nexus/web build` - passed.
+- `pnpm --filter @mcp-nexus/api typecheck && pnpm --filter @mcp-nexus/api lint` - passed.
+- `pnpm --filter @mcp-nexus/api test` - passed, 22 test files and 258 tests.
 
 ## Out Of Scope
 

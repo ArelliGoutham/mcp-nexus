@@ -2,33 +2,33 @@
 title: Customer MCP OAuth Local Evidence
 ---
 
-Use this page to capture sanitized evidence when a local Pine Connect customer
+Use this page to capture sanitized evidence when a local MCP Nexus customer
 portal flow is validated with Claude Desktop through `mcp-remote`.
 
 ## 2026-05-10 Local Validation
 
 Target environment:
 
-- Pine Connect API: `http://localhost:4000`
-- Pine Connect web: `http://localhost:3000`
-- Pine Connect MCP resource: `http://localhost:4000/mcp`
+- MCP Nexus API: `http://localhost:4000`
+- MCP Nexus web: `http://localhost:3000`
+- MCP Nexus MCP resource: `http://localhost:4000/mcp`
 - Identity provider: local Keycloak
 - MCP client: Claude Desktop through `mcp-remote`
 
 Validated flow:
 
 1. Direct customer portal opened at `/connectors`.
-2. User signed in through Pine Connect and local Keycloak.
+2. User signed in through MCP Nexus and local Keycloak.
 3. Customer portal showed authenticated account state, connector catalog,
    connector details, connection state, and permission controls.
-4. Account page **Sign out** cleared the Pine Connect browser session.
-5. Account page **Reset login session** cleared Pine Connect session state and
+4. Account page **Sign out** cleared the MCP Nexus browser session.
+5. Account page **Reset login session** cleared MCP Nexus session state and
    redirected through Keycloak logout so the next login can show the Keycloak
    login challenge.
-6. Claude Desktop started Pine Connect MCP OAuth through `mcp-remote`.
-7. Pine Connect returned an OAuth challenge for the remote MCP resource.
-8. Browser opened the Pine Connect login screen, then local Keycloak.
-9. After successful Keycloak login, Pine Connect redirected to the temporary
+6. Claude Desktop started MCP Nexus MCP OAuth through `mcp-remote`.
+7. MCP Nexus returned an OAuth challenge for the remote MCP resource.
+8. Browser opened the MCP Nexus login screen, then local Keycloak.
+9. After successful Keycloak login, MCP Nexus redirected to the temporary
    `mcp-remote` callback on `localhost`.
 10. The callback page reported authorization success.
 
@@ -52,10 +52,10 @@ PASS
 
 ## Interpretation
 
-The temporary callback URL belongs to `mcp-remote`, not to Pine Connect. It
-receives the short-lived Pine Connect OAuth authorization code and verifies the
+The temporary callback URL belongs to `mcp-remote`, not to MCP Nexus. It
+receives the short-lived MCP Nexus OAuth authorization code and verifies the
 OAuth `state` value generated for the client request. `mcp-remote` then exchanges
-the code with Pine Connect's `/oauth/token` endpoint and reconnects to
+the code with MCP Nexus's `/oauth/token` endpoint and reconnects to
 `POST /mcp` with the issued MCP access token.
 
 The callback authorization code and `state` value are sensitive evidence and
@@ -63,13 +63,13 @@ must not be copied into docs, tickets, screenshots, or logs.
 
 ## Local Keycloak QA Controls
 
-Use **Sign out** when validating only Pine Connect browser session behavior. This
-clears the Pine Connect session cookie but may keep the local Keycloak SSO
+Use **Sign out** when validating only MCP Nexus browser session behavior. This
+clears the MCP Nexus session cookie but may keep the local Keycloak SSO
 session active.
 
 Use **Reset login session** when validating the full first-login path. This clears
-Pine Connect session state, opens the Keycloak end-session URL, and returns to
-`/auth/pine-connect?force_login=true`. The next Pine Connect sign-in passes
+MCP Nexus session state, opens the Keycloak end-session URL, and returns to
+`/auth/mcp-nexus?force_login=true`. The next MCP Nexus sign-in passes
 `prompt=login` only for login mode so Keycloak should show the login challenge
 instead of silently reusing SSO.
 
@@ -78,7 +78,7 @@ Keycloak screen was shown and that authentication completed.
 
 ## MCP OAuth Metadata Compatibility
 
-Pine Connect serves the canonical OAuth metadata URLs and local client
+MCP Nexus serves the canonical OAuth metadata URLs and local client
 compatibility aliases with the same non-sensitive metadata:
 
 - `/.well-known/oauth-protected-resource`
@@ -131,6 +131,6 @@ database, also remove the matching cached files under
 evidence.
 
 After clearing cache files, restart Claude Desktop and wait for `mcp-remote` to
-open the Pine Connect authorization browser flow again. If the browser reuses an
+open the MCP Nexus authorization browser flow again. If the browser reuses an
 existing Keycloak SSO session, use **Reset login session** from the customer
 portal and retry the Claude connection.

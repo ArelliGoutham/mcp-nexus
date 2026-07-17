@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/unbound-method -- This route suite asserts directly on Vitest asymmetric matchers and mock methods. */
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminRuntimeSafetyRepository } from '../admin/admin-runtime-safety-service.js';
@@ -77,7 +77,7 @@ function createServices(
         overrides.resolveSession ??
         vi.fn<ApiServiceBundle['authService']['resolveSession']>(({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-10T00:00:00.000Z');
@@ -92,8 +92,8 @@ function createServices(
             user: {
               id: '11111111-1111-4111-8111-111111111111',
               authProvider: 'dev' as const,
-              authSubject: 'local-admin@pineconnect.local',
-              email: 'local-admin@pineconnect.local',
+              authSubject: 'local-admin@mcpnexus.local',
+              email: 'local-admin@mcpnexus.local',
               displayName: 'Local Admin',
               roles: [...roles],
               status: 'active' as const,
@@ -136,7 +136,7 @@ function createServices(
           Promise.resolve({
             id: '33333333-3333-4333-8333-333333333333',
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Local commerce provider.',
             status: 'disabled' as const,
             previousStatus: 'active' as const,
@@ -207,7 +207,7 @@ function createServices(
         Promise.resolve([
           {
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Local commerce provider.',
             status: 'active' as const,
             mcpServerCount: 1,
@@ -225,7 +225,7 @@ function createServices(
           Promise.resolve({
             id: '33333333-3333-4333-8333-333333333333',
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Local commerce provider.',
             status: 'active' as const,
             mcpServerCount: 1,
@@ -436,7 +436,7 @@ function createServices(
             provider: {
               id: 'provider-id',
               slug: 'pinecommerce',
-              displayName: 'Pine Commerce',
+              displayName: 'MCP Commerce',
               description: null,
               status: 'active' as const,
             },
@@ -520,7 +520,7 @@ function createServices(
               {
                 providerId: 'provider_abc123def456',
                 providerSlug: 'pinecommerce',
-                displayName: 'Pine Commerce',
+                displayName: 'MCP Commerce',
                 environment: 'local',
                 status: 'degraded',
                 enabled: true,
@@ -705,7 +705,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to access admin management.',
+      message: 'Sign in to MCP Nexus to access admin management.',
     });
     await app.close();
   });
@@ -909,14 +909,14 @@ describe('admin routes', () => {
       payload: {
         scope: 'tool',
         providerSlug: 'pinecommerce',
-        reason: 'contains secret Bearer raw-token and database postgres://user:pass@db/pine',
+        reason: 'contains secret Bearer raw-token and database postgres://user:pass@db/mcp_nexus',
       },
     });
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_runtime_safety_input',
-      message: 'Pine Connect could not validate that runtime safety request.',
+      message: 'MCP Nexus could not validate that runtime safety request.',
     });
     expect(response.body).not.toMatch(/raw-token|postgres:\/\/|Bearer|database/iu);
     expect(services.runtimeSafetyRepository.activateKillSwitch).not.toHaveBeenCalled();
@@ -988,7 +988,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'runtime_safety_control_not_found',
-      message: 'Pine Connect could not find that runtime safety control.',
+      message: 'MCP Nexus could not find that runtime safety control.',
     });
     await app.close();
   });
@@ -1007,7 +1007,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'insufficient_admin_role',
-      message: 'Your Pine Connect account cannot access admin management.',
+      message: 'Your MCP Nexus account cannot access admin management.',
     });
     await app.close();
   });
@@ -1033,7 +1033,7 @@ describe('admin routes', () => {
       authenticated: true,
       user: {
         id: '11111111-1111-4111-8111-111111111111',
-        email: 'local-admin@pineconnect.local',
+        email: 'local-admin@mcpnexus.local',
         displayName: 'Local Admin',
         roles: ['organization_admin'],
       },
@@ -1082,7 +1082,7 @@ describe('admin routes', () => {
         authenticated: true,
         user: {
           id: '11111111-1111-4111-8111-111111111111',
-          email: 'local-admin@pineconnect.local',
+          email: 'local-admin@mcpnexus.local',
           displayName: 'Local Admin',
           roles: [role],
         },
@@ -1179,7 +1179,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'insufficient_admin_role',
-      message: 'Your Pine Connect account cannot view admin security events.',
+      message: 'Your MCP Nexus account cannot view admin security events.',
     });
     expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
     await app.close();
@@ -1231,7 +1231,7 @@ describe('admin routes', () => {
           {
             providerId: 'provider_abc123def456',
             providerSlug: 'pinecommerce',
-            displayName: 'Pine Commerce',
+            displayName: 'MCP Commerce',
             environment: 'local',
             status: 'degraded',
             enabled: true,
@@ -1284,7 +1284,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_audit_event_filter',
-      message: 'Pine Connect could not validate that audit event request.',
+      message: 'MCP Nexus could not validate that audit event request.',
     });
     expect(response.body).not.toMatch(/prod-secret-provider|raw-token|environment|token/iu);
     expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
@@ -1306,7 +1306,7 @@ describe('admin routes', () => {
       expect(response.statusCode).toBe(400);
       expect(response.json()).toEqual({
         error: 'invalid_audit_event_filter',
-        message: 'Pine Connect could not validate that audit event request.',
+        message: 'MCP Nexus could not validate that audit event request.',
       });
       expect(response.body).not.toContain(createdAfter);
       expect(services.auditEventReader.listAuditEvents).not.toHaveBeenCalled();
@@ -1328,7 +1328,7 @@ describe('admin routes', () => {
       providers: [
         {
           providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pine Commerce',
+          providerDisplayName: 'MCP Commerce',
           description: 'Local commerce provider.',
           status: 'active',
           mcpServerCount: 1,
@@ -1359,7 +1359,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'provider_not_found',
-      message: 'Pine Connect could not find that provider.',
+      message: 'MCP Nexus could not find that provider.',
     });
     await app.close();
   });
@@ -1491,7 +1491,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'mcp_server_not_found',
-      message: 'Pine Connect could not find that MCP server.',
+      message: 'MCP Nexus could not find that MCP server.',
     });
     expect(services.registryRepository.listAdminMcpTools).not.toHaveBeenCalled();
     await app.close();
@@ -1710,7 +1710,7 @@ describe('admin routes', () => {
       provider: {
         id: '33333333-3333-4333-8333-333333333333',
         providerSlug: 'pinecommerce',
-        providerDisplayName: 'Pine Commerce',
+        providerDisplayName: 'MCP Commerce',
         description: 'Local commerce provider.',
         status: 'disabled',
         previousStatus: 'active',
@@ -1812,7 +1812,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_registry_mutation_input',
-      message: 'Pine Connect could not validate that registry mutation request.',
+      message: 'MCP Nexus could not validate that registry mutation request.',
     });
     expect(services.registryRepository[methodName]).not.toHaveBeenCalled();
     expect(services.auditWriter.write).not.toHaveBeenCalled();
@@ -1823,20 +1823,20 @@ describe('admin routes', () => {
     [
       '/admin/providers/missing-provider/status',
       'updateAdminProviderStatus',
-      { error: 'provider_not_found', message: 'Pine Connect could not find that provider.' },
+      { error: 'provider_not_found', message: 'MCP Nexus could not find that provider.' },
     ],
     [
       '/admin/providers/pinecommerce/mcp-servers/missing-server/status',
       'updateAdminMcpServerStatus',
       {
         error: 'mcp_server_not_found',
-        message: 'Pine Connect could not find that MCP server.',
+        message: 'MCP Nexus could not find that MCP server.',
       },
     ],
     [
       '/admin/tools/77777777-7777-4777-8777-777777777777/status',
       'updateAdminMcpToolStatus',
-      { error: 'mcp_tool_not_found', message: 'Pine Connect could not find that MCP tool.' },
+      { error: 'mcp_tool_not_found', message: 'MCP Nexus could not find that MCP tool.' },
     ],
   ] as const)(
     'returns 404 without audit when status target is missing on %s',
@@ -1887,7 +1887,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'mcp_endpoint_not_found',
-      message: 'Pine Connect could not find that MCP endpoint.',
+      message: 'MCP Nexus could not find that MCP endpoint.',
     });
     expect(getAdminMcpEndpoint).toHaveBeenCalledWith('pinecommerce', 'swiggy-mock', 'prod');
     expect(updateAdminMcpEndpointStatus).not.toHaveBeenCalled();
@@ -1942,7 +1942,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_registry_mutation_input',
-      message: 'Pine Connect could not validate that registry mutation request.',
+      message: 'MCP Nexus could not validate that registry mutation request.',
     });
     expect(response.body).not.toMatch(
       /No-auth MCP endpoints|prod\.provider\.example|endpointUrl|authConfigRef|token|secret|cookie|code|state|vault/iu,
@@ -2260,7 +2260,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'provider_not_found',
-      message: 'Pine Connect could not find that provider.',
+      message: 'MCP Nexus could not find that provider.',
     });
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
@@ -2295,7 +2295,7 @@ describe('admin routes', () => {
     expect(response.json()).toEqual({
       error: 'registry_mutation_conflict',
       message:
-        'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
+        'MCP Nexus could not apply that registry mutation because it conflicts with existing registry records.',
     });
     expect(response.body).not.toMatch(/authConfigRef|endpointUrl|token|secret|cookie|code|state/iu);
     expect(services.auditWriter.write).not.toHaveBeenCalled();
@@ -2325,7 +2325,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({
       error: 'registry_object_already_exists',
-      message: 'Pine Connect already has a registry object with that slug.',
+      message: 'MCP Nexus already has a registry object with that slug.',
     });
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
@@ -2354,7 +2354,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(500);
     expect(response.json()).not.toEqual({
       error: 'registry_object_already_exists',
-      message: 'Pine Connect already has a registry object with that slug.',
+      message: 'MCP Nexus already has a registry object with that slug.',
     });
     await app.close();
   });
@@ -2378,7 +2378,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_registry_mutation_input',
-      message: 'Pine Connect could not validate that registry mutation request.',
+      message: 'MCP Nexus could not validate that registry mutation request.',
     });
     expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
     expect(services.auditWriter.write).not.toHaveBeenCalled();
@@ -2403,7 +2403,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_registry_mutation_input',
-      message: 'Pine Connect could not validate that registry mutation request.',
+      message: 'MCP Nexus could not validate that registry mutation request.',
     });
     expect(services.registryRepository.createAdminProvider).not.toHaveBeenCalled();
     expect(services.auditWriter.write).not.toHaveBeenCalled();
@@ -2652,7 +2652,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_registry_mutation_input',
-      message: 'Pine Connect could not validate that registry mutation request.',
+      message: 'MCP Nexus could not validate that registry mutation request.',
     });
     expect(services.registryRepository.createAdminMcpEndpoint).not.toHaveBeenCalled();
     expect(services.auditWriter.write).not.toHaveBeenCalled();
@@ -2684,7 +2684,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({
       error: 'registry_object_already_exists',
-      message: 'Pine Connect already has a registry object with that slug.',
+      message: 'MCP Nexus already has a registry object with that slug.',
     });
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
@@ -2712,7 +2712,7 @@ describe('admin routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'mcp_endpoint_not_found',
-      message: 'Pine Connect could not find that MCP endpoint.',
+      message: 'MCP Nexus could not find that MCP endpoint.',
     });
     expect(services.auditWriter.write).not.toHaveBeenCalled();
     await app.close();
@@ -2748,7 +2748,7 @@ describe('admin routes', () => {
     expect(response.json()).toEqual({
       error: 'registry_mutation_conflict',
       message:
-        'Pine Connect could not apply that registry mutation because it conflicts with existing registry records.',
+        'MCP Nexus could not apply that registry mutation because it conflicts with existing registry records.',
     });
     expect(response.body).not.toMatch(
       /"endpointUrl"|"authConfigRef"|raw-token|raw-secret|raw-code|raw-state|vault/iu,

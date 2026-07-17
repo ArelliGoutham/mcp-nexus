@@ -12,7 +12,7 @@ evidence is supplied and reviewed.
 **Goal:** Make MCP Nexus deployable as a production-grade remote MCP gateway and OAuth resource
 server for controlled private connector testing and later public connector distribution.
 
-**Product doc:** `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+**Product doc:** `docs/product/2026-05-19-mcp-nexus-phase-8-production-deployment-public-connector-readiness.md`
 
 **Architecture:** Phase 8 is a deployment and external-client readiness phase. It keeps product
 features stable while enforcing environment-driven configuration, public HTTPS OAuth/MCP metadata,
@@ -82,13 +82,13 @@ Verification:
 
 Command evidence:
 
-- `pnpm --filter @pine-connect/config test -- config-schema`
+- `pnpm --filter @mcp-nexus/config test -- config-schema`
 - `node --test scripts/smoke/phase-8-deployment-config-report.test.mjs`
 - `pnpm smoke:phase8:deployment-config`
-- `pnpm --filter @pine-connect/docs check`
-- `pnpm --filter @pine-connect/docs typecheck`
-- `pnpm --filter @pine-connect/config typecheck`
-- `pnpm --filter @pine-connect/config lint`
+- `pnpm --filter @mcp-nexus/docs check`
+- `pnpm --filter @mcp-nexus/docs typecheck`
+- `pnpm --filter @mcp-nexus/config typecheck`
+- `pnpm --filter @mcp-nexus/config lint`
 - `pnpm verify`
 - `git diff --check`
 
@@ -163,7 +163,7 @@ Evidence:
 - `node --test scripts/smoke/phase-8-observability-report.test.mjs` covers source evidence,
   package script wiring, default blocked evidence, malformed evidence rejection, and no-secrets
   rejection.
-- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
+- `pnpm --filter @mcp-nexus/docs check` passes for the updated docs inventory.
 
 ### Slice 70: CI/CD Promotion Gates And Release Evidence
 
@@ -189,7 +189,7 @@ Evidence:
 - `node --test scripts/smoke/phase-8-promotion-gates-report.test.mjs` covers source evidence,
   package script wiring, default blocked evidence, malformed evidence rejection, and no-secrets
   rejection.
-- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
+- `pnpm --filter @mcp-nexus/docs check` passes for the updated docs inventory.
 
 ### Slice 71: Private Remote MCP Client Readiness
 
@@ -218,7 +218,7 @@ Evidence:
 - `node --test scripts/smoke/phase-8-private-remote-client-report.test.mjs` covers source evidence,
   package script wiring, default blocked evidence, malformed evidence rejection, generated output,
   and private-client no-secrets rejection.
-- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
+- `pnpm --filter @mcp-nexus/docs check` passes for the updated docs inventory.
 
 ### Slice 72: Phase 8 Production Readiness Closure
 
@@ -246,7 +246,7 @@ Evidence:
   readiness smoke script.
 - The phase tracker records that Phase 8 is locally complete and that operator-owned production
   actions remain blocked until sanitized pass evidence exists.
-- `pnpm --filter @pine-connect/docs check` passes for the updated docs inventory.
+- `pnpm --filter @mcp-nexus/docs check` passes for the updated docs inventory.
 
 ## Cross-Slice Gates
 

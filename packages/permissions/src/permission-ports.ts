@@ -6,7 +6,7 @@ import type { ExplicitToolPermission } from './permission-schemas.js';
 export interface UserToolPermission {
   /** Stable permission record ID. */
   readonly id: string;
-  /** Pine Connect user ID that owns the permission. */
+  /** MCP Nexus user ID that owns the permission. */
   readonly userId: string;
   /** Registry tool ID the decision applies to. */
   readonly mcpToolId: string;
@@ -22,7 +22,7 @@ export interface UserToolPermission {
  * Input accepted by permission repositories when storing an explicit user decision.
  */
 export interface SetUserToolPermissionInput {
-  /** Pine Connect user ID that owns the permission. */
+  /** MCP Nexus user ID that owns the permission. */
   readonly userId: string;
   /** Registry tool ID the decision applies to. */
   readonly mcpToolId: string;
@@ -36,7 +36,7 @@ export interface SetUserToolPermissionInput {
  * Input accepted by permission repositories when revoking an explicit user decision.
  */
 export interface RevokeUserToolPermissionInput {
-  /** Pine Connect user ID that owns the permission. */
+  /** MCP Nexus user ID that owns the permission. */
   readonly userId: string;
   /** Registry tool ID the decision applies to. */
   readonly mcpToolId: string;

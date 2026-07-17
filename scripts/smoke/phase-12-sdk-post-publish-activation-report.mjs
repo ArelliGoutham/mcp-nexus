@@ -6,7 +6,7 @@ export const defaultPhase12SdkPostPublishActivationOutputPath =
   '.tmp/phase-12-sdk-post-publish-activation-evidence.md';
 export const defaultPhase12SdkPostPublishActivationGeneratedAt = '2026-05-22T00:00:00.000Z';
 export const phase12SdkPostPublishActivationEvidenceEnvVar =
-  'PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE';
+  'MCP_NEXUS_SDK_POST_PUBLISH_EVIDENCE';
 export const phase12SdkPostPublishActivationEvidenceIds = [
   'operator_evidence_source',
   'package_publication_evidence',
@@ -127,7 +127,7 @@ async function readSdkPackageMetadata({ readFile: readFileImpl, rootDir }) {
   const packages = [];
   for (const manifestPath of requiredPackageManifests) {
     const manifest = JSON.parse(await readFileImpl(path.join(rootDir, manifestPath), 'utf8'));
-    if (!manifest.name?.startsWith('@pine-connect/') || !manifest.version) {
+    if (!manifest.name?.startsWith('@mcp-nexus/') || !manifest.version) {
       throw new Error(`SDK package manifest missing public name or version: ${manifestPath}`);
     }
     packages.push({
@@ -288,8 +288,8 @@ function renderReport(input) {
     '',
     '- `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs`',
     '- `pnpm smoke:phase12:sdk-post-publish-activation`',
-    '- `pnpm --filter @pine-connect/docs check`',
-    '- `pnpm --filter @pine-connect/docs test`',
+    '- `pnpm --filter @mcp-nexus/docs check`',
+    '- `pnpm --filter @mcp-nexus/docs test`',
     "- `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'`",
     '- `git diff --check`',
     '',

@@ -10,7 +10,7 @@ import {
   type OrganizationMarketplacePolicyTemplate,
   type OrganizationMarketplacePolicyTemplateKey,
   type OrganizationMarketplaceRiskClass,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   OrganizationMarketplacePolicyTable,

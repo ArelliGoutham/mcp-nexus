@@ -40,7 +40,7 @@ Implementation agents for this plan should request write ownership for these fil
 - Create: `docs/design/phase-6-release-gate-visual-checklist.md`
 - Create: `docs/release-notes/phase-6-ui-docs-modernization.md`
 - Modify: `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-18-slice-59-phase-6-release-gate.md`
 
 Do not modify production service code unless a later implementation owner explicitly broadens the
@@ -625,7 +625,7 @@ Record the required spec, audit, observability, security/masking, and code-quali
 **Files:**
 
 - Modify: `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-18-slice-59-phase-6-release-gate.md`
 - Modify: `docs/templates/phase-6-release-gate-evidence.md`
 
@@ -721,7 +721,7 @@ Check and record:
 Commit only Slice 59 files with a focused message:
 
 ```bash
-git add package.json scripts/smoke/phase-6-release-gate-report.mjs scripts/smoke/phase-6-release-gate-report.test.mjs docs/templates/phase-6-release-gate-evidence.md docs/design/phase-6-release-gate-visual-checklist.md docs/release-notes/phase-6-ui-docs-modernization.md docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-18-slice-59-phase-6-release-gate.md
+git add package.json scripts/smoke/phase-6-release-gate-report.mjs scripts/smoke/phase-6-release-gate-report.test.mjs docs/templates/phase-6-release-gate-evidence.md docs/design/phase-6-release-gate-visual-checklist.md docs/release-notes/phase-6-ui-docs-modernization.md docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-18-slice-59-phase-6-release-gate.md
 git commit -m "test: add phase 6 release gate evidence"
 ```
 

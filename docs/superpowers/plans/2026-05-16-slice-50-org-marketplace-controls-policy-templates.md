@@ -6,16 +6,16 @@
 
 **Architecture:** Introduce a small organization policy domain in registry/auth/db layers, persist organization membership and policy state in PostgreSQL, expose admin policy APIs, and inject one policy evaluator into marketplace and runtime boundaries. UI surfaces consume safe policy DTOs only.
 
-**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing Pine Connect audit/logging/masking patterns.
+**Tech Stack:** TypeScript, Fastify, Zod, Kysely/PostgreSQL, Vitest, Next.js React components, OpenAPI generation, Docusaurus, existing MCP Nexus audit/logging/masking patterns.
 
 ---
 
 ## Required References
 
 - `docs/engineering/agent-development-process.md`
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
 - `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
 - `docs/superpowers/specs/2026-05-16-slice-50-org-marketplace-controls-policy-templates-design.md`
 
@@ -45,7 +45,7 @@ After each implementation task:
 - Modify: `packages/auth/src/__tests__/auth-schemas.test.ts`
 - Modify: `apps/api/src/auth/keycloak-auth-adapter.ts`
 - Modify: `apps/api/src/__tests__/keycloak-auth-adapter.test.ts`
-- Modify: `infra/keycloak/pine-connect-realm.json`
+- Modify: `infra/keycloak/mcp-nexus-realm.json`
 - Create: `packages/registry/src/organization-marketplace-policy.ts`
 - Modify: `packages/registry/src/index.ts`
 - Create: `packages/registry/src/__tests__/organization-marketplace-policy.test.ts`
@@ -98,8 +98,8 @@ After each implementation task:
 - Create: `apps/docs/docs/operations/organization-marketplace-policy.md`
 - Modify: `apps/docs/docs/marketplace/user-marketplace.md`
 - Modify: `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Generated: `apps/docs/static/openapi/pine-connect-api.json`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Generated: `apps/docs/static/openapi/mcp-nexus-api.json`
 - Generated: `apps/docs/docs/api-reference/generated/*organization*marketplace*`
 
 ## Task 1: Policy Domain, Role, And Audit Contract
@@ -109,7 +109,7 @@ After each implementation task:
 - Modify: `packages/auth/src/__tests__/auth-schemas.test.ts`
 - Modify: `apps/api/src/auth/keycloak-auth-adapter.ts`
 - Modify: `apps/api/src/__tests__/keycloak-auth-adapter.test.ts`
-- Modify: `infra/keycloak/pine-connect-realm.json`
+- Modify: `infra/keycloak/mcp-nexus-realm.json`
 - Create: `packages/registry/src/organization-marketplace-policy.ts`
 - Modify: `packages/registry/src/index.ts`
 - Create: `packages/registry/src/__tests__/organization-marketplace-policy.test.ts`
@@ -120,7 +120,7 @@ After each implementation task:
 
 Cover:
 
-- `organization_admin` is a recognized Pine role.
+- `organization_admin` is a recognized MCP Nexus role.
 - Keycloak role mapper preserves `organization_admin`.
 - policy template catalog contains `balanced_marketplace`, `low_risk_only`, `approved_quick_commerce`, `provider_allowlist`, and `category_allowlist`.
 - explicit block wins over allow.
@@ -131,9 +131,9 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
-pnpm --filter @pine-connect/api test -- keycloak-auth-adapter.test.ts
-pnpm --filter @pine-connect/registry test -- organization-marketplace-policy.test.ts
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/api test -- keycloak-auth-adapter.test.ts
+pnpm --filter @mcp-nexus/registry test -- organization-marketplace-policy.test.ts
 ```
 
 Expected: fail because role and policy domain do not exist.
@@ -162,7 +162,7 @@ Reject metadata with tokens, endpoint URLs, user emails, raw tool arguments, raw
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts
 ```
 
 Expected: fail until audit event schemas exist.
@@ -176,16 +176,16 @@ Add strict event schemas with safe organization, environment, provider, MCP, ris
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
-pnpm --filter @pine-connect/api test -- keycloak-auth-adapter.test.ts
-pnpm --filter @pine-connect/registry test -- organization-marketplace-policy.test.ts
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts
-pnpm --filter @pine-connect/auth lint
-pnpm --filter @pine-connect/registry lint
-pnpm --filter @pine-connect/audit lint
-pnpm --filter @pine-connect/auth typecheck
-pnpm --filter @pine-connect/registry typecheck
-pnpm --filter @pine-connect/audit typecheck
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/api test -- keycloak-auth-adapter.test.ts
+pnpm --filter @mcp-nexus/registry test -- organization-marketplace-policy.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts
+pnpm --filter @mcp-nexus/auth lint
+pnpm --filter @mcp-nexus/registry lint
+pnpm --filter @mcp-nexus/audit lint
+pnpm --filter @mcp-nexus/auth typecheck
+pnpm --filter @mcp-nexus/registry typecheck
+pnpm --filter @mcp-nexus/audit typecheck
 ```
 
 - [x] **Step 6: Task review gate**
@@ -218,7 +218,7 @@ Cover:
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- organization-policy-repository.test.ts migration-provider.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- organization-policy-repository.test.ts migration-provider.test.ts
 ```
 
 Expected: fail because migration and repository do not exist.
@@ -257,9 +257,9 @@ The repository must not write audit events.
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- organization-policy-repository.test.ts migration-provider.test.ts
-pnpm --filter @pine-connect/db lint
-pnpm --filter @pine-connect/db typecheck
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- organization-policy-repository.test.ts migration-provider.test.ts
+pnpm --filter @mcp-nexus/db lint
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 - [x] **Step 5: Task review gate**
@@ -292,7 +292,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- organization-marketplace-policy-route.test.ts
+pnpm --filter @mcp-nexus/api test -- organization-marketplace-policy-route.test.ts
 ```
 
 Expected: fail because APIs do not exist.
@@ -324,9 +324,9 @@ Add:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- organization-marketplace-policy-route.test.ts api-service-factory.test.ts
-pnpm --filter @pine-connect/api lint
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test -- organization-marketplace-policy-route.test.ts api-service-factory.test.ts
+pnpm --filter @mcp-nexus/api lint
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 - [x] **Step 5: Task review gate**
@@ -360,8 +360,8 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts mcp-route.test.ts
-pnpm --filter @pine-connect/router test -- runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/api test -- user-marketplace-route.test.ts mcp-route.test.ts
+pnpm --filter @mcp-nexus/router test -- runtime-policy-service.test.ts
 ```
 
 Expected: fail because policy evaluator is not wired into marketplace/runtime.
@@ -379,12 +379,12 @@ Inject policy resolver into `RuntimePolicyService`. Evaluate resolved provider/M
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts mcp-route.test.ts
-pnpm --filter @pine-connect/router test -- runtime-policy-service.test.ts
-pnpm --filter @pine-connect/api lint
-pnpm --filter @pine-connect/router lint
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/router typecheck
+pnpm --filter @mcp-nexus/api test -- user-marketplace-route.test.ts mcp-route.test.ts
+pnpm --filter @mcp-nexus/router test -- runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/api lint
+pnpm --filter @mcp-nexus/router lint
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/router typecheck
 ```
 
 - [x] **Step 5: Task review gate**
@@ -418,7 +418,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-shell.test.tsx admin-registry-overview.test.tsx marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx admin-api-client.test.ts marketplace-api-client.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-shell.test.tsx admin-registry-overview.test.tsx marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx admin-api-client.test.ts marketplace-api-client.test.ts
 ```
 
 Expected: fail until UI/client support exists.
@@ -436,9 +436,9 @@ Map `organization_policy_blocked` and `blocked_by_policy` to clear marketplace s
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-shell.test.tsx admin-registry-overview.test.tsx marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx admin-api-client.test.ts marketplace-api-client.test.ts
-pnpm --filter @pine-connect/web lint
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test -- admin-shell.test.tsx admin-registry-overview.test.tsx marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx admin-api-client.test.ts marketplace-api-client.test.ts
+pnpm --filter @mcp-nexus/web lint
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 - [x] **Step 5: Task review gate**
@@ -451,10 +451,10 @@ Audit eligibility: not applicable because UI does not write audit directly. Obse
 - Modify: `apps/docs/sidebars.ts`
 - Create: `apps/docs/docs/operations/organization-marketplace-policy.md`
 - Modify: `apps/docs/docs/marketplace/user-marketplace.md`
-- Modify: `apps/docs/static/openapi/pine-connect-api.json`
+- Modify: `apps/docs/static/openapi/mcp-nexus-api.json`
 - Modify generated docs under `apps/docs/docs/api-reference/generated/`
 - Modify: `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] **Step 1: Generate OpenAPI docs**
 
@@ -486,7 +486,7 @@ Check off Slice 50 deliverables and note residual boundary that commercial usage
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 rg -n "token|refresh_token|authorization code|password|secret|raw provider|payload" apps/docs/docs/operations/organization-marketplace-policy.md docs/superpowers/specs/2026-05-16-slice-50-org-marketplace-controls-policy-templates-design.md
 ```
 
@@ -501,14 +501,14 @@ Audit eligibility: not applicable for docs. Observability eligibility: not appli
 - [x] **Step 1: Run full focused suite**
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
-pnpm --filter @pine-connect/registry test -- organization-marketplace-policy.test.ts
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- organization-policy-repository.test.ts migration-provider.test.ts
-pnpm --filter @pine-connect/api test -- organization-marketplace-policy-route.test.ts user-marketplace-route.test.ts mcp-route.test.ts api-service-factory.test.ts
-pnpm --filter @pine-connect/router test -- runtime-policy-service.test.ts
-pnpm --filter @pine-connect/web test -- admin-shell.test.tsx admin-registry-overview.test.tsx marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx admin-api-client.test.ts marketplace-api-client.test.ts
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/registry test -- organization-marketplace-policy.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- organization-policy-repository.test.ts migration-provider.test.ts
+pnpm --filter @mcp-nexus/api test -- organization-marketplace-policy-route.test.ts user-marketplace-route.test.ts mcp-route.test.ts api-service-factory.test.ts
+pnpm --filter @mcp-nexus/router test -- runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-shell.test.tsx admin-registry-overview.test.tsx marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx admin-api-client.test.ts marketplace-api-client.test.ts
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] **Step 2: Run broad suite**

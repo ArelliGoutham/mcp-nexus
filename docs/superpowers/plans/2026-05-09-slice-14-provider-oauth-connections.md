@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must also follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Implement the generic external provider OAuth connection flow required before live Swiggy MCP validation can be executed through Pine Connect.
+**Goal:** Implement the generic external provider OAuth connection flow required before live Swiggy MCP validation can be executed through MCP Nexus.
 
-**Architecture:** Keep Pine Connect as the OAuth orchestration and token-vault gateway. Connector endpoints already carry `authType: oauth2` and `authConfigRef`; this slice adds an environment-driven provider OAuth config resolver, Redis-backed single-use provider OAuth state, a provider token-exchange adapter, connection completion that stores provider tokens in the vault, and browser routes for OAuth start/callback. The user portal should continue using local completion for local no-auth connectors and use provider OAuth for `oauth2` connectors.
+**Architecture:** Keep MCP Nexus as the OAuth orchestration and token-vault gateway. Connector endpoints already carry `authType: oauth2` and `authConfigRef`; this slice adds an environment-driven provider OAuth config resolver, Redis-backed single-use provider OAuth state, a provider token-exchange adapter, connection completion that stores provider tokens in the vault, and browser routes for OAuth start/callback. The user portal should continue using local completion for local no-auth connectors and use provider OAuth for `oauth2` connectors.
 
 **Tech Stack:** TypeScript, Fastify, Next.js, Redis, Kysely-backed connection/vault services, Zod, Vitest, node:test smoke scripts, existing audit/log masking conventions.
 
@@ -23,10 +23,10 @@ Baseline checks before implementation:
 ```bash
 git status --short
 node --test scripts/smoke/*.test.mjs
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-connection-route.test.ts
-pnpm --filter @pine-connect/connections test
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/web test
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-connection-route.test.ts
+pnpm --filter @mcp-nexus/connections test
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/web test
 git diff --check
 ```
 
@@ -75,7 +75,7 @@ Live Swiggy remains unchecked until the approved target environment uses this fl
 - Modify: `scripts/smoke/swiggy-live-validation-report.test.mjs`
 - Modify: `apps/docs/docs/validation/slice-11b-runbook.md`
 - Modify: `apps/docs/docs/validation/demo-readiness.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
@@ -137,12 +137,12 @@ it('requires https provider OAuth URLs outside local', () => {
   expect(() =>
     parsePineConfig({
       ...validEnv,
-      PINE_ENV: 'uat',
+      MCP_NEXUS_ENV: 'uat',
       AUTH_MODE: 'keycloak',
       TOKEN_ENCRYPTION_MODE: 'kms',
       SESSION_COOKIE_SECURE: 'true',
-      APP_BASE_URL: 'https://app.uat.pineconnect.example',
-      API_PUBLIC_URL: 'https://api.uat.pineconnect.example',
+      APP_BASE_URL: 'https://app.uat.mcpnexus.example',
+      API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
       PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
         'provider-auth-config:swiggy': {
           clientId: 'swiggy-client-id',
@@ -160,7 +160,7 @@ it('requires https provider OAuth URLs outside local', () => {
 - [x] **Step 2: Run failing config tests**
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 ```
 
 Expected: fail because `PROVIDER_OAUTH_CONFIGS_JSON` is not parsed.
@@ -173,7 +173,7 @@ In `packages/config/src/config-schema.ts`:
 - Parse into `config.providerOAuth.configs`.
 - Validate keys with the same `provider-auth-config:` / `mcp-auth-config:` pattern used by registry.
 - Validate `clientId`, `clientSecret`, `authorizationUrl`, `tokenUrl`, and `scopes`.
-- Reject URL credentials, query-string secrets, non-http protocols, and non-HTTPS outside `PINE_ENV=local`.
+- Reject URL credentials, query-string secrets, non-http protocols, and non-HTTPS outside `MCP_NEXUS_ENV=local`.
 - Do not include raw config JSON in thrown messages.
 
 Expected public types:
@@ -199,7 +199,7 @@ readonly providerOAuth: {
 - [x] **Step 4: Verify config tests**
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 ```
 
 Expected: pass.
@@ -224,7 +224,7 @@ it('starts provider OAuth for an oauth2 connector without exposing client secret
   const response = await app.inject({
     method: 'POST',
     url: '/connectors/swiggy/instamart/connection/oauth/start',
-    cookies: { pine_connect_session: 'signed-session-cookie-value' },
+    cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
   });
 
   expect(response.statusCode).toBe(200);
@@ -241,7 +241,7 @@ it('blocks provider OAuth start for no-auth local endpoints', async () => {
   const response = await app.inject({
     method: 'POST',
     url: '/connectors/local_test/echo/connection/oauth/start',
-    cookies: { pine_connect_session: 'signed-session-cookie-value' },
+    cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
   });
 
   expect(response.statusCode).toBe(400);
@@ -259,7 +259,7 @@ it('completes provider OAuth callback, stores tokens, and redirects without code
   const start = await harness.app.inject({
     method: 'POST',
     url: '/connectors/swiggy/instamart/connection/oauth/start',
-    cookies: { pine_connect_session: 'signed-session-cookie-value' },
+    cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
   });
   const state = new URL(start.json().authorizationUrl).searchParams.get('state');
 
@@ -307,7 +307,7 @@ it('rejects invalid, missing, or reused provider OAuth state without leaking cal
 - [x] **Step 2: Run failing API tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-route.test.ts
 ```
 
 Expected: fail because provider OAuth route/module does not exist.
@@ -317,7 +317,7 @@ Expected: fail because provider OAuth route/module does not exist.
 Create `apps/api/src/provider-oauth/provider-oauth-config.ts`:
 
 ```ts
-import type { PineConfig, ProviderOAuthRuntimeConfig } from '@pine-connect/config';
+import type { PineConfig, ProviderOAuthRuntimeConfig } from '@mcp-nexus/config';
 
 export interface ProviderOAuthConfigResolver {
   resolve(authConfigRef: string): ProviderOAuthRuntimeConfig | null;
@@ -421,7 +421,7 @@ Responsibilities:
 - [x] **Step 7: Verify service tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-route.test.ts
 ```
 
 Expected: pass.
@@ -482,7 +482,7 @@ it('creates provider-level OAuth connections with masked audit metadata', async 
 - [x] **Step 2: Run failing connection tests**
 
 ```bash
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
 ```
 
 Expected: fail because `completeOAuthConnection` does not exist.
@@ -522,7 +522,7 @@ metadata: {
 - [x] **Step 4: Verify connection tests**
 
 ```bash
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
 ```
 
 Expected: pass.
@@ -582,7 +582,7 @@ it('does not local-complete oauth2 connectors', async () => {
   const response = await app.inject({
     method: 'POST',
     url: '/connectors/swiggy/instamart/connection/local-complete',
-    cookies: { pine_connect_session: 'signed-session-cookie-value' },
+    cookies: { mcp_nexus_session: 'signed-session-cookie-value' },
   });
 
   expect(response.statusCode).toBe(403);
@@ -602,7 +602,7 @@ Add assertions in `openapi-generation.test.ts` for:
 - [x] **Step 5: Verify API route tests**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts src/__tests__/connector-connection-route.test.ts src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-route.test.ts src/__tests__/connector-connection-route.test.ts src/__tests__/openapi-generation.test.ts
 ```
 
 Expected: pass.
@@ -695,7 +695,7 @@ it('starts provider OAuth after a valid oauth2 connect deep link without renderi
 - [x] **Step 2: Run failing web tests**
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-action-view.test.tsx
 ```
 
 Expected: fail because the UI always calls local completion.
@@ -731,7 +731,7 @@ For `connect_connector`:
 - [x] **Step 5: Verify web tests**
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-action-view.test.tsx
 ```
 
 Expected: pass.
@@ -744,7 +744,7 @@ Expected: pass.
 - Modify: `scripts/smoke/swiggy-live-validation-report.test.mjs`
 - Modify: `apps/docs/docs/validation/slice-11b-runbook.md`
 - Modify: `apps/docs/docs/validation/demo-readiness.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
 - [x] **Step 1: Update Swiggy preflight for provider OAuth configs**
@@ -765,7 +765,7 @@ Runbook additions:
 
 - Configure `PROVIDER_OAUTH_CONFIGS_JSON` through the secret manager or local `.env`; do not commit it.
 - Callback URL is `${API_PUBLIC_URL}/provider-oauth/callback`.
-- The browser flow is: Pine Connect connector page -> provider challenge URL -> `/provider-oauth/callback` -> Pine Connect connector detail.
+- The browser flow is: MCP Nexus connector page -> provider challenge URL -> `/provider-oauth/callback` -> MCP Nexus connector detail.
 - Evidence must not include provider authorization URL query values.
 
 - [x] **Step 3: Update tracker and roadmap**
@@ -784,7 +784,7 @@ Keep live Swiggy execution unchecked.
 
 ```bash
 node --test scripts/smoke/*.test.mjs
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 ```
 
 Expected: pass.
@@ -798,10 +798,10 @@ Expected: pass.
 - [x] **Step 1: Run focused tests**
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/provider-oauth-route.test.ts src/__tests__/connector-connection-route.test.ts src/__tests__/openapi-generation.test.ts
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/provider-oauth-route.test.ts src/__tests__/connector-connection-route.test.ts src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-action-view.test.tsx
 node --test scripts/smoke/*.test.mjs
 ```
 
@@ -811,9 +811,9 @@ Expected: pass.
 
 ```bash
 pnpm --filter './packages/**' --workspace-concurrency=1 --if-present build
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 git diff --check
 ```
@@ -879,7 +879,7 @@ git add packages/config/src/config-schema.ts \
   scripts/smoke/swiggy-live-validation-report.test.mjs \
   apps/docs/docs/validation/slice-11b-runbook.md \
   apps/docs/docs/validation/demo-readiness.md \
-  docs/product/2026-05-05-pine-connect-phase-tracker.md \
+  docs/product/2026-05-05-mcp-nexus-phase-tracker.md \
   docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md \
   docs/superpowers/plans/2026-05-09-slice-14-provider-oauth-connections.md
 git commit -m "feat: add provider oauth connection flow"

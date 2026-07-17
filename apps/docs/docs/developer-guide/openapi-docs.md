@@ -2,7 +2,7 @@
 title: OpenAPI Documentation
 ---
 
-Pine Connect generates OpenAPI from Fastify route schemas.
+MCP Nexus generates OpenAPI from Fastify route schemas.
 
 ```bash
 set -a; . ./.env; set +a; pnpm docs:openapi

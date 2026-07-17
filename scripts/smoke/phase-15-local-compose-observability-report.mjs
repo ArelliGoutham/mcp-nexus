@@ -30,7 +30,7 @@ const phase15SourceManifest = [
         markers: [
           'api:',
           'web:',
-          'name: pine-connect-local',
+          'name: mcp-nexus-local',
           'workspace-install:',
           'db-migrate:',
           'db-seed:',
@@ -41,8 +41,8 @@ const phase15SourceManifest = [
           '127.0.0.1:3000:3000',
           'API_HOST: 0.0.0.0',
           'NEXT_PUBLIC_APP_BASE_URL: http://localhost:3000',
-          'GET /realms/pine-connect HTTP/1.1',
-          'DATABASE_URL: postgres://pine:pinedev@postgres:5432/pine_connect',
+          'GET /realms/mcp-nexus HTTP/1.1',
+          'DATABASE_URL: postgres://nexus:nexusdev@postgres:5432/mcp_nexus',
           'REDIS_URL: redis://redis:6379',
           'IMMUTABLE_AUDIT_FILE_PATH: /var/log/mcp-nexus/immutable-audit.jsonl',
           'ALERT_FILE_PATH: /var/log/mcp-nexus/alerts.jsonl',
@@ -98,8 +98,8 @@ const phase15SourceManifest = [
         path: 'infra/observability/alloy/config.alloy',
         markers: [
           'discovery.docker "local"',
-          'discovery.relabel "pine_connect_compose"',
-          'pine-connect-local',
+          'discovery.relabel "mcp_nexus_compose"',
+          'mcp-nexus-local',
           'loki.source.docker "containers"',
           'loki.source.file "audit_files"',
           '/var/log/mcp-nexus/immutable-audit.jsonl',
@@ -117,7 +117,7 @@ const phase15SourceManifest = [
           'http://grafana:3000/api/health',
           'http://loki:3100/ready',
           'http://prometheus:9090/-/ready',
-          'http://keycloak:8080/realms/pine-connect',
+          'http://keycloak:8080/realms/mcp-nexus',
         ],
       },
       {
@@ -245,7 +245,7 @@ const phase15SourceManifest = [
         ],
       },
       {
-        path: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+        path: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
         markers: [
           'Phase 15: Local Compose Observability',
           'containerized local API and web runtime',

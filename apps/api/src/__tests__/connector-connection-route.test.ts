@@ -1,7 +1,7 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { UserConnection } from '@pine-connect/connections';
-import type { VaultTokenServiceResult } from '@pine-connect/vault';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { UserConnection } from '@mcp-nexus/connections';
+import type { VaultTokenServiceResult } from '@mcp-nexus/vault';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ProviderRevokeStatus } from '../provider-oauth/provider-token-revoke-service.js';
@@ -214,7 +214,7 @@ function createServices(
       resolveSession: vi.fn(
         ({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           return Promise.resolve({
@@ -228,8 +228,8 @@ function createServices(
             user: {
               id: userId,
               authProvider: 'dev' as const,
-              authSubject: 'local-user@pineconnect.local',
-              email: 'local-user@pineconnect.local',
+              authSubject: 'local-user@mcpnexus.local',
+              email: 'local-user@mcpnexus.local',
               displayName: 'Local Test User',
               roles: [...roles],
               status: 'active' as const,
@@ -402,7 +402,7 @@ describe('connector connection routes', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to manage connectors.',
+      message: 'Sign in to MCP Nexus to manage connectors.',
     });
     await app.close();
   });
@@ -442,7 +442,7 @@ describe('connector connection routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'connector_not_found',
-      message: 'Pine Connect could not find that connector.',
+      message: 'MCP Nexus could not find that connector.',
     });
     expect(services.connectionService.getConnectionStatus).not.toHaveBeenCalled();
     await app.close();
@@ -479,7 +479,7 @@ describe('connector connection routes', () => {
       mcpServerId,
       mcpServerSlug: 'echo',
       authBoundary: 'mcp_server',
-      externalAccountRef: 'local-user@pineconnect.local',
+      externalAccountRef: 'local-user@mcpnexus.local',
       scopes: ['echo.read'],
     });
     expect(typeof completeInput?.requestId).toBe('string');
@@ -724,7 +724,7 @@ describe('connector connection routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'connection_service_unavailable',
-      message: 'Pine Connect could not update connector connection state. Try again shortly.',
+      message: 'MCP Nexus could not update connector connection state. Try again shortly.',
     });
     expect(services.providerTokenRevokeService.revokeForDisconnect).toHaveBeenCalledOnce();
     expect(services.vaultTokenService.revokeTokensForConnection).toHaveBeenCalledOnce();

@@ -6,17 +6,17 @@ sidebar_label: Overview
 
 # Provider onboarding
 
-Pine Connect Phase 4 is controlled provider onboarding, not a public
+MCP Nexus Phase 4 is controlled provider onboarding, not a public
 marketplace. External provider teams can prepare integration metadata and run
-lower-environment checks, but Pine Connect keeps production registry changes,
-production endpoint approval, and final tool decisions under Pine admin and
+lower-environment checks, but MCP Nexus keeps production registry changes,
+production endpoint approval, and final tool decisions under MCP Nexus admin and
 security admin control.
 
 ## Access boundary
 
 A provider developer must have the `provider_developer` role plus an active
 membership for the provider they are working on. The role alone is not enough:
-Pine Connect checks active provider membership before showing provider-owned
+MCP Nexus checks active provider membership before showing provider-owned
 submissions, validation history, tool previews, or review feedback.
 
 Provider developers can:
@@ -24,11 +24,11 @@ Provider developers can:
 - submit provider and MCP server metadata for owned providers.
 - run validation against submitted lower-environment endpoints.
 - preview discovered tools for review and advisory metadata.
-- read safe Pine review feedback returned to the developer workflow.
+- read safe MCP Nexus review feedback returned to the developer workflow.
 
 Provider developers cannot self-approve, enable production endpoints, enable
 tools for customers, mutate registry records directly, view internal reviewer
-notes, or access Pine admin dashboards. Pine admins and security admins retain
+notes, or access MCP Nexus admin dashboards. MCP Nexus admins and security admins retain
 production approval, security-sensitive overrides, final tool classification,
 and default permission decisions.
 
@@ -41,7 +41,7 @@ identifiers, raw auth metadata, endpoint credentials, and raw provider response
 bodies.
 
 Use safe provider names, environment names, submission IDs, validation run IDs,
-and sanitized failure codes when discussing an integration with Pine.
+and sanitized failure codes when discussing an integration with MCP Nexus.
 
 ## Next pages
 
@@ -55,7 +55,7 @@ and sanitized failure codes when discussing an integration with Pine.
   explains provider-owned aggregate usage, denial, latency, and validation
   health reporting.
 - [Verification badges](/developer-guide/provider-onboarding/verification-badges)
-  explains Pine-reviewed marketplace trust signals, safe evidence summaries,
+  explains MCP Nexus-reviewed marketplace trust signals, safe evidence summaries,
   role requirements, and lower-environment scope.
 - [API reference](/api-reference/overview) links to generated developer,
   validation, and review route documentation.

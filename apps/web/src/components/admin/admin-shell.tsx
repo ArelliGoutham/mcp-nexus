@@ -29,7 +29,7 @@ export type AdminSection =
   | 'security'
   | 'audit';
 
-/** Full-page Pine Connect admin portal shell shared by admin access and registry views. */
+/** Full-page MCP Nexus admin portal shell shared by admin access and registry views. */
 export function AdminShell({
   activeSection = 'registry',
   adminAccess,

@@ -1,9 +1,9 @@
-import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   UserConnection,
   UserConnectionReader,
   UserConnectionTarget,
-} from '@pine-connect/connections';
+} from '@mcp-nexus/connections';
 import { describe, expect, it } from 'vitest';
 import type { UserToolPermission, UserToolPermissionRepository } from '../permission-ports.js';
 import {

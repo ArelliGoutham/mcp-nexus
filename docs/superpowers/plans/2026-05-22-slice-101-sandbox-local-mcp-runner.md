@@ -25,8 +25,8 @@ The output remains a safe summary suitable for the playground UI and release evi
 Implementation agents must read and follow:
 
 - `docs/engineering/agent-development-process.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`
 - `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`
 - `docs/superpowers/plans/2026-05-22-slice-100-playground-server-routes-and-run-state.md`
 
@@ -267,8 +267,8 @@ Modify `apps/playground/src/app/api/playground/runs/[runId]/steps/route.ts`:
 - [ ] Run baseline focused tests:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground-app test
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground-app test
 pnpm smoke:phase13:playground-boundary
 ```
 
@@ -294,7 +294,7 @@ Green implementation:
 Focused verification:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- config.test.ts
+pnpm --filter @mcp-nexus/playground test -- config.test.ts
 ```
 
 ### Task 3: Package Sandbox Runner
@@ -322,8 +322,8 @@ Green implementation:
 Focused verification:
 
 ```bash
-pnpm --filter @pine-connect/playground test -- sandbox-runner.test.ts
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground test -- sandbox-runner.test.ts
+pnpm --filter @mcp-nexus/playground typecheck
 ```
 
 ### Task 4: App Route And Run Service Integration
@@ -351,8 +351,8 @@ Green implementation:
 Focused verification:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-api-contracts.test.ts playground-api-errors.test.ts playground-run-service.test.ts 'runs/[runId]/steps/route.test.ts' 'runs/[runId]/evidence/route.test.ts'
-pnpm --filter @pine-connect/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app test -- playground-api-contracts.test.ts playground-api-errors.test.ts playground-run-service.test.ts 'runs/[runId]/steps/route.test.ts' 'runs/[runId]/evidence/route.test.ts'
+pnpm --filter @mcp-nexus/playground-app typecheck
 ```
 
 ### Task 5: Reviews And Full Slice Verification
@@ -368,13 +368,13 @@ Run subagent reviews:
 Required final commands:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app lint
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app lint
 pnpm smoke:phase13:playground-boundary
 rg -n "playground" apps/api || true
-rg -n "from ['\"](?:.*apps/api|.*apps/web|.*apps/docs)|@pine-connect/(?:api|web|docs)" apps/playground/src packages/playground/src || true
+rg -n "from ['\"](?:.*apps/api|.*apps/web|.*apps/docs)|@mcp-nexus/(?:api|web|docs)" apps/playground/src packages/playground/src || true
 find apps/playground packages/playground -iname '*dockerfile*' -o -name 'Dockerfile'
 git diff --check
 ```

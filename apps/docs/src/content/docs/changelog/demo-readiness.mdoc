@@ -87,7 +87,7 @@ concerns, not local demo claims. Runtime refresh happens server-side only:
 refresh tokens are read only inside the backend runtime, a successful refresh
 rotates vault tokens and continues the MCP tool call, and a missing or failed
 refresh marks the connection `reconnect_required`. Reconnect repeats provider
-OAuth against the existing MCP Nexus connection, so previously granted Pine
+OAuth against the existing MCP Nexus connection, so previously granted MCP Nexus
 Connect tool permissions remain in place unless provider scopes no longer cover
 the tool.
 
@@ -99,7 +99,7 @@ provider response bodies.
 
 Use this after `pnpm smoke:demo:local` passes:
 
-1. Open `<web-app-url>/auth/pine-connect`.
+1. Open `<web-app-url>/auth/mcp-nexus`.
 2. Continue as local test user.
 3. Open `<web-app-url>/connectors`.
 4. Select `local_test/echo`.

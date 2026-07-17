@@ -10,15 +10,15 @@ test('demo readiness report formats safe pass steps', async () => {
     { id: 'api_health', label: 'API health check responded', status: 'pass' },
     {
       id: 'allowed_external_call_routed',
-      label: 'Allowed echo call routed through Pine Connect',
+      label: 'Allowed echo call routed through MCP Nexus',
       status: 'pass',
     },
   ]);
 
-  assert.match(report, /Pine Connect Demo Readiness/u);
+  assert.match(report, /MCP Nexus Demo Readiness/u);
   assert.match(report, /1\. PASS API health check responded/u);
-  assert.match(report, /2\. PASS Allowed echo call routed through Pine Connect/u);
-  assert.match(report, /Pine Connect demo readiness passed/u);
+  assert.match(report, /2\. PASS Allowed echo call routed through MCP Nexus/u);
+  assert.match(report, /MCP Nexus demo readiness passed/u);
 });
 
 test('demo readiness report rejects sensitive output', async () => {

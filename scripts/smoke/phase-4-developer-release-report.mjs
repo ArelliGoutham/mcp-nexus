@@ -24,7 +24,7 @@ export const defaultPhase4DeveloperCommandChecks = [
   },
   {
     id: 'docs_build',
-    label: 'pnpm --filter @pine-connect/docs build',
+    label: 'pnpm --filter @mcp-nexus/docs build',
     status: 'pending',
     evidence: 'Operator has not supplied sanitized command evidence for this release gate run.',
   },
@@ -113,7 +113,7 @@ export const defaultPhase4DeveloperSourceManifest = [
   },
   {
     id: 'review_approval_control',
-    label: 'Pine review and approval control evidence',
+    label: 'MCP Nexus review and approval control evidence',
     paths: [
       'apps/api/src/admin/admin-provider-submission-review-service.ts',
       'apps/api/src/admin/admin-mcp-server-submission-review-service.ts',
@@ -151,13 +151,13 @@ export const defaultPhase4DeveloperSourceManifest = [
     id: 'docs_openapi',
     label: 'Docs and OpenAPI evidence',
     paths: [
-      'apps/docs/static/openapi/pine-connect-api.json',
+      'apps/docs/static/openapi/mcp-nexus-api.json',
       'apps/docs/src/lib/docs-routes.json',
       'apps/docs/src/content/docs/changelog/overview.mdoc',
       'apps/docs/src/content/docs/changelog/phase-4-developer-release-gate.mdoc',
       'apps/docs/src/content/docs/connectors/provider-onboarding.mdoc',
       'apps/docs/src/content/docs/connectors/sandbox-validation.mdoc',
-      'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+      'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
     ],
     markers: ['openapi', 'developer', 'validation'],
   },
@@ -566,7 +566,7 @@ function renderMarkdown({
     '',
     'This report is generated from committed Phase 4 source, tests, docs, generated OpenAPI output, and local smoke-report boundaries. It does not require live provider credentials, running services, or production infrastructure.',
     '',
-    'The gate proves local and lower-environment readiness for controlled external developer onboarding. External provider developers still cannot approve provider submissions, promote production endpoints, enable runtime tools, or bypass Pine admin/security review.',
+    'The gate proves local and lower-environment readiness for controlled external developer onboarding. External provider developers still cannot approve provider submissions, promote production endpoints, enable runtime tools, or bypass MCP Nexus admin/security review.',
     '',
     'Live provider validation, production allow-listing, managed secret storage, SIEM or PagerDuty routing, and production credential provisioning remain operator-owned deployment evidence.',
     '',

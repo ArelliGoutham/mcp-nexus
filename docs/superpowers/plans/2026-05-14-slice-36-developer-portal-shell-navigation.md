@@ -10,10 +10,10 @@
 ## Source Documents
 
 - `docs/engineering/agent-development-process.md`
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
-- `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
+- `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
 - `docs/superpowers/specs/2026-05-14-slice-35-developer-identity-provider-membership-design.md`
 - `docs/superpowers/plans/2026-05-14-slice-35-developer-identity-provider-membership.md`
@@ -64,7 +64,7 @@ Out of scope:
   - Create `apps/web/src/components/developer/developer-shell.test.tsx`.
   - Verify concrete developer top-nav and sidebar links.
   - Verify customer portal link exists.
-  - Verify admin dashboard link appears only for Pine admin roles.
+  - Verify admin dashboard link appears only for MCP Nexus admin roles.
   - Run focused test and confirm it fails because the shell does not exist.
 
 - [x] **Task 5: Implement developer shell**
@@ -119,14 +119,14 @@ Out of scope:
 
 - [x] **Task 12: Documentation updates**
   - Update `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`.
-  - Update `docs/product/2026-05-05-pine-connect-phase-tracker.md`.
+  - Update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`.
   - Update `apps/docs/docs/developer-guide/provider-developer-membership.md` or local setup docs with `/developer`.
 
 - [x] **Task 13: Focused verification**
-  - Run `pnpm --filter @pine-connect/web test -- developer`.
+  - Run `pnpm --filter @mcp-nexus/web test -- developer`.
   - Run affected shell/component tests.
-  - Run `pnpm --filter @pine-connect/web typecheck`.
-- Run `pnpm --filter @pine-connect/web lint`.
+  - Run `pnpm --filter @mcp-nexus/web typecheck`.
+- Run `pnpm --filter @mcp-nexus/web lint`.
 
 - [x] **Task 14: Compliance review**
   - Spec compliance review against Slice 36 design.
@@ -143,10 +143,10 @@ Out of scope:
 Focused:
 
 ```bash
-pnpm --filter @pine-connect/web test -- developer
-pnpm --filter @pine-connect/web test -- user-portal-shell admin-shell
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- developer
+pnpm --filter @mcp-nexus/web test -- user-portal-shell admin-shell
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Broader if time permits:

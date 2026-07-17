@@ -7,7 +7,7 @@
 
 ## Goal
 
-Create one repeatable, sanitized Phase 3 release gate that proves Pine Connect's production security controls are implemented, documented, and ready for operator review before moving into Phase 4 production onboarding work.
+Create one repeatable, sanitized Phase 3 release gate that proves MCP Nexus's production security controls are implemented, documented, and ready for operator review before moving into Phase 4 production onboarding work.
 
 This slice should aggregate evidence from the Phase 3 controls already built:
 
@@ -141,8 +141,8 @@ Update the validation overview to link Phase 1, Phase 2, and Phase 3 release gat
 
 Update:
 
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - `docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md`
 
 The updates should make the Phase 3 completion boundary explicit:
@@ -210,7 +210,7 @@ Run focused verification:
 ```bash
 node --test scripts/smoke/phase-3-security-release-report.test.mjs
 pnpm smoke:phase3:security-release
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Run broader verification before merge:

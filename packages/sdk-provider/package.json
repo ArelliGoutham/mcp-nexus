@@ -1,24 +1,24 @@
 {
-  "name": "@pine-connect/provider",
+  "name": "@mcp-nexus/provider",
   "version": "0.1.0",
-  "description": "TypeScript provider SDK for preparing safe Pine Connect MCP Nexus connector metadata.",
+  "description": "TypeScript provider SDK for preparing safe MCP Nexus MCP Nexus connector metadata.",
   "license": "UNLICENSED",
   "maintainers": [
     {
-      "name": "Pine Connect maintainers"
+      "name": "MCP Nexus maintainers"
     }
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Arelli-Goutham_pinegit/pine-connect.git",
+    "url": "git+https://github.com/Arelli-Goutham_pinegit/mcp-nexus.git",
     "directory": "packages/sdk-provider"
   },
-  "homepage": "https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/packages/sdk-provider#readme",
+  "homepage": "https://github.com/Arelli-Goutham_pinegit/mcp-nexus/tree/main/packages/sdk-provider#readme",
   "bugs": {
-    "url": "https://github.com/Arelli-Goutham_pinegit/pine-connect/issues"
+    "url": "https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues"
   },
   "keywords": [
-    "pine-connect",
+    "mcp-nexus",
     "mcp-nexus",
     "sdk",
     "typescript",

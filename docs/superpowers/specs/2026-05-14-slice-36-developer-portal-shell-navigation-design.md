@@ -3,11 +3,11 @@
 **Status:** Draft for implementation
 **Date:** 2026-05-14
 **Phase:** Phase 4 - Controlled External Developer Onboarding
-**Owner:** Pine Connect
+**Owner:** MCP Nexus
 
 ## Goal
 
-Create the first provider/developer-facing Pine Connect portal surface. The portal must be visibly and functionally separate from the customer connector portal and internal admin dashboard, while using the Slice 35 developer session API as the single source of truth for access, provider memberships, and safe account state.
+Create the first provider/developer-facing MCP Nexus portal surface. The portal must be visibly and functionally separate from the customer connector portal and internal admin dashboard, while using the Slice 35 developer session API as the single source of truth for access, provider memberships, and safe account state.
 
 ## Context
 
@@ -25,11 +25,11 @@ Slice 36 does not add provider submission writes. It only gives authorized provi
 
 | Actor | Expected behavior |
 | --- | --- |
-| Unauthenticated user | Sees a safe developer sign-in state with a Pine Connect sign-in action. |
+| Unauthenticated user | Sees a safe developer sign-in state with a MCP Nexus sign-in action. |
 | `end_user` | Sees a safe developer access denied state. No provider membership data is shown. |
 | `provider_developer` with no active membership | Sees a safe access denied state explaining provider access is not active. |
 | `provider_developer` with active membership | Can load the developer portal and see only safe membership metadata returned by `GET /developer/session`. |
-| Pine admin/security/readonly admin | Does not gain developer access unless also granted `provider_developer` and active membership. Admin portal remains separate. |
+| MCP Nexus admin/security/readonly admin | Does not gain developer access unless also granted `provider_developer` and active membership. Admin portal remains separate. |
 
 ## Routes
 
@@ -105,14 +105,14 @@ Error handling:
 
 Developer portal shell:
 
-- Use the existing Pine Connect visual language and `pc-*` layout primitives.
-- Brand title: `Pine Connect Developer`.
+- Use the existing MCP Nexus visual language and `pc-*` layout primitives.
+- Brand title: `MCP Nexus Developer`.
 - Top navigation: Overview, Providers, Submissions, Validation, Account.
 - Left navigation: Developer workspace links with concrete URLs.
 - Show the signed-in developer email/display name in the top action area when available.
 - Provide explicit links to:
   - Customer portal (`/connectors`).
-  - Admin dashboard (`/admin`) only when the current user has a Pine admin role.
+  - Admin dashboard (`/admin`) only when the current user has a MCP Nexus admin role.
 - Do not embed the developer portal into the customer or admin shell.
 - Do not show customer connection state or internal admin registry state.
 
@@ -125,7 +125,7 @@ Overview content:
   - MCP server submission.
   - Endpoint validation.
   - Tool discovery review.
-  - Pine review.
+  - MCP Nexus review.
 - Submission status overview placeholders:
   - Draft submissions: `0`.
   - Submitted for review: `0`.

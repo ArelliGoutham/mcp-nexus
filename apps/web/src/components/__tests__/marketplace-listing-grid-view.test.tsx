@@ -43,7 +43,7 @@ const availableListing = {
       label: 'Production ready',
       environment: 'prod',
       environmentLabel: 'Production',
-      summary: 'Pine security approved production marketplace readiness.',
+      summary: 'MCP Nexus security approved production marketplace readiness.',
       grantedAt: '2026-05-16T00:00:00.000Z',
     },
   ],
@@ -111,7 +111,7 @@ describe('MarketplaceListingGridView', () => {
     expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href'),
-    ).toBe('/auth/pine-connect');
+    ).toBe('/auth/mcp-nexus');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith('http://localhost:4000/auth/session', {
       credentials: 'include',
@@ -132,7 +132,7 @@ describe('MarketplaceListingGridView', () => {
           status: 503,
           json: () =>
             Promise.resolve({
-              message: 'Pine Connect could not load marketplace data. Please try again.',
+              message: 'MCP Nexus could not load marketplace data. Please try again.',
               endpointUrl: 'https://internal.example.test/mcp?token=raw',
               rawReviewNotes: 'internal notes',
             }),
@@ -142,7 +142,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('internal.example.test');
     expect(document.body.textContent).not.toContain('rawReviewNotes');
@@ -305,7 +305,7 @@ describe('MarketplaceListingGridView', () => {
                       label: 'Production ready',
                       environment: 'uat',
                       environmentLabel: 'UAT',
-                      summary: 'Pine security approved UAT marketplace readiness.',
+                      summary: 'MCP Nexus security approved UAT marketplace readiness.',
                       grantedAt: '2026-05-16T00:00:00.000Z',
                     },
                   ],
@@ -324,7 +324,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('Production ready (UAT)');
   });
@@ -370,7 +370,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('Local token=raw');
   });
@@ -416,7 +416,7 @@ describe('MarketplaceListingGridView', () => {
     render(<MarketplaceListingGridView />);
 
     expect(
-      await screen.findByText('Pine Connect could not load marketplace data. Please try again.'),
+      await screen.findByText('MCP Nexus could not load marketplace data. Please try again.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('SOC 2 verified');
   });

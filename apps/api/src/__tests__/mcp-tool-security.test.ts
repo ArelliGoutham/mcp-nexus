@@ -5,7 +5,7 @@ import { createApiTestConfig } from './api-test-config.js';
 const config = createApiTestConfig();
 
 describe('createMcpToolSecurityMetadata', () => {
-  it('describes Pine Connect MCP OAuth protection without secrets', () => {
+  it('describes MCP Nexus MCP OAuth protection without secrets', () => {
     const metadata = createMcpToolSecurityMetadata(config);
 
     expect(metadata).toEqual({

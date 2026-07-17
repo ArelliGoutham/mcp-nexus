@@ -38,7 +38,7 @@ const listConnectorsInputJsonSchema: JsonSchemaObject = {
 };
 
 /**
- * MCP tool definition exposed by the Pine Connect gateway.
+ * MCP tool definition exposed by the MCP Nexus gateway.
  */
 export interface GatewayToolDefinition {
   /** Stable MCP tool name used by AI clients. */
@@ -67,7 +67,7 @@ export const managementToolDefinitions: readonly ManagementGatewayToolDefinition
     name: 'list_connectors',
     title: 'List Connectors',
     description:
-      'List Pine Connect provider connectors available in the gateway catalog.',
+      'List MCP Nexus provider connectors available in the gateway catalog.',
     inputSchema: listConnectorsInputJsonSchema,
   },
   {

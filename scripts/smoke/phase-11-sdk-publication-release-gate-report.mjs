@@ -29,7 +29,7 @@ export const phase11SdkPublicationReleaseGateEvidenceIds = [
 
 const requiredPackageVersion = '0.1.0';
 const requiredFiles = ['dist', 'README.md', 'LICENSE'];
-const requiredRepositoryUrl = 'git+https://github.com/Arelli-Goutham_pinegit/pine-connect.git';
+const requiredRepositoryUrl = 'git+https://github.com/Arelli-Goutham_pinegit/mcp-nexus.git';
 const publicationBoundary = 'Actual npm publication: not performed';
 const publishedToNpm = 'blocked_operator_owned';
 const generatedTarballDir = 'outputs/phase-11-sdk-install-from-tarball/tarballs';
@@ -70,7 +70,7 @@ const docsChecks = [
   },
   {
     id: 'phase_tracker',
-    file: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+    file: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
     markers: ['Complete Slice 89 SDK Publication Release Gate', 'Actual npm publication was not performed'],
   },
 ];
@@ -78,8 +78,8 @@ const docsChecks = [
 const ciCommands = [
   'node --test scripts/smoke/phase-11-sdk-publication-release-gate-report.test.mjs',
   'pnpm smoke:phase11:sdk-publication-release-gate',
-  'pnpm --filter @pine-connect/docs check',
-  'pnpm --filter @pine-connect/docs test',
+  'pnpm --filter @mcp-nexus/docs check',
+  'pnpm --filter @mcp-nexus/docs test',
   'pnpm smoke:phase11:sdk-pack-dry-run',
   'pnpm smoke:phase11:sdk-install-from-tarball',
   'git diff --check',
@@ -247,10 +247,10 @@ async function validateSdkPackageManifests({ packageManifestOverrides, readFile:
       ['types', manifest.types === './dist/index.d.ts'],
       ['exports', manifest.exports?.['.']?.types === './dist/index.d.ts' && manifest.exports?.['.']?.import === './dist/index.js'],
       ['repository', manifest.repository?.type === 'git' && manifest.repository?.url === requiredRepositoryUrl && manifest.repository?.directory === target.packageDir],
-      ['homepage', manifest.homepage === `https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/${target.packageDir}#readme`],
-      ['bugs', manifest.bugs?.url === 'https://github.com/Arelli-Goutham_pinegit/pine-connect/issues'],
+      ['homepage', manifest.homepage === `https://github.com/Arelli-Goutham_pinegit/mcp-nexus/tree/main/${target.packageDir}#readme`],
+      ['bugs', manifest.bugs?.url === 'https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues'],
       ['keywords', target.requiredKeywords.every((keyword) => manifest.keywords?.includes(keyword))],
-      ['maintainers', manifest.maintainers?.some((maintainer) => maintainer?.name === 'Pine Connect maintainers')],
+      ['maintainers', manifest.maintainers?.some((maintainer) => maintainer?.name === 'MCP Nexus maintainers')],
       ['readme_license', true],
     ].map(([id, passed]) => ({ id, status: passed ? 'pass' : 'fail' }));
 
@@ -406,7 +406,7 @@ function renderReport(input) {
     '',
     '## Operator-Owned Publication Checklist',
     '',
-    '- npm org access approved for the @pine-connect scope',
+    '- npm org access approved for the @mcp-nexus scope',
     '- Trusted publishing/provenance configured or explicit non-provenance exception approved',
     '- 2FA/token handling completed outside repository evidence',
     '- Manual npm publish execution performed by release owner only',

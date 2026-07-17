@@ -8,7 +8,7 @@
 
 ## Overview
 
-Pine Connect must provide authenticated users with a machine-readable export of all personal data held about them, as required by GDPR Article 15. This spec defines the `GET /user/data` endpoint that fulfils that obligation synchronously.
+MCP Nexus must provide authenticated users with a machine-readable export of all personal data held about them, as required by GDPR Article 15. This spec defines the `GET /user/data` endpoint that fulfils that obligation synchronously.
 
 ---
 
@@ -33,7 +33,7 @@ Fulfilment deadline: **30 days** from request (extendable to 90 days for complex
 
 ```
 GET /user/data
-Cookie: pine-connect-session=<session-token>
+Cookie: mcp-nexus-session=<session-token>
 ```
 
 - Authenticated via existing session cookie (`requireEndUser` pattern)
@@ -91,7 +91,7 @@ GET /user/data
   "gdpr": {
     "article": "15",
     "generatedAt": "<ISO-8601 timestamp>",
-    "dataController": "Pine Connect",
+    "dataController": "MCP Nexus",
     "purposeOfProcessing": [
       "Providing authenticated access to registered MCP tool providers",
       "Maintaining security audit logs for compliance and incident response",

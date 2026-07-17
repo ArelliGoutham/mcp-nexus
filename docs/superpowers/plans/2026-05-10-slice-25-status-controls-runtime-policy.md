@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` or `superpowers:executing-plans` to implement this plan task-by-task. Workers must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, code quality review, audit eligibility review, observability eligibility review, and final verification.
 
-**Goal:** Let Pine Connect admins change provider, MCP server, endpoint, and tool status from the admin dashboard and prove those status decisions are enforced before runtime routing.
+**Goal:** Let MCP Nexus admins change provider, MCP server, endpoint, and tool status from the admin dashboard and prove those status decisions are enforced before runtime routing.
 
 **Architecture:** Keep status changes in the existing modular monolith boundaries. Registry status persistence belongs in `packages/registry` and `packages/db`; admin orchestration, RBAC, safe audit events, and OpenAPI routes belong in `apps/api`; runtime enforcement stays in `packages/router`; the admin dashboard consumes safe DTOs through `apps/web/src/lib/admin-api-client.ts`.
 
@@ -58,7 +58,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
+pnpm --filter @mcp-nexus/registry test -- registry-schemas.test.ts
 ```
 
 Expected: fails because status update schemas do not exist.
@@ -96,7 +96,7 @@ Add tests proving:
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: fails because repository status methods do not exist.
@@ -110,10 +110,10 @@ Implement status-only updates using existing table names and mapper helpers. Do 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
-pnpm --filter @pine-connect/registry typecheck
-pnpm --filter @pine-connect/db typecheck
+pnpm --filter @mcp-nexus/registry test -- registry-schemas.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
+pnpm --filter @mcp-nexus/registry typecheck
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 Expected: all focused registry and DB checks pass.
@@ -142,7 +142,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-status-service.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-status-service.test.ts
 ```
 
 Expected: fails because `AdminStatusService` does not exist.
@@ -181,7 +181,7 @@ Add OpenAPI tests proving all four status routes appear with `200`, `400`, `401`
 Run:
 
 ```bash
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test -- admin-route.test.ts admin-status-service.test.ts openapi-generation.test.ts
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/api test -- admin-route.test.ts admin-status-service.test.ts openapi-generation.test.ts
 ```
 
 Expected: fails because routes do not exist.
@@ -195,8 +195,8 @@ Register the four routes in `admin-route.ts`. Use existing `requireCurrentAdmin`
 Run:
 
 ```bash
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test -- admin-route.test.ts admin-status-service.test.ts openapi-generation.test.ts
-pnpm --filter @pine-connect/api typecheck
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/api test -- admin-route.test.ts admin-status-service.test.ts openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 Expected: focused API checks pass.
@@ -222,7 +222,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/router test -- runtime-policy-service.test.ts
 ```
 
 Expected: either fails if a policy gap exists, or passes and documents current behavior.
@@ -236,8 +236,8 @@ If any test fails, update `RuntimePolicyService` only. Keep denial reasons stabl
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- runtime-policy-service.test.ts runtime-router-service.test.ts
-pnpm --filter @pine-connect/router typecheck
+pnpm --filter @mcp-nexus/router test -- runtime-policy-service.test.ts runtime-router-service.test.ts
+pnpm --filter @mcp-nexus/router typecheck
 ```
 
 Expected: focused router checks pass.
@@ -263,7 +263,7 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
 ```
 
 Expected: fails because status-only client methods and controls do not exist.
@@ -288,8 +288,8 @@ Render a status select or segmented control beside each provider, MCP server, en
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-management.test.tsx
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test -- admin-registry-management.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected: focused web checks pass.
@@ -300,7 +300,7 @@ Expected: focused web checks pass.
 
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 - Modify generated OpenAPI docs under `apps/docs/docs/api-reference/generated/`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [ ] **Step 1: Update docs**
 
@@ -325,12 +325,12 @@ Add:
 Run:
 
 ```bash
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/docs build
-pnpm --filter @pine-connect/registry test -- registry-schemas.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/web test
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/docs build
+pnpm --filter @mcp-nexus/registry test -- registry-schemas.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/web test
 pnpm typecheck
 git diff --check
 ```

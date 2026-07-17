@@ -1,6 +1,6 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
-import type { KillSwitchScope, RateLimitScopeKind, RiskClass } from '@pine-connect/security';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
+import type { KillSwitchScope, RateLimitScopeKind, RiskClass } from '@mcp-nexus/security';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import { resolveAdminAccess } from './admin-rbac.js';
 
@@ -10,7 +10,7 @@ type SafeAuditMetadata = Record<string, string | number | boolean | null>;
  * Actor context used by server-side runtime safety authorization and audit.
  */
 export interface AdminRuntimeSafetyActor {
-  /** Current authenticated Pine Connect user. */
+  /** Current authenticated MCP Nexus user. */
   readonly user: CurrentUserDetails;
   /** Request correlation identifier written to audit events. */
   readonly requestId: string;

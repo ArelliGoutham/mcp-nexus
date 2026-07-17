@@ -6,7 +6,7 @@
 
 ## Context
 
-Pine Connect now has approved marketplace listings, user marketplace discovery, provider analytics, and verification badges. Marketplace discovery already exposes safe availability reasons such as `organization_policy_blocked`, but there is no persisted organization policy model yet.
+MCP Nexus now has approved marketplace listings, user marketplace discovery, provider analytics, and verification badges. Marketplace discovery already exposes safe availability reasons such as `organization_policy_blocked`, but there is no persisted organization policy model yet.
 
 Slice 50 turns organization marketplace policy from a placeholder into a server-enforced product boundary. Organization controls must affect both discovery and runtime MCP tool exposure. UI filters are only presentation; the API and MCP runtime must fail closed when policy blocks a category, provider, MCP server, or risk class.
 
@@ -56,14 +56,14 @@ Organization admins can:
 
 Organization admins cannot:
 
-- mutate Pine registry objects;
-- bypass Pine admin/security review;
+- mutate MCP Nexus registry objects;
+- bypass MCP Nexus admin/security review;
 - mutate policy for another organization;
 - access provider secrets, endpoint URLs, auth refs, or raw runtime payloads.
 
-### Pine Admin And Security Admin
+### MCP Nexus Admin And Security Admin
 
-`pine_admin` and `pine_security_admin` can read organization policy for support and review. Mutations should remain organization-scoped and audited. Pine admins may seed local/demo policy but should not silently override organization-owned policy without audit.
+`pine_admin` and `pine_security_admin` can read organization policy for support and review. Mutations should remain organization-scoped and audited. MCP Nexus admins may seed local/demo policy but should not silently override organization-owned policy without audit.
 
 ### Readonly Admin
 
@@ -265,7 +265,7 @@ Metadata must not include:
 - endpoint URL;
 - auth config refs;
 - provider tokens;
-- Pine tokens;
+- MCP Nexus tokens;
 - auth codes;
 - cookies;
 - user email;

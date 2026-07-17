@@ -3,7 +3,7 @@ import type {
   EndpointEnvironment,
   EndpointTransport,
   JsonObject,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   McpEndpointSubmissionTable,
@@ -232,7 +232,7 @@ export class KyselyMcpEndpointValidationRepository {
   }
 
   /**
-   * Lists safe validation evidence for Pine admin review.
+   * Lists safe validation evidence for MCP Nexus admin review.
    */
   async listForAdminSubmission(
     submissionId: string,

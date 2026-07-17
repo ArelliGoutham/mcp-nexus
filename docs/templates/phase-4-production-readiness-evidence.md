@@ -23,7 +23,7 @@ Phase 4 production readiness status: blocked
 ### Production allow-listing
 
 - pending: Provider origin and MCP endpoint allow-list - Pending sanitized approval reference for provider origin and MCP endpoint allow-listing.
-- pending: OAuth callback and AI-client redirect allow-list - Pending sanitized approval reference for Pine Connect callback and AI-client redirect allow-listing.
+- pending: OAuth callback and AI-client redirect allow-list - Pending sanitized approval reference for MCP Nexus callback and AI-client redirect allow-listing.
 
 ### Production credential provisioning
 

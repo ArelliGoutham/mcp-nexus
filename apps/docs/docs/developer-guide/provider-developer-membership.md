@@ -11,7 +11,7 @@ used by controlled external developer onboarding.
 
 `provider_developer` is an identity role only. It lets a signed-in user enter
 developer-onboarding checks, but it does not grant ownership of every provider.
-Pine Connect resolves provider ownership from the provider developer membership
+MCP Nexus resolves provider ownership from the provider developer membership
 table and denies access when the user has no active membership.
 
 ## Runtime boundary
@@ -50,7 +50,7 @@ http://localhost:3000/developer
 The portal uses `GET /developer/session` as its access gate. Authorized
 provider developers can see active provider memberships, switch between owned
 providers, review the onboarding checklist, and use safe account/logout
-controls. Customer connector management remains under `/connectors`, and Pine
+controls. Customer connector management remains under `/connectors`, and MCP Nexus
 admin management remains under `/admin`.
 
 Provider onboarding docs start with the
@@ -58,24 +58,24 @@ Provider onboarding docs start with the
 Use the
 [provider submission checklist](/developer-guide/provider-onboarding/submission-checklist)
 before submitting provider profile, MCP server, endpoint, validation, or tool
-metadata for Pine review.
+metadata for MCP Nexus review.
 
 ## Provider profile submissions
 
 Slice 37 adds provider company profile submissions for active provider
 memberships. Provider developers can draft, edit, and submit profile metadata
-for providers they own. Pine admins review the submission before controlled
+for providers they own. MCP Nexus admins review the submission before controlled
 registry fields are updated.
 
 The provider profile submission lifecycle is:
 
 1. `draft`: a provider developer has started profile metadata for an owned
    provider.
-2. `submitted`: the developer has sent the profile to Pine for review.
-3. `changes_requested`: a Pine admin returned safe review feedback.
-4. `approved`: a Pine admin approved the submission and Pine Connect updated
+2. `submitted`: the developer has sent the profile to MCP Nexus for review.
+3. `changes_requested`: a MCP Nexus admin returned safe review feedback.
+4. `approved`: a MCP Nexus admin approved the submission and MCP Nexus updated
    controlled provider registry metadata.
-5. `rejected`: a Pine admin rejected the submission.
+5. `rejected`: a MCP Nexus admin rejected the submission.
 
 Provider developers can edit only `draft` and `changes_requested` submissions.
 They cannot approve, reject, publish, or directly mutate production registry
@@ -106,19 +106,19 @@ handled by later Phase 4 slices.
 
 Slice 38 adds MCP server and endpoint submissions for active provider
 memberships. Provider developers can draft MCP server metadata and one or more
-environment-scoped endpoint definitions for providers they own. Pine admins
-review submitted drafts before Pine Connect promotes the MCP server and endpoint
+environment-scoped endpoint definitions for providers they own. MCP Nexus admins
+review submitted drafts before MCP Nexus promotes the MCP server and endpoint
 records into the internal registry.
 
 The MCP server submission lifecycle uses the same state model as provider
 profile submissions:
 
 1. `draft`: a provider developer has started MCP server and endpoint metadata.
-2. `submitted`: the developer has sent the MCP server draft to Pine for review.
-3. `changes_requested`: a Pine admin returned safe review feedback.
-4. `approved`: a Pine admin approved the submission and Pine Connect promoted
+2. `submitted`: the developer has sent the MCP server draft to MCP Nexus for review.
+3. `changes_requested`: a MCP Nexus admin returned safe review feedback.
+4. `approved`: a MCP Nexus admin approved the submission and MCP Nexus promoted
    the server and endpoints into the registry.
-5. `rejected`: a Pine admin rejected the submission.
+5. `rejected`: a MCP Nexus admin rejected the submission.
 
 Provider developers can edit only `draft` and `changes_requested` MCP server
 submissions. They cannot publish MCP servers, activate production endpoints, run
@@ -166,7 +166,7 @@ Provider developers use:
 - `PATCH /developer/mcp-server-submissions/:submissionId`
 - `POST /developer/mcp-server-submissions/:submissionId/submit`
 
-Pine admins use:
+MCP Nexus admins use:
 
 - `GET /admin/provider-submissions`
 - `POST /admin/provider-submissions/:submissionId/review`
@@ -179,7 +179,7 @@ Generated OpenAPI pages for these routes live under the API Reference section.
 
 Slice 39 adds asynchronous MCP endpoint validation for owned MCP server
 submissions. Provider developers can request validation for endpoint drafts
-before Pine review, then inspect safe validation history in the developer
+before MCP Nexus review, then inspect safe validation history in the developer
 portal.
 
 Provider developers use:
@@ -209,7 +209,7 @@ check status, retryability, HTTP status where safe, duration, and timestamps.
 They do not store raw upstream bodies, raw OAuth metadata, raw headers, auth
 references, endpoint URLs, provider tokens, or provider secrets.
 
-Pine admins see the same sanitized validation evidence during MCP server
+MCP Nexus admins see the same sanitized validation evidence during MCP server
 submission review. Approval fails closed when endpoint validation is missing,
 failed, blocked, or stale. A security-visible admin can approve with an explicit
 validation override reason, but the override is audited and does not bypass the
@@ -220,7 +220,7 @@ masked evidence boundary.
 Slice 40 lets provider developers request a safe MCP `tools/list` preview for
 owned MCP endpoint submissions after endpoint validation has passed. The preview
 is for review and metadata discussion only; it does not enable runtime tools,
-change Pine Connect permissions, or publish anything to customers.
+change MCP Nexus permissions, or publish anything to customers.
 
 Provider developers use:
 
@@ -244,12 +244,12 @@ schemas, or provider credentials.
 
 Developer suggestions can include display name, description, category, risk
 level, default permission, and notes within configured size limits. Suggestions
-are advisory. Pine admins and security admins retain final status, risk,
+are advisory. MCP Nexus admins and security admins retain final status, risk,
 visibility, default permission, and runtime exposure decisions. OAuth-backed
 preview calls can return the safe failure `provider_auth_required_for_preview`
 until a provider discovery credential model is configured.
 
-## Review feedback from Pine
+## Review feedback from MCP Nexus
 
 Slice 41 adds developer-visible review feedback for owned provider profile and
 MCP server submissions. Provider developers can read the latest safe review
@@ -263,7 +263,7 @@ only for submissions owned by one of their active provider memberships. The
 server enforces ownership before returning any feedback; client-side provider
 switching is not the authorization boundary.
 
-Pine review feedback can include:
+MCP Nexus review feedback can include:
 
 - the current review queue status.
 - safe validation and tool-preview summaries.
@@ -277,7 +277,7 @@ schemas, tokens, cookies, OAuth authorization codes, passwords, API keys, and
 OAuth client secrets are not returned in developer review APIs or rendered in
 the developer portal.
 
-When Pine requests changes, update only provider-owned metadata and resubmit the
+When MCP Nexus requests changes, update only provider-owned metadata and resubmit the
 draft through the provider or MCP server submission APIs. Do not paste provider
 credentials, raw endpoint URLs with credentials, tokens, cookies, auth codes,
 headers, provider response bodies, or raw validation captures into submission

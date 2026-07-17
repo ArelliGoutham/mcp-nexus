@@ -83,7 +83,7 @@ export interface RateLimitScope {
  * Runtime target identifiers used to derive cumulative rate-limit scopes.
  */
 export interface RateLimitScopeTarget {
-  /** Pine Connect user identifier. */
+  /** MCP Nexus user identifier. */
   readonly userId: string;
   /** Provider registry slug. */
   readonly providerSlug: string;

@@ -1,13 +1,13 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import {
   auditEventSchema,
   type AuditEvent,
   type AuditEventWriter,
-} from '@pine-connect/audit';
+} from '@mcp-nexus/audit';
 import type {
   StoredMarketplaceListing,
   StoredMarketplaceVerificationBadge,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -182,7 +182,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-16T00:00:00.000Z');
@@ -268,11 +268,11 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -290,7 +290,7 @@ describe('admin marketplace badge routes', () => {
       listingId,
       badgeKey: 'identity_verified',
       environment: 'local',
-      evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+      evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       grantedByUserId: adminUserId,
     });
     const grantAudit = findWrittenAuditEvent(auditWriter, 'MARKETPLACE_BADGE_GRANTED');
@@ -330,11 +330,11 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -352,7 +352,7 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'security_reviewed',
         environment: 'local',
@@ -394,7 +394,7 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'production_ready',
         environment: 'prod',
@@ -427,16 +427,16 @@ describe('admin marketplace badge routes', () => {
     const readResponse = await app.inject({
       method: 'GET',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const mutateResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -474,7 +474,7 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'production_ready',
         environment: 'local',
@@ -510,11 +510,11 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -546,11 +546,11 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
-        evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+        evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
       },
     });
 
@@ -582,7 +582,7 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         badgeKey: 'identity_verified',
         environment: 'local',
@@ -594,7 +594,7 @@ describe('admin marketplace badge routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'marketplace_badge_invalid_input',
-      message: 'Pine Connect could not validate that marketplace badge request.',
+      message: 'MCP Nexus could not validate that marketplace badge request.',
     });
     expect(marketplaceListingRepository.grantBadge).not.toHaveBeenCalled();
     expect(auditWriter.write).toHaveBeenCalledWith(
@@ -623,7 +623,7 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges/${activeBadgeId}/revoke`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         reason: 'Unsafe revoke reason includes Bearer opaque-token raw-provider-payload.',
       },
@@ -661,7 +661,7 @@ describe('admin marketplace badge routes', () => {
     const revokeResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges/${activeBadgeId}/revoke`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         reason: 'Evidence expired for this environment.',
       },
@@ -669,12 +669,12 @@ describe('admin marketplace badge routes', () => {
     const historyResponse = await app.inject({
       method: 'GET',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const secondRevokeResponse = await app.inject({
       method: 'POST',
       url: `/admin/marketplace/listings/${listingId}/badges/${activeBadgeId}/revoke`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         reason: 'Evidence expired for this environment.',
       },
@@ -723,7 +723,7 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -751,7 +751,7 @@ describe('admin marketplace badge routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/marketplace/listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -816,7 +816,7 @@ function activeBadge(
     badgeKey: 'identity_verified',
     label: 'Identity verified',
     environment: 'local',
-    evidenceSummary: 'Provider identity verified against Pine Connect registry evidence.',
+    evidenceSummary: 'Provider identity verified against MCP Nexus registry evidence.',
     status: 'active',
     grantedByUserId: adminUserId,
     revokedByUserId: null,

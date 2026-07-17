@@ -3,7 +3,7 @@ import { docsNavigation, topNavigationItems } from './docs-navigation';
 import { getAllDocsPages } from './docs-content';
 
 const environmentDependentOriginPattern =
-  /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|[^/]*(?:pine-connect|mcp-nexus|internal|corp|local)[^/]*)/i;
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|[^/]*(?:mcp-nexus|mcp-nexus|internal|corp|local)[^/]*)/i;
 
 export type LinkCheckError = string;
 

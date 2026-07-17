@@ -1,6 +1,6 @@
 # Key Rotation Runbook
 
-This document covers rotation procedures for Pine Connect cryptographic secrets.
+This document covers rotation procedures for MCP Nexus cryptographic secrets.
 
 ## Secrets Requiring Rotation
 
@@ -94,5 +94,5 @@ curl http://localhost:4000/health
 
 # Confirm new session can be created (login via UI, then)
 curl -s http://localhost:4000/user/data \
-  -H "Cookie: pine-connect-session=<new-session>" | jq '.profile.email'
+  -H "Cookie: mcp-nexus-session=<new-session>" | jq '.profile.email'
 ```

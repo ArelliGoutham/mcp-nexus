@@ -1,4 +1,4 @@
-import type { RegistryRepository } from '@pine-connect/registry';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
 

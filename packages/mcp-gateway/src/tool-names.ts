@@ -7,7 +7,7 @@ const externalToolNamePartSchema = z
   .regex(/^[a-z0-9]+(?:_[a-z0-9]+)*$/u);
 
 /**
- * MCP management tools exposed directly by the Pine Connect gateway.
+ * MCP management tools exposed directly by the MCP Nexus gateway.
  */
 export const managementToolNames = [
   'list_connectors',
@@ -18,7 +18,7 @@ export const managementToolNames = [
 ] as const;
 
 /**
- * Name of a Pine Connect MCP management tool.
+ * Name of a MCP Nexus MCP management tool.
  */
 export type ManagementToolName = (typeof managementToolNames)[number];
 

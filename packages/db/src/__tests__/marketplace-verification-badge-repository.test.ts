@@ -13,7 +13,7 @@ import { KyselyRegistryRepository } from '../registry/kysely-registry-repository
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://nexus:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository badge persistence', () => {
   let db: Kysely<PineDatabase>;
@@ -42,7 +42,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository badge per
       listingId: listing.id,
       badgeKey: 'identity_verified',
       environment: 'local',
-      evidenceSummary: 'Provider identity verified against Pine registry records.',
+      evidenceSummary: 'Provider identity verified against MCP Nexus registry records.',
       grantedByUserId: adminUser.id,
     });
 
@@ -167,7 +167,7 @@ describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository badge per
           environment: 'local',
           status: 'active',
           evidenceSummary: 'Provider identity verified for local marketplace testing.',
-          guidance: 'Pine Connect has granted this badge for the scoped environment.',
+          guidance: 'MCP Nexus has granted this badge for the scoped environment.',
         }),
         expect.objectContaining({
           badgeKey: 'oauth_verified',

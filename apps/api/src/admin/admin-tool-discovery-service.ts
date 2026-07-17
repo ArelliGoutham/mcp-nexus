@@ -1,12 +1,12 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import {
   type AdminMcpToolSummary,
   type EndpointEnvironment,
   type McpToolUpdateInput,
   type RegistryRepository,
-} from '@pine-connect/registry';
-import type { ProviderMcpClient, ProviderMcpSafeError } from '@pine-connect/router';
+} from '@mcp-nexus/registry';
+import type { ProviderMcpClient, ProviderMcpSafeError } from '@mcp-nexus/router';
 import { sanitizeDiscoveredToolsForRegistry } from '../developer/mcp-tool-preview-sanitizer.js';
 import {
   writeAdminMcpToolDiscoveryAuditEvent,
@@ -119,7 +119,7 @@ export class AdminToolDiscoveryService {
         ok: false,
         error: {
           code: 'mcp_server_not_found',
-          message: 'Pine Connect could not find that MCP server.',
+          message: 'MCP Nexus could not find that MCP server.',
           retryable: false,
         },
       };
@@ -134,7 +134,7 @@ export class AdminToolDiscoveryService {
         ok: false,
         error: {
           code: 'mcp_endpoint_not_found',
-          message: 'Pine Connect could not find an active MCP endpoint for discovery.',
+          message: 'MCP Nexus could not find an active MCP endpoint for discovery.',
           retryable: false,
         },
       };

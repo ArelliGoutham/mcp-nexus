@@ -30,9 +30,9 @@ Phase 2 admin command evidence status: pending
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| pnpm --filter @pine-connect/api test -- admin-route.test.ts openapi-generation.test.ts | pending | Caller-supplied Phase 2 admin command evidence pending |
-| pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx | pending | Caller-supplied Phase 2 admin command evidence pending |
-| pnpm --filter @pine-connect/docs build | pending | Caller-supplied Phase 2 admin command evidence pending |
+| pnpm --filter @mcp-nexus/api test -- admin-route.test.ts openapi-generation.test.ts | pending | Caller-supplied Phase 2 admin command evidence pending |
+| pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx | pending | Caller-supplied Phase 2 admin command evidence pending |
+| pnpm --filter @mcp-nexus/docs build | pending | Caller-supplied Phase 2 admin command evidence pending |
 | pnpm typecheck | pending | Caller-supplied Phase 2 admin command evidence pending |
 
 ## Audit And Masking Evidence

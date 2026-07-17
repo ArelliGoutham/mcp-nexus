@@ -13,7 +13,7 @@ deferred/operator-owned until explicitly scheduled.
 without weakening the gateway, OAuth, vault, permission, masking, audit, and runtime safety
 boundaries.
 
-**Product doc:** `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
+**Product doc:** `docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md`
 
 **Architecture:** Phase 9 keeps the existing MCP gateway as the runtime source of truth. It adds
 profile-driven AI-client app distribution readiness, typed SDK foundations, docs/examples, and
@@ -90,7 +90,7 @@ Evidence:
 - `pnpm smoke:phase9:distribution-contract` writes
   `docs/templates/phase-9-distribution-contract-evidence.md` with source status `pass` and manual
   validation status `blocked`.
-- `pnpm --filter @pine-connect/docs check` passes for the updated product and roadmap docs.
+- `pnpm --filter @mcp-nexus/docs check` passes for the updated product and roadmap docs.
 
 ### Slice 74: ChatGPT And MCP Apps Distribution Readiness
 
@@ -123,7 +123,7 @@ Evidence:
 - `pnpm smoke:phase9:apps-readiness` writes
   `docs/templates/phase-9-apps-readiness-evidence.md` with source status `pass` and manual/live app
   validation status `blocked`.
-- `pnpm --filter @pine-connect/docs check` passes for the added authored docs pages.
+- `pnpm --filter @mcp-nexus/docs check` passes for the added authored docs pages.
 
 ### Slice 75: Consumer TypeScript SDK Foundation
 
@@ -134,7 +134,7 @@ Goal: Create the first typed SDK surface for applications that call MCP Nexus-ap
 Deliverables:
 
 - [x] Workspace package, likely `packages/sdk-client`, published internally as
-  `@pine-connect/client` until the final package name is chosen.
+  `@mcp-nexus/client` until the final package name is chosen.
 - [x] `McpNexusClient` constructor with `baseUrl`, caller-supplied `accessToken`, optional
   `fetch`, timeout, and request ID options.
 - [x] Typed methods for:
@@ -161,7 +161,7 @@ Evidence:
   thrown error messages or debug metadata.
 - Tests cover typed errors and request ID propagation.
 - SDK examples use placeholder token variables only, not live-looking token values.
-- `pnpm --filter @pine-connect/client test`, `typecheck`, `lint`, and `build` pass.
+- `pnpm --filter @mcp-nexus/client test`, `typecheck`, `lint`, and `build` pass.
 
 ### Slice 76: Consumer SDK Docs, Examples, And Contract Tests
 
@@ -201,7 +201,7 @@ before they reach MCP Nexus review.
 Deliverables:
 
 - [x] Workspace package, likely `packages/sdk-provider`, published internally as
-  `@pine-connect/provider` until the final package name is chosen.
+  `@mcp-nexus/provider` until the final package name is chosen.
 - [x] Provider, MCP server, endpoint, and tool metadata builders.
 - [x] Local validation for provider slug, MCP server slug, endpoint URL policy, tool name,
   description, input schema presence, risk class, permission group, and confirmation requirement.
@@ -215,10 +215,10 @@ Evidence:
 - Validation aligns with existing developer submission concepts and does not weaken server-side
   review.
 - Exported examples contain only sanitized metadata and safe placeholder URLs.
-- `pnpm --filter @pine-connect/provider test` covers sanitized artifact export, unsafe endpoint
+- `pnpm --filter @mcp-nexus/provider test` covers sanitized artifact export, unsafe endpoint
   URL rejection, endpoint auth-boundary rules, production no-auth guardrails, high-risk
   confirmation metadata, and secret-like schema/metadata stripping.
-- `pnpm --filter @pine-connect/provider typecheck`, `lint`, and `build` pass.
+- `pnpm --filter @mcp-nexus/provider typecheck`, `lint`, and `build` pass.
 
 ### Slice 78: SDK Authentication, Error, Audit, And Observability Safety Review
 
@@ -242,7 +242,7 @@ Evidence:
 - Audit eligibility is reviewed for any new API behavior; documentation-only SDK guidance is marked
   not audit-eligible when it does not change runtime behavior.
 - Observability eligibility is reviewed for SDK request/correlation ID behavior.
-- `pnpm --filter @pine-connect/sdk-safety test` covers redaction, JSON masking, error
+- `pnpm --filter @mcp-nexus/sdk-safety test` covers redaction, JSON masking, error
   serialization, request ID normalization, and sensitive evidence rejection.
 - `node --test scripts/smoke/phase-9-sdk-safety-report.test.mjs` and
   `pnpm smoke:phase9:sdk-safety` pass.

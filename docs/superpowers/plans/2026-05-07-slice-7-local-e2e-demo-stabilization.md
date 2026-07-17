@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make the current local Pine Connect demo path reliable and presentable before adding external provider OAuth, vault, and permission persistence.
+**Goal:** Make the current local MCP Nexus demo path reliable and presentable before adding external provider OAuth, vault, and permission persistence.
 
 **Architecture:** Keep this as a stabilization slice over the existing modular monolith. Do not introduce provider-token storage, durable user-connector records, or partner MCP routing; instead, make the existing local dev-auth, connector portal, MCP OAuth, deep-link, and seeded local registry paths work together repeatably from `main`.
 
@@ -16,8 +16,8 @@ Every implementation agent must read and follow:
 
 - `docs/engineering/agent-development-process.md`
 - `docs/engineering/module-boundaries.md`
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
 - `docs/development/local-runtime.md`
 - `docs/development/auth-local-testing.md`
@@ -72,8 +72,8 @@ Modify:
 - `apps/api/src/routes/auth-route.ts` - redirect form-based local dev-auth to `/connectors`.
 - `apps/api/src/__tests__/auth-route.test.ts` - cover the local redirect and safe auth-mode behavior.
 - `apps/web/src/lib/public-runtime-config.ts` - expose public auth mode and loopback mismatch helpers.
-- `apps/web/src/app/auth/pine-connect/page.tsx` - render auth actions based on local public auth mode.
-- `apps/web/src/app/auth/pine-connect/page.test.tsx` - cover dev and Keycloak mode auth-page behavior.
+- `apps/web/src/app/auth/mcp-nexus/page.tsx` - render auth actions based on local public auth mode.
+- `apps/web/src/app/auth/mcp-nexus/page.test.tsx` - cover dev and Keycloak mode auth-page behavior.
 - `apps/web/src/lib/connector-api-client.ts` - return safer browser messages for local API failures.
 - `apps/web/src/components/connector-catalog-view.tsx` - show stable authenticated empty/error states.
 - `apps/web/src/components/__tests__/connector-catalog-view.test.tsx` - cover local failure and empty states.
@@ -82,7 +82,7 @@ Modify:
 - `docs/development/local-runtime.md` - add the local E2E smoke path.
 - `docs/development/auth-local-testing.md` - clarify local dev-auth versus Keycloak mode.
 - `docs/development/mcp-local-testing.md` - link the smoke command to MCP OAuth/manual checks.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md` - mark Slice 7 complete after final verification.
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` - mark Slice 7 complete after final verification.
 
 Create:
 
@@ -94,8 +94,8 @@ Create:
 
 - Modify: `.env.example`
 - Modify: `apps/web/src/lib/public-runtime-config.ts`
-- Modify: `apps/web/src/app/auth/pine-connect/page.tsx`
-- Test: `apps/web/src/app/auth/pine-connect/page.test.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.tsx`
+- Test: `apps/web/src/app/auth/mcp-nexus/page.test.tsx`
 
 - [ ] **Step 1: Write failing auth-page tests for dev mode**
 
@@ -105,7 +105,7 @@ Add tests proving the local auth page does not offer Keycloak actions when the p
 it('renders local dev-auth as the primary account action when public auth mode is dev', async () => {
   process.env.NEXT_PUBLIC_AUTH_MODE = 'dev';
 
-  const element = await PineConnectAuthPage({
+  const element = await MCPNexusAuthPage({
     searchParams: Promise.resolve({
       client_name: 'ChatGPT',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -126,7 +126,7 @@ Add a second test proving Keycloak mode hides local dev-auth:
 it('renders Keycloak actions without local dev-auth when public auth mode is keycloak', async () => {
   process.env.NEXT_PUBLIC_AUTH_MODE = 'keycloak';
 
-  const element = await PineConnectAuthPage({
+  const element = await MCPNexusAuthPage({
     searchParams: Promise.resolve({
       client_name: 'ChatGPT',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
@@ -150,7 +150,7 @@ it('renders Keycloak actions without local dev-auth when public auth mode is key
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web test -- src/app/auth/mcp-nexus/page.test.tsx
 ```
 
 Expected: FAIL because `NEXT_PUBLIC_AUTH_MODE` is not read and both Keycloak links plus local dev-auth always render.
@@ -179,7 +179,7 @@ NEXT_PUBLIC_AUTH_MODE=dev
 
 - [ ] **Step 4: Render auth actions by public auth mode**
 
-In `apps/web/src/app/auth/pine-connect/page.tsx`:
+In `apps/web/src/app/auth/mcp-nexus/page.tsx`:
 
 - Import `getPublicAuthMode`.
 - Compute `const publicAuthMode = getPublicAuthMode();`.
@@ -197,8 +197,8 @@ The form action remains:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/app/auth/pine-connect/page.test.tsx
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test -- src/app/auth/mcp-nexus/page.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected: PASS.
@@ -208,7 +208,7 @@ Expected: PASS.
 Run:
 
 ```bash
-git add .env.example apps/web/src/lib/public-runtime-config.ts apps/web/src/app/auth/pine-connect/page.tsx apps/web/src/app/auth/pine-connect/page.test.tsx
+git add .env.example apps/web/src/lib/public-runtime-config.ts apps/web/src/app/auth/mcp-nexus/page.tsx apps/web/src/app/auth/mcp-nexus/page.test.tsx
 git commit -m "fix: align local auth page with auth mode"
 ```
 
@@ -237,7 +237,7 @@ expect(response.headers.location).toBe('http://localhost:3000/connectors');
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/auth-route.test.ts
 ```
 
 Expected: FAIL because form local dev-auth currently redirects to `APP_BASE_URL` root.
@@ -261,8 +261,8 @@ return reply.redirect(new URL('/connectors', config.urls.appBaseUrl).toString())
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test -- src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 Expected: PASS.
@@ -301,7 +301,7 @@ it('shows a stable local API unavailable message when the session check cannot r
 
   render(<ConnectorCatalogView />);
 
-  expect(await screen.findByText('Pine Connect API is unavailable. Try again shortly.')).toBeTruthy();
+  expect(await screen.findByText('MCP Nexus API is unavailable. Try again shortly.')).toBeTruthy();
 });
 ```
 
@@ -319,7 +319,7 @@ it('shows an authenticated empty catalog state', async () => {
             authenticated: true,
             user: {
               id: '11111111-1111-4111-8111-111111111111',
-              email: 'local-user@pineconnect.local',
+              email: 'local-user@mcpnexus.local',
               displayName: 'Local Test User',
               roles: ['end_user'],
             },
@@ -348,7 +348,7 @@ expect(screen.queryByText(/Slice 6/u)).toBeNull();
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-catalog-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-catalog-view.test.tsx
 ```
 
 Expected: FAIL because generic API errors and empty catalog states are not handled with these messages.
@@ -364,7 +364,7 @@ export function getConnectorApiErrorMessage(error: unknown): string {
   }
 
   if (error instanceof TypeError) {
-    return 'Pine Connect API is unavailable. Try again shortly.';
+    return 'MCP Nexus API is unavailable. Try again shortly.';
   }
 
   return genericConnectorApiErrorMessage;
@@ -416,9 +416,9 @@ const permissionsSuccessMessage =
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-catalog-view.test.tsx
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-action-view.test.tsx
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-catalog-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected: PASS.
@@ -470,13 +470,13 @@ async function main() {
 
   await expectJson(
     `${apiBaseUrl}/auth/session`,
-    { headers: { cookie: `pine_connect_session=${sessionCookie}` } },
-    (body) => body.authenticated === true && body.user?.email === 'local-user@pineconnect.local',
+    { headers: { cookie: `mcp_nexus_session=${sessionCookie}` } },
+    (body) => body.authenticated === true && body.user?.email === 'local-user@mcpnexus.local',
   );
 
   await expectJson(
     `${apiBaseUrl}/connectors/catalog`,
-    { headers: { cookie: `pine_connect_session=${sessionCookie}` } },
+    { headers: { cookie: `mcp_nexus_session=${sessionCookie}` } },
     (body) =>
       Array.isArray(body.categories) &&
       body.categories.some((category) =>
@@ -527,14 +527,14 @@ async function main() {
       }),
       headers: {
         'content-type': 'application/json',
-        cookie: `pine_connect_session=${sessionCookie}`,
+        cookie: `mcp_nexus_session=${sessionCookie}`,
       },
       method: 'POST',
     },
     (body) => body.valid === true && body.action === 'connect_connector',
   );
 
-  console.log('Pine Connect local E2E smoke passed');
+  console.log('MCP Nexus local E2E smoke passed');
 }
 
 async function expectJson(url, init, predicate) {
@@ -563,7 +563,7 @@ async function expectMcp(sessionCookie, payload, predicate) {
 
 function readSessionCookie(response) {
   const setCookie = response.headers.get('set-cookie') ?? '';
-  const match = /pine_connect_session=([^;]+)/u.exec(setCookie);
+  const match = /mcp_nexus_session=([^;]+)/u.exec(setCookie);
   return match?.[1] ?? '';
 }
 
@@ -609,7 +609,7 @@ set -a; . ./.env; set +a; pnpm smoke:local
 Expected:
 
 ```text
-Pine Connect local E2E smoke passed
+MCP Nexus local E2E smoke passed
 ```
 
 - [ ] **Step 4: Commit local smoke command**
@@ -687,7 +687,7 @@ Observability compliance: not applicable.
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [ ] **Step 1: Run full verification**
 
@@ -710,12 +710,12 @@ set -a; . ./.env; set +a; pnpm smoke:local
 Expected:
 
 ```text
-Pine Connect local E2E smoke passed
+MCP Nexus local E2E smoke passed
 ```
 
 - [ ] **Step 3: Update phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, mark:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, mark:
 
 ```markdown
 - [x] Stabilize local E2E demo path.
@@ -734,7 +734,7 @@ Keep these unchecked:
 Run:
 
 ```bash
-git diff -- docs/product/2026-05-05-pine-connect-phase-tracker.md docs/development/local-runtime.md docs/development/auth-local-testing.md docs/development/mcp-local-testing.md
+git diff -- docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/development/local-runtime.md docs/development/auth-local-testing.md docs/development/mcp-local-testing.md
 ```
 
 Expected: documentation reflects only Slice 7 stabilization completion and local demo commands.
@@ -744,7 +744,7 @@ Expected: documentation reflects only Slice 7 stabilization completion and local
 Run:
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: mark local e2e demo stabilization complete"
 ```
 

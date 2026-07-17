@@ -117,7 +117,7 @@ describe('registry schemas', () => {
     });
   });
 
-  it('allows discovered provider tool names that differ from Pine Connect wire names', () => {
+  it('allows discovered provider tool names that differ from MCP Nexus wire names', () => {
     const discoveredTool = discoveredMcpToolInputSchema.parse({
       name: 'search.products',
       wireName: 'swiggy_instamart__search_products_a1b2c3d4',

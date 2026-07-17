@@ -23,7 +23,7 @@ growth.
 - Reject provider endpoint URLs that contain credentials or unsafe schemes.
 - Disable provider-call HTTP redirects so a public URL cannot redirect into private infrastructure.
 - Keep local fixture support by allowing private provider endpoints only when the API factory runs
-  with `PINE_ENV=local`.
+  with `MCP_NEXUS_ENV=local`.
 - Add explicit API body-size and in-memory HTTP rate-limit configuration.
 - Keep `/health` exempt from rate limiting so Compose and blackbox liveness checks remain stable.
 - Add a repository CI workflow that runs test, typecheck, lint, and Compose syntax validation.

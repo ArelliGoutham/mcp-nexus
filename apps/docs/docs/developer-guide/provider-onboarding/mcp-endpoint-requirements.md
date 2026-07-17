@@ -6,9 +6,9 @@ sidebar_label: MCP endpoint requirements
 
 # MCP endpoint requirements
 
-Pine Connect expects partner-hosted MCP servers. Provider teams host the MCP
-server, own the endpoint implementation, and submit endpoint metadata for Pine
-Connect validation and review. Pine Connect validates the submitted endpoint
+MCP Nexus expects partner-hosted MCP servers. Provider teams host the MCP
+server, own the endpoint implementation, and submit endpoint metadata for MCP Nexus
+Connect validation and review. MCP Nexus validates the submitted endpoint
 and, after approval, routes runtime MCP traffic to the partner-hosted server.
 
 ## Transport and validation contract
@@ -39,8 +39,8 @@ production credentials, private production hosts, or raw provider response
 bodies.
 
 Production endpoints require auth. Submit production endpoints with an auth
-configuration that Pine Connect can review and validate for the production
-environment. Pine Connect rejects production no-auth endpoints, even if a lower
+configuration that MCP Nexus can review and validate for the production
+environment. MCP Nexus rejects production no-auth endpoints, even if a lower
 environment endpoint was allowed to run without auth for local or sandbox
 validation.
 
@@ -50,7 +50,7 @@ sandbox credentials, or fake-data endpoints as production evidence.
 ## Safe write and read boundary
 
 Endpoint URLs and auth references are write-side sensitive. Submit them only
-through the provider onboarding write workflow or Pine admin review workflow.
+through the provider onboarding write workflow or MCP Nexus admin review workflow.
 Do not paste raw endpoint URLs, private hostnames, auth reference values,
 headers, credentials, tokens, raw auth metadata, raw logs, traces, or provider
 response bodies into docs, tickets, screenshots, review comments, or support
@@ -85,7 +85,7 @@ corresponding generated MDX file exists in this repository.
 
 - [`POST /developer/mcp-server-submissions`](/api-reference/generated/create-an-mcp-server-submission-draft)
 - [`PATCH /developer/mcp-server-submissions/:submissionId`](/api-reference/generated/update-a-developer-owned-mcp-server-submission-draft)
-- [`POST /developer/mcp-server-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-pine-review)
+- [`POST /developer/mcp-server-submissions/:submissionId/submit`](/api-reference/generated/submit-a-developer-owned-mcp-server-submission-for-mcp-nexus-review)
 - [`POST /developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/validation-runs`](/api-reference/generated/request-safe-mcp-endpoint-validation-for-a-developer-submission)
 - [`GET /developer/mcp-server-submissions/:submissionId/validation-runs`](/api-reference/generated/list-safe-mcp-endpoint-validation-runs-for-a-developer-submission)
 - [`POST /developer/mcp-server-submissions/:submissionId/endpoints/:endpointSubmissionId/tool-previews`](/api-reference/generated/request-a-safe-mcp-tools-list-preview-for-a-developer-submission)

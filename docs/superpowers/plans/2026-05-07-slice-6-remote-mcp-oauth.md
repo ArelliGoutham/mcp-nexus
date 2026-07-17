@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make Pine Connect registrable by ChatGPT-style remote MCP clients by adding MCP OAuth discovery, dynamic client registration, PKCE authorization code exchange, and bearer access-token validation for `/mcp`.
+**Goal:** Make MCP Nexus registrable by ChatGPT-style remote MCP clients by adding MCP OAuth discovery, dynamic client registration, PKCE authorization code exchange, and bearer access-token validation for `/mcp`.
 
-**Architecture:** Keep Pine Connect as a modular monolith. Put OAuth protocol rules, access-token signing, PKCE validation, and port interfaces in `packages/auth`; put PostgreSQL persistence adapters in `packages/db`; put HTTP metadata, registration, authorize, token, and MCP challenge behavior in `apps/api`. This slice is for Pine Connect MCP client authorization only; external provider OAuth, token vault, durable provider connections, and tool permission persistence remain later slices.
+**Architecture:** Keep MCP Nexus as a modular monolith. Put OAuth protocol rules, access-token signing, PKCE validation, and port interfaces in `packages/auth`; put PostgreSQL persistence adapters in `packages/db`; put HTTP metadata, registration, authorize, token, and MCP challenge behavior in `apps/api`. This slice is for MCP Nexus MCP client authorization only; external provider OAuth, token vault, durable provider connections, and tool permission persistence remain later slices.
 
 **Tech Stack:** TypeScript, Fastify, Zod, jose, PostgreSQL/Kysely, Vitest, official MCP SDK, Keycloak-compatible local auth boundary.
 
@@ -16,8 +16,8 @@ Every implementation agent must read and follow:
 
 - `docs/engineering/agent-development-process.md`
 - `docs/engineering/module-boundaries.md`
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
 
 The process file is mandatory repo policy. Before any subagent or inline worker starts a task, it must explicitly confirm it has read `docs/engineering/agent-development-process.md` and must follow its workflow for TDD, spec compliance, audit compliance, observability compliance, code quality review, verification, commit hygiene, and completion reporting.
@@ -35,13 +35,13 @@ Observability compliance: passed/not applicable
 
 Build in this slice:
 
-- OAuth Protected Resource Metadata for the Pine Connect MCP resource.
-- OAuth Authorization Server Metadata for Pine Connect's built-in auth server surface.
+- OAuth Protected Resource Metadata for the MCP Nexus MCP resource.
+- OAuth Authorization Server Metadata for MCP Nexus's built-in auth server surface.
 - JWKS metadata for access-token verification by compatible clients and diagnostics.
 - Dynamic Client Registration for public MCP clients.
 - Authorization-code flow with PKCE S256.
 - Local dev-auth compatible authorization for a presentable tunnel demo.
-- Short-lived Pine Connect MCP access tokens bound to `MCP_PUBLIC_URL` as audience/resource.
+- Short-lived MCP Nexus MCP access tokens bound to `MCP_PUBLIC_URL` as audience/resource.
 - `/mcp` bearer-token validation for real MCP access tokens.
 - Standards-aligned 401 `WWW-Authenticate` challenge that points clients to protected-resource metadata.
 - Audit events for client registration, authorization-code issue/deny, token issue/deny, and MCP token validation deny.
@@ -80,7 +80,7 @@ References:
 Create:
 
 - `packages/auth/src/mcp-oauth-schemas.ts` - OAuth request/response schemas and exported types.
-- `packages/auth/src/mcp-oauth-token-codec.ts` - JOSE access-token signer/verifier for Pine Connect MCP tokens.
+- `packages/auth/src/mcp-oauth-token-codec.ts` - JOSE access-token signer/verifier for MCP Nexus MCP tokens.
 - `packages/auth/src/mcp-oauth-service.ts` - Dynamic client registration, authorization-code issue, token exchange, and access-token verification.
 - `packages/auth/src/__tests__/mcp-oauth-service.test.ts` - pure service tests.
 - `packages/auth/src/__tests__/mcp-oauth-token-codec.test.ts` - access-token codec tests.
@@ -111,7 +111,7 @@ Modify:
 - `apps/api/src/routes/mcp-route.ts` - return standards-aligned 401 challenge.
 - `docs/development/mcp-local-testing.md` - add OAuth registration smoke.
 - `docs/development/local-runtime.md` - document local tunnel OAuth config.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md` - track this new interstitial slice.
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` - track this new interstitial slice.
 
 ## Task 0: Fresh Worktree Verification Fix
 
@@ -127,14 +127,14 @@ Run:
 pnpm verify
 ```
 
-Expected before fix: `@pine-connect/deep-links` tests fail in a fresh worktree because `@pine-connect/registry` package exports point at `dist`, and `dist` has not been built.
+Expected before fix: `@mcp-nexus/deep-links` tests fail in a fresh worktree because `@mcp-nexus/registry` package exports point at `dist`, and `dist` has not been built.
 
 - [x] **Step 2: Build registry before deep-link tests**
 
 Set `packages/deep-links/package.json` script:
 
 ```json
-"test": "pnpm --filter @pine-connect/registry build && vitest run"
+"test": "pnpm --filter @mcp-nexus/registry build && vitest run"
 ```
 
 - [x] **Step 3: Verify focused and full checks**
@@ -142,7 +142,7 @@ Set `packages/deep-links/package.json` script:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/deep-links test
+pnpm --filter @mcp-nexus/deep-links test
 pnpm verify
 ```
 
@@ -199,7 +199,7 @@ it('rejects MCP OAuth access-token TTL values below 60 seconds', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 ```
 
 Expected: fail because `config.mcpOAuth` does not exist.
@@ -258,12 +258,12 @@ describe('MCP OAuth schemas', () => {
       redirect_uri: 'https://chat.openai.com/aip/plugin',
       code_challenge: 'a'.repeat(43),
       code_challenge_method: 'S256',
-      resource: 'https://demo.pineconnect.example/mcp',
+      resource: 'https://demo.mcpnexus.example/mcp',
       scope: 'mcp:tools',
       state: 'state-value',
     });
 
-    expect(parsed.resource).toBe('https://demo.pineconnect.example/mcp');
+    expect(parsed.resource).toBe('https://demo.mcpnexus.example/mcp');
   });
 
   it('rejects authorization requests without PKCE S256', () => {
@@ -274,7 +274,7 @@ describe('MCP OAuth schemas', () => {
         redirect_uri: 'https://chat.openai.com/aip/plugin',
         code_challenge: 'a'.repeat(43),
         code_challenge_method: 'plain',
-        resource: 'https://demo.pineconnect.example/mcp',
+        resource: 'https://demo.mcpnexus.example/mcp',
       }),
     ).toThrow();
   });
@@ -299,7 +299,7 @@ describe('MCP OAuth schemas', () => {
       client_id: 'pc_client_test',
       redirect_uri: 'https://chat.openai.com/aip/plugin',
       code_verifier: 'v'.repeat(64),
-      resource: 'https://demo.pineconnect.example/mcp',
+      resource: 'https://demo.mcpnexus.example/mcp',
     });
 
     expect(parsed.grant_type).toBe('authorization_code');
@@ -368,10 +368,10 @@ Export from `packages/auth/src/index.ts`.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/auth test -- src/__tests__/mcp-oauth-schemas.test.ts
-pnpm --filter @pine-connect/auth typecheck
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/auth test -- src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth typecheck
+pnpm --filter @mcp-nexus/auth lint
 ```
 
 - [x] **Step 7: Commit**
@@ -517,9 +517,9 @@ const codeHash = `sha256:${createHash('sha256').update(code).digest('hex')}`;
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- src/__tests__/mcp-oauth-token-codec.test.ts src/__tests__/mcp-oauth-service.test.ts
-pnpm --filter @pine-connect/auth typecheck
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth test -- src/__tests__/mcp-oauth-token-codec.test.ts src/__tests__/mcp-oauth-service.test.ts
+pnpm --filter @mcp-nexus/auth typecheck
+pnpm --filter @mcp-nexus/auth lint
 ```
 
 - [x] **Step 7: Commit**
@@ -632,9 +632,9 @@ returning *
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/mcp-oauth-repository.test.ts
-pnpm --filter @pine-connect/db typecheck
-pnpm --filter @pine-connect/db lint
+pnpm --filter @mcp-nexus/db test -- src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/mcp-oauth-repository.test.ts
+pnpm --filter @mcp-nexus/db typecheck
+pnpm --filter @mcp-nexus/db lint
 ```
 
 - [x] **Step 6: Commit**
@@ -731,11 +731,11 @@ For `GET /oauth/authorize`:
 
 - parse `authorizationRequestSchema`.
 - require `request.resource === config.urls.mcpPublicUrl`.
-- if a Pine session cookie exists, resolve it.
-- if no Pine session exists and `PINE_ENV=local` plus `AUTH_MODE=dev`, create a local user session through `continueAsLocalUser`.
-- if no Pine session exists outside local dev mode, redirect to `/auth/pine-connect` with safe AI-client fields and return after future Keycloak callback work.
+- if a MCP Nexus session cookie exists, resolve it.
+- if no MCP Nexus session exists and `MCP_NEXUS_ENV=local` plus `AUTH_MODE=dev`, create a local user session through `continueAsLocalUser`.
+- if no MCP Nexus session exists outside local dev mode, redirect to `/auth/mcp-nexus` with safe AI-client fields and return after future Keycloak callback work.
 - create an authorization code through `mcpOAuthService.createAuthorizationCode`.
-- set Pine session cookie when local dev mode created one.
+- set MCP Nexus session cookie when local dev mode created one.
 - redirect to exact `redirect_uri` with `code` and optional `state`.
 
 - [x] **Step 5: Implement token exchange**
@@ -768,9 +768,9 @@ Add `mcpOAuthService` to `ApiServiceBundle`, instantiate it with:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-oauth-route.test.ts
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 - [x] **Step 8: Commit**
@@ -797,7 +797,7 @@ Add tests proving:
 - valid MCP access token authenticates `/mcp`.
 - missing auth receives 401 with `WWW-Authenticate` header containing `resource_metadata`.
 - invalid bearer token receives 401 and does not fall back to local bearer-session bridge outside local dev.
-- local bearer-session bridge still works in `PINE_ENV=local`.
+- local bearer-session bridge still works in `MCP_NEXUS_ENV=local`.
 - access token with wrong audience is rejected.
 
 - [x] **Step 2: Implement challenge helper**
@@ -834,9 +834,9 @@ return reply.code(401).send(jsonRpcError(...));
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-auth.test.ts src/__tests__/mcp-route.test.ts src/__tests__/mcp-oauth-integration.test.ts
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-auth.test.ts src/__tests__/mcp-route.test.ts src/__tests__/mcp-oauth-integration.test.ts
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 - [x] **Step 6: Commit**
@@ -867,7 +867,7 @@ Expected: `registerTool` accepts an `_meta?: Record<string, unknown>` field in t
 
 - [x] **Step 2: Write failing security metadata tests**
 
-Create or update `apps/api/src/__tests__/mcp-server-factory.test.ts` so `tools/list` includes Pine Connect OAuth metadata on each management tool. The expected `_meta` must include:
+Create or update `apps/api/src/__tests__/mcp-server-factory.test.ts` so `tools/list` includes MCP Nexus OAuth metadata on each management tool. The expected `_meta` must include:
 
 ```ts
 {
@@ -907,16 +907,16 @@ In `apps/api/src/mcp/mcp-server-factory.ts`, add:
 _meta: createMcpToolSecurityMetadata(),
 ```
 
-to the `registerTool` config object for all Pine Connect management tools.
+to the `registerTool` config object for all MCP Nexus management tools.
 
 - [x] **Step 5: Verify**
 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-server-factory.test.ts src/__tests__/mcp-route.test.ts
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-server-factory.test.ts src/__tests__/mcp-route.test.ts
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 - [x] **Step 6: Commit**
@@ -932,8 +932,8 @@ git commit -m "feat: advertise MCP tool OAuth security metadata"
 
 - Modify: `docs/development/mcp-local-testing.md`
 - Modify: `docs/development/local-runtime.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `/tmp/pine-connect-flow.html` only if the temporary file is still useful; do not commit it.
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `/tmp/mcp-nexus-flow.html` only if the temporary file is still useful; do not commit it.
 
 - [x] **Step 1: Add OAuth smoke commands**
 
@@ -974,7 +974,7 @@ pnpm verify
 - [x] **Step 4: Commit**
 
 ```bash
-git add docs/development/mcp-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add docs/development/mcp-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: add MCP OAuth local registration smoke"
 ```
 
@@ -1018,6 +1018,6 @@ Expected:
 - Dynamic client registration works for a public MCP client.
 - Authorization-code flow uses exact redirect URI validation and PKCE S256.
 - Token exchange returns a short-lived bearer access token.
-- `/mcp` accepts valid Pine Connect MCP access tokens and rejects wrong-audience tokens.
+- `/mcp` accepts valid MCP Nexus MCP access tokens and rejects wrong-audience tokens.
 - Local dev-auth bridge still works for CLI/local smoke.
 - Audit and logging controls do not expose raw auth codes, access tokens, session cookies, or code verifiers.

@@ -87,7 +87,7 @@ Phase 4 command evidence status: pending
 - pass: tool_preview_handoff marker masked - tool_preview_handoff marker present: masked
 - pass: tool_preview_handoff marker import - tool_preview_handoff marker present: import
 
-### Pine review and approval control evidence
+### MCP Nexus review and approval control evidence
 
 - pass: apps/api/src/admin/admin-provider-submission-review-service.ts exists - apps/api/src/admin/admin-provider-submission-review-service.ts source artifact present
 - pass: apps/api/src/admin/admin-mcp-server-submission-review-service.ts exists - apps/api/src/admin/admin-mcp-server-submission-review-service.ts source artifact present
@@ -122,13 +122,13 @@ Phase 4 command evidence status: pending
 
 ### Docs and OpenAPI evidence
 
-- pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json source artifact present
+- pass: apps/docs/static/openapi/mcp-nexus-api.json exists - apps/docs/static/openapi/mcp-nexus-api.json source artifact present
 - pass: apps/docs/src/lib/docs-routes.json exists - apps/docs/src/lib/docs-routes.json source artifact present
 - pass: apps/docs/src/content/docs/changelog/overview.mdoc exists - apps/docs/src/content/docs/changelog/overview.mdoc source artifact present
 - pass: apps/docs/src/content/docs/changelog/phase-4-developer-release-gate.mdoc exists - apps/docs/src/content/docs/changelog/phase-4-developer-release-gate.mdoc source artifact present
 - pass: apps/docs/src/content/docs/connectors/provider-onboarding.mdoc exists - apps/docs/src/content/docs/connectors/provider-onboarding.mdoc source artifact present
 - pass: apps/docs/src/content/docs/connectors/sandbox-validation.mdoc exists - apps/docs/src/content/docs/connectors/sandbox-validation.mdoc source artifact present
-- pass: docs/product/2026-05-05-pine-connect-phase-tracker.md exists - docs/product/2026-05-05-pine-connect-phase-tracker.md source artifact present
+- pass: docs/product/2026-05-05-mcp-nexus-phase-tracker.md exists - docs/product/2026-05-05-mcp-nexus-phase-tracker.md source artifact present
 - pass: docs_openapi marker openapi - docs_openapi marker present: openapi
 - pass: docs_openapi marker developer - docs_openapi marker present: developer
 - pass: docs_openapi marker validation - docs_openapi marker present: validation
@@ -138,13 +138,13 @@ Phase 4 command evidence status: pending
 | Check | Status | Evidence |
 | --- | --- | --- |
 | pnpm smoke:phase4:developer-release | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm --filter @pine-connect/docs build | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm --filter @mcp-nexus/docs build | pending | Operator has not supplied sanitized command evidence for this release gate run. |
 
 ## Evidence Boundary
 
 This report is generated from committed Phase 4 source, tests, docs, generated OpenAPI output, and local smoke-report boundaries. It does not require live provider credentials, running services, or production infrastructure.
 
-The gate proves local and lower-environment readiness for controlled external developer onboarding. External provider developers still cannot approve provider submissions, promote production endpoints, enable runtime tools, or bypass Pine admin/security review.
+The gate proves local and lower-environment readiness for controlled external developer onboarding. External provider developers still cannot approve provider submissions, promote production endpoints, enable runtime tools, or bypass MCP Nexus admin/security review.
 
 Live provider validation, production allow-listing, managed secret storage, SIEM or PagerDuty routing, and production credential provisioning remain operator-owned deployment evidence.
 

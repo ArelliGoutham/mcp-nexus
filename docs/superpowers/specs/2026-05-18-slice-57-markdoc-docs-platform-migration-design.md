@@ -49,7 +49,7 @@ Current implementation:
 - Docs config: `apps/docs/docusaurus.config.ts`
 - Sidebar config: `apps/docs/sidebars.ts`
 - Custom CSS: `apps/docs/src/css/custom.css`
-- Generated OpenAPI artifact: `apps/docs/static/openapi/pine-connect-api.json`
+- Generated OpenAPI artifact: `apps/docs/static/openapi/mcp-nexus-api.json`
 - Generated API docs directory: `apps/docs/docs/api-reference/generated`
 
 Authored pages currently in scope for migration:
@@ -261,8 +261,8 @@ Required checks:
 - Focused tests for docs navigation, headings, table of contents, and shell rendering.
 - Link check for authored docs and redirects.
 - No-secrets scan over migrated authored content, snippets, static docs assets, and docs config.
-- `pnpm --filter @pine-connect/docs typecheck`
-- `pnpm --filter @pine-connect/docs build`
+- `pnpm --filter @mcp-nexus/docs typecheck`
+- `pnpm --filter @mcp-nexus/docs build`
 - `pnpm build:docs`
 - Relevant root checks when practical: `pnpm typecheck`, `pnpm lint`, and any focused Phase 6 docs
   smoke added by the implementation.

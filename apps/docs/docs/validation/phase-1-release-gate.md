@@ -19,9 +19,9 @@ Live Swiggy validation remains a separate approved-environment gate.
 ## User-Owned Live Swiggy Checks
 
 - Swiggy OAuth credentials are available only through the approved environment.
-- Swiggy callback allow-list includes the Pine Connect provider callback URL.
+- Swiggy callback allow-list includes the MCP Nexus provider callback URL.
 - Swiggy OTP/provider challenge is completed by the operator.
-- One approved low-risk Swiggy tool call succeeds through Pine Connect.
+- One approved low-risk Swiggy tool call succeeds through MCP Nexus.
 - One unapproved Swiggy tool call is blocked before provider execution.
 - Sanitized evidence is captured without callback URLs, auth codes, callback state, cookies, provider data, tenant/user identifiers, account identifiers, tokens, secrets, or screenshots that expose sensitive runtime details.
 
@@ -30,9 +30,9 @@ Live Swiggy validation remains a separate approved-environment gate.
 ```bash
 set -a; . ./.env; set +a; pnpm smoke:phase1:local-evidence
 set -a; . ./.env; set +a; pnpm smoke:local
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/docs typecheck && pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/docs typecheck && pnpm --filter @mcp-nexus/docs build
 # User/operator-owned: requires approved Swiggy credentials, provider challenge completion, and callback allow-list readiness.
 set -a; . ./.env; set +a; pnpm smoke:swiggy:preflight
 ```
@@ -40,7 +40,7 @@ set -a; . ./.env; set +a; pnpm smoke:swiggy:preflight
 The local evidence command records HTTP checks directly. Command evidence rows default to `pending`;
 after running the remaining local commands, regenerate the evidence with
 `PHASE1_LOCAL_COMMAND_CHECKS_JSON` set to sanitized pass/fail rows. Only include short summaries such
-as `Pine Connect local E2E smoke passed`, never raw command output, URLs with query parameters,
+as `MCP Nexus local E2E smoke passed`, never raw command output, URLs with query parameters,
 tokens, IDs, cookies, provider payloads, or screenshots.
 
 ## Status Rule

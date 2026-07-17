@@ -104,7 +104,7 @@ describe('developer-api-client', () => {
             Promise.resolve({
               error: 'unauthenticated',
               message: 'Sign in to access MCP Nexus developer onboarding.',
-              cookie: 'pine_connect_session=secret',
+              cookie: 'mcp_nexus_session=secret',
             }),
         }),
       ),
@@ -184,7 +184,7 @@ describe('developer-api-client', () => {
   it('returns a safe unavailable message for network failures', () => {
     const error = getDeveloperApiErrorMessage(new TypeError('Failed to fetch token=secret'));
 
-    expect(error).toBe('Pine Connect API is unavailable. Try again shortly.');
+    expect(error).toBe('MCP Nexus API is unavailable. Try again shortly.');
   });
 
   it('returns safe messages from DeveloperApiError only', () => {
@@ -616,7 +616,7 @@ describe('developer-api-client', () => {
           json: () =>
             Promise.resolve({
               error: 'developer_provider_submission_denied',
-              message: 'Your Pine Connect account cannot manage that provider submission.',
+              message: 'Your MCP Nexus account cannot manage that provider submission.',
               refreshToken: 'provider-secret',
             }),
         }),
@@ -625,7 +625,7 @@ describe('developer-api-client', () => {
 
     await expect(listProviderSubmissions()).rejects.toMatchObject({
       statusCode: 403,
-      userMessage: 'Your Pine Connect account cannot manage that provider submission.',
+      userMessage: 'Your MCP Nexus account cannot manage that provider submission.',
     });
   });
 
@@ -1032,7 +1032,7 @@ describe('developer-api-client', () => {
           json: () =>
             Promise.resolve({
               error: 'developer_mcp_endpoint_validation_denied',
-              message: 'Your Pine Connect account cannot validate that MCP endpoint submission.',
+              message: 'Your MCP Nexus account cannot validate that MCP endpoint submission.',
               reason: 'editable_submission_required',
               endpointUrl: 'https://mcp.swiggy.example/prod',
               authSecret: 'oauth-secret',
@@ -1043,7 +1043,7 @@ describe('developer-api-client', () => {
 
     await expect(listMcpEndpointValidationRuns('mcp-submission-1')).rejects.toMatchObject({
       statusCode: 403,
-      userMessage: 'Your Pine Connect account cannot validate that MCP endpoint submission.',
+      userMessage: 'Your MCP Nexus account cannot validate that MCP endpoint submission.',
     });
   });
 
@@ -1199,7 +1199,7 @@ describe('developer-api-client', () => {
           json: () =>
             Promise.resolve({
               error: 'developer_mcp_tool_preview_denied',
-              message: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+              message: 'Your MCP Nexus account cannot preview that MCP endpoint submission.',
               reason: 'fresh_passed_validation_required',
               endpointUrl: 'https://mcp.swiggy.example/prod',
               authSecret: 'oauth-secret',
@@ -1211,7 +1211,7 @@ describe('developer-api-client', () => {
     await expect(requestMcpToolPreviewRun('mcp-submission-1', 'endpoint-1')).rejects.toMatchObject({
       statusCode: 403,
       reason: 'fresh_passed_validation_required',
-      userMessage: 'Your Pine Connect account cannot preview that MCP endpoint submission.',
+      userMessage: 'Your MCP Nexus account cannot preview that MCP endpoint submission.',
     });
   });
 
@@ -1398,7 +1398,7 @@ describe('developer-api-client', () => {
         json: () =>
           Promise.resolve({
             error: 'developer_provider_analytics_denied',
-            message: 'Your Pine Connect account cannot access provider analytics for that provider.',
+            message: 'Your MCP Nexus account cannot access provider analytics for that provider.',
             reason: 'provider_membership_required',
             endpointUrl: 'https://mcp.provider.example/sse',
           }),
@@ -1409,7 +1409,7 @@ describe('developer-api-client', () => {
         json: () =>
           Promise.resolve({
             error: 'developer_provider_analytics_unavailable',
-            message: 'Pine Connect could not load provider analytics. Try again shortly.',
+            message: 'MCP Nexus could not load provider analytics. Try again shortly.',
             requestId: 'req-unsafe',
           }),
       });
@@ -1427,11 +1427,11 @@ describe('developer-api-client', () => {
     await expect(getProviderAnalyticsSummary('provider-1')).rejects.toMatchObject({
       statusCode: 403,
       reason: 'provider_membership_required',
-      userMessage: 'Your Pine Connect account cannot access provider analytics for that provider.',
+      userMessage: 'Your MCP Nexus account cannot access provider analytics for that provider.',
     });
     await expect(getProviderAnalyticsSummary('provider-1')).rejects.toMatchObject({
       statusCode: 503,
-      userMessage: 'Pine Connect could not load provider analytics. Try again shortly.',
+      userMessage: 'MCP Nexus could not load provider analytics. Try again shortly.',
     });
   });
 
@@ -1539,7 +1539,7 @@ describe('developer-api-client', () => {
           json: () =>
             Promise.resolve({
               error: 'developer_review_feedback_denied',
-              message: 'Your Pine Connect account cannot access developer review feedback.',
+              message: 'Your MCP Nexus account cannot access developer review feedback.',
               reason: 'provider_developer_role_required',
               refreshToken: 'provider-secret',
               authCode: 'secret-code',
@@ -1551,7 +1551,7 @@ describe('developer-api-client', () => {
     await expect(listDeveloperReviewFeedback()).rejects.toMatchObject({
       statusCode: 403,
       reason: 'provider_developer_role_required',
-      userMessage: 'Your Pine Connect account cannot access developer review feedback.',
+      userMessage: 'Your MCP Nexus account cannot access developer review feedback.',
     });
   });
 });
@@ -1648,7 +1648,7 @@ function createDeveloperReviewFeedbackResponse(
       riskReviewStatus: 'required',
       productionGateStatus: 'required',
       safeSummary: 'Validation evidence needs one more production-like run.',
-      updatedByUserId: 'pine-reviewer-1',
+      updatedByUserId: 'nexus-reviewer-1',
       createdAt: '2026-05-14T08:09:00.000Z',
       updatedAt: '2026-05-14T08:10:00.000Z',
       rawProviderResponse: 'bearer raw-token',
@@ -1661,7 +1661,7 @@ function createDeveloperReviewFeedbackResponse(
         resourceType,
         resourceId,
         providerId: 'provider-1',
-        actorUserId: 'pine-reviewer-1',
+        actorUserId: 'nexus-reviewer-1',
         eventType: 'comment_added',
         decision: 'deny',
         visibility: 'developer_visible',
@@ -1684,7 +1684,7 @@ function createDeveloperReviewFeedbackResponse(
         resourceType,
         resourceId,
         providerId: 'provider-1',
-        actorUserId: 'pine-reviewer-1',
+        actorUserId: 'nexus-reviewer-1',
         eventType: 'comment_added',
         decision: 'deny',
         visibility: 'internal',

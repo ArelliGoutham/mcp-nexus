@@ -6,7 +6,7 @@
 
 **Architecture:** Add a dedicated end-user marketplace read path instead of reusing developer/admin review services. The route calls a user marketplace service, which applies a visibility policy and repository safe projection before returning only user-safe DTOs. The customer portal gets marketplace list/detail pages that render live API data and link into existing connector routes.
 
-**Tech Stack:** TypeScript, Fastify, Next.js App Router, React, PostgreSQL/Kysely, Zod, OpenAPI, Vitest, Testing Library, Docusaurus, Pine Connect audit/logging/masking conventions.
+**Tech Stack:** TypeScript, Fastify, Next.js App Router, React, PostgreSQL/Kysely, Zod, OpenAPI, Vitest, Testing Library, Docusaurus, MCP Nexus audit/logging/masking conventions.
 
 ---
 
@@ -14,9 +14,9 @@
 
 - Design spec: `docs/superpowers/specs/2026-05-16-slice-47-user-marketplace-discovery-design.md`
 - Phase roadmap: `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
-- Product doc: `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
-- Core product doc: `docs/product/2026-05-05-pine-connect-product.md`
-- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Product doc: `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
+- Core product doc: `docs/product/2026-05-05-mcp-nexus-product.md`
+- Phase tracker: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Agent process: `docs/engineering/agent-development-process.md`
 
 ## Subagent Execution Contract
@@ -191,7 +191,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts
+  pnpm --filter @mcp-nexus/db test -- marketplace-listing-repository.test.ts
   ```
 
   Expected: fail because `listForUserMarketplace` and `findForUserMarketplace` do not exist.
@@ -394,8 +394,8 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts
-  pnpm --filter @pine-connect/db lint
+  pnpm --filter @mcp-nexus/db test -- marketplace-listing-repository.test.ts
+  pnpm --filter @mcp-nexus/db lint
   ```
 
   Expected: pass.
@@ -429,9 +429,9 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 - Observability eligibility: applicable because the change adds database read behavior.
 - Observability compliance: passed; reads are bounded, count queries are explicit, and the repository does not log unsafe raw search values or secrets.
 - Verification:
-  - `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts`
-  - `pnpm --filter @pine-connect/db lint`
-  - `pnpm --filter @pine-connect/db typecheck`
+  - `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- marketplace-listing-repository.test.ts`
+  - `pnpm --filter @mcp-nexus/db lint`
+  - `pnpm --filter @mcp-nexus/db typecheck`
   - `git diff --check`
 
 ## Task 2: User Marketplace API Service, Policy, Route, And OpenAPI
@@ -461,7 +461,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
     expect(response.statusCode).toBe(401);
     expect(response.json()).toMatchObject({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to browse the marketplace.',
+      message: 'Sign in to MCP Nexus to browse the marketplace.',
     });
   });
 
@@ -525,7 +525,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
     expect(invisible.statusCode).toBe(404);
     expect(invisible.json()).toMatchObject({
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     });
   });
   ```
@@ -537,7 +537,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts
+  pnpm --filter @mcp-nexus/api test -- user-marketplace-route.test.ts
   ```
 
   Expected: fail because the marketplace route and service do not exist.
@@ -552,8 +552,8 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
     ListUserMarketplaceListingsInput,
     UserMarketplaceListing,
     UserMarketplaceListingPage,
-  } from '@pine-connect/db';
-  import type { EndpointEnvironment } from '@pine-connect/registry';
+  } from '@mcp-nexus/db';
+  import type { EndpointEnvironment } from '@mcp-nexus/registry';
   import type { CurrentUserDetails } from '../auth/current-user.js';
 
   export interface UserMarketplaceListingRepository {
@@ -593,8 +593,8 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Create `apps/api/src/marketplace/user-marketplace-audit.ts` with:
 
   ```ts
-  import type { AuditDecision, AuditEventWriter } from '@pine-connect/audit';
-  import type { PineEnvironment } from '@pine-connect/config';
+  import type { AuditDecision, AuditEventWriter } from '@mcp-nexus/audit';
+  import type { PineEnvironment } from '@mcp-nexus/config';
 
   export interface UserMarketplaceAccessAuditInput {
     readonly writer: AuditEventWriter;
@@ -667,19 +667,19 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   const marketplaceErrors = {
     authenticationRequired: {
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to browse the marketplace.',
+      message: 'Sign in to MCP Nexus to browse the marketplace.',
     },
     insufficientRole: {
       error: 'insufficient_role',
-      message: 'Your Pine Connect account cannot access the marketplace.',
+      message: 'Your MCP Nexus account cannot access the marketplace.',
     },
     listingNotFound: {
       error: 'marketplace_listing_not_found',
-      message: 'Pine Connect could not find that marketplace listing.',
+      message: 'MCP Nexus could not find that marketplace listing.',
     },
     authUnavailable: {
       error: 'authentication_unavailable',
-      message: 'Pine Connect could not verify your session. Try again shortly.',
+      message: 'MCP Nexus could not verify your session. Try again shortly.',
     },
   } as const;
   ```
@@ -702,8 +702,8 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts
-  pnpm --filter @pine-connect/api lint
+  pnpm --filter @mcp-nexus/api test -- user-marketplace-route.test.ts
+  pnpm --filter @mcp-nexus/api lint
   ```
 
   Expected: pass.
@@ -738,9 +738,9 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 - Observability eligibility: applicable for marketplace request paths.
 - Observability compliance: route/service paths preserve request IDs and safe reason codes, avoid raw query logging, and avoid exposing endpoint URLs, auth refs, tokens, validation evidence, review notes, or raw tool schemas.
 - Verification:
-  - `pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts openapi-generation.test.ts api-service-factory.test.ts` passed with 46 files and 694 tests.
-  - `pnpm --filter @pine-connect/api lint` passed.
-  - `pnpm --filter @pine-connect/api typecheck` passed.
+  - `pnpm --filter @mcp-nexus/api test -- user-marketplace-route.test.ts openapi-generation.test.ts api-service-factory.test.ts` passed with 46 files and 694 tests.
+  - `pnpm --filter @mcp-nexus/api lint` passed.
+  - `pnpm --filter @mcp-nexus/api typecheck` passed.
   - `git diff --check` passed.
 
 ## Task 3: Customer Marketplace API Client And Portal Navigation
@@ -779,7 +779,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/web test -- user-portal-shell.test.tsx
+  pnpm --filter @mcp-nexus/web test -- user-portal-shell.test.tsx
   ```
 
   Expected: fail because the shell does not support `marketplace`.
@@ -801,11 +801,11 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 
   ```ts
   const safeMarketplaceApiErrorMessages = new Set([
-    'Sign in to Pine Connect to browse the marketplace.',
-    'Your Pine Connect account cannot access the marketplace.',
-    'Pine Connect could not find that marketplace listing.',
-    'Pine Connect could not verify your session. Try again shortly.',
-    'Pine Connect could not load marketplace data. Please try again.',
+    'Sign in to MCP Nexus to browse the marketplace.',
+    'Your MCP Nexus account cannot access the marketplace.',
+    'MCP Nexus could not find that marketplace listing.',
+    'MCP Nexus could not verify your session. Try again shortly.',
+    'MCP Nexus could not load marketplace data. Please try again.',
   ]);
   ```
 
@@ -823,8 +823,8 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/web test -- user-portal-shell.test.tsx
-  pnpm --filter @pine-connect/web lint
+  pnpm --filter @mcp-nexus/web test -- user-portal-shell.test.tsx
+  pnpm --filter @mcp-nexus/web lint
   ```
 
   Expected: pass.
@@ -856,9 +856,9 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 - Observability eligibility: not applicable because this task adds no server/runtime behavior.
 - Observability compliance: not applicable.
 - Verification:
-  - `pnpm --filter @pine-connect/web test -- user-portal-shell.test.tsx marketplace-api-client.test.ts` passed with 24 files and 216 tests.
-  - `pnpm --filter @pine-connect/web lint` passed.
-  - `pnpm --filter @pine-connect/web typecheck` passed.
+  - `pnpm --filter @mcp-nexus/web test -- user-portal-shell.test.tsx marketplace-api-client.test.ts` passed with 24 files and 216 tests.
+  - `pnpm --filter @mcp-nexus/web lint` passed.
+  - `pnpm --filter @mcp-nexus/web typecheck` passed.
   - `git diff --check` passed.
 
 ## Task 4: Customer Marketplace List And Detail UI
@@ -946,7 +946,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx
+  pnpm --filter @mcp-nexus/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx
   ```
 
   Expected: fail because components/routes do not exist.
@@ -1019,8 +1019,8 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx
-  pnpm --filter @pine-connect/web lint
+  pnpm --filter @mcp-nexus/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx
+  pnpm --filter @mcp-nexus/web lint
   ```
 
   Expected: pass.
@@ -1055,9 +1055,9 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 - Observability eligibility: not applicable because this task adds no server/runtime request handling.
 - Observability compliance: not applicable.
 - Verification:
-  - `pnpm --filter @pine-connect/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx` passed with 26 files and 226 tests.
-  - `pnpm --filter @pine-connect/web lint` passed.
-  - `pnpm --filter @pine-connect/web typecheck` passed.
+  - `pnpm --filter @mcp-nexus/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx` passed with 26 files and 226 tests.
+  - `pnpm --filter @mcp-nexus/web lint` passed.
+  - `pnpm --filter @mcp-nexus/web typecheck` passed.
   - `git diff --check` passed.
 
 ## Task 5: Docs, OpenAPI Generation, And Phase Tracker Reconciliation
@@ -1069,7 +1069,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 - Modify: `apps/docs/sidebars.ts`
 - Create: `apps/docs/docs/marketplace/user-marketplace.md`
 - Modify generated API docs under: `apps/docs/docs/api-reference/generated/`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md`
 
 ### Steps
@@ -1088,7 +1088,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Include this masking statement:
 
   ```md
-  Marketplace APIs never return provider tokens, Pine Connect tokens, auth codes,
+  Marketplace APIs never return provider tokens, MCP Nexus tokens, auth codes,
   callback state, session cookies, endpoint auth refs, raw review notes, raw
   validation evidence, raw provider payloads, or endpoint URLs.
   ```
@@ -1105,11 +1105,11 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   pnpm docs:openapi
   ```
 
-  Expected: `apps/docs/static/openapi/pine-connect-api.json` is refreshed and generated files for `GET /marketplace/listings` and `GET /marketplace/listings/:providerSlug/:mcpServerSlug` appear under `apps/docs/docs/api-reference/generated/`.
+  Expected: `apps/docs/static/openapi/mcp-nexus-api.json` is refreshed and generated files for `GET /marketplace/listings` and `GET /marketplace/listings/:providerSlug/:mcpServerSlug` appear under `apps/docs/docs/api-reference/generated/`.
 
 - [x] **Step 4: Update phase tracker and plan status**
 
-  Update `docs/product/2026-05-05-pine-connect-phase-tracker.md` with Slice 47 status and residual boundary that provider analytics remain Slice 48.
+  Update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` with Slice 47 status and residual boundary that provider analytics remain Slice 48.
 
   Update this plan’s "Current Status" section if one is added during execution.
 
@@ -1118,8 +1118,8 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/api test -- openapi-generation.test.ts
-  pnpm --filter @pine-connect/docs build
+  pnpm --filter @mcp-nexus/api test -- openapi-generation.test.ts
+  pnpm --filter @mcp-nexus/docs build
   git diff --check
   ```
 
@@ -1138,7 +1138,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 - [x] **Step 7: Commit Task 5**
 
   ```bash
-  git add apps/docs/sidebars.ts apps/docs/docs/marketplace/user-marketplace.md apps/docs/docs/api-reference/generated docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md
+  git add apps/docs/sidebars.ts apps/docs/docs/marketplace/user-marketplace.md apps/docs/docs/api-reference/generated docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md
   git commit -m "docs: document user marketplace discovery"
   ```
 
@@ -1161,7 +1161,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   `GET /marketplace/listings/:providerSlug/:mcpServerSlug`.
 - Code quality/security review: passed; docs do not include tokens, endpoint
   URLs, raw review notes, raw validation evidence, raw provider payloads, or
-  provider/Pine Connect secrets.
+  provider/MCP Nexus secrets.
 - Audit eligibility: not applicable because this task changes docs only.
 - Audit compliance: not applicable.
 - Observability eligibility: not applicable because this task changes docs only.
@@ -1169,9 +1169,9 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
 - Verification:
   - `pnpm docs:openapi` passed and generated user marketplace API reference
     files.
-  - `pnpm --filter @pine-connect/api test -- openapi-generation.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- openapi-generation.test.ts`
     passed with 46 files and 694 tests.
-  - `pnpm --filter @pine-connect/docs build` passed; Docusaurus reported
+  - `pnpm --filter @mcp-nexus/docs build` passed; Docusaurus reported
     non-blocking generated/theme warnings for `SchemaTabs` default export and
     CSS minification font size.
   - `git diff --check` passed.
@@ -1192,9 +1192,9 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts
-  pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts
-  pnpm --filter @pine-connect/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx user-portal-shell.test.tsx
+  pnpm --filter @mcp-nexus/db test -- marketplace-listing-repository.test.ts
+  pnpm --filter @mcp-nexus/api test -- user-marketplace-route.test.ts
+  pnpm --filter @mcp-nexus/web test -- marketplace-listing-grid-view.test.tsx marketplace-listing-detail-view.test.tsx user-portal-shell.test.tsx
   ```
 
   Expected: pass.
@@ -1207,7 +1207,7 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   pnpm lint
   pnpm typecheck
   pnpm test
-  pnpm --filter @pine-connect/docs build
+  pnpm --filter @mcp-nexus/docs build
   git diff --check
   ```
 
@@ -1287,21 +1287,21 @@ Responsibility: Document marketplace user discovery, visibility gates, safe data
   marketplace URLs, and unsafe asset refs are not exposed through the user
   marketplace API/UI.
 - Verification:
-  - `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- marketplace-listing-repository.test.ts`
+  - `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- marketplace-listing-repository.test.ts`
     passed with 24 files and 134 tests.
-  - `pnpm --filter @pine-connect/api test -- user-marketplace-route.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- user-marketplace-route.test.ts`
     passed with 46 files and 697 tests.
-  - `pnpm --filter @pine-connect/web test -- marketplace-api-client.test.ts marketplace-listing-grid-view.test.tsx`
+  - `pnpm --filter @mcp-nexus/web test -- marketplace-api-client.test.ts marketplace-listing-grid-view.test.tsx`
     passed with 26 files and 228 tests.
-  - `pnpm --filter @pine-connect/db lint`, `pnpm --filter @pine-connect/api lint`,
-    and `pnpm --filter @pine-connect/web lint` passed.
-  - `pnpm --filter @pine-connect/api typecheck` passed.
+  - `pnpm --filter @mcp-nexus/db lint`, `pnpm --filter @mcp-nexus/api lint`,
+    and `pnpm --filter @mcp-nexus/web lint` passed.
+  - `pnpm --filter @mcp-nexus/api typecheck` passed.
   - `pnpm lint` passed.
   - `pnpm typecheck` passed.
   - `pnpm test` passed; the normal DB package run skips DB-backed tests without
     `RUN_DB_TESTS=true`, so the DB-backed marketplace repository test was run
     separately with the required environment flag above.
-  - `pnpm --filter @pine-connect/docs build` passed; existing non-blocking
+  - `pnpm --filter @mcp-nexus/docs build` passed; existing non-blocking
     Docusaurus warnings appeared for generated/theme `SchemaTabs` default export
     and CSS minification font size.
   - `git diff --check` passed.
@@ -1321,7 +1321,7 @@ Before merging to local `main`:
   pnpm lint
   pnpm typecheck
   pnpm test
-  pnpm --filter @pine-connect/docs build
+  pnpm --filter @mcp-nexus/docs build
   git diff --check
   ```
 

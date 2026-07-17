@@ -2,9 +2,9 @@ import type {
   ConsumeStoredDeepLinkInput,
   DeepLinkRecord,
   DeepLinkStore,
-} from '@pine-connect/deep-links';
+} from '@mcp-nexus/deep-links';
 
-const keyPrefix = 'pine-connect:deep-link:';
+const keyPrefix = 'mcp-nexus:deep-link:';
 
 /**
  * Minimal Redis command surface needed by the deep-link store.

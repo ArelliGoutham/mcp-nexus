@@ -6,7 +6,7 @@
 
 **Architecture:** Commercial state is implemented as a domain schema plus Kysely repository, API service, admin routes, and admin UI. Usage reports are generated from existing safe provider analytics aggregates, not raw audit events in route handlers. Commercial operator RBAC, audit metadata validation, and masking checks are enforced server-side.
 
-**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL, Fastify, Next.js, Vitest, Docusaurus OpenAPI generation, Pine Connect audit and provider analytics packages.
+**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL, Fastify, Next.js, Vitest, Docusaurus OpenAPI generation, MCP Nexus audit and provider analytics packages.
 
 ---
 
@@ -35,13 +35,13 @@ Every task must finish with these checks before the next task starts:
 - Modify: `packages/registry/src/index.ts`
 - Modify: `apps/api/src/admin/admin-rbac.ts`
 - Modify: `apps/api/src/__tests__/admin-rbac.test.ts`
-- Modify: `infra/keycloak/pine-connect-realm.json`
+- Modify: `infra/keycloak/mcp-nexus-realm.json`
 
 - [x] **Step 1: Write failing role and commercial schema tests**
 
 Add tests proving:
 
-- `pine_commercial_operator` is accepted as a Pine role.
+- `pine_commercial_operator` is accepted as an MCP Nexus role.
 - admin access resolves `canReadCommercial` and `canMutateCommercial`.
 - commercial plan/status/report schemas accept only code-owned values.
 - billing account/contact refs reject tokens, URLs, emails, phone numbers, card-like values, and secret-looking material.
@@ -49,9 +49,9 @@ Add tests proving:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
-pnpm --filter @pine-connect/registry test -- commercial-readiness.test.ts
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/registry test -- commercial-readiness.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts
 ```
 
 Expected: fail because the role, schema, and RBAC flags do not exist.
@@ -80,7 +80,7 @@ Tests must reject payment credentials, tokens, raw report artifacts, endpoint UR
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts
 ```
 
 Expected: fail because commercial audit schemas do not exist.
@@ -94,10 +94,10 @@ Add strict audit validation for commercial events with safe reason codes and no 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
-pnpm --filter @pine-connect/registry test -- commercial-readiness.test.ts
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/registry test -- commercial-readiness.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts
 ```
 
 Expected: pass.
@@ -138,7 +138,7 @@ Cover:
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts
 ```
 
 Expected: fail because migration and repository do not exist.
@@ -163,14 +163,14 @@ Implement Kysely repository methods:
 - `getUsageReport(reportId)`
 - `listUsageReports(filters)`
 
-Repository input must use domain schemas from `@pine-connect/registry`.
+Repository input must use domain schemas from `@mcp-nexus/registry`.
 
 - [x] **Step 4: Verify Task 2**
 
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts
 ```
 
 Expected: pass.
@@ -210,7 +210,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-commercial-route.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-commercial-route.test.ts
 ```
 
 Expected: fail because routes/services do not exist.
@@ -234,17 +234,17 @@ Add `/admin/commercial` routes and schemas. Add repository to `ApiServiceBundle`
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-commercial-route.test.ts admin-rbac.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-commercial-route.test.ts admin-rbac.test.ts
 ```
 
 Expected: pass.
 
 Verified with:
 
-- `pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-commercial-route.test.ts`
-- `pnpm --filter @pine-connect/api test -- admin-commercial-route.test.ts admin-rbac.test.ts`
-- `pnpm --filter @pine-connect/api typecheck`
-- `pnpm --filter @pine-connect/api openapi:generate`
+- `pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-commercial-route.test.ts`
+- `pnpm --filter @mcp-nexus/api test -- admin-commercial-route.test.ts admin-rbac.test.ts`
+- `pnpm --filter @mcp-nexus/api typecheck`
+- `pnpm --filter @mcp-nexus/api openapi:generate`
 - `git diff --check`
 
 - [x] **Step 5: Task review gate**
@@ -282,7 +282,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx
 ```
 
 Expected: fail because client methods and commercial UI do not exist.
@@ -300,7 +300,7 @@ Add `activeSection="commercial"` route and render profile/report controls inside
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx
 ```
 
 Expected: pass.
@@ -311,9 +311,9 @@ Complete the required per-task gate above.
 
 Verified with:
 
-- `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx`
-- `pnpm --filter @pine-connect/web typecheck`
-- `pnpm --filter @pine-connect/web lint`
+- `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx`
+- `pnpm --filter @mcp-nexus/web typecheck`
+- `pnpm --filter @mcp-nexus/web lint`
 - `git diff --check`
 
 Review completed. Initial review found unsafe commercial profile values could
@@ -327,11 +327,11 @@ bypass with extra digits; fixed and reverified.
 **Files:**
 
 - Generated: `apps/docs/docs/api-reference/generated/*commercial*.mdx`
-- Generated: `apps/docs/static/openapi/pine-connect-api.json`
+- Generated: `apps/docs/static/openapi/mcp-nexus-api.json`
 - Modify: `apps/docs/sidebars.ts`
 - Create: `apps/docs/docs/operations/commercial-readiness.md`
 - Modify: `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] **Step 1: Generate OpenAPI docs**
 
@@ -362,7 +362,7 @@ Mark Slice 50 merged and Slice 51 completed when implementation is verified. Kee
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 rg -n "token|refresh_token|authorization code|password|secret|payment credential|card number|raw payload" apps/docs/docs/operations/commercial-readiness.md docs/superpowers/specs/2026-05-17-slice-51-commercial-readiness-usage-reporting-design.md
 ```
 
@@ -375,7 +375,7 @@ Complete the required per-task gate above.
 Verified with:
 
 - `pnpm docs:openapi`
-- `pnpm --filter @pine-connect/docs build`
+- `pnpm --filter @mcp-nexus/docs build`
 - `rg -n "token|refresh_token|authorization code|password|secret|payment credential|card number|raw payload" apps/docs/docs/operations/commercial-readiness.md docs/superpowers/specs/2026-05-17-slice-51-commercial-readiness-usage-reporting-design.md`
 
 Task 5 review gate completed inline: generated commercial OpenAPI pages are
@@ -389,13 +389,13 @@ language.
 - [x] **Step 1: Run full focused suite**
 
 ```bash
-pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts
-pnpm --filter @pine-connect/registry test -- commercial-readiness.test.ts
-pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts
-pnpm --filter @pine-connect/api test -- admin-commercial-route.test.ts admin-rbac.test.ts api-service-factory.test.ts
-pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts
+pnpm --filter @mcp-nexus/registry test -- commercial-readiness.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-commercial-route.test.ts admin-rbac.test.ts api-service-factory.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] **Step 2: Run broad suite**
@@ -425,20 +425,20 @@ Merged locally to `main` after commit `73e7e26`.
 
 Focused verification completed with:
 
-- `pnpm --filter @pine-connect/registry test -- commercial-readiness.test.ts`
+- `pnpm --filter @mcp-nexus/registry test -- commercial-readiness.test.ts`
   passed with 6 files and 89 tests.
-- `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts`
+- `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts`
   passed with 5 files and 285 tests.
-- `pnpm --filter @pine-connect/auth test -- auth-schemas.test.ts`
+- `pnpm --filter @mcp-nexus/auth test -- auth-schemas.test.ts`
   passed with 9 files and 134 tests.
-- `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts`
+- `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- commercial-readiness-repository.test.ts migration-provider.test.ts`
   passed with 28 files and 183 tests.
-- `pnpm --filter @pine-connect/api test -- admin-commercial-route.test.ts`
+- `pnpm --filter @mcp-nexus/api test -- admin-commercial-route.test.ts`
   passed with 50 files and 785 tests.
-- `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx`
+- `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-shell.test.tsx admin-registry-overview.test.tsx admin-routes.test.tsx`
   passed with 26 files and 267 tests.
 - `pnpm docs:openapi` completed and regenerated commercial API reference pages.
-- `pnpm --filter @pine-connect/docs build` completed successfully; existing Docusaurus export/CSS warnings remain unrelated to Slice 51.
+- `pnpm --filter @mcp-nexus/docs build` completed successfully; existing Docusaurus export/CSS warnings remain unrelated to Slice 51.
 
 Broad verification completed with:
 
