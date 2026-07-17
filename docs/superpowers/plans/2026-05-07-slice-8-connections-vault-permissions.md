@@ -16,8 +16,8 @@ Every implementation agent must read and follow:
 
 - `docs/engineering/agent-development-process.md`
 - `docs/engineering/module-boundaries.md`
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
 - `docs/superpowers/specs/2026-05-07-slice-8-connections-vault-permissions-design.md`
 
@@ -46,7 +46,7 @@ Build in this slice:
 - `UserConnection`, `VaultToken`, and `UserToolPermission` domain schemas and services.
 - Kysely migration, table types, and repository adapters.
 - Local authenticated token cipher plus production/KMS interface boundary.
-- Local-only connection completion for `PINE_ENV=local` and `AUTH_MODE=dev`.
+- Local-only connection completion for `MCP_NEXUS_ENV=local` and `AUTH_MODE=dev`.
 - Authenticated connection status, disconnect, permission read, grant, and revoke APIs.
 - User portal UI for local connection persistence and permission changes.
 - Local smoke coverage for connection persistence and permission persistence.
@@ -134,7 +134,7 @@ Modify:
 - `scripts/smoke/local-e2e-demo-smoke.test.mjs`
 - `docs/development/local-runtime.md`
 - `docs/development/mcp-local-testing.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
 ## Task 1: Add Connection, Vault, And Permission Package Skeletons
@@ -274,9 +274,9 @@ describe('resolveEffectiveToolPermission', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/connections test
-pnpm --filter @pine-connect/vault test
-pnpm --filter @pine-connect/permissions test
+pnpm --filter @mcp-nexus/connections test
+pnpm --filter @mcp-nexus/vault test
+pnpm --filter @mcp-nexus/permissions test
 ```
 
 Expected: fail because the packages do not exist or exports are missing.
@@ -378,12 +378,12 @@ In `packages/permissions/src/permission-service.ts`, implement `resolveEffective
 Run:
 
 ```bash
-pnpm --filter @pine-connect/connections test
-pnpm --filter @pine-connect/vault test
-pnpm --filter @pine-connect/permissions test
-pnpm --filter @pine-connect/connections typecheck
-pnpm --filter @pine-connect/vault typecheck
-pnpm --filter @pine-connect/permissions typecheck
+pnpm --filter @mcp-nexus/connections test
+pnpm --filter @mcp-nexus/vault test
+pnpm --filter @mcp-nexus/permissions test
+pnpm --filter @mcp-nexus/connections typecheck
+pnpm --filter @mcp-nexus/vault typecheck
+pnpm --filter @mcp-nexus/permissions typecheck
 ```
 
 Expected: pass.
@@ -430,7 +430,7 @@ it('rejects local vault encryption outside local and dev', () => {
   expect(() =>
     loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'prod',
+      MCP_NEXUS_ENV: 'prod',
       NODE_ENV: 'production',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
@@ -447,7 +447,7 @@ it('rejects local vault encryption outside local and dev', () => {
 - [ ] **Step 2: Run focused config tests and confirm red**
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 ```
 
 Expected: fail because `config.vault` does not exist.
@@ -480,7 +480,7 @@ readonly vault: {
 
 Rules:
 
-- `TOKEN_ENCRYPTION_MODE=local` is allowed only for `PINE_ENV=local` or `PINE_ENV=dev`.
+- `TOKEN_ENCRYPTION_MODE=local` is allowed only for `MCP_NEXUS_ENV=local` or `MCP_NEXUS_ENV=dev`.
 - `TOKEN_ENCRYPTION_MODE=kms` is required for `uat` and `prod`.
 - `TOKEN_ENCRYPTION_LOCAL_SECRET` must be at least 32 characters when mode is `local`.
 - No config parse errors may include the secret value.
@@ -488,8 +488,8 @@ Rules:
 - [ ] **Step 4: Run focused config tests and confirm green**
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/config typecheck
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/config typecheck
 ```
 
 - [ ] **Step 5: Commit vault config**
@@ -535,7 +535,7 @@ describe('connections vault permissions migration provider', () => {
 - [ ] **Step 2: Run migration provider test and confirm red**
 
 ```bash
-pnpm --filter @pine-connect/db test -- src/__tests__/connections-migration-provider.test.ts
+pnpm --filter @mcp-nexus/db test -- src/__tests__/connections-migration-provider.test.ts
 ```
 
 Expected: fail because migration is not registered.
@@ -608,14 +608,14 @@ Repositories must map snake_case rows to package DTOs and throw safe errors with
 Always run:
 
 ```bash
-pnpm --filter @pine-connect/db test -- src/__tests__/connections-migration-provider.test.ts
-pnpm --filter @pine-connect/db typecheck
+pnpm --filter @mcp-nexus/db test -- src/__tests__/connections-migration-provider.test.ts
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 When local PostgreSQL is available, also run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- src/__tests__/connection-repository.test.ts src/__tests__/vault-token-repository.test.ts src/__tests__/permission-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- src/__tests__/connection-repository.test.ts src/__tests__/vault-token-repository.test.ts src/__tests__/permission-repository.test.ts
 ```
 
 - [ ] **Step 7: Commit persistence**
@@ -659,9 +659,9 @@ Observability eligibility: applicable because database behavior affects request 
 - [ ] **Step 2: Run service tests and confirm red**
 
 ```bash
-pnpm --filter @pine-connect/connections test -- src/__tests__/connection-service.test.ts
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
-pnpm --filter @pine-connect/permissions test -- src/__tests__/permission-service.test.ts
+pnpm --filter @mcp-nexus/connections test -- src/__tests__/connection-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/permissions test -- src/__tests__/permission-service.test.ts
 ```
 
 - [ ] **Step 3: Implement service ports and services**
@@ -691,12 +691,12 @@ Audit metadata may include provider slug, MCP server slug, auth boundary, token 
 - [ ] **Step 4: Run service tests and typechecks**
 
 ```bash
-pnpm --filter @pine-connect/connections test
-pnpm --filter @pine-connect/vault test
-pnpm --filter @pine-connect/permissions test
-pnpm --filter @pine-connect/connections typecheck
-pnpm --filter @pine-connect/vault typecheck
-pnpm --filter @pine-connect/permissions typecheck
+pnpm --filter @mcp-nexus/connections test
+pnpm --filter @mcp-nexus/vault test
+pnpm --filter @mcp-nexus/permissions test
+pnpm --filter @mcp-nexus/connections typecheck
+pnpm --filter @mcp-nexus/vault typecheck
+pnpm --filter @mcp-nexus/permissions typecheck
 ```
 
 - [ ] **Step 5: Commit services**
@@ -746,7 +746,7 @@ Add tests proving:
 - [ ] **Step 3: Run focused API route tests and confirm red**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-connection-route.test.ts src/__tests__/connector-permission-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-connection-route.test.ts src/__tests__/connector-permission-route.test.ts
 ```
 
 - [ ] **Step 4: Wire services into `ApiServiceBundle`**
@@ -781,8 +781,8 @@ Routes must:
 - [ ] **Step 6: Run API route tests and typecheck**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-connection-route.test.ts src/__tests__/connector-permission-route.test.ts
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-connection-route.test.ts src/__tests__/connector-permission-route.test.ts
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 - [ ] **Step 7: Commit API wiring**
@@ -813,7 +813,7 @@ Update tests so:
 - [ ] **Step 2: Run focused test and confirm red**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-deep-link-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-deep-link-route.test.ts
 ```
 
 - [ ] **Step 3: Implement safe persisted-action copy**
@@ -830,8 +830,8 @@ Do not auto-create the connection inside deep-link consumption. The browser conn
 - [ ] **Step 4: Run focused test and typecheck**
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/connector-deep-link-route.test.ts
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test -- src/__tests__/connector-deep-link-route.test.ts
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 - [ ] **Step 5: Commit deep-link copy**
@@ -867,7 +867,7 @@ Add tests proving:
 - [ ] **Step 2: Run focused web tests and confirm red**
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx
 ```
 
 - [ ] **Step 3: Add web API client methods**
@@ -899,8 +899,8 @@ Keep text compact and operational. Do not add marketing copy.
 - [ ] **Step 5: Run focused web tests and typecheck**
 
 ```bash
-pnpm --filter @pine-connect/web test -- src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web test -- src/components/__tests__/connector-detail-view.test.tsx src/components/__tests__/connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 - [ ] **Step 6: Commit web UI**
@@ -986,7 +986,7 @@ Observability eligibility: applicable because smoke validates request-path behav
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 
 - [ ] **Step 1: Run full verification before tracker completion**
@@ -1019,7 +1019,7 @@ In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, mark:
 
 Keep Slice 9 and Slice 10 unchecked.
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add a checked active tracker item after Slice 7:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, add a checked active tracker item after Slice 7:
 
 ```markdown
 - [x] Add durable connection, vault, and permission foundation. Slice 8 added user provider/MCP connection records, encrypted local vault token storage, permission persistence, and local-only connection/permission testing. External provider OAuth callbacks, runtime routing enforcement, and Swiggy validation remain follow-up work.
@@ -1036,7 +1036,7 @@ Do not mark:
 - [ ] **Step 3: Run docs diff review**
 
 ```bash
-git diff -- docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
+git diff -- docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
 ```
 
 Expected: only Slice 8 completion is claimed; Slice 9, Slice 10, Keycloak callback, local MCP validation, and Swiggy validation remain unchecked.
@@ -1044,7 +1044,7 @@ Expected: only Slice 8 completion is claimed; Slice 9, Slice 10, Keycloak callba
 - [ ] **Step 4: Commit tracker updates**
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
 git commit -m "docs: mark slice 8 foundation complete"
 ```
 

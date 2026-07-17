@@ -29,7 +29,7 @@ customer acceptance.
 
 - `node --test scripts/smoke/phase-9-release-gate-report.test.mjs` passes.
 - `pnpm smoke:phase9:release-gate` passes.
-- `pnpm --filter @pine-connect/docs check` passes.
+- `pnpm --filter @mcp-nexus/docs check` passes.
 - `git diff --check` passes.
 - Phase tracker states Phase 9 is locally complete with operator-owned live/manual validation still
   blocked.

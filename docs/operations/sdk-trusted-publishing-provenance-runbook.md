@@ -2,7 +2,7 @@
 
 **Status:** Ready for operator review
 **Phase:** Phase 12 - SDK Publishing Operator Handoff
-**Scope:** `@pine-connect` SDK package publication identity and provenance readiness only
+**Scope:** `@mcp-nexus` SDK package publication identity and provenance readiness only
 
 ## Purpose
 
@@ -25,9 +25,9 @@ Required model:
   repository identity approved by the release owner and security reviewer.
 - **npm trusted publisher package mapping:** each SDK package must have an operator-configured npm
   trusted publisher mapping for:
-  - `@pine-connect/client`
-  - `@pine-connect/provider`
-  - `@pine-connect/sdk-safety`
+  - `@mcp-nexus/client`
+  - `@mcp-nexus/provider`
+  - `@mcp-nexus/sdk-safety`
 - **Manual approval before publish jobs:** any future publish-capable job must require explicit
   human approval before a package can be published.
 - **Provenance enabled where supported:** the publication path must request package provenance when
@@ -158,7 +158,7 @@ handling. Compliance depends on preferring identity-based publishing, making tok
 short-lived and revocable, and excluding secrets from committed docs, logs, screenshots, and evidence.
 
 SDK impact is applicable because trusted publishing and provenance govern the first public release
-path for `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`. This
+path for `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`. This
 runbook changes release readiness documentation only and does not change SDK runtime APIs, package
 contents, package metadata, or generated docs.
 

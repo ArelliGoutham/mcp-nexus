@@ -49,7 +49,7 @@ describe('AdminAccessState', () => {
     ).toBeTruthy();
     expect(within(card).getByRole('link', { name: 'Sign in to admin' })).toHaveAttribute(
       'href',
-      '/auth/pine-connect',
+      '/auth/mcp-nexus',
     );
   });
 });

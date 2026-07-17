@@ -21,9 +21,9 @@ Actual npm publication: not performed
 
 | Package | Version | Status | Files |
 | --- | --- | --- | --- |
-| @pine-connect/client | <version> | <status> | <files> |
-| @pine-connect/provider | <version> | <status> | <files> |
-| @pine-connect/sdk-safety | <version> | <status> | <files> |
+| @mcp-nexus/client | <version> | <status> | <files> |
+| @mcp-nexus/provider | <version> | <status> | <files> |
+| @mcp-nexus/sdk-safety | <version> | <status> | <files> |
 
 ## Docs Checks
 
@@ -51,8 +51,8 @@ Actual npm publication: not performed
 
 - `node --test scripts/smoke/phase-11-sdk-publication-release-gate-report.test.mjs`
 - `pnpm smoke:phase11:sdk-publication-release-gate`
-- `pnpm --filter @pine-connect/docs check`
-- `pnpm --filter @pine-connect/docs test`
+- `pnpm --filter @mcp-nexus/docs check`
+- `pnpm --filter @mcp-nexus/docs test`
 - `pnpm smoke:phase11:sdk-pack-dry-run`
 - `pnpm smoke:phase11:sdk-install-from-tarball`
 - `git diff --check`
@@ -65,7 +65,7 @@ Actual npm publication: not performed
 
 ## Operator-Owned Publication Checklist
 
-- npm org access approved for the @pine-connect scope: <operator_evidence>
+- npm org access approved for the @mcp-nexus scope: <operator_evidence>
 - Trusted publishing/provenance configured or explicit non-provenance exception approved: <operator_evidence>
 - 2FA/token handling completed outside repository evidence: <operator_evidence>
 - Manual npm publish execution performed by release owner only: <operator_evidence>

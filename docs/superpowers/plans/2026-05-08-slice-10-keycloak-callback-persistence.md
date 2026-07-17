@@ -15,7 +15,7 @@
 Worktree:
 
 ```text
-/Users/arelligoutham/Desktop/pine-connect/.worktrees/slice-10-keycloak-callback-persistence
+/Users/arelligoutham/Desktop/mcp-nexus/.worktrees/slice-10-keycloak-callback-persistence
 ```
 
 Existing Slice 10 spec:
@@ -27,8 +27,8 @@ docs/superpowers/specs/2026-05-08-slice-10-keycloak-callback-persistence-design.
 Baseline commands already passed before planning:
 
 ```bash
-pnpm --filter @pine-connect/auth test
-pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts src/__tests__/keycloak-auth-adapter.test.ts
+pnpm --filter @mcp-nexus/auth test
+pnpm --filter @mcp-nexus/api test -- src/__tests__/auth-route.test.ts src/__tests__/keycloak-auth-adapter.test.ts
 ```
 
 ## Files And Responsibilities
@@ -44,10 +44,10 @@ pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts src/__t
 - `apps/api/src/__tests__/auth-route.test.ts`: route-level coverage for Keycloak start, callback success, invalid state, callback failures, cookie setting, and secret-free responses.
 - `apps/api/src/oauth/mcp-oauth-route.ts`: redirect unauthenticated non-dev `/oauth/authorize` requests into MCP Nexus auth with a safe `return_to`.
 - `apps/api/src/__tests__/mcp-oauth-route.test.ts`: cover production-like login redirect and local dev-auth preservation.
-- `apps/web/src/app/auth/pine-connect/page.tsx`: preserve `return_to` in Keycloak start links and local dev form posts.
+- `apps/web/src/app/auth/mcp-nexus/page.tsx`: preserve `return_to` in Keycloak start links and local dev form posts.
 - `docs/development/auth-local-testing.md`: replace callback-limitation text with full local Keycloak completion guidance.
 - `docs/development/local-runtime.md`: update Slice 10 local runtime notes.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`: mark Slice 10 complete after implementation verification passes.
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`: mark Slice 10 complete after implementation verification passes.
 
 ## Task 1: Auth Service Identity Continuation
 
@@ -162,7 +162,7 @@ it('rejects disabled users during Keycloak sign-in before creating a session', a
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- src/__tests__/auth-service.test.ts
+pnpm --filter @mcp-nexus/auth test -- src/__tests__/auth-service.test.ts
 ```
 
 Expected: FAIL because `continueWithIdentity` does not exist.
@@ -294,9 +294,9 @@ return this.continueWithIdentity({
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test -- src/__tests__/auth-service.test.ts
-pnpm --filter @pine-connect/auth typecheck
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth test -- src/__tests__/auth-service.test.ts
+pnpm --filter @mcp-nexus/auth typecheck
+pnpm --filter @mcp-nexus/auth lint
 ```
 
 Expected: PASS.
@@ -373,7 +373,7 @@ describe('RedisKeycloakAuthStateStore', () => {
     await store.save(record, 600);
 
     expect(redis.set).toHaveBeenCalledWith(
-      `pine-connect:keycloak-auth-state:${record.stateHash}`,
+      `mcp-nexus:keycloak-auth-state:${record.stateHash}`,
       expect.stringContaining('"clientName":"ChatGPT"'),
       'EX',
       600,
@@ -455,7 +455,7 @@ describe('InMemoryKeycloakAuthStateStore', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/keycloak-auth-state-store.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/keycloak-auth-state-store.test.ts
 ```
 
 Expected: FAIL because `keycloak-auth-state-store.ts` does not exist.
@@ -465,10 +465,10 @@ Expected: FAIL because `keycloak-auth-state-store.ts` does not exist.
 Create `apps/api/src/auth/keycloak-auth-state-store.ts` with exported TSDoc-covered interfaces:
 
 ```ts
-import type { AuthEnvironment } from '@pine-connect/auth';
+import type { AuthEnvironment } from '@mcp-nexus/auth';
 import { createHash } from 'node:crypto';
 
-const keyPrefix = 'pine-connect:keycloak-auth-state:';
+const keyPrefix = 'mcp-nexus:keycloak-auth-state:';
 
 export type KeycloakAuthMode = 'login' | 'register';
 export type KeycloakAuthClientType = 'chatgpt' | 'claude' | 'local_test' | 'unknown';
@@ -559,9 +559,9 @@ The in-memory consume method must apply the same checks and then persist `consum
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/keycloak-auth-state-store.test.ts
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/keycloak-auth-state-store.test.ts
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: PASS.
@@ -669,7 +669,7 @@ continueWithIdentity: vi.fn(() => Promise.resolve(createLocalAuthResult())),
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/api-service-factory.test.ts
 ```
 
 Expected: FAIL because `keycloakAuthStateStore` is not in `ApiServiceBundle`.
@@ -762,9 +762,9 @@ await registerAuthRoute(app, config, {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/api-service-factory.test.ts
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: PASS.
@@ -784,7 +784,7 @@ Observability eligibility: applicable because Redis auth state is part of API st
 **Files:**
 - Modify: `apps/api/src/routes/auth-route.ts`
 - Modify: `apps/api/src/__tests__/auth-route.test.ts`
-- Modify: `apps/web/src/app/auth/pine-connect/page.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.tsx`
 
 - [x] **Step 1: Write failing route tests for start persistence and callback success**
 
@@ -851,12 +851,12 @@ it('forwards a safe return_to value to the web auth page', async () => {
   const app = await buildApp();
   const response = await app.inject({
     method: 'GET',
-    url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
+    url: '/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
   });
 
   expect(response.statusCode).toBe(302);
   expect(response.headers.location).toBe(
-    'http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
+    'http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
   );
 
   await app.close();
@@ -892,7 +892,7 @@ it('completes Keycloak callback, creates a session, sets cookie, and redirects s
 
   expect(response.statusCode).toBe(302);
   expect(response.headers.location).toBe('http://localhost:3000/connectors');
-  expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
+  expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(true);
   expect(keycloakAuthAdapter.handleCallback).toHaveBeenCalledWith({
     code: 'opaque-code',
     state,
@@ -917,7 +917,7 @@ it('completes Keycloak callback, creates a session, sets cookie, and redirects s
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/auth-route.test.ts
 ```
 
 Expected: FAIL because route dependencies and callback behavior are not implemented.
@@ -1050,7 +1050,7 @@ Every denied path writes `auth.keycloak_callback_denied` with metadata containin
 
 - [x] **Step 4: Preserve `return_to` on the web auth page**
 
-In `apps/web/src/app/auth/pine-connect/page.tsx`, add:
+In `apps/web/src/app/auth/mcp-nexus/page.tsx`, add:
 
 ```ts
 function buildKeycloakStartUrl(
@@ -1100,10 +1100,10 @@ expect(response.body).not.toContain(localDevConfig.keycloak.clientSecret);
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/auth-route.test.ts
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: PASS.
@@ -1111,7 +1111,7 @@ Expected: PASS.
 - [x] **Step 7: Commit**
 
 ```bash
-git add apps/api/src/routes/auth-route.ts apps/api/src/__tests__/auth-route.test.ts apps/web/src/app/auth/pine-connect/page.tsx
+git add apps/api/src/routes/auth-route.ts apps/api/src/__tests__/auth-route.test.ts apps/web/src/app/auth/mcp-nexus/page.tsx
 git commit -m "feat: complete keycloak auth callback"
 ```
 
@@ -1136,7 +1136,7 @@ it('redirects unauthenticated Keycloak-mode authorize requests into MCP Nexus au
   const authorizeUrl = new URL('/oauth/authorize', keycloakConfig.urls.apiPublicUrl);
   authorizeUrl.searchParams.set('response_type', 'code');
   authorizeUrl.searchParams.set('client_id', 'pc_client_test');
-  authorizeUrl.searchParams.set('redirect_uri', 'https://chat.openai.com/aip/pine-connect/callback');
+  authorizeUrl.searchParams.set('redirect_uri', 'https://chat.openai.com/aip/mcp-nexus/callback');
   authorizeUrl.searchParams.set('code_challenge', 'a'.repeat(43));
   authorizeUrl.searchParams.set('code_challenge_method', 'S256');
   authorizeUrl.searchParams.set('resource', keycloakConfig.urls.mcpPublicUrl);
@@ -1151,10 +1151,10 @@ it('redirects unauthenticated Keycloak-mode authorize requests into MCP Nexus au
   expect(response.statusCode).toBe(302);
   const location = new URL(String(response.headers.location));
   expect(location.origin).toBe(keycloakConfig.urls.apiPublicUrl);
-  expect(location.pathname).toBe('/auth/pine-connect/authorize');
+  expect(location.pathname).toBe('/auth/mcp-nexus/authorize');
   expect(location.searchParams.get('client_name')).toBe('pc_client_test');
   expect(location.searchParams.get('client_type')).toBe('unknown');
-  expect(location.searchParams.get('redirect_uri')).toBe('https://chat.openai.com/aip/pine-connect/callback');
+  expect(location.searchParams.get('redirect_uri')).toBe('https://chat.openai.com/aip/mcp-nexus/callback');
   expect(location.searchParams.get('scope')).toBe('mcp:tools.read');
   expect(location.searchParams.get('return_to')).toContain('/oauth/authorize?');
   expect(location.toString()).not.toContain('client_secret');
@@ -1168,7 +1168,7 @@ it('keeps local dev-auth auto authorization unchanged', async () => {
   const authorizeUrl = new URL('/oauth/authorize', config.urls.apiPublicUrl);
   authorizeUrl.searchParams.set('response_type', 'code');
   authorizeUrl.searchParams.set('client_id', 'pc_client_test');
-  authorizeUrl.searchParams.set('redirect_uri', 'https://chat.openai.com/aip/pine-connect/callback');
+  authorizeUrl.searchParams.set('redirect_uri', 'https://chat.openai.com/aip/mcp-nexus/callback');
   authorizeUrl.searchParams.set('code_challenge', 'a'.repeat(43));
   authorizeUrl.searchParams.set('code_challenge_method', 'S256');
   authorizeUrl.searchParams.set('resource', config.urls.mcpPublicUrl);
@@ -1182,7 +1182,7 @@ it('keeps local dev-auth auto authorization unchanged', async () => {
 
   expect(response.statusCode).toBe(302);
   expect(response.headers.location).toBe(
-    'https://chat.openai.com/aip/pine-connect/callback?code=opaque-code&state=state-value',
+    'https://chat.openai.com/aip/mcp-nexus/callback?code=opaque-code&state=state-value',
   );
   expect(services.authService.continueAsLocalUser).toHaveBeenCalledOnce();
 
@@ -1193,7 +1193,7 @@ it('keeps local dev-auth auto authorization unchanged', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-oauth-route.test.ts
 ```
 
 Expected: FAIL because unauthenticated Keycloak-mode authorize returns JSON `401`.
@@ -1267,7 +1267,7 @@ function buildAuthorizeLoginRedirect(
     returnTo.searchParams.set('state', parsed.state);
   }
 
-  const login = new URL('/auth/pine-connect/authorize', config.urls.apiPublicUrl);
+  const login = new URL('/auth/mcp-nexus/authorize', config.urls.apiPublicUrl);
   login.searchParams.set('client_name', parsed.client_id);
   login.searchParams.set('client_type', 'unknown');
   login.searchParams.set('redirect_uri', parsed.redirect_uri);
@@ -1284,9 +1284,9 @@ Call this in `resolveAuthorizeUser` when `config.environment !== 'local' || conf
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-oauth-route.test.ts
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-oauth-route.test.ts
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: PASS.
@@ -1307,7 +1307,7 @@ Observability eligibility: applicable because request handling and security-sens
 - Modify: `docs/development/auth-local-testing.md`
 - Modify: `docs/development/local-runtime.md`
 - Modify: `docs/development/mcp-local-testing.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-08-slice-10-keycloak-callback-persistence.md`
 
 - [x] **Step 1: Update local Keycloak docs**
@@ -1317,7 +1317,7 @@ In `docs/development/auth-local-testing.md`, replace the obsolete callback-limit
 ```md
 The Keycloak callback completes browser sign-in in Slice 10. After successful
 Keycloak login or registration, the API consumes short-lived Redis auth state,
-creates a MCP Nexus session, sets the `pine_connect_session` cookie, and
+creates a MCP Nexus session, sets the `mcp_nexus_session` cookie, and
 redirects back to the connector portal or the validated MCP OAuth authorize URL.
 ```
 
@@ -1347,7 +1347,7 @@ Start the web app in a second terminal:
 set -a; . ./.env; set +a; pnpm dev:web
 ```
 
-Open `http://localhost:3000/auth/pine-connect`, select `Sign in`, and use the
+Open `http://localhost:3000/auth/mcp-nexus`, select `Sign in`, and use the
 local Keycloak credentials listed below. A successful callback redirects to
 `http://localhost:3000/connectors`.
 ````
@@ -1362,16 +1362,16 @@ resume. Provider OAuth callbacks, Swiggy token exchange, and live provider MCP
 validation remain separate work.
 ```
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, mark Slice 10 as complete only after all verification commands below pass.
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, mark Slice 10 as complete only after all verification commands below pass.
 
 - [x] **Step 3: Run final verification**
 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/auth test
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/auth test
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/web typecheck
 pnpm verify
 ```
 
@@ -1391,7 +1391,7 @@ Observability compliance: passed because request IDs are passed into auth/audit 
 - [x] **Step 5: Commit**
 
 ```bash
-git add docs/development/auth-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add docs/development/auth-local-testing.md docs/development/local-runtime.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: update keycloak callback testing"
 ```
 
@@ -1420,9 +1420,9 @@ quality-review fix and the MCP local testing documentation fix:
 
 ```text
 Context: Slice 10 HEAD after docs quality-review and MCP local testing docs fixes.
-pnpm --filter @pine-connect/auth test: passed, 7 files / 40 tests.
-pnpm --filter @pine-connect/api test: passed, 18 files / 212 tests.
-pnpm --filter @pine-connect/web typecheck: passed.
+pnpm --filter @mcp-nexus/auth test: passed, 7 files / 40 tests.
+pnpm --filter @mcp-nexus/api test: passed, 18 files / 212 tests.
+pnpm --filter @mcp-nexus/web typecheck: passed.
 pnpm verify: passed; tests, typecheck, and lint completed successfully.
 git diff --check: passed.
 git status --short --branch: clean on slice-10-keycloak-callback-persistence.
@@ -1443,7 +1443,7 @@ Completion report must include:
 Reviewer follow-up found that OAuth `scope` bypassed the auth redirect and
 `return_to` sensitive-value checks. The fix adds explicit scope value validation
 before preserving scopes in `/oauth/authorize` login redirects,
-`/auth/pine-connect/authorize` redirects, `/auth/keycloak/start` Redis auth
+`/auth/mcp-nexus/authorize` redirects, `/auth/keycloak/start` Redis auth
 state, local dev-auth `requestedScopes`, package OAuth schemas, and web auth
 page rendering.
 
@@ -1460,32 +1460,32 @@ Verification evidence:
 
 ```text
 RED:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
   failed: 6 unsafe scope schema cases still parsed.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
   failed: 4 unsafe scope route cases returned 302 instead of 400.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   failed: 2 unsafe scope values still rendered into links.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "rejects local dev-auth unsafe requested scope values before continuing"
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "rejects local dev-auth unsafe requested scope values before continuing"
   failed: dev-auth continued with unsafe requestedScopes.
 
 GREEN:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
   passed: 1 file / 15 tests.
-pnpm --filter @pine-connect/auth build
+pnpm --filter @mcp-nexus/auth build
   passed.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
   passed: 2 files / 104 tests.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 38 tests.
 git diff --check
   passed.
 Independent controller verification after the scope fix:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
   passed: 1 file / 15 tests.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts src/__tests__/auth-route.test.ts
   passed: 2 files / 104 tests.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 38 tests.
 pnpm verify
   passed: smoke tests, workspace tests, typecheck, and lint completed successfully.
@@ -1532,17 +1532,17 @@ Verification evidence:
 
 ```text
 RED:
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts -t "adds a destroySoon fallback"
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-route.test.ts -t "adds a destroySoon fallback"
   failed because ensureNodeServerSocketCompatibility was not implemented.
 
 GREEN:
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts -t "adds a destroySoon fallback"
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-route.test.ts -t "adds a destroySoon fallback"
   passed: 1 test.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-route.test.ts
   passed: 1 file / 16 tests.
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api typecheck
   passed.
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
   passed.
 git diff --check
   passed.
@@ -1565,17 +1565,17 @@ Verification evidence:
 
 ```text
 RED:
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/keycloak-auth-state-store.test.ts -t "rejects saves that Redis did not persist"
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/keycloak-auth-state-store.test.ts -t "rejects saves that Redis did not persist"
   failed because RedisKeycloakAuthStateStore.save() resolved when Redis SET NX returned null.
 
 GREEN:
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/keycloak-auth-state-store.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/keycloak-auth-state-store.test.ts
   passed: 1 file / 9 tests.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "Keycloak start"
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "Keycloak start"
   passed: 1 file / 22 tests.
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api typecheck
   passed.
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
   passed.
 git diff --check
   passed.
@@ -1588,7 +1588,7 @@ use its existing safe failure response for operational start failures.
 
 ## Post-Review Fix: Absolute Return-To Preservation
 
-Final spec re-review found that `/auth/pine-connect` preserved only relative
+Final spec re-review found that `/auth/mcp-nexus` preserved only relative
 safe `return_to` values. The API already accepts absolute values whose origin
 matches `API_PUBLIC_URL` or `APP_BASE_URL`, so the web page could drop a valid
 absolute `/oauth/authorize` resume target and fall back to `/connectors`. The
@@ -1600,19 +1600,19 @@ Verification evidence:
 
 ```text
 RED:
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute MCP Nexus return_to"
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx -t "preserves safe absolute MCP Nexus return_to"
   failed because the Keycloak start href omitted return_to for an absolute same-origin API URL.
 
 GREEN:
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "preserves safe absolute MCP Nexus return_to"
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx -t "preserves safe absolute MCP Nexus return_to"
   passed: 1 test.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "drops unsafe direct return_to values"
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx -t "drops unsafe direct return_to values"
   passed: 1 test.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 39 tests.
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
   passed.
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web lint
   passed.
 ```
 
@@ -1626,7 +1626,7 @@ or remove runtime telemetry.
 Final spec re-review found that `/oauth/authorize` schema validation allowed
 `redirect_uri` and `resource` values with sensitive or nested URL query
 metadata. Because unauthenticated Keycloak-mode authorization requests preserve
-those values into `/auth/pine-connect/authorize` and nested `return_to`, the
+those values into `/auth/mcp-nexus/authorize` and nested `return_to`, the
 schema now rejects unsafe URL query surfaces before login redirect construction.
 The same validation applies to dynamic registration redirect URIs and token
 exchange redirect/resource values.
@@ -1635,27 +1635,27 @@ Verification evidence:
 
 ```text
 RED:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts -t "rejects unsafe authorization"
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts -t "rejects unsafe authorization"
   failed: 6 unsafe redirect_uri/resource schema cases still parsed.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts -t "rejects unsafe authorization redirect_uri"
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts -t "rejects unsafe authorization redirect_uri"
   failed: unsafe redirect_uri/resource values returned 302 login redirects.
 
 GREEN:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/mcp-oauth-schemas.test.ts
   passed: 1 file / 23 tests.
-pnpm --filter @pine-connect/auth build
+pnpm --filter @mcp-nexus/auth build
   passed.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts -t "rejects unsafe authorization redirect_uri"
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts -t "rejects unsafe authorization redirect_uri"
   passed: 1 test.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
   passed: 1 file / 9 tests.
-pnpm --filter @pine-connect/auth typecheck
+pnpm --filter @mcp-nexus/auth typecheck
   passed.
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth lint
   passed.
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api typecheck
   passed.
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
   passed.
 ```
 
@@ -1670,7 +1670,7 @@ Final code-quality review found duplicated auth URL/scope validation in the API
 auth wrapper, OAuth schemas, and web auth page, plus overbroad substring/path
 heuristics that rejected benign keys such as `author`, `auth_boundary`,
 `keyboard`, and ordinary slash-bearing connector filters. The pure validation
-policy now lives in `@pine-connect/auth/auth-url-policy`; API keeps only a thin
+policy now lives in `@mcp-nexus/auth/auth-url-policy`; API keeps only a thin
 config adapter, OAuth schemas and web auth page import the shared policy, and
 tests cover both relaxed benign cases and explicit secret/session/token
 rejections.
@@ -1679,35 +1679,35 @@ Verification evidence:
 
 ```text
 RED:
-pnpm --filter @pine-connect/web test -- src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web test -- src/app/auth/mcp-nexus/page.test.tsx
   failed on relaxed-policy expectations before the web page imported the shared policy.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
   failed stale overbroad tests until auth/key/path-like cases were rewritten to exact sensitive keys.
 
 GREEN:
 pnpm install
-  passed and refreshed the web workspace dependency link for @pine-connect/auth.
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+  passed and refreshed the web workspace dependency link for @mcp-nexus/auth.
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
   passed: 2 files / 35 tests.
-pnpm --filter @pine-connect/auth test
+pnpm --filter @mcp-nexus/auth test
   passed: 8 files / 71 tests.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
   passed: 1 file / 98 tests.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
   passed: 1 file / 9 tests.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 39 tests.
-pnpm --filter @pine-connect/auth typecheck
+pnpm --filter @mcp-nexus/auth typecheck
   passed.
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth lint
   passed.
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
   passed.
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web lint
   passed.
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api typecheck
   passed.
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
   passed.
 git diff --check
   passed.
@@ -1722,29 +1722,29 @@ SPEC REVIEW:
   classified as sensitive after narrowing substring matching.
 
 RED:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts
   failed: 8 tests for missed sensitive key forms.
 
 GREEN:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts
   passed: 1 file / 11 tests.
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
   passed: 2 files / 35 tests.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
   passed: 1 file / 98 tests.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 39 tests.
-pnpm --filter @pine-connect/auth typecheck
+pnpm --filter @mcp-nexus/auth typecheck
   passed.
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth lint
   passed.
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
   passed.
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web lint
   passed.
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api typecheck
   passed.
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
   passed.
 git diff --check
   passed.
@@ -1768,31 +1768,31 @@ CODE-QUALITY REVIEW:
   idtokenvalue were not classified as sensitive.
 
 RED:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts
   failed: 18 collapsed-form sensitivity and return/redirect/resource URL tests.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "collapsed sensitive" --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "collapsed sensitive" --testTimeout 30000
   failed: collapsed return_to key was accepted with 302 instead of rejected/redacted.
 
 GREEN:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts
   passed: 1 file / 29 tests.
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
   passed: 2 files / 53 tests.
-pnpm --filter @pine-connect/auth build
+pnpm --filter @mcp-nexus/auth build
   passed and refreshed the auth package build consumed by API tests.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "collapsed sensitive" --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "collapsed sensitive" --testTimeout 30000
   passed: collapsed return_to key was rejected and its value was absent from request logs.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
   passed: 1 file / 99 tests.
-pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 39 tests.
-pnpm --filter @pine-connect/auth typecheck
+pnpm --filter @mcp-nexus/auth typecheck
   passed.
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth lint
   passed.
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api typecheck
   passed.
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
   passed.
 git diff --check
   passed.
@@ -1808,7 +1808,7 @@ Final verification reconciliation:
 
 ```text
 SPEC REVIEW:
-  reported a full pnpm verify failure in @pine-connect/api with an unhandled
+  reported a full pnpm verify failure in @mcp-nexus/api with an unhandled
   TypeError: socket.destroySoon is not a function attributed to mcp-route tests.
   The collapsed-key implementation itself was reported as spec compliant.
 
@@ -1816,7 +1816,7 @@ FOLLOW-UP DEBUGGING:
 pnpm verify
   passed from the controller session after the review finding: smoke tests,
   workspace tests, typecheck, and lint completed successfully.
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-route.test.ts --testTimeout 30000
   passed: 1 file / 16 tests.
 
 Resolution:
@@ -1836,33 +1836,33 @@ CODE-QUALITY REVIEW:
   connector return_to value and leak to logs.
 
 RED:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts
   failed: 16 credential-vocabulary sensitivity and return/redirect/resource URL tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential vocabulary" --testTimeout 30000
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "credential vocabulary" --testTimeout 30000
   failed: unsafe return_to was accepted with 302 instead of rejected/redacted.
 
 GREEN:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts
   passed: 1 file / 45 tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential vocabulary" --testTimeout 30000
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "credential vocabulary" --testTimeout 30000
   passed: 1 file / 1 selected test.
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
   passed: 2 files / 69 tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
   passed: 1 file / 100 tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 39 tests.
-pnpm --filter @pine-connect/auth typecheck
+pnpm --filter @mcp-nexus/auth typecheck
   passed.
-pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth lint
   passed.
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api typecheck
   passed.
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
   passed.
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
   passed.
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web lint
   passed.
 ```
 
@@ -1885,31 +1885,31 @@ CODE-QUALITY RE-REVIEW:
   requestedScopes, request logs, and auth audit metadata.
 
 RED:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
   failed: 9 credential scope validation tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential-shaped scope|unsafe requested scope" --testTimeout 30000
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "credential-shaped scope|unsafe requested scope" --testTimeout 30000
   failed: unsafe credential scope reached route handling instead of being rejected safely.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "credential-shaped direct scope"
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx -t "credential-shaped direct scope"
   failed: raw client_assertion scope rendered into auth links.
 
 GREEN:
-pnpm --filter @pine-connect/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
+pnpm --filter @mcp-nexus/auth exec vitest run src/__tests__/auth-url-policy.test.ts src/__tests__/mcp-oauth-schemas.test.ts
   passed: 2 files / 86 tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts -t "credential-shaped scope|unsafe requested scope" --testTimeout 30000
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts -t "credential-shaped scope|unsafe requested scope" --testTimeout 30000
   passed: 1 file / 2 selected tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx -t "credential-shaped direct scope"
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx -t "credential-shaped direct scope"
   passed: 1 file / 1 selected test.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/auth-route.test.ts --testTimeout 30000
   passed: 1 file / 100 tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/web exec vitest run src/app/auth/pine-connect/page.test.tsx
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/web exec vitest run src/app/auth/mcp-nexus/page.test.tsx
   passed: 1 file / 40 tests.
-pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
+pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/mcp-oauth-route.test.ts --testTimeout 30000
   passed: 1 file / 9 tests.
-pnpm --filter @pine-connect/auth typecheck && pnpm --filter @pine-connect/auth lint
+pnpm --filter @mcp-nexus/auth typecheck && pnpm --filter @mcp-nexus/auth lint
   passed.
-pnpm --filter @pine-connect/api typecheck && pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api typecheck && pnpm --filter @mcp-nexus/api lint
   passed.
-pnpm --filter @pine-connect/web typecheck && pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web typecheck && pnpm --filter @mcp-nexus/web lint
   passed.
 ```
 

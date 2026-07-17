@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import { ConnectionServiceError, type UserConnection } from '@pine-connect/connections';
+import type { PineConfig } from '@mcp-nexus/config';
+import { ConnectionServiceError, type UserConnection } from '@mcp-nexus/connections';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {

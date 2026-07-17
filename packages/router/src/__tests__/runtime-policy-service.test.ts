@@ -1,5 +1,5 @@
-import type { UserConnection, UserConnectionRepository } from '@pine-connect/connections';
-import type { UserToolPermission, UserToolPermissionRepository } from '@pine-connect/permissions';
+import type { UserConnection, UserConnectionRepository } from '@mcp-nexus/connections';
+import type { UserToolPermission, UserToolPermissionRepository } from '@mcp-nexus/permissions';
 import type {
   McpEndpointRecord,
   McpServerRecord,
@@ -8,7 +8,7 @@ import type {
   OrganizationMarketplacePolicyRules,
   ProviderRecord,
   RegistryRepository,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

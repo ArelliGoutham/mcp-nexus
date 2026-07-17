@@ -183,7 +183,7 @@ const providerOAuthRuntimeConfigSchema = z.object({
 
 const rawConfigSchema = z
   .object({
-    PINE_ENV: environmentSchema,
+    MCP_NEXUS_ENV: environmentSchema,
     NODE_ENV: nodeEnvironmentSchema,
     API_HOST: z.string().min(1),
     API_PORT: z.coerce.number().int().min(1).max(65535),
@@ -197,12 +197,12 @@ const rawConfigSchema = z
     KEYCLOAK_CLIENT_ID: z.string().min(1),
     KEYCLOAK_CLIENT_SECRET: z.string().min(1),
     AUTH_MODE: authModeSchema,
-    SESSION_COOKIE_NAME: z.string().min(1).default('pine_connect_session'),
+    SESSION_COOKIE_NAME: z.string().min(1).default('mcp_nexus_session'),
     SESSION_SECRET: z
       .string()
       .min(32)
       .refine(
-        (v) => !v.startsWith('local-development') || process.env['PINE_ENV'] !== 'prod',
+        (v) => !v.startsWith('local-development') || process.env['MCP_NEXUS_ENV'] !== 'prod',
         { message: 'SESSION_SECRET must not use local development default in production' },
       ),
     SESSION_TTL_SECONDS: ttlSecondsSchema.default(3600),
@@ -219,7 +219,7 @@ const rawConfigSchema = z
       .string()
       .min(1)
       .refine(
-        (v) => v !== 'local-v1' || process.env['PINE_ENV'] !== 'prod',
+        (v) => v !== 'local-v1' || process.env['MCP_NEXUS_ENV'] !== 'prod',
         { message: 'TOKEN_ENCRYPTION_KEY_VERSION must not use local default in production' },
       ),
     LOG_LEVEL: logLevelSchema.default('info'),
@@ -258,7 +258,7 @@ const rawConfigSchema = z
       .trim()
       .min(1)
       .max(160)
-      .default('pine-connect:mcp-endpoint-validation'),
+      .default('mcp-nexus:mcp-endpoint-validation'),
     MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY:
       mcpEndpointValidationWorkerConcurrencySchema.default(1),
     MCP_ENDPOINT_VALIDATION_TIMEOUT_MS:
@@ -278,7 +278,7 @@ const rawConfigSchema = z
     PROVIDER_OAUTH_CONFIGS_JSON: z.string().default('{}'),
   })
   .superRefine((value, ctx) => {
-    if (value.PINE_ENV !== 'local' && value.AUTH_MODE === 'dev') {
+    if (value.MCP_NEXUS_ENV !== 'local' && value.AUTH_MODE === 'dev') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['AUTH_MODE'],
@@ -288,8 +288,8 @@ const rawConfigSchema = z
 
     if (
       value.TOKEN_ENCRYPTION_MODE === 'local' &&
-      value.PINE_ENV !== 'local' &&
-      value.PINE_ENV !== 'dev'
+      value.MCP_NEXUS_ENV !== 'local' &&
+      value.MCP_NEXUS_ENV !== 'dev'
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -299,13 +299,13 @@ const rawConfigSchema = z
     }
 
     if (
-      (value.PINE_ENV === 'uat' || value.PINE_ENV === 'prod') &&
+      (value.MCP_NEXUS_ENV === 'uat' || value.MCP_NEXUS_ENV === 'prod') &&
       value.TOKEN_ENCRYPTION_MODE !== 'kms'
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['TOKEN_ENCRYPTION_MODE'],
-        message: 'TOKEN_ENCRYPTION_MODE=kms is required when PINE_ENV is uat or prod',
+        message: 'TOKEN_ENCRYPTION_MODE=kms is required when MCP_NEXUS_ENV is uat or prod',
       });
     }
 
@@ -336,7 +336,7 @@ const rawConfigSchema = z
     }
 
     if (
-      (value.PINE_ENV === 'uat' || value.PINE_ENV === 'prod') &&
+      (value.MCP_NEXUS_ENV === 'uat' || value.MCP_NEXUS_ENV === 'prod') &&
       value.TOKEN_ENCRYPTION_KMS_PROVIDER === 'local-fake'
     ) {
       ctx.addIssue({
@@ -347,7 +347,7 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV !== 'local' && !value.SESSION_COOKIE_SECURE) {
+    if (value.MCP_NEXUS_ENV !== 'local' && !value.SESSION_COOKIE_SECURE) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['SESSION_COOKIE_SECURE'],
@@ -356,7 +356,7 @@ const rawConfigSchema = z
     }
 
     if (
-      value.PINE_ENV !== 'local' &&
+      value.MCP_NEXUS_ENV !== 'local' &&
       value.SESSION_COOKIE_SECURE &&
       new URL(value.APP_BASE_URL).protocol !== 'https:'
     ) {
@@ -368,7 +368,7 @@ const rawConfigSchema = z
     }
 
     if (
-      value.PINE_ENV !== 'local' &&
+      value.MCP_NEXUS_ENV !== 'local' &&
       value.SESSION_COOKIE_SECURE &&
       new URL(value.API_PUBLIC_URL).protocol !== 'https:'
     ) {
@@ -379,7 +379,7 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV !== 'local' && new URL(value.MCP_PUBLIC_URL).protocol !== 'https:') {
+    if (value.MCP_NEXUS_ENV !== 'local' && new URL(value.MCP_PUBLIC_URL).protocol !== 'https:') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['MCP_PUBLIC_URL'],
@@ -387,7 +387,7 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV !== 'local' && new URL(value.KEYCLOAK_ISSUER_URL).protocol !== 'https:') {
+    if (value.MCP_NEXUS_ENV !== 'local' && new URL(value.KEYCLOAK_ISSUER_URL).protocol !== 'https:') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['KEYCLOAK_ISSUER_URL'],
@@ -395,7 +395,7 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV === 'local' && !value.SESSION_COOKIE_SECURE) {
+    if (value.MCP_NEXUS_ENV === 'local' && !value.SESSION_COOKIE_SECURE) {
       const appUrl = new URL(value.APP_BASE_URL);
       const apiUrl = new URL(value.API_PUBLIC_URL);
       if (
@@ -414,7 +414,7 @@ const rawConfigSchema = z
       }
     }
 
-    if (value.PINE_ENV !== 'local' && !value.AUDIT_ENABLED) {
+    if (value.MCP_NEXUS_ENV !== 'local' && !value.AUDIT_ENABLED) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['AUDIT_ENABLED'],
@@ -422,19 +422,19 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV === 'prod' && value.IMMUTABLE_AUDIT_SINK !== 'file') {
+    if (value.MCP_NEXUS_ENV === 'prod' && value.IMMUTABLE_AUDIT_SINK !== 'file') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['IMMUTABLE_AUDIT_SINK'],
-        message: 'IMMUTABLE_AUDIT_SINK=file is required when PINE_ENV=prod',
+        message: 'IMMUTABLE_AUDIT_SINK=file is required when MCP_NEXUS_ENV=prod',
       });
     }
 
-    if (value.PINE_ENV === 'prod' && !value.IMMUTABLE_AUDIT_FAIL_CLOSED) {
+    if (value.MCP_NEXUS_ENV === 'prod' && !value.IMMUTABLE_AUDIT_FAIL_CLOSED) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['IMMUTABLE_AUDIT_FAIL_CLOSED'],
-        message: 'IMMUTABLE_AUDIT_FAIL_CLOSED=true is required when PINE_ENV=prod',
+        message: 'IMMUTABLE_AUDIT_FAIL_CLOSED=true is required when MCP_NEXUS_ENV=prod',
       });
     }
 
@@ -447,7 +447,7 @@ const rawConfigSchema = z
     }
 
     if (
-      value.PINE_ENV === 'prod' &&
+      value.MCP_NEXUS_ENV === 'prod' &&
       value.IMMUTABLE_AUDIT_SINK === 'file' &&
       value.IMMUTABLE_AUDIT_FILE_PATH !== undefined &&
       !isAbsolute(value.IMMUTABLE_AUDIT_FILE_PATH)
@@ -455,15 +455,15 @@ const rawConfigSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['IMMUTABLE_AUDIT_FILE_PATH'],
-        message: 'IMMUTABLE_AUDIT_FILE_PATH must be absolute when PINE_ENV=prod',
+        message: 'IMMUTABLE_AUDIT_FILE_PATH must be absolute when MCP_NEXUS_ENV=prod',
       });
     }
 
-    if (value.PINE_ENV === 'prod' && value.ALERT_SINK !== 'file') {
+    if (value.MCP_NEXUS_ENV === 'prod' && value.ALERT_SINK !== 'file') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['ALERT_SINK'],
-        message: 'ALERT_SINK=file is required when PINE_ENV=prod',
+        message: 'ALERT_SINK=file is required when MCP_NEXUS_ENV=prod',
       });
     }
 
@@ -476,7 +476,7 @@ const rawConfigSchema = z
     }
 
     if (
-      value.PINE_ENV === 'prod' &&
+      value.MCP_NEXUS_ENV === 'prod' &&
       value.ALERT_SINK === 'file' &&
       value.ALERT_FILE_PATH !== undefined &&
       !isAbsolute(value.ALERT_FILE_PATH)
@@ -484,11 +484,11 @@ const rawConfigSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['ALERT_FILE_PATH'],
-        message: 'ALERT_FILE_PATH must be absolute when PINE_ENV=prod',
+        message: 'ALERT_FILE_PATH must be absolute when MCP_NEXUS_ENV=prod',
       });
     }
 
-    if (value.ALLOW_NO_AUTH_MCP && value.PINE_ENV !== 'local' && value.PINE_ENV !== 'dev') {
+    if (value.ALLOW_NO_AUTH_MCP && value.MCP_NEXUS_ENV !== 'local' && value.MCP_NEXUS_ENV !== 'dev') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['ALLOW_NO_AUTH_MCP'],
@@ -496,25 +496,25 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV === 'prod' && value.RUNTIME_SAFETY_POLICY_SOURCE !== 'database') {
+    if (value.MCP_NEXUS_ENV === 'prod' && value.RUNTIME_SAFETY_POLICY_SOURCE !== 'database') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['RUNTIME_SAFETY_POLICY_SOURCE'],
-        message: 'RUNTIME_SAFETY_POLICY_SOURCE=database is required when PINE_ENV=prod',
+        message: 'RUNTIME_SAFETY_POLICY_SOURCE=database is required when MCP_NEXUS_ENV=prod',
       });
     }
 
-    if (value.PINE_ENV === 'prod' && value.RUNTIME_SAFETY_COUNTER_ADAPTER === undefined) {
+    if (value.MCP_NEXUS_ENV === 'prod' && value.RUNTIME_SAFETY_COUNTER_ADAPTER === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['RUNTIME_SAFETY_COUNTER_ADAPTER'],
-        message: 'RUNTIME_SAFETY_COUNTER_ADAPTER is required when PINE_ENV=prod',
+        message: 'RUNTIME_SAFETY_COUNTER_ADAPTER is required when MCP_NEXUS_ENV=prod',
       });
     }
 
     if (
-      value.PINE_ENV !== 'local' &&
-      value.PINE_ENV !== 'dev' &&
+      value.MCP_NEXUS_ENV !== 'local' &&
+      value.MCP_NEXUS_ENV !== 'dev' &&
       value.RUNTIME_SAFETY_COUNTER_ADAPTER === 'memory'
     ) {
       ctx.addIssue({
@@ -526,12 +526,12 @@ const rawConfigSchema = z
     }
 
     const highRiskConfirmationStore =
-      value.HIGH_RISK_CONFIRMATION_STORE ?? (value.PINE_ENV === 'prod' ? 'redis' : 'memory');
+      value.HIGH_RISK_CONFIRMATION_STORE ?? (value.MCP_NEXUS_ENV === 'prod' ? 'redis' : 'memory');
     const endpointValidationQueueAdapter =
       value.MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER ??
-      (value.PINE_ENV === 'prod' ? 'bullmq' : 'memory');
+      (value.MCP_NEXUS_ENV === 'prod' ? 'bullmq' : 'memory');
     const productionRuntime =
-      value.PINE_ENV === 'prod' || value.NODE_ENV === 'production';
+      value.MCP_NEXUS_ENV === 'prod' || value.NODE_ENV === 'production';
 
     if (
       productionRuntime &&
@@ -546,25 +546,25 @@ const rawConfigSchema = z
       });
     }
 
-    if (value.PINE_ENV === 'prod' && endpointValidationQueueAdapter !== 'bullmq') {
+    if (value.MCP_NEXUS_ENV === 'prod' && endpointValidationQueueAdapter !== 'bullmq') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER'],
         message:
-          'MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER=bullmq is required when PINE_ENV=prod',
+          'MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER=bullmq is required when MCP_NEXUS_ENV=prod',
       });
     }
 
     if (
       value.MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION === true &&
-      value.PINE_ENV !== 'local' &&
-      value.PINE_ENV !== 'dev'
+      value.MCP_NEXUS_ENV !== 'local' &&
+      value.MCP_NEXUS_ENV !== 'dev'
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION'],
         message:
-          'MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION is allowed only when PINE_ENV is local or dev',
+          'MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION is allowed only when MCP_NEXUS_ENV is local or dev',
       });
     }
 
@@ -762,11 +762,11 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
   const parsed = rawConfigSchema.parse(env);
   const providerOAuthConfigs = parseProviderOAuthConfigs(
     parsed.PROVIDER_OAUTH_CONFIGS_JSON,
-    parsed.PINE_ENV,
+    parsed.MCP_NEXUS_ENV,
   );
 
   return {
-    environment: parsed.PINE_ENV,
+    environment: parsed.MCP_NEXUS_ENV,
     nodeEnvironment: parsed.NODE_ENV,
     api: {
       host: parsed.API_HOST,
@@ -860,7 +860,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     endpointValidation: {
       queueAdapter:
         parsed.MCP_ENDPOINT_VALIDATION_QUEUE_ADAPTER ??
-        (parsed.PINE_ENV === 'prod' ? 'bullmq' : 'memory'),
+        (parsed.MCP_NEXUS_ENV === 'prod' ? 'bullmq' : 'memory'),
       queueName: parsed.MCP_ENDPOINT_VALIDATION_QUEUE_NAME,
       workerConcurrency: parsed.MCP_ENDPOINT_VALIDATION_WORKER_CONCURRENCY,
       timeoutMs: parsed.MCP_ENDPOINT_VALIDATION_TIMEOUT_MS,
@@ -874,7 +874,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
       maxDeveloperNotesChars: parsed.MCP_TOOL_PREVIEW_MAX_DEVELOPER_NOTES_CHARS,
       allowLowerEnvironmentPreviewWithoutValidation:
         parsed.MCP_TOOL_PREVIEW_ALLOW_LOWER_ENVIRONMENT_WITHOUT_VALIDATION ??
-        parsed.PINE_ENV === 'local',
+        parsed.MCP_NEXUS_ENV === 'local',
     },
     runtimeSafety: {
       policySource: parsed.RUNTIME_SAFETY_POLICY_SOURCE ?? 'none',
@@ -883,7 +883,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv | Record<string, string
     highRiskConfirmation: {
       enabled: parsed.HIGH_RISK_CONFIRMATION_ENABLED,
       store:
-        parsed.HIGH_RISK_CONFIRMATION_STORE ?? (parsed.PINE_ENV === 'prod' ? 'redis' : 'memory'),
+        parsed.HIGH_RISK_CONFIRMATION_STORE ?? (parsed.MCP_NEXUS_ENV === 'prod' ? 'redis' : 'memory'),
       ttlSeconds: parsed.HIGH_RISK_CONFIRMATION_TTL_SECONDS,
       baseUrl: parsed.HIGH_RISK_CONFIRMATION_BASE_URL ?? parsed.APP_BASE_URL,
       requiredRiskLevels: parsed.HIGH_RISK_CONFIRMATION_REQUIRED_RISK_LEVELS,
@@ -1257,7 +1257,7 @@ function validateProductionDeploymentContract(
   value: z.infer<typeof rawConfigSchema>,
   ctx: z.RefinementCtx,
 ): void {
-  if (value.PINE_ENV === 'uat' || value.PINE_ENV === 'prod') {
+  if (value.MCP_NEXUS_ENV === 'uat' || value.MCP_NEXUS_ENV === 'prod') {
     const apiUrl = requireHttpsPublicUrlInProduction(ctx, 'API_PUBLIC_URL', value.API_PUBLIC_URL);
     const appUrl = requireHttpsPublicUrlInProduction(ctx, 'APP_BASE_URL', value.APP_BASE_URL);
     const mcpUrl = requireHttpsPublicUrlInProduction(ctx, 'MCP_PUBLIC_URL', value.MCP_PUBLIC_URL);
@@ -1292,7 +1292,7 @@ function validateProductionDeploymentContract(
     }
   }
 
-  if (value.PINE_ENV !== 'prod') {
+  if (value.MCP_NEXUS_ENV !== 'prod') {
     return;
   }
 

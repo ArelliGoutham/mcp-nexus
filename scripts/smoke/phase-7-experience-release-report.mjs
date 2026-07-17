@@ -93,7 +93,7 @@ const phase7SourceManifest = [
         markers: ['role="region"', 'mn-access-state-actions', 'Keycloak handles credentials, MFA, and session cookies.'],
       },
       {
-        path: 'apps/web/src/app/auth/pine-connect/page.tsx',
+        path: 'apps/web/src/app/auth/mcp-nexus/page.tsx',
         markers: ['Connect MCP Nexus', 'mcp:tools.read', 'Keycloak'],
       },
       {
@@ -126,7 +126,7 @@ const phase7SourceManifest = [
           'Manual Visual QA Matrix',
           'Desktop',
           'Mobile',
-          '/auth/pine-connect',
+          '/auth/mcp-nexus',
           '/admin',
           '/developer',
           '/docs',
@@ -211,7 +211,7 @@ const manualVisualQaRows = [
   {
     expectedEvidence:
       'Auth-context card uses MCP Nexus primitives, makes Keycloak credential ownership clear, and contains no pasted callback codes.',
-    route: '/auth/pine-connect',
+    route: '/auth/mcp-nexus',
     surface: 'Authorization context',
   },
   {

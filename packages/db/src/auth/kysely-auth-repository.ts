@@ -8,7 +8,7 @@ import {
   type PineSessionWithUser,
   type PineUser,
   type UpsertUserInput,
-} from '@pine-connect/auth';
+} from '@mcp-nexus/auth';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   AiClientConnectionTable,

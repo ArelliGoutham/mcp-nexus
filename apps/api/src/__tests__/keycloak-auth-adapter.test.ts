@@ -102,7 +102,7 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
       environment: 'dev',
       keycloak: {
         ...baseConfig.keycloak,
-        issuerUrl: 'https://keycloak.dev.mcpnexus.example/realms/pine-connect',
+        issuerUrl: 'https://keycloak.dev.mcpnexus.example/realms/mcp-nexus',
       },
     });
 
@@ -113,7 +113,7 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
     });
 
     expect(openIdClient.discovery).toHaveBeenCalledWith(
-      new URL('https://keycloak.dev.mcpnexus.example/realms/pine-connect'),
+      new URL('https://keycloak.dev.mcpnexus.example/realms/mcp-nexus'),
       baseConfig.keycloak.clientId,
       undefined,
       expect.any(Function),
@@ -136,14 +136,14 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
       state: 'stored-state',
       expectedState: 'stored-state',
       redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
-      issuer: 'http://localhost:8080/realms/pine-connect',
+      issuer: 'http://localhost:8080/realms/mcp-nexus',
       sessionState: 'keycloak-session',
     });
 
     const callbackUrl = openIdClient.authorizationCodeGrant.mock.calls[0]?.[1] as URL | undefined;
     expect(callbackUrl?.searchParams.get('code')).toBe('opaque-code');
     expect(callbackUrl?.searchParams.get('state')).toBe('stored-state');
-    expect(callbackUrl?.searchParams.get('iss')).toBe('http://localhost:8080/realms/pine-connect');
+    expect(callbackUrl?.searchParams.get('iss')).toBe('http://localhost:8080/realms/mcp-nexus');
     expect(callbackUrl?.searchParams.get('session_state')).toBe('keycloak-session');
   });
 

@@ -39,7 +39,7 @@ const sandboxConfig = {
   maxEvidenceBytes: 262_144,
   sandboxDefaultTimeoutMs: 400,
   sandboxTargets: [safeTarget],
-  serviceAudience: 'pine-connect-playground-test',
+  serviceAudience: 'mcp-nexus-playground-test',
 } as const satisfies PlaygroundRuntimeConfig;
 
 const makeRunInput = (

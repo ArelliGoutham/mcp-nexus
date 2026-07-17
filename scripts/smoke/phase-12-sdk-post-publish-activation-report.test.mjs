@@ -6,9 +6,9 @@ import test from 'node:test';
 
 const rootDir = path.resolve(new URL('../..', import.meta.url).pathname);
 const expectedPackages = [
-  '@pine-connect/client',
-  '@pine-connect/provider',
-  '@pine-connect/sdk-safety',
+  '@mcp-nexus/client',
+  '@mcp-nexus/provider',
+  '@mcp-nexus/sdk-safety',
 ];
 
 test('package.json exposes the Phase 12 SDK post-publish activation script', async () => {
@@ -40,7 +40,7 @@ test('builds blocked-by-default activation report without public registry availa
   );
   assert.equal(
     phase12SdkPostPublishActivationEvidenceEnvVar,
-    'PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE',
+    'MCP_NEXUS_SDK_POST_PUBLISH_EVIDENCE',
   );
   assert.deepEqual(phase12SdkPostPublishActivationEvidenceIds, [
     'operator_evidence_source',
@@ -57,9 +57,9 @@ test('builds blocked-by-default activation report without public registry availa
   assert.deepEqual(
     report.packages.map((pkg) => [pkg.name, pkg.status]),
     [
-      ['@pine-connect/client', 'blocked_operator_evidence_required'],
-      ['@pine-connect/provider', 'blocked_operator_evidence_required'],
-      ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required'],
+      ['@mcp-nexus/client', 'blocked_operator_evidence_required'],
+      ['@mcp-nexus/provider', 'blocked_operator_evidence_required'],
+      ['@mcp-nexus/sdk-safety', 'blocked_operator_evidence_required'],
     ],
   );
   assert.match(report.markdown, /Status: blocked_operator_evidence_required/u);
@@ -89,9 +89,9 @@ test('accepts sanitized operator evidence only when all three packages pass', as
   assert.deepEqual(
     report.packages.map((pkg) => [pkg.name, pkg.version, pkg.status]),
     [
-      ['@pine-connect/client', '0.1.0', 'pass'],
-      ['@pine-connect/provider', '0.1.0', 'pass'],
-      ['@pine-connect/sdk-safety', '0.1.0', 'pass'],
+      ['@mcp-nexus/client', '0.1.0', 'pass'],
+      ['@mcp-nexus/provider', '0.1.0', 'pass'],
+      ['@mcp-nexus/sdk-safety', '0.1.0', 'pass'],
     ],
   );
   assert.match(report.markdown, /Status: post_publish_docs_ready/u);
@@ -120,9 +120,9 @@ test('keeps activation blocked unless all package evidence rows pass', async () 
   assert.deepEqual(
     report.packages.map((pkg) => [pkg.name, pkg.status]),
     [
-      ['@pine-connect/client', 'pass'],
-      ['@pine-connect/provider', 'pass'],
-      ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required'],
+      ['@mcp-nexus/client', 'pass'],
+      ['@mcp-nexus/provider', 'pass'],
+      ['@mcp-nexus/sdk-safety', 'blocked_operator_evidence_required'],
     ],
   );
   assert.doesNotMatch(report.markdown, /post_publish_docs_ready/u);
@@ -146,9 +146,9 @@ test('keeps activation blocked when package source commits do not match', async 
   assert.deepEqual(
     report.packages.map((pkg) => [pkg.name, pkg.status, pkg.reason]),
     [
-      ['@pine-connect/client', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
-      ['@pine-connect/provider', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
-      ['@pine-connect/sdk-safety', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+      ['@mcp-nexus/client', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+      ['@mcp-nexus/provider', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
+      ['@mcp-nexus/sdk-safety', 'blocked_operator_evidence_required', 'source_commit_mismatch'],
     ],
   );
   assert.doesNotMatch(report.markdown, /post_publish_docs_ready/u);
@@ -160,7 +160,7 @@ test('reads sanitized evidence from the explicit environment variable', async ()
   const evidencePath = await writeEvidence(makePassingEvidence());
 
   const report = await buildPhase12SdkPostPublishActivationReport({
-    env: { PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE: evidencePath },
+    env: { MCP_NEXUS_SDK_POST_PUBLISH_EVIDENCE: evidencePath },
     generatedAt: '2026-05-22T00:00:00.000Z',
     rootDir,
   });

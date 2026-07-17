@@ -20,10 +20,10 @@ docs, generated evidence templates, and `docs/engineering/agent-development-proc
 ## Process References
 
 - Product doc:
-  `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
+  `docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md`
 - Roadmap:
   `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`
-- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Phase tracker: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Required process: `docs/engineering/agent-development-process.md`
 - Existing smoke patterns:
   - `scripts/smoke/phase-8-release-readiness-report.mjs`
@@ -45,7 +45,7 @@ docs, generated evidence templates, and `docs/engineering/agent-development-proc
 - Modify:
   `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`
   - Mark Slice 73 complete and record verification evidence.
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   - Add Slice 73 completion notes.
 
 ## Required Distribution Vocabulary
@@ -242,7 +242,7 @@ Expected: PASS.
 
 - Modify:
   `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] **Step 1: Update roadmap**
 
@@ -272,7 +272,7 @@ Run:
 ```bash
 node --test scripts/smoke/phase-9-distribution-contract-report.test.mjs
 pnpm smoke:phase9:distribution-contract
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 
@@ -283,7 +283,7 @@ Expected: all commands PASS.
 Run:
 
 ```bash
-rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-9-distribution-contract-report.mjs scripts/smoke/phase-9-distribution-contract-report.test.mjs docs/templates/phase-9-distribution-contract-evidence.md docs/superpowers/plans/2026-05-20-slice-73-phase-9-product-distribution-contract-foundation.md docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md || true
+rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-9-distribution-contract-report.mjs scripts/smoke/phase-9-distribution-contract-report.test.mjs docs/templates/phase-9-distribution-contract-evidence.md docs/superpowers/plans/2026-05-20-slice-73-phase-9-product-distribution-contract-foundation.md docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md || true
 ```
 
 Expected: no output.
@@ -307,7 +307,7 @@ Security review: passed because evidence rejects secrets and live/manual AI-clie
 Run:
 
 ```bash
-git add scripts/smoke/phase-9-distribution-contract-report.mjs scripts/smoke/phase-9-distribution-contract-report.test.mjs docs/templates/phase-9-distribution-contract-evidence.md docs/superpowers/plans/2026-05-20-slice-73-phase-9-product-distribution-contract-foundation.md docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md package.json
+git add scripts/smoke/phase-9-distribution-contract-report.mjs scripts/smoke/phase-9-distribution-contract-report.test.mjs docs/templates/phase-9-distribution-contract-evidence.md docs/superpowers/plans/2026-05-20-slice-73-phase-9-product-distribution-contract-foundation.md docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md package.json
 git commit -m "docs: add phase 9 distribution contract foundation"
 ```
 
@@ -337,7 +337,7 @@ Verification:
 ```bash
 node --test scripts/smoke/phase-9-distribution-contract-report.test.mjs
 pnpm smoke:phase9:distribution-contract
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
-rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-9-distribution-contract-report.mjs scripts/smoke/phase-9-distribution-contract-report.test.mjs docs/templates/phase-9-distribution-contract-evidence.md docs/superpowers/plans/2026-05-20-slice-73-phase-9-product-distribution-contract-foundation.md docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md || true
+rg -n "T[B]D|TO[D]O|F[I]XME|P[L]ACEHOLDER" scripts/smoke/phase-9-distribution-contract-report.mjs scripts/smoke/phase-9-distribution-contract-report.test.mjs docs/templates/phase-9-distribution-contract-evidence.md docs/superpowers/plans/2026-05-20-slice-73-phase-9-product-distribution-contract-foundation.md docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md || true
 ```

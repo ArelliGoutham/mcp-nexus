@@ -27,17 +27,17 @@ Keycloak theme foundation for Phase 6 without replacing individual customer/admi
 - Modify `apps/web/src/components/admin/admin-shell.tsx`
 - Modify `apps/web/src/components/developer/developer-shell.tsx`
 - Modify `apps/web/src/components/account-view.tsx`
-- Modify `apps/web/src/app/auth/pine-connect/page.tsx`
+- Modify `apps/web/src/app/auth/mcp-nexus/page.tsx`
 - Modify `apps/web/src/app/layout.tsx`
 - Modify `apps/web/src/styles/mcp-nexus-primitives.css`
 - Create `scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs`
 - Modify `package.json`
-- Create `infra/keycloak/themes/pine-connect/login/theme.properties`
-- Create `infra/keycloak/themes/pine-connect/login/resources/css/login.css`
+- Create `infra/keycloak/themes/mcp-nexus/login/theme.properties`
+- Create `infra/keycloak/themes/mcp-nexus/login/resources/css/login.css`
 - Modify `docker-compose.yml`
-- Modify `infra/keycloak/pine-connect-realm.json`
+- Modify `infra/keycloak/mcp-nexus-realm.json`
 - Modify focused component tests under `apps/web/src/components/**` and
-  `apps/web/src/app/auth/pine-connect/page.test.tsx`
+  `apps/web/src/app/auth/mcp-nexus/page.test.tsx`
 
 ## Task 1: Static Contract And Failing Tests
 
@@ -53,7 +53,7 @@ Keycloak theme foundation for Phase 6 without replacing individual customer/admi
 ## Task 2: Shared MCP Nexus Product Shell
 
 - [x] Add a client-side product shell using MCP Nexus primitives and tokens.
-- [x] Implement light/dark theme persistence using only `pine-connect-theme=light|dark`.
+- [x] Implement light/dark theme persistence using only `mcp-nexus-theme=light|dark`.
 - [x] Implement profile dropdown with view profile, security, theme toggle, and logout links/actions.
 - [x] Add responsive shell CSS and mobile bottom nav styling.
 - [x] Migrate customer and admin shells to the shared shell without changing route URLs.
@@ -67,26 +67,26 @@ Keycloak theme foundation for Phase 6 without replacing individual customer/admi
 - [x] Redesign account page sections for identity, organization/workspace, auth provider, sessions,
   security, preferences, and safe actions.
 - [x] Preserve existing logout and reset-login-session API behavior.
-- [x] Redesign `/auth/pine-connect` to use MCP Nexus auth-context styling while preserving all
+- [x] Redesign `/auth/mcp-nexus` to use MCP Nexus auth-context styling while preserving all
   existing sanitization and form/link field names.
 - [x] Run focused account/auth tests.
 - [x] Task review gate.
 
 ## Task 4: Keycloak Theme Assets
 
-- [x] Add local Keycloak theme properties and CSS under `infra/keycloak/themes/pine-connect`.
+- [x] Add local Keycloak theme properties and CSS under `infra/keycloak/themes/mcp-nexus`.
 - [x] Keep Keycloak default templates in charge of credential, MFA, reset-password,
   registration, and required-action forms.
 - [x] Mount theme files in Docker Compose and set local default theme configuration.
-- [x] Set the local realm login theme to `pine-connect`.
+- [x] Set the local realm login theme to `mcp-nexus`.
 - [x] Run static smoke contract.
 - [x] Task review gate.
 
 ## Task 5: Final Verification, Merge, And Service Restart
 
 - [x] Run focused web tests and smoke scripts.
-- [x] Run `pnpm --filter @pine-connect/web typecheck`.
-- [x] Run `pnpm --filter @pine-connect/web lint`.
+- [x] Run `pnpm --filter @mcp-nexus/web typecheck`.
+- [x] Run `pnpm --filter @mcp-nexus/web lint`.
 - [x] Run no-secret grep over changed shell/theme files.
 - [x] Update roadmap/tracker statuses.
 - [ ] Commit, merge into local `main`, clear worktree/branch.
@@ -146,7 +146,7 @@ Task 5:
 
 ```text
 Spec compliance: implementation verified; merge/restart steps pending in local main.
-Code/content quality: `pnpm --filter @pine-connect/web test`, typecheck, and lint passed.
+Code/content quality: `pnpm --filter @mcp-nexus/web test`, typecheck, and lint passed.
 Security/masking: no-secret grep over changed shell/theme files passed.
 Audit eligibility: UI-only changes preserve existing backend audit surfaces.
 Observability eligibility: no runtime observability changes needed.

@@ -2,7 +2,7 @@ import {
   isSafeAuthRedirectUri,
   isSafeAuthReturnTo,
   isSafeAuthScopeValue,
-} from '@pine-connect/auth/auth-url-policy';
+} from '@mcp-nexus/auth/auth-url-policy';
 import {
   getPublicApiBaseUrl,
   getPublicAppBaseUrl,

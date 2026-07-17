@@ -1,5 +1,5 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   ReviewMcpServerSubmissionInput,
   ReviewProviderSubmissionInput,
@@ -9,8 +9,8 @@ import type {
   StoredSubmissionReviewDetail,
   StoredSubmissionReviewEvent,
   StoredSubmissionReviewQueueItem,
-} from '@pine-connect/db';
-import type { JsonObject } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { JsonObject } from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildSafeReviewComment,
@@ -418,7 +418,7 @@ function createMcpEndpointValidationRepository(): ApiServiceBundle['mcpEndpointV
 describe('admin review workflow safe comment validation', () => {
   it.each([
     ['bearer token', 'Authorization: Bearer abc.def.secret'],
-    ['cookie', 'Cookie: pine_connect_session=session-secret'],
+    ['cookie', 'Cookie: mcp_nexus_session=session-secret'],
     ['API key', 'api_key=provider-api-key-secret'],
     ['password', 'password=raw-password'],
     ['OAuth authorization code', 'authorization_code=oauth-code-secret'],
@@ -488,7 +488,7 @@ describe('admin unified review workflow routes', () => {
       const response = await app.inject({
         method: 'GET',
         url: '/admin/reviews',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(403);
@@ -502,7 +502,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/reviews',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -519,7 +519,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/reviews/mcp_server_submission/${mcpServerSubmissionId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -559,7 +559,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/comments`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         visibility: 'internal',
         message: 'Looks ready for approval.',
@@ -577,7 +577,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/admin/reviews/mcp_server_submission/${mcpServerSubmissionId}/checklist`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         securityReviewStatus: 'passed',
       },
@@ -594,7 +594,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/comments`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         visibility: 'developer_visible',
         message: 'Use password=raw-provider-password to verify this endpoint.',
@@ -616,7 +616,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/comments`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         visibility: 'developer_visible',
         message: 'Please add support escalation hours before approval.',
@@ -664,7 +664,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/comments`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         visibility: 'internal',
         message: 'Internal compliance note for reviewer handoff.',
@@ -691,7 +691,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/admin/reviews/mcp_server_submission/${mcpServerSubmissionId}/checklist`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         securityReviewStatus: 'passed',
         validationReviewStatus: 'passed',
@@ -742,7 +742,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/decision`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         decision: 'approve',
       },
@@ -803,7 +803,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/decision`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         decision: 'approve',
       },
@@ -840,7 +840,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/decision`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         decision: 'request_changes',
         message: 'Please add merchant onboarding evidence before resubmitting.',
@@ -878,7 +878,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/provider_submission/${providerSubmissionId}/decision`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         decision: 'reject',
         message: 'The submitted business profile is outside the approved category.',
@@ -922,7 +922,7 @@ describe('admin unified review workflow routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/reviews/mcp_server_submission/${mcpServerSubmissionId}/decision`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         decision: 'approve',
       },

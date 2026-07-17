@@ -10,12 +10,12 @@ Status: `<runtime-status>`
 
 ## Package dry-runs
 
-### @pine-connect/client
+### @mcp-nexus/client
 
 - Status: `<runtime-status>`
 - Version: `<package-version>`
 - Package directory: packages/sdk-client
-- Build command: `pnpm --filter @pine-connect/client build`
+- Build command: `pnpm --filter @mcp-nexus/client build`
 - Pack command: `npm pack --dry-run --json`
 - Generated-local source commit: `<runtime-source-commit-sha>`
 - Provenance note: source commit is captured only in runtime-generated `.tmp` evidence; this
@@ -25,12 +25,12 @@ Status: `<runtime-status>`
 - Files:
   - `<runtime-packed-file-list>`
 
-### @pine-connect/provider
+### @mcp-nexus/provider
 
 - Status: `<runtime-status>`
 - Version: `<package-version>`
 - Package directory: packages/sdk-provider
-- Build command: `pnpm --filter @pine-connect/provider build`
+- Build command: `pnpm --filter @mcp-nexus/provider build`
 - Pack command: `npm pack --dry-run --json`
 - Generated-local source commit: `<runtime-source-commit-sha>`
 - Provenance note: source commit is captured only in runtime-generated `.tmp` evidence; this
@@ -40,12 +40,12 @@ Status: `<runtime-status>`
 - Files:
   - `<runtime-packed-file-list>`
 
-### @pine-connect/sdk-safety
+### @mcp-nexus/sdk-safety
 
 - Status: `<runtime-status>`
 - Version: `<package-version>`
 - Package directory: packages/sdk-safety
-- Build command: `pnpm --filter @pine-connect/sdk-safety build`
+- Build command: `pnpm --filter @mcp-nexus/sdk-safety build`
 - Pack command: `npm pack --dry-run --json`
 - Generated-local source commit: `<runtime-source-commit-sha>`
 - Provenance note: source commit is captured only in runtime-generated `.tmp` evidence; this

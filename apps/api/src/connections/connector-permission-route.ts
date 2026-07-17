@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import { PermissionServiceError } from '@pine-connect/permissions';
+import type { PineConfig } from '@mcp-nexus/config';
+import { PermissionServiceError } from '@mcp-nexus/permissions';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {

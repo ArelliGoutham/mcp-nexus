@@ -18,19 +18,19 @@ const allowedProhibitionStatement =
 const defaultPhase2AdminCommandChecks = [
   {
     id: 'api_admin_route_tests',
-    label: 'pnpm --filter @pine-connect/api test -- admin-route.test.ts openapi-generation.test.ts',
+    label: 'pnpm --filter @mcp-nexus/api test -- admin-route.test.ts openapi-generation.test.ts',
     status: 'pending',
     evidence: defaultPendingEvidence,
   },
   {
     id: 'web_admin_registry_overview_tests',
-    label: 'pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx',
+    label: 'pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx',
     status: 'pending',
     evidence: defaultPendingEvidence,
   },
   {
     id: 'docs_build',
-    label: 'pnpm --filter @pine-connect/docs build',
+    label: 'pnpm --filter @mcp-nexus/docs build',
     status: 'pending',
     evidence: defaultPendingEvidence,
   },
@@ -252,8 +252,8 @@ async function readPhase2AdminArtifacts({ fileSystem, sourceRoot }) {
     adminRouteTest: 'apps/api/src/__tests__/admin-route.test.ts',
     openapiGenerationTest: 'apps/api/src/__tests__/openapi-generation.test.ts',
     adminOperationsDocs: 'apps/docs/docs/operations/admin-dashboard.md',
-    phase2Product: 'docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md',
-    phaseTracker: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+    phase2Product: 'docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md',
+    phaseTracker: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
     adminSessionOpenapi:
       'apps/docs/docs/api-reference/generated/read-current-admin-session-and-capabilities.api.mdx',
     auditEventsOpenapi:

@@ -14,7 +14,7 @@ provenance, and public install pass statuses for all three packages.
   "source_commit": "REPLACE_WITH_SOURCE_COMMIT_SHA",
   "packages": [
     {
-      "name": "@pine-connect/client",
+      "name": "@mcp-nexus/client",
       "version": "0.1.0",
       "source_commit": "REPLACE_WITH_SOURCE_COMMIT_SHA",
       "provenance": {
@@ -27,7 +27,7 @@ provenance, and public install pass statuses for all three packages.
       }
     },
     {
-      "name": "@pine-connect/provider",
+      "name": "@mcp-nexus/provider",
       "version": "0.1.0",
       "source_commit": "REPLACE_WITH_SOURCE_COMMIT_SHA",
       "provenance": {
@@ -40,7 +40,7 @@ provenance, and public install pass statuses for all three packages.
       }
     },
     {
-      "name": "@pine-connect/sdk-safety",
+      "name": "@mcp-nexus/sdk-safety",
       "version": "0.1.0",
       "source_commit": "REPLACE_WITH_SOURCE_COMMIT_SHA",
       "provenance": {
@@ -59,7 +59,7 @@ provenance, and public install pass statuses for all three packages.
 ## Activation Command
 
 ```bash
-PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE=/path/to/sanitized-evidence.json \
+MCP_NEXUS_SDK_POST_PUBLISH_EVIDENCE=/path/to/sanitized-evidence.json \
   pnpm smoke:phase12:sdk-post-publish-activation
 ```
 

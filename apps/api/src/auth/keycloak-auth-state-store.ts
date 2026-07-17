@@ -1,7 +1,7 @@
-import type { AuthEnvironment } from '@pine-connect/auth';
+import type { AuthEnvironment } from '@mcp-nexus/auth';
 import { createHash } from 'node:crypto';
 
-const keyPrefix = 'pine-connect:keycloak-auth-state:';
+const keyPrefix = 'mcp-nexus:keycloak-auth-state:';
 
 /**
  * Supported Keycloak browser auth entry points.

@@ -124,7 +124,7 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
         <McpNexusAccessStateCard
           actions={[
             {
-              href: '/auth/pine-connect',
+              href: '/auth/mcp-nexus',
               label: 'Sign in to developer portal',
               variant: 'primary',
             },
@@ -1765,7 +1765,7 @@ function DeveloperAccountSection({ session }: { readonly session: DeveloperSessi
 
     try {
       await logoutSession();
-      window.location.assign('/auth/pine-connect');
+      window.location.assign('/auth/mcp-nexus');
     } catch (error) {
       setIsLoggingOut(false);
       setErrorMessage(getConnectorApiErrorMessage(error));

@@ -9,7 +9,7 @@ validation.
 The local runtime accepts:
 
 - A MCP Nexus MCP OAuth access token issued by `/oauth/token`.
-- The `pine_connect_session` HTTP-only cookie set by local dev-auth.
+- The `mcp_nexus_session` HTTP-only cookie set by local dev-auth.
 - A local-only bearer value containing the same signed MCP Nexus session value for CLI testing.
 
 The bearer-session bridge is local development support. Use the OAuth flow below for
@@ -84,7 +84,7 @@ Slice 9 adds runtime routing and policy enforcement configuration:
 
 External MCP tools are exposed by `tools/list` only when runtime policy permits
 them for the authenticated user: active registry records, an endpoint for the
-current `PINE_ENV`, a valid connection boundary, required scopes, and an
+current `MCP_NEXUS_ENV`, a valid connection boundary, required scopes, and an
 effective allow permission. Denied tools are omitted from the external tool
 surface and denied calls do not reach the provider endpoint.
 
@@ -93,12 +93,12 @@ surface and denied calls do not reach the provider endpoint.
 For browser testing, open:
 
 ```text
-http://localhost:3000/auth/pine-connect
+http://localhost:3000/auth/mcp-nexus
 ```
 
 Use `Continue as local test user`.
 
-For CLI testing, call local dev-auth and capture the `pine_connect_session` cookie from the response:
+For CLI testing, call local dev-auth and capture the `mcp_nexus_session` cookie from the response:
 
 ```bash
 curl -i \
@@ -156,7 +156,7 @@ export CODE_VERIFIER=$(node -e "console.log(require('node:crypto').randomBytes(3
 export CODE_CHALLENGE=$(node -e "const crypto=require('node:crypto'); console.log(crypto.createHash('sha256').update(process.env.CODE_VERIFIER).digest('base64url'))")
 ```
 
-Start authorization. When `PINE_ENV=local` and `AUTH_MODE=dev`, MCP Nexus
+Start authorization. When `MCP_NEXUS_ENV=local` and `AUTH_MODE=dev`, MCP Nexus
 uses the deterministic local test user and redirects directly back to the
 registered redirect URI with an MCP OAuth authorization code.
 
@@ -178,11 +178,11 @@ echo "$AUTH_LOCATION"
 
 In non-local Keycloak mode, unauthenticated `/oauth/authorize` requests do not
 issue a code immediately. MCP Nexus redirects the browser to
-`/auth/pine-connect/authorize` with a validated `return_to` value for the
+`/auth/mcp-nexus/authorize` with a validated `return_to` value for the
 original authorize request. From there, the user signs in with Keycloak. The
 Keycloak start route stores short-lived callback state, the callback consumes
 that state once, creates the MCP Nexus server session, sets the
-`pine_connect_session` HTTP-only cookie, and redirects back to the validated
+`mcp_nexus_session` HTTP-only cookie, and redirects back to the validated
 `/oauth/authorize` URL. The resumed authorize request then uses the session
 cookie and redirects to the registered MCP OAuth client callback with the Pine
 Connect authorization code.
@@ -270,9 +270,9 @@ curl -s http://localhost:4000/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_connectors","arguments":{}}}' | jq
 ```
 
-Expected result: a `structuredContent.connectors` array containing active registry connectors for `PINE_ENV`. In the default local runtime, this includes `local_test/echo`.
+Expected result: a `structuredContent.connectors` array containing active registry connectors for `MCP_NEXUS_ENV`. In the default local runtime, this includes `local_test/echo`.
 
-Swiggy seed records are example metadata for Food, Instamart, and Dineout. They do not appear in the default `PINE_ENV=local` catalog or MCP management tool tests because their seeded endpoints are `environment: dev` and `status: draft`. Use Swiggy targets only after an active endpoint exists for the current environment.
+Swiggy seed records are example metadata for Food, Instamart, and Dineout. They do not appear in the default `MCP_NEXUS_ENV=local` catalog or MCP management tool tests because their seeded endpoints are `environment: dev` and `status: draft`. Use Swiggy targets only after an active endpoint exists for the current environment.
 
 ## Call Deep-Link Management Tools
 
@@ -311,7 +311,7 @@ POST /connectors/local_test/echo/connection/local-complete
 GET /connectors/local_test/echo/connection
 ```
 
-The completion endpoint is available only for `PINE_ENV=local` and
+The completion endpoint is available only for `MCP_NEXUS_ENV=local` and
 `AUTH_MODE=dev`. It creates local connection and vault metadata so the status
 endpoint reports an active connection without contacting a real provider OAuth
 callback.

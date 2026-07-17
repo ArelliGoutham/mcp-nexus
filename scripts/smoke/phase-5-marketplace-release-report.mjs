@@ -36,7 +36,7 @@ export const defaultPhase5MarketplaceCommandChecks = [
   },
   {
     id: 'docs_build',
-    label: 'pnpm --filter @pine-connect/docs build',
+    label: 'pnpm --filter @mcp-nexus/docs build',
     status: 'pending',
     evidence: 'Operator has not supplied sanitized command evidence for this release gate run.',
   },
@@ -140,7 +140,7 @@ export const defaultPhase5MarketplaceSourceManifest = [
     id: 'docs_openapi',
     label: 'Docs and OpenAPI evidence',
     paths: [
-      'apps/docs/static/openapi/pine-connect-api.json',
+      'apps/docs/static/openapi/mcp-nexus-api.json',
       'apps/docs/src/content/api-reference.mdoc',
       'apps/docs/src/content/docs/changelog/phase-5-marketplace-release-gate.mdoc',
       'apps/docs/src/content/docs/admin/marketplace-review.mdoc',

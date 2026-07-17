@@ -229,7 +229,7 @@ Deliverables:
 
 - Redis-backed, single-use Keycloak auth state storage.
 - Keycloak login and registration start flows that persist auth state.
-- Keycloak callback handling that validates state, exchanges the code, upserts the MCP Nexus user, creates a server-side session, and sets the `pine_connect_session` cookie.
+- Keycloak callback handling that validates state, exchanges the code, upserts the MCP Nexus user, creates a server-side session, and sets the `mcp_nexus_session` cookie.
 - MCP OAuth authorization resume after Keycloak sign-in.
 - Safe callback redirects restricted to MCP Nexus-owned return targets.
 - Audit events for Keycloak callback success and failure cases.
@@ -531,13 +531,13 @@ Slice 19 is tracked in `docs/superpowers/plans/2026-05-10-slice-19-dev-auth-qa-m
 
 Slice 20 is tracked in `docs/superpowers/plans/2026-05-10-slice-20-phase-1-validation-evidence-release-gate.md` and is complete for Codex-owned local validation. It followed `docs/engineering/agent-development-process.md`, used TDD for local validation evidence and release-gate behavior, ran spec compliance and code-quality reviews, and explicitly checked audit and observability eligibility. Live Swiggy evidence remains user/operator-owned because it requires approved credentials, runtime challenge completion, callback allow-list confirmation, and sanitized runtime evidence.
 
-Phase 2 management-dashboard documentation starts in `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`. Phase 2 should begin with Slice 21: Admin RBAC And Read-Only Registry Overview.
+Phase 2 management-dashboard documentation starts in `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`. Phase 2 should begin with Slice 21: Admin RBAC And Read-Only Registry Overview.
 
 ## References
 
 - Phase 1 architecture spec: `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
-- Product document: `docs/product/2026-05-05-pine-connect-product.md`
-- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Product document: `docs/product/2026-05-05-mcp-nexus-product.md`
+- Phase tracker: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Agent development process: `docs/engineering/agent-development-process.md`
 - Official MCP TypeScript SDK: `https://github.com/modelcontextprotocol/typescript-sdk`
 - MCP SDK list: `https://modelcontextprotocol.io/docs/sdk`

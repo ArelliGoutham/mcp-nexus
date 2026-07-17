@@ -13,7 +13,7 @@ import { KyselyRegistryRepository } from '../registry/kysely-registry-repository
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyMarketplaceListingRepository', () => {
   let db: Kysely<PineDatabase>;

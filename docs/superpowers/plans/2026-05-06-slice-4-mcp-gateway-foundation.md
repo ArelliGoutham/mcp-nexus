@@ -6,7 +6,7 @@
 
 **Goal:** Expose MCP Nexus as an authenticated remote MCP server foundation with registry-backed management helper tools.
 
-**Architecture:** Keep MCP business behavior in a pure `@pine-connect/mcp-gateway` package, adapt it to the official MCP TypeScript SDK at the Fastify API boundary, and reuse the existing MCP Nexus session/auth service for authenticated local calls. The gateway lists management helper tools for authenticated users and reads connector metadata from the registry; provider token vault, external provider routing, secure deep-link session storage, and production OAuth access-token issuance stay outside this slice.
+**Architecture:** Keep MCP business behavior in a pure `@mcp-nexus/mcp-gateway` package, adapt it to the official MCP TypeScript SDK at the Fastify API boundary, and reuse the existing MCP Nexus session/auth service for authenticated local calls. The gateway lists management helper tools for authenticated users and reads connector metadata from the registry; provider token vault, external provider routing, secure deep-link session storage, and production OAuth access-token issuance stay outside this slice.
 
 **Tech Stack:** TypeScript, Fastify, official `@modelcontextprotocol/sdk` 1.29.0, PostgreSQL, Kysely, Zod, Vitest, existing MCP Nexus auth/session packages.
 
@@ -17,7 +17,7 @@
 Before this plan was written, the Slice 4 worktree was created at:
 
 ```text
-/Users/arelligoutham/Desktop/pine-connect/.worktrees/slice-4-mcp-gateway-foundation
+/Users/arelligoutham/Desktop/mcp-nexus/.worktrees/slice-4-mcp-gateway-foundation
 ```
 
 Baseline verification was run with:
@@ -76,7 +76,7 @@ Out of scope:
 - Management helper tool responses must not include raw session cookies, bearer values, auth codes, provider tokens, internal session hashes, database URLs, or Keycloak secrets.
 - Local bearer-session auth exists only as a Slice 4 bridge: the bearer value is the same signed MCP Nexus session value used by the HTTP-only cookie. It is for local CLI/tunnel validation until production MCP OAuth access tokens are added.
 - Missing or invalid MCP auth must return a JSON-RPC error without echoing the supplied credential.
-- Registry catalog reads must show only active providers, active MCP servers, active endpoints for the current `PINE_ENV`, and active visible tools.
+- Registry catalog reads must show only active providers, active MCP servers, active endpoints for the current `MCP_NEXUS_ENV`, and active visible tools.
 - The official SDK endpoint must be stateless in this slice with `sessionIdGenerator: undefined`.
 - Audit eligibility: MCP auth denials and management helper calls are audit-eligible. This slice must record the eligibility decision in review notes. Actual runtime MCP audit event persistence can remain outside this slice because there is no runtime MCP audit event model yet.
 - Observability eligibility: `/mcp` request start/end/failure logging is eligible. This slice must use existing Fastify request IDs and redaction rather than adding a new metrics backend.
@@ -147,7 +147,7 @@ describe('MCP gateway tool names', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test
+pnpm --filter @mcp-nexus/mcp-gateway test
 ```
 
 Expected: FAIL because the package and implementation do not exist yet.
@@ -158,7 +158,7 @@ Create `packages/mcp-gateway/package.json`:
 
 ```json
 {
-  "name": "@pine-connect/mcp-gateway",
+  "name": "@mcp-nexus/mcp-gateway",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -178,7 +178,7 @@ Create `packages/mcp-gateway/package.json`:
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
-    "@pine-connect/registry": "workspace:*",
+    "@mcp-nexus/registry": "workspace:*",
     "zod": "^3.25.0"
   }
 }
@@ -237,12 +237,12 @@ Modify `tsconfig.base.json` paths so local source imports can resolve the new pa
 
 ```json
 "paths": {
-  "@pine-connect/auth": ["packages/auth/src/index.ts"],
-  "@pine-connect/audit": ["packages/audit/src/index.ts"],
-  "@pine-connect/config": ["packages/config/src/index.ts"],
-  "@pine-connect/db": ["packages/db/src/index.ts"],
-  "@pine-connect/mcp-gateway": ["packages/mcp-gateway/src/index.ts"],
-  "@pine-connect/registry": ["packages/registry/src/index.ts"]
+  "@mcp-nexus/auth": ["packages/auth/src/index.ts"],
+  "@mcp-nexus/audit": ["packages/audit/src/index.ts"],
+  "@mcp-nexus/config": ["packages/config/src/index.ts"],
+  "@mcp-nexus/db": ["packages/db/src/index.ts"],
+  "@mcp-nexus/mcp-gateway": ["packages/mcp-gateway/src/index.ts"],
+  "@mcp-nexus/registry": ["packages/registry/src/index.ts"]
 }
 ```
 
@@ -331,7 +331,7 @@ export {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test
+pnpm --filter @mcp-nexus/mcp-gateway test
 ```
 
 Expected: PASS for `tool-names.test.ts`.
@@ -514,7 +514,7 @@ describe('McpGatewayService management tools', () => {
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
         connectionFlowAvailable: false,
-        connectorManagementUrl: 'http://localhost:3000/auth/pine-connect',
+        connectorManagementUrl: 'http://localhost:3000/auth/mcp-nexus',
       },
     });
   });
@@ -587,7 +587,7 @@ describe('McpGatewayService management tools', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test -- management-tools.test.ts
+pnpm --filter @mcp-nexus/mcp-gateway test -- management-tools.test.ts
 ```
 
 Expected: FAIL because schemas, definitions, and service are not implemented.
@@ -753,7 +753,7 @@ import type {
   ProviderStatus,
   ToolDefaultPermission,
   ToolRiskLevel,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { connectorRefInputSchema, listConnectorsInputSchema } from './management-tool-schemas.js';
 import { managementToolDefinitions } from './management-tools.js';
 import { isManagementToolName } from './tool-names.js';
@@ -974,7 +974,7 @@ export class McpGatewayService {
         providerSlug: parsed.providerSlug,
         mcpServerSlug: parsed.mcpServerSlug,
         connectionFlowAvailable: false,
-        connectorManagementUrl: new URL('/auth/pine-connect', input.context.appBaseUrl).toString(),
+        connectorManagementUrl: new URL('/auth/mcp-nexus', input.context.appBaseUrl).toString(),
       },
     };
   }
@@ -992,7 +992,7 @@ export class McpGatewayService {
         providerSlug: parsed.providerSlug,
         mcpServerSlug: parsed.mcpServerSlug,
         permissionManagementAvailable: false,
-        connectorManagementUrl: new URL('/auth/pine-connect', input.context.appBaseUrl).toString(),
+        connectorManagementUrl: new URL('/auth/mcp-nexus', input.context.appBaseUrl).toString(),
       },
     };
   }
@@ -1039,7 +1039,7 @@ export {
 
 - [ ] **Step 7: Adjust package TypeScript config for registry type imports**
 
-The gateway service imports public registry types from `@pine-connect/registry`.
+The gateway service imports public registry types from `@mcp-nexus/registry`.
 Keep local typecheck on source paths, but point build-time package references at the registry declarations.
 
 Modify `packages/mcp-gateway/tsconfig.json`:
@@ -1062,7 +1062,7 @@ Modify `packages/mcp-gateway/tsconfig.build.json`:
   "compilerOptions": {
     "rootDir": "src",
     "paths": {
-      "@pine-connect/registry": ["packages/registry/dist/index.d.ts"]
+      "@mcp-nexus/registry": ["packages/registry/dist/index.d.ts"]
     }
   },
   "exclude": ["src/**/*.test.ts", "src/**/__tests__/**", "vitest.config.ts"]
@@ -1074,8 +1074,8 @@ Modify `packages/mcp-gateway/tsconfig.build.json`:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test
-pnpm --filter @pine-connect/mcp-gateway typecheck
+pnpm --filter @mcp-nexus/mcp-gateway test
+pnpm --filter @mcp-nexus/mcp-gateway typecheck
 ```
 
 Expected: PASS.
@@ -1202,7 +1202,7 @@ it('lists active connector catalog rows for one environment only', async () => {
 Run:
 
 ```bash
-set -a; . ./.env.example; set +a; RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+set -a; . ./.env.example; set +a; RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: FAIL because `listMcpServerCatalog` does not exist. If Docker dependencies are not running, start them with `pnpm docker:up`, rerun migrations, then rerun this command.
@@ -1320,7 +1320,7 @@ async listMcpServerCatalog(
 Run:
 
 ```bash
-set -a; . ./.env.example; set +a; RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+set -a; . ./.env.example; set +a; RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected: PASS when Docker PostgreSQL is running.
@@ -1330,9 +1330,9 @@ Expected: PASS when Docker PostgreSQL is running.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry typecheck
-pnpm --filter @pine-connect/db typecheck
-pnpm --filter @pine-connect/db lint
+pnpm --filter @mcp-nexus/registry typecheck
+pnpm --filter @mcp-nexus/db typecheck
+pnpm --filter @mcp-nexus/db lint
 ```
 
 Expected: PASS.
@@ -1362,7 +1362,7 @@ git commit -m "feat: add registry connector catalog query"
 Create `apps/api/src/__tests__/registry-connector-catalog.test.ts`:
 
 ```ts
-import type { RegistryRepository } from '@pine-connect/registry';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 import { RegistryConnectorCatalog } from '../mcp/registry-connector-catalog.js';
 
@@ -1503,26 +1503,26 @@ describe('RegistryConnectorCatalog', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- registry-connector-catalog.test.ts
+pnpm --filter @mcp-nexus/api test -- registry-connector-catalog.test.ts
 ```
 
-Expected: FAIL because the adapter does not exist and API does not depend on `@pine-connect/mcp-gateway`.
+Expected: FAIL because the adapter does not exist and API does not depend on `@mcp-nexus/mcp-gateway`.
 
 - [ ] **Step 3: Add API package dependency and scripts**
 
 Modify `apps/api/package.json` dependencies:
 
 ```json
-"@pine-connect/mcp-gateway": "workspace:*",
-"@pine-connect/registry": "workspace:*"
+"@mcp-nexus/mcp-gateway": "workspace:*",
+"@mcp-nexus/registry": "workspace:*"
 ```
 
 Also update API scripts so the gateway package is built before API tests, typechecks, and builds:
 
 ```json
-"build": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/mcp-gateway build && tsc -p tsconfig.build.json",
-"test": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/mcp-gateway build && vitest run",
-"typecheck": "pnpm --filter @pine-connect/config build && pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/auth build && pnpm --filter @pine-connect/db build && pnpm --filter @pine-connect/mcp-gateway build && tsc -p tsconfig.json --noEmit"
+"build": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/db build && pnpm --filter @mcp-nexus/mcp-gateway build && tsc -p tsconfig.build.json",
+"test": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/db build && pnpm --filter @mcp-nexus/mcp-gateway build && vitest run",
+"typecheck": "pnpm --filter @mcp-nexus/config build && pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/auth build && pnpm --filter @mcp-nexus/db build && pnpm --filter @mcp-nexus/mcp-gateway build && tsc -p tsconfig.json --noEmit"
 ```
 
 - [ ] **Step 4: Implement registry catalog adapter**
@@ -1536,8 +1536,8 @@ First extend registry details so connector details can preserve category metadat
 Create `apps/api/src/mcp/registry-connector-catalog.ts`:
 
 ```ts
-import type { ConnectorCatalogPort, ConnectorDetail } from '@pine-connect/mcp-gateway';
-import type { RegistryRepository } from '@pine-connect/registry';
+import type { ConnectorCatalogPort, ConnectorDetail } from '@mcp-nexus/mcp-gateway';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 
 /**
  * Adapts registry persistence records to the MCP gateway connector catalog port.
@@ -1606,7 +1606,7 @@ export class RegistryConnectorCatalog implements ConnectorCatalogPort {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- registry-connector-catalog.test.ts
+pnpm --filter @mcp-nexus/api test -- registry-connector-catalog.test.ts
 ```
 
 Expected: PASS.
@@ -1635,7 +1635,7 @@ git commit -m "feat: adapt registry catalog for mcp gateway"
 Add this test to `apps/api/src/__tests__/server.test.ts` or create a focused test in `apps/api/src/__tests__/api-service-factory.test.ts`:
 
 ```ts
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 
@@ -1648,16 +1648,16 @@ const config = {
     apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
-  database: { url: 'postgres://pine:pinedev@localhost:5432/pine_connect' },
+  database: { url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus' },
   redis: { url: 'redis://localhost:6379' },
   keycloak: {
-    issuerUrl: 'http://localhost:8080/realms/pine-connect',
-    clientId: 'pine-connect-web',
+    issuerUrl: 'http://localhost:8080/realms/mcp-nexus',
+    clientId: 'mcp-nexus-web',
     clientSecret: 'local-secret',
   },
   auth: { mode: 'dev', stateTtlSeconds: 600 },
   session: {
-    cookieName: 'pine_connect_session',
+    cookieName: 'mcp_nexus_session',
     secret: 'local-development-session-secret-change-me-0001',
     ttlSeconds: 3600,
     cookieSecure: false,
@@ -1701,7 +1701,7 @@ describe('buildApiApp service bundle wiring', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- server.test.ts
+pnpm --filter @mcp-nexus/api test -- server.test.ts
 ```
 
 Expected: FAIL because `serviceFactory` is not accepted by `buildApiApp`.
@@ -1716,15 +1716,15 @@ import {
   LocalDevAuthAdapter,
   PineAuthService,
   type PineAuthServiceOptions,
-} from '@pine-connect/auth';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/auth';
+import type { PineConfig } from '@mcp-nexus/config';
 import {
   createDatabase,
   KyselyAuditEventWriter,
   KyselyAuthRepository,
   KyselyRegistryRepository,
-} from '@pine-connect/db';
-import type { RegistryRepository } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 
 export type ApiAuthService = Pick<
   PineAuthService,
@@ -1871,8 +1871,8 @@ function createRegistryRepository() {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 Expected: PASS.
@@ -1898,7 +1898,7 @@ git commit -m "refactor: share api service dependencies"
 Create `apps/api/src/__tests__/mcp-auth.test.ts`:
 
 ```ts
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveMcpCurrentUser } from '../mcp/mcp-auth.js';
 
@@ -1911,16 +1911,16 @@ const config = {
     apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
-  database: { url: 'postgres://pine:pinedev@localhost:5432/pine_connect' },
+  database: { url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus' },
   redis: { url: 'redis://localhost:6379' },
   keycloak: {
-    issuerUrl: 'http://localhost:8080/realms/pine-connect',
-    clientId: 'pine-connect-web',
+    issuerUrl: 'http://localhost:8080/realms/mcp-nexus',
+    clientId: 'mcp-nexus-web',
     clientSecret: 'local-secret',
   },
   auth: { mode: 'dev', stateTtlSeconds: 600 },
   session: {
-    cookieName: 'pine_connect_session',
+    cookieName: 'mcp_nexus_session',
     secret: 'local-development-session-secret-change-me-0001',
     ttlSeconds: 3600,
     cookieSecure: false,
@@ -1999,7 +1999,7 @@ describe('resolveMcpCurrentUser', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- mcp-auth.test.ts
+pnpm --filter @mcp-nexus/api test -- mcp-auth.test.ts
 ```
 
 Expected: FAIL because `mcp-auth.ts` does not exist.
@@ -2009,7 +2009,7 @@ Expected: FAIL because `mcp-auth.ts` does not exist.
 Create `apps/api/src/mcp/mcp-auth.ts`:
 
 ```ts
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { ApiAuthService } from '../runtime/api-service-factory.js';
 import { resolveCurrentUser, type CurrentUser } from '../auth/current-user.js';
 
@@ -2052,8 +2052,8 @@ function parseBearerSessionValue(header: string | string[] | undefined): string 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- mcp-auth.test.ts
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test -- mcp-auth.test.ts
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 Expected: PASS.
@@ -2083,7 +2083,7 @@ git commit -m "feat: resolve authenticated mcp users"
 Run:
 
 ```bash
-pnpm add --filter @pine-connect/api @modelcontextprotocol/sdk@1.29.0 zod@^3.25.0
+pnpm add --filter @mcp-nexus/api @modelcontextprotocol/sdk@1.29.0 zod@^3.25.0
 ```
 
 Expected: `apps/api/package.json` and `pnpm-lock.yaml` update.
@@ -2093,7 +2093,7 @@ Expected: `apps/api/package.json` and `pnpm-lock.yaml` update.
 Create `apps/api/src/__tests__/mcp-route.test.ts`:
 
 ```ts
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 
@@ -2106,16 +2106,16 @@ const config = {
     apiPublicUrl: 'http://127.0.0.1:4000',
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
-  database: { url: 'postgres://pine:pinedev@localhost:5432/pine_connect' },
+  database: { url: 'postgres://pine:pinedev@localhost:5432/mcp_nexus' },
   redis: { url: 'redis://localhost:6379' },
   keycloak: {
-    issuerUrl: 'http://localhost:8080/realms/pine-connect',
-    clientId: 'pine-connect-web',
+    issuerUrl: 'http://localhost:8080/realms/mcp-nexus',
+    clientId: 'mcp-nexus-web',
     clientSecret: 'local-secret',
   },
   auth: { mode: 'dev', stateTtlSeconds: 600 },
   session: {
-    cookieName: 'pine_connect_session',
+    cookieName: 'mcp_nexus_session',
     secret: 'local-development-session-secret-change-me-0001',
     ttlSeconds: 3600,
     cookieSecure: false,
@@ -2269,7 +2269,7 @@ describe('/mcp route', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- mcp-route.test.ts
+pnpm --filter @mcp-nexus/api test -- mcp-route.test.ts
 ```
 
 Expected: FAIL because `/mcp` route and SDK server factory do not exist.
@@ -2283,7 +2283,7 @@ import {
   McpGatewayService,
   type GatewayToolContext,
   type ManagementToolName,
-} from '@pine-connect/mcp-gateway';
+} from '@mcp-nexus/mcp-gateway';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import * as z from 'zod/v4';
@@ -2322,7 +2322,7 @@ export interface CreatePineMcpServerInput {
  */
 export function createPineMcpServer(input: CreatePineMcpServerInput): McpServer {
   const server = new McpServer({
-    name: 'pine-connect',
+    name: 'mcp-nexus',
     version: '0.0.0',
   });
 
@@ -2358,8 +2358,8 @@ export function createPineMcpServer(input: CreatePineMcpServerInput): McpServer 
 Create `apps/api/src/routes/mcp-route.ts`:
 
 ```ts
-import { McpGatewayService } from '@pine-connect/mcp-gateway';
-import type { PineConfig } from '@pine-connect/config';
+import { McpGatewayService } from '@mcp-nexus/mcp-gateway';
+import type { PineConfig } from '@mcp-nexus/config';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { FastifyInstance } from 'fastify';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -2492,8 +2492,8 @@ await registerMcpRoute(app, config, {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- mcp-route.test.ts
-pnpm --filter @pine-connect/api typecheck
+pnpm --filter @mcp-nexus/api test -- mcp-route.test.ts
+pnpm --filter @mcp-nexus/api typecheck
 ```
 
 Expected: PASS.
@@ -2503,7 +2503,7 @@ Expected: PASS.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: PASS.
@@ -2537,7 +2537,7 @@ Slice 4 exposes MCP Nexus as a remote MCP server at `/mcp`.
 
 The local authentication bridge accepts either:
 
-- The `pine_connect_session` HTTP-only cookie set by local dev-auth.
+- The `mcp_nexus_session` HTTP-only cookie set by local dev-auth.
 - A bearer value containing the same signed MCP Nexus session value for CLI and tunnel testing.
 
 The bearer-session bridge is local development support. Production MCP OAuth access-token issuance is a separate slice.
@@ -2559,12 +2559,12 @@ set -a; . ./.env; set +a; pnpm dev:api
 For browser testing, open:
 
 ```text
-http://localhost:3000/auth/pine-connect
+http://localhost:3000/auth/mcp-nexus
 ```
 
 Use `Continue as local test user`.
 
-For CLI testing, call local dev-auth and capture the `pine_connect_session` cookie from the response:
+For CLI testing, call local dev-auth and capture the `mcp_nexus_session` cookie from the response:
 
 ```bash
 curl -i \
@@ -2607,7 +2607,7 @@ curl -s http://127.0.0.1:4000/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_connectors","arguments":{}}}' | jq
 ```
 
-Expected result: a `structuredContent.connectors` array containing active registry connectors for `PINE_ENV`.
+Expected result: a `structuredContent.connectors` array containing active registry connectors for `MCP_NEXUS_ENV`.
 
 ## HTTPS Tunnel
 
@@ -2646,7 +2646,7 @@ git commit -m "docs: add mcp local testing guide"
 **Files:**
 
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md` if it tracks slice-level completion.
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` if it tracks slice-level completion.
 
 - [ ] **Step 1: Run full verification**
 
@@ -2664,8 +2664,8 @@ Expected: both commands PASS.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test
-pnpm --filter @pine-connect/api test -- mcp-auth.test.ts mcp-route.test.ts registry-connector-catalog.test.ts
+pnpm --filter @mcp-nexus/mcp-gateway test
+pnpm --filter @mcp-nexus/api test -- mcp-auth.test.ts mcp-route.test.ts registry-connector-catalog.test.ts
 ```
 
 Expected: all focused tests PASS.
@@ -2705,7 +2705,7 @@ In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, mark S
 - [ ] **Step 5: Commit final tracker update**
 
 ```bash
-git add docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: mark mcp gateway foundation complete"
 ```
 

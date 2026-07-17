@@ -1,6 +1,6 @@
-import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
-import type { UserConnection } from '@pine-connect/connections';
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { UserConnection } from '@mcp-nexus/connections';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import type { ProviderOAuthClient } from '../provider-oauth/provider-oauth-client.js';
 import type { ProviderOAuthConfigResolver } from '../provider-oauth/provider-oauth-config.js';

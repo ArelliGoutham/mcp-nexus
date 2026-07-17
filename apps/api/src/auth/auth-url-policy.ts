@@ -1,10 +1,10 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import {
   isSafeAuthRedirectUri,
   isSafeAuthScopeValue,
   isSensitiveAuthQueryKey,
   resolveSafeAuthReturnTo as resolveSafeAuthReturnToForUrls,
-} from '@pine-connect/auth/auth-url-policy';
+} from '@mcp-nexus/auth/auth-url-policy';
 
 export { isSafeAuthRedirectUri, isSafeAuthScopeValue, isSensitiveAuthQueryKey };
 

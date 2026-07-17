@@ -10,7 +10,7 @@ const expectedManagementTools = [
 ];
 const expectedExternalTools = ['local_test_echo__echo'];
 const successMessage = 'MCP Nexus local E2E smoke passed';
-const echoValidationMessage = 'pine-connect-local-validation';
+const echoValidationMessage = 'mcp-nexus-local-validation';
 
 export async function runLocalE2eSmoke(options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
@@ -37,7 +37,7 @@ export async function runLocalE2eSmoke(options = {}) {
     assert(authResponse.ok, 'local dev-auth should succeed');
     const sessionCookie = readSessionCookie(authResponse);
     assert(sessionCookie.length > 0, 'local dev-auth should set a session cookie');
-    const sessionHeaders = { cookie: `pine_connect_session=${sessionCookie}` };
+    const sessionHeaders = { cookie: `mcp_nexus_session=${sessionCookie}` };
 
     await expectJson(
       fetchImpl,
@@ -486,7 +486,7 @@ function readDeepLinkSession(url, message) {
 
 function readSessionCookie(response) {
   const setCookie = response.headers.get('set-cookie') ?? '';
-  const match = /pine_connect_session=([^;]+)/u.exec(setCookie);
+  const match = /mcp_nexus_session=([^;]+)/u.exec(setCookie);
   return match?.[1] ?? '';
 }
 

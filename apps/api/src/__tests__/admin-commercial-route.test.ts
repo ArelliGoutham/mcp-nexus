@@ -1,4 +1,4 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import {
   auditEventSchema,
   maskAuditProviderId,
@@ -6,8 +6,8 @@ import {
   type AuditEvent,
   type AuditEventWriter,
   type ProviderAnalyticsSummary,
-} from '@pine-connect/audit';
-import type { StoredCommercialProfile, StoredCommercialUsageReport } from '@pine-connect/db';
+} from '@mcp-nexus/audit';
+import type { StoredCommercialProfile, StoredCommercialUsageReport } from '@mcp-nexus/db';
 import { Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
@@ -355,7 +355,7 @@ async function requestWithAdminSession(
 
   return app.inject({
     ...request,
-    cookies: { ...request.cookies, pine_connect_session: signedSessionCookie },
+    cookies: { ...request.cookies, mcp_nexus_session: signedSessionCookie },
   });
 }
 
@@ -574,7 +574,7 @@ describe('admin commercial routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/admin/commercial/profiles?environment=local',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);

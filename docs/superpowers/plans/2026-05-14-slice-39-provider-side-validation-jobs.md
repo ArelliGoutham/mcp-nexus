@@ -68,7 +68,7 @@ Modify:
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `apps/docs/docs/operations/admin-dashboard.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Task 1: Persistence Model
 
@@ -85,10 +85,10 @@ Modify:
 - [x] Add `0015_create_mcp_endpoint_validation_runs.ts` migration with `mcp_endpoint_validation_runs` and `mcp_endpoint_validation_checks`.
 - [x] Add `McpEndpointValidationRunTable` and `McpEndpointValidationCheckTable` to `PineDatabase`.
 - [x] Add `KyselyMcpEndpointValidationRepository`.
-- [x] Export validation repository and input/output types from `@pine-connect/db`.
+- [x] Export validation repository and input/output types from `@mcp-nexus/db`.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
-  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-endpoint-validation-repository.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-endpoint-validation-repository.test.ts`
 
 Expected repository behavior:
 
@@ -112,8 +112,8 @@ Expected repository behavior:
 - [x] Add service-factory wiring and readiness check.
 - [x] Ensure production startup fails closed if BullMQ validation queue readiness fails.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/config test -- config-schema.test.ts`
-  - [x] `pnpm --filter @pine-connect/api test -- api-service-factory.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/config test -- config-schema.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- api-service-factory.test.ts`
 
 Expected queue behavior:
 
@@ -146,7 +146,7 @@ Expected queue behavior:
 - [x] Reuse existing provider MCP parsing patterns where practical, but keep validation return types safe.
 - [x] Add worker-safe audit writes for start/completion/failure.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- mcp-endpoint-validation-worker.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- mcp-endpoint-validation-worker.test.ts`
 
 Expected worker behavior:
 
@@ -176,7 +176,7 @@ Expected worker behavior:
 - [x] Add OpenAPI response schemas for validation run DTOs.
 - [x] Wire service into `registerDeveloperRoute`.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- developer-mcp-endpoint-validation-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- developer-mcp-endpoint-validation-route.test.ts`
 
 Expected developer API behavior:
 
@@ -204,7 +204,7 @@ Expected developer API behavior:
 - [x] Update `AdminMcpServerSubmissionReviewService` to enforce validation gate before promotion.
 - [x] Add config-driven validation staleness threshold.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- admin-mcp-server-submission-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- admin-mcp-server-submission-route.test.ts`
 
 Expected approval behavior:
 
@@ -226,7 +226,7 @@ Expected approval behavior:
 - [x] Implement `/developer/validation` history view.
 - [x] Add latest validation badges/actions to MCP server submission cards.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
+  - [x] `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
 
 Expected developer UI behavior:
 
@@ -248,7 +248,7 @@ Expected developer UI behavior:
 - [x] Extend MCP server submission review queue with validation evidence.
 - [x] Add override reason input when allowed.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
+  - [x] `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
 
 Expected admin UI behavior:
 
@@ -264,9 +264,9 @@ Expected admin UI behavior:
 - [x] Update phase tracker.
 - [x] Regenerate OpenAPI docs if route changes require generated docs.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- openapi-generation.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- openapi-generation.test.ts`
   - [x] `pnpm docs:openapi`
-  - [x] `pnpm --filter @pine-connect/docs build`
+  - [x] `pnpm --filter @mcp-nexus/docs build`
 
 Docs must explicitly state:
 
@@ -296,8 +296,8 @@ Docs must explicitly state:
   developer/admin reads, and ownership-scoped queries are server-side.
 - Code-quality review: passed with typed repository DTOs and migration-provider
   coverage.
-- Verification: passed with `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
-  and `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-endpoint-validation-repository.test.ts`.
+- Verification: passed with `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts`
+  and `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-endpoint-validation-repository.test.ts`.
 
 ### Task 2 Compliance Review
 
@@ -313,8 +313,8 @@ Docs must explicitly state:
   request ID, and production cannot silently use the memory adapter.
 - Code-quality review: passed with queue port isolation and config-schema range
   validation.
-- Verification: passed with `pnpm --filter @pine-connect/config test -- config-schema.test.ts`
-  and `pnpm --filter @pine-connect/api test -- api-service-factory.test.ts`.
+- Verification: passed with `pnpm --filter @mcp-nexus/config test -- config-schema.test.ts`
+  and `pnpm --filter @mcp-nexus/api test -- api-service-factory.test.ts`.
 
 ### Task 3 Compliance Review
 
@@ -337,7 +337,7 @@ Docs must explicitly state:
   `blocked` or sanitized failures.
 - Code-quality review: passed after lint/typecheck fixes for safe OAuth metadata
   parsing, in-memory queue async shape, and mock-aware tests.
-- Verification: passed with `pnpm --filter @pine-connect/api test -- mcp-endpoint-validation-worker.test.ts`.
+- Verification: passed with `pnpm --filter @mcp-nexus/api test -- mcp-endpoint-validation-worker.test.ts`.
 
 ### Task 4 Compliance Review
 
@@ -354,7 +354,7 @@ Docs must explicitly state:
   approved/rejected submissions cannot request validation.
 - Code-quality review: passed with typed service boundaries and route schema
   coverage.
-- Verification: passed with `pnpm --filter @pine-connect/api test -- developer-mcp-endpoint-validation-route.test.ts`.
+- Verification: passed with `pnpm --filter @mcp-nexus/api test -- developer-mcp-endpoint-validation-route.test.ts`.
 
 ### Task 5 Compliance Review
 
@@ -370,7 +370,7 @@ Docs must explicitly state:
   current passed validation or a security-visible admin supplies an explicit
   audited override.
 - Code-quality review: passed with route/service tests for every gate branch.
-- Verification: passed with `pnpm --filter @pine-connect/api test -- admin-mcp-server-submission-route.test.ts`.
+- Verification: passed with `pnpm --filter @mcp-nexus/api test -- admin-mcp-server-submission-route.test.ts`.
 
 ### Task 6 Compliance Review
 
@@ -385,7 +385,7 @@ Docs must explicitly state:
   endpoint URLs, auth refs, raw auth metadata, or provider response bodies.
 - Code-quality review: passed with API client validators and portal component
   tests.
-- Verification: passed with `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`.
+- Verification: passed with `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`.
 
 ### Task 7 Compliance Review
 
@@ -400,7 +400,7 @@ Docs must explicitly state:
   missing or failed; override controls render only for security-visible admins
   and require a non-empty reason.
 - Code-quality review: passed with admin client validators and overview tests.
-- Verification: passed with `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`.
+- Verification: passed with `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`.
 
 ### Task 8 Compliance Review
 
@@ -418,7 +418,7 @@ Docs must explicitly state:
   approval fails closed, and only security-visible admins can use explicit
   audited validation overrides.
 - Code-quality review: passed with regenerated OpenAPI docs and docs build.
-- Verification: passed with `pnpm docs:openapi` and `pnpm --filter @pine-connect/docs build`.
+- Verification: passed with `pnpm docs:openapi` and `pnpm --filter @mcp-nexus/docs build`.
 
 ## Task 9: Compliance Review And Final Verification
 
@@ -435,10 +435,10 @@ Docs must explicitly state:
   - [x] confirm approval gate fails closed.
   - [x] confirm production config cannot silently use an in-memory queue.
 - [x] Run focused package tests:
-  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-endpoint-validation-repository.test.ts`
-  - [x] `pnpm --filter @pine-connect/config test -- config-schema.test.ts`
-  - [x] `pnpm --filter @pine-connect/api test -- developer-mcp-endpoint-validation-route.test.ts mcp-endpoint-validation-worker.test.ts admin-mcp-server-submission-route.test.ts`
-  - [x] `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx admin-api-client.test.ts admin-registry-overview.test.tsx`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-endpoint-validation-repository.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/config test -- config-schema.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- developer-mcp-endpoint-validation-route.test.ts mcp-endpoint-validation-worker.test.ts admin-mcp-server-submission-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx admin-api-client.test.ts admin-registry-overview.test.tsx`
 - [x] Run broader checks:
   - [x] `pnpm test`
   - [x] `pnpm typecheck`

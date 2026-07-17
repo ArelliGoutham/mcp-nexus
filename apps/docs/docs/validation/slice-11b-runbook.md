@@ -88,7 +88,7 @@ No-auth MCP endpoints are allowed only for local/dev validation. Production
 startup configuration must reject no-auth exposure:
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 ```
 
 Expected coverage:
@@ -101,7 +101,7 @@ Runtime policy must also deny no-auth endpoints when the active environment
 does not allow them:
 
 ```bash
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
 ```
 
 Expected coverage:
@@ -176,7 +176,7 @@ listed prerequisite outside the repository, then rerun the preflight.
 MCP Nexus runtime guardrails checked by the preflight:
 
 ```text
-PINE_ENV
+MCP_NEXUS_ENV
 API_PUBLIC_URL as an HTTP(S) URL without credentials, query string, or fragment
 APP_BASE_URL as an HTTP(S) URL without credentials, query string, or fragment
 AUTH_MODE=keycloak

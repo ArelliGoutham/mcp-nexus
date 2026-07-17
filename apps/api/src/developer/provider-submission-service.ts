@@ -1,12 +1,12 @@
-import type { ProviderDeveloperMembership } from '@pine-connect/auth';
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+import type { ProviderDeveloperMembership } from '@mcp-nexus/auth';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import type {
   CreateProviderSubmissionDraftInput,
   StoredProviderSubmission,
   UpdateProviderSubmissionDraftInput,
-} from '@pine-connect/db';
-import type { JsonObject, JsonValue } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { JsonObject, JsonValue } from '@mcp-nexus/registry';
 import { z } from 'zod';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import type { DeveloperMembershipRepository } from './developer-session-service.js';

@@ -1,4 +1,4 @@
-import { isSensitiveMetadataStringValue } from '@pine-connect/audit';
+import { isSensitiveMetadataStringValue } from '@mcp-nexus/audit';
 import {
   canGrantMarketplaceBadgeForEnvironment,
   canGrantMarketplaceBadgeForListingStatus,
@@ -10,7 +10,7 @@ import {
   type MarketplaceVerificationBadgeKey,
   type OrganizationMarketplacePolicyRules,
   type OrganizationMarketplaceRiskClass,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { sql, type Kysely, type RawBuilder, type Selectable } from 'kysely';
 import type {
   MarketplaceVerificationBadgeStatus,

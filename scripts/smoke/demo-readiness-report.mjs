@@ -77,7 +77,7 @@ function assertNoSensitiveDemoOutput(value) {
     'authorization',
     'bearer ',
     'cookie',
-    'pine_connect_session=',
+    'mcp_nexus_session=',
     'client_secret',
     'token',
     'secret',

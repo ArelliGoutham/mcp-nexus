@@ -111,7 +111,7 @@ describe('MarketplaceListingGridView', () => {
     expect(await screen.findByRole('heading', { name: 'Connect MCP Nexus' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Sign in or create account' }).getAttribute('href'),
-    ).toBe('/auth/pine-connect');
+    ).toBe('/auth/mcp-nexus');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith('http://localhost:4000/auth/session', {
       credentials: 'include',

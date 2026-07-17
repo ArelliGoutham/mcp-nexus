@@ -2,9 +2,9 @@ import {
   createPlaygroundMcpConversationExample,
   playgroundScenarios,
   simulatePlaygroundPolicyDecision,
-} from '@pine-connect/playground';
+} from '@mcp-nexus/playground';
 
-import type { PlaygroundExecutionMode, PlaygroundScenario } from '@pine-connect/playground';
+import type { PlaygroundExecutionMode, PlaygroundScenario } from '@mcp-nexus/playground';
 
 type WorkbenchModelInput = {
   enabled: boolean;

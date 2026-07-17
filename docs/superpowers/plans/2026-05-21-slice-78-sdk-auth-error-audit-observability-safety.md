@@ -16,7 +16,7 @@ source-level evidence before expanding SDK adoption.
 
 ## Deliverables
 
-- [x] Shared `@pine-connect/sdk-safety` package with redaction helpers.
+- [x] Shared `@mcp-nexus/sdk-safety` package with redaction helpers.
 - [x] Shared safe SDK error shape and serializer.
 - [x] Request/correlation ID normalization tests.
 - [x] SDK security and observability Markdoc guide.
@@ -25,7 +25,7 @@ source-level evidence before expanding SDK adoption.
 
 ## Evidence
 
-- `pnpm --filter @pine-connect/sdk-safety test` covers redaction, JSON detail masking, safe error
+- `pnpm --filter @mcp-nexus/sdk-safety test` covers redaction, JSON detail masking, safe error
   serialization, request ID normalization, and sensitive evidence rejection.
 - `node --test scripts/smoke/phase-9-sdk-safety-report.test.mjs` covers source checks, generated
   evidence, default output path, blocked manual publication evidence, and sensitive evidence

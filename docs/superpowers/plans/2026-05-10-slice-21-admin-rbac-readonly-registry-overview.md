@@ -16,8 +16,8 @@ Implementers must read these before coding:
 
 - `docs/engineering/agent-development-process.md`
 - `docs/engineering/module-boundaries.md`
-- `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/plans/2026-05-10-slice-21-admin-rbac-readonly-registry-overview.md`
 
 ## Slice Boundary
@@ -94,7 +94,7 @@ Modify:
   - Either delete after replacing references or leave unused only if tests prove `/admin` no longer imports it.
 - `apps/docs/sidebars.ts`
   - Add the admin dashboard operations doc.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   - Mark Slice 21 complete only after implementation and verification.
 
 ## Data Contract
@@ -165,7 +165,7 @@ export interface AdminMcpServerSummary {
 Create `apps/api/src/__tests__/admin-rbac.test.ts`:
 
 ```ts
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import { describe, expect, it } from 'vitest';
 import { resolveAdminAccess } from '../admin/admin-rbac.js';
 
@@ -211,7 +211,7 @@ describe('admin RBAC', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts
 ```
 
 Expected:
@@ -226,7 +226,7 @@ Cannot find module '../admin/admin-rbac.js'
 Create `apps/api/src/admin/admin-rbac.ts`:
 
 ```ts
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 
 export interface AdminAccess {
@@ -274,7 +274,7 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts
 ```
 
 Expected:
@@ -506,7 +506,7 @@ Add this helper near the bottom of the test file:
 
 ```ts
 async function seedAdminRegistry(repository: Pick<
-  import('@pine-connect/registry').RegistryRepository,
+  import('@mcp-nexus/registry').RegistryRepository,
   'upsertCategory' | 'upsertProvider' | 'upsertMcpServer' | 'upsertMcpEndpoint' | 'upsertMcpTool'
 >) {
   await repository.upsertCategory({
@@ -608,7 +608,7 @@ async function seedAdminRegistry(repository: Pick<
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected:
@@ -648,7 +648,7 @@ Then implement methods with focused Kysely aggregate queries. Use explicit alias
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected:
@@ -749,7 +749,7 @@ Use these safe denial bodies:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-route.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-route.test.ts
 ```
 
 Expected:
@@ -835,7 +835,7 @@ Modify `apps/api/src/runtime/api-service-factory.ts` and add the new repository 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts admin-route.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts admin-route.test.ts
 ```
 
 Expected:
@@ -969,7 +969,7 @@ Add local validators in the same file. Keep them narrow and reject unknown inval
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected:
@@ -1026,7 +1026,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('link', { name: /sign in/i })).toHaveAttribute(
       'href',
-      '/auth/pine-connect',
+      '/auth/mcp-nexus',
     );
   });
 
@@ -1129,7 +1129,7 @@ describe('AdminRegistryOverview', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected:
@@ -1152,7 +1152,7 @@ export function AdminSignInState() {
       <p className="eyebrow">Admin management</p>
       <h2>Sign in to MCP Nexus admin</h2>
       <p>Use an account with a MCP Nexus admin role to continue.</p>
-      <a className="auth-primary-action" href="/auth/pine-connect">
+      <a className="auth-primary-action" href="/auth/mcp-nexus">
         Sign in
       </a>
     </section>
@@ -1221,7 +1221,7 @@ no matches
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected:
@@ -1235,7 +1235,7 @@ PASS apps/web/src/components/admin/admin-registry-overview.test.tsx
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected:
@@ -1259,7 +1259,7 @@ If `admin-dashboard-view.tsx` was deleted, `git add` still stages the deletion.
 
 - Create: `apps/docs/docs/operations/admin-dashboard.md`
 - Modify: `apps/docs/sidebars.ts`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [ ] **Step 1: Add operations docs page**
 
@@ -1298,7 +1298,7 @@ Modify `apps/docs/sidebars.ts` and add `operations/admin-dashboard` under the Op
 
 - [ ] **Step 3: Update tracker after implementation is actually done**
 
-Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md` only after Tasks 1 through 7 pass:
+Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` only after Tasks 1 through 7 pass:
 
 ```md
 - [x] Complete Slice 21 Admin RBAC And Read-Only Registry Overview.
@@ -1311,7 +1311,7 @@ Do not mark Slice 21 complete until focused tests, typecheck, lint, docs build, 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected:
@@ -1323,7 +1323,7 @@ Expected:
 - [ ] **Step 5: Commit Task 7**
 
 ```bash
-git add apps/docs/docs/operations/admin-dashboard.md apps/docs/sidebars.ts docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add apps/docs/docs/operations/admin-dashboard.md apps/docs/sidebars.ts docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: document admin dashboard rbac overview"
 ```
 
@@ -1338,8 +1338,8 @@ git commit -m "docs: document admin dashboard rbac overview"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts admin-route.test.ts
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts admin-route.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected:
@@ -1355,7 +1355,7 @@ PASS apps/web/src/components/admin/admin-registry-overview.test.tsx
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected:
@@ -1367,7 +1367,7 @@ PASS packages/db/src/__tests__/registry-repository.test.ts
 If local Postgres is not available, record the exact failure and run:
 
 ```bash
-pnpm --filter @pine-connect/db typecheck
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 - [ ] **Step 3: Run broad checks**
@@ -1378,7 +1378,7 @@ Run:
 pnpm test
 pnpm typecheck
 pnpm lint
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected:
@@ -1447,12 +1447,12 @@ Status: complete.
 
 Verification completed:
 
-- `pnpm --filter @pine-connect/api test`
-- `pnpm --filter @pine-connect/web test`
-- `pnpm --filter @pine-connect/web typecheck`
-- `pnpm --filter @pine-connect/web lint`
-- `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts`
-- `PINE_ENV=local ... pnpm --filter @pine-connect/docs build`
+- `pnpm --filter @mcp-nexus/api test`
+- `pnpm --filter @mcp-nexus/web test`
+- `pnpm --filter @mcp-nexus/web typecheck`
+- `pnpm --filter @mcp-nexus/web lint`
+- `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts`
+- `MCP_NEXUS_ENV=local ... pnpm --filter @mcp-nexus/docs build`
 
 Compliance notes:
 

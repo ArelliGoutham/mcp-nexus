@@ -4,9 +4,9 @@
 
 **Goal:** Implement prompt injection detection on tool response content and tool manifest descriptions, plus PII monitoring on tool responses — all without breaking existing tool call functionality.
 
-**Architecture:** Two pure scanner functions in `packages/router/src/` (zero I/O, easily testable). Hooked into `normalizeProviderSuccess` (response scan) and `parseToolsListResult` (manifest scan). New audit event types registered in `@pine-connect/audit`.
+**Architecture:** Two pure scanner functions in `packages/router/src/` (zero I/O, easily testable). Hooked into `normalizeProviderSuccess` (response scan) and `parseToolsListResult` (manifest scan). New audit event types registered in `@mcp-nexus/audit`.
 
-**Tech Stack:** TypeScript, Vitest, existing `AuditEventWriter` from `@pine-connect/audit`. No new dependencies.
+**Tech Stack:** TypeScript, Vitest, existing `AuditEventWriter` from `@mcp-nexus/audit`. No new dependencies.
 
 **Spec:** `docs/superpowers/specs/2026-06-16-category-b-ai-protocol-security-design.md`
 
@@ -36,7 +36,7 @@ Register the three new security event types before implementing the scanners tha
 - [ ] **Step 1: Find the auditEventTypes array**
 
 ```bash
-grep -n "security\.\|auditEventTypes\s*=" /Users/arelligoutham/Desktop/pine-connect/packages/audit/src/audit-schemas.ts | head -15
+grep -n "security\.\|auditEventTypes\s*=" /Users/arelligoutham/Desktop/mcp-nexus/packages/audit/src/audit-schemas.ts | head -15
 ```
 
 - [ ] **Step 2: Add the new event types**
@@ -67,8 +67,8 @@ Use `replace_string_in_file` with the existing nearby line as context:
 - [ ] **Step 3: Verify audit package compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/audit exec tsc --noEmit 2>&1 | head -10
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/audit exec tsc --noEmit 2>&1 | head -10
 ```
 
 Expected: No errors.
@@ -76,7 +76,7 @@ Expected: No errors.
 - [ ] **Step 4: Rebuild audit package**
 
 ```bash
-pnpm --filter @pine-connect/audit build 2>&1 | tail -5
+pnpm --filter @mcp-nexus/audit build 2>&1 | tail -5
 ```
 
 - [ ] **Step 5: Commit**
@@ -159,7 +159,7 @@ describe('scanForPromptInjection', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 npx --prefix packages/router vitest run packages/router/src/__tests__/prompt-injection-scanner.test.ts --reporter=verbose 2>&1 | tail -15
 ```
 
@@ -232,7 +232,7 @@ Expected: All tests pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 git add packages/router/src/prompt-injection-scanner.ts \
         packages/router/src/__tests__/prompt-injection-scanner.test.ts
 git commit -m "feat: Add prompt injection scanner for OWASP LLM01 compliance"
@@ -320,7 +320,7 @@ describe('scanForPii', () => {
 - [ ] **Step 2: Run to verify it fails**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 npx --prefix packages/router vitest run packages/router/src/__tests__/pii-monitor.test.ts --reporter=verbose 2>&1 | tail -15
 ```
 
@@ -424,7 +424,7 @@ Expected: All tests pass. If the Luhn check causes false positives on existing t
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 git add packages/router/src/pii-monitor.ts \
         packages/router/src/__tests__/pii-monitor.test.ts
 git commit -m "feat: Add PII monitor for OWASP LLM06 tool response observability"
@@ -445,8 +445,8 @@ Wire the scanners into `normalizeProviderSuccess` and `parseToolsListResult`.
 - [ ] **Step 1: Read normalizeProviderSuccess and the call site**
 
 ```bash
-sed -n '220,235p' /Users/arelligoutham/Desktop/pine-connect/packages/router/src/runtime-router-service.ts
-sed -n '544,560p' /Users/arelligoutham/Desktop/pine-connect/packages/router/src/runtime-router-service.ts
+sed -n '220,235p' /Users/arelligoutham/Desktop/mcp-nexus/packages/router/src/runtime-router-service.ts
+sed -n '544,560p' /Users/arelligoutham/Desktop/mcp-nexus/packages/router/src/runtime-router-service.ts
 ```
 
 - [ ] **Step 2: Check how auditWriter is available at normalizeProviderSuccess**
@@ -485,7 +485,7 @@ Use `replace_string_in_file` to add these imports after the existing local impor
 
 Replace the existing `normalizeProviderSuccess` function. Read its exact current form first:
 ```bash
-sed -n '544,560p' /Users/arelligoutham/Desktop/pine-connect/packages/router/src/runtime-router-service.ts
+sed -n '544,560p' /Users/arelligoutham/Desktop/mcp-nexus/packages/router/src/runtime-router-service.ts
 ```
 
 Replace it with a version that scans each text content item. Note: the audit write is fire-and-forget (`void`) — we don't await it to avoid blocking the response.
@@ -583,8 +583,8 @@ Use `replace_string_in_file` with sufficient context lines.
 - [ ] **Step 6: Read parseToolsListResult**
 
 ```bash
-grep -n "parseToolsListResult\|description.*tool\|tool.*description" /Users/arelligoutham/Desktop/pine-connect/packages/router/src/provider-mcp-client.ts | head -15
-sed -n '720,780p' /Users/arelligoutham/Desktop/pine-connect/packages/router/src/provider-mcp-client.ts
+grep -n "parseToolsListResult\|description.*tool\|tool.*description" /Users/arelligoutham/Desktop/mcp-nexus/packages/router/src/provider-mcp-client.ts | head -15
+sed -n '720,780p' /Users/arelligoutham/Desktop/mcp-nexus/packages/router/src/provider-mcp-client.ts
 ```
 
 - [ ] **Step 7: Add import to provider-mcp-client.ts**
@@ -615,18 +615,18 @@ Note: Unlike the response scanner, we have no `auditWriter` in `provider-mcp-cli
 - [ ] **Step 9: Verify router package compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/router exec tsc --noEmit 2>&1 | head -15
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/router exec tsc --noEmit 2>&1 | head -15
 ```
 
 Fix any type errors. Common issues:
 - `environment` type on the context — check how `this.environment` is typed in `RuntimeRouterService`
-- `'security.prompt_injection_detected'` not yet in the audit event types if the rebuild from Task 1 hasn't propagated — run `pnpm --filter @pine-connect/audit build` first
+- `'security.prompt_injection_detected'` not yet in the audit event types if the rebuild from Task 1 hasn't propagated — run `pnpm --filter @mcp-nexus/audit build` first
 
 - [ ] **Step 10: Run router tests**
 
 ```bash
-pnpm --filter @pine-connect/router test 2>&1 | tail -15
+pnpm --filter @mcp-nexus/router test 2>&1 | tail -15
 ```
 
 Fix any failures.
@@ -634,7 +634,7 @@ Fix any failures.
 - [ ] **Step 11: Commit**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 git add packages/router/src/runtime-router-service.ts \
         packages/router/src/provider-mcp-client.ts
 git commit -m "feat: Hook prompt injection and PII scanners into tool response pipeline"
@@ -647,8 +647,8 @@ git commit -m "feat: Hook prompt injection and PII scanners into tool response p
 - [ ] **Step 1: Run all router tests with verbose output**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/router test --reporter=verbose 2>&1 | tail -30
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/router test --reporter=verbose 2>&1 | tail -30
 ```
 
 All tests should pass.
@@ -656,7 +656,7 @@ All tests should pass.
 - [ ] **Step 2: Run all API tests**
 
 ```bash
-pnpm --filter @pine-connect/api test 2>&1 | tail -10
+pnpm --filter @mcp-nexus/api test 2>&1 | tail -10
 ```
 
 Expected: 800+ passing, same 7 pre-existing Keycloak failures.

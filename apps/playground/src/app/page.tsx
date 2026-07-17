@@ -1,4 +1,4 @@
-import { loadPlaygroundRuntimeConfig } from '@pine-connect/playground';
+import { loadPlaygroundRuntimeConfig } from '@mcp-nexus/playground';
 
 import { PlaygroundWorkbench } from '../components/playground-workbench.js';
 import { createPlaygroundWorkbenchModel } from '../lib/playground-workbench-model.js';

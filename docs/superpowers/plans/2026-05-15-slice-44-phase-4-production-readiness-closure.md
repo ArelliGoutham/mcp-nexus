@@ -109,7 +109,7 @@ Evidence: focused node test passed 9/9; default command exited 1 with blocked ar
 - [x] Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: PASS. Known Docusaurus warnings from generated API docs may remain non-blocking.
@@ -121,7 +121,7 @@ Evidence: docs build passed after building the API dependency chain required by 
 **Files:**
 
 - Modify: `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] Add Slice 44 to the Phase 4 roadmap as completed locally after verification.
 - [x] Record that production residuals are now explicit, sanitized, and release-gated, while actual live execution remains operator-owned.
@@ -129,7 +129,7 @@ Evidence: docs build passed after building the API dependency chain required by 
 - [x] Run:
 
 ```bash
-rg -n "Slice 44|production-readiness|operator-owned" docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md apps/docs/docs/validation/phase-4-production-readiness.md
+rg -n "Slice 44|production-readiness|operator-owned" docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md apps/docs/docs/validation/phase-4-production-readiness.md
 ```
 
 Expected: all files include the closure boundary.
@@ -146,7 +146,7 @@ Evidence: `rg` found Slice 44 and production-readiness closure boundaries in the
 pnpm typecheck
 pnpm lint
 pnpm test
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: all pass, with only previously known non-blocking Docusaurus warnings allowed.
@@ -167,7 +167,7 @@ git add -A
 git commit -m "docs: add phase 4 production readiness gate"
 ```
 
-Evidence: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @pine-connect/docs build`, `git diff --check`, and `git status --short --branch` were run for Slice 44.
+Evidence: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @mcp-nexus/docs build`, `git diff --check`, and `git status --short --branch` were run for Slice 44.
 
 ## Completion Checklist
 

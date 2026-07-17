@@ -1,4 +1,4 @@
-import type { PineEnvironment } from '@pine-connect/config';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import { createHash } from 'node:crypto';
 
 /**

@@ -1,6 +1,6 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { ConnectionEnvironment } from '@pine-connect/connections';
-import type { EffectiveToolPermission, ExplicitToolPermission } from '@pine-connect/permissions';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { ConnectionEnvironment } from '@mcp-nexus/connections';
+import type { EffectiveToolPermission, ExplicitToolPermission } from '@mcp-nexus/permissions';
 
 interface ConnectionPermissionAuditBaseInput {
   readonly writer: AuditEventWriter;

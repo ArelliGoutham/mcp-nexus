@@ -23,7 +23,7 @@ Baseline checks before implementation:
 ```bash
 git status --short
 node --test scripts/smoke/*.test.mjs
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 git diff --check
 ```
 
@@ -53,7 +53,7 @@ This slice prepares and validates prerequisites for live Swiggy execution. It do
 - Modify: `apps/docs/docs/validation/slice-11b-runbook.md`
 - Modify: `apps/docs/docs/validation/demo-readiness.md`
 - Modify: `docs/templates/swiggy-live-validation-evidence.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
@@ -77,7 +77,7 @@ test('Swiggy live preflight blocks when required prerequisites are missing', asy
   const module = await import(`./swiggy-live-validation-report.mjs?blocked=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -128,7 +128,7 @@ test('Swiggy live preflight passes only with safe metadata and explicit confirma
   const module = await import(`./swiggy-live-validation-report.mjs?ready=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -180,7 +180,7 @@ test('Swiggy live preflight blocks when live runtime guardrails are omitted', as
   const module = await import(`./swiggy-live-validation-report.mjs?guardrails=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -216,7 +216,7 @@ export const swiggyPreflightSuccessMessage = 'MCP Nexus Swiggy live validation p
 
 export function buildSwiggyLivePreflight(env = process.env) {
   const safeMetadata = {
-    environment: readSafeValue(env.PINE_ENV),
+    environment: readSafeValue(env.MCP_NEXUS_ENV),
     apiPublicUrl: readSafeValue(env.API_PUBLIC_URL),
     appBaseUrl: readSafeValue(env.APP_BASE_URL),
     providerSlug: readSafeValue(env.SWIGGY_PROVIDER_SLUG),
@@ -441,7 +441,7 @@ In `docs/templates/swiggy-live-validation-evidence.md`, add:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 ```
 
 Expected: pass.
@@ -450,13 +450,13 @@ Expected: pass.
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: `docs/superpowers/plans/2026-05-09-slice-13-live-swiggy-validation-harness.md`
 
 - [x] **Step 1: Update phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, under `Active Tracker`, add:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, under `Active Tracker`, add:
 
 ```markdown
 - Slice 13 adds a live Swiggy preflight and sanitized evidence harness. It does not mark live Swiggy validation complete until an approved target environment produces sanitized pass evidence.
@@ -527,7 +527,7 @@ Expected: pass.
 - [x] **Step 2: Run docs checks**
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 ```
 
@@ -546,7 +546,7 @@ Expected: no whitespace errors. Status shows only intentional Slice 13 files bef
 
 Compare implementation against:
 
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - `docs/superpowers/plans/2026-05-09-slice-13-live-swiggy-validation-harness.md`
 - `docs/engineering/agent-development-process.md`
@@ -590,7 +590,7 @@ git add scripts/smoke/swiggy-live-validation-report.mjs \
   apps/docs/docs/validation/slice-11b-runbook.md \
   apps/docs/docs/validation/demo-readiness.md \
   docs/templates/swiggy-live-validation-evidence.md \
-  docs/product/2026-05-05-pine-connect-phase-tracker.md \
+  docs/product/2026-05-05-mcp-nexus-phase-tracker.md \
   docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md \
   docs/superpowers/plans/2026-05-09-slice-13-live-swiggy-validation-harness.md
 git commit -m "test: add swiggy live validation preflight"

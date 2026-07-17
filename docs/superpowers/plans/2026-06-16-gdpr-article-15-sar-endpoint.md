@@ -158,8 +158,8 @@ describe('UserSarAssembler', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarAssembler"
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarAssembler"
 ```
 
 Expected: FAIL — `UserSarAssembler` not found.
@@ -293,7 +293,7 @@ export class UserSarAssembler {
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarAssembler"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarAssembler"
 ```
 
 Expected: All 4 tests PASS.
@@ -428,7 +428,7 @@ describe('UserSarService', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarService"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarService"
 ```
 
 Expected: FAIL — `UserSarService` not found.
@@ -595,7 +595,7 @@ export type SarPermission = SarToolPermission;
 - [ ] **Step 6: Run test to verify it passes**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarService"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarService"
 ```
 
 Expected: All 3 tests PASS.
@@ -623,7 +623,7 @@ A thin function that writes the `user.subject_access_request_fulfilled` audit ev
 Create `apps/api/src/user-sar/user-sar-audit.ts`:
 
 ```typescript
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 
 export interface UserSarAuditInput {
   readonly writer: AuditEventWriter;
@@ -650,8 +650,8 @@ export async function writeUserSarAuditEvent(input: UserSarAuditInput): Promise<
 - [ ] **Step 2: Verify it compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/api exec tsc --noEmit 2>&1 | head -20
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/api exec tsc --noEmit 2>&1 | head -20
 ```
 
 Expected: No errors related to `user-sar-audit.ts`.
@@ -772,7 +772,7 @@ describe('GET /user/data', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A5 "GET /user/data"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A5 "GET /user/data"
 ```
 
 Expected: FAIL — `registerUserSarRoute` not found.
@@ -874,7 +874,7 @@ Update the route to match the actual signature (typically `requireEndUser(reques
 - [ ] **Step 5: Run tests to verify they pass**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A10 "GET /user/data"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A10 "GET /user/data"
 ```
 
 Expected: All 3 tests PASS.
@@ -927,7 +927,7 @@ If `userRepository`, `connectionRepository`, `auditEventReader`, or `toolPermiss
 - [ ] **Step 4: Verify TypeScript compiles**
 
 ```bash
-pnpm --filter @pine-connect/api exec tsc --noEmit 2>&1 | head -30
+pnpm --filter @mcp-nexus/api exec tsc --noEmit 2>&1 | head -30
 ```
 
 Expected: No errors.
@@ -948,7 +948,7 @@ Verify all tests pass and the endpoint responds correctly.
 - [ ] **Step 1: Run full api test suite**
 
 ```bash
-pnpm --filter @pine-connect/api test 2>&1 | tail -20
+pnpm --filter @mcp-nexus/api test 2>&1 | tail -20
 ```
 
 Expected: All tests pass, no regressions.
@@ -956,8 +956,8 @@ Expected: All tests pass, no regressions.
 - [ ] **Step 2: Restart services and smoke test**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-docker compose restart web && sleep 4 && docker logs pine-connect-web 2>&1 | grep -E "Ready|Error" | tail -6
+cd /Users/arelligoutham/Desktop/mcp-nexus
+docker compose restart web && sleep 4 && docker logs mcp-nexus-web 2>&1 | grep -E "Ready|Error" | tail -6
 ```
 
 - [ ] **Step 3: Test unauthenticated returns 401**
@@ -973,7 +973,7 @@ Expected: `401`
 Get a valid session cookie by logging in via the UI, then:
 
 ```bash
-curl -s -H "Cookie: pine-connect-session=<your-session-token>" \
+curl -s -H "Cookie: mcp-nexus-session=<your-session-token>" \
   http://localhost:3000/user/data | jq '.gdpr.article'
 ```
 

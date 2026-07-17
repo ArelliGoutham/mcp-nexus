@@ -160,8 +160,8 @@ const phase9SdkDocsSourceManifest = [
       {
         path: 'examples/sdk-client/package.json',
         markers: [
-          '@pine-connect/sdk-client-examples',
-          '@pine-connect/client',
+          '@mcp-nexus/sdk-client-examples',
+          '@mcp-nexus/client',
           'connector-listing',
           'permission-check',
           'tool-call',
@@ -236,7 +236,7 @@ const phase9SdkDocsSourceManifest = [
     label: 'Phase tracker records Slice 76 SDK docs completion',
     paths: [
       {
-        path: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+        path: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
         markers: [
           'Complete Slice 76 Consumer SDK Docs, Examples, And Contract Tests',
           'manual npm publishing remains blocked',

@@ -10,7 +10,7 @@ import {
 const requiredPlaygroundEnv = {
   PLAYGROUND_PUBLIC_BASE_URL: 'https://playground.example.com',
   PLAYGROUND_API_BASE_URL: 'https://api.example.com',
-  PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground',
+  PLAYGROUND_SERVICE_AUDIENCE: 'mcp-nexus-playground',
 } satisfies NodeJS.ProcessEnv;
 
 const requiredVariables = [
@@ -47,7 +47,7 @@ describe('playground runtime config', () => {
       ...defaultPlaygroundRuntimeConfig,
       publicBaseUrl: 'https://playground.example.com',
       apiBaseUrl: 'https://api.example.com',
-      serviceAudience: 'pine-connect-playground',
+      serviceAudience: 'mcp-nexus-playground',
     });
   });
 
@@ -84,7 +84,7 @@ describe('playground runtime config', () => {
         PLAYGROUND_MAX_EVIDENCE_BYTES: '131072',
         PLAYGROUND_SANDBOX_DEFAULT_TIMEOUT_MS: '500',
         PLAYGROUND_SANDBOX_TARGETS_JSON: JSON.stringify([validSandboxTarget]),
-        PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground-dev',
+        PLAYGROUND_SERVICE_AUDIENCE: 'mcp-nexus-playground-dev',
       }),
     ).toEqual({
       enabled: true,
@@ -98,7 +98,7 @@ describe('playground runtime config', () => {
       maxEvidenceBytes: 131072,
       sandboxDefaultTimeoutMs: 500,
       sandboxTargets: [validSandboxTarget],
-      serviceAudience: 'pine-connect-playground-dev',
+      serviceAudience: 'mcp-nexus-playground-dev',
     });
   });
 

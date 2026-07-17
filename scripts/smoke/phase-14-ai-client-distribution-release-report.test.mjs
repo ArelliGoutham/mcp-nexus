@@ -224,7 +224,7 @@ test('phase 14 AI client distribution release gate accepts sanitized manual evid
 test('phase 14 AI client distribution release gate blocks local readiness when required source is missing', async () => {
   const report = await buildPhase14AiClientDistributionReleaseReport({
     generatedAt: '2026-05-24T00:00:00.000Z',
-    rootDir: '/tmp/pine-connect-missing-phase-14-source',
+    rootDir: '/tmp/mcp-nexus-missing-phase-14-source',
   });
 
   assert.equal(report.localReadinessStatus, 'blocked');

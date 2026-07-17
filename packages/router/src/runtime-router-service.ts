@@ -1,12 +1,12 @@
-import type { AuditEventWriter, JsonValue } from '@pine-connect/audit';
-import type { UserConnection } from '@pine-connect/connections';
-import type { EndpointEnvironment } from '@pine-connect/registry';
+import type { AuditEventWriter, JsonValue } from '@mcp-nexus/audit';
+import type { UserConnection } from '@mcp-nexus/connections';
+import type { EndpointEnvironment } from '@mcp-nexus/registry';
 import {
   computeHighRiskConfirmationIntentDigest,
   stripConfirmationTokenFields,
   type HighRiskConfirmationService,
   type RiskClass,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 
 import { summarizeMaskedPayload } from './masking.js';
 import type { ProviderMcpClient, ProviderMcpSafeError } from './provider-mcp-client.js';

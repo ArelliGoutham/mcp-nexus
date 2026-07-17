@@ -104,7 +104,7 @@ describe('developer-api-client', () => {
             Promise.resolve({
               error: 'unauthenticated',
               message: 'Sign in to access MCP Nexus developer onboarding.',
-              cookie: 'pine_connect_session=secret',
+              cookie: 'mcp_nexus_session=secret',
             }),
         }),
       ),

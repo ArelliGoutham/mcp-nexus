@@ -1,5 +1,5 @@
 {
-  "name": "@pine-connect/router",
+  "name": "@mcp-nexus/router",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,19 +12,19 @@
     }
   },
   "scripts": {
-    "build": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/vault build && tsc -p tsconfig.build.json",
-    "test": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/vault build && vitest run",
+    "build": "pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/connections build && pnpm --filter @mcp-nexus/permissions build && pnpm --filter @mcp-nexus/registry build && pnpm --filter @mcp-nexus/security build && pnpm --filter @mcp-nexus/vault build && tsc -p tsconfig.build.json",
+    "test": "pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/connections build && pnpm --filter @mcp-nexus/permissions build && pnpm --filter @mcp-nexus/registry build && pnpm --filter @mcp-nexus/security build && pnpm --filter @mcp-nexus/vault build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && pnpm --filter @pine-connect/permissions build && pnpm --filter @pine-connect/registry build && pnpm --filter @pine-connect/security build && pnpm --filter @pine-connect/vault build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/connections build && pnpm --filter @mcp-nexus/permissions build && pnpm --filter @mcp-nexus/registry build && pnpm --filter @mcp-nexus/security build && pnpm --filter @mcp-nexus/vault build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
-    "@pine-connect/audit": "workspace:*",
-    "@pine-connect/connections": "workspace:*",
-    "@pine-connect/permissions": "workspace:*",
-    "@pine-connect/registry": "workspace:*",
-    "@pine-connect/security": "workspace:*",
-    "@pine-connect/vault": "workspace:*",
+    "@mcp-nexus/audit": "workspace:*",
+    "@mcp-nexus/connections": "workspace:*",
+    "@mcp-nexus/permissions": "workspace:*",
+    "@mcp-nexus/registry": "workspace:*",
+    "@mcp-nexus/security": "workspace:*",
+    "@mcp-nexus/vault": "workspace:*",
     "zod": "^3.25.0"
   }
 }

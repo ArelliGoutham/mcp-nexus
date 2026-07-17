@@ -8,9 +8,9 @@ This slice does not replace the existing connector catalog, connector connection
 
 Implementation must follow:
 
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
 - `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
 - `docs/engineering/agent-development-process.md`
 

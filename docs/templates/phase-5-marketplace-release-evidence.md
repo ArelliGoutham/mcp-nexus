@@ -34,7 +34,7 @@ Command evidence status: pending
 | --- | --- | --- |
 | node --test scripts/smoke/phase-5-marketplace-release-report.test.mjs | pending | Operator has not supplied sanitized command evidence for this release gate run. |
 | pnpm smoke:phase5:marketplace-release | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm --filter @pine-connect/docs build | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm --filter @mcp-nexus/docs build | pending | Operator has not supplied sanitized command evidence for this release gate run. |
 
 ## Local Evidence Details
 
@@ -125,7 +125,7 @@ Command evidence status: pending
 
 ### Docs and OpenAPI evidence
 
-- pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json source artifact present
+- pass: apps/docs/static/openapi/mcp-nexus-api.json exists - apps/docs/static/openapi/mcp-nexus-api.json source artifact present
 - pass: apps/docs/src/content/api-reference.mdoc exists - apps/docs/src/content/api-reference.mdoc source artifact present
 - pass: apps/docs/src/content/docs/changelog/phase-5-marketplace-release-gate.mdoc exists - apps/docs/src/content/docs/changelog/phase-5-marketplace-release-gate.mdoc source artifact present
 - pass: apps/docs/src/content/docs/admin/marketplace-review.mdoc exists - apps/docs/src/content/docs/admin/marketplace-review.mdoc source artifact present

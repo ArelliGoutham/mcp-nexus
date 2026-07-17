@@ -1,5 +1,5 @@
 {
-  "name": "@pine-connect/sdk-client-examples",
+  "name": "@mcp-nexus/sdk-client-examples",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "error-handling": "tsx mock-error-handling.ts"
   },
   "dependencies": {
-    "@pine-connect/client": "workspace:*"
+    "@mcp-nexus/client": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.21.0",

@@ -22,9 +22,9 @@ No-secrets review: `<passed-or-blocked-with-sanitized-reason>`
 
 | Package name | Version | Source commit | Publish operator role | Publish timestamp | Provenance status | npm view status | Public install status | Import/typecheck status | Rollback decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| @pine-connect/client | `<version>` | `<source-commit-sha>` | `<operator-role>` | `<utc-timestamp>` | `<provenance-status>` | `<view-status>` | `<install-status>` | `<typecheck-status>` | `<none-patch-release-deprecation-or-registry-removal>` |
-| @pine-connect/provider | `<version>` | `<source-commit-sha>` | `<operator-role>` | `<utc-timestamp>` | `<provenance-status>` | `<view-status>` | `<install-status>` | `<typecheck-status>` | `<none-patch-release-deprecation-or-registry-removal>` |
-| @pine-connect/sdk-safety | `<version>` | `<source-commit-sha>` | `<operator-role>` | `<utc-timestamp>` | `<provenance-status>` | `<view-status>` | `<install-status>` | `<typecheck-status>` | `<none-patch-release-deprecation-or-registry-removal>` |
+| @mcp-nexus/client | `<version>` | `<source-commit-sha>` | `<operator-role>` | `<utc-timestamp>` | `<provenance-status>` | `<view-status>` | `<install-status>` | `<typecheck-status>` | `<none-patch-release-deprecation-or-registry-removal>` |
+| @mcp-nexus/provider | `<version>` | `<source-commit-sha>` | `<operator-role>` | `<utc-timestamp>` | `<provenance-status>` | `<view-status>` | `<install-status>` | `<typecheck-status>` | `<none-patch-release-deprecation-or-registry-removal>` |
+| @mcp-nexus/sdk-safety | `<version>` | `<source-commit-sha>` | `<operator-role>` | `<utc-timestamp>` | `<provenance-status>` | `<view-status>` | `<install-status>` | `<typecheck-status>` | `<none-patch-release-deprecation-or-registry-removal>` |
 
 ## Rollback Review
 

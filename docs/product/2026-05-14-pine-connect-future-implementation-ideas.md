@@ -74,7 +74,7 @@ Example target shape:
 
 ```ts
 const pine = new MCPNexusClient({
-  baseUrl: process.env.PINE_CONNECT_API_BASE_URL,
+  baseUrl: process.env.MCP_NEXUS_API_BASE_URL,
   accessToken,
 });
 

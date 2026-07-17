@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": "src",
     "paths": {
-      "@pine-connect/registry": ["packages/registry/dist/index.d.ts"]
+      "@mcp-nexus/registry": ["packages/registry/dist/index.d.ts"]
     }
   },
   "exclude": ["src/**/*.test.ts", "src/**/__tests__/**", "vitest.config.ts"]

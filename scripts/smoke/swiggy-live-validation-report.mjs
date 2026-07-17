@@ -8,7 +8,7 @@ export const swiggyPreflightSuccessMessage = 'MCP Nexus Swiggy live validation p
  */
 export function buildSwiggyLivePreflight(env = process.env) {
   const safeMetadata = {
-    environment: readSafeValue(env.PINE_ENV),
+    environment: readSafeValue(env.MCP_NEXUS_ENV),
     apiPublicUrl: readSafePublicUrl(env.API_PUBLIC_URL),
     appBaseUrl: readSafePublicUrl(env.APP_BASE_URL),
     providerSlug: readSafeValue(env.SWIGGY_PROVIDER_SLUG),
@@ -260,7 +260,7 @@ function noAuthMcpDisabledGuard(env) {
 }
 
 function encryptionGuard(env) {
-  const environment = readSafeValue(env.PINE_ENV).toLowerCase();
+  const environment = readSafeValue(env.MCP_NEXUS_ENV).toLowerCase();
   const encryptionMode = readSafeValue(env.TOKEN_ENCRYPTION_MODE);
 
   return {

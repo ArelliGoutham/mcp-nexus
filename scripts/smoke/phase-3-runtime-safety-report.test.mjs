@@ -46,7 +46,7 @@ test('simulated rate-limit denial happens before fake provider client call', asy
 
 test('builds deterministic local runtime safety release-gate JSON evidence', async () => {
   const report = await buildPhase3RuntimeSafetyReport({
-    env: { PINE_ENV: 'local' },
+    env: { MCP_NEXUS_ENV: 'local' },
   });
 
   assert.deepEqual(report, {
@@ -82,7 +82,7 @@ test('builds deterministic local runtime safety release-gate JSON evidence', asy
 
 test('report fails if production runtime safety config is missing', async () => {
   const report = await buildPhase3RuntimeSafetyReport({
-    env: { PINE_ENV: 'prod' },
+    env: { MCP_NEXUS_ENV: 'prod' },
   });
 
   assert.equal(report.status, 'fail');
@@ -157,7 +157,7 @@ test('report output excludes sensitive runtime values and unsafe references', as
 
   const report = await runPhase3RuntimeSafetyReport({
     env: {
-      PINE_ENV: 'local',
+      MCP_NEXUS_ENV: 'local',
       DATABASE_URL: 'postgres://user:pass@db.example/pine?sslmode=require',
       REDIS_URL: 'redis://:pass@cache.example:6379/0',
       AUTH_CONFIG_REF: 'provider-auth-config:unsafe',
@@ -205,7 +205,7 @@ test('package.json exposes the phase 3 runtime safety smoke script', async () =>
 
 function buildProductionPostgresScanEnv() {
   return {
-    PINE_ENV: 'prod',
+    MCP_NEXUS_ENV: 'prod',
     RUNTIME_SAFETY_POLICY_SOURCE: 'database',
     RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
     RUNTIME_SAFETY_REPORT_POSTGRES_SCAN: '1',

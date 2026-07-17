@@ -7,7 +7,7 @@ MCP Nexus supports two local auth modes:
 - `AUTH_MODE=dev` is a local-only mode that uses the deterministic local dev-auth path.
 - `AUTH_MODE=keycloak` uses the local Keycloak realm imported by Docker Compose.
 
-`AUTH_MODE=dev` is valid only when `PINE_ENV=local`.
+`AUTH_MODE=dev` is valid only when `MCP_NEXUS_ENV=local`.
 
 When `NEXT_PUBLIC_AUTH_MODE=dev`, the web auth page shows the local test-user path
 and does not start Keycloak. When `NEXT_PUBLIC_AUTH_MODE=keycloak`, the web auth
@@ -19,11 +19,11 @@ dev-auth.
 Use this mode when testing MCP Nexus locally without completing a browser OIDC login.
 
 1. Run `pnpm docker:up`.
-2. Open `http://localhost:3000/auth/pine-connect`.
+2. Open `http://localhost:3000/auth/mcp-nexus`.
 3. Use `Continue as local test user`.
 
 The default Compose runtime starts the API and web apps in containers with
-`PINE_ENV=local`, `AUTH_MODE=dev`, `NEXT_PUBLIC_AUTH_MODE=dev`,
+`MCP_NEXUS_ENV=local`, `AUTH_MODE=dev`, `NEXT_PUBLIC_AUTH_MODE=dev`,
 `APP_BASE_URL=http://localhost:3000`, `API_PUBLIC_URL=http://localhost:4000`,
 and `NEXT_PUBLIC_API_BASE_URL=http://localhost:4000`.
 
@@ -37,19 +37,19 @@ the API and web apps from the host with Keycloak auth variables so the
 containerized API/web services do not also bind ports `4000` and `3000`.
 
 1. Run `pnpm docker:infra:up`.
-2. Set `PINE_ENV=local`.
+2. Set `MCP_NEXUS_ENV=local`.
 3. Set `AUTH_MODE=keycloak`.
 4. Set `NEXT_PUBLIC_AUTH_MODE=keycloak`.
 5. Set `APP_BASE_URL` to the web URL, for example `http://localhost:3000`.
 6. Set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to the API URL, for example `http://localhost:4000`.
 7. Run `pnpm db:migrate`.
 8. Start the API and web apps from the host with `pnpm dev:api` and `pnpm dev:web`.
-9. Open `${APP_BASE_URL}/auth/pine-connect`.
+9. Open `${APP_BASE_URL}/auth/mcp-nexus`.
 10. Use `Sign in` for an existing local user or `Create account` for Keycloak registration.
 
 The Keycloak callback was completed in the inserted Slice 10. After successful
 Keycloak login or registration, the API consumes short-lived Redis auth state,
-creates a MCP Nexus session, sets the `pine_connect_session` cookie, and
+creates a MCP Nexus session, sets the `mcp_nexus_session` cookie, and
 redirects back to the connector portal or the validated MCP OAuth authorize URL.
 
 For local browser auth, keep `APP_BASE_URL`, `API_PUBLIC_URL`, and `NEXT_PUBLIC_API_BASE_URL` on the same loopback hostname. Mixing `localhost` and `127.0.0.1` prevents the browser from sending the local session cookie on API requests.
@@ -77,7 +77,7 @@ Start the web app in a second terminal:
 set -a; . ./.env; set +a; pnpm dev:web
 ```
 
-Open `http://localhost:3000/auth/pine-connect`, select `Sign in`, and use the
+Open `http://localhost:3000/auth/mcp-nexus`, select `Sign in`, and use the
 local Keycloak credentials listed below. A successful callback redirects to
 `http://localhost:3000/connectors`.
 

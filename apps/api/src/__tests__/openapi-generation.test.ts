@@ -716,8 +716,8 @@ describe('OpenAPI generation', () => {
   });
 
   it('writes the OpenAPI artifact through generateOpenApiDocument', async () => {
-    const temporaryDirectory = mkdtempSync(join(tmpdir(), 'pine-connect-openapi-'));
-    const targetPath = join(temporaryDirectory, 'pine-connect-api.json');
+    const temporaryDirectory = mkdtempSync(join(tmpdir(), 'mcp-nexus-openapi-'));
+    const targetPath = join(temporaryDirectory, 'mcp-nexus-api.json');
     const config = createApiTestConfig({
       urls: {
         apiPublicUrl: 'http://localhost:4000',
@@ -759,7 +759,7 @@ describe('OpenAPI generation', () => {
       await app.ready();
       const document = app.swagger() as OpenApiTestDocument;
 
-      expect(responseCodes(document, '/auth/pine-connect/authorize', 'get')).toEqual([
+      expect(responseCodes(document, '/auth/mcp-nexus/authorize', 'get')).toEqual([
         '302',
         '400',
       ]);
@@ -825,7 +825,7 @@ describe('OpenAPI generation', () => {
       const document = app.swagger() as OpenApiTestDocument;
       const committedArtifact = JSON.parse(
         readFileSync(
-          new URL('../../../docs/static/openapi/pine-connect-api.json', import.meta.url),
+          new URL('../../../docs/static/openapi/mcp-nexus-api.json', import.meta.url),
           'utf8',
         ),
       ) as OpenApiTestDocument;
@@ -840,7 +840,7 @@ describe('OpenAPI generation', () => {
     expect(
       Object.keys(
         readGeneratedJson<GeneratedStatusCodesDocument>(
-          'start-pine-connect-browser-authorization.StatusCodes.json',
+          'start-mcp-nexus-browser-authorization.StatusCodes.json',
         ).responses,
       ).sort(),
     ).toEqual(['302', '400']);
@@ -894,19 +894,19 @@ describe('OpenAPI generation', () => {
     ).toEqual(['200', '400', '401', '403', '404', '503']);
 
     const authorizeScopeParameter = readGeneratedJson<GeneratedParamsDocument>(
-      'authorize-mcp-client-access-to-pine-connect.ParamsDetails.json',
+      'authorize-mcp-client-access-to-mcp-nexus.ParamsDetails.json',
     ).parameters.find((parameter) => parameter.name === 'scope');
     expect(authorizeScopeParameter?.required).toBe(false);
 
     const keycloakLogoutGeneratedRequest = readGeneratedJson<GeneratedRequestSchemaDocument>(
-      'logout-pine-connect-and-keycloak-browser-sessions.RequestSchema.json',
+      'logout-mcp-nexus-and-keycloak-browser-sessions.RequestSchema.json',
     );
     expect(
       keycloakLogoutGeneratedRequest.body?.content?.['application/json']?.schema?.properties,
     ).toHaveProperty('returnTo');
     expect(keycloakLogoutGeneratedRequest.body?.required).toBe(false);
     const keycloakLogoutGeneratedSchema = readGeneratedJson<GeneratedStatusCodesDocument>(
-      'logout-pine-connect-and-keycloak-browser-sessions.StatusCodes.json',
+      'logout-mcp-nexus-and-keycloak-browser-sessions.StatusCodes.json',
     ).responses['200']?.content?.['application/json']?.schema;
     expect(keycloakLogoutGeneratedSchema?.required).toEqual(['authenticated', 'keycloakLogoutUrl']);
   });

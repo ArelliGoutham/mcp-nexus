@@ -154,8 +154,8 @@ test('package.json exposes the Phase 6 release-gate smoke script', async () => {
     packageJson.scripts['smoke:phase6:release-gate'],
     'node scripts/smoke/phase-6-release-gate-report.mjs',
   );
-  assert.match(apiPackageJson.scripts['openapi:generate'], /@pine-connect\/config build/u);
-  assert.match(apiPackageJson.scripts['openapi:generate'], /@pine-connect\/router build/u);
+  assert.match(apiPackageJson.scripts['openapi:generate'], /@mcp-nexus\/config build/u);
+  assert.match(apiPackageJson.scripts['openapi:generate'], /@mcp-nexus\/router build/u);
 });
 
 test('builds a pass report when every required group has sanitized pass evidence', () => {
@@ -284,7 +284,7 @@ test('rejects unsafe keys and values without echoing sensitive evidence', () => 
 
 test('runner writes the default artifact path and blocks absent Markdoc and Scalar source evidence', async () => {
   const writes = new Map();
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const packageJson = JSON.stringify({
     scripts: {
       'smoke:phase6:release-gate': 'node scripts/smoke/phase-6-release-gate-report.mjs',
@@ -356,7 +356,7 @@ test('runner writes the default artifact path and blocks absent Markdoc and Scal
 });
 
 test('accepts sanitized optional route, accessibility, and visual evidence JSON', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const fileSystem = {
     async mkdir() {},
     async readFile(filePath) {
@@ -409,7 +409,7 @@ test('accessibility and dark/mobile groups block without explicit sanitized evid
   const report = await runPhase6ReleaseGateReport({
     fileSystem: releaseGateFixtureFileSystem(),
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     now: () => new Date(defaultPhase6ReleaseGeneratedAt),
   });
 
@@ -423,7 +423,7 @@ test('accessibility and dark/mobile evidence require explicit child checks', asy
   const report = await runPhase6ReleaseGateReport({
     fileSystem: releaseGateFixtureFileSystem(),
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     now: () => new Date(defaultPhase6ReleaseGeneratedAt),
     accessibilityEvidenceJson: JSON.stringify([
       evidenceGroup('accessibility_evidence', {
@@ -460,7 +460,7 @@ test('default source manifest accepts the current Markdoc source layout', async 
   const report = await runPhase6ReleaseGateReport({
     fileSystem: releaseGateFixtureFileSystem(),
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     now: () => new Date(defaultPhase6ReleaseGeneratedAt),
   });
 
@@ -487,7 +487,7 @@ test('no-secret scan recursively scans docs source and allows OpenAPI schema fie
   const report = await runPhase6ReleaseGateReport({
     fileSystem: releaseGateFixtureFileSystem(),
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     now: () => new Date(defaultPhase6ReleaseGeneratedAt),
   });
 
@@ -503,7 +503,7 @@ test('no-secret scan recursively scans docs source and allows OpenAPI schema fie
   );
   assert.equal(
     noSecretGroup.checks.some((check) =>
-      check.evidence.includes('apps/docs/static/openapi/pine-connect-api.json scanned'),
+      check.evidence.includes('apps/docs/static/openapi/mcp-nexus-api.json scanned'),
     ),
     true,
   );
@@ -513,7 +513,7 @@ test('release gate keeps strict checklist and release-note evidence over generic
   const report = await runPhase6ReleaseGateReport({
     fileSystem: releaseGateFixtureFileSystem(),
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     now: () => new Date(defaultPhase6ReleaseGeneratedAt),
   });
 
@@ -550,7 +550,7 @@ test('runner blocks manual command evidence that omits a required command', asyn
   const report = await runPhase6ReleaseGateReport({
     fileSystem: releaseGateFixtureFileSystem(),
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     now: () => new Date(defaultPhase6ReleaseGeneratedAt),
     manualEvidenceJson: JSON.stringify([
       evidenceGroup('command_evidence', {
@@ -583,7 +583,7 @@ test('release evidence scanner blocks structured assignment strings', () => {
 });
 
 test('runner keeps source-derived Markdoc and Scalar evidence blocked over manual pass evidence', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const fileSystem = {
     async mkdir() {},
     async readFile(filePath) {
@@ -595,7 +595,7 @@ test('runner keeps source-derived Markdoc and Scalar evidence blocked over manua
             'smoke:phase6:design-system': 'node scripts/smoke/phase-6-design-system-contract.test.mjs',
             'smoke:phase6:shell-auth-theme':
               'node scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs',
-            'build:docs': 'pnpm --filter @pine-connect/docs build',
+            'build:docs': 'pnpm --filter @mcp-nexus/docs build',
             'docs:openapi': 'node scripts/docs/openapi.mjs',
           },
         });
@@ -653,7 +653,7 @@ test('manual unsafe evidence can still block protected source-derived evidence',
   const report = await runPhase6ReleaseGateReport({
     fileSystem: releaseGateFixtureFileSystem(),
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     now: () => new Date(defaultPhase6ReleaseGeneratedAt),
     manualEvidenceJson: JSON.stringify([
       evidenceGroup('no_secret_scan', {
@@ -668,13 +668,13 @@ test('manual unsafe evidence can still block protected source-derived evidence',
 });
 
 test('no-secret scan blocks structured JSON and YAML secret values', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const safeFileSystem = releaseGateFixtureFileSystem();
   const unsafeOpenApiFileSystem = {
     ...safeFileSystem,
     async readFile(filePath) {
       const relativePath = path.relative(sourceRoot, String(filePath));
-      if (relativePath === 'apps/docs/static/openapi/pine-connect-api.json') {
+      if (relativePath === 'apps/docs/static/openapi/mcp-nexus-api.json') {
         return JSON.stringify({
           openapi: '3.1.0',
           leakedToken: {
@@ -714,7 +714,7 @@ test('no-secret scan blocks structured JSON and YAML secret values', async () =>
 });
 
 test('no-secret scan blocks structured secret assignment values', async () => {
-	  const sourceRoot = '/tmp/pine-connect';
+	  const sourceRoot = '/tmp/mcp-nexus';
 	  const safeFileSystem = releaseGateFixtureFileSystem();
 	  for (const value of structuredSecretAssignmentCases) {
 	    const unsafeAssignmentFileSystem = {
@@ -739,7 +739,7 @@ test('no-secret scan blocks structured secret assignment values', async () => {
 });
 
 test('docs redirect evidence requires deterministic route and link check scripts', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const safeFileSystem = releaseGateFixtureFileSystem();
   const missingCheckScriptFileSystem = {
     ...safeFileSystem,
@@ -774,7 +774,7 @@ test('docs redirect evidence requires deterministic route and link check scripts
 	});
 
 test('docs redirect evidence validates route and link script markers in their own files', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const safeFileSystem = releaseGateFixtureFileSystem();
   const genericMarkerOnlyFileSystem = {
     ...safeFileSystem,
@@ -818,13 +818,13 @@ test('docs redirect evidence validates route and link script markers in their ow
 
 
 test('no-secret scan blocks camelCase structured secret values', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const safeFileSystem = releaseGateFixtureFileSystem();
   const unsafeOpenApiFileSystem = {
     ...safeFileSystem,
     async readFile(filePath) {
       const relativePath = path.relative(sourceRoot, String(filePath));
-      if (relativePath === 'apps/docs/static/openapi/pine-connect-api.json') {
+      if (relativePath === 'apps/docs/static/openapi/mcp-nexus-api.json') {
         return JSON.stringify({
           openapi: '3.1.0',
           leakedToken: {
@@ -848,7 +848,7 @@ test('no-secret scan blocks camelCase structured secret values', async () => {
 });
 
 test('no-secret scan blocks OAuth code and callback state file values', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const safeFileSystem = releaseGateFixtureFileSystem();
   const unsafeContentFileSystem = {
     ...safeFileSystem,
@@ -878,7 +878,7 @@ test('no-secret scan blocks OAuth code and callback state file values', async ()
 });
 
 test('runner lets sanitized manual command evidence override default pending command evidence', async () => {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const requiredSafeSource =
     'MCP Nexus tokens primitives profile account Keycloak admin audit operations withMarkdoc @markdoc/next.js build Scalar openapi tryIt redirects /docs /api-reference check:routes check:links Missing redirect missing internal page connected permissions';
   const fileSystem = {
@@ -892,7 +892,7 @@ test('runner lets sanitized manual command evidence override default pending com
             'smoke:phase6:design-system': 'node scripts/smoke/phase-6-design-system-contract.test.mjs',
             'smoke:phase6:shell-auth-theme':
               'node scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs',
-            'build:docs': 'pnpm --filter @pine-connect/docs build',
+            'build:docs': 'pnpm --filter @mcp-nexus/docs build',
             'docs:openapi': 'node scripts/docs/openapi.mjs',
           },
         });
@@ -1024,14 +1024,14 @@ function requiredReleaseNotesFixture() {
 }
 
 function releaseGateFixtureFileSystem() {
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const packageJson = JSON.stringify({
     scripts: {
       'smoke:phase6:release-gate': 'node scripts/smoke/phase-6-release-gate-report.mjs',
       'smoke:phase6:design-system': 'node scripts/smoke/phase-6-design-system-contract.test.mjs',
       'smoke:phase6:shell-auth-theme':
         'node scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs',
-      'build:docs': 'pnpm --filter @pine-connect/docs build',
+      'build:docs': 'pnpm --filter @mcp-nexus/docs build',
       'docs:openapi': 'node scripts/docs/openapi.mjs',
     },
   });
@@ -1043,7 +1043,7 @@ function releaseGateFixtureFileSystem() {
     ['docs/design/phase-6-release-gate-visual-checklist.md', requiredChecklistFixture()],
     ['docs/release-notes/phase-6-ui-docs-modernization.md', requiredReleaseNotesFixture()],
     [
-      'apps/docs/static/openapi/pine-connect-api.json',
+      'apps/docs/static/openapi/mcp-nexus-api.json',
       JSON.stringify({
         openapi: '3.1.0',
         components: {

@@ -22,7 +22,7 @@ This slice follows `docs/engineering/agent-development-process.md`:
 
 ## Relevant Product And Roadmap Inputs
 
-- Product doc: `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+- Product doc: `docs/product/2026-05-19-mcp-nexus-phase-8-production-deployment-public-connector-readiness.md`
 - Roadmap: `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
 - Slice: Slice 68, Runtime Health, Readiness, And Deployment Artifacts
 
@@ -63,7 +63,7 @@ Add tests that:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- health-route
+pnpm --filter @mcp-nexus/api test -- health-route
 ```
 
 Expected: Fails because `/ready` is not registered and readiness types do not exist yet.
@@ -98,7 +98,7 @@ Do not perform live secret-bearing network calls in the request path.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- health-route
+pnpm --filter @mcp-nexus/api test -- health-route
 ```
 
 Expected: Pass.
@@ -118,7 +118,7 @@ Assert that `/ready` exists and is tagged `Health`.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- openapi-generation
+pnpm --filter @mcp-nexus/api test -- openapi-generation
 ```
 
 Expected: Pass.
@@ -152,7 +152,7 @@ Add `Deployment readiness` under Admin docs.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 ```
 
 Expected: Pass.
@@ -234,10 +234,10 @@ Expected: Generated API docs include `/ready`.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- health-route openapi-generation
+pnpm --filter @mcp-nexus/api test -- health-route openapi-generation
 node --test scripts/smoke/phase-8-readiness-report.test.mjs
 pnpm smoke:phase8:readiness
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 

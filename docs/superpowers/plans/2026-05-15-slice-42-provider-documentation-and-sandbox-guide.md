@@ -6,7 +6,7 @@
 
 **Architecture:** Create a dedicated provider onboarding docs category under the existing Docusaurus developer guide, split the content by developer workflow stage, link to generated API reference pages, and update roadmap/tracker docs. This slice is documentation-only and must not change runtime behavior, API schemas, generated OpenAPI artifacts, or portal code.
 
-**Tech Stack:** Docusaurus Markdown/MDX, TypeScript sidebar config, existing generated OpenAPI docs, existing Phase 4 developer onboarding docs, `rg` secret scans, `pnpm --filter @pine-connect/docs build`.
+**Tech Stack:** Docusaurus Markdown/MDX, TypeScript sidebar config, existing generated OpenAPI docs, existing Phase 4 developer onboarding docs, `rg` secret scans, `pnpm --filter @mcp-nexus/docs build`.
 
 ---
 
@@ -16,7 +16,7 @@
 - Follow `docs/engineering/agent-development-process.md`.
 - This slice is docs-only. Do not edit API, web, db, config, generated OpenAPI JSON/MDX artifacts, or runtime code.
 - Do not use dispatched subagents. Perform the same review checks inline after each task.
-- Do not hardcode changing environment values as authoritative production values. Use example domains such as `provider.example`, `pine-connect.example.test`, and `sandbox.provider.example`.
+- Do not hardcode changing environment values as authoritative production values. Use example domains such as `provider.example`, `mcp-nexus.example.test`, and `sandbox.provider.example`.
 - Do not include real tokens, refresh tokens, auth codes, cookies, passwords, OTPs, API keys, client secrets, callback state, session IDs, raw provider bodies, raw auth metadata, or private provider hostnames.
 - Every task is complete only after its own task gate below is checked.
 
@@ -49,7 +49,7 @@ Modify:
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `apps/docs/docs/validation/overview.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Do not modify:
 
@@ -107,7 +107,7 @@ sidebar_label: Overview
 - [x] Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 1.
@@ -166,7 +166,7 @@ sidebar_label: Submission lifecycle
 
 ```bash
 rg -n "GET /developer/session|POST /developer/provider-submissions|POST /developer/mcp-server-submissions" apps/docs/docs/developer-guide/provider-onboarding/submission-lifecycle.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 2.
@@ -225,7 +225,7 @@ sidebar_label: MCP endpoint requirements
 
 ```bash
 rg -n "production no-auth|initialize|tools/list|safeHostSummary|sandbox.provider.example" apps/docs/docs/developer-guide/provider-onboarding/mcp-endpoint-requirements.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 3.
@@ -262,8 +262,8 @@ sidebar_label: OAuth requirements
 - [x] Include only fake callback examples:
 
 ```text
-https://pine-connect.example.test/provider/oauth/callback
-https://sandbox.pine-connect.example.test/provider/oauth/callback
+https://mcp-nexus.example.test/provider/oauth/callback
+https://sandbox.mcp-nexus.example.test/provider/oauth/callback
 ```
 
 - [x] Add a “Never share” list:
@@ -281,8 +281,8 @@ https://sandbox.pine-connect.example.test/provider/oauth/callback
 - [x] Run:
 
 ```bash
-rg -n "MCP Nexus OAuth|provider OAuth|provider boundary|mcp_server|Never share|pine-connect.example.test" apps/docs/docs/developer-guide/provider-onboarding/oauth-requirements.md
-pnpm --filter @pine-connect/docs build
+rg -n "MCP Nexus OAuth|provider OAuth|provider boundary|mcp_server|Never share|mcp-nexus.example.test" apps/docs/docs/developer-guide/provider-onboarding/oauth-requirements.md
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 4.
@@ -337,7 +337,7 @@ sidebar_label: Tool metadata and risk
 
 ```bash
 rg -n "advisory|MCP Nexus owns final|checkout|payment|order placement|credentials|private URLs" apps/docs/docs/developer-guide/provider-onboarding/tool-metadata-risk.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 5.
@@ -406,7 +406,7 @@ Transport: streamable_http
 
 ```bash
 rg -n "localhost:4500/mcp|local no-auth|request ID|validation run ID|unsafe evidence|raw provider responses" apps/docs/docs/developer-guide/provider-onboarding/sandbox-validation.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 6.
@@ -456,7 +456,7 @@ sidebar_label: Submission checklist
 
 ```bash
 rg -n "Provider Onboarding|provider-onboarding" apps/docs/sidebars.ts apps/docs/docs/developer-guide/provider-developer-membership.md apps/docs/docs/validation/overview.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 7.
@@ -473,7 +473,7 @@ Task 7 inline gate:
 ## Task 8: Roadmap, Tracker, Secret Scan, And Final Verification
 
 - [x] Update `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md` Slice 42 status to completed locally with residual boundary.
-- [x] Update `docs/product/2026-05-05-pine-connect-phase-tracker.md` Phase 4 progress with Slice 42 summary and residual boundary.
+- [x] Update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` Phase 4 progress with Slice 42 summary and residual boundary.
 - [x] Run incomplete-marker scan:
 
 ```bash
@@ -511,7 +511,7 @@ Expected result: no unsafe example secrets. Matches for words in “never share�
 - [x] Run final docs build:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Run final diff check:
@@ -523,7 +523,7 @@ git diff --check
 - [x] Commit with:
 
 ```bash
-git add apps/docs/sidebars.ts apps/docs/docs/developer-guide/provider-developer-membership.md apps/docs/docs/developer-guide/provider-onboarding apps/docs/docs/validation/overview.md docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md docs/superpowers/specs/2026-05-15-slice-42-provider-documentation-and-sandbox-guide-design.md
+git add apps/docs/sidebars.ts apps/docs/docs/developer-guide/provider-developer-membership.md apps/docs/docs/developer-guide/provider-onboarding apps/docs/docs/validation/overview.md docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md docs/superpowers/specs/2026-05-15-slice-42-provider-documentation-and-sandbox-guide-design.md
 git commit -m "docs: add provider onboarding sandbox guide"
 ```
 

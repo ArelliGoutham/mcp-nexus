@@ -58,8 +58,8 @@ Out of scope:
 - Modify: `packages/db/src/database.ts`
 - Modify: `packages/db/src/vault/kysely-vault-token-repository.ts`
 - Modify: `packages/db/src/__tests__/vault-token-repository.test.ts`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 
 ## Task 1: Config Fails Closed For Production Vault Encryption
 
@@ -74,7 +74,7 @@ it('requires KMS provider and key ID when vault encryption is kms', () => {
   expect(() =>
     loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'prod',
+      MCP_NEXUS_ENV: 'prod',
       NODE_ENV: 'production',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
@@ -94,7 +94,7 @@ it('rejects fake KMS provider in production', () => {
   expect(() =>
     loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'prod',
+      MCP_NEXUS_ENV: 'prod',
       NODE_ENV: 'production',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
@@ -137,7 +137,7 @@ it('loads fake KMS config in local for deterministic tests', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test
+pnpm --filter @mcp-nexus/config test
 ```
 
 Expected: fails because `TOKEN_ENCRYPTION_KMS_PROVIDER`, `TOKEN_ENCRYPTION_KMS_KEY_ID`, and `config.vault.kms` are not implemented.
@@ -149,7 +149,7 @@ In `packages/config/src/config-schema.ts`:
 - Add `tokenEncryptionKmsProviderSchema = z.enum(['local-fake', 'aws', 'gcp', 'azure'])`.
 - Add optional raw fields `TOKEN_ENCRYPTION_KMS_PROVIDER` and `TOKEN_ENCRYPTION_KMS_KEY_ID`.
 - Require both fields when `TOKEN_ENCRYPTION_MODE='kms'`.
-- Reject `TOKEN_ENCRYPTION_KMS_PROVIDER='local-fake'` when `PINE_ENV='prod'`.
+- Reject `TOKEN_ENCRYPTION_KMS_PROVIDER='local-fake'` when `MCP_NEXUS_ENV='prod'`.
 - Add `config.vault.kms`.
 
 Use this output shape:
@@ -182,7 +182,7 @@ Keep `TOKEN_ENCRYPTION_MODE=local` as the default local mode.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test
+pnpm --filter @mcp-nexus/config test
 ```
 
 Expected: config tests pass.
@@ -240,7 +240,7 @@ describe('FakeKmsTokenCipher', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test
+pnpm --filter @mcp-nexus/vault test
 ```
 
 Expected: fails because metadata fields and fake KMS cipher do not exist.
@@ -309,7 +309,7 @@ Export `FakeKmsTokenCipher` and updated types from `packages/vault/src/index.ts`
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test
+pnpm --filter @mcp-nexus/vault test
 ```
 
 Expected: vault tests pass after updating affected service tests.
@@ -349,8 +349,8 @@ expect(row).toEqual({
 Run with the repo's DB test convention:
 
 ```bash
-pnpm --filter @pine-connect/db build
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
+pnpm --filter @mcp-nexus/db build
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: fails because `vault_tokens.key_id` and `vault_tokens.encryption_algorithm` do not exist.
@@ -426,8 +426,8 @@ encryptedToken: {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db build
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
+pnpm --filter @mcp-nexus/db build
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: DB repository tests pass.
@@ -450,7 +450,7 @@ In `packages/vault/src/__tests__/vault-token-service.test.ts`:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault exec vitest run src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/vault exec vitest run src/__tests__/vault-token-service.test.ts
 ```
 
 Expected: fails until service and metadata types are updated.
@@ -489,7 +489,7 @@ for both access-token and refresh-token reads.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test
+pnpm --filter @mcp-nexus/vault test
 ```
 
 Expected: vault tests pass.
@@ -546,8 +546,8 @@ In `packages/db/src/vault/kysely-vault-token-repository.ts`, select current non-
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db build
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
+pnpm --filter @mcp-nexus/db build
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/vault-token-repository.test.ts
 ```
 
 Expected: re-encryption planning tests pass.
@@ -558,8 +558,8 @@ Expected: re-encryption planning tests pass.
 
 Update:
 
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - `.env.example`
 
 Document:
@@ -577,10 +577,10 @@ Document:
 Run at minimum:
 
 ```bash
-pnpm --filter @pine-connect/config test
-pnpm --filter @pine-connect/vault test
-pnpm --filter @pine-connect/db build
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db exec vitest run src/__tests__/vault-token-repository.test.ts
+pnpm --filter @mcp-nexus/config test
+pnpm --filter @mcp-nexus/vault test
+pnpm --filter @mcp-nexus/db build
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/vault-token-repository.test.ts
 pnpm test
 pnpm typecheck
 pnpm lint

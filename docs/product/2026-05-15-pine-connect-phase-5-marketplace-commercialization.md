@@ -34,7 +34,7 @@ Out of scope:
 - Full redesign of all MCP Nexus UI surfaces.
 - Hosting third-party MCP runtime code inside MCP Nexus.
 
-Related future ideas remain tracked in `docs/product/2026-05-14-pine-connect-future-implementation-ideas.md` until explicitly prioritized.
+Related future ideas remain tracked in `docs/product/2026-05-14-mcp-nexus-future-implementation-ideas.md` until explicitly prioritized.
 
 ## Design Principles
 

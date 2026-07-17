@@ -1,10 +1,10 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   StoredMcpEndpointValidationRun,
   McpServerSubmissionPromotionDetails,
   StoredMcpServerSubmission,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -365,7 +365,7 @@ describe('admin MCP server submission routes', () => {
       const response = await app.inject({
         method: 'GET',
         url: '/admin/mcp-server-submissions',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
       });
 
       expect(response.statusCode).toBe(200);
@@ -382,7 +382,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/mcp-server-submissions/${submissionId}/validation-runs`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -401,7 +401,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/admin/mcp-server-submissions/${submissionId}/validation-runs`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -415,7 +415,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/mcp-server-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', reviewComment: 'Looks good.' },
     });
 
@@ -448,7 +448,7 @@ describe('admin MCP server submission routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: `/admin/mcp-server-submissions/${submissionId}/review`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { decision, reviewComment: 'Review note.' },
       });
 
@@ -518,7 +518,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/mcp-server-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', reviewComment: 'Looks good.' },
     });
 
@@ -537,7 +537,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/mcp-server-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', reviewComment: 'Looks good.' },
     });
 
@@ -564,7 +564,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/mcp-server-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', reviewComment: 'Looks good.' },
     });
 
@@ -589,7 +589,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/mcp-server-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: { decision: 'approve', reviewComment: 'Looks good.' },
     });
 
@@ -618,7 +618,7 @@ describe('admin MCP server submission routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: `/admin/mcp-server-submissions/${submissionId}/review`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: {
         decision: 'approve',
         reviewComment: 'Looks good.',

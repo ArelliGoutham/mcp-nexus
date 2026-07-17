@@ -7,7 +7,7 @@ test('Swiggy live preflight blocks when required prerequisites are missing', asy
   const module = await import(`./swiggy-live-validation-report.mjs?blocked=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -42,7 +42,7 @@ test('Swiggy live preflight passes only with safe metadata and explicit confirma
   const module = await import(`./swiggy-live-validation-report.mjs?ready=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -89,7 +89,7 @@ test('Swiggy live preflight blocks when provider OAuth runtime config is absent'
   const module = await import(`./swiggy-live-validation-report.mjs?oauth-missing=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -137,7 +137,7 @@ test('Swiggy live preflight report rejects provided credential values if they en
   const module = await import(`./swiggy-live-validation-report.mjs?provided=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -175,7 +175,7 @@ test('Swiggy live preflight blocks when live runtime guardrails are omitted', as
   const module = await import(`./swiggy-live-validation-report.mjs?guardrails=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example',
     AUTH_MODE: 'keycloak',
@@ -213,7 +213,7 @@ test('Swiggy live preflight blocks unsafe public URL metadata', async () => {
   const module = await import(`./swiggy-live-validation-report.mjs?unsafe-url=${Date.now()}`);
 
   const preflight = module.buildSwiggyLivePreflight({
-    PINE_ENV: 'uat',
+    MCP_NEXUS_ENV: 'uat',
     API_PUBLIC_URL: 'postgres://user:password@db.internal:5432/pine',
     APP_BASE_URL: 'https://app.uat.mcpnexus.example?token=unsafe',
     AUTH_MODE: 'keycloak',
@@ -257,7 +257,7 @@ test('Swiggy live preflight CLI exits zero for ready config with short client id
     encoding: 'utf8',
     env: {
       ...process.env,
-      PINE_ENV: 'uat',
+      MCP_NEXUS_ENV: 'uat',
       API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
       APP_BASE_URL: 'https://app.uat.mcpnexus.example',
       AUTH_MODE: 'keycloak',
@@ -299,7 +299,7 @@ test('Swiggy live preflight CLI exits nonzero for blocked config without stack t
     encoding: 'utf8',
     env: {
       ...process.env,
-      PINE_ENV: 'uat',
+      MCP_NEXUS_ENV: 'uat',
       API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
       APP_BASE_URL: 'https://app.uat.mcpnexus.example',
       AUTH_MODE: 'keycloak',

@@ -16,9 +16,9 @@ Phase 11 release gate: `<publication_ready-or-blocked>`
 
 | Package | Version | Status | Manifest |
 | --- | --- | --- | --- |
-| @pine-connect/client | `<version>` | `<present-or-blocked>` | packages/sdk-client/package.json |
-| @pine-connect/provider | `<version>` | `<present-or-blocked>` | packages/sdk-provider/package.json |
-| @pine-connect/sdk-safety | `<version>` | `<present-or-blocked>` | packages/sdk-safety/package.json |
+| @mcp-nexus/client | `<version>` | `<present-or-blocked>` | packages/sdk-client/package.json |
+| @mcp-nexus/provider | `<version>` | `<present-or-blocked>` | packages/sdk-provider/package.json |
+| @mcp-nexus/sdk-safety | `<version>` | `<present-or-blocked>` | packages/sdk-safety/package.json |
 
 ## Runbook Presence
 

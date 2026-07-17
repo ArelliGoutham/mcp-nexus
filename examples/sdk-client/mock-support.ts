@@ -1,4 +1,4 @@
-import type { FetchLike } from '@pine-connect/client';
+import type { FetchLike } from '@mcp-nexus/client';
 
 type MockRoute = {
   readonly method?: string;

@@ -58,10 +58,10 @@ operator-owned observability routing checks.
   implementation because `phase-7-experience-release-report.mjs` did not exist.
 - Focused smoke: `node --test scripts/smoke/phase-7-experience-release-report.test.mjs`.
 - Release gate: `pnpm smoke:phase7:experience-release`.
-- Docs checks: `pnpm --filter @pine-connect/docs exec vitest run src/components/docs-shell.test.ts`,
-  `pnpm --filter @pine-connect/docs check`, and `pnpm --filter @pine-connect/docs typecheck`.
-- Web checks: `pnpm --filter @pine-connect/web exec vitest run src/components/mcp-nexus/product-shell.test.tsx src/components/admin/admin-shell.test.tsx src/components/developer/developer-shell.test.tsx src/components/admin/admin-access-state.test.tsx src/components/developer/developer-portal-view.test.tsx src/components/__tests__/user-portal-shell.test.tsx src/components/__tests__/connector-catalog-view.test.tsx`
-  and `pnpm --filter @pine-connect/web typecheck`.
+- Docs checks: `pnpm --filter @mcp-nexus/docs exec vitest run src/components/docs-shell.test.ts`,
+  `pnpm --filter @mcp-nexus/docs check`, and `pnpm --filter @mcp-nexus/docs typecheck`.
+- Web checks: `pnpm --filter @mcp-nexus/web exec vitest run src/components/mcp-nexus/product-shell.test.tsx src/components/admin/admin-shell.test.tsx src/components/developer/developer-shell.test.tsx src/components/admin/admin-access-state.test.tsx src/components/developer/developer-portal-view.test.tsx src/components/__tests__/user-portal-shell.test.tsx src/components/__tests__/connector-catalog-view.test.tsx`
+  and `pnpm --filter @mcp-nexus/web typecheck`.
 - Whitespace gate: `git diff --check`.
 
 ## Compliance Notes

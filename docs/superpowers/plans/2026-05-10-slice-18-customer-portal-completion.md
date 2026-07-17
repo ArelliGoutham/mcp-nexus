@@ -54,11 +54,11 @@ Observability eligibility is applicable for API route behavior and error handlin
 
 ## Verification
 
-- `pnpm --filter @pine-connect/web test` - passed, 10 test files and 71 tests.
-- `pnpm --filter @pine-connect/web typecheck && pnpm --filter @pine-connect/web lint` - passed.
-- `pnpm --filter @pine-connect/web build` - passed.
-- `pnpm --filter @pine-connect/api typecheck && pnpm --filter @pine-connect/api lint` - passed.
-- `pnpm --filter @pine-connect/api test` - passed, 22 test files and 258 tests.
+- `pnpm --filter @mcp-nexus/web test` - passed, 10 test files and 71 tests.
+- `pnpm --filter @mcp-nexus/web typecheck && pnpm --filter @mcp-nexus/web lint` - passed.
+- `pnpm --filter @mcp-nexus/web build` - passed.
+- `pnpm --filter @mcp-nexus/api typecheck && pnpm --filter @mcp-nexus/api lint` - passed.
+- `pnpm --filter @mcp-nexus/api test` - passed, 22 test files and 258 tests.
 
 ## Out Of Scope
 

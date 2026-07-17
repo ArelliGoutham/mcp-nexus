@@ -13,7 +13,7 @@ test('MCP Nexus product shell files expose shell and theme contracts', async () 
 
   assert.match(shellSource, /export function McpNexusProductShell\b/u);
   assert.match(shellSource, /export function McpNexusThemeScript\b/u);
-  assert.match(shellSource, /pine-connect-theme/u);
+  assert.match(shellSource, /mcp-nexus-theme/u);
   assert.match(indexSource, /export \* from '\.\/product-shell\.js';/u);
   assert.match(primitiveCss, /\.mn-product-shell/u);
   assert.match(primitiveCss, /\.mn-profile-menu/u);
@@ -22,15 +22,15 @@ test('MCP Nexus product shell files expose shell and theme contracts', async () 
 
 test('Keycloak default login theme is selected while local custom assets remain secret-free', async () => {
   const compose = await read('docker-compose.yml');
-  const realm = await read('infra/keycloak/pine-connect-realm.json');
+  const realm = await read('infra/keycloak/mcp-nexus-realm.json');
   const themeProperties = await read(
-    'infra/keycloak/themes/pine-connect/login/theme.properties',
+    'infra/keycloak/themes/mcp-nexus/login/theme.properties',
   );
   const loginCss = await read(
-    'infra/keycloak/themes/pine-connect/login/resources/css/login.css',
+    'infra/keycloak/themes/mcp-nexus/login/resources/css/login.css',
   );
 
-  assert.match(compose, /infra\/keycloak\/themes\/pine-connect/u);
+  assert.match(compose, /infra\/keycloak\/themes\/mcp-nexus/u);
   assert.match(compose, /KC_SPI_THEME_DEFAULT:\s*keycloak/u);
   assert.match(realm, /"loginTheme":\s*"keycloak"/u);
   assert.match(themeProperties, /parent=keycloak/u);

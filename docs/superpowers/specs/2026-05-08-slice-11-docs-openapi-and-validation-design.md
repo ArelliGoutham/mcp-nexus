@@ -21,7 +21,7 @@ Included:
 - Docs-first information architecture for product, architecture, local development, operations, validation, and API reference.
 - Fastify route-level schemas for documented HTTP endpoints.
 - `@fastify/swagger` in dynamic OpenAPI mode as the API contract generator.
-- A deterministic OpenAPI artifact, for example `apps/docs/static/openapi/pine-connect-api.json` or an equivalent generated file path.
+- A deterministic OpenAPI artifact, for example `apps/docs/static/openapi/mcp-nexus-api.json` or an equivalent generated file path.
 - Docusaurus API reference page that renders or links the generated OpenAPI artifact.
 - Root scripts for docs development, docs build, and OpenAPI generation.
 - Documentation runbook for keeping route schemas, generated OAS, and Docusaurus pages in sync.
@@ -175,5 +175,5 @@ Slice 11B should verify:
 - Docusaurus plugin model: `https://docusaurus.io/docs/using-plugins`
 - Fastify Swagger/OpenAPI generator: `https://github.com/fastify/fastify-swagger`
 - Agent development process: `docs/engineering/agent-development-process.md`
-- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Phase tracker: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Phase 1 roadmap: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`

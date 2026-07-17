@@ -7,7 +7,7 @@ import type { PineDatabase } from '../database.js';
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
   let db: Kysely<PineDatabase>;
@@ -155,7 +155,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
       clientName: 'ChatGPT',
       clientType: 'chatgpt',
       externalClientId: 'chatgpt-team-1',
-      redirectUri: 'https://chat.openai.com/aip/pine-connect/callback',
+      redirectUri: 'https://chat.openai.com/aip/mcp-nexus/callback',
       requestedScopes: ['mcp:tools.read'],
       grantedScopes: ['mcp:tools.read'],
       status: 'active',
@@ -165,7 +165,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
       clientName: 'ChatGPT Updated',
       clientType: 'chatgpt',
       externalClientId: 'chatgpt-team-1',
-      redirectUri: 'https://chat.openai.com/aip/pine-connect/updated',
+      redirectUri: 'https://chat.openai.com/aip/mcp-nexus/updated',
       requestedScopes: ['mcp:tools.read', 'mcp:tools.call'],
       grantedScopes: ['mcp:tools.read'],
       status: 'revoked',
@@ -180,7 +180,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
 
     expect(second.id).toBe(first.id);
     expect(second.clientName).toBe('ChatGPT Updated');
-    expect(second.redirectUri).toBe('https://chat.openai.com/aip/pine-connect/updated');
+    expect(second.redirectUri).toBe('https://chat.openai.com/aip/mcp-nexus/updated');
     expect(second.requestedScopes).toEqual(['mcp:tools.read', 'mcp:tools.call']);
     expect(second.grantedScopes).toEqual(['mcp:tools.read']);
     expect(second.status).toBe('revoked');

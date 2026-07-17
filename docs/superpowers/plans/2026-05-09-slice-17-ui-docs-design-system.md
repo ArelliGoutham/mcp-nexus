@@ -12,9 +12,9 @@
 
 ## Source Of Truth
 
-- Design guide: `docs/design/pine-connect-design-system.md`
+- Design guide: `docs/design/mcp-nexus-design-system.md`
 - Required process: `docs/engineering/agent-development-process.md`
-- Temporary approved visual reference: `/tmp/pine-connect-ui-visualization.html` when available locally
+- Temporary approved visual reference: `/tmp/mcp-nexus-ui-visualization.html` when available locally
 
 All agents must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance, audit/observability eligibility checks, code quality review, and verification-before-completion.
 
@@ -41,7 +41,7 @@ Out of scope:
 - Modify: `apps/web/src/components/connector-catalog-view.tsx` — customer catalog hero, stats, connector cards.
 - Modify: `apps/web/src/components/connector-detail-view.tsx` — detail hero, status cards, tool rows.
 - Modify: `apps/web/src/components/connector-action-view.tsx` — permission/connect action layout with design-system classes.
-- Modify: `apps/web/src/app/auth/pine-connect/page.tsx` — auth screen styling only; preserve form/link field safety.
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.tsx` — auth screen styling only; preserve form/link field safety.
 - Create: `apps/web/src/app/admin/page.tsx` — static admin visual foundation route.
 - Create: `apps/web/src/components/admin-dashboard-view.tsx` — admin shell, registry stats, provider/MCP cards, tool policy preview.
 - Create: `apps/web/src/components/__tests__/admin-dashboard-view.test.tsx` — admin foundation tests.
@@ -55,7 +55,7 @@ Out of scope:
 
 **Tests/checks:**
 - Modify: `apps/web/src/app/page.test.tsx`
-- Modify: `apps/web/src/app/auth/pine-connect/page.test.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.test.tsx`
 - Modify: existing component tests only where class/structure assertions need updates.
 
 ---
@@ -109,14 +109,14 @@ it('renders the MCP Nexus design-system customer shell', async () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- page
+pnpm --filter @mcp-nexus/web test -- page
 ```
 
 Expected: fail because `.pc-app-shell`, `.pc-topbar`, `.pc-sidebar-panel`, and `Customer sections` nav do not exist yet.
 
 - [ ] **Step 3: Implement design tokens and customer shell classes**
 
-In `apps/web/src/app/globals.css`, replace the existing root and shell styles with MCP Nexus tokens from `docs/design/pine-connect-design-system.md`. Keep existing class names as aliases where practical so incremental tasks do not break.
+In `apps/web/src/app/globals.css`, replace the existing root and shell styles with MCP Nexus tokens from `docs/design/mcp-nexus-design-system.md`. Keep existing class names as aliases where practical so incremental tasks do not break.
 
 Add these foundations:
 
@@ -237,7 +237,7 @@ Update `apps/web/src/components/user-portal-shell.tsx` to render:
       <a className="active" href="/connectors">Connectors</a>
       <a href="/connectors">Permissions</a>
       <a href="/connectors">Activity</a>
-      <a href="/auth/pine-connect">Account</a>
+      <a href="/auth/mcp-nexus">Account</a>
     </nav>
   </header>
   <div className="pc-app-body">
@@ -247,7 +247,7 @@ Update `apps/web/src/components/user-portal-shell.tsx` to render:
         <a className="pc-sidebar-link active" href="/connectors">Connectors</a>
         <a className="pc-sidebar-link" href="/connectors">Connected</a>
         <a className="pc-sidebar-link" href="/connectors">Permissions</a>
-        <a className="pc-sidebar-link" href="/auth/pine-connect">Account</a>
+        <a className="pc-sidebar-link" href="/auth/mcp-nexus">Account</a>
       </nav>
     </aside>
     <section className="pc-workspace workspace" aria-label="Connector workspace">
@@ -262,7 +262,7 @@ Update `apps/web/src/components/user-portal-shell.tsx` to render:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- page
+pnpm --filter @mcp-nexus/web test -- page
 ```
 
 Expected: pass.
@@ -310,7 +310,7 @@ expect(screen.getByText('Visible tools')).toBeTruthy();
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-catalog-view connector-detail-view
+pnpm --filter @mcp-nexus/web test -- connector-catalog-view connector-detail-view
 ```
 
 Expected: fail because the new design classes and updated headings do not exist.
@@ -477,7 +477,7 @@ In `connector-detail-view.tsx`, use `.pc-detail-hero`, `.pc-status-grid`, `.pc-s
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-catalog-view connector-detail-view
+pnpm --filter @mcp-nexus/web test -- connector-catalog-view connector-detail-view
 ```
 
 Expected: pass.
@@ -494,8 +494,8 @@ git commit -m "style: refresh customer connector views"
 ### Task 3: Refresh Auth And Connector Action Screens
 
 **Files:**
-- Modify: `apps/web/src/app/auth/pine-connect/page.tsx`
-- Modify: `apps/web/src/app/auth/pine-connect/page.test.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.tsx`
+- Modify: `apps/web/src/app/auth/mcp-nexus/page.test.tsx`
 - Modify: `apps/web/src/components/connector-action-view.tsx`
 - Modify: `apps/web/src/components/__tests__/connector-action-view.test.tsx`
 - Modify: `apps/web/src/app/globals.css`
@@ -524,7 +524,7 @@ expect(container.querySelector('.pc-permission-row')).toBeTruthy();
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- auth/pine-connect connector-action-view
+pnpm --filter @mcp-nexus/web test -- auth/mcp-nexus connector-action-view
 ```
 
 Expected: fail on missing visual hooks.
@@ -592,7 +592,7 @@ Wrap status and permission content in `.pc-action-panel`. Apply `.pc-permission-
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- auth/pine-connect connector-action-view
+pnpm --filter @mcp-nexus/web test -- auth/mcp-nexus connector-action-view
 ```
 
 Expected: pass.
@@ -600,7 +600,7 @@ Expected: pass.
 - [ ] **Step 7: Commit Task 3**
 
 ```bash
-git add apps/web/src/app/globals.css apps/web/src/app/auth/pine-connect/page.tsx apps/web/src/app/auth/pine-connect/page.test.tsx apps/web/src/components/connector-action-view.tsx apps/web/src/components/__tests__/connector-action-view.test.tsx
+git add apps/web/src/app/globals.css apps/web/src/app/auth/mcp-nexus/page.tsx apps/web/src/app/auth/mcp-nexus/page.test.tsx apps/web/src/components/connector-action-view.tsx apps/web/src/components/__tests__/connector-action-view.test.tsx
 git commit -m "style: refresh auth and connector action screens"
 ```
 
@@ -645,7 +645,7 @@ describe('AdminDashboardView', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-dashboard-view
+pnpm --filter @mcp-nexus/web test -- admin-dashboard-view
 ```
 
 Expected: fail because files do not exist.
@@ -750,7 +750,7 @@ In `globals.css`, add minimal admin aliases:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-dashboard-view
+pnpm --filter @mcp-nexus/web test -- admin-dashboard-view
 ```
 
 Expected: pass.
@@ -775,7 +775,7 @@ git commit -m "feat: add admin console visual foundation"
 
 - [ ] **Step 1: Add Docusaurus design tokens and shell CSS**
 
-Update `apps/docs/src/css/custom.css` with the full token set from `docs/design/pine-connect-design-system.md`, then map Docusaurus variables:
+Update `apps/docs/src/css/custom.css` with the full token set from `docs/design/mcp-nexus-design-system.md`, then map Docusaurus variables:
 
 ```css
 :root {
@@ -884,7 +884,7 @@ items: [
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: Docusaurus build succeeds with no broken links.
@@ -909,9 +909,9 @@ git commit -m "style: refresh Docusaurus developer portal"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected: all pass.
@@ -921,8 +921,8 @@ Expected: all pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs typecheck
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: all pass.
@@ -932,8 +932,8 @@ Expected: all pass.
 Run in separate terminals or sessions:
 
 ```bash
-pnpm --filter @pine-connect/web dev
-pnpm --filter @pine-connect/docs dev
+pnpm --filter @mcp-nexus/web dev
+pnpm --filter @mcp-nexus/docs dev
 ```
 
 Expected:
@@ -945,7 +945,7 @@ Expected:
 Open and inspect:
 
 ```text
-http://localhost:3000/auth/pine-connect
+http://localhost:3000/auth/mcp-nexus
 http://localhost:3000/connectors
 http://localhost:3000/admin
 http://localhost:3002/
@@ -974,7 +974,7 @@ Observability compliance: not applicable.
 - [ ] **Step 6: Code quality and spec compliance review**
 
 Check:
-- `docs/design/pine-connect-design-system.md` tokens are applied consistently.
+- `docs/design/mcp-nexus-design-system.md` tokens are applied consistently.
 - No backend behavior changed.
 - No new secrets or raw tokens in UI text or docs examples.
 - No giant component was created beyond the static admin foundation.

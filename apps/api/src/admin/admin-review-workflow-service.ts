@@ -2,8 +2,8 @@ import {
   type AuditEventWriter,
   isSensitiveMetadataKey,
   isSensitiveMetadataStringValue,
-} from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import type {
   CreateSubmissionReviewEventInput,
   StoredSubmissionReviewChecklist,
@@ -16,8 +16,8 @@ import type {
   SubmissionReviewValidationChecklistStatus,
   SubmissionReviewVisibility,
   UpsertSubmissionReviewChecklistInput,
-} from '@pine-connect/db';
-import type { JsonObject, JsonValue } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { JsonObject, JsonValue } from '@mcp-nexus/registry';
 import type { AdminAccess } from './admin-rbac.js';
 import type { AdminMcpServerSubmissionReviewService } from './admin-mcp-server-submission-review-service.js';
 import type { AdminProviderSubmissionReviewService } from './admin-provider-submission-review-service.js';

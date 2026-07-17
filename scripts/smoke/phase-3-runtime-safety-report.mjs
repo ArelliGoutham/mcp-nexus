@@ -115,7 +115,7 @@ export function formatSafePhase3RuntimeSafetyError(_error) {
 }
 
 function buildProductionConfigCheck(env) {
-  if (env?.PINE_ENV !== 'prod') {
+  if (env?.MCP_NEXUS_ENV !== 'prod') {
     return {
       name: 'production-runtime-safety-config-present',
       status: 'pass',
@@ -233,7 +233,7 @@ async function loadDefaultPgModule(sourceRoot) {
 }
 
 function readRuntimeMode(env) {
-  return env?.PINE_ENV === 'prod' ? 'production' : 'local-fake';
+  return env?.MCP_NEXUS_ENV === 'prod' ? 'production' : 'local-fake';
 }
 
 function isNonEmptyString(value) {

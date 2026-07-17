@@ -4,8 +4,8 @@ import type {
   McpGatewayService,
   GatewayToolContext,
   ManagementToolName,
-} from '@pine-connect/mcp-gateway';
-import { isManagementToolName } from '@pine-connect/mcp-gateway';
+} from '@mcp-nexus/mcp-gateway';
+import { isManagementToolName } from '@mcp-nexus/mcp-gateway';
 import * as z from 'zod/v4';
 import type { McpToolSecurityMetadata } from './mcp-tool-security.js';
 
@@ -57,7 +57,7 @@ export interface CreatePineMcpServerInput {
  */
 export async function createPineMcpServer(input: CreatePineMcpServerInput): Promise<McpServer> {
   const server = new McpServer({
-    name: 'pine-connect',
+    name: 'mcp-nexus',
     version: '0.0.0',
   });
 

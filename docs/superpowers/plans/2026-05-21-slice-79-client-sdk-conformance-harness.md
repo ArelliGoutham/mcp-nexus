@@ -37,6 +37,6 @@ coherent without live AI-client, production, package publication, or customer va
 
 - `node --test scripts/smoke/phase-9-client-sdk-conformance-report.test.mjs` passes.
 - `pnpm smoke:phase9:client-sdk-conformance` passes and writes the evidence template.
-- `pnpm --filter @pine-connect/docs check` passes.
+- `pnpm --filter @mcp-nexus/docs check` passes.
 - `git diff --check` passes.
 - Evidence states that manual/live validation remains blocked by default.

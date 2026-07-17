@@ -1,5 +1,5 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig, PineEnvironment } from '@pine-connect/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig, PineEnvironment } from '@mcp-nexus/config';
 import type {
   ApplyOrganizationMarketplacePolicyTemplateInput,
   FindOrganizationMarketplacePolicyForOrganizationInput,
@@ -9,12 +9,12 @@ import type {
   StoredOrganizationMarketplacePolicy,
   StoredPineOrganization,
   UpsertOrganizationMarketplacePolicyInput,
-} from '@pine-connect/db';
-import { OrganizationPolicyRepositoryError } from '@pine-connect/db';
+} from '@mcp-nexus/db';
+import { OrganizationPolicyRepositoryError } from '@mcp-nexus/db';
 import {
   type EndpointEnvironment,
   type OrganizationMarketplacePolicyTemplate,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import {
   CurrentUserResolutionError,
   resolveCurrentUser,

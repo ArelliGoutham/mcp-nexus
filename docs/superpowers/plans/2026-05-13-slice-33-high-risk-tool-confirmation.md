@@ -11,7 +11,7 @@ Phase 3 requires high-risk and restricted tool calls to require explicit user co
 
 This follows:
 
-- `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - `docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md`
 - `docs/engineering/agent-development-process.md`
 
@@ -210,8 +210,8 @@ Owner scope:
 - `scripts/smoke/phase-3-high-risk-confirmation-report.mjs`
 - `scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs`
 - `package.json`
-- `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `apps/docs/docs/operations/admin-dashboard.md`
 - this plan file
 
@@ -231,11 +231,11 @@ Implementation notes:
 Focused:
 
 ```bash
-pnpm --filter @pine-connect/security test -- high-risk-confirmation-service.test.ts
-pnpm --filter @pine-connect/config test -- config-schema.test.ts
-pnpm --filter @pine-connect/router test -- runtime-router-service.test.ts
-pnpm --filter @pine-connect/api test -- high-risk-confirmation-route.test.ts api-service-factory.test.ts openapi-generation.test.ts
-pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx
+pnpm --filter @mcp-nexus/security test -- high-risk-confirmation-service.test.ts
+pnpm --filter @mcp-nexus/config test -- config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- runtime-router-service.test.ts
+pnpm --filter @mcp-nexus/api test -- high-risk-confirmation-route.test.ts api-service-factory.test.ts openapi-generation.test.ts
+pnpm --filter @mcp-nexus/web test -- high-risk-confirmation-view.test.tsx
 node --test scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs
 pnpm smoke:phase3:high-risk-confirmation
 ```
@@ -243,14 +243,14 @@ pnpm smoke:phase3:high-risk-confirmation
 Broader:
 
 ```bash
-pnpm --filter @pine-connect/security lint
-pnpm --filter @pine-connect/security typecheck
-pnpm --filter @pine-connect/router lint
-pnpm --filter @pine-connect/router typecheck
-pnpm --filter @pine-connect/api lint
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/web lint
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/security lint
+pnpm --filter @mcp-nexus/security typecheck
+pnpm --filter @mcp-nexus/router lint
+pnpm --filter @mcp-nexus/router typecheck
+pnpm --filter @mcp-nexus/api lint
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/web lint
+pnpm --filter @mcp-nexus/web typecheck
 git diff --check
 ```
 
@@ -271,24 +271,24 @@ git diff --check
 - Observability eligibility: applicable because this touches request handling, Redis behavior, and security allow/deny decisions.
 - Observability compliance: passed for Task 3 scope through safe API errors, Redis readiness failure coverage, and no secret-bearing diagnostic payloads.
 - Fresh verification:
-  - `pnpm --filter @pine-connect/security test -- high-risk-confirmation-service.test.ts`
-  - `pnpm --filter @pine-connect/api test -- high-risk-confirmation-route.test.ts api-service-factory.test.ts openapi-generation.test.ts`
-  - `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts`
-  - `pnpm --filter @pine-connect/security lint`
-  - `pnpm --filter @pine-connect/api lint`
-  - `pnpm --filter @pine-connect/audit lint`
-  - `pnpm --filter @pine-connect/security typecheck`
-  - `pnpm --filter @pine-connect/audit typecheck`
-  - `pnpm --filter @pine-connect/api typecheck`
+  - `pnpm --filter @mcp-nexus/security test -- high-risk-confirmation-service.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- high-risk-confirmation-route.test.ts api-service-factory.test.ts openapi-generation.test.ts`
+  - `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts`
+  - `pnpm --filter @mcp-nexus/security lint`
+  - `pnpm --filter @mcp-nexus/api lint`
+  - `pnpm --filter @mcp-nexus/audit lint`
+  - `pnpm --filter @mcp-nexus/security typecheck`
+  - `pnpm --filter @mcp-nexus/audit typecheck`
+  - `pnpm --filter @mcp-nexus/api typecheck`
   - `git diff --check`
 
 ## Task 4 Evidence
 
 - Red/green: customer confirmation UI tests were added before implementation for pending metadata, approve/deny actions, safe terminal states, unauthenticated sign-in, stale navigation, late approval responses, and synchronous stale-token rendering during session changes.
 - Red evidence:
-  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx` failed before the session-change reset because `first-session-retry-token` remained visible after navigation.
-  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx` failed before the in-flight mutation guard because `late-first-session-token` and `swiggy.checkout` replaced the new session view.
-  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx` failed before session-scoped render state because an already approved retry token rendered synchronously for a different `sessionId`.
+  - `pnpm --filter @mcp-nexus/web test -- high-risk-confirmation-view.test.tsx` failed before the session-change reset because `first-session-retry-token` remained visible after navigation.
+  - `pnpm --filter @mcp-nexus/web test -- high-risk-confirmation-view.test.tsx` failed before the in-flight mutation guard because `late-first-session-token` and `swiggy.checkout` replaced the new session view.
+  - `pnpm --filter @mcp-nexus/web test -- high-risk-confirmation-view.test.tsx` failed before session-scoped render state because an already approved retry token rendered synchronously for a different `sessionId`.
 - Spec review: passed for route, customer API client, safe metadata rendering, approve/deny states, sign-in behavior, and no raw argument display.
 - Code quality review: approved after session-scoped render state and stale approve/deny response guards.
 - Audit eligibility: customer UI does not emit audit events directly; Task 3 API routes remain the audited boundary for access, approve, and deny decisions.
@@ -296,9 +296,9 @@ git diff --check
 - Observability eligibility: applicable only at the API/runtime boundary for this slice; Task 4 adds no telemetry or background jobs.
 - Observability compliance: passed for Task 4 scope through safe user-facing errors and no secret-bearing client diagnostics.
 - Fresh verification:
-  - `pnpm --filter @pine-connect/web test -- high-risk-confirmation-view.test.tsx`
-  - `pnpm --filter @pine-connect/web lint`
-  - `pnpm --filter @pine-connect/web typecheck`
+  - `pnpm --filter @mcp-nexus/web test -- high-risk-confirmation-view.test.tsx`
+  - `pnpm --filter @mcp-nexus/web lint`
+  - `pnpm --filter @mcp-nexus/web typecheck`
   - `git diff --check`
 
 ## Task 5 Evidence
@@ -319,7 +319,7 @@ git diff --check
 - Fresh verification:
   - `node --test scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs`
   - `pnpm smoke:phase3:high-risk-confirmation`
-  - `pnpm exec prettier --check docs/superpowers/plans/2026-05-13-slice-33-high-risk-tool-confirmation.md apps/docs/docs/operations/admin-dashboard.md docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md docs/product/2026-05-05-pine-connect-phase-tracker.md scripts/smoke/phase-3-high-risk-confirmation-report.mjs scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs package.json`
+  - `pnpm exec prettier --check docs/superpowers/plans/2026-05-13-slice-33-high-risk-tool-confirmation.md apps/docs/docs/operations/admin-dashboard.md docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md scripts/smoke/phase-3-high-risk-confirmation-report.mjs scripts/smoke/phase-3-high-risk-confirmation-report.test.mjs package.json`
   - `pnpm lint`
   - `pnpm typecheck`
   - `git diff --check`

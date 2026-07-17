@@ -36,7 +36,7 @@ Implementation should create or modify these files. Paths are relative to the re
 - Create: `apps/docs/src/styles/docs.css` and reuse or copy the MCP Nexus `--mn-*` token set into docs-owned CSS.
 - Create tests: `apps/docs/src/lib/docs-routes.test.ts`, `apps/docs/src/lib/markdoc-schema.test.ts`, `apps/docs/src/lib/link-check.test.ts`, `apps/docs/src/lib/no-secrets-scan.test.ts`, `apps/docs/src/components/docs-shell.test.tsx` if the docs app has an existing test runner after package conversion.
 - Create smoke scripts if Vitest is not yet available for docs: `apps/docs/scripts/check-docs-links.mjs`, `apps/docs/scripts/check-docs-secrets.mjs`, `apps/docs/scripts/check-docs-routes.mjs`.
-- Keep: `apps/docs/static/openapi/pine-connect-api.json` as an artifact for Slice 58.
+- Keep: `apps/docs/static/openapi/mcp-nexus-api.json` as an artifact for Slice 58.
 - Do not migrate generated ownership: `apps/docs/docs/api-reference/generated/**` should not become authored Markdoc content.
 
 ## Docs Inventory Summary
@@ -200,8 +200,8 @@ must be relative.
 
   ```bash
   node apps/docs/scripts/check-docs-platform.mjs
-  pnpm --filter @pine-connect/docs typecheck
-  pnpm --filter @pine-connect/docs build
+  pnpm --filter @mcp-nexus/docs typecheck
+  pnpm --filter @mcp-nexus/docs build
   ```
 
   Expected: PASS.
@@ -264,7 +264,7 @@ must be relative.
 
 - [ ] **Step 3: Run route check and confirm red**
 
-  Run: `pnpm --filter @pine-connect/docs check:routes`
+  Run: `pnpm --filter @mcp-nexus/docs check:routes`
 
   Expected: FAIL because redirects are not implemented.
 
@@ -303,8 +303,8 @@ must be relative.
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/docs check:routes
-  pnpm --filter @pine-connect/docs typecheck
+  pnpm --filter @mcp-nexus/docs check:routes
+  pnpm --filter @mcp-nexus/docs typecheck
   ```
 
   Expected: PASS.
@@ -403,7 +403,7 @@ must be relative.
 
   ```bash
   node apps/docs/scripts/check-markdoc-schema.mjs
-  pnpm --filter @pine-connect/docs typecheck
+  pnpm --filter @mcp-nexus/docs typecheck
   ```
 
   Expected: PASS.
@@ -515,7 +515,7 @@ must be relative.
   ```bash
   node apps/docs/scripts/check-docs-content-inventory.mjs
   node apps/docs/scripts/check-markdoc-schema.mjs
-  pnpm --filter @pine-connect/docs typecheck
+  pnpm --filter @mcp-nexus/docs typecheck
   ```
 
   Expected: PASS.
@@ -618,8 +618,8 @@ must be relative.
 
   ```bash
   node apps/docs/scripts/check-docs-shell.mjs
-  pnpm --filter @pine-connect/docs typecheck
-  pnpm --filter @pine-connect/docs build
+  pnpm --filter @mcp-nexus/docs typecheck
+  pnpm --filter @mcp-nexus/docs build
   ```
 
   Expected: PASS.
@@ -685,8 +685,8 @@ must be relative.
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/docs check:links
-  pnpm --filter @pine-connect/docs check:secrets
+  pnpm --filter @mcp-nexus/docs check:links
+  pnpm --filter @mcp-nexus/docs check:secrets
   ```
 
   Expected: FAIL against fixtures until the check supports fixture pass/fail modes or fixtures are
@@ -723,9 +723,9 @@ must be relative.
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/docs check:links
-  pnpm --filter @pine-connect/docs check:secrets
-  pnpm --filter @pine-connect/docs typecheck
+  pnpm --filter @mcp-nexus/docs check:links
+  pnpm --filter @mcp-nexus/docs check:secrets
+  pnpm --filter @mcp-nexus/docs typecheck
   ```
 
   Expected: PASS.
@@ -751,7 +751,7 @@ must be relative.
 **Files:**
 - Modify: `apps/docs/package.json`
 - Remove if obsolete after migration: `apps/docs/docusaurus.config.ts`, `apps/docs/sidebars.ts`, `apps/docs/src/css/custom.css`, `apps/docs/scripts/clean-generated-openapi-docs.mjs`
-- Keep or move intentionally: `apps/docs/static/openapi/pine-connect-api.json`
+- Keep or move intentionally: `apps/docs/static/openapi/mcp-nexus-api.json`
 
 - [ ] **Step 1: Spec check**
 
@@ -778,11 +778,11 @@ must be relative.
   Run:
 
   ```bash
-  pnpm --filter @pine-connect/docs check:routes
-  pnpm --filter @pine-connect/docs check:links
-  pnpm --filter @pine-connect/docs check:secrets
-  pnpm --filter @pine-connect/docs typecheck
-  pnpm --filter @pine-connect/docs build
+  pnpm --filter @mcp-nexus/docs check:routes
+  pnpm --filter @mcp-nexus/docs check:links
+  pnpm --filter @mcp-nexus/docs check:secrets
+  pnpm --filter @mcp-nexus/docs typecheck
+  pnpm --filter @mcp-nexus/docs build
   pnpm build:docs
   ```
 
@@ -804,7 +804,7 @@ must be relative.
   Start docs locally:
 
   ```bash
-  pnpm --filter @pine-connect/docs dev
+  pnpm --filter @mcp-nexus/docs dev
   ```
 
   Manually or with browser automation check:

@@ -63,7 +63,7 @@ export function scanDocsForSecrets(): SecretScanError[] {
     ...listFiles(join(docsRoot, 'src/content'), ['.mdoc']),
     join(docsRoot, 'next.config.mjs'),
     join(docsRoot, 'src/lib/docs-routes.json'),
-    join(docsRoot, 'static/openapi/pine-connect-api.json'),
+    join(docsRoot, 'static/openapi/mcp-nexus-api.json'),
   ].filter((path) => existsSync(path));
 
   return paths.flatMap((path) =>

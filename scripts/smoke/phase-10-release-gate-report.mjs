@@ -50,7 +50,7 @@ const evidenceManifest = [
   },
   {
     id: 'phase_tracker_closure',
-    file: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+    file: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
     markers: [
       'Complete Slice 84 Phase 10 Automated Validation Release Gate',
       'completion accepts blocked_missing_config for unconfigured live targets',

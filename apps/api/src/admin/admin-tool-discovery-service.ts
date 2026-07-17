@@ -1,12 +1,12 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import {
   type AdminMcpToolSummary,
   type EndpointEnvironment,
   type McpToolUpdateInput,
   type RegistryRepository,
-} from '@pine-connect/registry';
-import type { ProviderMcpClient, ProviderMcpSafeError } from '@pine-connect/router';
+} from '@mcp-nexus/registry';
+import type { ProviderMcpClient, ProviderMcpSafeError } from '@mcp-nexus/router';
 import { sanitizeDiscoveredToolsForRegistry } from '../developer/mcp-tool-preview-sanitizer.js';
 import {
   writeAdminMcpToolDiscoveryAuditEvent,

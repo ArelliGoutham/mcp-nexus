@@ -1,12 +1,12 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import {
   MarketplaceListingNotFoundError,
   MarketplaceListingTransitionError,
   type DeveloperMarketplaceVerificationBadge,
   type StoredMarketplaceListing,
   type StoredProviderDeveloperMembership,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -392,7 +392,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/marketplace-listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -445,7 +445,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/marketplace-listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(404);
@@ -473,24 +473,24 @@ describe('developer marketplace listing routes', () => {
     const listResponse = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const createResponse = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload(),
     });
     const updateResponse = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
     const submitResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/submit`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(listResponse.statusCode).toBe(403);
@@ -510,7 +510,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload({ providerId: otherProviderId }),
     });
 
@@ -538,7 +538,7 @@ describe('developer marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: '/developer/marketplace-listings',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: createPayload(),
       });
 
@@ -566,13 +566,13 @@ describe('developer marketplace listing routes', () => {
     const createResponse = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload({ slug: 'swiggy.checkout' }),
     });
     const listResponse = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings?providerSlug=swiggy.com',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(createResponse.statusCode).toBe(400);
@@ -661,13 +661,13 @@ describe('developer marketplace listing routes', () => {
       const createResponse = await app.inject({
         method: 'POST',
         url: '/developer/marketplace-listings',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: createPayload({ [field]: value }),
       });
       const updateResponse = await app.inject({
         method: 'PATCH',
         url: `/developer/marketplace-listings/${listingId}`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { [field]: value },
       });
 
@@ -726,13 +726,13 @@ describe('developer marketplace listing routes', () => {
       const createResponse = await app.inject({
         method: 'POST',
         url: '/developer/marketplace-listings',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: createPayload({ [field]: value }),
       });
       const updateResponse = await app.inject({
         method: 'PATCH',
         url: `/developer/marketplace-listings/${listingId}`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { [field]: value },
       });
 
@@ -752,24 +752,24 @@ describe('developer marketplace listing routes', () => {
     const createResponse = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload(),
     });
     const listResponse = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings?providerSlug=swiggy&mcpServerSlug=checkout&status=draft',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const updateResponse = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
     const submitResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/submit`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(createResponse.statusCode).toBe(201);
@@ -831,7 +831,7 @@ describe('developer marketplace listing routes', () => {
       const response = await app.inject({
         method: 'PATCH',
         url: `/developer/marketplace-listings/${listingId}`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: updatePayload(),
       });
 
@@ -856,7 +856,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload(),
     });
 
@@ -881,7 +881,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
 
@@ -902,7 +902,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
 
@@ -940,7 +940,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -973,12 +973,12 @@ describe('developer marketplace listing routes', () => {
     const publishResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const unpublishResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(publishResponse.statusCode).toBe(404);

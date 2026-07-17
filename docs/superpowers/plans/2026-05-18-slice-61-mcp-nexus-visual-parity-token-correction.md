@@ -43,8 +43,8 @@ and MCP Nexus styling.
 
 ## Verification Notes
 
-- `pnpm --filter @pine-connect/web exec vitest run src/components/mcp-nexus/product-shell.test.tsx src/components/admin/admin-shell.test.tsx src/components/developer/developer-shell.test.tsx src/components/__tests__/user-portal-shell.test.tsx`
-- `pnpm --filter @pine-connect/web typecheck`
+- `pnpm --filter @mcp-nexus/web exec vitest run src/components/mcp-nexus/product-shell.test.tsx src/components/admin/admin-shell.test.tsx src/components/developer/developer-shell.test.tsx src/components/__tests__/user-portal-shell.test.tsx`
+- `pnpm --filter @mcp-nexus/web typecheck`
 - `git diff --check`
 
 ## Acceptance Criteria

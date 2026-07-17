@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { ApiAuthService } from '../auth/auth-service-factory.js';
@@ -84,7 +84,7 @@ export function registerAuthRoute(
   config: PineConfig,
   dependencies: AuthRouteDependencies,
 ): Promise<void> {
-  app.get('/auth/pine-connect/authorize', {
+  app.get('/auth/mcp-nexus/authorize', {
     config: {
       swaggerTransform: openApiResponses({
         302: redirectResponseSchema,
@@ -103,7 +103,7 @@ export function registerAuthRoute(
         logger: request.log,
         requestId: request.id,
         environment: config.environment,
-        eventType: 'auth.pine_connect_authorize_denied',
+        eventType: 'auth.mcp_nexus_authorize_denied',
         targetType: 'auth_redirect',
         reason: 'invalid_authorize_request',
       });
@@ -113,7 +113,7 @@ export function registerAuthRoute(
       });
     }
 
-    const redirectUrl = new URL('/auth/pine-connect', config.urls.appBaseUrl);
+    const redirectUrl = new URL('/auth/mcp-nexus', config.urls.appBaseUrl);
     for (const key of safeAuthorizeKeys) {
       const value = parsed.values[key];
       if (value) {
@@ -600,7 +600,7 @@ async function writeAuthRouteDenied(input: {
   readonly logger?: Pick<FastifyRequest['log'], 'warn'>;
   readonly requestId: string;
   readonly environment: PineConfig['environment'];
-  readonly eventType: 'auth.pine_connect_authorize_denied' | 'auth.keycloak_start_denied';
+  readonly eventType: 'auth.mcp_nexus_authorize_denied' | 'auth.keycloak_start_denied';
   readonly targetType: 'auth_redirect' | 'keycloak_auth_state';
   readonly reason: 'invalid_authorize_request' | 'invalid_keycloak_start_request';
 }): Promise<void> {
@@ -828,7 +828,7 @@ function parseKeycloakLogoutBody(
 ):
   | { readonly valid: true; readonly returnTo: string }
   | { readonly valid: false } {
-  const defaultReturnTo = new URL('/auth/pine-connect?force_login=true', config.urls.appBaseUrl).toString();
+  const defaultReturnTo = new URL('/auth/mcp-nexus?force_login=true', config.urls.appBaseUrl).toString();
   if (body === undefined || body === null) {
     return { valid: true, returnTo: defaultReturnTo };
   }

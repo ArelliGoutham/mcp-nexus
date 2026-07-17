@@ -1,5 +1,5 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import type {
   AdminMcpEndpointStatusMutation,
   AdminMcpServerStatusMutation,
@@ -8,8 +8,8 @@ import type {
   EndpointEnvironment,
   ProviderStatus,
   RegistryRepository,
-} from '@pine-connect/registry';
-import { assertProductionEndpointGuardrail } from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
+import { assertProductionEndpointGuardrail } from '@mcp-nexus/registry';
 import {
   writeAdminMcpEndpointStatusAuditEvent,
   writeAdminMcpServerAuditEvent,

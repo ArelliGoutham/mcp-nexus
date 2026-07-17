@@ -8,7 +8,7 @@ const routeUrl = 'https://playground.example.test/api/playground/scenarios';
 const requiredEnv = {
   PLAYGROUND_PUBLIC_BASE_URL: 'https://playground.example.test',
   PLAYGROUND_API_BASE_URL: 'https://api.example.test',
-  PLAYGROUND_SERVICE_AUDIENCE: 'pine-connect-playground-test',
+  PLAYGROUND_SERVICE_AUDIENCE: 'mcp-nexus-playground-test',
   PLAYGROUND_ENABLED: 'true',
   PLAYGROUND_AUTH_MODE: 'disabled',
   PLAYGROUND_EXECUTION_MODE: 'simulation',

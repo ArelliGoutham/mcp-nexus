@@ -21,9 +21,9 @@ sanitized CI evidence.
 
 The SDK packages already exist and are internally usable:
 
-- `packages/sdk-client` as `@pine-connect/client`
-- `packages/sdk-provider` as `@pine-connect/provider`
-- `packages/sdk-safety` as `@pine-connect/sdk-safety`
+- `packages/sdk-client` as `@mcp-nexus/client`
+- `packages/sdk-provider` as `@mcp-nexus/provider`
+- `packages/sdk-safety` as `@mcp-nexus/sdk-safety`
 
 The current publication blockers are deliberate:
 
@@ -41,8 +41,8 @@ The current publication blockers are deliberate:
 
 In scope:
 
-- Public package readiness for `@pine-connect/client`, `@pine-connect/provider`, and
-  `@pine-connect/sdk-safety`.
+- Public package readiness for `@mcp-nexus/client`, `@mcp-nexus/provider`, and
+  `@mcp-nexus/sdk-safety`.
 - Package metadata contract for publishable npm packages.
 - Package contents allowlists that include only compiled SDK outputs, type declarations, package
   metadata, README, license, and intentional docs/assets.
@@ -104,7 +104,7 @@ removing `private: true`, setting version `0.1.0`, adding public scoped npm meta
 explicit `files` allowlists. Slice 89 validates final readiness before any operator-owned real npm
 publication; release-gate validation is not required before Slice 86 can remove `private: true`.
 
-For public npm readiness under the `@pine-connect/*` scope, package manifests must use
+For public npm readiness under the `@mcp-nexus/*` scope, package manifests must use
 `publishConfig.access: "public"` unless a future product decision moves SDK distribution to a
 private registry and updates this contract.
 
@@ -137,7 +137,7 @@ Define the package metadata, SemVer, public package naming, license, README, pro
 `publishConfig`, `private` removal, `files` allowlist, support, security, and release ownership
 contract for all three SDK packages. This slice is a specification and planning slice only; it must
 not edit package manifests. It defines `0.1.0` as the first public local readiness version and
-requires `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*`
+requires `publishConfig.access: "public"` for public npm readiness under the `@mcp-nexus/*`
 scope.
 
 ### Slice 86: SDK Pack Dry-Run And Tarball Evidence

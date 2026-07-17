@@ -33,7 +33,7 @@
 - Modify `package.json`: add `smoke:phase6:design-system`.
 - Create `docs/design/phase-6-visual-qa-checklist.md`: practical QA checklist for later Phase 6 slices.
 - Modify `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`: mark Slice 53 active/planned and link this plan/spec.
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`: record Phase 6 Slice 53 planning.
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`: record Phase 6 Slice 53 planning.
 
 ## Task 1: Contract Test And Package Script
 
@@ -498,7 +498,7 @@ describe('MCP Nexus primitives', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
+pnpm --filter @mcp-nexus/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
 ```
 
 Expected: fail because `./primitives.js` does not exist.
@@ -1296,7 +1296,7 @@ Create `apps/web/src/styles/mcp-nexus-primitives.css`:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
+pnpm --filter @mcp-nexus/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
 ```
 
 Expected: pass.
@@ -1337,7 +1337,7 @@ Observability eligibility: not applicable because primitives do not perform requ
 external calls.
 Security/masking: pass. Primitives render caller-provided display content only and do not read
 credentials, tokens, cookies, provider payloads, or tool arguments.
-Focused verification: pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx passed after initially failing for the missing primitive module.
+Focused verification: pnpm --filter @mcp-nexus/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx passed after initially failing for the missing primitive module.
 ```
 
 ## Task 4: Visual QA Checklist And Roadmap Wiring
@@ -1346,7 +1346,7 @@ Focused verification: pnpm --filter @pine-connect/web test -- --run apps/web/src
 
 - Create: `docs/design/phase-6-visual-qa-checklist.md`
 - Modify: `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] **Step 1: Create visual QA checklist**
 
@@ -1425,7 +1425,7 @@ Design spec: `docs/superpowers/specs/2026-05-17-slice-53-phase-6-design-system-f
 
 - [x] **Step 3: Update phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add a Phase 6 progress note:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, add a Phase 6 progress note:
 
 ```md
 - [ ] Start Slice 53 Phase 6 Design System Foundation. Slice 53 establishes MCP Nexus tokens,
@@ -1485,7 +1485,7 @@ Run:
 ```bash
 node --test scripts/smoke/phase-6-design-system-contract.test.mjs
 pnpm smoke:phase6:design-system
-pnpm --filter @pine-connect/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
+pnpm --filter @mcp-nexus/web test -- --run apps/web/src/components/mcp-nexus/primitives.test.tsx
 ```
 
 - [x] **Step 2: Run broad verification**
@@ -1533,7 +1533,7 @@ calls, runtime queues, logging, or metrics.
 Security/masking: pass. No new runtime secret handling exists; sensitive scan returned only
 boundary/prohibition language in docs/spec/plan.
 Focused verification: node --test scripts/smoke/phase-6-design-system-contract.test.mjs passed;
-pnpm smoke:phase6:design-system passed; pnpm --filter @pine-connect/web test -- --run
+pnpm smoke:phase6:design-system passed; pnpm --filter @mcp-nexus/web test -- --run
 apps/web/src/components/mcp-nexus/primitives.test.tsx passed.
 Broad verification: pnpm lint passed after workspace build artifacts were available; pnpm typecheck
 passed; pnpm test passed; git diff --check passed; sensitive scan returned only expected
@@ -1557,7 +1557,7 @@ git add apps/web/src/styles/mcp-nexus-tokens.css \
   docs/superpowers/specs/2026-05-17-slice-53-phase-6-design-system-foundation-design.md \
   docs/superpowers/plans/2026-05-17-slice-53-phase-6-design-system-foundation.md \
   docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md \
-  docs/product/2026-05-05-pine-connect-phase-tracker.md
+  docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "feat: add phase 6 design system foundation"
 ```
 

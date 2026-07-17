@@ -34,7 +34,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Admin sign-in required' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in to admin' }).getAttribute('href')).toBe(
-      '/auth/pine-connect',
+      '/auth/mcp-nexus',
     );
     expect(document.body.textContent).not.toContain('raw-session-token');
     expect(fetch).toHaveBeenCalledWith('http://localhost:4000/admin/session', {

@@ -327,7 +327,7 @@ git diff --check
 
 Update:
 
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
 - local auth/development docs that list local roles and user expectations
 - Docusaurus developer/admin docs if new API pages or visible routes are added

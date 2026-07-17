@@ -1,4 +1,4 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import { resolveCurrentUser, type CurrentUserDetails } from '../auth/current-user.js';
 import type { ApiAuthService, ApiMcpOAuthService } from '../runtime/api-service-factory.js';
 

@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { Writable } from 'node:stream';
 import { buildApiApp } from '../app.js';
@@ -205,7 +205,7 @@ function loggedScopeValues(logOutput: string): string[] {
       continue;
     }
 
-    const scope = new URL(record.req.url, 'http://pine-connect.local').searchParams.get('scope');
+    const scope = new URL(record.req.url, 'http://mcp-nexus.local').searchParams.get('scope');
     if (scope !== null) {
       values.push(scope);
     }
@@ -223,7 +223,7 @@ function createKeycloakAuthAdapter(): TestKeycloakAuthAdapter {
         readonly redirectUri: string;
         readonly promptLogin?: boolean;
       }) => {
-        const url = new URL('http://localhost:8080/realms/pine-connect/protocol/openid-connect/auth');
+        const url = new URL('http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/auth');
         url.searchParams.set('mode', input.mode);
         url.searchParams.set('state', input.state);
         url.searchParams.set('redirect_uri', input.redirectUri);
@@ -234,7 +234,7 @@ function createKeycloakAuthAdapter(): TestKeycloakAuthAdapter {
       },
     ),
     buildEndSessionUrl: vi.fn((input: { readonly postLogoutRedirectUri: string }) => {
-      const url = new URL('http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout');
+      const url = new URL('http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout');
       url.searchParams.set('client_id', localDevConfig.keycloak.clientId);
       url.searchParams.set('post_logout_redirect_uri', input.postLogoutRedirectUri);
       return Promise.resolve(url.toString());
@@ -338,7 +338,7 @@ describe('auth routes', () => {
     vi.clearAllMocks();
   });
 
-  it('continues as local test user when AUTH_MODE=dev and PINE_ENV=local', async () => {
+  it('continues as local test user when AUTH_MODE=dev and MCP_NEXUS_ENV=local', async () => {
     const app = await buildApp(localDevConfig);
     const response = await app.inject({
       method: 'POST',
@@ -353,7 +353,7 @@ describe('auth routes', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
+    expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(true);
     expect(response.json()).toMatchObject({ user: { email: 'local-user@mcpnexus.local' } });
     expect(response.body).not.toContain('signed-session-cookie-value');
 
@@ -407,7 +407,7 @@ describe('auth routes', () => {
       error: 'local_dev_auth_failed',
       message: 'Local dev-auth could not be completed. Please try again.',
     });
-    expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(false);
+    expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(false);
     expect(response.body).not.toContain('database unavailable');
     expect(response.body).not.toContain('postgres://pine:pinedev@localhost');
     expect(response.body).not.toContain('pinedev');
@@ -444,7 +444,7 @@ describe('auth routes', () => {
       method: 'GET',
       url: '/auth/session',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
     });
 
@@ -468,7 +468,7 @@ describe('auth routes', () => {
       method: 'GET',
       url: '/auth/session',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
     });
 
@@ -492,7 +492,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/logout',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
     });
 
@@ -503,7 +503,7 @@ describe('auth routes', () => {
     );
     expect(response.cookies).toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -518,7 +518,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/logout',
       cookies: {
-        pine_connect_session: 'raw-invalid-cookie',
+        mcp_nexus_session: 'raw-invalid-cookie',
       },
     });
 
@@ -527,7 +527,7 @@ describe('auth routes', () => {
     expect(authService.logout).not.toHaveBeenCalled();
     expect(response.cookies).toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -546,7 +546,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/logout',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
     });
 
@@ -558,7 +558,7 @@ describe('auth routes', () => {
     expect(authService.logout).not.toHaveBeenCalled();
     expect(response.cookies).not.toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -578,7 +578,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/logout',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
     });
 
@@ -592,7 +592,7 @@ describe('auth routes', () => {
     );
     expect(response.cookies).not.toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -610,7 +610,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/keycloak/logout',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
       payload: {
         returnTo: '/connectors',
@@ -621,7 +621,7 @@ describe('auth routes', () => {
     expect(response.json()).toEqual({
       authenticated: false,
       keycloakLogoutUrl:
-        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fconnectors',
+        'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fconnectors',
     });
     const logoutCall = authService.logout.mock.calls[0]?.[0];
     expect(logoutCall).toMatchObject({
@@ -634,7 +634,7 @@ describe('auth routes', () => {
     });
     expect(response.cookies).toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -655,14 +655,14 @@ describe('auth routes', () => {
     expect(response.json()).toEqual({
       authenticated: false,
       keycloakLogoutUrl:
-        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fpine-connect%3Fforce_login%3Dtrue',
+        'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fmcp-nexus%3Fforce_login%3Dtrue',
     });
     expect(keycloakAuthAdapter.buildEndSessionUrl).toHaveBeenCalledWith({
-      postLogoutRedirectUri: 'http://localhost:3000/auth/pine-connect?force_login=true',
+      postLogoutRedirectUri: 'http://localhost:3000/auth/mcp-nexus?force_login=true',
     });
     expect(response.cookies).toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -683,10 +683,10 @@ describe('auth routes', () => {
     expect(response.json()).toEqual({
       authenticated: false,
       keycloakLogoutUrl:
-        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fpine-connect%3Fforce_login%3Dtrue',
+        'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fmcp-nexus%3Fforce_login%3Dtrue',
     });
     expect(keycloakAuthAdapter.buildEndSessionUrl).toHaveBeenCalledWith({
-      postLogoutRedirectUri: 'http://localhost:3000/auth/pine-connect?force_login=true',
+      postLogoutRedirectUri: 'http://localhost:3000/auth/mcp-nexus?force_login=true',
     });
 
     await app.close();
@@ -701,7 +701,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/keycloak/logout',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
     });
 
@@ -709,11 +709,11 @@ describe('auth routes', () => {
     expect(response.json()).toEqual({
       authenticated: false,
       keycloakLogoutUrl:
-        'http://localhost:8080/realms/pine-connect/protocol/openid-connect/logout?client_id=pine-connect-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fpine-connect%3Fforce_login%3Dtrue',
+        'http://localhost:8080/realms/mcp-nexus/protocol/openid-connect/logout?client_id=mcp-nexus-web&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Fmcp-nexus%3Fforce_login%3Dtrue',
     });
     expect(response.cookies).toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -729,7 +729,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/keycloak/logout',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
       payload: {
         returnTo: 'https://evil.example/connectors?code=raw-code',
@@ -760,7 +760,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/auth/keycloak/logout',
       cookies: {
-        pine_connect_session: 'signed-session-cookie-value',
+        mcp_nexus_session: 'signed-session-cookie-value',
       },
       payload: {
         returnTo: '/connectors',
@@ -778,7 +778,7 @@ describe('auth routes', () => {
     expect(keycloakAuthAdapter.buildEndSessionUrl).not.toHaveBeenCalled();
     expect(response.cookies).not.toContainEqual(
       expect.objectContaining({
-        name: 'pine_connect_session',
+        name: 'mcp_nexus_session',
         value: '',
       }),
     );
@@ -788,17 +788,17 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('redirects pine-connect authorization requests with safe query parameters', async () => {
+  it('redirects mcp-nexus authorization requests with safe query parameters', async () => {
     const app = await buildApp();
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&client_secret=raw-secret&code=raw-code',
+      url: '/auth/mcp-nexus/authorize?client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&client_secret=raw-secret&code=raw-code',
     });
 
     expect(response.statusCode).toBe(302);
     const location = response.headers.location;
     expect(location).toBe(
-      'http://localhost:3000/auth/pine-connect?client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools',
+      'http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools',
     );
     expect(location).not.toContain('raw-secret');
     expect(location).not.toContain('raw-code');
@@ -806,7 +806,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize direct scope values with URL syntax safely', async () => {
+  it('rejects mcp-nexus authorize direct scope values with URL syntax safely', async () => {
     const auditWriter = createAuditWriter();
     const app = await buildApp(
       localDevConfig,
@@ -818,7 +818,7 @@ describe('auth routes', () => {
     const unsafeScope = 'https://evil.example/callback?access_token=raw-scope-token';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&scope=${encodeURIComponent(unsafeScope)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&scope=${encodeURIComponent(unsafeScope)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -837,12 +837,12 @@ describe('auth routes', () => {
     const app = await buildApp();
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
+      url: '/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
     });
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(
-      'http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
+      'http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dpc_client_test',
     );
 
     await app.close();
@@ -854,12 +854,12 @@ describe('auth routes', () => {
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools&state=client-state-value';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(
-      `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      `http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     );
 
     await app.close();
@@ -879,7 +879,7 @@ describe('auth routes', () => {
       `/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=${encodeURIComponent(unsafeScope)}&state=client-state-value`;
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -907,12 +907,12 @@ describe('auth routes', () => {
 
     const authorizeResponse = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(authorizeResponse.statusCode).toBe(302);
     expect(authorizeResponse.headers.location).toBe(
-      `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      `http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     );
 
     const startResponse = await app.inject({
@@ -932,7 +932,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize redirect_uri values with scheme-like nested values safely', async () => {
+  it('rejects mcp-nexus authorize redirect_uri values with scheme-like nested values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -951,7 +951,7 @@ describe('auth routes', () => {
     );
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?redirect_uri=https://chat.openai.com/aip/plugin?next=http:evil',
+      url: '/auth/mcp-nexus/authorize?redirect_uri=https://chat.openai.com/aip/plugin?next=http:evil',
     });
 
     expect(response.statusCode).toBe(400);
@@ -961,19 +961,19 @@ describe('auth routes', () => {
       message: 'Authorize request contains invalid parameters.',
     });
     expect(response.body).not.toContain('http:evil');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('http:evil');
 
     await app.close();
   });
 
-  it('rejects malformed scheme-like pine-connect authorize redirect_uri values', async () => {
+  it('rejects malformed scheme-like mcp-nexus authorize redirect_uri values', async () => {
     const app = await buildApp();
 
     for (const redirectUri of ['http:evil', 'http:/evil']) {
       const response = await app.inject({
         method: 'GET',
-        url: `/auth/pine-connect/authorize?redirect_uri=${encodeURIComponent(redirectUri)}`,
+        url: `/auth/mcp-nexus/authorize?redirect_uri=${encodeURIComponent(redirectUri)}`,
       });
 
       expect(response.statusCode).toBe(400);
@@ -994,7 +994,7 @@ describe('auth routes', () => {
       '/oauth/authorize?response_type=code&client_id=pc_client_test&resource=http%3Aevil&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1014,7 +1014,7 @@ describe('auth routes', () => {
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3Aevil&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1028,7 +1028,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to values with unsafe OAuth resource URLs safely', async () => {
+  it('rejects mcp-nexus authorize return_to values with unsafe OAuth resource URLs safely', async () => {
     const auditWriter = createAuditWriter();
     const app = await buildApp(
       localDevConfig,
@@ -1038,10 +1038,10 @@ describe('auth routes', () => {
       auditWriter,
     );
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Faccess_token%3Draw-token%23refresh_token%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Faccess_token%3Draw-token%23refresh_token%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1058,7 +1058,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to values with double-encoded unsafe OAuth resource URLs safely', async () => {
+  it('rejects mcp-nexus authorize return_to values with double-encoded unsafe OAuth resource URLs safely', async () => {
     const logs = createLogCaptureStream();
     const auditWriter = createAuditWriter();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
@@ -1077,10 +1077,10 @@ describe('auth routes', () => {
       },
     );
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1090,7 +1090,7 @@ describe('auth routes', () => {
       message: 'Authorize request contains invalid parameters.',
     });
     expect(response.body).not.toContain('raw-token');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-token');
     expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('raw-token');
 
@@ -1108,10 +1108,10 @@ describe('auth routes', () => {
       auditWriter,
     );
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Faccess_token%3Draw-token%23refresh_token%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Faccess_token%3Draw-token%23refresh_token%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1140,10 +1140,10 @@ describe('auth routes', () => {
       auditWriter,
     );
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%253Faccess_token%253Draw-token&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1177,14 +1177,14 @@ describe('auth routes', () => {
       },
     );
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Fsession_token_value%3Draw-token%23my_secret_param%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp%3Fsession_token_value%3Draw-token%23my_secret_param%3Draw-refresh&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).toContain('client_name=ChatGPT');
     expect(logs.output()).not.toContain('raw-token');
     expect(logs.output()).not.toContain('raw-refresh');
@@ -1212,11 +1212,11 @@ describe('auth routes', () => {
     const returnTo = '/connectors?cookie=raw-cookie&session=raw-session-cookie';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-cookie');
     expect(logs.output()).not.toContain('raw-session-cookie');
 
@@ -1243,11 +1243,11 @@ describe('auth routes', () => {
     const returnTo = '/connectors?clientsecretvalue=raw-collapsed-secret';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-collapsed-secret');
 
     await app.close();
@@ -1274,11 +1274,11 @@ describe('auth routes', () => {
       '/connectors?bearer=raw-bearer-token&jwt=raw-jwt-token&otpcodevalue=raw-otp-code';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-bearer-token');
     expect(logs.output()).not.toContain('raw-jwt-token');
     expect(logs.output()).not.toContain('raw-otp-code');
@@ -1315,11 +1315,11 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).toContain('client_name=ChatGPT');
     expect(logs.output()).not.toContain('deep-raw-token');
     expect(logs.output()).not.toContain('deep-raw-secret');
@@ -1336,20 +1336,20 @@ describe('auth routes', () => {
       keycloakAuthStateStore,
     );
     const returnTo =
-      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
+      '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.example%2Fmcp&scope=mcp%3Atools.read&state=client-state';
 
     const authorizeResponse = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
     const startResponse = await app.inject({
       method: 'GET',
-      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fpine-connect%2Fcallback&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fmcp-nexus%2Fcallback&scope=mcp%3Atools.read&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(authorizeResponse.statusCode).toBe(302);
     expect(authorizeResponse.headers.location).toBe(
-      `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      `http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     );
     expect(startResponse.statusCode).toBe(302);
     expect(keycloakAuthStateStore.save).toHaveBeenCalledWith(
@@ -1368,18 +1368,18 @@ describe('auth routes', () => {
       '/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&resource=http%3A%2F%2Flocalhost%3A4000%2Fmcp&scope=mcp%3Atools.read&state=client-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(
-      `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      `http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     );
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with unsafe nested URL values safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with unsafe nested URL values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1400,7 +1400,7 @@ describe('auth routes', () => {
     const returnTo = `/connectors?next=${encodeURIComponent(nestedUrl)}`;
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1411,14 +1411,14 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('raw-code');
     expect(response.body).not.toContain('raw-state');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-code');
     expect(logs.output()).not.toContain('raw-state');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with bare nested query navigation safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with bare nested query navigation safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1438,7 +1438,7 @@ describe('auth routes', () => {
     const returnTo = '/connectors?next=admin?code=raw-code&state=raw-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1449,20 +1449,20 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('raw-code');
     expect(response.body).not.toContain('raw-state');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-code');
     expect(logs.output()).not.toContain('raw-state');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with bare nested navigation values', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with bare nested navigation values', async () => {
     const app = await buildApp();
 
     for (const returnTo of ['/connectors?next=admin', '/connectors?next=admin/callback']) {
       const response = await app.inject({
         method: 'GET',
-        url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+        url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
       });
 
       expect(response.statusCode).toBe(400);
@@ -1476,50 +1476,50 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('accepts pine-connect authorize return_to app paths with slash-bearing ordinary query values', async () => {
+  it('accepts mcp-nexus authorize return_to app paths with slash-bearing ordinary query values', async () => {
     const app = await buildApp();
 
     for (const returnTo of ['/connectors?view=admin/path', '/connectors?category=admin%5Cpath']) {
       const response = await app.inject({
         method: 'GET',
-        url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+        url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
       });
 
       expect(response.statusCode).toBe(302);
       expect(response.headers.location).toBe(
-        `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+        `http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
       );
     }
 
     await app.close();
   });
 
-  it('accepts pine-connect authorize return_to app paths with ordinary query values', async () => {
+  it('accepts mcp-nexus authorize return_to app paths with ordinary query values', async () => {
     const app = await buildApp();
 
     for (const returnTo of ['/connectors?view=list', '/connectors?category=food']) {
       const response = await app.inject({
         method: 'GET',
-        url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+        url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
       });
 
       expect(response.statusCode).toBe(302);
       expect(response.headers.location).toBe(
-        `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+        `http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
       );
     }
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with dot-relative nested query navigation', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with dot-relative nested query navigation', async () => {
     const app = await buildApp();
 
     for (const nestedTarget of ['./admin?code=raw-code', '../admin?code=raw-code']) {
       const returnTo = `/connectors?next=${nestedTarget}`;
       const response = await app.inject({
         method: 'GET',
-        url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+        url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
       });
 
       expect(response.statusCode).toBe(400);
@@ -1534,7 +1534,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with percent-encoded nested URL values safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with percent-encoded nested URL values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1555,7 +1555,7 @@ describe('auth routes', () => {
     const returnTo = `/connectors?next=${encodeURIComponent(encodeURIComponent(nestedUrl))}`;
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1566,14 +1566,14 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('raw-code');
     expect(response.body).not.toContain('raw-state');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-code');
     expect(logs.output()).not.toContain('raw-state');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with deep percent-encoded nested URL values safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with deep percent-encoded nested URL values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1594,7 +1594,7 @@ describe('auth routes', () => {
     const returnTo = `/connectors?next=${encodeRepeated(nestedUrl, 4)}`;
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1605,20 +1605,20 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('raw-code');
     expect(response.body).not.toContain('raw-state');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-code');
     expect(logs.output()).not.toContain('raw-state');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with percent-encoded protocol-relative nested URL values', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with percent-encoded protocol-relative nested URL values', async () => {
     const app = await buildApp();
     const nestedUrl = '//evil.example/callback?code=raw-code&state=raw-state';
     const returnTo = `/connectors?next=${encodeURIComponent(encodeURIComponent(nestedUrl))}`;
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1633,12 +1633,12 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with clean absolute nested URL values', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with clean absolute nested URL values', async () => {
     const app = await buildApp();
     const returnTo = '/connectors?next=https%3A%2F%2Fevil.example%2Fcallback';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1651,12 +1651,12 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with clean path-relative nested URL values', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with clean path-relative nested URL values', async () => {
     const app = await buildApp();
     const returnTo = '/connectors?next=%2Fadmin';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1669,7 +1669,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with unsafe protocol-relative nested URL values safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with unsafe protocol-relative nested URL values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1689,7 +1689,7 @@ describe('auth routes', () => {
     const returnTo = '/connectors?next=//evil.example/callback?code=raw-code%26state=raw-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1700,19 +1700,19 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('raw-code');
     expect(response.body).not.toContain('raw-state');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-code');
     expect(logs.output()).not.toContain('raw-state');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with clean protocol-relative nested URL values', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with clean protocol-relative nested URL values', async () => {
     const app = await buildApp();
     const returnTo = '/connectors?next=%2F%2Fevil.example%2Fcallback';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1725,7 +1725,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with nested code or state values safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with nested code or state values safely', async () => {
     const auditWriter = createAuditWriter();
     const app = await buildApp(
       localDevConfig,
@@ -1737,7 +1737,7 @@ describe('auth routes', () => {
     const returnTo = '/connectors?code=raw-code&state=raw-state';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1750,7 +1750,7 @@ describe('auth routes', () => {
     expect(response.body).not.toContain('raw-state');
     expect(auditWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: 'auth.pine_connect_authorize_denied',
+        eventType: 'auth.mcp_nexus_authorize_denied',
         actorUserId: null,
         targetType: 'auth_redirect',
         targetId: null,
@@ -1766,7 +1766,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with cookie or session values safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with cookie or session values safely', async () => {
     const auditWriter = createAuditWriter();
     const app = await buildApp(
       localDevConfig,
@@ -1778,7 +1778,7 @@ describe('auth routes', () => {
     const returnTo = '/connectors?cookie=raw-cookie&session=raw-session-cookie';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1795,7 +1795,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to app paths with key or auth values safely', async () => {
+  it('rejects mcp-nexus authorize return_to app paths with key or auth values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1814,7 +1814,7 @@ describe('auth routes', () => {
     );
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?return_to=/connectors?private_key=raw-private-key&auth=raw-auth',
+      url: '/auth/mcp-nexus/authorize?return_to=/connectors?private_key=raw-private-key&auth=raw-auth',
     });
 
     expect(response.statusCode).toBe(400);
@@ -1825,18 +1825,18 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('raw-private-key');
     expect(response.body).not.toContain('raw-auth');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-private-key');
     expect(logs.output()).not.toContain('raw-auth');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize return_to values with fragments safely', async () => {
+  it('rejects mcp-nexus authorize return_to values with fragments safely', async () => {
     const app = await buildApp();
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?return_to=%2Fconnectors%23access_token%3Draw-fragment-token',
+      url: '/auth/mcp-nexus/authorize?return_to=%2Fconnectors%23access_token%3Draw-fragment-token',
     });
 
     expect(response.statusCode).toBe(400);
@@ -1850,7 +1850,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize redirect_uri values with unsafe nested URL values safely', async () => {
+  it('rejects mcp-nexus authorize redirect_uri values with unsafe nested URL values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1871,7 +1871,7 @@ describe('auth routes', () => {
     const redirectUri = `https://chat.openai.com/aip/plugin?next=${encodeURIComponent(nestedUrl)}`;
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1882,14 +1882,14 @@ describe('auth routes', () => {
     });
     expect(response.body).not.toContain('raw-token');
     expect(response.body).not.toContain('raw-secret');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-token');
     expect(logs.output()).not.toContain('raw-secret');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize redirect_uri values with double-encoded unsafe query values safely', async () => {
+  it('rejects mcp-nexus authorize redirect_uri values with double-encoded unsafe query values safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1909,7 +1909,7 @@ describe('auth routes', () => {
     const redirectUri = 'https://chat.openai.com/aip/plugin%3Fclient_secret%3Draw-secret';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1919,19 +1919,19 @@ describe('auth routes', () => {
       message: 'Authorize request contains invalid parameters.',
     });
     expect(response.body).not.toContain('raw-secret');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-secret');
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize redirect_uri values with clean nested URL values safely', async () => {
+  it('rejects mcp-nexus authorize redirect_uri values with clean nested URL values safely', async () => {
     const app = await buildApp();
     const redirectUri =
       'https://chat.openai.com/aip/plugin?next=https%3A%2F%2Fevil.example%2Fcallback';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1944,13 +1944,13 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize redirect_uri values with nested token or secret query keys safely', async () => {
+  it('rejects mcp-nexus authorize redirect_uri values with nested token or secret query keys safely', async () => {
     const app = await buildApp();
     const redirectUri =
       'https://chat.openai.com/aip/plugin?accessToken=raw-access-token&clientSecret=raw-client-secret';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&redirect_uri=${encodeURIComponent(redirectUri)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1965,7 +1965,7 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects pine-connect authorize redirect_uri values with private key query keys safely', async () => {
+  it('rejects mcp-nexus authorize redirect_uri values with private key query keys safely', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -1985,7 +1985,7 @@ describe('auth routes', () => {
     const redirectUri = 'https://chat.openai.com/aip/plugin?private_key=raw-private-key';
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?redirect_uri=${encodeURIComponent(redirectUri)}`,
+      url: `/auth/mcp-nexus/authorize?redirect_uri=${encodeURIComponent(redirectUri)}`,
     });
 
     expect(response.statusCode).toBe(400);
@@ -1995,7 +1995,7 @@ describe('auth routes', () => {
       message: 'Authorize request contains invalid parameters.',
     });
     expect(response.body).not.toContain('raw-private-key');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-private-key');
 
     await app.close();
@@ -2738,18 +2738,18 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/keycloak/callback?code=opaque-code&state=${state}&iss=http%3A%2F%2Flocalhost%3A8080%2Frealms%2Fpine-connect&session_state=keycloak-session`,
+      url: `/auth/keycloak/callback?code=opaque-code&state=${state}&iss=http%3A%2F%2Flocalhost%3A8080%2Frealms%2Fmcp-nexus&session_state=keycloak-session`,
     });
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe('http://localhost:3000/connectors');
-    expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
+    expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(true);
     expect(keycloakAuthAdapter.handleCallback).toHaveBeenCalledWith({
       code: 'opaque-code',
       state,
       expectedState: state,
       redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
-      issuer: 'http://localhost:8080/realms/pine-connect',
+      issuer: 'http://localhost:8080/realms/mcp-nexus',
       sessionState: 'keycloak-session',
     });
     const continueWithIdentityCall = authService.continueWithIdentity.mock.calls[0]?.[0] as
@@ -2860,7 +2860,7 @@ describe('auth routes', () => {
       const unsafeAuthorizeUrl =
         `/oauth/authorize?response_type=code&client_id=pc_client_test&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&resource=https%3A%2F%2Fapi.mcpnexus.local%2Fmcp&scope=${encodedScope}&state=client-state`;
       const unsafeMCPNexusUrl =
-        `/auth/pine-connect/authorize?client_name=ChatGPT&scope=${encodedScope}`;
+        `/auth/mcp-nexus/authorize?client_name=ChatGPT&scope=${encodedScope}`;
       const unsafeKeycloakStartUrl =
         `/auth/keycloak/start?mode=login&client_name=ChatGPT&client_type=chatgpt&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&scope=${encodedScope}&return_to=%2Fconnectors`;
 
@@ -2873,14 +2873,14 @@ describe('auth routes', () => {
     for (const scope of safeScopes) {
       const response = await app.inject({
         method: 'GET',
-        url: `/auth/pine-connect/authorize?client_name=ChatGPT&scope=${encodeURIComponent(scope)}`,
+        url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&scope=${encodeURIComponent(scope)}`,
       });
       expect(response.statusCode).toBe(302);
     }
 
     const logOutput = logs.output();
     expect(logOutput).toContain('/oauth/authorize');
-    expect(logOutput).toContain('/auth/pine-connect/authorize');
+    expect(logOutput).toContain('/auth/mcp-nexus/authorize');
     expect(logOutput).toContain('/auth/keycloak/start');
     for (const { scope, raw } of unsafeScopes) {
       expect(logOutput).not.toContain(scope);
@@ -2911,11 +2911,11 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fcode%3Dnested-code%26state%3Dnested-state',
+      url: '/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fcode%3Dnested-code%26state%3Dnested-state',
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).toContain('client_name=ChatGPT');
     expect(logs.output()).not.toContain('nested-code');
     expect(logs.output()).not.toContain('nested-state');
@@ -2923,24 +2923,24 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('preserves pine-connect authorize return_to benign auth and key substrings', async () => {
+  it('preserves mcp-nexus authorize return_to benign auth and key substrings', async () => {
     const app = await buildApp();
     const returnTo = '/connectors?author=goutham&auth_boundary=none&keyboard=qwerty';
 
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(
-      `http://localhost:3000/auth/pine-connect?return_to=${encodeURIComponent(returnTo)}`,
+      `http://localhost:3000/auth/mcp-nexus?return_to=${encodeURIComponent(returnTo)}`,
     );
 
     await app.close();
   });
 
-  it('rejects pine-connect authorize redirect_uri key variants without leaking values', async () => {
+  it('rejects mcp-nexus authorize redirect_uri key variants without leaking values', async () => {
     const logs = createLogCaptureStream();
     const app = await (buildApiApp as BuildApiAppWithAuthOverrides)(
       createApiTestConfig({ logging: { enabled: true, level: 'info' } }),
@@ -2960,7 +2960,7 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?redirect_uri=https://chat.openai.com/aip/plugin?key_id=raw-key-id',
+      url: '/auth/mcp-nexus/authorize?redirect_uri=https://chat.openai.com/aip/plugin?key_id=raw-key-id',
     });
 
     expect(response.statusCode).toBe(400);
@@ -2970,7 +2970,7 @@ describe('auth routes', () => {
       message: 'Authorize request contains invalid parameters.',
     });
     expect(response.body).not.toContain('raw-key-id');
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-key-id');
 
     await app.close();
@@ -2983,12 +2983,12 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(
-      `http://localhost:3000/auth/pine-connect?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      `http://localhost:3000/auth/mcp-nexus?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     );
 
     await app.close();
@@ -3017,16 +3017,16 @@ describe('auth routes', () => {
 
     const pathRelativeResponse = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(pathRelativeReturnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(pathRelativeReturnTo)}`,
     });
     const malformedResponse = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(malformedReturnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(malformedReturnTo)}`,
     });
 
     expect(pathRelativeResponse.statusCode).toBe(400);
     expect(malformedResponse.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).not.toContain('raw-code');
 
     await app.close();
@@ -3054,11 +3054,11 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).toContain('client_name=ChatGPT');
     expect(logs.output()).not.toContain('raw-code');
     expect(logs.output()).not.toContain('raw-state');
@@ -3089,11 +3089,11 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: `/auth/pine-connect/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
+      url: `/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=${encodeURIComponent(returnTo)}`,
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).toContain('client_name=ChatGPT');
     expect(logs.output()).toContain('[REDACTED]');
     expect(logs.output()).not.toContain('raw-token');
@@ -3156,11 +3156,11 @@ describe('auth routes', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fsession_token_value%3Dsession-token-value%26client_secret%3Dsecret-value',
+      url: '/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=%2Fconnectors%3Fsession_token_value%3Dsession-token-value%26client_secret%3Dsecret-value',
     });
 
     expect(response.statusCode).toBe(400);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).toContain('client_name=ChatGPT');
     expect(logs.output()).not.toContain('session-token-value');
     expect(logs.output()).not.toContain('secret-value');
@@ -3188,7 +3188,7 @@ describe('auth routes', () => {
 
     const nestedResponse = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?client_name=ChatGPT&return_to=%2Fconnectors%23access_token%3Draw-fragment-token',
+      url: '/auth/mcp-nexus/authorize?client_name=ChatGPT&return_to=%2Fconnectors%23access_token%3Draw-fragment-token',
     });
     const topLevelResponse = await app.inject({
       method: 'GET',
@@ -3197,7 +3197,7 @@ describe('auth routes', () => {
 
     expect(nestedResponse.statusCode).toBe(400);
     expect(topLevelResponse.statusCode).toBe(200);
-    expect(logs.output()).toContain('/auth/pine-connect/authorize');
+    expect(logs.output()).toContain('/auth/mcp-nexus/authorize');
     expect(logs.output()).toContain('/auth/session');
     expect(logs.output()).not.toContain('raw-fragment-token');
     expect(logs.output()).not.toContain('raw-top-level-fragment');
@@ -3454,11 +3454,11 @@ describe('auth routes', () => {
     await app.close();
   });
 
-  it('rejects unsafe pine-connect redirect URI values with a safe error', async () => {
+  it('rejects unsafe mcp-nexus redirect URI values with a safe error', async () => {
     const app = await buildApp();
     const response = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?redirect_uri=javascript%3Aalert%281%29&client_secret=raw-secret',
+      url: '/auth/mcp-nexus/authorize?redirect_uri=javascript%3Aalert%281%29&client_secret=raw-secret',
     });
 
     expect(response.statusCode).toBe(400);
@@ -3486,7 +3486,7 @@ describe('auth routes', () => {
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe('http://localhost:3000/connectors');
-    expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
+    expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(true);
     expect(response.body).not.toContain('signed-session-cookie-value');
 
     await app.close();
@@ -3526,7 +3526,7 @@ describe('auth routes', () => {
         },
       }),
     );
-    expect(response.cookies.some((cookie) => cookie.name === 'pine_connect_session')).toBe(true);
+    expect(response.cookies.some((cookie) => cookie.name === 'mcp_nexus_session')).toBe(true);
     expect(response.body).not.toContain('signed-session-cookie-value');
 
     await app.close();
@@ -3549,7 +3549,7 @@ describe('auth routes', () => {
     });
     const authorizeResponse = await app.inject({
       method: 'GET',
-      url: '/auth/pine-connect/authorize?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&client_secret=raw-keycloak-secret&code=raw-code',
+      url: '/auth/mcp-nexus/authorize?client_name=ChatGPT&redirect_uri=https%3A%2F%2Fchat.openai.com%2Faip%2Fplugin&client_secret=raw-keycloak-secret&code=raw-code',
     });
     const responseSurface = [devResponse.body, authorizeResponse.body, authorizeResponse.headers.location].join(
       '\n',

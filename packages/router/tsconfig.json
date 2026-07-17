@@ -4,12 +4,12 @@
     "rootDir": ".",
     "outDir": "dist",
     "paths": {
-      "@pine-connect/audit": ["packages/audit/dist/index.d.ts"],
-      "@pine-connect/connections": ["packages/connections/dist/index.d.ts"],
-      "@pine-connect/permissions": ["packages/permissions/dist/index.d.ts"],
-      "@pine-connect/registry": ["packages/registry/dist/index.d.ts"],
-      "@pine-connect/security": ["packages/security/dist/index.d.ts"],
-      "@pine-connect/vault": ["packages/vault/dist/index.d.ts"]
+      "@mcp-nexus/audit": ["packages/audit/dist/index.d.ts"],
+      "@mcp-nexus/connections": ["packages/connections/dist/index.d.ts"],
+      "@mcp-nexus/permissions": ["packages/permissions/dist/index.d.ts"],
+      "@mcp-nexus/registry": ["packages/registry/dist/index.d.ts"],
+      "@mcp-nexus/security": ["packages/security/dist/index.d.ts"],
+      "@mcp-nexus/vault": ["packages/vault/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts", "vitest.config.ts"]

@@ -130,7 +130,7 @@ away from Keycloak.
 
 Deliverables:
 
-- [x] `/auth/pine-connect` authorization context uses MCP Nexus primitives and clear safe copy.
+- [x] `/auth/mcp-nexus` authorization context uses MCP Nexus primitives and clear safe copy.
 - [x] Sign-in-required account states guide users to sign in without implying MCP Nexus collects
   credentials.
 - [x] Account pages show identity, roles, workspace, session state, theme preference, reset session,

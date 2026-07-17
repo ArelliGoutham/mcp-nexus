@@ -11,12 +11,12 @@ sanitized evidence preview.
 
 **Architecture:** Slice 100 keeps all request handling and run state inside `apps/playground`.
 Routes call playground-local server services under `apps/playground/src/server/*` and consume only
-public exports from `@pine-connect/playground`; they do not import from `apps/api`, `apps/web`,
+public exports from `@mcp-nexus/playground`; they do not import from `apps/api`, `apps/web`,
 `apps/docs`, or portal packages. Run state uses a bounded in-memory store owned by the playground
 server process for this slice; durable persistence is out of scope for Slice 100.
 
 **Tech Stack:** Next.js app router route handlers, TypeScript, Vitest, public
-`@pine-connect/playground` package exports, environment-driven `loadPlaygroundRuntimeConfig`,
+`@mcp-nexus/playground` package exports, environment-driven `loadPlaygroundRuntimeConfig`,
 playground-local server modules, deterministic JSON response contracts, and existing Phase 13
 boundary smoke checks.
 
@@ -26,7 +26,7 @@ boundary smoke checks.
 
 - Follow `docs/engineering/agent-development-process.md` exactly for TDD, reviews, verification,
   SDK impact, security, audit, observability, and completion reporting.
-- Follow `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`.
+- Follow `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`.
 - Follow the Slice 100 section in
   `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`.
 - Treat `docs/superpowers/plans/2026-05-22-slice-99-playground-app-ui-shell.md` as the UI
@@ -374,7 +374,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-api-request.test.ts playground-api-errors.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-api-request.test.ts playground-api-errors.test.ts
 ```
 
 Expected: FAIL because the server modules do not exist.
@@ -394,7 +394,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-api-contracts.test.ts playground-secret-redaction.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-api-contracts.test.ts playground-secret-redaction.test.ts
 ```
 
 Expected: FAIL because the parser and secret rejection modules do not exist.
@@ -409,7 +409,7 @@ tests. Keep exported types and functions playground-local under `apps/playground
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-api-contracts.test.ts playground-api-errors.test.ts playground-api-request.test.ts playground-secret-redaction.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-api-contracts.test.ts playground-api-errors.test.ts playground-api-request.test.ts playground-secret-redaction.test.ts
 ```
 
 Expected: PASS.
@@ -444,7 +444,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-run-store.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-run-store.test.ts
 ```
 
 Expected: FAIL because the run store does not exist.
@@ -459,7 +459,7 @@ database, Redis, queue, browser storage, or filesystem persistence.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-run-store.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-run-store.test.ts
 ```
 
 Expected: PASS.
@@ -484,7 +484,7 @@ Expected: PASS.
 
 Cover:
 
-- scenarios are served from public `@pine-connect/playground` exports;
+- scenarios are served from public `@mcp-nexus/playground` exports;
 - disabled config rejects scenario listing and run actions with `playground_disabled`;
 - production execution opt-in rejects run actions with `playground_unsafe_mode`;
 - auth modes other than `disabled` fail closed with `playground_unauthorized` unless the
@@ -499,7 +499,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-run-service.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-run-service.test.ts
 ```
 
 Expected: FAIL because the run service does not exist.
@@ -519,14 +519,14 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-evidence-service.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-evidence-service.test.ts
 ```
 
 Expected: FAIL because the evidence service does not exist.
 
 - [ ] **Step 3: Implement run and evidence services**
 
-Use public exports from `@pine-connect/playground` for scenarios, MCP transcript examples, and
+Use public exports from `@mcp-nexus/playground` for scenarios, MCP transcript examples, and
 policy decisions. Keep all generated run steps deterministic and sanitized. Service code may call
 the in-memory store and local contract helpers only.
 
@@ -535,14 +535,14 @@ the in-memory store and local contract helpers only.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-run-service.test.ts playground-evidence-service.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-run-service.test.ts playground-evidence-service.test.ts
 ```
 
 Expected: PASS.
 
 **Review Gate 3:**
 
-- [ ] Confirm run services import from `@pine-connect/playground`, not `packages/playground/src/*`.
+- [ ] Confirm run services import from `@mcp-nexus/playground`, not `packages/playground/src/*`.
 - [ ] Confirm no route handler owns business decisions.
 - [ ] Confirm disabled, unauthorized, unsafe mode, not found, max steps, and evidence-too-large
       paths are covered by tests.
@@ -571,7 +571,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- scenarios/route.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- scenarios/route.test.ts
 ```
 
 Expected: FAIL because the scenarios route does not exist.
@@ -592,7 +592,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- runs/route.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- runs/route.test.ts
 ```
 
 Expected: FAIL because the runs route does not exist.
@@ -607,7 +607,7 @@ known errors to safe JSON. Keep route files thin.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- scenarios/route.test.ts runs/route.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- scenarios/route.test.ts runs/route.test.ts
 ```
 
 Expected: PASS.
@@ -644,7 +644,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- runs/\\[runId\\]/route.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- runs/\\[runId\\]/route.test.ts
 ```
 
 Expected: FAIL because the get-run route does not exist.
@@ -666,7 +666,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- runs/\\[runId\\]/steps/route.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- runs/\\[runId\\]/steps/route.test.ts
 ```
 
 Expected: FAIL because the steps route does not exist.
@@ -686,7 +686,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- runs/\\[runId\\]/evidence/route.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- runs/\\[runId\\]/evidence/route.test.ts
 ```
 
 Expected: FAIL because the evidence route does not exist.
@@ -701,7 +701,7 @@ error conversion.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- runs/\\[runId\\]/route.test.ts runs/\\[runId\\]/steps/route.test.ts runs/\\[runId\\]/evidence/route.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- runs/\\[runId\\]/route.test.ts runs/\\[runId\\]/steps/route.test.ts runs/\\[runId\\]/evidence/route.test.ts
 ```
 
 Expected: PASS.
@@ -726,7 +726,7 @@ Expected: PASS.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test
+pnpm --filter @mcp-nexus/playground-app test
 ```
 
 Expected: PASS.
@@ -736,7 +736,7 @@ Expected: PASS.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app typecheck
 ```
 
 Expected: PASS.
@@ -746,7 +746,7 @@ Expected: PASS.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app lint
+pnpm --filter @mcp-nexus/playground-app lint
 ```
 
 Expected: PASS.
@@ -801,7 +801,7 @@ Observability verification: route responses include safe request IDs in x-playgr
 **Review Gate 6:**
 
 - [ ] Confirm `git diff --name-only` contains only allowed Slice 100 files.
-- [ ] Confirm `rg -n "from ['\\\"](?:.*apps/api|.*apps/web|.*apps/docs)|@pine-connect/(?:api|web|docs)" apps/playground/src || true`
+- [ ] Confirm `rg -n "from ['\\\"](?:.*apps/api|.*apps/web|.*apps/docs)|@mcp-nexus/(?:api|web|docs)" apps/playground/src || true`
       shows no forbidden imports.
 - [ ] Confirm `find apps/playground -iname '*dockerfile*' -o -name 'Dockerfile'` shows no
       Dockerfiles.
@@ -813,9 +813,9 @@ Observability verification: route responses include safe request IDs in x-playgr
 Run these before claiming Slice 100 implementation complete:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app lint
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app lint
 pnpm smoke:phase13:playground-boundary
 rg -n "playground" apps/api || true
 git diff --check

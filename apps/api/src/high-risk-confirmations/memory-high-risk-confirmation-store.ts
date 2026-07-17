@@ -9,7 +9,7 @@ import type {
   HighRiskConfirmationStoreDenyInput,
   HighRiskConfirmationStoreDenyResult,
   HighRiskConfirmationStoreReadInput,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 
 /**
  * Local/test in-memory high-risk confirmation store. Production config rejects

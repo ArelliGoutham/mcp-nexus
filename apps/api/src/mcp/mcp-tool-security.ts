@@ -1,4 +1,4 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 
 /**
  * OAuth security scheme exposed in MCP tool metadata for MCP Nexus tools.

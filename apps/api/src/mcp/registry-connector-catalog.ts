@@ -1,5 +1,5 @@
-import type { ConnectorCatalogPort, ConnectorDetail } from '@pine-connect/mcp-gateway';
-import type { RegistryRepository } from '@pine-connect/registry';
+import type { ConnectorCatalogPort, ConnectorDetail } from '@mcp-nexus/mcp-gateway';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 import { resolveRegistryConnectorDetails } from './registry-connector-resolution.js';
 
 type ListConnectorInput = Parameters<ConnectorCatalogPort['listConnectors']>[0];

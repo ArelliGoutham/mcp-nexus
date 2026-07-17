@@ -77,7 +77,7 @@ When the API `/mcp` route builds the gateway, it injects a provider that creates
 - `connectionFlowAvailable: true` and a `/connectors/:provider/:server/connect?session=<token>` link.
 - `permissionManagementAvailable: true` and a `/connectors/:provider/:server/permissions?session=<token>` link.
 
-The pure `@pine-connect/mcp-gateway` package remains infrastructure-free. It knows only about a link-generation interface.
+The pure `@mcp-nexus/mcp-gateway` package remains infrastructure-free. It knows only about a link-generation interface.
 
 ### 5. User Portal RBAC Is Enforced Server-Side
 
@@ -167,7 +167,7 @@ Pages:
 
 Expected UX:
 
-- If unauthenticated, show a compact sign-in/create-account path using the existing `/auth/pine-connect` flow.
+- If unauthenticated, show a compact sign-in/create-account path using the existing `/auth/mcp-nexus` flow.
 - If authenticated, show connector catalog grouped by category and provider.
 - Detail page shows provider, connector, auth boundary, transport/auth type, and visible tools.
 - Connect page consumes/validates a deep link when `session` is present and shows safe status when connection persistence is deferred.

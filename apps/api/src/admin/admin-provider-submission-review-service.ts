@@ -1,10 +1,10 @@
-import type { AuditEventType, AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+import type { AuditEventType, AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import type {
   ReviewProviderSubmissionInput,
   StoredProviderSubmission,
-} from '@pine-connect/db';
-import type { ProviderUpdateInput, RegistryRepository } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { ProviderUpdateInput, RegistryRepository } from '@mcp-nexus/registry';
 import { z } from 'zod';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import {

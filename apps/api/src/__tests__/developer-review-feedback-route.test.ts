@@ -1,13 +1,13 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   StoredSubmissionReviewChecklist,
   StoredSubmissionReviewDetail,
   StoredSubmissionReviewEvent,
   StoredSubmissionReviewQueueItem,
   SubmissionReviewResourceType,
-} from '@pine-connect/db';
-import type { JsonObject } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { JsonObject } from '@mcp-nexus/registry';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -335,7 +335,7 @@ describe('developer review feedback routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/reviews',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(403);
@@ -367,7 +367,7 @@ describe('developer review feedback routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/reviews',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -400,7 +400,7 @@ describe('developer review feedback routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/reviews/mcp_server_submission/${mcpServerSubmissionId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -467,7 +467,7 @@ describe('developer review feedback routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/reviews/provider_submission/${providerSubmissionId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(404);

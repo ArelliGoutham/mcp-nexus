@@ -176,7 +176,7 @@ test('rejects package manifest metadata regressions', async () => {
         rootDir,
         sourceCommit: 'abc123',
         packageManifestOverrides: {
-          '@pine-connect/client': { private: true, version: '0.0.0' },
+          '@mcp-nexus/client': { private: true, version: '0.0.0' },
         },
         runCommand: async (command, args) => {
           if (command === 'pnpm' && args[0]?.startsWith('smoke:phase11:')) {
@@ -213,7 +213,7 @@ test('rejects tracked tarballs and release outputs', async () => {
           if (command === 'git' && args[0] === 'ls-files')
             return {
               stdout:
-                'outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-client-0.1.0.tgz\n',
+                'outputs/phase-11-sdk-install-from-tarball/tarballs/mcp-nexus-client-0.1.0.tgz\n',
               stderr: '',
             };
           if (command === 'git' && args[0] === 'check-ignore')

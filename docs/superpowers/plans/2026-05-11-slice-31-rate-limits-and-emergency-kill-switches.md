@@ -6,7 +6,7 @@
 
 **Architecture:** Add a focused security policy module for rate-limit and kill-switch decisions, persist policy/override state through database-backed ports, and enforce the composed policy inside the router runtime before token reads and downstream MCP calls. Admin routes and UI expose safe kill-switch and policy controls with server-side RBAC, while audit and release-gate evidence remain masked.
 
-**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL, optional Redis-backed rate counter adapter with in-memory test adapter, Fastify admin services, Next.js admin UI, router runtime policy, `@pine-connect/audit`, Vitest, Node smoke scripts, Docusaurus/OpenAPI.
+**Tech Stack:** TypeScript, Zod, Kysely/PostgreSQL, optional Redis-backed rate counter adapter with in-memory test adapter, Fastify admin services, Next.js admin UI, router runtime policy, `@mcp-nexus/audit`, Vitest, Node smoke scripts, Docusaurus/OpenAPI.
 
 ---
 
@@ -160,8 +160,8 @@ Risk-based defaults:
 - Create: `scripts/smoke/phase-3-runtime-safety-report.test.mjs`
 - Modify: `package.json`  
   Add `smoke:phase3:runtime-safety`.
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 - Regenerate: `apps/docs/docs/api-reference/generated/*` after OpenAPI changes.
 
@@ -240,10 +240,10 @@ describe('rate limit policy', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/security exec vitest run src/__tests__/rate-limit-policy.test.ts
+pnpm --filter @mcp-nexus/security exec vitest run src/__tests__/rate-limit-policy.test.ts
 ```
 
-Expected: FAIL because `@pine-connect/security` does not exist yet.
+Expected: FAIL because `@mcp-nexus/security` does not exist yet.
 
 - [ ] **Step 3: Write failing kill-switch policy tests**
 
@@ -309,7 +309,7 @@ Do not include production numeric defaults in runtime code. Require callers to p
 Run:
 
 ```bash
-pnpm --filter @pine-connect/security exec vitest run src/__tests__/rate-limit-policy.test.ts src/__tests__/kill-switch-policy.test.ts
+pnpm --filter @mcp-nexus/security exec vitest run src/__tests__/rate-limit-policy.test.ts src/__tests__/kill-switch-policy.test.ts
 ```
 
 Expected: PASS.
@@ -354,7 +354,7 @@ expect(rateStore.consumeCalls).toHaveLength(0);
 Run:
 
 ```bash
-pnpm --filter @pine-connect/security exec vitest run src/__tests__/runtime-safety-policy-service.test.ts
+pnpm --filter @mcp-nexus/security exec vitest run src/__tests__/runtime-safety-policy-service.test.ts
 ```
 
 Expected: FAIL because the service does not exist.
@@ -403,7 +403,7 @@ Implement only for deterministic tests and local fixtures:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/security exec vitest run src/__tests__/runtime-safety-policy-service.test.ts
+pnpm --filter @mcp-nexus/security exec vitest run src/__tests__/runtime-safety-policy-service.test.ts
 ```
 
 Expected: PASS.
@@ -436,7 +436,7 @@ Assert migration provider exposes `0011_create_runtime_safety_controls` and smok
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db exec vitest run src/__tests__/registry-migration-provider.test.ts src/__tests__/migration-smoke.test.ts
+pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/registry-migration-provider.test.ts src/__tests__/migration-smoke.test.ts
 ```
 
 Expected: FAIL because migration `0011` is missing.
@@ -503,7 +503,7 @@ Implement the `RuntimeSafetyPolicyRepository` port. Repository methods must retu
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db exec vitest run src/__tests__/runtime-safety-repository.test.ts src/__tests__/migration-smoke.test.ts
+pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/runtime-safety-repository.test.ts src/__tests__/migration-smoke.test.ts
 ```
 
 Expected: PASS.
@@ -557,7 +557,7 @@ And reject or mask sensitive metadata keys including:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit exec vitest run src/__tests__/audit-schemas.test.ts
+pnpm --filter @mcp-nexus/audit exec vitest run src/__tests__/audit-schemas.test.ts
 ```
 
 Expected: FAIL because event types are not registered.
@@ -571,7 +571,7 @@ Extend schema constants rather than accepting arbitrary strings. Keep metadata s
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit exec vitest run src/__tests__/audit-schemas.test.ts
+pnpm --filter @mcp-nexus/audit exec vitest run src/__tests__/audit-schemas.test.ts
 ```
 
 Expected: PASS.
@@ -625,7 +625,7 @@ expect(harness.auditWriter.events).toContainEqual(
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router exec vitest run src/__tests__/runtime-policy-service.test.ts src/__tests__/runtime-router-service.test.ts
+pnpm --filter @mcp-nexus/router exec vitest run src/__tests__/runtime-policy-service.test.ts src/__tests__/runtime-router-service.test.ts
 ```
 
 Expected: FAIL because router has no runtime safety dependency yet.
@@ -663,7 +663,7 @@ Metadata must not include request payload, provider native tool payload, raw end
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router exec vitest run src/__tests__/runtime-policy-service.test.ts src/__tests__/runtime-router-service.test.ts
+pnpm --filter @mcp-nexus/router exec vitest run src/__tests__/runtime-policy-service.test.ts src/__tests__/runtime-router-service.test.ts
 ```
 
 Expected: PASS.
@@ -697,8 +697,8 @@ Assert production factory refuses to start without runtime safety wiring and loc
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config exec vitest run src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/config exec vitest run src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/api-service-factory.test.ts
 ```
 
 Expected: FAIL because config/service wiring is absent.
@@ -723,8 +723,8 @@ Lower-environment behavior:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config exec vitest run src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/config exec vitest run src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/api-service-factory.test.ts
 ```
 
 Expected: PASS.
@@ -764,7 +764,7 @@ Assert:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-rbac.test.ts src/admin/__tests__/admin-runtime-safety-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-rbac.test.ts src/admin/__tests__/admin-runtime-safety-service.test.ts
 ```
 
 Expected: FAIL because capabilities and service do not exist.
@@ -785,7 +785,7 @@ Routes must not own permission decisions. The service must call the RBAC helper 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-rbac.test.ts src/admin/__tests__/admin-runtime-safety-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-rbac.test.ts src/admin/__tests__/admin-runtime-safety-service.test.ts
 ```
 
 Expected: PASS.
@@ -816,7 +816,7 @@ Add tests for:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts src/__tests__/openapi-generation.test.ts
 ```
 
 Expected: FAIL because routes and schemas do not exist.
@@ -840,7 +840,7 @@ OpenAPI must describe safe request/response fields only. Do not document interna
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/admin-route.test.ts src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/admin-route.test.ts src/__tests__/openapi-generation.test.ts
 ```
 
 Expected: PASS.
@@ -871,7 +871,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web exec vitest run src/components/admin/admin-runtime-safety-controls.test.tsx src/app/admin/admin-routes.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/components/admin/admin-runtime-safety-controls.test.tsx src/app/admin/admin-routes.test.tsx
 ```
 
 Expected: FAIL because UI components/routes do not exist.
@@ -903,7 +903,7 @@ Do not add in-app explanatory text that substitutes for security docs. Keep cont
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web exec vitest run src/components/admin/admin-runtime-safety-controls.test.tsx src/app/admin/admin-routes.test.tsx
+pnpm --filter @mcp-nexus/web exec vitest run src/components/admin/admin-runtime-safety-controls.test.tsx src/app/admin/admin-routes.test.tsx
 ```
 
 Expected: PASS.
@@ -986,8 +986,8 @@ Security critical: documentation supports operating emergency controls safely.
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 - Regenerate: `apps/docs/docs/api-reference/generated/*`
 
@@ -1011,8 +1011,8 @@ Run the existing OpenAPI/docs generation command used by the repo. If no single 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/__tests__/openapi-generation.test.ts
-pnpm --filter @pine-connect/web exec vitest run src/app/admin/admin-routes.test.tsx
+pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/openapi-generation.test.ts
+pnpm --filter @mcp-nexus/web exec vitest run src/app/admin/admin-routes.test.tsx
 ```
 
 Expected: PASS.
@@ -1030,13 +1030,13 @@ Security critical: yes. Do not claim completion without fresh verification.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/security test
-pnpm --filter @pine-connect/security typecheck
-pnpm --filter @pine-connect/db test
-pnpm --filter @pine-connect/audit test
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/api test
-pnpm --filter @pine-connect/web test
+pnpm --filter @mcp-nexus/security test
+pnpm --filter @mcp-nexus/security typecheck
+pnpm --filter @mcp-nexus/db test
+pnpm --filter @mcp-nexus/audit test
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/api test
+pnpm --filter @mcp-nexus/web test
 node --test scripts/smoke/phase-3-runtime-safety-report.test.mjs
 pnpm smoke:phase3:runtime-safety
 ```
@@ -1080,12 +1080,12 @@ git commit -m "feat: add runtime safety controls"
 Use these during implementation:
 
 ```bash
-pnpm --filter @pine-connect/security exec vitest run
-pnpm --filter @pine-connect/db exec vitest run src/__tests__/runtime-safety-repository.test.ts src/__tests__/migration-smoke.test.ts
-pnpm --filter @pine-connect/audit exec vitest run src/__tests__/audit-schemas.test.ts
-pnpm --filter @pine-connect/router exec vitest run src/__tests__/runtime-policy-service.test.ts src/__tests__/runtime-router-service.test.ts
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-runtime-safety-service.test.ts src/__tests__/admin-route.test.ts src/__tests__/admin-rbac.test.ts
-pnpm --filter @pine-connect/web exec vitest run src/components/admin/admin-runtime-safety-controls.test.tsx src/app/admin/admin-routes.test.tsx
+pnpm --filter @mcp-nexus/security exec vitest run
+pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/runtime-safety-repository.test.ts src/__tests__/migration-smoke.test.ts
+pnpm --filter @mcp-nexus/audit exec vitest run src/__tests__/audit-schemas.test.ts
+pnpm --filter @mcp-nexus/router exec vitest run src/__tests__/runtime-policy-service.test.ts src/__tests__/runtime-router-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-runtime-safety-service.test.ts src/__tests__/admin-route.test.ts src/__tests__/admin-rbac.test.ts
+pnpm --filter @mcp-nexus/web exec vitest run src/components/admin/admin-runtime-safety-controls.test.tsx src/app/admin/admin-routes.test.tsx
 node --test scripts/smoke/phase-3-runtime-safety-report.test.mjs
 pnpm smoke:phase3:runtime-safety
 pnpm test

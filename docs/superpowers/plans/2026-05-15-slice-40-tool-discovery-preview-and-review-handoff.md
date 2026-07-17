@@ -71,7 +71,7 @@ Modify:
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `apps/docs/docs/operations/admin-dashboard.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Task 1: Preview Persistence Model
 
@@ -93,10 +93,10 @@ Modify:
   - [x] FK cascade from submissions/endpoints to preview runs.
 - [x] Add table types to `PineDatabase`.
 - [x] Add `KyselyMcpToolPreviewRepository`.
-- [x] Export repository and safe read/input types from `@pine-connect/db`.
+- [x] Export repository and safe read/input types from `@mcp-nexus/db`.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
-  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-tool-preview-repository.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-tool-preview-repository.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 1.
 
 Task 1 inline gate:
@@ -106,7 +106,7 @@ Task 1 inline gate:
 - [x] Security review: tests assert endpoint URLs, auth config refs, auth metadata values, raw provider bodies, and obvious secrets are absent from safe reads.
 - [x] Audit review: not applicable in Task 1 because no behavior route or actor-facing mutation is exposed yet.
 - [x] Observability review: not applicable in Task 1 because no runtime worker/route/log path is introduced yet; `request_id` is persisted for later service logs.
-- [x] Focused verification: `pnpm --filter @pine-connect/db test -- migration-provider.test.ts` and `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-tool-preview-repository.test.ts` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts` and `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-tool-preview-repository.test.ts` passed.
 
 Expected behavior:
 
@@ -132,18 +132,18 @@ Expected behavior:
   - [x] bearer tokens, cookies, API keys, passwords, auth codes, and obvious PII examples are masked.
   - [x] schema fingerprints are stable for equivalent sanitized schemas.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/config test -- config-schema.test.ts`
-  - [x] `pnpm --filter @pine-connect/api test -- mcp-tool-preview-sanitizer.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/config test -- config-schema.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- mcp-tool-preview-sanitizer.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 2.
 
 Task 2 inline gate:
 
 - [x] Spec check: `toolPreview` config now covers all configured limits and local-only validation bypass behavior required by the design; sanitizer rejects non-object schemas, duplicates, oversized schemas, and masks risky content before persistence.
-- [x] Code-quality check: sanitizer logic is isolated under `apps/api/src/developer`, admin discovery reuses it, config parsing stays in `@pine-connect/config`, and no route handlers were expanded.
+- [x] Code-quality check: sanitizer logic is isolated under `apps/api/src/developer`, admin discovery reuses it, config parsing stays in `@mcp-nexus/config`, and no route handlers were expanded.
 - [x] Security review: tests assert raw tokens, bearer strings, API keys, passwords, auth codes, cookies, emails, phone-like examples, and oversized raw schema contents do not appear in sanitizer results.
 - [x] Audit review: not applicable in Task 2 because this task adds pure config/sanitization functions and no actor-facing route or mutation.
 - [x] Observability review: not applicable in Task 2 because no runtime service/log path is introduced; the sanitizer returns safe failure codes for later route logs.
-- [x] Focused verification: `pnpm --filter @pine-connect/config test -- config-schema.test.ts`, `pnpm --filter @pine-connect/api test -- mcp-tool-preview-sanitizer.test.ts`, and `pnpm --filter @pine-connect/api test -- admin-tool-discovery-service.test.ts` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/config test -- config-schema.test.ts`, `pnpm --filter @mcp-nexus/api test -- mcp-tool-preview-sanitizer.test.ts`, and `pnpm --filter @mcp-nexus/api test -- admin-tool-discovery-service.test.ts` passed.
 
 Expected behavior:
 
@@ -174,7 +174,7 @@ Expected behavior:
   - [x] `developer.mcp_tool_preview_access_denied`
 - [x] Add structured logs with request ID, preview run ID, submission ID, endpoint submission ID, status, tool count, duration, and safe failure code.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- developer-mcp-tool-preview-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- developer-mcp-tool-preview-route.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 3.
 
 Task 3 inline gate:
@@ -184,7 +184,7 @@ Task 3 inline gate:
 - [x] Security review: tests cover unauthenticated, `end_user`, inactive membership, unowned submission, missing/failed/blocked/running/queued/stale validation, and provider failure paths; safe responses and audit calls do not include endpoint URLs, auth refs, auth metadata, raw provider bodies, headers, or secrets.
 - [x] Audit review: preview requests write `developer.mcp_tool_preview_requested`; role/membership/validation denials write `developer.mcp_tool_preview_access_denied` with safe IDs and reasons only.
 - [x] Observability review: preview routes log request ID, preview run ID where available, submission ID, endpoint submission ID, status, tool count, duration, and safe failure code without raw schemas or backend auth details.
-- [x] Focused verification: `pnpm --filter @pine-connect/api test -- developer-mcp-tool-preview-route.test.ts` passed after regenerating OpenAPI docs with `pnpm docs:openapi`; `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts` passed; `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-tool-preview-repository.test.ts` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/api test -- developer-mcp-tool-preview-route.test.ts` passed after regenerating OpenAPI docs with `pnpm docs:openapi`; `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts` passed; `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-tool-preview-repository.test.ts` passed.
 
 Expected behavior:
 
@@ -207,7 +207,7 @@ Expected behavior:
 - [x] Add audit event:
   - [x] `developer.mcp_tool_preview_suggestion_updated`
 - [ ] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- developer-mcp-tool-preview-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- developer-mcp-tool-preview-route.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 4.
 
 Task 4 inline gate:
@@ -217,7 +217,7 @@ Task 4 inline gate:
 - [x] Security review: server-side role, active membership, preview item ownership, and submission status checks are enforced; invalid enum values return safe 400 responses; developer notes are not copied into audit metadata or logs.
 - [x] Audit review: successful updates write `developer.mcp_tool_preview_suggestion_updated` with safe IDs and `changedFields` only; denied updates reuse the preview denial audit path with safe reason codes.
 - [x] Observability review: suggestion updates carry `requestId` through the service and audit event for traceability; no raw notes, schemas, endpoint URLs, auth refs, or provider payloads are logged.
-- [x] Focused verification: `pnpm --filter @pine-connect/api test -- developer-mcp-tool-preview-route.test.ts`, `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts`, and `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-tool-preview-repository.test.ts` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/api test -- developer-mcp-tool-preview-route.test.ts`, `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts`, and `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-tool-preview-repository.test.ts` passed.
 
 Expected behavior:
 
@@ -244,8 +244,8 @@ Expected behavior:
   - [x] `admin.mcp_tool_preview_imported`
   - [x] `admin.mcp_tool_preview_import_denied`
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- admin-mcp-tool-preview-route.test.ts`
-  - [x] `pnpm --filter @pine-connect/api test -- admin-tool-discovery-service.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- admin-mcp-tool-preview-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- admin-tool-discovery-service.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 5.
 
 Task 5 inline gate:
@@ -255,7 +255,7 @@ Task 5 inline gate:
 - [x] Security review: admin RBAC is server-side; non-admin access is denied; high-risk/restricted suggestions require security visibility; rejected preview items cannot be imported; admin DTOs omit raw developer notes and never expose endpoint URLs, auth refs, auth metadata, raw provider payloads, or secrets.
 - [x] Audit review: successful imports write `admin.mcp_tool_preview_imported`; denied imports write `admin.mcp_tool_preview_import_denied`; metadata contains safe IDs, slugs, counts, and reason codes only.
 - [x] Observability review: import/list paths carry request IDs and safe run/submission IDs through service/audit paths; no raw schemas, provider responses, endpoint URLs, or auth material are logged.
-- [x] Focused verification: `pnpm --filter @pine-connect/api test -- admin-mcp-tool-preview-route.test.ts`, `pnpm --filter @pine-connect/api test -- admin-mcp-tool-preview-route.test.ts developer-mcp-tool-preview-route.test.ts openapi-generation.test.ts`, `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-tool-preview-repository.test.ts`, and `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/api test -- admin-mcp-tool-preview-route.test.ts`, `pnpm --filter @mcp-nexus/api test -- admin-mcp-tool-preview-route.test.ts developer-mcp-tool-preview-route.test.ts openapi-generation.test.ts`, `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-tool-preview-repository.test.ts`, and `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts` passed.
 
 Expected behavior:
 
@@ -274,7 +274,7 @@ Expected behavior:
 - [x] Implement developer API client DTO validators.
 - [x] Add developer portal preview/suggestion UI.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
+  - [x] `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
 - [x] Complete the **Per-Task Inline Gate** for Task 6.
 
 Task 6 inline gate:
@@ -284,7 +284,7 @@ Task 6 inline gate:
 - [x] Security review: component and client tests assert endpoint URLs, auth refs, auth metadata, raw provider payloads, tokens, passwords, API keys, and raw secret examples do not survive into parsed DTOs or rendered DOM.
 - [x] Audit review: not directly applicable in Task 6 because web UI calls already-audited API mutations; no client-side audit writer exists.
 - [x] Observability review: UI surfaces safe preview statuses, request completion messages, counts, fingerprints, masking status, and safe failure text without raw schemas beyond sanitized DTOs or backend-only auth material.
-- [x] Focused verification: `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx` passed.
 
 Expected behavior:
 
@@ -303,7 +303,7 @@ Expected behavior:
 - [x] Implement admin API client DTO validators.
 - [x] Add admin review/import UI.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
+  - [x] `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
 - [x] Complete the **Per-Task Inline Gate** for Task 7.
 
 Task 7 inline gate:
@@ -313,7 +313,7 @@ Task 7 inline gate:
 - [x] Security review: import visibility is driven by server-resolved `canMutateRegistry`, read-only admins can only inspect evidence, admin safe mappers strip endpoint URLs/auth refs/provider payload fields, and tests assert secrets/raw provider data are absent from client results and rendered DOM.
 - [x] Audit review: UI does not write audit events directly; import/list calls use the already-audited admin preview APIs from Task 5, and Task 7 avoids adding unaudited client-side bypasses.
 - [x] Observability review: UI surfaces safe preview status, run counts, masking status, warnings, fingerprints, imported status, and safe error messages while leaving request IDs/server logs to the backend API path added in Task 5.
-- [x] Focused verification: `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx` passed.
 
 Expected behavior:
 
@@ -333,8 +333,8 @@ Expected behavior:
   - [x] `pnpm typecheck`
   - [x] `pnpm lint`
   - [x] `pnpm test`
-  - [x] `pnpm --filter @pine-connect/docs build`
-  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-tool-preview-repository.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/docs build`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-tool-preview-repository.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 8.
 
 Task 8 inline gate:
@@ -344,7 +344,7 @@ Task 8 inline gate:
 - [x] Security review: generated docs and schemas expose sanitized DTOs only; no endpoint URL, auth config ref, auth metadata, raw provider response, token, cookie, auth code, API key, password, or raw rejected schema is added to preview safe surfaces.
 - [x] Audit review: docs and API schema coverage include `developer.mcp_tool_preview_requested`, `developer.mcp_tool_preview_access_denied`, `developer.mcp_tool_preview_suggestion_updated`, `admin.mcp_tool_preview_imported`, and `admin.mcp_tool_preview_import_denied`; Task 8 adds no unaudited runtime behavior.
 - [x] Observability review: docs/API surfaces include safe statuses, counts, request IDs, run IDs, schema fingerprints, masking status, and safe failure codes; generated docs avoid raw schemas beyond sanitized DTOs and avoid backend-only auth material.
-- [x] Focused verification: `pnpm --filter @pine-connect/api exec vitest run src/__tests__/openapi-generation.test.ts`, `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- mcp-tool-preview-repository.test.ts`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @pine-connect/docs build`, focused API route/factory checks, and `pnpm test` passed. Docs build emitted only existing generated-doc/CSS minimizer warnings.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/api exec vitest run src/__tests__/openapi-generation.test.ts`, `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- mcp-tool-preview-repository.test.ts`, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @mcp-nexus/docs build`, focused API route/factory checks, and `pnpm test` passed. Docs build emitted only existing generated-doc/CSS minimizer warnings.
 
 Expected behavior:
 

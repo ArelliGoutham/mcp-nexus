@@ -9,9 +9,9 @@
 This runbook defines the manual first-publication procedure, post-publication verification, sanitized
 operator evidence, and rollback choices for:
 
-- `@pine-connect/client`
-- `@pine-connect/provider`
-- `@pine-connect/sdk-safety`
+- `@mcp-nexus/client`
+- `@mcp-nexus/provider`
+- `@mcp-nexus/sdk-safety`
 
 Actual npm publication remains operator-owned. Codex, local smoke scripts, CI readiness checks, and
 repository automation must not run publish, login, token, deprecate, unpublish, public-registry view,
@@ -39,9 +39,9 @@ or mutate registry state.
 ```bash
 pnpm smoke:phase11:sdk-publication-release-gate
 pnpm smoke:phase12:sdk-release-candidate
-pnpm --filter @pine-connect/client typecheck
-pnpm --filter @pine-connect/provider typecheck
-pnpm --filter @pine-connect/sdk-safety typecheck
+pnpm --filter @mcp-nexus/client typecheck
+pnpm --filter @mcp-nexus/provider typecheck
+pnpm --filter @mcp-nexus/sdk-safety typecheck
 ```
 
 The operator must stop before publication if any command fails, if package versions differ from the
@@ -81,19 +81,19 @@ history, npm auth configuration, or private registry configuration into evidence
 The approved human operator must verify public registry visibility for each package:
 
 ```bash
-npm view @pine-connect/client version
-npm view @pine-connect/provider version
-npm view @pine-connect/sdk-safety version
+npm view @mcp-nexus/client version
+npm view @mcp-nexus/provider version
+npm view @mcp-nexus/sdk-safety version
 ```
 
 Then verify public installation in a clean temporary consumer project. Run from a temporary directory
 outside the repository:
 
 ```bash
-mkdir pine-connect-sdk-public-install-check
-cd pine-connect-sdk-public-install-check
+mkdir mcp-nexus-sdk-public-install-check
+cd mcp-nexus-sdk-public-install-check
 npm init -y
-npm install @pine-connect/client @pine-connect/provider @pine-connect/sdk-safety
+npm install @mcp-nexus/client @mcp-nexus/provider @mcp-nexus/sdk-safety
 ```
 
 Add a minimal import/typecheck smoke in the temporary consumer project:
@@ -101,9 +101,9 @@ Add a minimal import/typecheck smoke in the temporary consumer project:
 ```bash
 npm install --save-dev typescript
 cat > index.ts <<'TYPESCRIPT'
-import { MCPNexusClient } from '@pine-connect/client';
-import { defineProviderConnector } from '@pine-connect/provider';
-import { redactDiagnosticValue } from '@pine-connect/sdk-safety';
+import { MCPNexusClient } from '@mcp-nexus/client';
+import { defineProviderConnector } from '@mcp-nexus/provider';
+import { redactDiagnosticValue } from '@mcp-nexus/sdk-safety';
 
 void MCPNexusClient;
 void defineProviderConnector;
@@ -129,9 +129,9 @@ For normal defects, prefer a forward patch release:
 For harmful versions that should not be installed, use npm deprecation with a safe message:
 
 ```bash
-npm deprecate @pine-connect/client@<bad-version> "Do not use this version. Upgrade to <fixed-version>."
-npm deprecate @pine-connect/provider@<bad-version> "Do not use this version. Upgrade to <fixed-version>."
-npm deprecate @pine-connect/sdk-safety@<bad-version> "Do not use this version. Upgrade to <fixed-version>."
+npm deprecate @mcp-nexus/client@<bad-version> "Do not use this version. Upgrade to <fixed-version>."
+npm deprecate @mcp-nexus/provider@<bad-version> "Do not use this version. Upgrade to <fixed-version>."
+npm deprecate @mcp-nexus/sdk-safety@<bad-version> "Do not use this version. Upgrade to <fixed-version>."
 ```
 
 Deprecation messages must not include vulnerability details, secrets, customer data, provider
@@ -179,7 +179,7 @@ and evidence-handling boundaries. Compliance depends on keeping all registry mut
 human/operator-owned and excluding secrets from evidence.
 
 SDK impact is applicable because this runbook governs the first public release procedure for
-`@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`. It changes release
+`@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`. It changes release
 documentation only and does not change SDK runtime APIs, package contents, or generated API docs.
 
 Audit eligibility is not applicable to runtime product audit events because this runbook does not

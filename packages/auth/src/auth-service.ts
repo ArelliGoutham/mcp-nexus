@@ -1,4 +1,4 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import { randomUUID } from 'node:crypto';
 import type {
   AuthRepository,

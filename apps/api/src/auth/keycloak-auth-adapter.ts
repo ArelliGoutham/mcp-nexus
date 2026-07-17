@@ -1,5 +1,5 @@
-import type { AuthenticatedIdentity, PineRole } from '@pine-connect/auth';
-import type { PineConfig } from '@pine-connect/config';
+import type { AuthenticatedIdentity, PineRole } from '@mcp-nexus/auth';
+import type { PineConfig } from '@mcp-nexus/config';
 import {
   authorizationCodeGrant,
   buildAuthorizationUrl,

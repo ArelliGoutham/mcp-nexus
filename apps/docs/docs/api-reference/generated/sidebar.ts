@@ -4,7 +4,7 @@ const sidebar: SidebarsConfig = {
   apisidebar: [
     {
       type: "doc",
-      id: "api-reference/generated/pine-connect-api",
+      id: "api-reference/generated/mcp-nexus-api",
     },
     {
       type: "category",
@@ -24,7 +24,7 @@ const sidebar: SidebarsConfig = {
       items: [
         {
           type: "doc",
-          id: "api-reference/generated/start-pine-connect-browser-authorization",
+          id: "api-reference/generated/start-mcp-nexus-browser-authorization",
           label: "Start MCP Nexus browser authorization",
           className: "api-method get",
         },
@@ -48,19 +48,19 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/read-pine-connect-browser-session",
+          id: "api-reference/generated/read-mcp-nexus-browser-session",
           label: "Read MCP Nexus browser session",
           className: "api-method get",
         },
         {
           type: "doc",
-          id: "api-reference/generated/logout-pine-connect-browser-session",
+          id: "api-reference/generated/logout-mcp-nexus-browser-session",
           label: "Logout MCP Nexus browser session",
           className: "api-method post",
         },
         {
           type: "doc",
-          id: "api-reference/generated/logout-pine-connect-and-keycloak-browser-sessions",
+          id: "api-reference/generated/logout-mcp-nexus-and-keycloak-browser-sessions",
           label: "Logout MCP Nexus and Keycloak browser sessions",
           className: "api-method post",
         },
@@ -84,7 +84,7 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/read-pine-connect-o-auth-jwks",
+          id: "api-reference/generated/read-mcp-nexus-o-auth-jwks",
           label: "Read MCP Nexus OAuth JWKS",
           className: "api-method get",
         },
@@ -96,7 +96,7 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api-reference/generated/authorize-mcp-client-access-to-pine-connect",
+          id: "api-reference/generated/authorize-mcp-client-access-to-mcp-nexus",
           label: "Authorize MCP client access to MCP Nexus",
           className: "api-method get",
         },

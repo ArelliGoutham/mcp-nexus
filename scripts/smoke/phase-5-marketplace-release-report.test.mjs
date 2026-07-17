@@ -310,7 +310,7 @@ test('rejects sensitive keys and values without echoing unsafe evidence', () => 
 
 test('runner writes the default artifact path through a fake filesystem', async () => {
   const writes = new Map();
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const fileSystem = {
     async mkdir() {},
     async readFile(filePath) {
@@ -352,7 +352,7 @@ test('runner writes the default artifact path through a fake filesystem', async 
 
 test('runner accepts safe production evidence JSON and keeps local pass independent', async () => {
   const writes = new Map();
-  const sourceRoot = '/tmp/pine-connect';
+  const sourceRoot = '/tmp/mcp-nexus';
   const fileSystem = {
     async mkdir() {},
     async readFile(filePath) {
@@ -373,7 +373,7 @@ test('runner accepts safe production evidence JSON and keeps local pass independ
       id,
       label: `${id} source evidence`,
       paths: [`synthetic/${id}.txt`],
-      markers: ['tmp', 'pine-connect'],
+      markers: ['tmp', 'mcp-nexus'],
     })),
   });
 

@@ -2,7 +2,7 @@ import type {
   ProviderDeveloperMembership,
   ProviderDeveloperMembershipRole,
   ProviderDeveloperMembershipStatus,
-} from '@pine-connect/auth';
+} from '@mcp-nexus/auth';
 import { type Kysely, type Selectable } from 'kysely';
 import type { PineDatabase, ProviderDeveloperMembershipTable } from '../database.js';
 

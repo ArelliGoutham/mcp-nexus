@@ -1,5 +1,5 @@
-import type { AuditDecision, AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+import type { AuditDecision, AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 
 /**
  * Safe metadata needed to audit user marketplace denied access.

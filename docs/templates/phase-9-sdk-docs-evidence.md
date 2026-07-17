@@ -24,7 +24,7 @@ SDK publication and production-consumer evidence status: blocked
 | SDK paths align with current API routes: apps/api/src/routes/mcp-route.ts | pass | apps/api/src/routes/mcp-route.ts contains required Phase 9 SDK docs markers. |
 | SDK paths align with current API routes: apps/api/src/routes/auth-route.ts | pass | apps/api/src/routes/auth-route.ts contains required Phase 9 SDK docs markers. |
 | Roadmap defines Slice 76 SDK docs evidence: docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md | pass | docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md contains required Phase 9 SDK docs markers. |
-| Phase tracker records Slice 76 SDK docs completion: docs/product/2026-05-05-pine-connect-phase-tracker.md | pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required Phase 9 SDK docs markers. |
+| Phase tracker records Slice 76 SDK docs completion: docs/product/2026-05-05-mcp-nexus-phase-tracker.md | pass | docs/product/2026-05-05-mcp-nexus-phase-tracker.md contains required Phase 9 SDK docs markers. |
 | Phase 9 SDK docs smoke report is implemented: scripts/smoke/phase-9-sdk-docs-report.mjs | pass | scripts/smoke/phase-9-sdk-docs-report.mjs contains required Phase 9 SDK docs markers. |
 | Phase 9 SDK docs smoke report is implemented: scripts/smoke/phase-9-sdk-docs-report.test.mjs | pass | scripts/smoke/phase-9-sdk-docs-report.test.mjs contains required Phase 9 SDK docs markers. |
 | Phase 9 SDK docs smoke report is implemented: package.json | pass | package.json contains required Phase 9 SDK docs markers. |

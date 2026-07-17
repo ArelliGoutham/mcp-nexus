@@ -18,9 +18,9 @@ Local command evidence status: pass
 | Check | Status | Evidence |
 | --- | --- | --- |
 | pnpm smoke:local | pass | MCP Nexus local E2E smoke passed |
-| pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts | pass | 35 config schema tests passed |
-| pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts | pass | 44 router runtime policy tests passed |
-| pnpm --filter @pine-connect/docs typecheck && pnpm --filter @pine-connect/docs build | pass | Docs typecheck and build exited 0 |
+| pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts | pass | 35 config schema tests passed |
+| pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts | pass | 44 router runtime policy tests passed |
+| pnpm --filter @mcp-nexus/docs typecheck && pnpm --filter @mcp-nexus/docs build | pass | Docs typecheck and build exited 0 |
 
 ## User/operator-owned live Swiggy validation evidence
 

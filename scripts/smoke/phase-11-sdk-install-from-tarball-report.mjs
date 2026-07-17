@@ -65,7 +65,7 @@ export async function buildPhase11SdkInstallFromTarballReport(options = {}) {
     });
   }
 
-  const consumerDir = await makeTempDir(path.join(os.tmpdir(), 'pine-connect-sdk-consumer-'));
+  const consumerDir = await makeTempDir(path.join(os.tmpdir(), 'mcp-nexus-sdk-consumer-'));
   await mkdirImpl(consumerDir, { recursive: true });
   await writeConsumerFiles({
     consumerDir,
@@ -150,7 +150,7 @@ export function assertNoSensitivePhase11SdkInstallFromTarballEvidence(value) {
 
 function writeConsumerFiles({ consumerDir, packages, rootDir, writeFile: writeFileImpl }) {
   const manifest = {
-    name: 'pine-connect-sdk-install-from-tarball-consumer',
+    name: 'mcp-nexus-sdk-install-from-tarball-consumer',
     private: true,
     type: 'module',
     dependencies: Object.fromEntries(
@@ -169,7 +169,7 @@ function writeConsumerFiles({ consumerDir, packages, rootDir, writeFile: writeFi
 }
 
 function renderConsumerTypecheck() {
-  return `import { McpNexusClient, McpNexusError, serializeMcpNexusError } from '@pine-connect/client';
+  return `import { McpNexusClient, McpNexusError, serializeMcpNexusError } from '@mcp-nexus/client';
 import {
   createEndpointMetadata,
   createMcpServerMetadata,
@@ -177,16 +177,16 @@ import {
   createProviderSubmissionArtifact,
   createToolMetadata,
   validateProviderSubmissionArtifact,
-} from '@pine-connect/provider';
+} from '@mcp-nexus/provider';
 import {
   SdkSafeError,
   normalizeSdkRequestId,
   redactSdkJsonValue,
   serializeSdkSafeError,
-} from '@pine-connect/sdk-safety';
+} from '@mcp-nexus/sdk-safety';
 
 const client = new McpNexusClient({
-  baseUrl: 'https://pine-connect.local.test',
+  baseUrl: 'https://mcp-nexus.local.test',
   accessToken: 'local-test-token',
   requestId: 'slice-87-typecheck',
   fetch: async () =>
@@ -250,7 +250,7 @@ if (JSON.stringify(redacted).includes('hidden')) throw new Error('redaction fail
 
 function renderRuntimeCheck() {
   return `import assert from 'node:assert/strict';
-import { McpNexusClient, McpNexusError, serializeMcpNexusError } from '@pine-connect/client';
+import { McpNexusClient, McpNexusError, serializeMcpNexusError } from '@mcp-nexus/client';
 import {
   createEndpointMetadata,
   createMcpServerMetadata,
@@ -258,16 +258,16 @@ import {
   createProviderSubmissionArtifact,
   createToolMetadata,
   validateProviderSubmissionArtifact,
-} from '@pine-connect/provider';
+} from '@mcp-nexus/provider';
 import {
   SdkSafeError,
   normalizeSdkRequestId,
   redactSdkJsonValue,
   serializeSdkSafeError,
-} from '@pine-connect/sdk-safety';
+} from '@mcp-nexus/sdk-safety';
 
 const client = new McpNexusClient({
-  baseUrl: 'https://pine-connect.local.test',
+  baseUrl: 'https://mcp-nexus.local.test',
   accessToken: 'local-test-token',
   requestId: 'slice-87-runtime',
   fetch: async () =>
@@ -403,7 +403,7 @@ async function assertInstalledPackagesAreNotSymlinks(consumerDir, lstatImpl) {
     const installPath = path.join(
       consumerDir,
       'node_modules',
-      '@pine-connect',
+      '@mcp-nexus',
       target.packageName.split('/')[1],
     );
     const stats = await lstatImpl(installPath);
@@ -458,7 +458,7 @@ function renderReport(input) {
     '',
     '- Actual npm publication: not performed',
     '- npm token handling: not used',
-    '- Registry dependency: no published @pine-connect SDK packages required',
+    '- Registry dependency: no published @mcp-nexus SDK packages required',
     '- Tarball commit policy: no generated tarballs are committed',
     '',
   );

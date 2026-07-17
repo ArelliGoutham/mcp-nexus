@@ -1,6 +1,6 @@
-import type { AuditEvent, AuditEventWriter } from '@pine-connect/audit';
-import { auditEventSchema } from '@pine-connect/audit';
-import type { PineRole } from '@pine-connect/auth';
+import type { AuditEvent, AuditEventWriter } from '@mcp-nexus/audit';
+import { auditEventSchema } from '@mcp-nexus/audit';
+import type { PineRole } from '@mcp-nexus/auth';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../../runtime/api-service-factory.js';
@@ -154,7 +154,7 @@ describe('GET /user/data', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/user/data',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -170,7 +170,7 @@ describe('GET /user/data', () => {
     await app.inject({
       method: 'GET',
       url: '/user/data',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     const sarAuditCall = auditWriter.write.mock.calls.find(

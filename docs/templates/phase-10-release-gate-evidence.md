@@ -12,7 +12,7 @@ Hosted AI-client UI status: hosted_ui_not_validated
 | remote_mcp_client_simulation | blocked_missing_config | docs/templates/phase-10-remote-mcp-client-evidence.md contains required Phase 10 markers. |
 | validation_docs | automated_pass | apps/docs/docs/validation/phase-10-live-ai-client-validation.md contains required Phase 10 markers. |
 | release_notes | automated_pass | docs/release-notes/phase-10-automated-live-ai-client-validation.md contains required Phase 10 markers. |
-| phase_tracker_closure | automated_pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required Phase 10 markers. |
+| phase_tracker_closure | automated_pass | docs/product/2026-05-05-mcp-nexus-phase-tracker.md contains required Phase 10 markers. |
 
 ## Local completion rule
 

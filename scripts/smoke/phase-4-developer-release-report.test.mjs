@@ -153,7 +153,7 @@ test('writes the sanitized Markdown artifact through the CLI runner', async () =
   const fileSystem = {
     async mkdir() {},
     async readFile(filePath) {
-      const normalized = String(filePath).replace(/^.*pine-connect\//u, '');
+      const normalized = String(filePath).replace(/^.*mcp-nexus\//u, '');
       if (reads.has(normalized)) {
         return reads.get(normalized);
       }
@@ -167,7 +167,7 @@ test('writes the sanitized Markdown artifact through the CLI runner', async () =
   const report = await runPhase4DeveloperReleaseReport({
     fileSystem,
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     outputPath: 'docs/templates/phase-4-developer-release-evidence.md',
     now: () => new Date('2026-05-15T00:00:00.000Z'),
     sourceManifest: requiredPhase4DeveloperReleaseEvidenceIds.map((id) => ({
@@ -199,7 +199,7 @@ test('uses a deterministic default generated timestamp for tracked release evide
   await runPhase4DeveloperReleaseReport({
     fileSystem,
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     sourceManifest: requiredPhase4DeveloperReleaseEvidenceIds.map((id) => ({
       id,
       label: `${id} evidence`,

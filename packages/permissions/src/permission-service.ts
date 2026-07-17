@@ -1,10 +1,10 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import type {
   ConnectionAuthBoundary,
   ConnectionEnvironment,
   UserConnection,
   UserConnectionReader,
-} from '@pine-connect/connections';
+} from '@mcp-nexus/connections';
 import type { UserToolPermission, UserToolPermissionRepository } from './permission-ports.js';
 import type {
   EffectiveToolPermission,

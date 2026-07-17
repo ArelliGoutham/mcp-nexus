@@ -46,7 +46,7 @@ export function AdminAccessState({
   const copy = stateCopy[kind];
   const actions =
     kind === 'sign-in'
-      ? [{ href: '/auth/pine-connect', label: 'Sign in to admin', variant: 'primary' as const }]
+      ? [{ href: '/auth/mcp-nexus', label: 'Sign in to admin', variant: 'primary' as const }]
       : kind === 'denied'
         ? [{ href: '/connectors', label: 'Open customer portal', variant: 'secondary' as const }]
         : kind === 'error'

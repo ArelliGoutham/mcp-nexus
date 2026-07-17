@@ -111,7 +111,7 @@ export function ConnectorCatalogView() {
       <UserPortalShell>
         <McpNexusAccessStateCard
           actions={[
-            { href: '/auth/pine-connect', label: 'Sign in or create account', variant: 'primary' },
+            { href: '/auth/mcp-nexus', label: 'Sign in or create account', variant: 'primary' },
           ]}
           description="Sign in before reviewing connector access, permissions, and approved MCP services."
           eyebrow="Account"

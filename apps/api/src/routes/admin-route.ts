@@ -2,8 +2,8 @@ import {
   auditEventReadFilterSchema,
   isSensitiveMetadataStringValue,
   maskAuditActorId,
-} from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import {
   MarketplaceListingPublishEligibilityError,
   MarketplaceListingTransitionError,
@@ -11,8 +11,8 @@ import {
   type MarketplaceListingPublishEligibility,
   type StoredMarketplaceListing,
   type StoredMarketplaceVerificationBadge,
-} from '@pine-connect/db';
-import { killSwitchScopeSchema, rateLimitScopeKindSchema, riskClassSchema } from '@pine-connect/security';
+} from '@mcp-nexus/db';
+import { killSwitchScopeSchema, rateLimitScopeKindSchema, riskClassSchema } from '@mcp-nexus/security';
 import {
   discoveredMcpToolInputSchema,
   endpointEnvironments,
@@ -43,7 +43,7 @@ import {
   type McpEndpointRecord,
   type McpServerRecord,
   type ProviderRecord,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { resolveAdminAccess, type AdminAccess } from '../admin/admin-rbac.js';

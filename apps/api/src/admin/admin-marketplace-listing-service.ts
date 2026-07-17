@@ -3,8 +3,8 @@ import {
   type AuditDecision,
   type AuditEventType,
   type AuditEventWriter,
-} from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+} from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import {
   MarketplaceListingPublishEligibilityError,
   MarketplaceListingTransitionError,
@@ -15,7 +15,7 @@ import {
   type ReviewMarketplaceListingInput,
   type StoredMarketplaceListing,
   type UnpublishMarketplaceListingInput,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import { resolveAdminAccess } from './admin-rbac.js';
 import { buildSafeReviewComment } from './admin-review-workflow-service.js';

@@ -1,4 +1,4 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 
 /**

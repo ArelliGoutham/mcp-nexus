@@ -289,9 +289,9 @@ Implementation status note:
 - Slice 18 completes the customer portal surfaces needed for Keycloak login/logout, direct connector management, connected connectors, and permission entry points.
 - Slice 19 adds local Keycloak QA logout, force-login support, and MCP OAuth metadata aliases for Claude/`mcp-remote` compatibility.
 - Slice 20 captures local validation evidence and defines the final Phase 1 release gate. Local validation can be completed by Codex automation. Live Swiggy validation remains user/operator-owned because it requires approved Swiggy credentials, OTP/provider challenge completion, callback allow-list confirmation, and sanitized runtime evidence.
-- Phase 2 starts with internal management dashboard hardening. The Phase 2 product document is `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`.
+- Phase 2 starts with internal management dashboard hardening. The Phase 2 product document is `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`.
 - Live Swiggy validation is intentionally deferred and can be resumed later without blocking Phase 2 local/admin development.
-- Phase 3 starts with production security and compliance controls. The Phase 3 product document is `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`.
+- Phase 3 starts with production security and compliance controls. The Phase 3 product document is `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`.
 - Phase 4 moves MCP Nexus toward controlled external developer onboarding. The Phase 4 implementation roadmap is `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`.
 - Slice 35 adds the external `provider_developer` role, provider developer membership persistence, developer session capability API, admin membership management APIs, and masked audit coverage for membership changes and denied developer access. Provider self-service submission remains deferred to later Phase 4 slices.
 - Slice 36 adds the separate `/developer` portal route group, provider membership switcher, onboarding checklist, submission/validation zero states, safe developer account/logout controls, and explicit customer/admin/developer portal boundary links. Provider submissions and validation jobs remain deferred to later Phase 4 slices.
@@ -303,7 +303,7 @@ Implementation status note:
 - Slice 42 adds Docusaurus provider onboarding documentation, submission lifecycle guidance, MCP endpoint requirements, OAuth boundary guidance, tool metadata and risk classification guidance, sandbox validation instructions, and a provider submission checklist. Docs link into generated API reference pages and avoid real credentials, tokens, callback state, provider secrets, and raw provider evidence. Repeatable Phase 4 release-gate evidence remains Slice 43.
 - Slice 43 adds `pnpm smoke:phase4:developer-release`, sanitized local release evidence at `docs/templates/phase-4-developer-release-evidence.md`, Docusaurus validation guidance, docs/OpenAPI evidence checks, and explicit local-versus-operator-owned evidence boundaries for controlled external developer onboarding. Residual risk: live third-party provider validation, production allow-listing, production credential provisioning, managed observability routing, and production rollout evidence remain deployment/operator-owned.
 - Slice 44 adds `pnpm smoke:phase4:production-readiness`, sanitized production readiness evidence at `docs/templates/phase-4-production-readiness-evidence.md`, Docusaurus validation guidance, and an explicit operator-owned production rollout gate. Phase 4 is locally complete; live provider validation, allow-list changes, production credential provisioning, managed observability routing, and rollout/rollback execution remain operator-owned production activities.
-- Phase 5 starts with marketplace and commercialization planning. The Phase 5 product document is `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`; the implementation roadmap is `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`.
+- Phase 5 starts with marketplace and commercialization planning. The Phase 5 product document is `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`; the implementation roadmap is `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`.
 - Slice 45 creates the Phase 5 product and roadmap foundation. Phase 5 implementation begins with marketplace listing data model and admin review in Slice 46.
 - Slice 46 now has a design spec and subagent-only implementation plan for marketplace listing persistence, developer draft submission, Pine admin review/publish gates, safe audit events, OpenAPI docs, and admin/developer UI.
 - Slice 47 adds authenticated end-user marketplace discovery, safe listing detail,
@@ -312,7 +312,7 @@ Implementation status note:
   provider analytics aggregation and dashboard reporting were deferred to Slice
   48 and are now complete locally.
 - Phase 13 starts MCP Nexus Playground as a standalone deployable service. The Phase 13 product
-  document is `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`; the
+  document is `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`; the
   implementation roadmap is `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`.
   Playground code must stay isolated from existing API/web/docs runtime packages and deploy through
   its own image, pod, hostname, and URL.
@@ -526,17 +526,17 @@ Goal: Refresh expired provider access tokens server-side when possible and mark 
       no-secret checks to the docs build path.
 - [x] Complete Slice 58 Scalar API Reference And SDK Docs implementation. Slice
       58 renders Scalar at `/api-reference` from the generated OpenAPI artifact at
-      `/openapi/pine-connect-api.json`, keeps request execution read-only by
+      `/openapi/mcp-nexus-api.json`, keeps request execution read-only by
       default with local-only opt-in gating, redirects legacy generated API pages,
       and adds authored SDK guidance for auth, connectors, permissions, tool calls,
       reconnect, and user-actionable errors. Verification passed for
       `pnpm docs:openapi`, `pnpm smoke:phase6:scalar-api-reference`, docs tests,
       docs typecheck/build, focused OpenAPI generation tests, API typecheck, lint,
-      and `git diff --check`. The package-level `pnpm --filter @pine-connect/api
+      and `git diff --check`. The package-level `pnpm --filter @mcp-nexus/api
 test -- openapi` command still ran unrelated health-route tests and failed
       without local Postgres; the focused OpenAPI test file passed directly.
       A short-lived docs server and Chrome CDP session captured sanitized visual QA
-      evidence under `/tmp/pine-connect-phase6-slice58-cdp/`, and checked the API
+      evidence under `/tmp/mcp-nexus-phase6-slice58-cdp/`, and checked the API
       reference plus all SDK routes for mobile light/dark horizontal overflow before
       shutting services down. Full Phase 6 release remains governed by the Slice 59
       release gate.
@@ -552,7 +552,7 @@ test -- openapi` command still ran unrelated health-route tests and failed
       sanitized evidence when local services are unavailable.
 - [x] Plan Phase 8 Production Deployment And Public Connector Readiness. Phase 8
       is documented in
-      `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+      `docs/product/2026-05-19-mcp-nexus-phase-8-production-deployment-public-connector-readiness.md`
       and keeps Phase 7 manual visual QA deferred/operator-owned while starting
       production deployment readiness work.
 - [x] Create Slice 66 Production Deployment Configuration And Environment
@@ -598,7 +598,7 @@ test -- openapi` command still ran unrelated health-route tests and failed
       pass evidence.
 - [x] Plan Phase 9 AI Client App Distribution And SDK Foundation. Phase 9 is
       documented in
-      `docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md`
+      `docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md`
       and
       `docs/superpowers/plans/2026-05-20-phase-9-ai-client-app-distribution-sdk-foundation-roadmap.md`.
       It starts only after Phase 8 Slice 72 is locally complete and keeps live
@@ -619,7 +619,7 @@ test -- openapi` command still ran unrelated health-route tests and failed
       `pnpm smoke:phase9:apps-readiness` evidence, and the rule that public submission remains blocked
       while manual/live app validation remains blocked until sanitized operator-owned evidence exists.
 - [x] Complete Slice 75 Consumer TypeScript SDK Foundation.
-      Slice 75 added the internal `@pine-connect/client` workspace package with
+      Slice 75 added the internal `@mcp-nexus/client` workspace package with
       `McpNexusClient`, caller-supplied bearer token support, request ID propagation,
       timeout handling, typed connector/session/permission/tool-call methods, safe typed
       SDK errors, mock-fetch unit tests, and package test/typecheck/lint/build wiring.
@@ -631,13 +631,13 @@ test -- openapi` command still ran unrelated health-route tests and failed
       report source-checks SDK docs, examples, SDK client methods, and API route
       alignment while manual npm publishing remains blocked by default.
 - [x] Complete Slice 77 Provider SDK Foundation.
-      Slice 77 added the internal `@pine-connect/provider` workspace package with
+      Slice 77 added the internal `@mcp-nexus/provider` workspace package with
       provider, MCP server, endpoint, and tool metadata builders; local validation
       for slug, endpoint URL/auth, prod no-auth, tool risk, permission group, and
       high-risk confirmation rules; sanitized submission artifact export; and tests
       proving unsafe metadata fails before export.
 - [x] Complete Slice 78 SDK Authentication, Error, Audit, And Observability Safety Review.
-      Slice 78 added the shared `@pine-connect/sdk-safety` package, safe SDK error
+      Slice 78 added the shared `@mcp-nexus/sdk-safety` package, safe SDK error
       serialization and redaction helpers, request ID normalization, SDK security
       docs, and `pnpm smoke:phase9:sdk-safety` evidence.
 - [x] Complete Slice 79 AI Client And SDK Automated Conformance Harness.
@@ -654,7 +654,7 @@ test -- openapi` command still ran unrelated health-route tests and failed
       payments and checkout routing, provider-owned embedded UI apps, SDK package publication, and
       customer beta acceptance.
 - [x] Plan Phase 10 Automated Live AI Client Validation. Phase 10 is documented in
-      `docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md`
+      `docs/product/2026-05-21-mcp-nexus-phase-10-automated-live-ai-client-validation.md`
       and
       `docs/superpowers/plans/2026-05-21-phase-10-automated-live-ai-client-validation-roadmap.md`.
       It converts live AI-client validation into automated protocol-boundary validation for OAuth
@@ -670,11 +670,11 @@ test -- openapi` command still ran unrelated health-route tests and failed
       Claude, and public directory UI acceptance explicitly not validated until separate operator-owned
       evidence exists.
 - [x] Plan Phase 11 SDK Package Publication Readiness. Phase 11 is documented in
-      `docs/product/2026-05-22-pine-connect-phase-11-sdk-package-publication-readiness.md`
+      `docs/product/2026-05-22-mcp-nexus-phase-11-sdk-package-publication-readiness.md`
       and
       `docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md`.
-      It prepares `@pine-connect/client`, `@pine-connect/provider`, and
-      `@pine-connect/sdk-safety` for npm/public package readiness through metadata contracts, package
+      It prepares `@mcp-nexus/client`, `@mcp-nexus/provider`, and
+      `@mcp-nexus/sdk-safety` for npm/public package readiness through metadata contracts, package
       contents allowlists, dry-run pack evidence, tarball inspection, install-from-tarball conformance,
       public docs handoff, no-secrets checks, provenance, SemVer/versioning, audit/observability review,
       and CI-ready release evidence. Actual npm publication, npm tokens, public registry page checks,
@@ -684,7 +684,7 @@ test -- openapi` command still ran unrelated health-route tests and failed
       README/LICENSE coverage, provenance, no-secrets policy, CI evidence, audit/observability
       eligibility, and the subagent-driven-only process before any package manifest changes. It sets
       `0.1.0` as the first public local readiness version, requires
-      `publishConfig.access: "public"` for public npm readiness under `@pine-connect/*`, and separates
+      `publishConfig.access: "public"` for public npm readiness under `@mcp-nexus/*`, and separates
       Slice 86 local packable metadata changes from Slice 89 final release-gate validation. The Slice 85
       contract docs are complete and accepted.
 - [x] Complete Slice 86 SDK Pack Dry-Run And Tarball Evidence. Slice 86 removed `private: true`,
@@ -718,7 +718,7 @@ test -- openapi` command still ran unrelated health-route tests and failed
       `pnpm smoke:phase11:sdk-install-from-tarball`. Actual npm publication was not performed and
       remains blocked until operator-owned release action.
 - [x] Complete Slice 88 SDK Public Docs Installation Handoff. Slice 88 adds SDK installation handoff
-      docs for `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`,
+      docs for `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`,
       including intended post-publication registry install commands, Slice 87 local tarball install
       commands, SemVer/versioning guidance, package boundaries, support links, and evidence template
       links for `docs/templates/phase-11-sdk-pack-dry-run-evidence.md` and
@@ -755,8 +755,8 @@ test -- openapi` command still ran unrelated health-route tests and failed
       operator-owned release action records sanitized publication evidence.
 - [x] Complete Slice 90 npm Organization And Access Runbook. Slice 90 adds
       `docs/operations/sdk-npm-organization-access-runbook.md` as a runbook-only Phase 12 handoff for
-      the `@pine-connect` npm scope and the `@pine-connect/client`, `@pine-connect/provider`, and
-      `@pine-connect/sdk-safety` packages. It defines release owner, security reviewer, package
+      the `@mcp-nexus` npm scope and the `@mcp-nexus/client`, `@mcp-nexus/provider`, and
+      `@mcp-nexus/sdk-safety` packages. It defines release owner, security reviewer, package
       reviewer, docs reviewer, and rollback owner roles; pre-publish npm 2FA, org access, recovery-code
       ownership, and no npm token requirements; manual/operator-safe access verification commands; and
       sanitized evidence fields with forbidden secret values. Slice 90 does not publish packages, log

@@ -419,7 +419,7 @@ describe('management tool service', () => {
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
         connectionFlowAvailable: false,
-        connectorManagementUrl: 'http://localhost:3000/auth/pine-connect',
+        connectorManagementUrl: 'http://localhost:3000/auth/mcp-nexus',
       },
     });
   });
@@ -482,7 +482,7 @@ describe('management tool service', () => {
         providerSlug: 'swiggy',
         mcpServerSlug: 'instamart',
         permissionManagementAvailable: false,
-        connectorManagementUrl: 'http://localhost:3000/auth/pine-connect',
+        connectorManagementUrl: 'http://localhost:3000/auth/mcp-nexus',
       },
     });
   });

@@ -19,9 +19,9 @@ separate operator-owned action with sanitized evidence attached afterward.
 
 Phase 11 completed local readiness for:
 
-- `@pine-connect/client`
-- `@pine-connect/provider`
-- `@pine-connect/sdk-safety`
+- `@mcp-nexus/client`
+- `@mcp-nexus/provider`
+- `@mcp-nexus/sdk-safety`
 
 The repository now has:
 
@@ -38,7 +38,7 @@ The repository now has:
 
 In scope:
 
-- npm organization and `@pine-connect` scope access runbook.
+- npm organization and `@mcp-nexus` scope access runbook.
 - Release-owner checklist and separation of duties.
 - Trusted publishing and provenance readiness design.
 - Release candidate evidence bundle that aggregates Phase 11 evidence.

@@ -2,17 +2,17 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { loadConfigFromEnv, type ProviderOAuthRuntimeConfig } from '../config-schema.js';
 
 const validEnv = {
-  PINE_ENV: 'local',
+  MCP_NEXUS_ENV: 'local',
   NODE_ENV: 'development',
   API_HOST: '127.0.0.1',
   API_PORT: '4000',
   API_PUBLIC_URL: 'http://localhost:4000',
   APP_BASE_URL: 'http://localhost:3000',
   MCP_PUBLIC_URL: 'http://localhost:4000/mcp',
-  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/pine_connect',
+  DATABASE_URL: 'postgres://pine:pinedev@localhost:5432/mcp_nexus',
   REDIS_URL: 'redis://localhost:6379',
-  KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/pine-connect',
-  KEYCLOAK_CLIENT_ID: 'pine-connect-web',
+  KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/mcp-nexus',
+  KEYCLOAK_CLIENT_ID: 'mcp-nexus-web',
   KEYCLOAK_CLIENT_SECRET: 'local-secret',
   AUTH_MODE: 'dev',
   SESSION_SECRET: 'local-development-session-secret-change-me-0001',
@@ -27,14 +27,14 @@ function buildProductionEnv(
   overrides: Record<string, string | undefined> = {},
 ): Record<string, string | undefined> {
   return {
-    PINE_ENV: 'prod',
+    MCP_NEXUS_ENV: 'prod',
     NODE_ENV: 'production',
     API_HOST: '0.0.0.0',
     API_PORT: '4000',
     API_PUBLIC_URL: 'https://api.example.com',
     APP_BASE_URL: 'https://app.example.com',
     MCP_PUBLIC_URL: 'https://api.example.com/mcp',
-    DATABASE_URL: 'postgres://pine_user:pine_password@db.example.com:5432/pine_connect',
+    DATABASE_URL: 'postgres://pine_user:pine_password@db.example.com:5432/mcp_nexus',
     REDIS_URL: 'rediss://redis.example.com:6379',
     KEYCLOAK_ISSUER_URL: 'https://idp.example.com/realms/mcp-nexus',
     KEYCLOAK_CLIENT_ID: 'mcp-nexus-api',
@@ -67,14 +67,14 @@ function buildProductionEnv(
 
 const nonLocalHttpsUrls = {
   MCP_PUBLIC_URL: 'https://api.mcpnexus.example/mcp',
-  KEYCLOAK_ISSUER_URL: 'https://auth.mcpnexus.example/realms/pine-connect',
+  KEYCLOAK_ISSUER_URL: 'https://auth.mcpnexus.example/realms/mcp-nexus',
 };
 
 const prodRuntimeSafetyEnv = {
   ...validEnv,
-  PINE_ENV: 'prod',
+  MCP_NEXUS_ENV: 'prod',
   NODE_ENV: 'production',
-  DATABASE_URL: 'postgres://pine_user:pine_password@db.mcpnexus.example:5432/pine_connect',
+  DATABASE_URL: 'postgres://pine_user:pine_password@db.mcpnexus.example:5432/mcp_nexus',
   REDIS_URL: 'rediss://redis.mcpnexus.example:6379',
   AUTH_MODE: 'keycloak',
   KEYCLOAK_CLIENT_SECRET: 'synthetic-keycloak-credential-value',
@@ -98,9 +98,9 @@ const prodEnvWithRuntimeSafety = {
   RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
   IMMUTABLE_AUDIT_SINK: 'file',
   IMMUTABLE_AUDIT_FAIL_CLOSED: 'true',
-  IMMUTABLE_AUDIT_FILE_PATH: '/var/lib/pine-connect/audit/immutable-audit.jsonl',
+  IMMUTABLE_AUDIT_FILE_PATH: '/var/lib/mcp-nexus/audit/immutable-audit.jsonl',
   ALERT_SINK: 'file',
-  ALERT_FILE_PATH: '/var/log/pine-connect/audit-alerts.jsonl',
+  ALERT_FILE_PATH: '/var/log/mcp-nexus/audit-alerts.jsonl',
 };
 
 describe('loadConfigFromEnv', () => {
@@ -168,7 +168,7 @@ describe('loadConfigFromEnv', () => {
   it('accepts safe UAT deployment public URLs with lower-environment adapters', () => {
     const config = loadConfigFromEnv(
       buildProductionEnv({
-        PINE_ENV: 'uat',
+        MCP_NEXUS_ENV: 'uat',
         IMMUTABLE_AUDIT_SINK: 'memory',
         IMMUTABLE_AUDIT_FAIL_CLOSED: 'false',
         IMMUTABLE_AUDIT_FILE_PATH: undefined,
@@ -675,19 +675,19 @@ describe('loadConfigFromEnv', () => {
     },
     {
       name: 'localhost database URL',
-      overrides: { DATABASE_URL: 'postgres://pine_user:pine_password@localhost:5432/pine_connect' },
+      overrides: { DATABASE_URL: 'postgres://pine_user:pine_password@localhost:5432/mcp_nexus' },
       expectedMessage: /DATABASE_URL must not use local or container-only hosts in prod/u,
     },
     {
       name: 'container database URL',
       overrides: {
-        DATABASE_URL: 'postgres://pine_user:pine_password@host.docker.internal:5432/pine_connect',
+        DATABASE_URL: 'postgres://pine_user:pine_password@host.docker.internal:5432/mcp_nexus',
       },
       expectedMessage: /DATABASE_URL must not use local or container-only hosts in prod/u,
     },
     {
       name: 'single-label database URL',
-      overrides: { DATABASE_URL: 'postgres://pine_user:pine_password@postgres:5432/pine_connect' },
+      overrides: { DATABASE_URL: 'postgres://pine_user:pine_password@postgres:5432/mcp_nexus' },
       expectedMessage: /DATABASE_URL must not use local or container-only hosts in prod/u,
     },
     {
@@ -809,7 +809,7 @@ describe('loadConfigFromEnv', () => {
       expect(() =>
         loadConfigFromEnv(
           buildProductionEnv({
-            PINE_ENV: 'uat',
+            MCP_NEXUS_ENV: 'uat',
             IMMUTABLE_AUDIT_SINK: 'memory',
             IMMUTABLE_AUDIT_FAIL_CLOSED: 'false',
             IMMUTABLE_AUDIT_FILE_PATH: undefined,
@@ -984,7 +984,7 @@ describe('loadConfigFromEnv', () => {
 
     expect(config.endpointValidation).toEqual({
       queueAdapter: 'memory',
-      queueName: 'pine-connect:mcp-endpoint-validation',
+      queueName: 'mcp-nexus:mcp-endpoint-validation',
       workerConcurrency: 1,
       timeoutMs: 5000,
       maxRetries: 1,
@@ -1007,7 +1007,7 @@ describe('loadConfigFromEnv', () => {
   it('defaults preview without validation to false outside local', () => {
     const config = loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'dev',
+      MCP_NEXUS_ENV: 'dev',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
       APP_BASE_URL: 'https://app.dev.mcpnexus.example',
@@ -1154,11 +1154,11 @@ describe('loadConfigFromEnv', () => {
     expect(config.audit.immutable).toEqual({
       sink: 'file',
       failClosed: true,
-      filePath: '/var/lib/pine-connect/audit/immutable-audit.jsonl',
+      filePath: '/var/lib/mcp-nexus/audit/immutable-audit.jsonl',
     });
     expect(config.alerting).toEqual({
       sink: 'file',
-      filePath: '/var/log/pine-connect/audit-alerts.jsonl',
+      filePath: '/var/log/mcp-nexus/audit-alerts.jsonl',
     });
   });
 
@@ -1193,7 +1193,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...prodEnvWithRuntimeSafety,
-        IMMUTABLE_AUDIT_FILE_PATH: 'var/lib/pine-connect/audit/immutable-audit.jsonl',
+        IMMUTABLE_AUDIT_FILE_PATH: 'var/lib/mcp-nexus/audit/immutable-audit.jsonl',
       }),
     ).toThrow(/IMMUTABLE_AUDIT_FILE_PATH.*absolute/u);
   });
@@ -1230,7 +1230,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...prodEnvWithRuntimeSafety,
-        ALERT_FILE_PATH: 'var/log/pine-connect/audit-alerts.jsonl',
+        ALERT_FILE_PATH: 'var/log/mcp-nexus/audit-alerts.jsonl',
       }),
     ).toThrow(/ALERT_FILE_PATH.*absolute/u);
   });
@@ -1271,7 +1271,7 @@ describe('loadConfigFromEnv', () => {
     });
     const devConfig = loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'dev',
+      MCP_NEXUS_ENV: 'dev',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
       APP_BASE_URL: 'https://app.dev.mcpnexus.example',
@@ -1377,7 +1377,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'uat',
+        MCP_NEXUS_ENV: 'uat',
         AUTH_MODE: 'keycloak',
         TOKEN_ENCRYPTION_MODE: 'kms',
         TOKEN_ENCRYPTION_LOCAL_SECRET: undefined,
@@ -1387,7 +1387,7 @@ describe('loadConfigFromEnv', () => {
         APP_BASE_URL: 'https://app.uat.mcpnexus.example',
         API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
         MCP_PUBLIC_URL: 'https://api.uat.mcpnexus.example/mcp',
-        KEYCLOAK_ISSUER_URL: 'https://auth.uat.mcpnexus.example/realms/pine-connect',
+        KEYCLOAK_ISSUER_URL: 'https://auth.uat.mcpnexus.example/realms/mcp-nexus',
         PROVIDER_OAUTH_CONFIGS_JSON: JSON.stringify({
           'provider-auth-config:swiggy': {
             clientId: 'swiggy-client-id',
@@ -1462,7 +1462,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...prodEnvWithRuntimeSafety,
-        DATABASE_URL: 'postgres://pine:pine@localhost.localdomain:5432/pine_connect',
+        DATABASE_URL: 'postgres://pine:pine@localhost.localdomain:5432/mcp_nexus',
       }),
     ).toThrow(/DATABASE_URL must (?:not use local or container-only hosts|use a managed non-local production host)/u);
 
@@ -1492,7 +1492,7 @@ describe('loadConfigFromEnv', () => {
   it('allows no-auth MCP exposure in dev with audit enabled', () => {
     const config = loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'dev',
+      MCP_NEXUS_ENV: 'dev',
       AUTH_MODE: 'keycloak',
       SESSION_COOKIE_SECURE: 'true',
       APP_BASE_URL: 'https://app.dev.mcpnexus.example',
@@ -1509,7 +1509,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'keycloak',
         SESSION_COOKIE_SECURE: 'true',
@@ -1529,7 +1529,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'uat',
+        MCP_NEXUS_ENV: 'uat',
         AUTH_MODE: 'keycloak',
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.uat.mcpnexus.example',
@@ -1594,7 +1594,7 @@ describe('loadConfigFromEnv', () => {
     const config = loadConfigFromEnv({
       ...validEnv,
       API_PUBLIC_URL: 'http://localhost:4000',
-      SESSION_COOKIE_NAME: 'pine_connect_session',
+      SESSION_COOKIE_NAME: 'mcp_nexus_session',
       SESSION_SECRET: 'a'.repeat(64),
       SESSION_TTL_SECONDS: '3600',
       SESSION_COOKIE_SECURE: 'false',
@@ -1602,7 +1602,7 @@ describe('loadConfigFromEnv', () => {
     });
 
     expect(config.urls.apiPublicUrl).toBe('http://localhost:4000');
-    expect(config.session.cookieName).toBe('pine_connect_session');
+    expect(config.session.cookieName).toBe('mcp_nexus_session');
     expect(config.session.ttlSeconds).toBe(3600);
     expect(config.session.cookieSecure).toBe(false);
     expect(config.auth.stateTtlSeconds).toBe(600);
@@ -1648,7 +1648,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'keycloak',
         SESSION_COOKIE_SECURE: 'true',
@@ -1668,7 +1668,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'keycloak',
         SESSION_COOKIE_SECURE: 'true',
@@ -1688,7 +1688,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'keycloak',
         SESSION_COOKIE_SECURE: 'true',
@@ -1708,7 +1708,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'uat',
+        MCP_NEXUS_ENV: 'uat',
         AUTH_MODE: 'keycloak',
         SESSION_COOKIE_SECURE: 'true',
         APP_BASE_URL: 'https://app.uat.mcpnexus.example',
@@ -1748,7 +1748,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'keycloak',
         SESSION_COOKIE_SECURE: 'true',
@@ -1872,7 +1872,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'uat',
+        MCP_NEXUS_ENV: 'uat',
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'http://localhost:3000',
         API_PUBLIC_URL: 'https://api.uat.mcpnexus.example',
@@ -1886,7 +1886,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'uat',
+        MCP_NEXUS_ENV: 'uat',
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'https://app.uat.mcpnexus.example',
         API_PUBLIC_URL: 'http://api.uat.mcpnexus.example',
@@ -1900,7 +1900,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'https://app.mcpnexus.example',
@@ -1925,12 +1925,12 @@ describe('loadConfigFromEnv', () => {
   it('accepts non-local secure session cookies with HTTPS app and API URLs', () => {
     const config = loadConfigFromEnv({
       ...validEnv,
-      PINE_ENV: 'dev',
+      MCP_NEXUS_ENV: 'dev',
       AUTH_MODE: 'keycloak',
       APP_BASE_URL: 'https://app.dev.mcpnexus.example',
       API_PUBLIC_URL: 'https://api.dev.mcpnexus.example',
       MCP_PUBLIC_URL: 'https://api.dev.mcpnexus.example/mcp',
-      KEYCLOAK_ISSUER_URL: 'https://auth.dev.mcpnexus.example/realms/pine-connect',
+      KEYCLOAK_ISSUER_URL: 'https://auth.dev.mcpnexus.example/realms/mcp-nexus',
       SESSION_COOKIE_SECURE: 'true',
     });
 
@@ -1946,12 +1946,12 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'dev',
+        MCP_NEXUS_ENV: 'dev',
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'https://app.dev.mcpnexus.example',
         API_PUBLIC_URL: 'https://api.dev.mcpnexus.example',
         MCP_PUBLIC_URL: 'http://api.dev.mcpnexus.example/mcp',
-        KEYCLOAK_ISSUER_URL: 'https://auth.dev.mcpnexus.example/realms/pine-connect',
+        KEYCLOAK_ISSUER_URL: 'https://auth.dev.mcpnexus.example/realms/mcp-nexus',
         SESSION_COOKIE_SECURE: 'true',
       }),
     ).toThrow(/MCP_PUBLIC_URL/);
@@ -1961,12 +1961,12 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'dev',
+        MCP_NEXUS_ENV: 'dev',
         AUTH_MODE: 'keycloak',
         APP_BASE_URL: 'https://app.dev.mcpnexus.example',
         API_PUBLIC_URL: 'https://api.dev.mcpnexus.example',
         MCP_PUBLIC_URL: 'https://api.dev.mcpnexus.example/mcp',
-        KEYCLOAK_ISSUER_URL: 'http://auth.dev.mcpnexus.example/realms/pine-connect',
+        KEYCLOAK_ISSUER_URL: 'http://auth.dev.mcpnexus.example/realms/mcp-nexus',
         SESSION_COOKIE_SECURE: 'true',
       }),
     ).toThrow(/KEYCLOAK_ISSUER_URL/);
@@ -1994,7 +1994,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        DATABASE_URL: 'mysql://pine:pinedev@localhost:3306/pine_connect',
+        DATABASE_URL: 'mysql://pine:pinedev@localhost:3306/mcp_nexus',
       }),
     ).toThrow(/DATABASE_URL/);
   });
@@ -2012,7 +2012,7 @@ describe('loadConfigFromEnv', () => {
     expect(() =>
       loadConfigFromEnv({
         ...validEnv,
-        PINE_ENV: 'prod',
+        MCP_NEXUS_ENV: 'prod',
         NODE_ENV: 'production',
         AUTH_MODE: 'dev',
         APP_BASE_URL: 'https://app.mcpnexus.example',

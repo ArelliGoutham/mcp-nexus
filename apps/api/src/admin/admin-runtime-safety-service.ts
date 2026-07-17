@@ -1,6 +1,6 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
-import type { KillSwitchScope, RateLimitScopeKind, RiskClass } from '@pine-connect/security';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
+import type { KillSwitchScope, RateLimitScopeKind, RiskClass } from '@mcp-nexus/security';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 import { resolveAdminAccess } from './admin-rbac.js';
 

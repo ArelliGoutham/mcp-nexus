@@ -46,7 +46,7 @@ test('rejects sensitive Phase 15 local compose observability evidence values', (
     'Cookie: session=super-secret-session-value',
     'client_secret=super-secret-value',
     'https://app.example.com/oauth/callback?code=abc123456789&state=abc123456789',
-    'postgres://pine_user:pine_password@db.example.com:5432/pine_connect',
+    'postgres://pine_user:pine_password@db.example.com:5432/mcp_nexus',
     'redis://:pine_password@redis.example.com:6379',
     'raw logs: user email and token material',
     'raw traces: span payloads with headers',

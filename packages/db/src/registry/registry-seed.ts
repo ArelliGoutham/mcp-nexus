@@ -1,4 +1,4 @@
-import { defaultRegistrySeeds, type RegistryRepository } from '@pine-connect/registry';
+import { defaultRegistrySeeds, type RegistryRepository } from '@mcp-nexus/registry';
 
 /**
  * Seeds the deterministic local and Swiggy registry fixtures through a repository.

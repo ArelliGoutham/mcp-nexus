@@ -42,9 +42,9 @@ hide_title: true
         <a href="/architecture/overview">Provider registry</a>
         <a href="/api-reference/generated/set-a-connector-tool-permission">Permissions</a>
         <p>API Reference</p>
-        <a href="/api-reference/generated/start-pine-connect-browser-authorization">OAuth endpoints</a>
+        <a href="/api-reference/generated/start-mcp-nexus-browser-authorization">OAuth endpoints</a>
         <a href="/api-reference/overview">Connector APIs</a>
-        <a href="/api-reference/generated/pine-connect-api">Generated routes</a>
+        <a href="/api-reference/generated/mcp-nexus-api">Generated routes</a>
       </aside>
 
       <main className="pc-dev-content">

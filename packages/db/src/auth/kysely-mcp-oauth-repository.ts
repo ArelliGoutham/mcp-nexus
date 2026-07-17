@@ -3,7 +3,7 @@ import type {
   McpOAuthRepository,
   RegisteredMcpOAuthClient,
   StoredMcpAuthorizationCode,
-} from '@pine-connect/auth';
+} from '@mcp-nexus/auth';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   McpOAuthAuthorizationCodeTable,

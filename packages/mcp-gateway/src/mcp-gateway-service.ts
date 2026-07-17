@@ -6,7 +6,7 @@ import type {
   ProviderStatus,
   ToolDefaultPermission,
   ToolRiskLevel,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { ZodError, type ZodType } from 'zod';
 import {
   connectorRefInputSchema,
@@ -644,7 +644,7 @@ function parseToolArguments<T>(
 }
 
 function connectorManagementUrl(appBaseUrl: string): string {
-  return new URL('/auth/pine-connect', appBaseUrl).toString();
+  return new URL('/auth/mcp-nexus', appBaseUrl).toString();
 }
 
 function invalidArgumentsResult(): GatewayToolCallResult {

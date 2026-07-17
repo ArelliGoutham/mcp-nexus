@@ -1,4 +1,4 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import { describe, expect, it } from 'vitest';
 import { resolveAdminAccess } from '../admin/admin-rbac.js';
 import type { CurrentUserDetails } from '../auth/current-user.js';

@@ -34,12 +34,12 @@
 - [ ] **Step 1: Check if dependabot.yml already exists**
 
 ```bash
-ls /Users/arelligoutham/Desktop/pine-connect/.github/
+ls /Users/arelligoutham/Desktop/mcp-nexus/.github/
 ```
 
 - [ ] **Step 2: Create dependabot.yml**
 
-Create `/Users/arelligoutham/Desktop/pine-connect/.github/dependabot.yml`:
+Create `/Users/arelligoutham/Desktop/mcp-nexus/.github/dependabot.yml`:
 
 ```yaml
 version: 2
@@ -69,7 +69,7 @@ updates:
 - [ ] **Step 3: Verify the file is valid YAML**
 
 ```bash
-python3 -c "import yaml; yaml.safe_load(open('/Users/arelligoutham/Desktop/pine-connect/.github/dependabot.yml'))" && echo "Valid YAML"
+python3 -c "import yaml; yaml.safe_load(open('/Users/arelligoutham/Desktop/mcp-nexus/.github/dependabot.yml'))" && echo "Valid YAML"
 ```
 
 Expected: `Valid YAML`
@@ -77,7 +77,7 @@ Expected: `Valid YAML`
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 git add .github/dependabot.yml
 git commit -m "chore: Add Dependabot weekly dependency vulnerability scanning"
 ```
@@ -95,14 +95,14 @@ git commit -m "chore: Add Dependabot weekly dependency vulnerability scanning"
 - [ ] **Step 1: Read the current TOKEN_ENCRYPTION_KEY_VERSION validation**
 
 ```bash
-sed -n '205,220p' /Users/arelligoutham/Desktop/pine-connect/packages/config/src/config-schema.ts
+sed -n '205,220p' /Users/arelligoutham/Desktop/mcp-nexus/packages/config/src/config-schema.ts
 ```
 
 - [ ] **Step 2: Check what prod environment validation looks like**
 
 ```bash
-grep -n "prod\|NODE_ENV\|PINE_ENV\|environment.*prod\|refine.*prod" \
-  /Users/arelligoutham/Desktop/pine-connect/packages/config/src/config-schema.ts | head -20
+grep -n "prod\|NODE_ENV\|MCP_NEXUS_ENV\|environment.*prod\|refine.*prod" \
+  /Users/arelligoutham/Desktop/mcp-nexus/packages/config/src/config-schema.ts | head -20
 ```
 
 - [ ] **Step 3: Add format validation to TOKEN_ENCRYPTION_KEY_VERSION**
@@ -121,7 +121,7 @@ TOKEN_ENCRYPTION_KEY_VERSION: z
   .string()
   .min(1)
   .refine(
-    (v) => v !== 'local-v1' || process.env['PINE_ENV'] !== 'prod',
+    (v) => v !== 'local-v1' || process.env['MCP_NEXUS_ENV'] !== 'prod',
     'TOKEN_ENCRYPTION_KEY_VERSION must not use local default in production',
   ),
 ```
@@ -131,8 +131,8 @@ Use `replace_string_in_file` to make this change — include 3 lines of context 
 - [ ] **Step 4: Verify config package still compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/config exec tsc --noEmit 2>&1 | head -10
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/config exec tsc --noEmit 2>&1 | head -10
 ```
 
 Expected: No errors.
@@ -241,7 +241,7 @@ ORDER BY created_at DESC;
 - [ ] **Step 7: Commit the runbook**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 git add docs/operations/key-rotation-runbook.md
 git commit -m "docs: Add key rotation runbook for SESSION_SECRET and token encryption keys"
 ```
@@ -262,7 +262,7 @@ git commit -m "docs: Add key rotation runbook for SESSION_SECRET and token encry
 - [ ] **Step 1: Check existing migration structure**
 
 ```bash
-head -30 /Users/arelligoutham/Desktop/pine-connect/packages/db/src/migrations/0023_harden_commercial_readiness_constraints.ts
+head -30 /Users/arelligoutham/Desktop/mcp-nexus/packages/db/src/migrations/0023_harden_commercial_readiness_constraints.ts
 ```
 
 Use the same `Kysely` migration pattern found there.
@@ -353,8 +353,8 @@ Use `replace_string_in_file` to make both changes with proper context lines.
 - [ ] **Step 5: Verify the db package compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/db exec tsc --noEmit 2>&1 | head -10
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/db exec tsc --noEmit 2>&1 | head -10
 ```
 
 Expected: No errors.
@@ -398,7 +398,7 @@ async upsertDefaultConsent(userId: string): Promise<void> {
 In `packages/db/src/__tests__/` (find existing auth repo test file):
 
 ```bash
-find /Users/arelligoutham/Desktop/pine-connect/packages/db/src/__tests__ -name "*auth*" | head -5
+find /Users/arelligoutham/Desktop/mcp-nexus/packages/db/src/__tests__ -name "*auth*" | head -5
 ```
 
 Add a test to the existing auth repository test file:
@@ -453,8 +453,8 @@ it('upsertDefaultConsent is idempotent on repeat calls', async () => {
 Run the DB tests to verify:
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/db test 2>&1 | tail -15
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/db test 2>&1 | tail -15
 ```
 
 - [ ] **Step 9: Call upsertDefaultConsent from auth-service.ts**
@@ -479,8 +479,8 @@ Add `upsertDefaultConsent(userId: string): Promise<void>;` to the `AuthRepositor
 - [ ] **Step 10: Verify auth package compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/auth exec tsc --noEmit 2>&1 | head -10
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/auth exec tsc --noEmit 2>&1 | head -10
 ```
 
 - [ ] **Step 11: Commit**
@@ -587,8 +587,8 @@ Check if `KyselyAuthRepository` now has `findUserConsents` — if so, the existi
 - [ ] **Step 16: Run all SAR tests**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/api test -- user-sar --reporter=verbose 2>&1 | tail -20
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/api test -- user-sar --reporter=verbose 2>&1 | tail -20
 ```
 
 Fix any failures (update mocks to include `consentRepo`).
@@ -613,7 +613,7 @@ The current IP-based rate limiter in `registerHttpRateLimit` uses `request.ip` a
 - [ ] **Step 1: Read the full registerHttpRateLimit function**
 
 ```bash
-sed -n '695,745p' /Users/arelligoutham/Desktop/pine-connect/apps/api/src/app.ts
+sed -n '695,745p' /Users/arelligoutham/Desktop/mcp-nexus/apps/api/src/app.ts
 ```
 
 - [ ] **Step 2: Check session cookie config and JWT structure**
@@ -628,7 +628,7 @@ grep -n "sub\|userId\|jwt.*decode\|jwtDecode\|parseJwt" packages/auth/src/sessio
 Find the existing rate-limit test or create one:
 
 ```bash
-find /Users/arelligoutham/Desktop/pine-connect/apps/api/src -name "*rate*" -o -name "*limit*" | grep test | head -5
+find /Users/arelligoutham/Desktop/mcp-nexus/apps/api/src -name "*rate*" -o -name "*limit*" | grep test | head -5
 ```
 
 Add tests to verify:
@@ -739,8 +739,8 @@ function registerHttpRateLimit(app: FastifyInstance, config: PineConfig): void {
 - [ ] **Step 6: Verify TypeScript compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/api exec tsc --noEmit 2>&1 | grep "app.ts" | head -10
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/api exec tsc --noEmit 2>&1 | grep "app.ts" | head -10
 ```
 
 Fix any errors.
@@ -748,7 +748,7 @@ Fix any errors.
 - [ ] **Step 7: Run full API tests**
 
 ```bash
-pnpm --filter @pine-connect/api test 2>&1 | grep -E "Test Files|Tests |pass|fail" | tail -5
+pnpm --filter @mcp-nexus/api test 2>&1 | grep -E "Test Files|Tests |pass|fail" | tail -5
 ```
 
 Expected: Same pass count as before (800+), no new failures from our changes.
@@ -756,7 +756,7 @@ Expected: Same pass count as before (800+), no new failures from our changes.
 - [ ] **Step 8: Commit**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 git add apps/api/src/app.ts
 git commit -m "feat: Add per-user HTTP rate limiting alongside existing IP-based limiting"
 ```
@@ -768,15 +768,15 @@ git commit -m "feat: Add per-user HTTP rate limiting alongside existing IP-based
 - [ ] **Run full api test suite**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/api test 2>&1 | tail -10
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/api test 2>&1 | tail -10
 ```
 
 - [ ] **Smoke test the SAR endpoint still returns consents**
 
 ```bash
 # Get a session cookie by logging in via the UI, then:
-curl -s -H "Cookie: pine-connect-session=<session>" \
+curl -s -H "Cookie: mcp-nexus-session=<session>" \
   http://localhost:4000/user/data | jq '.consents'
 ```
 

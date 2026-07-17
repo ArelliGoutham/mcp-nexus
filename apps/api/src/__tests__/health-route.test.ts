@@ -102,7 +102,7 @@ describe('GET /health', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       status: 'ok',
-      service: 'pine-connect-api',
+      service: 'mcp-nexus-api',
       environment: 'local',
     });
     expect(response.body).not.toContain('local-secret');
@@ -233,7 +233,7 @@ describe('GET /ready', () => {
     expect(response.statusCode).toBe(200);
     expect(readiness).toMatchObject({
       status: 'degraded',
-      service: 'pine-connect-api',
+      service: 'mcp-nexus-api',
       environment: 'local',
     });
     expect(readiness.checks).toEqual(
@@ -333,7 +333,7 @@ describe('GET /ready', () => {
     expect(response.statusCode).toBe(200);
     expect(readiness).toMatchObject({
       status: 'ready',
-      service: 'pine-connect-api',
+      service: 'mcp-nexus-api',
       environment: 'prod',
     });
     expect(readiness.checks).toEqual(
@@ -386,7 +386,7 @@ describe('GET /ready', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toMatchObject({
       status: 'blocked',
-      service: 'pine-connect-api',
+      service: 'mcp-nexus-api',
       environment: 'local',
       checks: [
         {

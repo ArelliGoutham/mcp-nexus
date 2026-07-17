@@ -1,5 +1,5 @@
 const DEFAULT_RETURN_PATH = '/connectors';
-const AUTH_PAGE_RETURN_PATH = '/auth/pine-connect';
+const AUTH_PAGE_RETURN_PATH = '/auth/mcp-nexus';
 const OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
 const MAX_NESTED_AUTH_URL_DEPTH = 3;
 const MAX_URL_VALUE_DECODE_PASSES = 2;
