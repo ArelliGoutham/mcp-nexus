@@ -82,7 +82,7 @@ Tool discovery and metadata updates write masked audit events. Audit metadata co
 
 Slice 39 adds provider-side MCP endpoint validation evidence to admin review.
 Provider developers can request validation for owned MCP endpoint submissions,
-but Pine admins still control approval and production promotion.
+but MCP Nexus admins still control approval and production promotion.
 
 Admin review uses:
 
@@ -126,7 +126,7 @@ request/response captures into tickets, screenshots, logs, or docs.
 
 Slice 40 adds sanitized MCP tool preview evidence to the admin MCP server
 submission review surface. Provider developers can request `tools/list` preview
-runs for owned submissions, but those records remain advisory until a Pine admin
+runs for owned submissions, but those records remain advisory until a MCP Nexus admin
 imports them into the existing admin tool review workflow.
 
 Admin review uses:
@@ -141,7 +141,7 @@ restricted advisory risk suggestions require security-visible admin capability
 where policy requires it.
 
 Importing preview evidence creates or updates admin-reviewable tool metadata
-with conservative defaults and does not auto-enable runtime tools. Pine admins
+with conservative defaults and does not auto-enable runtime tools. MCP Nexus admins
 retain final risk, status, default visibility, default permission, and customer
 exposure decisions.
 
