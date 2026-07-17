@@ -120,7 +120,7 @@ After each implementation task:
 
 Cover:
 
-- `organization_admin` is a recognized Pine role.
+- `organization_admin` is a recognized MCP Nexus role.
 - Keycloak role mapper preserves `organization_admin`.
 - policy template catalog contains `balanced_marketplace`, `low_risk_only`, `approved_quick_commerce`, `provider_allowlist`, and `category_allowlist`.
 - explicit block wins over allow.

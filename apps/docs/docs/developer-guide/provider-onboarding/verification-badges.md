@@ -6,7 +6,7 @@ sidebar_label: Verification badges
 
 # Verification badges
 
-Verification badges are Pine-reviewed trust signals for marketplace listings.
+Verification badges are MCP Nexus-reviewed trust signals for marketplace listings.
 They summarize completed checks without exposing raw evidence, provider
 payloads, endpoint details, private reviewer notes, or credential material.
 
@@ -22,10 +22,10 @@ grant badges.
 
 | Badge key | Label | Meaning | Grant scope |
 | --- | --- | --- | --- |
-| `identity_verified` | Identity verified | Pine verified the provider identity for the scoped environment. | Approved or published listings in local, development, UAT, or production. |
-| `oauth_verified` | OAuth verified | Pine verified the provider OAuth setup for the scoped environment. | Approved or published listings in local, development, UAT, or production. |
-| `security_reviewed` | Security reviewed | Pine security reviewed the listing for the scoped environment. | Published listings in local, development, UAT, or production. |
-| `production_ready` | Production ready | Pine security approved production marketplace readiness. | Published production listings only. |
+| `identity_verified` | Identity verified | MCP Nexus verified the provider identity for the scoped environment. | Approved or published listings in local, development, UAT, or production. |
+| `oauth_verified` | OAuth verified | MCP Nexus verified the provider OAuth setup for the scoped environment. | Approved or published listings in local, development, UAT, or production. |
+| `security_reviewed` | Security reviewed | MCP Nexus security reviewed the listing for the scoped environment. | Published listings in local, development, UAT, or production. |
+| `production_ready` | Production ready | MCP Nexus security approved production marketplace readiness. | Published production listings only. |
 | `data_handling_reviewed` | Data handling reviewed | MCP Nexus reviewed safe data handling for the scoped environment. | Published listings in local, development, UAT, or production. |
 
 ## Role requirements
@@ -34,7 +34,7 @@ Provider developers need the `provider_developer` role plus active provider
 membership to read badge status for an owned marketplace listing.
 
 MCP Nexus admins can read badge history and grant standard badges. Security-sensitive
-badges require `pine_security_admin` capability. Provider developers cannot
+badges require `mcp_nexus_security_admin` capability. Provider developers cannot
 self-approve badge evidence, grant badges, revoke badges, or bypass listing
 status and environment eligibility checks.
 
@@ -53,7 +53,7 @@ review comments, docs, or support messages.
 
 Provider-facing badge status can be:
 
-- `active`: Pine has granted the badge for the listed environment.
+- `active`: MCP Nexus has granted the badge for the listed environment.
 - `missing`: the listing does not yet have that badge for the environment.
 - `blocked`: the listing status or environment is not eligible for that badge.
 
@@ -75,5 +75,5 @@ customer availability, billing readiness, or enterprise approval.
 
 - [List developer-visible badge status for an owned marketplace listing](/api-reference/generated/list-developer-visible-badge-status-for-an-owned-marketplace-listing)
 - [List marketplace verification badge history for MCP Nexus admin review](/api-reference/generated/list-marketplace-verification-badge-history-for-pine-admin-review)
-- [Grant a Pine-reviewed marketplace verification badge](/api-reference/generated/grant-a-pine-reviewed-marketplace-verification-badge)
+- [Grant an MCP Nexus-reviewed marketplace verification badge](/api-reference/generated/grant-a-pine-reviewed-marketplace-verification-badge)
 - [Revoke an active marketplace verification badge](/api-reference/generated/revoke-an-active-marketplace-verification-badge)

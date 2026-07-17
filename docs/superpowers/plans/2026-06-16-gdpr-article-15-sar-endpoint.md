@@ -685,7 +685,7 @@ import { registerUserSarRoute } from '../../routes/user-sar-route.js';
 // Minimal mocks
 const mockConfig = {
   environment: 'local' as const,
-  session: { cookieName: 'pine-session' },
+  session: { cookieName: 'mcp-nexus-session' },
 };
 
 const fakeUser = {

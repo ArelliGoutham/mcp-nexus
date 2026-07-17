@@ -450,7 +450,7 @@ Append tests inside `describe.skipIf(!runDatabaseTests)('KyselyRegistryRepositor
       },
       {
         providerSlug: 'pinecommerce',
-        providerDisplayName: 'Pine Commerce',
+        providerDisplayName: 'MCP Commerce',
         description: 'Local commerce provider.',
         status: 'active',
         mcpServerCount: 2,
@@ -517,7 +517,7 @@ async function seedAdminRegistry(repository: Pick<
   });
   await repository.upsertProvider({
     slug: 'pinecommerce',
-    displayName: 'Pine Commerce',
+    displayName: 'MCP Commerce',
     description: 'Local commerce provider.',
     status: 'active',
   });
@@ -1084,7 +1084,7 @@ describe('AdminRegistryOverview', () => {
       providers: [
         {
           providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pine Commerce',
+          providerDisplayName: 'MCP Commerce',
           description: 'Local commerce provider.',
           status: 'active',
           mcpServerCount: 1,
@@ -1115,7 +1115,7 @@ describe('AdminRegistryOverview', () => {
 
     render(<AdminRegistryOverview />);
 
-    expect(await screen.findByText('Pine Commerce')).toBeInTheDocument();
+    expect(await screen.findByText('MCP Commerce')).toBeInTheDocument();
     expect(screen.getByText('Swiggy Mock')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.queryByText('Food MCP')).not.toBeInTheDocument();

@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 
 /**
- * Creates Pine-granted marketplace verification badge persistence. Rows retain
+ * Creates MCP Nexus-granted marketplace verification badge persistence. Rows retain
  * revoked history while a partial unique index enforces one active badge per
  * listing, badge key, and environment.
  */

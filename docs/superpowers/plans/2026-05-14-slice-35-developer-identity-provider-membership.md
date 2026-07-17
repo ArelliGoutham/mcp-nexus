@@ -26,7 +26,7 @@ Slice 35 is API-first. It adds the role, membership model, ownership policy, ser
 ## File Map
 
 - Modify: `packages/auth/src/auth-schemas.ts`
-  Add `provider_developer` to the recognized Pine role schema.
+  Add `provider_developer` to the recognized MCP Nexus role schema.
 - Modify: `packages/auth/src/__tests__/auth-schemas.test.ts`
   Cover the new role in shared auth schemas.
 - Modify: `apps/api/src/auth/keycloak-auth-adapter.ts`
@@ -143,7 +143,7 @@ Observability compliance expectations:
 - Logs do not include user credentials, cookies, session tokens, or provider secrets.
 - Route handlers keep business decisions inside services or policies.
 
-## Task 1: Extend Pine Roles And Local Identity Fixtures
+## Task 1: Extend MCP Nexus Roles And Local Identity Fixtures
 
 **Files:**
 
@@ -901,7 +901,7 @@ Expected: focused Slice 35 commit on `codex/slice-35-developer-identity-membersh
 
 ## Acceptance Criteria Checklist
 
-- [x] `provider_developer` is a recognized Pine role across auth schemas and Keycloak role mapping.
+- [x] `provider_developer` is a recognized MCP Nexus role across auth schemas and Keycloak role mapping.
 - [x] Local Keycloak fixture includes provider developer role and deterministic local user.
 - [x] Provider developer membership table exists with safe constraints and indexes.
 - [x] Repository supports create, update, list active user memberships, and admin list operations.
