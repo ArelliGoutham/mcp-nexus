@@ -1,4 +1,4 @@
-import type { PineConfig, ProviderOAuthRuntimeConfig } from '@pine-connect/config';
+import type { PineConfig, ProviderOAuthRuntimeConfig } from '@mcp-nexus/config';
 
 /**
  * Resolves provider OAuth runtime configuration by registry auth config reference.
@@ -14,7 +14,7 @@ export interface ProviderOAuthConfigResolver {
 }
 
 /**
- * Provider OAuth config resolver backed by parsed Pine Connect runtime config.
+ * Provider OAuth config resolver backed by parsed MCP Nexus runtime config.
  */
 export class PineConfigProviderOAuthConfigResolver implements ProviderOAuthConfigResolver {
   constructor(private readonly config: Pick<PineConfig, 'providerOAuth'>) {}

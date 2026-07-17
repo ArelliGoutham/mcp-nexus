@@ -16,7 +16,7 @@ export type UpsertUserInput = AuthenticatedIdentity;
  * Session details accepted by auth repositories when creating a server session.
  */
 export interface CreateSessionInput {
-  /** Pine Connect user ID that owns the session. */
+  /** MCP Nexus user ID that owns the session. */
   readonly userId: string;
   /** Opaque one-way binding value suitable for persistence instead of raw cookie material. */
   readonly sessionBinding: string;
@@ -32,7 +32,7 @@ export interface CreateSessionInput {
  * AI-client connection details accepted by auth repositories.
  */
 export interface CreateAiClientConnectionInput {
-  /** Pine Connect user ID that owns the AI-client connection. */
+  /** MCP Nexus user ID that owns the AI-client connection. */
   readonly userId: string;
   /** Human-readable AI-client name. */
   readonly clientName: string;
@@ -44,23 +44,23 @@ export interface CreateAiClientConnectionInput {
   readonly redirectUri: string | null;
   /** Scopes requested by the AI client. */
   readonly requestedScopes: readonly string[];
-  /** Scopes granted by Pine Connect. */
+  /** Scopes granted by MCP Nexus. */
   readonly grantedScopes: readonly string[];
   /** Connection lifecycle status. */
   readonly status: AiClientConnection['status'];
 }
 
 /**
- * Persistence port for Pine Connect auth users, sessions, and AI-client links.
+ * Persistence port for MCP Nexus auth users, sessions, and AI-client links.
  */
 export interface AuthRepository {
-  /** Creates or updates a Pine Connect user for an authenticated identity. */
+  /** Creates or updates a MCP Nexus user for an authenticated identity. */
   upsertUser(input: UpsertUserInput): Promise<PineUser>;
-  /** Creates a server-side Pine Connect session record. */
+  /** Creates a server-side MCP Nexus session record. */
   createSession(input: CreateSessionInput): Promise<PineSession>;
-  /** Revokes a server-side Pine Connect session record. */
+  /** Revokes a server-side MCP Nexus session record. */
   revokeSession(sessionId: string): Promise<void>;
-  /** Creates or refreshes an AI-client connection for a Pine Connect user. */
+  /** Creates or refreshes an AI-client connection for a MCP Nexus user. */
   createOrUpdateAiClientConnection(
     input: CreateAiClientConnectionInput,
   ): Promise<AiClientConnection>;
@@ -78,7 +78,7 @@ export interface AuthRepository {
 }
 
 /**
- * Identity provider marker for Pine Connect auth adapters.
+ * Identity provider marker for MCP Nexus auth adapters.
  */
 export interface PineIdentityProvider {
   /** Stable provider identifier for the identity source. */
@@ -86,7 +86,7 @@ export interface PineIdentityProvider {
 }
 
 /**
- * Dynamic public MCP OAuth client registered with Pine Connect.
+ * Dynamic public MCP OAuth client registered with MCP Nexus.
  */
 export interface RegisteredMcpOAuthClient {
   /** Stable public OAuth client identifier. */
@@ -109,7 +109,7 @@ export interface CreateMcpAuthorizationCodeInput {
   readonly codeHash: string;
   /** Registered public OAuth client identifier. */
   readonly clientId: string;
-  /** Pine Connect user ID that approved the authorization request. */
+  /** MCP Nexus user ID that approved the authorization request. */
   readonly userId: string;
   /** Roles captured for MCP access-token issuance. */
   readonly roles: readonly PineRole[];

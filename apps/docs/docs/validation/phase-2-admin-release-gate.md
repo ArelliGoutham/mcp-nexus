@@ -21,9 +21,9 @@ Phase 2 can be locally release-gated when the admin dashboard hardening checks b
 
 ```bash
 pnpm smoke:phase2:admin-release
-pnpm --filter @pine-connect/api test -- admin-route.test.ts openapi-generation.test.ts
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/api test -- admin-route.test.ts openapi-generation.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/docs build
 pnpm typecheck
 ```
 

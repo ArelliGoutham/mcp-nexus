@@ -1,4 +1,4 @@
-import { isSensitiveMetadataStringValue } from '@pine-connect/audit';
+import { isSensitiveMetadataStringValue } from '@mcp-nexus/audit';
 import {
   canGrantMarketplaceBadgeForEnvironment,
   canGrantMarketplaceBadgeForListingStatus,
@@ -10,7 +10,7 @@ import {
   type MarketplaceVerificationBadgeKey,
   type OrganizationMarketplacePolicyRules,
   type OrganizationMarketplaceRiskClass,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { sql, type Kysely, type RawBuilder, type Selectable } from 'kysely';
 import type {
   MarketplaceVerificationBadgeStatus,
@@ -366,7 +366,7 @@ export interface FindMarketplaceListingForDeveloperInput {
 }
 
 /**
- * Input accepted when listing marketplace listings for Pine admin operations.
+ * Input accepted when listing marketplace listings for MCP Nexus admin operations.
  */
 export interface ListMarketplaceListingsForAdminInput {
   readonly status?: MarketplaceListingStatus;
@@ -376,7 +376,7 @@ export interface ListMarketplaceListingsForAdminInput {
 }
 
 /**
- * Input accepted when submitting a developer-owned listing for Pine review.
+ * Input accepted when submitting a developer-owned listing for MCP Nexus review.
  */
 export interface SubmitMarketplaceListingDraftInput {
   readonly listingId: string;
@@ -385,7 +385,7 @@ export interface SubmitMarketplaceListingDraftInput {
 }
 
 /**
- * Input accepted when applying a Pine admin review decision.
+ * Input accepted when applying a MCP Nexus admin review decision.
  */
 export interface ReviewMarketplaceListingInput {
   readonly listingId: string;
@@ -835,7 +835,7 @@ export class KyselyMarketplaceListingRepository {
   }
 
   /**
-   * Submits an editable developer-owned draft for Pine review.
+   * Submits an editable developer-owned draft for MCP Nexus review.
    */
   async submitDeveloperDraft(
     input: SubmitMarketplaceListingDraftInput,
@@ -873,7 +873,7 @@ export class KyselyMarketplaceListingRepository {
   }
 
   /**
-   * Lists marketplace listings for Pine admin review and operation views.
+   * Lists marketplace listings for MCP Nexus admin review and operation views.
    */
   async listForAdmin(
     input: ListMarketplaceListingsForAdminInput = {},
@@ -907,7 +907,7 @@ export class KyselyMarketplaceListingRepository {
   }
 
   /**
-   * Finds one listing for Pine admin operations.
+   * Finds one listing for MCP Nexus admin operations.
    */
   async findForAdmin(listingId: string): Promise<StoredMarketplaceListing | null> {
     const row = await this.safeListingQuery()
@@ -1016,7 +1016,7 @@ export class KyselyMarketplaceListingRepository {
   }
 
   /**
-   * Lists active and revoked badge history for Pine admin operations.
+   * Lists active and revoked badge history for MCP Nexus admin operations.
    */
   async listBadgesForAdmin(
     listingId: string,
@@ -1802,7 +1802,7 @@ function developerBadgeStatusForScope(input: {
       status: 'active',
       evidenceSummary: input.activeBadge.evidenceSummary,
       grantedAt: input.activeBadge.grantedAt,
-      guidance: 'Pine Connect has granted this badge for the scoped environment.',
+      guidance: 'MCP Nexus has granted this badge for the scoped environment.',
       blockedReason: null,
     };
   }
@@ -1843,7 +1843,7 @@ function developerBadgeStatusForScope(input: {
     status: 'missing',
     evidenceSummary: null,
     grantedAt: null,
-    guidance: 'Pine Connect has not granted this badge for the scoped environment yet.',
+    guidance: 'MCP Nexus has not granted this badge for the scoped environment yet.',
     blockedReason: null,
   };
 }

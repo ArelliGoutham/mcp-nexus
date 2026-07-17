@@ -1,12 +1,12 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineEnvironment } from '@pine-connect/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineEnvironment } from '@mcp-nexus/config';
 import type {
   AuthBoundary,
   EndpointAuthType,
   EndpointEnvironment,
   EndpointTransport,
   ProviderStatus,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 
 type AdminRegistryAuditEventType =
   | 'admin.provider_created'

@@ -30,7 +30,7 @@ state consistency.
 - [x] Green: update docs shell brand, top actions, sidebar, right rail, hover, code, callout, and
   content spacing to align with the MCP Nexus docs prototype.
 - [x] Green: ensure developer portal consumes shared MCP Nexus shell and access-state primitives.
-- [x] Green: remove stale Pine Connect labels from docs/developer surfaces that have been rebranded
+- [x] Green: remove stale MCP Nexus labels from docs/developer surfaces that have been rebranded
   to MCP Nexus, while preserving historical/product docs where appropriate.
 - [x] No-secrets review after task: docs/examples must not contain raw tokens, API keys, passwords,
   session cookies, auth codes, or provider secrets.
@@ -43,10 +43,10 @@ state consistency.
 
 ## Verification
 
-- `pnpm --filter @pine-connect/docs exec vitest run src/components/docs-shell.test.ts`
-- `pnpm --filter @pine-connect/docs typecheck`
-- `pnpm --filter @pine-connect/docs check`
-- `pnpm --filter @pine-connect/web exec vitest run src/components/developer/developer-shell.test.tsx src/components/developer/developer-portal-view.test.tsx`
+- `pnpm --filter @mcp-nexus/docs exec vitest run src/components/docs-shell.test.ts`
+- `pnpm --filter @mcp-nexus/docs typecheck`
+- `pnpm --filter @mcp-nexus/docs check`
+- `pnpm --filter @mcp-nexus/web exec vitest run src/components/developer/developer-shell.test.tsx src/components/developer/developer-portal-view.test.tsx`
 - `git diff --check`
 
 ## Acceptance Criteria

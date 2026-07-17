@@ -17,7 +17,7 @@ Actual npm publication has not been performed. The intended public registry comm
 operator-owned publication is:
 
 ```bash
-npm install @pine-connect/client
+npm install @mcp-nexus/client
 ```
 
 Before publication, use the local tarball command in [SDK installation handoff](/sdks/installation)
@@ -29,7 +29,7 @@ Initialize the client with an environment-provided API origin and a caller-owned
 Nexus token provider. The SDK never acquires, persists, vaults, logs, or refreshes credentials.
 
 ```ts
-import { McpNexusClient } from '@pine-connect/client';
+import { McpNexusClient } from '@mcp-nexus/client';
 
 const client = new McpNexusClient({
   baseUrl: process.env.MCP_NEXUS_API_BASE_URL ?? 'https://api.example.invalid',
@@ -89,7 +89,7 @@ Do not log tool input bodies, provider response details, callback query strings,
 `provider_reconnect_required` means the user must reconnect through MCP Nexus. The SDK does not refresh provider credentials and must not call provider OAuth endpoints directly.
 
 ```ts
-import { McpNexusError } from '@pine-connect/client';
+import { McpNexusError } from '@mcp-nexus/client';
 
 try {
   await client.getPermissions('provider-slug', 'mcp-server-slug');
@@ -131,9 +131,9 @@ try {
 ## Examples and contract evidence
 
 The local examples use a mock fetch adapter and do not require live credentials. Use
-the [Phase 11 SDK pack dry-run evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-pack-dry-run-evidence.md)
+the [Phase 11 SDK pack dry-run evidence template](https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/docs/templates/phase-11-sdk-pack-dry-run-evidence.md)
 and
-the [Phase 11 SDK install-from-tarball evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-install-from-tarball-evidence.md)
+the [Phase 11 SDK install-from-tarball evidence template](https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/docs/templates/phase-11-sdk-install-from-tarball-evidence.md)
 as the public package readiness evidence templates. The repository files live under
 `docs/templates/`.
 

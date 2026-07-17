@@ -1,7 +1,7 @@
 import {
   providerAnalyticsSummarySchema,
   type ProviderAnalyticsSummary,
-} from '@pine-connect/audit';
+} from '@mcp-nexus/audit';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type { McpEndpointValidationRunTable, PineDatabase } from '../database.js';
 

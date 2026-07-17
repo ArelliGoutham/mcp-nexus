@@ -1,5 +1,5 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -93,7 +93,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');
@@ -180,7 +180,7 @@ async function requestWithAdminSession(
 
   return app.inject({
     ...request,
-    cookies: { ...request.cookies, pine_connect_session: signedSessionCookie },
+    cookies: { ...request.cookies, mcp_nexus_session: signedSessionCookie },
   });
 }
 
@@ -364,7 +364,7 @@ describe('admin provider developer membership routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'provider_membership_mutation_unavailable',
-      message: 'Pine Connect could not apply that developer membership change. Try again shortly.',
+      message: 'MCP Nexus could not apply that developer membership change. Try again shortly.',
     });
     expect(response.body).not.toContain('raw-token');
     expect(developerMembershipRepository.createMembership).not.toHaveBeenCalled();

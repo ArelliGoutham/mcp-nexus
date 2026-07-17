@@ -7,16 +7,16 @@ import type {
   PineUser,
   ProviderDeveloperMembershipRole,
   ProviderDeveloperMembershipStatus,
-} from '@pine-connect/auth';
-import type { UserConnection } from '@pine-connect/connections';
-import type { AuditDecision } from '@pine-connect/audit';
-import type { UserToolPermission } from '@pine-connect/permissions';
+} from '@mcp-nexus/auth';
+import type { UserConnection } from '@mcp-nexus/connections';
+import type { AuditDecision } from '@mcp-nexus/audit';
+import type { UserToolPermission } from '@mcp-nexus/permissions';
 import type {
   KillSwitchScope,
   RateLimitScopeKind,
   RiskClass,
   RuntimeSafetyEnvironment,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 import type {
   AuthBoundary,
   CommercialPlanKey,
@@ -35,8 +35,8 @@ import type {
   ToolDefaultPermission,
   ToolDefaultVisibility,
   ToolRiskLevel,
-} from '@pine-connect/registry';
-import type { VaultTokenType } from '@pine-connect/vault';
+} from '@mcp-nexus/registry';
+import type { VaultTokenType } from '@mcp-nexus/vault';
 import type { ColumnType, Generated } from 'kysely';
 
 export type TimestampColumn = ColumnType<Date, Date | undefined, Date | undefined>;
@@ -53,7 +53,7 @@ type NullableTimestampColumn = ColumnType<
 >;
 
 /**
- * Row shape for Pine Connect runtime metadata values created by foundational migrations.
+ * Row shape for MCP Nexus runtime metadata values created by foundational migrations.
  */
 export interface RuntimeMetadataTable {
   readonly key: string;
@@ -142,7 +142,7 @@ export interface McpToolTable {
 }
 
 /**
- * Row shape for Pine Connect users resolved from dev or external identity providers.
+ * Row shape for MCP Nexus users resolved from dev or external identity providers.
  */
 export interface PineUserTable {
   readonly id: Generated<string>;
@@ -158,7 +158,7 @@ export interface PineUserTable {
 }
 
 /**
- * Row shape for Pine Connect user consent records.
+ * Row shape for MCP Nexus user consent records.
  */
 export interface UserConsentTable {
   readonly id: Generated<string>;
@@ -173,7 +173,7 @@ export interface UserConsentTable {
 }
 
 /**
- * Row shape for server-side Pine Connect sessions storing only hashed session bindings.
+ * Row shape for server-side MCP Nexus sessions storing only hashed session bindings.
  */
 export interface PineSessionTable {
   readonly id: Generated<string>;
@@ -186,7 +186,7 @@ export interface PineSessionTable {
 }
 
 /**
- * Row shape for AI-client connection state owned by Pine Connect users.
+ * Row shape for AI-client connection state owned by MCP Nexus users.
  */
 export interface AiClientConnectionTable {
   readonly id: Generated<string>;
@@ -490,7 +490,7 @@ export type MarketplaceListingStatus =
   | 'rejected';
 
 /**
- * Row shape for internal marketplace listing drafts and Pine review state.
+ * Row shape for internal marketplace listing drafts and MCP Nexus review state.
  * Listing rows store only safe marketplace content and safe reviewer summaries.
  */
 export interface MarketplaceListingTable {
@@ -567,7 +567,7 @@ export type CommercialUsageReportArtifactColumn = ColumnType<
 >;
 
 /**
- * Row shape for Pine-granted marketplace verification badges. Badge evidence is
+ * Row shape for MCP Nexus-granted marketplace verification badges. Badge evidence is
  * a safe admin-reviewed summary only; raw endpoint URLs, auth refs, provider
  * payloads, reviewer notes, and token material are never stored here.
  */
@@ -841,7 +841,7 @@ export interface RuntimeRateLimitPolicyTable {
 }
 
 /**
- * Database schema known to the Pine Connect database package.
+ * Database schema known to the MCP Nexus database package.
  */
 export interface PineDatabase {
   readonly pine_runtime_metadata: RuntimeMetadataTable;

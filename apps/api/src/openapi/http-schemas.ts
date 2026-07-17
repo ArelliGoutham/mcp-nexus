@@ -1,4 +1,4 @@
-import { highRiskConfirmationIdentifierPatternSource } from '@pine-connect/security';
+import { highRiskConfirmationIdentifierPatternSource } from '@mcp-nexus/security';
 
 export const errorResponseSchema = {
   type: 'object',
@@ -253,7 +253,7 @@ export const developerMarketplaceListingForbiddenResponseJsonSchema = {
     error: { type: 'string', const: 'developer_marketplace_listing_denied' },
     message: {
       type: 'string',
-      const: 'Your Pine Connect account cannot manage that marketplace listing.',
+      const: 'Your MCP Nexus account cannot manage that marketplace listing.',
     },
     reason: { type: 'string' },
   },
@@ -299,7 +299,7 @@ export const developerMarketplaceListingUnavailableResponseJsonSchema = {
         error: { type: 'string', const: 'session_lookup_failed' },
         message: {
           type: 'string',
-          const: 'Pine Connect could not verify your session. Try again shortly.',
+          const: 'MCP Nexus could not verify your session. Try again shortly.',
         },
       },
     },
@@ -311,7 +311,7 @@ export const developerMarketplaceListingUnavailableResponseJsonSchema = {
         error: { type: 'string', const: 'marketplace_listing_unavailable' },
         message: {
           type: 'string',
-          const: 'Pine Connect could not verify marketplace listing access. Try again shortly.',
+          const: 'MCP Nexus could not verify marketplace listing access. Try again shortly.',
         },
       },
     },
@@ -328,7 +328,7 @@ export const marketplaceListingUnavailableResponseJsonSchema = {
         error: { type: 'string', const: 'authentication_unavailable' },
         message: {
           type: 'string',
-          const: 'Pine Connect could not verify your admin session. Try again shortly.',
+          const: 'MCP Nexus could not verify your admin session. Try again shortly.',
         },
       },
     },
@@ -340,7 +340,7 @@ export const marketplaceListingUnavailableResponseJsonSchema = {
         error: { type: 'string', const: 'marketplace_listing_unavailable' },
         message: {
           type: 'string',
-          const: 'Pine Connect could not complete that marketplace listing action right now.',
+          const: 'MCP Nexus could not complete that marketplace listing action right now.',
         },
       },
     },
@@ -2225,7 +2225,7 @@ export const healthResponseSchema = {
   required: ['status', 'service', 'environment'],
   properties: {
     status: { type: 'string', const: 'ok' },
-    service: { type: 'string', const: 'pine-connect-api' },
+    service: { type: 'string', const: 'mcp-nexus-api' },
     environment: { type: 'string', enum: ['local', 'dev', 'uat', 'prod'] },
   },
 } as const;
@@ -2262,7 +2262,7 @@ export const readinessResponseSchema = {
   required: ['status', 'service', 'environment', 'checks'],
   properties: {
     status: { type: 'string', enum: ['ready', 'degraded', 'blocked'] },
-    service: { type: 'string', const: 'pine-connect-api' },
+    service: { type: 'string', const: 'mcp-nexus-api' },
     environment: pineEnvironmentJsonSchema,
     checks: {
       type: 'array',

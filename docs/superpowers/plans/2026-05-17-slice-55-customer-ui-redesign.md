@@ -56,7 +56,7 @@ For each task below, complete this review block before moving to the next task:
   permission styles using existing MCP Nexus tokens.
 - Modify `docs/design/phase-6-visual-qa-checklist.md`: add Slice 55 customer visual QA checks after
   implementation.
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`: mark Slice 55 complete after
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`: mark Slice 55 complete after
   verification and local merge.
 
 ## Task 1: Customer View-Model Contracts
@@ -133,7 +133,7 @@ describe('customer portal view model', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- customer-portal-view-model.test.ts
+pnpm --filter @mcp-nexus/web test -- customer-portal-view-model.test.ts
 ```
 
 Expected result: the test file fails because `customer-portal-view-model.ts` does not exist.
@@ -256,7 +256,7 @@ function getReadableTransport(transport: string): string {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- customer-portal-view-model.test.ts
+pnpm --filter @mcp-nexus/web test -- customer-portal-view-model.test.ts
 ```
 
 Expected result: pass.
@@ -266,8 +266,8 @@ Expected result: pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Record the required review block, then commit:
@@ -306,7 +306,7 @@ Add a second test that types into the search input and confirms non-matching con
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-catalog-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- connector-catalog-view.test.tsx
 ```
 
 Expected result: fail because the current catalog page lacks the compact search and filter contract.
@@ -343,9 +343,9 @@ Desktop should show compact rows. Mobile should stack each row as a card without
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-catalog-view.test.tsx customer-portal-view-model.test.ts
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- connector-catalog-view.test.tsx customer-portal-view-model.test.ts
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected result: pass.
@@ -389,7 +389,7 @@ Add a no-connected-connectors test that expects a clear empty state and a browse
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connected-connectors-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- connected-connectors-view.test.tsx
 ```
 
 Expected result: fail on new grouping and labels.
@@ -423,9 +423,9 @@ Keep existing disconnect and permission route behavior unchanged.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connected-connectors-view.test.tsx customer-portal-view-model.test.ts
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- connected-connectors-view.test.tsx customer-portal-view-model.test.ts
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected result: pass.
@@ -467,7 +467,7 @@ expect(screen.queryByText(/client_secret/i)).not.toBeInTheDocument();
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- permissions-overview-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- permissions-overview-view.test.tsx
 ```
 
 Expected result: fail because the current overview is catalog-entry oriented.
@@ -498,9 +498,9 @@ Render:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- permissions-overview-view.test.tsx customer-portal-view-model.test.ts
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- permissions-overview-view.test.tsx customer-portal-view-model.test.ts
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected result: pass.
@@ -550,7 +550,7 @@ actions remain wired to existing API functions.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-detail-view.test.tsx connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- connector-detail-view.test.tsx connector-action-view.test.tsx
 ```
 
 Expected result: fail on new labels and grouping.
@@ -576,9 +576,9 @@ permission after the API response.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-detail-view.test.tsx connector-action-view.test.tsx
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- connector-detail-view.test.tsx connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected result: pass.
@@ -624,7 +624,7 @@ expect(screen.getByText(/Start the connector action again/i)).toBeInTheDocument(
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web test -- connector-action-view.test.tsx
 ```
 
 Expected result: fail on the new agent-entry copy and layout.
@@ -645,9 +645,9 @@ Render:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- connector-action-view.test.tsx
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- connector-action-view.test.tsx
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected result: pass.
@@ -665,7 +665,7 @@ git commit -m "feat: redesign agent connector approval flow"
 
 **Files:**
 - Modify `docs/design/phase-6-visual-qa-checklist.md`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify `docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md`
 
 - [ ] **Step 1: Run full web verification**
@@ -673,9 +673,9 @@ git commit -m "feat: redesign agent connector approval flow"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 pnpm smoke:phase6:design-system
 pnpm smoke:phase6:shell-auth-theme
 ```
@@ -706,7 +706,7 @@ Phase 6 roadmap to mark Slice 55 complete only after verification passes.
 Run:
 
 ```bash
-rg -n "token|secret|cookie|auth code|refresh|client_secret|endpointAuth|rawProvider" apps/web/src/components apps/web/src/app docs/design/phase-6-visual-qa-checklist.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md
+rg -n "token|secret|cookie|auth code|refresh|client_secret|endpointAuth|rawProvider" apps/web/src/components apps/web/src/app docs/design/phase-6-visual-qa-checklist.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md
 git diff --check
 ```
 
@@ -717,7 +717,7 @@ Expected result: no unsafe rendering additions and no whitespace errors.
 Record the required review block, then commit:
 
 ```bash
-git add docs/design/phase-6-visual-qa-checklist.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md
+git add docs/design/phase-6-visual-qa-checklist.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-17-phase-6-ui-ux-docs-modernization-roadmap.md
 git commit -m "docs: record slice 55 customer UI validation"
 ```
 

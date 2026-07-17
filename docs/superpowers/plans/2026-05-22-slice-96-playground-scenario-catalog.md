@@ -30,7 +30,7 @@ fixtures, and no Dockerfiles.
 ## Process References
 
 - Phase 13 product spec:
-  `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`
+  `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`
 - Phase 13 roadmap:
   `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`
 - Required process:
@@ -106,7 +106,7 @@ Do not create:
       they are already allowed package-level dependencies from Slice 95.
 - [ ] Do not add imports from `apps/api`, `apps/web`, `apps/docs`, portal packages, SDK packages, or
       non-playground runtime packages to `packages/playground`.
-- [ ] Do not add reverse imports from existing apps/packages to `@pine-connect/playground`.
+- [ ] Do not add reverse imports from existing apps/packages to `@mcp-nexus/playground`.
 - [ ] Do not add HTTP clients, provider SDKs, browser automation, database clients, Redis clients,
       queue clients, KMS clients, or OAuth clients.
 - [ ] Keep all scenario data deterministic, static, and generated from local constants only.
@@ -210,7 +210,7 @@ Scenario expectations:
 
 - [ ] Treat this slice as SDK-adjacent but not SDK-contract-changing by default.
 - [ ] Do not modify SDK package source, metadata, examples, package exports, or docs.
-- [ ] Do not make SDK packages import `@pine-connect/playground`.
+- [ ] Do not make SDK packages import `@mcp-nexus/playground`.
 - [ ] Do not make `packages/playground` import SDK internals.
 - [ ] If implementation changes public MCP request/response shapes that SDKs mirror, stop and update
       the plan before coding because that would become SDK-impacting work.
@@ -331,7 +331,7 @@ Observability eligibility: not applicable because Slice 96 adds deterministic st
 
 - Modify only owned files if fixes are needed.
 
-- [ ] Confirm no existing app or non-playground runtime package imports `@pine-connect/playground`.
+- [ ] Confirm no existing app or non-playground runtime package imports `@mcp-nexus/playground`.
 - [ ] Confirm this slice did not add imports from SDK internals, app internals, provider SDKs, HTTP
       clients, databases, Redis, queues, KMS, or OAuth clients.
 - [ ] Confirm no Dockerfiles or image build definitions were added.
@@ -383,22 +383,22 @@ Audit and observability review:
 Run these commands before completion:
 
 ```bash
-pnpm --filter @pine-connect/playground test
-pnpm --filter @pine-connect/playground typecheck
+pnpm --filter @mcp-nexus/playground test
+pnpm --filter @mcp-nexus/playground typecheck
 git diff --check
 ```
 
 Recommended boundary check before final report:
 
 ```bash
-rg -n "packages/playground|@pine-connect/playground" apps/api apps/web apps/docs packages --glob '!packages/playground/**'
+rg -n "packages/playground|@mcp-nexus/playground" apps/api apps/web apps/docs packages --glob '!packages/playground/**'
 find apps/playground packages/playground -iname '*Dockerfile*' -o -iname 'Dockerfile'
 ```
 
 Expected result:
 
-- `pnpm --filter @pine-connect/playground test` passes.
-- `pnpm --filter @pine-connect/playground typecheck` passes.
+- `pnpm --filter @mcp-nexus/playground test` passes.
+- `pnpm --filter @mcp-nexus/playground typecheck` passes.
 - `git diff --check` passes.
 - Boundary search shows no reverse imports from existing runtime apps/packages.
 - Dockerfile search shows no Dockerfiles in playground paths.

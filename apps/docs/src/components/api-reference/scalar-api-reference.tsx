@@ -10,13 +10,13 @@ export function ScalarApiReference() {
       createScalarApiReferenceConfig({
         environment: process.env.NODE_ENV,
         enableLocalTryIt: process.env.NEXT_PUBLIC_DOCS_ENABLE_LOCAL_TRY_IT === 'true',
-        apiServerUrl: process.env.NEXT_PUBLIC_PINE_CONNECT_API_BASE_URL,
+        apiServerUrl: process.env.NEXT_PUBLIC_MCP_NEXUS_API_BASE_URL,
       }),
     [],
   );
 
   return (
-    <section className="scalar-reference" aria-label="Pine Connect API Reference">
+    <section className="scalar-reference" aria-label="MCP Nexus API Reference">
       <div className="scalar-reference__notice" role="note">
         <strong>Read-only by default.</strong> Request execution and generated clients are disabled unless a
         local development session explicitly opts in to a local API server.

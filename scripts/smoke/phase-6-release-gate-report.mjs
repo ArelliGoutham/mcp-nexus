@@ -58,8 +58,8 @@ export const defaultPhase6SourceManifest = [
       'scripts/smoke/phase-6-shell-auth-theme-contract.test.mjs',
       'docs/superpowers/plans/2026-05-17-slice-54-product-shell-profile-auth-theme.md',
       'apps/web/src/components/account-view.tsx',
-      'apps/web/src/app/auth/pine-connect/page.tsx',
-      'infra/keycloak/themes/pine-connect/login/theme.properties',
+      'apps/web/src/app/auth/mcp-nexus/page.tsx',
+      'infra/keycloak/themes/mcp-nexus/login/theme.properties',
     ],
     markers: ['profile', 'account', 'Keycloak'],
   },
@@ -104,7 +104,7 @@ export const defaultPhase6SourceManifest = [
     id: 'scalar_openapi_reference_render',
     label: 'Scalar OpenAPI reference render',
     paths: [
-      'apps/docs/static/openapi/pine-connect-api.json',
+      'apps/docs/static/openapi/mcp-nexus-api.json',
       'apps/docs/src/app/api-reference/page.tsx',
       'apps/docs/src/components/api-reference/scalar-api-reference.tsx',
       'apps/docs/src/lib/api-reference/scalar-config.ts',
@@ -589,9 +589,9 @@ function applyPackageScriptChecks({ id, checks, packageScripts }) {
     checks.push({
       id: 'docs_markdoc_build_script',
       label: 'pnpm build:docs script',
-      status: buildScript?.includes('@pine-connect/docs') === true ? 'pass' : 'blocked',
+      status: buildScript?.includes('@mcp-nexus/docs') === true ? 'pass' : 'blocked',
       evidence:
-        buildScript?.includes('@pine-connect/docs') === true
+        buildScript?.includes('@mcp-nexus/docs') === true
           ? 'Docs build script is present.'
           : 'Docs build script is missing or not tied to the docs package.',
     });
@@ -710,7 +710,7 @@ async function buildNoSecretScanEvidenceGroup({ fileSystem, sourceRoot }) {
     'docs/release-notes/phase-6-ui-docs-modernization.md',
     'apps/docs/src/content',
     'apps/docs/src',
-    'apps/docs/static/openapi/pine-connect-api.json',
+    'apps/docs/static/openapi/mcp-nexus-api.json',
   ];
   const checks = [];
 

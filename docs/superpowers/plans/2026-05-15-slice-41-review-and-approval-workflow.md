@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED PROCESS: Follow `docs/engineering/agent-development-process.md`. Implementation is inline-only for this slice unless the user changes that instruction. Treat each task as an isolated “subagent-like” unit: finish the task’s TDD loop, spec check, code-quality check, security review, audit review, observability review, and focused verification before moving to the next task.
 
-**Goal:** Provide Pine admin/security admin workflows for reviewing provider and MCP submissions through one safe review queue, with checklist gates, safe comments, developer-visible feedback, audit events, and registry promotion through existing approval paths.
+**Goal:** Provide MCP Nexus admin/security admin workflows for reviewing provider and MCP submissions through one safe review queue, with checklist gates, safe comments, developer-visible feedback, audit events, and registry promotion through existing approval paths.
 
 **Architecture:** Add a review activity/checklist persistence layer separate from submission lifecycle tables, create one unified review service that wraps existing provider/MCP review services, expose admin/developer review APIs, and render the workflow in admin/developer portals. Existing provider/MCP review routes stay compatible, but new behavior converges through shared review policy and audit-safe DTOs.
 
@@ -69,7 +69,7 @@ Modify:
 - `apps/docs/docs/operations/admin-dashboard.md`
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Task 1: Review Persistence Foundation
 
@@ -91,10 +91,10 @@ Modify:
   - [x] indexes for resource lookup, provider lookup, visibility lookup, and latest activity ordering.
 - [x] Add table types to `PineDatabase`.
 - [x] Add `KyselySubmissionReviewRepository`.
-- [x] Export repository and safe read/input types from `@pine-connect/db`.
+- [x] Export repository and safe read/input types from `@mcp-nexus/db`.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
-  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- submission-review-repository.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 1.
 
 Task 1 inline gate:
@@ -104,7 +104,7 @@ Task 1 inline gate:
 - [x] Security review: tests prove safe reads omit secrets, endpoint/auth internals, internal-only notes from developer-visible DTOs, and raw provider data.
 - [x] Audit review: not applicable in Task 1 because no actor-facing route or mutation is exposed yet.
 - [x] Observability review: not applicable in Task 1 because no runtime route/log path is introduced yet.
-- [x] Focused verification: `pnpm --filter @pine-connect/db test -- migration-provider.test.ts` passed with 9 files / 20 tests; `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts` passed with 23 files / 119 tests. Additional DB `typecheck` and `lint` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts` passed with 9 files / 20 tests; `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- submission-review-repository.test.ts` passed with 23 files / 119 tests. Additional DB `typecheck` and `lint` passed.
 
 ## Task 2: Safe Review DTOs, Comment Scrubbing, And Audit Events
 
@@ -125,8 +125,8 @@ Task 1 inline gate:
 - [x] Implement shared review DTO and comment scrubber in `apps/api/src/admin/admin-review-workflow-service.ts`.
 - [x] Add OpenAPI schema placeholders in `apps/api/src/openapi/http-schemas.ts` for review queue/detail/comment/checklist/decision DTOs.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts`
-  - [x] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- admin-review-workflow-route.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 2.
 
 Task 2 inline gate:
@@ -136,7 +136,7 @@ Task 2 inline gate:
 - [x] Security review: unsafe comments are rejected before persistence and developer-visible DTOs cannot carry internal notes.
 - [x] Audit review: new event types exist and tests cover safe event names.
 - [x] Observability review: no runtime logs yet; safe denial reason codes are returned for later route logging.
-- [x] Focused verification: `pnpm --filter @pine-connect/audit test -- audit-schemas.test.ts` passed with 5 files / 146 tests; `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 545 tests. Additional audit/API lint and typecheck passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/audit test -- audit-schemas.test.ts` passed with 5 files / 146 tests; `pnpm --filter @mcp-nexus/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 545 tests. Additional audit/API lint and typecheck passed.
 
 ## Task 3: Admin Unified Review Queue And Detail APIs
 
@@ -155,7 +155,7 @@ Task 2 inline gate:
   - [x] `GET /admin/reviews/:resourceType/:resourceId`
 - [x] Add structured logs with request ID, actor user ID, resource type, resource ID, provider ID, queue count/detail result, safe reason code, and duration.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- admin-review-workflow-route.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 3.
 
 Task 3 inline gate:
@@ -165,7 +165,7 @@ Task 3 inline gate:
 - [x] Security review: all admin authorization is server-side and safe DTO tests cover omitted endpoint URLs, auth refs, auth metadata, raw provider bodies, raw schemas, and secrets.
 - [x] Audit review: read-only list/detail access does not require mutation audit; no audit event is written for admin reads.
 - [x] Observability review: logs include request ID, actor user ID, resource type, resource ID, provider ID where available, queue count/detail result, reason codes, and duration without raw comments, endpoint URLs, or auth material.
-- [x] Focused verification: `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 550 tests after regenerating `apps/docs/static/openapi/pine-connect-api.json`. Additional API `typecheck` and `lint` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 550 tests after regenerating `apps/docs/static/openapi/mcp-nexus-api.json`. Additional API `typecheck` and `lint` passed.
 
 ## Task 4: Admin Comments, Checklist, And Decision APIs
 
@@ -195,8 +195,8 @@ Task 3 inline gate:
   - [x] `admin.review_decision_denied`
   - [x] existing provider/MCP review decision events.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts`
-  - [x] `pnpm --filter @pine-connect/api test -- admin-mcp-server-submission-route.test.ts admin-provider-submission-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- admin-review-workflow-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- admin-mcp-server-submission-route.test.ts admin-provider-submission-route.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 4.
 
 Task 4 inline gate:
@@ -206,7 +206,7 @@ Task 4 inline gate:
 - [x] Security review: RBAC checks are server-side, unsafe comments are rejected before persistence, current admin access enforces security-visible gate decisions, and existing provider/MCP services retain terminal-state checks.
 - [x] Audit review: mutation and denial events write safe metadata only; tests assert review comments are not copied into audit metadata.
 - [x] Observability review: mutation logs include request/resource/decision/reason metadata without raw comments or secrets.
-- [x] Focused verification: `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 561 tests; `pnpm --filter @pine-connect/api test -- admin-review-workflow-route.test.ts admin-mcp-server-submission-route.test.ts admin-provider-submission-route.test.ts` passed with 42 files / 561 tests; `pnpm --filter @pine-connect/api typecheck` passed; `pnpm --filter @pine-connect/api lint` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/api test -- admin-review-workflow-route.test.ts` passed with 42 files / 561 tests; `pnpm --filter @mcp-nexus/api test -- admin-review-workflow-route.test.ts admin-mcp-server-submission-route.test.ts admin-provider-submission-route.test.ts` passed with 42 files / 561 tests; `pnpm --filter @mcp-nexus/api typecheck` passed; `pnpm --filter @mcp-nexus/api lint` passed.
 
 ## Task 5: Developer-Visible Review Feedback APIs
 
@@ -228,7 +228,7 @@ Task 4 inline gate:
   - [x] `developer.review_feedback_access_denied`
 - [x] Add structured logs with request ID, actor user ID, provider ID, resource type, resource ID, safe status, safe reason code, and duration.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/api test -- developer-review-feedback-route.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/api test -- developer-review-feedback-route.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 5.
 
 Task 5 inline gate:
@@ -238,8 +238,8 @@ Task 5 inline gate:
 - [x] Security review: tests cover unauthenticated, wrong role, unowned resource, and internal-comment isolation; response metadata is sanitized again at the service boundary.
 - [x] Audit review: `developer.review_feedback_accessed` and `developer.review_feedback_access_denied` are covered with safe IDs, safe reason codes, and no comment bodies.
 - [x] Observability review: route logs include request ID, actor user ID, scope/resource IDs, safe status/reason, event counts, provider IDs, and duration only.
-- [x] Focused verification: `pnpm --filter @pine-connect/api test -- developer-review-feedback-route.test.ts` passed with 43 files / 566 tests after OpenAPI regeneration.
-- [x] Type/lint verification: `pnpm --filter @pine-connect/api typecheck` and `pnpm --filter @pine-connect/api lint` passed.
+- [x] Focused verification: `pnpm --filter @mcp-nexus/api test -- developer-review-feedback-route.test.ts` passed with 43 files / 566 tests after OpenAPI regeneration.
+- [x] Type/lint verification: `pnpm --filter @mcp-nexus/api typecheck` and `pnpm --filter @mcp-nexus/api lint` passed.
 
 ## Task 6: Web Clients And Admin Review UI
 
@@ -254,14 +254,14 @@ Task 5 inline gate:
   - [x] unified review queue renders provider and MCP submissions.
   - [x] review detail renders validation/tool preview/checklist evidence.
   - [x] read-only admins see read-only copy and no mutation buttons.
-  - [x] Pine admins see standard decision controls.
+  - [x] MCP Nexus admins see standard decision controls.
   - [x] security-required gates show disabled or required reason controls when needed.
   - [x] internal/developer-visible comment controls render safely.
   - [x] raw endpoint URLs, auth refs, auth metadata, provider bodies, raw schemas, and secrets do not render.
 - [x] Implement admin API client methods and DTO validators.
 - [x] Add admin review queue/detail UI to `AdminRegistryOverview`.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
+  - [x] `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx`
 - [x] Complete the **Per-Task Inline Gate** for Task 6.
 
 Task 6 inline gate:
@@ -277,7 +277,7 @@ Task 6 inline gate:
 - [x] Observability review: UI surfaces safe statuses/reason codes; backend owns request logs.
   Evidence: UI renders safe checklist, evidence, event status, reason code, and safe mutation/load errors only.
 - [x] Focused verification: record focused web admin test result.
-  Evidence: `pnpm --filter @pine-connect/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx` -> 23 files, 197 tests passed. `pnpm --filter @pine-connect/web typecheck` passed. `pnpm --filter @pine-connect/web lint` passed.
+  Evidence: `pnpm --filter @mcp-nexus/web test -- admin-api-client.test.ts admin-registry-overview.test.tsx` -> 23 files, 197 tests passed. `pnpm --filter @mcp-nexus/web typecheck` passed. `pnpm --filter @mcp-nexus/web lint` passed.
 
 ## Task 7: Web Developer Feedback UI
 
@@ -295,7 +295,7 @@ Task 6 inline gate:
 - [x] Implement developer API client review methods and DTO validators.
 - [x] Add developer feedback sections to existing provider/MCP submission UI.
 - [x] Run:
-  - [x] `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
+  - [x] `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
 - [x] Complete the **Per-Task Inline Gate** for Task 7.
 
 Task 7 inline gate:
@@ -311,7 +311,7 @@ Task 7 inline gate:
 - [x] Observability review: UI exposes safe review states and reason codes only.
   Evidence: UI renders safe review status, validation/tool-preview status, checklist status, safe messages, and safe load errors without raw backend-only metadata.
 - [x] Focused verification: record focused web developer test result.
-  Evidence: red checks failed first for missing `listDeveloperReviewFeedback` / `getDeveloperReviewFeedback` and missing feedback UI. `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx` passed with 23 files / 203 tests; `pnpm --filter @pine-connect/web typecheck` passed; `pnpm --filter @pine-connect/web lint` passed.
+  Evidence: red checks failed first for missing `listDeveloperReviewFeedback` / `getDeveloperReviewFeedback` and missing feedback UI. `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx` passed with 23 files / 203 tests; `pnpm --filter @mcp-nexus/web typecheck` passed; `pnpm --filter @mcp-nexus/web lint` passed.
 
 ## Task 8: OpenAPI, Docs, Roadmap, And Final Verification
 
@@ -333,8 +333,8 @@ Task 7 inline gate:
   - [x] `pnpm typecheck`
   - [x] `pnpm lint`
   - [x] `pnpm test`
-  - [x] `pnpm --filter @pine-connect/docs build`
-  - [x] `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts`
+  - [x] `pnpm --filter @mcp-nexus/docs build`
+  - [x] `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- submission-review-repository.test.ts`
 - [x] Complete the **Per-Task Inline Gate** for Task 8.
 
 Task 8 inline gate:
@@ -350,7 +350,7 @@ Task 8 inline gate:
 - [x] Observability review: docs mention safe request/resource/status logging without raw comments or backend-only details.
   Evidence: admin docs describe request ID, actor ID, resource type, resource ID, safe status, safe reason code, and duration logging while excluding raw comments and backend-only provider/auth details.
 - [x] Focused verification: record broad verification command results and any warnings.
-  Evidence: `pnpm docs:openapi` passed; `pnpm typecheck` passed; `pnpm lint` passed; `pnpm test` passed with root smoke tests plus all workspace suites; `pnpm --filter @pine-connect/docs build` passed with non-blocking generated `SchemaTabs` and CSS minimizer warnings; `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- submission-review-repository.test.ts` passed with 23 files / 119 tests.
+  Evidence: `pnpm docs:openapi` passed; `pnpm typecheck` passed; `pnpm lint` passed; `pnpm test` passed with root smoke tests plus all workspace suites; `pnpm --filter @mcp-nexus/docs build` passed with non-blocking generated `SchemaTabs` and CSS minimizer warnings; `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- submission-review-repository.test.ts` passed with 23 files / 119 tests.
 
 ## Completion Checklist
 

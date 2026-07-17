@@ -5,7 +5,7 @@ const { buildApiAppMock, loadConfigFromEnvMock } = vi.hoisted(() => ({
   loadConfigFromEnvMock: vi.fn(),
 }));
 
-vi.mock('@pine-connect/config', () => ({
+vi.mock('@mcp-nexus/config', () => ({
   loadConfigFromEnv: loadConfigFromEnvMock,
 }));
 
@@ -22,7 +22,7 @@ describe('startApiServer', () => {
 
   it('reports config startup failures without dumping secret values', async () => {
     const reporter = vi.fn();
-    const secretError = new Error('Failed to parse local-secret in postgres://pine:pinedev@db');
+    const secretError = new Error('Failed to parse local-secret in postgres://nexus:pinedev@db');
     loadConfigFromEnvMock.mockImplementation(() => {
       throw secretError;
     });
@@ -49,7 +49,7 @@ describe('startApiServer', () => {
         port: 4000,
       },
       database: {
-        url: 'postgres://pine:pinedev@db',
+        url: 'postgres://nexus:pinedev@db',
       },
       keycloak: {
         clientSecret: 'local-secret',
@@ -57,7 +57,7 @@ describe('startApiServer', () => {
     };
     loadConfigFromEnvMock.mockReturnValue(config);
     buildApiAppMock.mockRejectedValue(
-      new Error('Failed to build with local-secret and postgres://pine:pinedev@db'),
+      new Error('Failed to build with local-secret and postgres://nexus:pinedev@db'),
     );
 
     const { startApiServer } = await import('../server.js');

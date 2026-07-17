@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 
 /**
- * Creates provider developer membership records that bind Pine users to provider
+ * Creates provider developer membership records that bind MCP Nexus users to provider
  * companies they are allowed to manage through developer onboarding flows.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {

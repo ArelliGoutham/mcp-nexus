@@ -1,5 +1,5 @@
 {
-  "name": "@pine-connect/permissions",
+  "name": "@mcp-nexus/permissions",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,15 +12,15 @@
     }
   },
   "scripts": {
-    "build": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && tsc -p tsconfig.build.json",
-    "test": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && vitest run",
+    "build": "pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/connections build && tsc -p tsconfig.build.json",
+    "test": "pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/connections build && vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm --filter @pine-connect/audit build && pnpm --filter @pine-connect/connections build && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @mcp-nexus/audit build && pnpm --filter @mcp-nexus/connections build && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
-    "@pine-connect/audit": "workspace:*",
-    "@pine-connect/connections": "workspace:*",
+    "@mcp-nexus/audit": "workspace:*",
+    "@mcp-nexus/connections": "workspace:*",
     "zod": "^3.25.0"
   }
 }

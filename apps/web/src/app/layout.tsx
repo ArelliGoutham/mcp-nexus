@@ -20,7 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 function McpNexusThemeScript() {
   const script = `
 try {
-  var theme = window.localStorage.getItem('pine-connect-theme');
+  var theme = window.localStorage.getItem('mcp-nexus-theme');
   if (theme !== 'light' && theme !== 'dark') {
     theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
       ? 'dark'

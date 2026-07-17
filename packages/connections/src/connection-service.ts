@@ -1,4 +1,4 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import type { UserConnectionRepository } from './connection-ports.js';
 import type {
   ConnectionAuthBoundary,
@@ -29,7 +29,7 @@ export interface ConnectionServiceOptions {
 export interface ConnectionRequestContext {
   /** Request correlation ID for audit events. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: ConnectionEnvironment;
   /** Authenticated actor user ID responsible for the mutation. */
   readonly actorUserId: string;
@@ -39,7 +39,7 @@ export interface ConnectionRequestContext {
  * Input for completing a local provider or MCP-server connection.
  */
 export interface CompleteLocalConnectionInput extends ConnectionRequestContext {
-  /** Pine Connect user ID that owns the new connection. */
+  /** MCP Nexus user ID that owns the new connection. */
   readonly userId: string;
   /** Provider registry ID for the connection. */
   readonly providerId: string;
@@ -61,7 +61,7 @@ export interface CompleteLocalConnectionInput extends ConnectionRequestContext {
  * Input for completing an external provider OAuth connection.
  */
 export interface CompleteOAuthConnectionInput extends ConnectionRequestContext {
-  /** Pine Connect user ID that owns the new connection. */
+  /** MCP Nexus user ID that owns the new connection. */
   readonly userId: string;
   /** Provider registry ID for the connection. */
   readonly providerId: string;
@@ -83,7 +83,7 @@ export interface CompleteOAuthConnectionInput extends ConnectionRequestContext {
  * Input for reading the current user connection for a selected connector boundary.
  */
 export interface GetConnectionStatusInput extends ConnectionRequestContext {
-  /** Pine Connect user ID that owns the connection. */
+  /** MCP Nexus user ID that owns the connection. */
   readonly userId: string;
   /** Provider registry ID for the connection. */
   readonly providerId: string;

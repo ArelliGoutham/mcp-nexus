@@ -16,7 +16,7 @@ const rootDirFromModule = path.resolve(fileURLToPath(new URL('../..', import.met
 const releaseReadyStatus = 'playground_release_ready';
 const releaseBlockedStatus = 'playground_release_blocked';
 const templatePath = 'docs/templates/phase-13-playground-release-evidence.md';
-const playgroundPackageName = '@pine-connect/playground';
+const playgroundPackageName = '@mcp-nexus/playground';
 const playgroundPackageRoot = 'packages/playground';
 const playgroundSourceRoots = ['apps/playground', 'packages/playground'];
 const publicSandboxApiForbiddenExports = new Set([
@@ -32,9 +32,9 @@ const publicSandboxRunInputForbiddenFields = new Set([
   'targets',
 ]);
 const runtimePackageSpecifiersForbiddenFromPlayground = [
-  '@pine-connect/api',
-  '@pine-connect/web',
-  '@pine-connect/docs',
+  '@mcp-nexus/api',
+  '@mcp-nexus/web',
+  '@mcp-nexus/docs',
   'apps/api',
   'apps/web',
   'apps/docs',

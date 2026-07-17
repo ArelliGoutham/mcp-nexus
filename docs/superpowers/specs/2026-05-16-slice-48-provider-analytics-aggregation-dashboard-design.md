@@ -6,7 +6,7 @@
 
 ## Context
 
-Phase 5 adds marketplace and commercialization foundations on top of the controlled registry, provider onboarding, security, audit, and runtime policy work from earlier phases. Slice 46 added reviewed marketplace listing persistence and Pine admin publishing. Slice 47 added the authenticated end-user marketplace discovery surface.
+Phase 5 adds marketplace and commercialization foundations on top of the controlled registry, provider onboarding, security, audit, and runtime policy work from earlier phases. Slice 46 added reviewed marketplace listing persistence and MCP Nexus admin publishing. Slice 47 added the authenticated end-user marketplace discovery surface.
 
 Slice 48 adds the first provider-facing analytics surface. Provider developers need enough aggregate usage and operational visibility to improve their MCP integrations, but they must never receive user-sensitive data, prompt contents, raw tool arguments, provider responses, tokens, authorization codes, cookies, session identifiers, endpoint URLs, or raw audit metadata.
 
@@ -67,9 +67,9 @@ Required membership state:
 
 - `active`
 
-### Pine Admins
+### MCP Nexus Admins
 
-Pine admin views are out of scope for Slice 48. Admin operational summaries already exist through admin operations and audit views. Slice 48 is provider-facing.
+MCP Nexus admin views are out of scope for Slice 48. Admin operational summaries already exist through admin operations and audit views. Slice 48 is provider-facing.
 
 ### End Users
 

@@ -4,7 +4,7 @@
 
 **Goal:** Enforce runtime policy before routing external MCP tool calls and write safe audit/log metadata for allow, deny, and provider-call outcomes.
 
-**Architecture:** Add a focused `packages/router` module that owns runtime policy, masking, provider MCP client ports, and provider call orchestration. Wire it into `@pine-connect/mcp-gateway` and `apps/api` so management tools keep existing behavior while external tools are exposed and callable only after policy allows them.
+**Architecture:** Add a focused `packages/router` module that owns runtime policy, masking, provider MCP client ports, and provider call orchestration. Wire it into `@mcp-nexus/mcp-gateway` and `apps/api` so management tools keep existing behavior while external tools are exposed and callable only after policy allows them.
 
 **Tech Stack:** TypeScript, Fastify, official MCP TypeScript SDK, Zod, Vitest, Pino redaction, Kysely-backed registry/connections/vault/permissions/audit adapters.
 
@@ -15,7 +15,7 @@
 Worktree:
 
 ```text
-/Users/arelligoutham/Desktop/pine-connect/.worktrees/slice-9-router-policy-audit-masking
+/Users/arelligoutham/Desktop/mcp-nexus/.worktrees/slice-9-router-policy-audit-masking
 ```
 
 Baseline command already passed:
@@ -47,7 +47,7 @@ pnpm verify
 - `packages/config/src/config-schema.ts`: add `ALLOW_NO_AUTH_MCP`, `PROVIDER_CALL_TIMEOUT_MS`, `PROVIDER_CALL_MAX_RETRIES`, and `AUDIT_ENABLED`.
 - `.env.example`: document new config values.
 - `docs/development/mcp-local-testing.md`: document runtime routing limits and Slice 10 validation handoff.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`: mark Slice 9 complete only after implementation and verification pass.
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`: mark Slice 9 complete only after implementation and verification pass.
 
 ## Task 1: Router Package Skeleton, Schemas, And Masking
 
@@ -79,10 +79,10 @@ expect(maskSensitiveValue('plain text')).toBe('plain text');
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- src/__tests__/router-schemas.test.ts src/__tests__/masking.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/router-schemas.test.ts src/__tests__/masking.test.ts
 ```
 
-Expected: FAIL because `@pine-connect/router` does not exist.
+Expected: FAIL because `@mcp-nexus/router` does not exist.
 
 - [x] **Step 2: Create the package skeleton**
 
@@ -91,11 +91,11 @@ Use the same scripts and compiler settings as `packages/permissions`, with these
 ```json
 {
   "dependencies": {
-    "@pine-connect/audit": "workspace:*",
-    "@pine-connect/connections": "workspace:*",
-    "@pine-connect/permissions": "workspace:*",
-    "@pine-connect/registry": "workspace:*",
-    "@pine-connect/vault": "workspace:*",
+    "@mcp-nexus/audit": "workspace:*",
+    "@mcp-nexus/connections": "workspace:*",
+    "@mcp-nexus/permissions": "workspace:*",
+    "@mcp-nexus/registry": "workspace:*",
+    "@mcp-nexus/vault": "workspace:*",
     "zod": "^3.25.0"
   }
 }
@@ -143,9 +143,9 @@ Sensitive key matching must cover `token`, `secret`, `password`, `cookie`, `auth
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/router typecheck
-pnpm --filter @pine-connect/router lint
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/router typecheck
+pnpm --filter @mcp-nexus/router lint
 ```
 
 Expected: PASS.
@@ -184,7 +184,7 @@ expect(decision).toMatchObject({ allowed: true, reason: 'runtime_policy_allowed'
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
 ```
 
 Expected: FAIL because `RuntimePolicyService` does not exist.
@@ -233,9 +233,9 @@ Rules:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/router typecheck
-pnpm --filter @pine-connect/router lint
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/router typecheck
+pnpm --filter @mcp-nexus/router lint
 ```
 
 Expected: PASS.
@@ -278,7 +278,7 @@ expect(JSON.stringify(await service.storeToken(input))).not.toContain('provider-
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test -- src/__tests__/vault-token-service.test.ts
+pnpm --filter @mcp-nexus/vault test -- src/__tests__/vault-token-service.test.ts
 ```
 
 Expected: FAIL because `readAccessToken` does not exist.
@@ -310,9 +310,9 @@ export type ReadVaultAccessTokenResult =
 Run:
 
 ```bash
-pnpm --filter @pine-connect/vault test
-pnpm --filter @pine-connect/vault typecheck
-pnpm --filter @pine-connect/vault lint
+pnpm --filter @mcp-nexus/vault test
+pnpm --filter @mcp-nexus/vault typecheck
+pnpm --filter @mcp-nexus/vault lint
 ```
 
 Expected: PASS.
@@ -360,7 +360,7 @@ expect(result).toMatchObject({ ok: false, reason: 'provider_call_failed' });
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test -- src/__tests__/provider-mcp-client.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/provider-mcp-client.test.ts
 ```
 
 Expected: FAIL because provider client does not exist.
@@ -429,9 +429,9 @@ expect(providerClient.calls[0]).toMatchObject({ providerToken: null });
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router test
-pnpm --filter @pine-connect/router typecheck
-pnpm --filter @pine-connect/router lint
+pnpm --filter @mcp-nexus/router test
+pnpm --filter @mcp-nexus/router typecheck
+pnpm --filter @mcp-nexus/router lint
 ```
 
 Expected: PASS.
@@ -479,7 +479,7 @@ expect(result.structuredContent).toMatchObject({ ok: true });
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test -- src/__tests__/management-tools.test.ts
+pnpm --filter @mcp-nexus/mcp-gateway test -- src/__tests__/management-tools.test.ts
 ```
 
 Expected: FAIL because gateway only lists synchronous management tools.
@@ -520,9 +520,9 @@ It must return management definitions first, then external definitions. Existing
 Run:
 
 ```bash
-pnpm --filter @pine-connect/mcp-gateway test
-pnpm --filter @pine-connect/mcp-gateway typecheck
-pnpm --filter @pine-connect/mcp-gateway lint
+pnpm --filter @mcp-nexus/mcp-gateway test
+pnpm --filter @mcp-nexus/mcp-gateway typecheck
+pnpm --filter @mcp-nexus/mcp-gateway lint
 ```
 
 Expected: PASS.
@@ -566,7 +566,7 @@ expect(() => loadConfigFromEnv({ ...uatEnv, AUDIT_ENABLED: 'false' })).toThrow(/
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
 ```
 
 Expected: FAIL because provider config does not exist.
@@ -588,7 +588,7 @@ Rules:
 
 - `AUDIT_ENABLED=false` is allowed only in local.
 - `ALLOW_NO_AUTH_MCP=true` is allowed only in local/dev.
-- `PINE_ENV=prod` rejects `ALLOW_NO_AUTH_MCP=true`.
+- `MCP_NEXUS_ENV=prod` rejects `ALLOW_NO_AUTH_MCP=true`.
 - timeout range: `100..30000`.
 - retries range: `0..3`.
 
@@ -617,7 +617,7 @@ expect(response.result.structuredContent).toMatchObject({ ok: true });
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts src/__tests__/api-service-factory.test.ts
 ```
 
 Expected: FAIL because API does not wire router services.
@@ -662,10 +662,10 @@ or an equivalent `z.object({}).passthrough()` schema that preserves arbitrary pr
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts src/__tests__/api-service-factory.test.ts
-pnpm --filter @pine-connect/api typecheck
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/config test
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts src/__tests__/api-service-factory.test.ts
+pnpm --filter @mcp-nexus/api typecheck
+pnpm --filter @mcp-nexus/api lint
 ```
 
 Expected: PASS.
@@ -686,7 +686,7 @@ Observability eligibility: applicable because API wiring adds external provider 
 - Modify: `scripts/smoke/local-e2e-demo-smoke.mjs`
 - Modify: `docs/development/mcp-local-testing.md`
 - Modify: `docs/development/local-runtime.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Test: `scripts/smoke/*.test.mjs`
 
 - [x] **Step 1: Extend smoke tests without requiring live provider server**
@@ -756,8 +756,8 @@ After all tasks:
 
 1. Run `pnpm verify`.
 2. Dispatch final spec compliance review against:
-   - `docs/product/2026-05-05-pine-connect-product.md`
-   - `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+   - `docs/product/2026-05-05-mcp-nexus-product.md`
+   - `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
    - `docs/superpowers/specs/2026-05-06-phase-1-mcp-gateway-architecture-design.md`
    - `docs/superpowers/specs/2026-05-07-slice-9-router-policy-audit-masking-design.md`
    - this plan

@@ -48,7 +48,7 @@ const completeVisualEvidence = [
     desktop: 'pass',
     evidence: 'Sanitized auth context review passed.',
     mobile: 'pass',
-    route: '/auth/pine-connect',
+    route: '/auth/mcp-nexus',
     surface: 'Authorization context',
   },
   {
@@ -290,7 +290,7 @@ test('writes the deterministic Phase 7 evidence template', async () => {
     const evidence = await fs.readFile(path.join(tempDir, outputPath), 'utf8');
 
     assert.equal(report.status, 'pass');
-    assert.match(evidence, /\/auth\/pine-connect/u);
+    assert.match(evidence, /\/auth\/mcp-nexus/u);
     assert.match(evidence, /\/admin/u);
     assert.match(evidence, /\/developer/u);
     assert.match(evidence, /\/docs/u);

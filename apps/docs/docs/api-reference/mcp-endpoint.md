@@ -4,7 +4,7 @@ title: MCP Endpoint Notes
 
 ## Transport contract
 
-`POST /mcp` is the remote MCP HTTP transport endpoint. It accepts MCP JSON-RPC requests and requires a Pine Connect MCP bearer token issued by the Pine Connect OAuth flow.
+`POST /mcp` is the remote MCP HTTP transport endpoint. It accepts MCP JSON-RPC requests and requires a MCP Nexus MCP bearer token issued by the MCP Nexus OAuth flow.
 
 ## Runtime discovery
 

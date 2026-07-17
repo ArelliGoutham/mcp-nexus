@@ -6,7 +6,7 @@
     "rootDir": ".",
     "lib": ["ES2022"],
     "paths": {
-      "@pine-connect/config": ["../../packages/config/dist/index.d.ts"]
+      "@mcp-nexus/config": ["../../packages/config/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts", "vitest.config.ts"]

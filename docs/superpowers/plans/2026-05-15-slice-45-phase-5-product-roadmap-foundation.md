@@ -14,9 +14,9 @@
 
 **Files:**
 
-- Read: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Read: `docs/product/2026-05-05-pine-connect-product.md`
-- Read: `docs/product/2026-05-14-pine-connect-future-implementation-ideas.md`
+- Read: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Read: `docs/product/2026-05-05-mcp-nexus-product.md`
+- Read: `docs/product/2026-05-14-mcp-nexus-future-implementation-ideas.md`
 - Read: `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
 - Read: `docs/engineering/agent-development-process.md`
 
@@ -25,7 +25,7 @@
 Run:
 
 ```bash
-sed -n '1,260p' docs/product/2026-05-05-pine-connect-phase-tracker.md
+sed -n '1,260p' docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 ```
 
 Expected: Phase 5 exists only as a high-level section and Phase 4 is complete through Slice 44.
@@ -35,7 +35,7 @@ Expected: Phase 5 exists only as a high-level section and Phase 4 is complete th
 Run:
 
 ```bash
-sed -n '1,260p' docs/product/2026-05-14-pine-connect-future-implementation-ideas.md
+sed -n '1,260p' docs/product/2026-05-14-mcp-nexus-future-implementation-ideas.md
 ```
 
 Expected: ChatGPT connector distribution, SDKs, embedded provider UI, payments, and redesign are future ideas, not committed Phase 5 scope.
@@ -54,11 +54,11 @@ Expected: The plan must include TDD/spec/code-quality/audit/observability/securi
 
 **Files:**
 
-- Create: `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
+- Create: `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
 
 - [x] **Step 1: Create product document**
 
-Create `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md` with:
+Create `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md` with:
 
 - Product goal.
 - Product boundary and non-goals.
@@ -76,7 +76,7 @@ Create `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercializati
 Run:
 
 ```bash
-rg -n "TB[D]|TO[D]O|implement la[t]er|fill i[n]" docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md
+rg -n "TB[D]|TO[D]O|implement la[t]er|fill i[n]" docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md
 ```
 
 Expected: no matches.
@@ -154,7 +154,7 @@ Observability eligibility: not applicable because this task is documentation-onl
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [x] **Step 1: Add Phase 5 planning note**
 
@@ -173,7 +173,7 @@ Add completed tracker items for:
 Run:
 
 ```bash
-rg -n "Phase 5|Slice 45|marketplace|commercialization" docs/product/2026-05-05-pine-connect-phase-tracker.md
+rg -n "Phase 5|Slice 45|marketplace|commercialization" docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 ```
 
 Expected: tracker references Phase 5 product documentation, Phase 5 roadmap, and Slice 45 completion.
@@ -194,11 +194,11 @@ Run:
 
 ```bash
 rg -n "Phase 5|Slice 45|Marketplace|Commercialization" \
-  docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md \
+  docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md \
   docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md \
   docs/superpowers/plans/2026-05-15-slice-45-phase-5-product-roadmap-foundation.md \
   docs/superpowers/specs/2026-05-15-slice-45-phase-5-product-roadmap-foundation-design.md \
-  docs/product/2026-05-05-pine-connect-phase-tracker.md
+  docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 ```
 
 Expected: all new docs and tracker contain the expected Phase 5/Slice 45 references.

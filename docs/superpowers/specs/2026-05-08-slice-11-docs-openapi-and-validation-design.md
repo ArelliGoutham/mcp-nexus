@@ -7,13 +7,13 @@
 
 ## Goal
 
-Finish Phase 1 with a documentation-first validation path. Before running final local and Swiggy end-to-end testing, Pine Connect should have a Docusaurus documentation portal and generated OpenAPI contract so the test flow is repeatable, reviewable, and useful for future developer/admin onboarding.
+Finish Phase 1 with a documentation-first validation path. Before running final local and Swiggy end-to-end testing, MCP Nexus should have a Docusaurus documentation portal and generated OpenAPI contract so the test flow is repeatable, reviewable, and useful for future developer/admin onboarding.
 
 ## Slice Split
 
 ### Slice 11A: Documentation Portal And Generated OpenAPI Foundation
 
-Goal: Add Pine Connect documentation as a first-class app and make the API reference generated from Fastify route schemas.
+Goal: Add MCP Nexus documentation as a first-class app and make the API reference generated from Fastify route schemas.
 
 Included:
 
@@ -21,7 +21,7 @@ Included:
 - Docs-first information architecture for product, architecture, local development, operations, validation, and API reference.
 - Fastify route-level schemas for documented HTTP endpoints.
 - `@fastify/swagger` in dynamic OpenAPI mode as the API contract generator.
-- A deterministic OpenAPI artifact, for example `apps/docs/static/openapi/pine-connect-api.json` or an equivalent generated file path.
+- A deterministic OpenAPI artifact, for example `apps/docs/static/openapi/mcp-nexus-api.json` or an equivalent generated file path.
 - Docusaurus API reference page that renders or links the generated OpenAPI artifact.
 - Root scripts for docs development, docs build, and OpenAPI generation.
 - Documentation runbook for keeping route schemas, generated OAS, and Docusaurus pages in sync.
@@ -46,7 +46,7 @@ Included:
 - Local no-auth MCP production-block validation.
 - Live Swiggy MCP registration and configuration documentation.
 - Swiggy auth configuration and token-flow validation where the target environment allows it.
-- Approved Swiggy tool call through Pine Connect.
+- Approved Swiggy tool call through MCP Nexus.
 - Blocked Swiggy tool call before the downstream provider.
 - UAT checklist.
 - Production readiness checklist.
@@ -94,11 +94,11 @@ The `/mcp` endpoint should be documented as an MCP JSON-RPC endpoint, not as nor
 
 ## Documentation Information Architecture
 
-`apps/docs` should organize content around how Pine Connect is used and operated:
+`apps/docs` should organize content around how MCP Nexus is used and operated:
 
 ```text
 Introduction
-  What Pine Connect is
+  What MCP Nexus is
   Phase 1 status
   Product boundaries
 
@@ -164,8 +164,8 @@ Slice 11B should verify:
 - Swiggy tools can be discovered or imported for the target environment.
 - User can connect Swiggy auth where credentials and callback allow-lists are available.
 - User can grant Swiggy tool permissions.
-- ChatGPT or an equivalent MCP client can call an approved Swiggy tool through Pine Connect.
-- Pine Connect blocks an unapproved Swiggy tool before the downstream provider call.
+- ChatGPT or an equivalent MCP client can call an approved Swiggy tool through MCP Nexus.
+- MCP Nexus blocks an unapproved Swiggy tool before the downstream provider call.
 - Audit events and logs remain masked.
 
 ## References
@@ -175,5 +175,5 @@ Slice 11B should verify:
 - Docusaurus plugin model: `https://docusaurus.io/docs/using-plugins`
 - Fastify Swagger/OpenAPI generator: `https://github.com/fastify/fastify-swagger`
 - Agent development process: `docs/engineering/agent-development-process.md`
-- Phase tracker: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Phase tracker: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Phase 1 roadmap: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`

@@ -12,7 +12,7 @@
 ## Goal
 
 Bring shared MCP Nexus visual primitives closer to the approved prototype so customer, admin,
-developer, auth-adjacent, and docs surfaces use one visual language instead of a mix of Pine Connect
+developer, auth-adjacent, and docs surfaces use one visual language instead of a mix of MCP Nexus
 and MCP Nexus styling.
 
 ## Ownership
@@ -43,8 +43,8 @@ and MCP Nexus styling.
 
 ## Verification Notes
 
-- `pnpm --filter @pine-connect/web exec vitest run src/components/mcp-nexus/product-shell.test.tsx src/components/admin/admin-shell.test.tsx src/components/developer/developer-shell.test.tsx src/components/__tests__/user-portal-shell.test.tsx`
-- `pnpm --filter @pine-connect/web typecheck`
+- `pnpm --filter @mcp-nexus/web exec vitest run src/components/mcp-nexus/product-shell.test.tsx src/components/admin/admin-shell.test.tsx src/components/developer/developer-shell.test.tsx src/components/__tests__/user-portal-shell.test.tsx`
+- `pnpm --filter @mcp-nexus/web typecheck`
 - `git diff --check`
 
 ## Acceptance Criteria

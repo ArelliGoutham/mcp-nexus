@@ -1,4 +1,4 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 
 type ApiTestConfigOverrides = {
   readonly environment?: PineConfig['environment'];
@@ -39,14 +39,14 @@ const baseApiTestConfig: PineConfig = {
     mcpPublicUrl: 'http://localhost:4000/mcp',
   },
   database: {
-    url: 'postgres://pine:pinedev@localhost:5432/pine_connect',
+    url: 'postgres://nexus:pinedev@localhost:5432/mcp_nexus',
   },
   redis: {
     url: 'redis://localhost:6379',
   },
   keycloak: {
-    issuerUrl: 'http://localhost:8080/realms/pine-connect',
-    clientId: 'pine-connect-web',
+    issuerUrl: 'http://localhost:8080/realms/mcp-nexus',
+    clientId: 'mcp-nexus-web',
     clientSecret: 'local-secret',
   },
   auth: {
@@ -54,7 +54,7 @@ const baseApiTestConfig: PineConfig = {
     stateTtlSeconds: 600,
   },
   session: {
-    cookieName: 'pine_connect_session',
+    cookieName: 'mcp_nexus_session',
     secret: 'local-development-session-secret-change-me-0001',
     ttlSeconds: 3600,
     cookieSecure: false,
@@ -102,7 +102,7 @@ const baseApiTestConfig: PineConfig = {
   },
   endpointValidation: {
     queueAdapter: 'memory',
-    queueName: 'pine-connect:mcp-endpoint-validation',
+    queueName: 'mcp-nexus:mcp-endpoint-validation',
     workerConcurrency: 1,
     timeoutMs: 5000,
     maxRetries: 1,

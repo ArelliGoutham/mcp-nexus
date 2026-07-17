@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import { endpointEnvironments, type EndpointEnvironment } from '@pine-connect/registry';
+import type { PineConfig } from '@mcp-nexus/config';
+import { endpointEnvironments, type EndpointEnvironment } from '@mcp-nexus/registry';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   CurrentUserResolutionError,
@@ -83,7 +83,7 @@ export function registerMarketplaceRoute(
     schema: {
       tags: ['Marketplace'],
       summary: 'List marketplace listings visible to the authenticated end user',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
       querystring: userMarketplaceListQueryJsonSchema,
     },
   }, async (request, reply) => {
@@ -143,7 +143,7 @@ export function registerMarketplaceRoute(
     schema: {
       tags: ['Marketplace'],
       summary: 'Read marketplace listing details visible to the authenticated end user',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
       params: userMarketplaceDetailParamsJsonSchema,
     },
   }, async (request, reply) => {
@@ -187,15 +187,15 @@ export function registerMarketplaceRoute(
 const marketplaceErrors = {
   authenticationRequired: {
     error: 'authentication_required',
-    message: 'Sign in to Pine Connect to browse the marketplace.',
+    message: 'Sign in to MCP Nexus to browse the marketplace.',
   },
   insufficientRole: {
     error: 'insufficient_role',
-    message: 'Your Pine Connect account cannot access the marketplace.',
+    message: 'Your MCP Nexus account cannot access the marketplace.',
   },
   listingNotFound: {
     error: 'marketplace_listing_not_found',
-    message: 'Pine Connect could not find that marketplace listing.',
+    message: 'MCP Nexus could not find that marketplace listing.',
   },
   organizationPolicyBlocked: {
     error: 'organization_policy_blocked',
@@ -203,11 +203,11 @@ const marketplaceErrors = {
   },
   organizationPolicyUnavailable: {
     error: 'organization_policy_unavailable',
-    message: 'Pine Connect could not check your organization marketplace policy right now.',
+    message: 'MCP Nexus could not check your organization marketplace policy right now.',
   },
   authUnavailable: {
     error: 'authentication_unavailable',
-    message: 'Pine Connect could not verify your session. Try again shortly.',
+    message: 'MCP Nexus could not verify your session. Try again shortly.',
   },
 } as const;
 

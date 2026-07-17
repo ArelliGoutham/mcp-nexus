@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add provider company metadata submissions so external provider developers can draft and submit provider profiles for Pine admin review without direct registry publishing.
+**Goal:** Add provider company metadata submissions so external provider developers can draft and submit provider profiles for MCP Nexus admin review without direct registry publishing.
 
 **Architecture:** Add a focused provider submission repository and application services between Fastify routes and Kysely persistence. Developer routes enforce active provider membership before mutation; admin review routes use existing admin RBAC and promote approved submissions through controlled registry mutation logic. Web UI consumes safe DTOs from API clients and does not hardcode provider data.
 
@@ -50,7 +50,7 @@ Modify:
 - `apps/web/src/components/admin/admin-registry-overview.test.tsx`
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Task 1: Persistence Model
 
@@ -59,10 +59,10 @@ Modify:
 - [x] Add `0013_create_provider_submissions.ts` migration.
 - [x] Add `ProviderSubmissionTable` and `provider_submissions` to `PineDatabase`.
 - [x] Add `KyselyProviderSubmissionRepository` with safe DTO mapping.
-- [x] Export repository and input/output types from `@pine-connect/db`.
+- [x] Export repository and input/output types from `@mcp-nexus/db`.
 - [x] Run:
-  - `pnpm --filter @pine-connect/db test -- migration-provider.test.ts`
-  - `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- provider-submission-repository.test.ts`
+  - `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts`
+  - `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- provider-submission-repository.test.ts`
 
 Expected repository behaviors:
 
@@ -87,7 +87,7 @@ Expected repository behaviors:
 - [x] Add OpenAPI response schemas for provider submission DTOs.
 - [x] Wire repository into `ApiServiceBundle` and service factory.
 - [x] Run:
-  - `pnpm --filter @pine-connect/api test -- developer-provider-submission-route.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- developer-provider-submission-route.test.ts`
 
 Expected developer API paths:
 
@@ -101,15 +101,15 @@ Expected developer API paths:
 - [x] Add failing admin route tests for:
   - read-only admin can list provider submissions.
   - read-only admin cannot approve/reject/request changes.
-  - pine admin can request changes.
-  - pine admin can reject.
-  - pine admin can approve and update registry provider fields.
+  - mcp-nexus admin can request changes.
+  - mcp-nexus admin can reject.
+  - mcp-nexus admin can approve and update registry provider fields.
   - audit events are safe.
 - [x] Implement `AdminProviderSubmissionReviewService`.
 - [x] Add admin review routes to `registerAdminRoute`.
 - [x] Reuse existing `canMutateRegistry` for review decisions.
 - [x] Run:
-  - `pnpm --filter @pine-connect/api test -- admin-provider-submission-route.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- admin-provider-submission-route.test.ts`
 
 Expected admin API paths:
 
@@ -123,7 +123,7 @@ Expected admin API paths:
 - [x] Implement developer API client methods and runtime validators.
 - [x] Replace `/developer/submissions` placeholder with live submission view.
 - [x] Run:
-  - `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
+  - `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx`
 
 Expected developer UI behavior:
 
@@ -142,7 +142,7 @@ Expected developer UI behavior:
 - [x] Render provider submission review queue in admin UI.
 - [x] Hide mutation controls for admins without `canMutateRegistry`.
 - [x] Run:
-  - `pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx`
+  - `pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx`
 
 Expected admin UI behavior:
 
@@ -157,8 +157,8 @@ Expected admin UI behavior:
 - [x] Update phase tracker.
 - [x] Regenerate OpenAPI docs if the repo script supports it.
 - [x] Run docs/API verification:
-  - `pnpm --filter @pine-connect/api test -- openapi-generation.test.ts`
-  - `pnpm --filter @pine-connect/docs build`
+  - `pnpm --filter @mcp-nexus/api test -- openapi-generation.test.ts`
+  - `pnpm --filter @mcp-nexus/docs build`
 
 ## Task 7: Compliance Review And Final Verification
 
@@ -168,9 +168,9 @@ Expected admin UI behavior:
 - [x] Observability eligibility: applicable because route failure behavior, DB failures, and approval side effects affect operational debugging.
 - [x] Verify route logs include `requestId` and safe reasons on expected failures.
 - [x] Run focused package tests:
-  - `pnpm --filter @pine-connect/db test -- migration-provider.test.ts provider-submission-repository.test.ts`
-  - `pnpm --filter @pine-connect/api test -- developer-provider-submission-route.test.ts admin-provider-submission-route.test.ts`
-  - `pnpm --filter @pine-connect/web test -- developer-api-client.test.ts developer-portal-view.test.tsx admin-registry-overview.test.tsx`
+  - `pnpm --filter @mcp-nexus/db test -- migration-provider.test.ts provider-submission-repository.test.ts`
+  - `pnpm --filter @mcp-nexus/api test -- developer-provider-submission-route.test.ts admin-provider-submission-route.test.ts`
+  - `pnpm --filter @mcp-nexus/web test -- developer-api-client.test.ts developer-portal-view.test.tsx admin-registry-overview.test.tsx`
 - [x] Run broader checks:
   - `pnpm test`
   - `pnpm typecheck`
@@ -186,9 +186,9 @@ Expected admin UI behavior:
 - [x] Support/contact metadata.
 - [x] Category and business metadata capture.
 - [x] State machine.
-- [x] Pine admin review queue.
+- [x] MCP Nexus admin review queue.
 - [x] Audit events for state changes.
 - [x] Developers can create/edit owned drafts.
 - [x] Developers cannot publish directly to production registry.
-- [x] Pine admins can approve, reject, or request changes.
+- [x] MCP Nexus admins can approve, reject, or request changes.
 - [x] Approved submissions update controlled registry provider records.

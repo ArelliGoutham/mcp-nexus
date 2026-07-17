@@ -1,4 +1,4 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { FastifyInstance } from 'fastify';
 import { healthResponseSchema, readinessResponseSchema } from '../openapi/http-schemas.js';
 import {
@@ -9,7 +9,7 @@ import {
 
 interface HealthResponse {
   readonly status: 'ok';
-  readonly service: 'pine-connect-api';
+  readonly service: 'mcp-nexus-api';
   readonly environment: PineConfig['environment'];
 }
 
@@ -38,7 +38,7 @@ export function registerHealthRoute(
     },
     () => ({
       status: 'ok',
-      service: 'pine-connect-api',
+      service: 'mcp-nexus-api',
       environment: config.environment,
     }),
   );

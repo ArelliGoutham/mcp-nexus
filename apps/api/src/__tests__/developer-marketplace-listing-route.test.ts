@@ -1,12 +1,12 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import {
   MarketplaceListingNotFoundError,
   MarketplaceListingTransitionError,
   type DeveloperMarketplaceVerificationBadge,
   type StoredMarketplaceListing,
   type StoredProviderDeveloperMembership,
-} from '@pine-connect/db';
+} from '@mcp-nexus/db';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -79,12 +79,12 @@ const draftListing = {
 const developerBadgeStatus = {
   badgeKey: 'identity_verified',
   label: 'Identity verified',
-  description: 'Pine verified the provider identity for the scoped environment.',
+  description: 'MCP Nexus verified the provider identity for the scoped environment.',
   environment: 'dev',
   status: 'active',
   evidenceSummary: 'Provider identity verified for dev testing.',
   grantedAt: new Date('2026-05-16T00:00:00.000Z'),
-  guidance: 'Pine Connect has granted this badge for the scoped environment.',
+  guidance: 'MCP Nexus has granted this badge for the scoped environment.',
   blockedReason: null,
 } as const satisfies DeveloperMarketplaceVerificationBadge;
 
@@ -236,7 +236,7 @@ function createServices(
       resolveSession: vi.fn<ApiServiceBundle['authService']['resolveSession']>(
         ({ sessionCookieValue }) => {
           if (sessionCookieValue !== signedSessionCookie) {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-14T00:00:00.000Z');
@@ -392,7 +392,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/marketplace-listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -408,13 +408,13 @@ describe('developer marketplace listing routes', () => {
       {
         badgeKey: 'identity_verified',
         label: 'Identity verified',
-        description: 'Pine verified the provider identity for the scoped environment.',
+        description: 'MCP Nexus verified the provider identity for the scoped environment.',
         environment: 'dev',
         environmentLabel: 'Development',
         status: 'active',
         evidenceSummary: 'Provider identity verified for dev testing.',
         grantedAt: '2026-05-16T00:00:00.000Z',
-        guidance: 'Pine Connect has granted this badge for the scoped environment.',
+        guidance: 'MCP Nexus has granted this badge for the scoped environment.',
         blockedReason: null,
       },
     ]);
@@ -445,7 +445,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: `/developer/marketplace-listings/${listingId}/badges`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(404);
@@ -473,24 +473,24 @@ describe('developer marketplace listing routes', () => {
     const listResponse = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const createResponse = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload(),
     });
     const updateResponse = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
     const submitResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/submit`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(listResponse.statusCode).toBe(403);
@@ -510,7 +510,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload({ providerId: otherProviderId }),
     });
 
@@ -538,7 +538,7 @@ describe('developer marketplace listing routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: '/developer/marketplace-listings',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: createPayload(),
       });
 
@@ -555,7 +555,7 @@ describe('developer marketplace listing routes', () => {
           reason: reasonCode,
         }),
       );
-      expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('postgres://pine');
+      expect(JSON.stringify(auditWriter.write.mock.calls)).not.toContain('postgres://mcp_nexus');
     },
   );
 
@@ -566,13 +566,13 @@ describe('developer marketplace listing routes', () => {
     const createResponse = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload({ slug: 'swiggy.checkout' }),
     });
     const listResponse = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings?providerSlug=swiggy.com',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(createResponse.statusCode).toBe(400);
@@ -661,13 +661,13 @@ describe('developer marketplace listing routes', () => {
       const createResponse = await app.inject({
         method: 'POST',
         url: '/developer/marketplace-listings',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: createPayload({ [field]: value }),
       });
       const updateResponse = await app.inject({
         method: 'PATCH',
         url: `/developer/marketplace-listings/${listingId}`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { [field]: value },
       });
 
@@ -726,13 +726,13 @@ describe('developer marketplace listing routes', () => {
       const createResponse = await app.inject({
         method: 'POST',
         url: '/developer/marketplace-listings',
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: createPayload({ [field]: value }),
       });
       const updateResponse = await app.inject({
         method: 'PATCH',
         url: `/developer/marketplace-listings/${listingId}`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: { [field]: value },
       });
 
@@ -752,24 +752,24 @@ describe('developer marketplace listing routes', () => {
     const createResponse = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload(),
     });
     const listResponse = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings?providerSlug=swiggy&mcpServerSlug=checkout&status=draft',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const updateResponse = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
     const submitResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/submit`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(createResponse.statusCode).toBe(201);
@@ -831,7 +831,7 @@ describe('developer marketplace listing routes', () => {
       const response = await app.inject({
         method: 'PATCH',
         url: `/developer/marketplace-listings/${listingId}`,
-        cookies: { pine_connect_session: signedSessionCookie },
+        cookies: { mcp_nexus_session: signedSessionCookie },
         payload: updatePayload(),
       });
 
@@ -856,7 +856,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: createPayload(),
     });
 
@@ -881,7 +881,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
 
@@ -893,7 +893,7 @@ describe('developer marketplace listing routes', () => {
     const auditWriter = createAuditWriter();
     const marketplaceListingRepository = createMarketplaceListingRepository({
       findForDeveloper: vi.fn(() =>
-        Promise.reject(new Error('database unavailable postgres://pine:pinedev@localhost')),
+        Promise.reject(new Error('database unavailable postgres://mcp_nexus:pinedev@localhost')),
       ),
     });
     const services = createServices({ auditWriter, marketplaceListingRepository });
@@ -902,7 +902,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'PATCH',
       url: `/developer/marketplace-listings/${listingId}`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
       payload: updatePayload(),
     });
 
@@ -910,7 +910,7 @@ describe('developer marketplace listing routes', () => {
     expect(response.json()).toMatchObject({
       error: 'marketplace_listing_unavailable',
     });
-    expect(response.body).not.toContain('postgres://pine');
+    expect(response.body).not.toContain('postgres://mcp_nexus');
     expect(auditWriter.write).not.toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: 'MARKETPLACE_LISTING_ACCESS_DENIED',
@@ -940,7 +940,7 @@ describe('developer marketplace listing routes', () => {
     const response = await app.inject({
       method: 'GET',
       url: '/developer/marketplace-listings',
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(response.statusCode).toBe(200);
@@ -973,12 +973,12 @@ describe('developer marketplace listing routes', () => {
     const publishResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/publish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
     const unpublishResponse = await app.inject({
       method: 'POST',
       url: `/developer/marketplace-listings/${listingId}/unpublish`,
-      cookies: { pine_connect_session: signedSessionCookie },
+      cookies: { mcp_nexus_session: signedSessionCookie },
     });
 
     expect(publishResponse.statusCode).toBe(404);
@@ -1058,7 +1058,7 @@ function updatePayload() {
 function dependencyInactiveError(
   code: 'provider_inactive' | 'mcp_server_inactive',
 ): Error & { readonly code: 'provider_inactive' | 'mcp_server_inactive' } {
-  const error = new Error(`${code} postgres://pine:pinedev@localhost`);
+  const error = new Error(`${code} postgres://mcp_nexus:pinedev@localhost`);
   Object.defineProperty(error, 'code', { value: code });
   return error as Error & { readonly code: 'provider_inactive' | 'mcp_server_inactive' };
 }

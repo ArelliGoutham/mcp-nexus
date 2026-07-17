@@ -2,13 +2,13 @@
 
 **Status:** Draft for review  
 **Date:** 2026-05-07  
-**Product:** Pine Connect  
+**Product:** MCP Nexus  
 **Phase:** Phase 1 - Controlled Secure Gateway MVP  
 **Slice:** Slice 8 - Connections, Vault, And Permissions
 
 ## Summary
 
-Slice 8 adds Pine Connect's durable provider-connection, token-vault, and per-tool permission foundation. It creates the storage models, service boundaries, encryption adapter interface, local encryption implementation, and user-facing API behavior needed before the router can safely expose partner-hosted MCP tools.
+Slice 8 adds MCP Nexus's durable provider-connection, token-vault, and per-tool permission foundation. It creates the storage models, service boundaries, encryption adapter interface, local encryption implementation, and user-facing API behavior needed before the router can safely expose partner-hosted MCP tools.
 
 This slice does not implement external provider OAuth callbacks or downstream MCP routing. Provider OAuth callback completion, token refresh calls to a real provider, runtime route enforcement, and Swiggy validation remain follow-up work in later slices.
 
@@ -17,7 +17,7 @@ This slice does not implement external provider OAuth callbacks or downstream MC
 - Store user connections at either provider-company level or MCP-server level.
 - Store external provider token material only as encrypted backend vault records.
 - Support local development encryption without blocking later KMS-backed production encryption.
-- Store per-user, per-tool Pine Connect permissions.
+- Store per-user, per-tool MCP Nexus permissions.
 - Expose safe APIs for connection status and permission grant/revoke workflows.
 - Preserve the current local demo path while replacing deferred connection and permission persistence behavior where possible.
 - Add audit events for connection and permission mutations without leaking tokens or session values.
@@ -35,7 +35,7 @@ This slice does not implement external provider OAuth callbacks or downstream MC
 
 ## Architecture
 
-Slice 8 keeps Pine Connect as a modular monolith and adds three focused domain packages:
+Slice 8 keeps MCP Nexus as a modular monolith and adds three focused domain packages:
 
 ```text
 packages/connections
@@ -117,7 +117,7 @@ Rules:
 
 ### User Tool Permissions
 
-`user_tool_permissions` stores the user's Pine Connect permission decision for one registry tool.
+`user_tool_permissions` stores the user's MCP Nexus permission decision for one registry tool.
 
 ```text
 id uuid primary key
@@ -188,7 +188,7 @@ For local/dev testing only, Slice 8 can add a safe local completion endpoint tha
 POST /connectors/:providerSlug/:mcpServerSlug/connection/local-complete
 ```
 
-This endpoint is allowed only when `PINE_ENV=local` and `AUTH_MODE=dev`. It creates an active connection and vault token using fake local-only token values that still pass through the encryption path. This gives developers a way to test connection persistence without a real provider OAuth callback.
+This endpoint is allowed only when `MCP_NEXUS_ENV=local` and `AUTH_MODE=dev`. It creates an active connection and vault token using fake local-only token values that still pass through the encryption path. This gives developers a way to test connection persistence without a real provider OAuth callback.
 
 ### Disconnect
 

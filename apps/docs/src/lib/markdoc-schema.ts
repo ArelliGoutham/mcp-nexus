@@ -110,7 +110,7 @@ export const markdocSchema: MarkdocSchema = {
 };
 
 const environmentDependentUrlPattern =
-  /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|[^/\s)]*(?:pine-connect|mcp-nexus|internal|corp|local)[^/\s)]*)[^\s)]*/i;
+  /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|[^/\s)]*(?:mcp-nexus|mcp-nexus|internal|corp|local)[^/\s)]*)[^\s)]*/i;
 const unsafeHtmlPattern = /<\s*script\b|<[^>]+\son[a-z]+\s*=/i;
 const dynamicCodePattern = /\b(?:eval|Function)\s*\(/;
 

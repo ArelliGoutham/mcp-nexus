@@ -87,7 +87,7 @@ Likely files to modify:
   compact tables/lists, empty/error/loading states, dark mode, and mobile drawer/list behavior.
 - `docs/design/phase-6-visual-qa-checklist.md`: add Slice 56 admin visual QA evidence rows after
   implementation.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`: mark Slice 56 complete only after local
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`: mark Slice 56 complete only after local
   verification and merge.
 
 Files to avoid changing unless the coordinator explicitly expands scope:
@@ -111,10 +111,10 @@ Files to avoid changing unless the coordinator explicitly expands scope:
 - [ ] Run baseline tests:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx admin-shell.test.tsx admin-access-state.test.tsx admin-runtime-safety-controls.test.tsx
-pnpm --filter @pine-connect/web test -- admin-routes.test.tsx admin-ui-style.test.ts
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx admin-shell.test.tsx admin-access-state.test.tsx admin-runtime-safety-controls.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-routes.test.tsx admin-ui-style.test.ts
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected: current admin tests, typecheck, and lint pass before redesign begins. If any fail, record
@@ -158,7 +158,7 @@ gaps. Do not edit files.
 Recommended test command:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-view-model.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-view-model.test.ts
 ```
 
 Expected red result: fail because `admin-view-model.ts` does not exist.
@@ -183,7 +183,7 @@ Implementation constraints:
 - [ ] Run the focused test and confirm it passes:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-view-model.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-view-model.test.ts
 ```
 
 - [ ] Refactor helper names and types for clarity, then rerun the focused test.
@@ -191,8 +191,8 @@ pnpm --filter @pine-connect/web test -- admin-view-model.test.ts
 - [ ] Run typecheck and lint:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 - [ ] Complete the required review block for Task 1.
@@ -224,7 +224,7 @@ git commit -m "feat: add admin display view models"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-shell.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-shell.test.tsx
 ```
 
 Expected red result: fail on missing grouped labels or updated compact link labels.
@@ -246,7 +246,7 @@ Constraints:
 - [ ] Run focused and style tests:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-shell.test.tsx admin-ui-style.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-shell.test.tsx admin-ui-style.test.ts
 ```
 
 - [ ] Refactor duplicated nav constants into the helper or a single local constant, then rerun tests.
@@ -283,7 +283,7 @@ git commit -m "feat: compact admin navigation"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected red result: fail because the default heading/content is still registry-first or because new
@@ -312,7 +312,7 @@ Implementation constraints:
 - [ ] Run focused tests:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 - [ ] Refactor large render blocks into local subcomponents or separate admin components only if it
@@ -321,8 +321,8 @@ pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
 - [ ] Run typecheck and lint:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 - [ ] Complete the required review block for Task 3.
@@ -356,7 +356,7 @@ git commit -m "feat: add admin governance overview"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected red result: fail on new compact surface labels, disabled reason text, or responsive region
@@ -405,7 +405,7 @@ git commit -m "feat: refine admin organization policy surface"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx admin-ui-style.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx admin-ui-style.test.ts
 ```
 
 Expected red result: fail on new responsive class contracts or compact row regions.
@@ -463,7 +463,7 @@ git commit -m "feat: make admin registry surfaces responsive"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx admin-runtime-safety-controls.test.tsx admin-access-state.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx admin-runtime-safety-controls.test.tsx admin-access-state.test.tsx
 ```
 
 Expected red result: fail on compact account/settings or new audit/operations region labels.
@@ -507,7 +507,7 @@ git commit -m "feat: polish admin operations audit and account states"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-ui-style.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-ui-style.test.ts
 ```
 
 Expected red result: fail on new CSS contracts.
@@ -522,7 +522,7 @@ Expected red result: fail on new CSS contracts.
 - [ ] Start the local web app for visual QA:
 
 ```bash
-pnpm --filter @pine-connect/web dev
+pnpm --filter @mcp-nexus/web dev
 ```
 
 Use an available port if the default is occupied.
@@ -566,14 +566,14 @@ git commit -m "test: add admin visual qa evidence"
 ## Task 8: Final Verification, No-Secret Scan, And Merge Gate
 
 **Files:**
-- Modify after successful verification: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify after successful verification: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - No app code changes unless a verification failure requires a focused fix and repeat of the task
   review block.
 
 - [ ] Run focused admin tests:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx admin-shell.test.tsx admin-access-state.test.tsx admin-runtime-safety-controls.test.tsx admin-routes.test.tsx admin-ui-style.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx admin-shell.test.tsx admin-access-state.test.tsx admin-runtime-safety-controls.test.tsx admin-routes.test.tsx admin-ui-style.test.ts
 ```
 
 Expected: pass.
@@ -581,7 +581,7 @@ Expected: pass.
 - [ ] Run the full web test suite:
 
 ```bash
-pnpm --filter @pine-connect/web test
+pnpm --filter @mcp-nexus/web test
 ```
 
 Expected: pass.
@@ -589,8 +589,8 @@ Expected: pass.
 - [ ] Run typecheck and lint:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
-pnpm --filter @pine-connect/web lint
+pnpm --filter @mcp-nexus/web typecheck
+pnpm --filter @mcp-nexus/web lint
 ```
 
 Expected: pass.
@@ -609,7 +609,7 @@ Expected: pass.
 ```bash
 git diff --check
 git diff --cached --check
-rg -n "(refreshToken|authorizationCode|sessionToken|clientSecret|client_secret|apiKey|api_key|bearer\\s+|sk_live|sk_test|xox[baprs]-|token=|secret=|password=|endpointUrl|authConfigRef|providerResponse|rawPayload|cookie)" apps/web/src/components/admin apps/web/src/app/globals.css docs/design/phase-6-visual-qa-checklist.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+rg -n "(refreshToken|authorizationCode|sessionToken|clientSecret|client_secret|apiKey|api_key|bearer\\s+|sk_live|sk_test|xox[baprs]-|token=|secret=|password=|endpointUrl|authConfigRef|providerResponse|rawPayload|cookie)" apps/web/src/components/admin apps/web/src/app/globals.css docs/design/phase-6-visual-qa-checklist.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 ```
 
 Expected: no unsafe newly rendered secrets. Existing allowlisted test fixtures must be documented
@@ -618,13 +618,13 @@ and must assert that those strings are not rendered.
 - [ ] Run route smoke verification against the local dev server:
 
 ```bash
-pnpm --filter @pine-connect/web dev
+pnpm --filter @mcp-nexus/web dev
 ```
 
 Then verify HTTP 200 or successful rendered page for the admin routes listed in Task 7. Stop the dev
 server before final handoff.
 
-- [ ] Update `docs/product/2026-05-05-pine-connect-phase-tracker.md` only after all verification and
+- [ ] Update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` only after all verification and
 visual QA gates are complete.
 
 - [ ] Complete final compliance review:
@@ -645,7 +645,7 @@ QA.
 - [ ] Commit phase tracker update:
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: mark slice 56 admin redesign complete"
 ```
 

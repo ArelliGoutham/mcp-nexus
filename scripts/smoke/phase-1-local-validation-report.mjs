@@ -19,20 +19,20 @@ const defaultLocalCommandChecks = [
   },
   {
     id: 'config_schema_focused_test',
-    label: 'pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts',
+    label: 'pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts',
     status: 'pending',
     evidence: 'Caller-supplied local command evidence pending',
   },
   {
     id: 'router_runtime_policy_focused_test',
     label:
-      'pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts',
+      'pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts',
     status: 'pending',
     evidence: 'Caller-supplied local command evidence pending',
   },
   {
     id: 'docs_typecheck_build',
-    label: 'pnpm --filter @pine-connect/docs typecheck && pnpm --filter @pine-connect/docs build',
+    label: 'pnpm --filter @mcp-nexus/docs typecheck && pnpm --filter @mcp-nexus/docs build',
     status: 'pending',
     evidence: 'Caller-supplied local command evidence pending',
   },

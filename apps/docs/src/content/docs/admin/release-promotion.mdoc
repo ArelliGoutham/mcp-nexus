@@ -27,7 +27,7 @@ Run these commands from the repository root in CI before promoting a release art
 | Lint checks | `pnpm lint` | Pass | Command name, commit, status |
 | Unit and smoke tests | `pnpm test` | Pass | Command name, commit, status |
 | OpenAPI generation | `pnpm docs:openapi` | Pass and artifact updated when API changes | Artifact path and checksum summary |
-| Docs verification | `pnpm --filter @pine-connect/docs check` | Pass | Page count and command status |
+| Docs verification | `pnpm --filter @mcp-nexus/docs check` | Pass | Page count and command status |
 | Deployment config smoke | `pnpm smoke:phase8:deployment-config` | Source pass, production evidence blocked or pass | Sanitized status only |
 | Metadata smoke | `pnpm smoke:phase8:metadata` | Source pass, remote evidence blocked or pass | Sanitized status only |
 | Readiness smoke | `pnpm smoke:phase8:readiness` | Source pass, operator evidence blocked or pass | Sanitized status only |

@@ -4,7 +4,7 @@ import type {
   ProviderOAuthStateStore,
 } from './provider-oauth-state-store.js';
 
-const keyPrefix = 'pine-connect:provider-oauth-state:';
+const keyPrefix = 'mcp-nexus:provider-oauth-state:';
 
 /**
  * Minimal Redis command surface needed by the provider OAuth state store.

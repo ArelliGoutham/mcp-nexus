@@ -8,12 +8,12 @@
 
 **Status:** Complete / accepted
 **Date:** 2026-05-22
-**Product doc:** `docs/product/2026-05-22-pine-connect-phase-11-sdk-package-publication-readiness.md`
+**Product doc:** `docs/product/2026-05-22-mcp-nexus-phase-11-sdk-package-publication-readiness.md`
 **Roadmap:** `docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md`
 
 ## Goal
 
-Define the publication contract for the Pine Connect SDK packages before any package metadata is
+Define the publication contract for the MCP Nexus SDK packages before any package metadata is
 implemented.
 
 This slice is intentionally docs-only. It must not change:
@@ -26,9 +26,9 @@ This slice is intentionally docs-only. It must not change:
 
 ## Packages Covered
 
-- `packages/sdk-client` currently named `@pine-connect/client`
-- `packages/sdk-provider` currently named `@pine-connect/provider`
-- `packages/sdk-safety` currently named `@pine-connect/sdk-safety`
+- `packages/sdk-client` currently named `@mcp-nexus/client`
+- `packages/sdk-provider` currently named `@mcp-nexus/provider`
+- `packages/sdk-safety` currently named `@mcp-nexus/sdk-safety`
 
 ## Publication Contract
 
@@ -36,9 +36,9 @@ This slice is intentionally docs-only. It must not change:
 
 The initial public package names should remain:
 
-- `@pine-connect/client`
-- `@pine-connect/provider`
-- `@pine-connect/sdk-safety`
+- `@mcp-nexus/client`
+- `@mcp-nexus/provider`
+- `@mcp-nexus/sdk-safety`
 
 Any later rename requires an explicit product decision before Slice 86 starts because name changes
 affect docs, examples, conformance tests, package scopes, and npm organization ownership.
@@ -95,7 +95,7 @@ real npm publication.
 
 The contract should require:
 
-- `publishConfig.access: "public"` for public npm readiness under the `@pine-connect/*` scope;
+- `publishConfig.access: "public"` for public npm readiness under the `@mcp-nexus/*` scope;
 - registry configuration only if needed by the organization;
 - no auth token, username, password, one-time password, or environment-specific secret values;
 - no public URL dependency beyond normal npm package metadata fields.
@@ -152,7 +152,7 @@ package.
 ### Dependency Boundaries
 
 The SDK packages must avoid pulling in server-only dependencies, workspace-only packages, test-only
-utilities, or runtime code that requires Pine Connect monorepo paths. Consumer-owned dependencies
+utilities, or runtime code that requires MCP Nexus monorepo paths. Consumer-owned dependencies
 must be peer dependencies only when the consumer must supply them.
 
 ### Security And No-Secrets Requirements
@@ -223,7 +223,7 @@ Later implementation slices must still report:
 Run:
 
 ```bash
-rg -n "Phase 11|Slice 85|Slice 86|Slice 87|Slice 88|Slice 89|publication_ready|published_to_npm|subagent-driven|no-secrets|SemVer|publishConfig|files" docs/product/2026-05-22-pine-connect-phase-11-sdk-package-publication-readiness.md docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md docs/superpowers/plans/2026-05-22-slice-85-sdk-package-metadata-and-publication-contract.md docs/product/2026-05-05-pine-connect-phase-tracker.md
+rg -n "Phase 11|Slice 85|Slice 86|Slice 87|Slice 88|Slice 89|publication_ready|published_to_npm|subagent-driven|no-secrets|SemVer|publishConfig|files" docs/product/2026-05-22-mcp-nexus-phase-11-sdk-package-publication-readiness.md docs/superpowers/plans/2026-05-22-phase-11-sdk-package-publication-readiness-roadmap.md docs/superpowers/plans/2026-05-22-slice-85-sdk-package-metadata-and-publication-contract.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git diff --check
 ```
 

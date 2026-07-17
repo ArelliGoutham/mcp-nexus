@@ -9,12 +9,12 @@
 the MCP Nexus app design language, and has no dependency on existing portal navigation.
 
 **Architecture:** Keep Slice 99 inside `apps/playground` and consume only public exports from
-`@pine-connect/playground`. The UI shell renders deterministic playground scenarios, MCP transcript
+`@mcp-nexus/playground`. The UI shell renders deterministic playground scenarios, MCP transcript
 examples, policy decisions, and sanitized evidence summaries without calling live providers or
 importing internals from `apps/api`, `apps/web`, `apps/docs`, or existing portal packages.
 
 **Tech Stack:** Next.js app router, React server components, TypeScript, Vitest with Testing
-Library, playground-local CSS, public `@pine-connect/playground` package exports, MCP Nexus design
+Library, playground-local CSS, public `@mcp-nexus/playground` package exports, MCP Nexus design
 tokens and app-shell patterns. Dockerfiles and container image definitions are out of scope.
 
 ---
@@ -23,8 +23,8 @@ tokens and app-shell patterns. Dockerfiles and container image definitions are o
 
 - Follow `docs/engineering/agent-development-process.md` exactly for implementation, review, and
   completion reporting.
-- Follow Phase 13 in `docs/product/2026-05-05-pine-connect-phase-tracker.md`.
-- Follow `docs/product/2026-05-22-pine-connect-phase-13-playground-service.md`.
+- Follow Phase 13 in `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`.
+- Follow `docs/product/2026-05-22-mcp-nexus-phase-13-playground-service.md`.
 - Follow the Slice 99 entry in
   `docs/superpowers/plans/2026-05-22-phase-13-playground-service-roadmap.md`.
 - Use `docs/design/mcp-nexus-design-prototype.html` only as visual reference; do not import code
@@ -87,7 +87,7 @@ This plan file is the only file created by this spec-writing task.
 
 ## Architecture Boundaries
 
-- `apps/playground` may import public exports from `@pine-connect/playground`.
+- `apps/playground` may import public exports from `@mcp-nexus/playground`.
 - `apps/playground` must not import source files from `packages/playground/src/*` directly.
 - `apps/playground` must not import from `apps/api`, `apps/web`, `apps/docs`, or existing portal
   shells/navigation/components.
@@ -135,7 +135,7 @@ browser. Completion requires:
 - No raw prompts, raw MCP tool arguments, provider payloads, provider tokens, access tokens, refresh
   tokens, cookies, auth codes, passwords, API keys, private keys, database URLs, Redis URLs, or live
   endpoints in page markup, tests, CSS, snapshots, or comments.
-- JSON-RPC examples must come from `@pine-connect/playground` sanitized public helpers.
+- JSON-RPC examples must come from `@mcp-nexus/playground` sanitized public helpers.
 - Evidence preview must be a bounded synthetic summary, not a real export.
 - Disabled state must be visible when `PLAYGROUND_ENABLED=false`.
 - Production execution must remain visually blocked when `PLAYGROUND_ALLOW_PRODUCTION_EXECUTION=false`.
@@ -249,7 +249,7 @@ it('renders scenario, actor, connector, and tool selectors as labelled controls'
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- page.test.tsx
+pnpm --filter @mcp-nexus/playground-app test -- page.test.tsx
 ```
 
 Expected: FAIL because the current page does not expose all named workbench panel regions or
@@ -312,7 +312,7 @@ it('does not render links to existing portals from the playground shell', () => 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- page.test.tsx
+pnpm --filter @mcp-nexus/playground-app test -- page.test.tsx
 ```
 
 Expected: FAIL because the current starter shell does not render the transcript, JSON-RPC viewer,
@@ -371,7 +371,7 @@ describe('createPlaygroundWorkbenchModel', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-workbench-model.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-workbench-model.test.ts
 ```
 
 Expected: FAIL because the model module does not exist.
@@ -379,14 +379,14 @@ Expected: FAIL because the model module does not exist.
 - [ ] **Step 3: Implement the smallest model**
 
 Create `apps/playground/src/lib/playground-workbench-model.ts` with data derived from public
-`@pine-connect/playground` exports only. Keep all values synthetic.
+`@mcp-nexus/playground` exports only. Keep all values synthetic.
 
 ```ts
 import {
   createPlaygroundMcpConversationExample,
   playgroundScenarios,
   simulatePlaygroundPolicyDecision,
-} from '@pine-connect/playground';
+} from '@mcp-nexus/playground';
 
 type ModelInput = {
   enabled: boolean;
@@ -473,7 +473,7 @@ export const createPlaygroundWorkbenchModel = (input: ModelInput) => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- playground-workbench-model.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- playground-workbench-model.test.ts
 ```
 
 Expected: PASS.
@@ -488,7 +488,7 @@ Expected: PASS.
 - [ ] **Step 1: Implement the minimum UI that satisfies the page tests**
 
 Keep `export const dynamic = 'force-dynamic';`. Load runtime config from
-`@pine-connect/playground`. Render only playground-owned shell markup.
+`@mcp-nexus/playground`. Render only playground-owned shell markup.
 
 If keeping the UI in `page.tsx`, structure it like this:
 
@@ -498,7 +498,7 @@ import {
   loadPlaygroundRuntimeConfig,
   playgroundScenarios,
   simulatePlaygroundPolicyDecision,
-} from '@pine-connect/playground';
+} from '@mcp-nexus/playground';
 
 export const dynamic = 'force-dynamic';
 
@@ -656,7 +656,7 @@ export default function PlaygroundHomePage() {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- page.test.tsx
+pnpm --filter @mcp-nexus/playground-app test -- page.test.tsx
 ```
 
 Expected: PASS after markup and accessible names match the tests.
@@ -773,7 +773,7 @@ Adjust class names to the final markup. Preserve focus-visible styling and `lett
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test -- page.test.tsx
+pnpm --filter @mcp-nexus/playground-app test -- page.test.tsx
 ```
 
 Expected: PASS.
@@ -789,9 +789,9 @@ Expected: PASS.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app lint
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app lint
 ```
 
 Expected: all pass.
@@ -801,7 +801,7 @@ Expected: all pass.
 Run:
 
 ```bash
-rg -n "from ['\\\"](@pine-connect/(api|web|docs)|\\.\\./\\.\\./api|\\.\\./\\.\\./web|\\.\\./\\.\\./docs|apps/api|apps/web|apps/docs)" apps/playground/src || true
+rg -n "from ['\\\"](@mcp-nexus/(api|web|docs)|\\.\\./\\.\\./api|\\.\\./\\.\\./web|\\.\\./\\.\\./docs|apps/api|apps/web|apps/docs)" apps/playground/src || true
 rg -n "playground" apps/api apps/web apps/docs || true
 ```
 
@@ -861,10 +861,10 @@ Expected: no output.
 Run before claiming Slice 99 complete:
 
 ```bash
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app lint
-rg -n "from ['\\\"](@pine-connect/(api|web|docs)|\\.\\./\\.\\./api|\\.\\./\\.\\./web|\\.\\./\\.\\./docs|apps/api|apps/web|apps/docs)" apps/playground/src || true
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app lint
+rg -n "from ['\\\"](@mcp-nexus/(api|web|docs)|\\.\\./\\.\\./api|\\.\\./\\.\\./web|\\.\\./\\.\\./docs|apps/api|apps/web|apps/docs)" apps/playground/src || true
 rg -n "playground" apps/api apps/web apps/docs || true
 find apps/playground -maxdepth 2 -iname '*dockerfile*' -o -name 'Dockerfile'
 git diff --check

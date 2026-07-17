@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED PROCESS: Follow `docs/engineering/agent-development-process.md`. Implementation is inline-only for this slice unless the user changes that instruction. Treat each task as an isolated “subagent-like” unit: finish the task’s spec check, content-quality check, security review, audit review, observability review, and focused verification before moving to the next task.
 
-**Goal:** Add provider-facing Docusaurus onboarding and sandbox documentation so external provider developers can integrate, validate, and submit MCP servers without ad hoc Pine Connect guidance.
+**Goal:** Add provider-facing Docusaurus onboarding and sandbox documentation so external provider developers can integrate, validate, and submit MCP servers without ad hoc MCP Nexus guidance.
 
 **Architecture:** Create a dedicated provider onboarding docs category under the existing Docusaurus developer guide, split the content by developer workflow stage, link to generated API reference pages, and update roadmap/tracker docs. This slice is documentation-only and must not change runtime behavior, API schemas, generated OpenAPI artifacts, or portal code.
 
-**Tech Stack:** Docusaurus Markdown/MDX, TypeScript sidebar config, existing generated OpenAPI docs, existing Phase 4 developer onboarding docs, `rg` secret scans, `pnpm --filter @pine-connect/docs build`.
+**Tech Stack:** Docusaurus Markdown/MDX, TypeScript sidebar config, existing generated OpenAPI docs, existing Phase 4 developer onboarding docs, `rg` secret scans, `pnpm --filter @mcp-nexus/docs build`.
 
 ---
 
@@ -16,7 +16,7 @@
 - Follow `docs/engineering/agent-development-process.md`.
 - This slice is docs-only. Do not edit API, web, db, config, generated OpenAPI JSON/MDX artifacts, or runtime code.
 - Do not use dispatched subagents. Perform the same review checks inline after each task.
-- Do not hardcode changing environment values as authoritative production values. Use example domains such as `provider.example`, `pine-connect.example.test`, and `sandbox.provider.example`.
+- Do not hardcode changing environment values as authoritative production values. Use example domains such as `provider.example`, `mcp-nexus.example.test`, and `sandbox.provider.example`.
 - Do not include real tokens, refresh tokens, auth codes, cookies, passwords, OTPs, API keys, client secrets, callback state, session IDs, raw provider bodies, raw auth metadata, or private provider hostnames.
 - Every task is complete only after its own task gate below is checked.
 
@@ -49,7 +49,7 @@ Modify:
 - `apps/docs/docs/developer-guide/provider-developer-membership.md`
 - `apps/docs/docs/validation/overview.md`
 - `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Do not modify:
 
@@ -94,10 +94,10 @@ sidebar_label: Overview
 ```
 
 - [x] The overview page must state:
-  - Pine Connect Phase 4 is controlled onboarding, not a public marketplace.
+  - MCP Nexus Phase 4 is controlled onboarding, not a public marketplace.
   - A provider developer needs `provider_developer` plus active provider membership.
   - Developers can submit metadata, run validation, preview tools, and read safe review feedback.
-  - Pine admins/security admins retain production approval and final tool decisions.
+  - MCP Nexus admins/security admins retain production approval and final tool decisions.
   - Developers must never submit secrets in text fields, screenshots, docs, tickets, or review comments.
 - [x] Link the overview page to:
   - `/developer-guide/provider-developer-membership`
@@ -107,7 +107,7 @@ sidebar_label: Overview
 - [x] Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 1.
@@ -142,7 +142,7 @@ sidebar_label: Submission lifecycle
 - [x] Document allowed developer actions:
   - create drafts for owned providers.
   - edit `draft` and `changes_requested` submissions.
-  - submit drafts to Pine review.
+  - submit drafts to MCP Nexus review.
   - read safe developer-visible review feedback.
 - [x] Document disallowed developer actions:
   - approve submissions.
@@ -166,7 +166,7 @@ sidebar_label: Submission lifecycle
 
 ```bash
 rg -n "GET /developer/session|POST /developer/provider-submissions|POST /developer/mcp-server-submissions" apps/docs/docs/developer-guide/provider-onboarding/submission-lifecycle.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 2.
@@ -192,7 +192,7 @@ sidebar_label: MCP endpoint requirements
 ---
 ```
 
-- [x] Document that Pine Connect expects partner-hosted MCP servers.
+- [x] Document that MCP Nexus expects partner-hosted MCP servers.
 - [x] Document transport expectations:
   - endpoint accepts MCP JSON-RPC over the declared transport.
   - `initialize` must complete within validation timeout.
@@ -225,7 +225,7 @@ sidebar_label: MCP endpoint requirements
 
 ```bash
 rg -n "production no-auth|initialize|tools/list|safeHostSummary|sandbox.provider.example" apps/docs/docs/developer-guide/provider-onboarding/mcp-endpoint-requirements.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 3.
@@ -251,19 +251,19 @@ sidebar_label: OAuth requirements
 ---
 ```
 
-- [x] Document the distinction between Pine Connect OAuth and provider OAuth.
+- [x] Document the distinction between MCP Nexus OAuth and provider OAuth.
 - [x] Document provider auth boundaries:
   - `provider` boundary for shared provider-level auth.
   - `mcp_server` boundary for isolated server-level auth.
 - [x] Document OAuth metadata expectations:
-  - protected resource metadata when the MCP endpoint challenges Pine Connect.
+  - protected resource metadata when the MCP endpoint challenges MCP Nexus.
   - authorization server metadata where applicable.
   - callback URL registration per environment.
 - [x] Include only fake callback examples:
 
 ```text
-https://pine-connect.example.test/provider/oauth/callback
-https://sandbox.pine-connect.example.test/provider/oauth/callback
+https://mcp-nexus.example.test/provider/oauth/callback
+https://sandbox.mcp-nexus.example.test/provider/oauth/callback
 ```
 
 - [x] Add a “Never share” list:
@@ -281,8 +281,8 @@ https://sandbox.pine-connect.example.test/provider/oauth/callback
 - [x] Run:
 
 ```bash
-rg -n "Pine Connect OAuth|provider OAuth|provider boundary|mcp_server|Never share|pine-connect.example.test" apps/docs/docs/developer-guide/provider-onboarding/oauth-requirements.md
-pnpm --filter @pine-connect/docs build
+rg -n "MCP Nexus OAuth|provider OAuth|provider boundary|mcp_server|Never share|mcp-nexus.example.test" apps/docs/docs/developer-guide/provider-onboarding/oauth-requirements.md
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 4.
@@ -314,7 +314,7 @@ sidebar_label: Tool metadata and risk
   - risk notes.
   - visibility rationale.
   - schema clarification.
-- [x] Document Pine Connect owns final:
+- [x] Document MCP Nexus owns final:
   - category assignment.
   - risk level.
   - default permission.
@@ -336,18 +336,18 @@ sidebar_label: Tool metadata and risk
 - [x] Run:
 
 ```bash
-rg -n "advisory|Pine Connect owns final|checkout|payment|order placement|credentials|private URLs" apps/docs/docs/developer-guide/provider-onboarding/tool-metadata-risk.md
-pnpm --filter @pine-connect/docs build
+rg -n "advisory|MCP Nexus owns final|checkout|payment|order placement|credentials|private URLs" apps/docs/docs/developer-guide/provider-onboarding/tool-metadata-risk.md
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 5.
 
 Task 5 inline gate:
 
-- [x] Spec check: tool docs cover advisory suggestions, risk examples, and Pine final ownership.
+- [x] Spec check: tool docs cover advisory suggestions, risk examples, and MCP Nexus final ownership.
 - [x] Content-quality check: guidance is specific enough for providers to improve tool descriptions and schemas.
 - [x] Security review: docs prohibit credentials, private URLs, and raw customer data in tool metadata.
-- [x] Audit review: docs mention final review decisions are Pine-controlled and audit-eligible without requiring developers to access audit logs.
+- [x] Audit review: docs mention final review decisions are MCP Nexus-controlled and audit-eligible without requiring developers to access audit logs.
 - [x] Observability review: not applicable because tool metadata docs do not add runtime observability guidance.
 - [x] Focused verification: record tool metadata content scan and docs build result.
 
@@ -369,7 +369,7 @@ sidebar_label: Sandbox validation
   - draft MCP server and endpoint.
   - run endpoint validation.
   - run tool preview when validation passes.
-  - submit to Pine review.
+  - submit to MCP Nexus review.
 - [x] Include safe local example:
 
 ```text
@@ -406,7 +406,7 @@ Transport: streamable_http
 
 ```bash
 rg -n "localhost:4500/mcp|local no-auth|request ID|validation run ID|unsafe evidence|raw provider responses" apps/docs/docs/developer-guide/provider-onboarding/sandbox-validation.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 6.
@@ -414,7 +414,7 @@ pnpm --filter @pine-connect/docs build
 Task 6 inline gate:
 
 - [x] Spec check: sandbox docs cover local examples, validation flow, safe evidence, and unsafe evidence.
-- [x] Content-quality check: sandbox flow is actionable without requiring Pine database access.
+- [x] Content-quality check: sandbox flow is actionable without requiring MCP Nexus database access.
 - [x] Security review: docs limit no-auth examples to local/sandbox and prohibit sharing secrets or raw provider responses.
 - [x] Audit review: docs explain safe evidence boundaries without exposing audit internals to provider developers.
 - [x] Observability review: docs name safe support identifiers and warn against raw logs or token-bearing traces.
@@ -456,7 +456,7 @@ sidebar_label: Submission checklist
 
 ```bash
 rg -n "Provider Onboarding|provider-onboarding" apps/docs/sidebars.ts apps/docs/docs/developer-guide/provider-developer-membership.md apps/docs/docs/validation/overview.md
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Complete the **Per-Task Inline Gate** for Task 7.
@@ -464,7 +464,7 @@ pnpm --filter @pine-connect/docs build
 Task 7 inline gate:
 
 - [x] Spec check: checklist covers all acceptance criteria and links are placed in existing docs.
-- [x] Content-quality check: checklist items are concrete developer actions, not internal Pine operator steps.
+- [x] Content-quality check: checklist items are concrete developer actions, not internal MCP Nexus operator steps.
 - [x] Security review: checklist includes explicit secret-handling confirmation.
 - [x] Audit review: not applicable because this task only adds readiness checklist docs.
 - [x] Observability review: checklist references safe evidence and request identifiers through the sandbox page.
@@ -473,7 +473,7 @@ Task 7 inline gate:
 ## Task 8: Roadmap, Tracker, Secret Scan, And Final Verification
 
 - [x] Update `docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md` Slice 42 status to completed locally with residual boundary.
-- [x] Update `docs/product/2026-05-05-pine-connect-phase-tracker.md` Phase 4 progress with Slice 42 summary and residual boundary.
+- [x] Update `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` Phase 4 progress with Slice 42 summary and residual boundary.
 - [x] Run incomplete-marker scan:
 
 ```bash
@@ -511,7 +511,7 @@ Expected result: no unsafe example secrets. Matches for words in “never share�
 - [x] Run final docs build:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 - [x] Run final diff check:
@@ -523,7 +523,7 @@ git diff --check
 - [x] Commit with:
 
 ```bash
-git add apps/docs/sidebars.ts apps/docs/docs/developer-guide/provider-developer-membership.md apps/docs/docs/developer-guide/provider-onboarding apps/docs/docs/validation/overview.md docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md docs/superpowers/specs/2026-05-15-slice-42-provider-documentation-and-sandbox-guide-design.md
+git add apps/docs/sidebars.ts apps/docs/docs/developer-guide/provider-developer-membership.md apps/docs/docs/developer-guide/provider-onboarding apps/docs/docs/validation/overview.md docs/superpowers/plans/2026-05-11-phase-4-implementation-roadmap.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-15-slice-42-provider-documentation-and-sandbox-guide.md docs/superpowers/specs/2026-05-15-slice-42-provider-documentation-and-sandbox-guide-design.md
 git commit -m "docs: add provider onboarding sandbox guide"
 ```
 

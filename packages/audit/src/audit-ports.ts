@@ -3,7 +3,7 @@ import type { AlertSink } from './alert-sink.js';
 import type { ImmutableAuditSink } from './immutable-audit-sink.js';
 
 /**
- * Writes masked Pine Connect audit events to a durable sink.
+ * Writes masked MCP Nexus audit events to a durable sink.
  */
 export interface AuditEventWriter {
   write(event: AuditEvent): Promise<void>;

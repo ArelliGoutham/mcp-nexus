@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Slice 1 gives developers a local Pine Connect runtime with PostgreSQL, Redis, Keycloak, an API health endpoint, a web dashboard shell, and validated configuration.
+Slice 1 gives developers a local MCP Nexus runtime with PostgreSQL, Redis, Keycloak, an API health endpoint, a web dashboard shell, and validated configuration.
 
 ## Prerequisites
 
@@ -123,7 +123,7 @@ The smoke completes the local-only connection flow, verifies the persisted
 connection becomes active, reads the tool permission list, and exercises allow,
 deny, and revoke for one listed tool. After the allow mutation, it also checks
 that MCP `tools/list` includes the policy-gated external tool
-`local_test_echo__echo`, calls that tool through Pine Connect when allowed, and
+`local_test_echo__echo`, calls that tool through MCP Nexus when allowed, and
 verifies a direct call is blocked after explicit deny.
 
 ## Runtime Policy Configuration
@@ -184,7 +184,7 @@ After migrations, seed deterministic local registry fixtures:
 set -a; . ./.env; set +a; pnpm db:seed:registry
 ```
 
-The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. In the default `PINE_ENV=local` runtime, only the active `local_test/echo` endpoint appears in the local connector catalog and MCP management tool tests. Swiggy endpoint URLs are non-secret example metadata; those endpoints are seeded as `environment: dev` and `status: draft`, so Swiggy appears locally only after an active endpoint exists for the current environment through admin-managed registry configuration.
+The seed adds a local no-auth MCP fixture for local-only validation and Swiggy example registry records for Food, Instamart, and Dineout. In the default `MCP_NEXUS_ENV=local` runtime, only the active `local_test/echo` endpoint appears in the local connector catalog and MCP management tool tests. Swiggy endpoint URLs are non-secret example metadata; those endpoints are seeded as `environment: dev` and `status: draft`, so Swiggy appears locally only after an active endpoint exists for the current environment through admin-managed registry configuration.
 
 ## Run Apps For Focused Package Development
 
@@ -228,7 +228,7 @@ http://localhost:3002
 The generated OpenAPI artifact is written to:
 
 ```text
-apps/docs/static/openapi/pine-connect-api.json
+apps/docs/static/openapi/mcp-nexus-api.json
 ```
 
 ## Verify Health
@@ -240,7 +240,7 @@ curl http://localhost:4000/health
 Expected response:
 
 ```json
-{ "status": "ok", "service": "pine-connect-api", "environment": "local" }
+{ "status": "ok", "service": "mcp-nexus-api", "environment": "local" }
 ```
 
 ## Connector Portal And Deep Links
@@ -259,13 +259,13 @@ Local URLs:
 
 ```text
 Web portal: http://localhost:3000/connectors
-Local auth: http://localhost:3000/auth/pine-connect
+Local auth: http://localhost:3000/auth/mcp-nexus
 API session check: http://localhost:4000/auth/session
 ```
 
 Redis is required for deep-link creation and consumption in the local runtime. The API stores short-lived deep-link operational state in Redis while the web app consumes opaque `session` links through authenticated API calls.
 
-In `PINE_ENV=local` with `AUTH_MODE=dev`, consuming a valid
+In `MCP_NEXUS_ENV=local` with `AUTH_MODE=dev`, consuming a valid
 `connect_connector` deep link enables a local completion call at
 `POST /connectors/local_test/echo/connection/local-complete`. This stores a
 local demo connection and local vault token metadata so
@@ -286,27 +286,27 @@ Connect route: http://localhost:3000/connectors/local_test/echo/connect
 Permissions route: http://localhost:3000/connectors/local_test/echo/permissions
 ```
 
-Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active endpoint for the current `PINE_ENV`. The seeded Swiggy records are example metadata and do not appear in the default local catalog because their endpoints are `environment: dev` and `status: draft`.
+Use Swiggy targets such as `swiggy/instamart` only after Swiggy has an active endpoint for the current `MCP_NEXUS_ENV`. The seeded Swiggy records are example metadata and do not appear in the default local catalog because their endpoints are `environment: dev` and `status: draft`.
 
 External tool exposure is policy-gated. MCP `tools/list` includes external
 tools only after registry, endpoint, connection, scope, no-auth policy, and
 permission checks pass for the authenticated user. Inserted Slice 10 completed
-Pine Connect Keycloak browser login and MCP OAuth authorize resume. Slice 11B
+MCP Nexus Keycloak browser login and MCP OAuth authorize resume. Slice 11B
 validates the local no-auth downstream fixture call and documents the
-credential-gated Swiggy validation path. The local completion path proves Pine
+credential-gated Swiggy validation path. The local completion path proves MCP Nexus
 Connect persistence, vault boundaries, deep-link handling, permission mutation
 behavior, external tool exposure, approved local provider routing, and blocked
 local provider routing without using real provider credentials.
 
 ## Local Auth Note
 
-`AUTH_MODE=dev` is valid only with `PINE_ENV=local`. `AUTH_MODE=keycloak` uses the local Keycloak realm. See [Auth Local Testing](auth-local-testing.md) for local dev-auth, Keycloak, and HTTPS tunnel auth steps.
+`AUTH_MODE=dev` is valid only with `MCP_NEXUS_ENV=local`. `AUTH_MODE=keycloak` uses the local Keycloak realm. See [Auth Local Testing](auth-local-testing.md) for local dev-auth, Keycloak, and HTTPS tunnel auth steps.
 
 For local browser auth, use the same loopback hostname for the web and API URLs. If the portal is opened on `localhost`, set `API_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` to `http://localhost:4000`; do not mix that with `127.0.0.1`.
 
 ## MCP OAuth Local Note
 
-The local runtime exposes Pine Connect OAuth metadata and dynamic client registration:
+The local runtime exposes MCP Nexus OAuth metadata and dynamic client registration:
 
 ```text
 Protected resource metadata: http://127.0.0.1:4000/.well-known/oauth-protected-resource

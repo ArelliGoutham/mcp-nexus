@@ -26,9 +26,9 @@ Phase 12 prepares the SDK publication operation; it does not publish to npm.
 
 In scope:
 
-- `@pine-connect/client`
-- `@pine-connect/provider`
-- `@pine-connect/sdk-safety`
+- `@mcp-nexus/client`
+- `@mcp-nexus/provider`
+- `@mcp-nexus/sdk-safety`
 - npm organization and access runbooks.
 - trusted publishing and provenance readiness.
 - release-candidate evidence aggregation.
@@ -80,14 +80,14 @@ human operator can perform the first public SDK release.
 Owned files:
 
 - Create `docs/operations/sdk-npm-organization-access-runbook.md`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
 
 Tasks:
 
 - [x] Create a runbook section for npm scope ownership:
-      - scope: `@pine-connect`
-      - packages: `@pine-connect/client`, `@pine-connect/provider`, `@pine-connect/sdk-safety`
+      - scope: `@mcp-nexus`
+      - packages: `@mcp-nexus/client`, `@mcp-nexus/provider`, `@mcp-nexus/sdk-safety`
       - expected access level: publish-capable maintainer or automation trusted publisher.
 - [x] Define release roles:
       - release owner;
@@ -102,8 +102,8 @@ Tasks:
       - no npm token committed or pasted into docs, tickets, logs, or evidence.
 - [x] Define access verification commands that are safe to run manually:
       - `npm whoami`
-      - `npm org ls @pine-connect`
-      - `npm access ls-packages @pine-connect`
+      - `npm org ls @mcp-nexus`
+      - `npm access ls-packages @mcp-nexus`
       These commands are documented only; Phase 12 automation must not require them.
 - [x] Define sanitized evidence fields:
       - operator name or role, not personal secrets;
@@ -114,20 +114,20 @@ Tasks:
       - no tokens, cookies, one-time passwords, recovery codes, or npm session details.
 - [x] Add Phase 12 tracker notes that Slice 90 is a runbook and does not publish packages.
 - [x] Run verification:
-      - `rg -n "npm publish|npm login|npm token|Actual npm publication|operator-owned" docs/operations docs/superpowers/plans docs/product/2026-05-05-pine-connect-phase-tracker.md`
+      - `rg -n "npm publish|npm login|npm token|Actual npm publication|operator-owned" docs/operations docs/superpowers/plans docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
       - `git diff --check`
 
 Deliverables:
 
 - [x] Created `docs/operations/sdk-npm-organization-access-runbook.md`.
-- [x] Documented npm scope ownership for `@pine-connect` and the SDK packages
-      `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+- [x] Documented npm scope ownership for `@mcp-nexus` and the SDK packages
+      `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`.
 - [x] Documented release roles for release owner, security reviewer, package reviewer, docs
       reviewer, and rollback owner.
 - [x] Documented pre-publish account requirements for npm 2FA, org/package access, recovery-code
       ownership outside the repository, and no npm tokens in docs, tickets, logs, or evidence.
-- [x] Documented `npm whoami`, `npm org ls @pine-connect`, and
-      `npm access ls-packages @pine-connect` as manual/operator-safe only; automation must not
+- [x] Documented `npm whoami`, `npm org ls @mcp-nexus`, and
+      `npm access ls-packages @mcp-nexus` as manual/operator-safe only; automation must not
       require them.
 - [x] Documented sanitized evidence fields and forbidden values.
 - [x] Updated the Phase 12 tracker note that Slice 90 is a runbook-only completion and does not
@@ -137,12 +137,12 @@ Process evidence:
 
 - Implementer: Codex implementation session for Slice 90.
 - Spec review: Pending human/agent reviewer; self-check performed against
-  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  `docs/product/2026-05-22-mcp-nexus-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
   and the Slice 90 requirements.
 - Code/security review: Pending human/agent reviewer; self-check performed for Markdown scope,
   no scripts, no npm registry mutation commands, and no credential material.
 - SDK impact: Applicable because Slice 90 governs SDK package publication access for
-  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+  `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`.
 - Audit eligibility: Not applicable because this is release documentation and does not change
   runtime product audit events.
 - Observability eligibility: Applicable as release-operational evidence; the runbook defines safe
@@ -151,7 +151,7 @@ Process evidence:
   cookies, session output, private keys, passwords, authorization codes, database URLs, Redis URLs,
   provider credentials, raw prompts, raw MCP tool arguments, or raw provider payloads were added.
 - Verification:
-  - `rg -n "npm publish|npm login|npm token|Actual npm publication|operator-owned" docs/operations docs/superpowers/plans docs/product/2026-05-05-pine-connect-phase-tracker.md`
+  - `rg -n "npm publish|npm login|npm token|Actual npm publication|operator-owned" docs/operations docs/superpowers/plans docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   - `git diff --check`
   - `git status --short`
 
@@ -187,7 +187,7 @@ Owned files:
 - Create `docs/operations/sdk-trusted-publishing-provenance-runbook.md`
 - Create `docs/templates/phase-12-sdk-trusted-publishing-evidence.md`
 - Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Tasks:
 
@@ -231,12 +231,12 @@ Process evidence:
 
 - Implementer: Codex implementation session for Slice 91.
 - Spec review: Reviewed `docs/engineering/agent-development-process.md`,
-  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  `docs/product/2026-05-22-mcp-nexus-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
   and the Slice 90 npm organization access runbook.
 - Code/security review: Self-check performed for Markdown scope, no workflow/script/package-script
   changes, no generated API docs, and no registry mutation automation.
 - SDK impact: Applicable because Slice 91 defines package provenance and publication identity for
-  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`. SDK runtime APIs,
+  `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`. SDK runtime APIs,
   package contents, package metadata, and generated docs were not changed.
 - Security impact: Applicable because the slice defines npm credential handling and release identity
   boundaries. Compliance passed by preferring trusted publishing, limiting token fallback to
@@ -286,7 +286,7 @@ Owned files:
 - Create `docs/templates/phase-12-sdk-release-candidate-evidence.md`
 - Modify `package.json`
 - Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Tasks:
 
@@ -346,7 +346,7 @@ Process evidence:
 
 - Implementer: Codex implementation session for Slice 92.
 - Spec review: Reviewed `docs/engineering/agent-development-process.md`,
-  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  `docs/product/2026-05-22-mcp-nexus-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
   Slice 90 npm organization access runbook, Slice 91 trusted publishing/provenance runbook, and the
   Phase 11 publication release-gate script.
 - TDD evidence: Red run of
@@ -357,7 +357,7 @@ Process evidence:
   runtime output only, no workflow files, no generated API docs, no registry mutation automation,
   and no npm publication commands.
 - SDK impact: Applicable because Slice 92 validates SDK package metadata and Phase 11 publication
-  readiness for `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`.
+  readiness for `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`.
   SDK runtime APIs and generated API docs were not changed.
 - Security impact: Applicable because the command writes release evidence. Compliance passed by
   scanning Phase 11 command output and generated evidence for bearer values, npm token forms, client
@@ -406,16 +406,16 @@ Owned files:
 - Create `docs/templates/phase-12-sdk-operator-publication-evidence.md`
 - Modify `apps/docs/src/content/sdks/installation.mdoc`
 - Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Tasks:
 
 - [x] Document pre-publish commands:
       - `pnpm smoke:phase11:sdk-publication-release-gate`
       - `pnpm smoke:phase12:sdk-release-candidate`
-      - `pnpm --filter @pine-connect/client typecheck`
-      - `pnpm --filter @pine-connect/provider typecheck`
-      - `pnpm --filter @pine-connect/sdk-safety typecheck`
+      - `pnpm --filter @mcp-nexus/client typecheck`
+      - `pnpm --filter @mcp-nexus/provider typecheck`
+      - `pnpm --filter @mcp-nexus/sdk-safety typecheck`
 - [x] Document manual publish commands as operator-only examples:
       - one command per package from its package directory;
       - explicit instruction that Codex, local smoke scripts, and CI readiness checks must not run
@@ -442,16 +442,16 @@ Tasks:
 - [x] Update SDK installation docs to link this runbook while preserving the statement that actual
       npm publication has not been performed until operator evidence exists.
 - [x] Run verification:
-      - `pnpm --filter @pine-connect/docs check`
-      - `pnpm --filter @pine-connect/docs test`
+      - `pnpm --filter @mcp-nexus/docs check`
+      - `pnpm --filter @mcp-nexus/docs test`
       - `rg -n "Actual npm publication has not been performed|operator-owned|npm publish" apps/docs/src/content/sdks docs/operations docs/templates`
       - `git diff --check`
 
 Implementation notes:
 
 - [x] Created `docs/operations/sdk-manual-publish-and-rollback-runbook.md` as a human/operator-owned
-      first-publication and rollback procedure for `@pine-connect/client`, `@pine-connect/provider`,
-      and `@pine-connect/sdk-safety`.
+      first-publication and rollback procedure for `@mcp-nexus/client`, `@mcp-nexus/provider`,
+      and `@mcp-nexus/sdk-safety`.
 - [x] Created `docs/templates/phase-12-sdk-operator-publication-evidence.md` as a placeholder-only
       sanitized publication evidence template with package, version, source commit, operator role,
       publish timestamp, provenance, public registry visibility, public install, import/typecheck,
@@ -464,7 +464,7 @@ Process evidence:
 
 - Implementer: Codex implementation session for Slice 93.
 - Spec review: Reviewed `docs/engineering/agent-development-process.md`,
-  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  `docs/product/2026-05-22-mcp-nexus-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
   Slice 90 npm organization access runbook, Slice 91 trusted publishing/provenance runbook, Slice 92
   release-candidate evidence template, and SDK installation docs.
 - TDD evidence: Not applicable because Slice 93 is documentation/template-only and adds no runtime
@@ -474,7 +474,7 @@ Process evidence:
   scripts, no generated API docs, no registry command execution, and no automation that publishes,
   logs in, handles tokens, deprecates, unpublishes, or queries public registry state.
 - SDK impact: Applicable because Slice 93 documents first-publication and rollback procedure for
-  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`. SDK runtime APIs,
+  `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`. SDK runtime APIs,
   package metadata, package contents, and generated API docs were not changed.
 - Security impact: Applicable because the runbook and evidence template define publication,
   rollback, token fallback, token revocation, and evidence handling. Compliance passed by keeping
@@ -490,8 +490,8 @@ Process evidence:
 - Security/no-secrets result: Passed documentation review; no secret values or sensitive outputs were
   added.
 - Focused verification:
-  - `pnpm --filter @pine-connect/docs check`
-  - `pnpm --filter @pine-connect/docs test`
+  - `pnpm --filter @mcp-nexus/docs check`
+  - `pnpm --filter @mcp-nexus/docs test`
   - `rg -n "Actual npm publication has not been performed|operator-owned|npm publish" apps/docs/src/content/sdks docs/operations docs/templates`
   - `git diff --check`
   - `git status --short`
@@ -530,7 +530,7 @@ Owned files:
 - Modify `apps/docs/src/content/sdks/installation.mdoc`
 - Modify `apps/docs/src/content/sdk-content.test.ts`
 - Modify `docs/superpowers/plans/2026-05-22-phase-12-sdk-publishing-operator-handoff-roadmap.md`
-- Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 Tasks:
 
@@ -553,8 +553,8 @@ Tasks:
 - [x] Run verification:
       - `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs`
       - `pnpm smoke:phase12:sdk-post-publish-activation`
-      - `pnpm --filter @pine-connect/docs check`
-      - `pnpm --filter @pine-connect/docs test`
+      - `pnpm --filter @mcp-nexus/docs check`
+      - `pnpm --filter @mcp-nexus/docs test`
       - `git diff --check`
 
 Implementation notes:
@@ -562,7 +562,7 @@ Implementation notes:
 - [x] Created `scripts/smoke/phase-12-sdk-post-publish-activation-report.mjs` as a filesystem-only
       activation gate. It reads SDK package manifests, validates docs activation wording, and reads
       optional JSON operator evidence from an explicit path or
-      `PINE_CONNECT_SDK_POST_PUBLISH_EVIDENCE`.
+      `MCP_NEXUS_SDK_POST_PUBLISH_EVIDENCE`.
 - [x] Created `scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs` with TDD coverage
       for default blocked state, pass-capable sanitized evidence, partial evidence remaining blocked,
       environment-variable evidence input, and secret/auth-material rejection.
@@ -577,13 +577,13 @@ Process evidence:
 
 - Implementer: Codex implementation session for Slice 94.
 - Spec review: Reviewed `docs/engineering/agent-development-process.md`,
-  `docs/product/2026-05-22-pine-connect-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
+  `docs/product/2026-05-22-mcp-nexus-phase-12-sdk-publishing-operator-handoff.md`, this roadmap,
   SDK installation docs/content tests, Slice 92 report style, and Phase 11/Slice 92 sensitive
   evidence scanner patterns.
 - TDD evidence: Red run of
   `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs` failed because
   the package script was missing and the report module did not exist. Red run of
-  `pnpm --filter @pine-connect/docs test -- sdk-content.test.ts` failed because installation docs
+  `pnpm --filter @mcp-nexus/docs test -- sdk-content.test.ts` failed because installation docs
   lacked the Slice 94 activation gate wording. Green focused runs passed after implementation.
 - Code/security review: Self-check performed for filesystem-only reads, no child-process execution,
   no npm registry commands, no workflow files, no generated API docs, no committed runtime evidence,
@@ -602,7 +602,7 @@ Process evidence:
   material or raw provider/prompt/tool payload evidence was added.
 - Focused verification:
   - `node --test scripts/smoke/phase-12-sdk-post-publish-activation-report.test.mjs`
-  - `pnpm --filter @pine-connect/docs test -- sdk-content.test.ts`
+  - `pnpm --filter @mcp-nexus/docs test -- sdk-content.test.ts`
 
 Security compliance:
 
@@ -636,8 +636,8 @@ Phase 12 can be called locally complete when:
 - [x] `pnpm smoke:phase11:sdk-publication-release-gate` passes.
 - [x] `pnpm smoke:phase12:sdk-release-candidate` passes.
 - [x] `pnpm smoke:phase12:sdk-post-publish-activation` passes in blocked-by-default mode.
-- [x] `pnpm --filter @pine-connect/docs check` passes.
-- [x] `pnpm --filter @pine-connect/docs test` passes.
+- [x] `pnpm --filter @mcp-nexus/docs check` passes.
+- [x] `pnpm --filter @mcp-nexus/docs test` passes.
 - [x] `git ls-files '*.tgz' '*.tar.gz' 'outputs/**' '.tmp/**'` returns no tracked generated artifacts.
 - [x] `git diff --check` passes.
 

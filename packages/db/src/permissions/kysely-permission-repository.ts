@@ -1,7 +1,7 @@
 import {
   type UserToolPermission,
   type UserToolPermissionRepository,
-} from '@pine-connect/permissions';
+} from '@mcp-nexus/permissions';
 import { type Kysely, type Selectable } from 'kysely';
 import type {
   McpToolTable,
@@ -109,7 +109,7 @@ export class KyselyPermissionRepository implements UserToolPermissionRepository 
       .executeTakeFirst();
 
     if (!user) {
-      throw new Error(`Pine user not found: ${userId}`);
+      throw new Error(`MCP Nexus user not found: ${userId}`);
     }
 
     return user;

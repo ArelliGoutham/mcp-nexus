@@ -40,7 +40,7 @@ export function MarketplaceListingDetailView(props: {
                   setErrorState({
                     providerSlug: props.providerSlug,
                     mcpServerSlug: props.mcpServerSlug,
-                    message: 'Pine Connect could not find that marketplace listing.',
+                    message: 'MCP Nexus could not find that marketplace listing.',
                   });
                   return;
                 }
@@ -121,7 +121,7 @@ export function MarketplaceListingDetailView(props: {
           <p className="eyebrow">Account</p>
           <h2>Connect MCP Nexus</h2>
         </header>
-        <a className="auth-primary-action" href="/auth/pine-connect">
+        <a className="auth-primary-action" href="/auth/mcp-nexus">
           Sign in or create account
         </a>
       </UserPortalShell>
@@ -189,7 +189,7 @@ export function MarketplaceListingDetailView(props: {
           <header className="section-head">
             <div>
               <h3>Verification badges</h3>
-              <p>Pine Connect reviewed trust signals for the scoped environment.</p>
+              <p>MCP Nexus reviewed trust signals for the scoped environment.</p>
             </div>
           </header>
           <div className="pc-card-stack">

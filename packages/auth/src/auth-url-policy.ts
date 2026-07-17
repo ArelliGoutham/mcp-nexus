@@ -1,5 +1,5 @@
 const DEFAULT_RETURN_PATH = '/connectors';
-const AUTH_PAGE_RETURN_PATH = '/auth/pine-connect';
+const AUTH_PAGE_RETURN_PATH = '/auth/mcp-nexus';
 const OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
 const MAX_NESTED_AUTH_URL_DEPTH = 3;
 const MAX_URL_VALUE_DECODE_PASSES = 2;
@@ -102,7 +102,7 @@ const COLLAPSED_SENSITIVE_AUTH_QUERY_STEMS = [
 const COLLAPSED_SENSITIVE_AUTH_QUERY_SUFFIXES = ['', 'header', 'value'] as const;
 
 /**
- * Public URL origins used to resolve safe Pine Connect auth return targets.
+ * Public URL origins used to resolve safe MCP Nexus auth return targets.
  */
 export interface AuthReturnToConfig {
   /** Public web portal base URL. */
@@ -222,7 +222,7 @@ function isSafeNestedAuthUrl(value: string): boolean {
 }
 
 /**
- * Resolves a return target into an absolute Pine Connect URL or rejects it when it is unsafe.
+ * Resolves a return target into an absolute MCP Nexus URL or rejects it when it is unsafe.
  */
 export function resolveSafeAuthReturnTo(
   config: AuthReturnToConfig,
@@ -262,7 +262,7 @@ export function resolveSafeAuthReturnTo(
 }
 
 /**
- * Returns true when a return target is safe for Pine Connect auth resume.
+ * Returns true when a return target is safe for MCP Nexus auth resume.
  */
 export function isSafeAuthReturnTo(config: AuthReturnToConfig, value: string | undefined): boolean {
   return resolveSafeAuthReturnTo(config, value) !== null;

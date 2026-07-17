@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const contentRoot = join(process.cwd(), 'src/content/sdks');
-const openApiArtifactPath = join(process.cwd(), 'static/openapi/pine-connect-api.json');
+const openApiArtifactPath = join(process.cwd(), 'static/openapi/mcp-nexus-api.json');
 const packageReadmeRoot = join(process.cwd(), '../../packages');
 
 function readSdkPage(fileName: string) {
@@ -25,32 +25,32 @@ describe('SDK authored docs', () => {
     const combined = `${overview}\n${installation}`;
 
     for (const packageName of [
-      '@pine-connect/client',
-      '@pine-connect/provider',
-      '@pine-connect/sdk-safety',
+      '@mcp-nexus/client',
+      '@mcp-nexus/provider',
+      '@mcp-nexus/sdk-safety',
     ]) {
       expect(combined).toContain(packageName);
       expect(combined).toContain(`npm install ${packageName}`);
     }
 
     for (const tarball of [
-      'outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-client-0.1.0.tgz',
-      'outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-provider-0.1.0.tgz',
-      'outputs/phase-11-sdk-install-from-tarball/tarballs/pine-connect-sdk-safety-0.1.0.tgz',
+      'outputs/phase-11-sdk-install-from-tarball/tarballs/mcp-nexus-client-0.1.0.tgz',
+      'outputs/phase-11-sdk-install-from-tarball/tarballs/mcp-nexus-provider-0.1.0.tgz',
+      'outputs/phase-11-sdk-install-from-tarball/tarballs/mcp-nexus-sdk-safety-0.1.0.tgz',
     ]) {
       expect(installation).toContain(tarball);
     }
 
     expect(combined).toContain('Actual npm publication has not been performed');
     expect(combined).toContain(
-      '[Phase 11 SDK pack dry-run evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-pack-dry-run-evidence.md)',
+      '[Phase 11 SDK pack dry-run evidence template](https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/docs/templates/phase-11-sdk-pack-dry-run-evidence.md)',
     );
     expect(combined).toContain(
-      '[Phase 11 SDK install-from-tarball evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-install-from-tarball-evidence.md)',
+      '[Phase 11 SDK install-from-tarball evidence template](https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/docs/templates/phase-11-sdk-install-from-tarball-evidence.md)',
     );
     expect(combined).toContain('pnpm smoke:phase11:sdk-publication-release-gate');
     expect(combined).toContain(
-      '[Phase 11 SDK publication release gate evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-11-sdk-publication-release-gate-evidence.md)',
+      '[Phase 11 SDK publication release gate evidence template](https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/docs/templates/phase-11-sdk-publication-release-gate-evidence.md)',
     );
     expect(combined).toContain('Operator-owned publication checklist');
     expect(combined).toContain('Trusted publishing/provenance configuration');
@@ -58,7 +58,7 @@ describe('SDK authored docs', () => {
     expect(combined).toContain('post-publication activation gate is blocked by default');
     expect(combined).toContain('pnpm smoke:phase12:sdk-post-publish-activation');
     expect(combined).toContain(
-      '[Phase 12 SDK post-publish activation evidence template](https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/docs/templates/phase-12-sdk-post-publish-activation-evidence.md)',
+      '[Phase 12 SDK post-publish activation evidence template](https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/docs/templates/phase-12-sdk-post-publish-activation-evidence.md)',
     );
     expect(combined).toContain('Public registry availability is not claimed by default');
     expect(combined).not.toContain('packages are available from the public npm registry');
@@ -78,7 +78,7 @@ describe('SDK authored docs', () => {
 
     for (const content of [security, ...readmes]) {
       expect(content).toContain('Report SDK security issues and suspected vulnerabilities');
-      expect(content).toContain('https://github.com/Arelli-Goutham_pinegit/pine-connect/issues');
+      expect(content).toContain('https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues');
       expect(content).toContain('Do not paste tokens');
       expect(content).toContain('authorization headers');
       expect(content).toContain('provider secrets');
@@ -106,11 +106,11 @@ describe('SDK authored docs', () => {
     const sdkSafety = readSdkPage('sdk-safety.mdoc');
     const combined = `${providerSdk}\n${sdkSafety}`;
 
-    expect(providerSdk).toContain("from '@pine-connect/provider'");
+    expect(providerSdk).toContain("from '@mcp-nexus/provider'");
     expect(providerSdk).toContain('createProviderSubmissionArtifact');
     expect(providerSdk).toContain('authConfigRef');
     expect(providerSdk).toContain('No provider secrets or raw tokens belong in provider SDK artifacts');
-    expect(sdkSafety).toContain("from '@pine-connect/sdk-safety'");
+    expect(sdkSafety).toContain("from '@mcp-nexus/sdk-safety'");
     expect(sdkSafety).toContain('redactSdkSensitiveString');
     expect(sdkSafety).toContain('assertNoSdkSensitiveEvidence');
     expect(combined).toContain('Actual npm publication has not been performed');

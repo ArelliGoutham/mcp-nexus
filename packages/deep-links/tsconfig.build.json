@@ -4,7 +4,7 @@
     "outDir": "dist",
     "rootDir": "src",
     "paths": {
-      "@pine-connect/registry": ["packages/registry/dist/index.d.ts"]
+      "@mcp-nexus/registry": ["packages/registry/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts"],

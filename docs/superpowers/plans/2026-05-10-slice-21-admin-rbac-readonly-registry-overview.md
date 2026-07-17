@@ -6,7 +6,7 @@
 
 **Architecture:** Keep the existing modular monolith. Add server-side admin authorization in the API, add admin read models to the registry repository, then replace the hardcoded admin dashboard with API-backed data. The admin portal remains separate from the customer portal and React hiding is never treated as authorization.
 
-**Tech Stack:** Fastify, Next.js, React, TypeScript, Zod-compatible DTO validation, Kysely/PostgreSQL, Vitest, existing Pine Connect auth/session services, existing registry repository boundaries.
+**Tech Stack:** Fastify, Next.js, React, TypeScript, Zod-compatible DTO validation, Kysely/PostgreSQL, Vitest, existing MCP Nexus auth/session services, existing registry repository boundaries.
 
 ---
 
@@ -16,8 +16,8 @@ Implementers must read these before coding:
 
 - `docs/engineering/agent-development-process.md`
 - `docs/engineering/module-boundaries.md`
-- `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/superpowers/plans/2026-05-10-slice-21-admin-rbac-readonly-registry-overview.md`
 
 ## Slice Boundary
@@ -94,7 +94,7 @@ Modify:
   - Either delete after replacing references or leave unused only if tests prove `/admin` no longer imports it.
 - `apps/docs/sidebars.ts`
   - Add the admin dashboard operations doc.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
   - Mark Slice 21 complete only after implementation and verification.
 
 ## Data Contract
@@ -165,14 +165,14 @@ export interface AdminMcpServerSummary {
 Create `apps/api/src/__tests__/admin-rbac.test.ts`:
 
 ```ts
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import { describe, expect, it } from 'vitest';
 import { resolveAdminAccess } from '../admin/admin-rbac.js';
 
 function accessFor(roles: readonly PineRole[]) {
   return resolveAdminAccess({
     id: '11111111-1111-4111-8111-111111111111',
-    email: 'admin@pineconnect.local',
+    email: 'admin@mcpnexus.local',
     displayName: 'Admin User',
     roles,
   });
@@ -211,7 +211,7 @@ describe('admin RBAC', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts
 ```
 
 Expected:
@@ -226,7 +226,7 @@ Cannot find module '../admin/admin-rbac.js'
 Create `apps/api/src/admin/admin-rbac.ts`:
 
 ```ts
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 
 export interface AdminAccess {
@@ -244,7 +244,7 @@ const adminRolePriority: readonly PineRole[] = [
 ];
 
 /**
- * Resolves admin portal capabilities from the authenticated Pine Connect roles.
+ * Resolves admin portal capabilities from the authenticated MCP Nexus roles.
  */
 export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
   const role = adminRolePriority.find((candidate) => user.roles.includes(candidate)) ?? null;
@@ -274,7 +274,7 @@ export function resolveAdminAccess(user: CurrentUserDetails): AdminAccess {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts
 ```
 
 Expected:
@@ -450,7 +450,7 @@ Append tests inside `describe.skipIf(!runDatabaseTests)('KyselyRegistryRepositor
       },
       {
         providerSlug: 'pinecommerce',
-        providerDisplayName: 'Pine Commerce',
+        providerDisplayName: 'MCP Commerce',
         description: 'Local commerce provider.',
         status: 'active',
         mcpServerCount: 2,
@@ -506,7 +506,7 @@ Add this helper near the bottom of the test file:
 
 ```ts
 async function seedAdminRegistry(repository: Pick<
-  import('@pine-connect/registry').RegistryRepository,
+  import('@mcp-nexus/registry').RegistryRepository,
   'upsertCategory' | 'upsertProvider' | 'upsertMcpServer' | 'upsertMcpEndpoint' | 'upsertMcpTool'
 >) {
   await repository.upsertCategory({
@@ -517,7 +517,7 @@ async function seedAdminRegistry(repository: Pick<
   });
   await repository.upsertProvider({
     slug: 'pinecommerce',
-    displayName: 'Pine Commerce',
+    displayName: 'MCP Commerce',
     description: 'Local commerce provider.',
     status: 'active',
   });
@@ -608,7 +608,7 @@ async function seedAdminRegistry(repository: Pick<
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected:
@@ -648,7 +648,7 @@ Then implement methods with focused Kysely aggregate queries. Use explicit alias
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected:
@@ -714,7 +714,7 @@ expect(response.json()).toEqual({
   authenticated: true,
   user: {
     id: '11111111-1111-4111-8111-111111111111',
-    email: 'local-admin@pineconnect.local',
+    email: 'local-admin@mcpnexus.local',
     displayName: 'Local Admin',
     roles: [role],
   },
@@ -733,14 +733,14 @@ Use these safe denial bodies:
 ```ts
 {
   error: 'authentication_required',
-  message: 'Sign in to Pine Connect to access admin management.'
+  message: 'Sign in to MCP Nexus to access admin management.'
 }
 ```
 
 ```ts
 {
   error: 'insufficient_admin_role',
-  message: 'Your Pine Connect account cannot access admin management.'
+  message: 'Your MCP Nexus account cannot access admin management.'
 }
 ```
 
@@ -749,7 +749,7 @@ Use these safe denial bodies:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-route.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-route.test.ts
 ```
 
 Expected:
@@ -835,7 +835,7 @@ Modify `apps/api/src/runtime/api-service-factory.ts` and add the new repository 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts admin-route.test.ts
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts admin-route.test.ts
 ```
 
 Expected:
@@ -876,7 +876,7 @@ Create `apps/web/src/lib/admin-api-client.ts`:
 ```ts
 import { fetchJson, type SessionResponse } from './connector-api-client.js';
 
-const genericAdminApiErrorMessage = 'Pine Connect could not load admin data. Please try again.';
+const genericAdminApiErrorMessage = 'MCP Nexus could not load admin data. Please try again.';
 
 export class AdminApiError extends Error {
   readonly userMessage: string;
@@ -969,7 +969,7 @@ Add local validators in the same file. Keep them narrow and reject unknown inval
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected:
@@ -1026,7 +1026,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('link', { name: /sign in/i })).toHaveAttribute(
       'href',
-      '/auth/pine-connect',
+      '/auth/mcp-nexus',
     );
   });
 
@@ -1035,7 +1035,7 @@ describe('AdminRegistryOverview', () => {
       authenticated: true,
       user: {
         id: 'user-id',
-        email: 'end-user@pineconnect.local',
+        email: 'end-user@mcpnexus.local',
         displayName: 'End User',
         roles: ['end_user'],
       },
@@ -1058,7 +1058,7 @@ describe('AdminRegistryOverview', () => {
       authenticated: true,
       user: {
         id: 'admin-id',
-        email: 'admin@pineconnect.local',
+        email: 'admin@mcpnexus.local',
         displayName: 'Admin User',
         roles: ['pine_admin'],
       },
@@ -1084,7 +1084,7 @@ describe('AdminRegistryOverview', () => {
       providers: [
         {
           providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pine Commerce',
+          providerDisplayName: 'MCP Commerce',
           description: 'Local commerce provider.',
           status: 'active',
           mcpServerCount: 1,
@@ -1115,7 +1115,7 @@ describe('AdminRegistryOverview', () => {
 
     render(<AdminRegistryOverview />);
 
-    expect(await screen.findByText('Pine Commerce')).toBeInTheDocument();
+    expect(await screen.findByText('MCP Commerce')).toBeInTheDocument();
     expect(screen.getByText('Swiggy Mock')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.queryByText('Food MCP')).not.toBeInTheDocument();
@@ -1129,7 +1129,7 @@ describe('AdminRegistryOverview', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected:
@@ -1150,9 +1150,9 @@ export function AdminSignInState() {
   return (
     <section className="pc-hero-panel">
       <p className="eyebrow">Admin management</p>
-      <h2>Sign in to Pine Connect admin</h2>
-      <p>Use an account with a Pine Connect admin role to continue.</p>
-      <a className="auth-primary-action" href="/auth/pine-connect">
+      <h2>Sign in to MCP Nexus admin</h2>
+      <p>Use an account with a MCP Nexus admin role to continue.</p>
+      <a className="auth-primary-action" href="/auth/mcp-nexus">
         Sign in
       </a>
     </section>
@@ -1164,7 +1164,7 @@ export function AdminAccessDeniedState() {
     <section className="pc-hero-panel">
       <p className="eyebrow">Access denied</p>
       <h2>Admin access required</h2>
-      <p>Your Pine Connect account cannot access admin management.</p>
+      <p>Your MCP Nexus account cannot access admin management.</p>
     </section>
   );
 }
@@ -1221,7 +1221,7 @@ no matches
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected:
@@ -1235,7 +1235,7 @@ PASS apps/web/src/components/admin/admin-registry-overview.test.tsx
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web typecheck
+pnpm --filter @mcp-nexus/web typecheck
 ```
 
 Expected:
@@ -1259,7 +1259,7 @@ If `admin-dashboard-view.tsx` was deleted, `git add` still stages the deletion.
 
 - Create: `apps/docs/docs/operations/admin-dashboard.md`
 - Modify: `apps/docs/sidebars.ts`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 - [ ] **Step 1: Add operations docs page**
 
@@ -1268,7 +1268,7 @@ Create `apps/docs/docs/operations/admin-dashboard.md`:
 ```md
 # Admin Dashboard
 
-The Pine Connect admin dashboard is the internal management surface for registry and operational workflows.
+The MCP Nexus admin dashboard is the internal management surface for registry and operational workflows.
 
 Slice 21 enables read-only registry visibility and server-side admin RBAC.
 
@@ -1298,7 +1298,7 @@ Modify `apps/docs/sidebars.ts` and add `operations/admin-dashboard` under the Op
 
 - [ ] **Step 3: Update tracker after implementation is actually done**
 
-Modify `docs/product/2026-05-05-pine-connect-phase-tracker.md` only after Tasks 1 through 7 pass:
+Modify `docs/product/2026-05-05-mcp-nexus-phase-tracker.md` only after Tasks 1 through 7 pass:
 
 ```md
 - [x] Complete Slice 21 Admin RBAC And Read-Only Registry Overview.
@@ -1311,7 +1311,7 @@ Do not mark Slice 21 complete until focused tests, typecheck, lint, docs build, 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected:
@@ -1323,7 +1323,7 @@ Expected:
 - [ ] **Step 5: Commit Task 7**
 
 ```bash
-git add apps/docs/docs/operations/admin-dashboard.md apps/docs/sidebars.ts docs/product/2026-05-05-pine-connect-phase-tracker.md
+git add apps/docs/docs/operations/admin-dashboard.md apps/docs/sidebars.ts docs/product/2026-05-05-mcp-nexus-phase-tracker.md
 git commit -m "docs: document admin dashboard rbac overview"
 ```
 
@@ -1338,8 +1338,8 @@ git commit -m "docs: document admin dashboard rbac overview"
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api test -- admin-rbac.test.ts admin-route.test.ts
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/api test -- admin-rbac.test.ts admin-route.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected:
@@ -1355,7 +1355,7 @@ PASS apps/web/src/components/admin/admin-registry-overview.test.tsx
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts
 ```
 
 Expected:
@@ -1367,7 +1367,7 @@ PASS packages/db/src/__tests__/registry-repository.test.ts
 If local Postgres is not available, record the exact failure and run:
 
 ```bash
-pnpm --filter @pine-connect/db typecheck
+pnpm --filter @mcp-nexus/db typecheck
 ```
 
 - [ ] **Step 3: Run broad checks**
@@ -1378,7 +1378,7 @@ Run:
 pnpm test
 pnpm typecheck
 pnpm lint
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected:
@@ -1447,12 +1447,12 @@ Status: complete.
 
 Verification completed:
 
-- `pnpm --filter @pine-connect/api test`
-- `pnpm --filter @pine-connect/web test`
-- `pnpm --filter @pine-connect/web typecheck`
-- `pnpm --filter @pine-connect/web lint`
-- `RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- registry-repository.test.ts`
-- `PINE_ENV=local ... pnpm --filter @pine-connect/docs build`
+- `pnpm --filter @mcp-nexus/api test`
+- `pnpm --filter @mcp-nexus/web test`
+- `pnpm --filter @mcp-nexus/web typecheck`
+- `pnpm --filter @mcp-nexus/web lint`
+- `RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- registry-repository.test.ts`
+- `MCP_NEXUS_ENV=local ... pnpm --filter @mcp-nexus/docs build`
 
 Compliance notes:
 

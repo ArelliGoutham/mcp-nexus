@@ -40,7 +40,7 @@ Capture sanitized screenshots only after verifying the browser URL has no auth c
 | Customer connectors | /connectors | pending | pending | Left navigation owns route links; top navigation has only global actions; hero, buttons, cards, and hover states match MCP Nexus. |
 | Customer account | /account | pending | pending | Account identity, role, session, reset, logout, and theme controls render without duplicate route navigation. |
 | Customer permissions | /permissions | pending | pending | Permissions view uses MCP Nexus cards, readable empty states, and no token or provider secret copy. |
-| Authorization context | /auth/pine-connect | pending | pending | Auth-context card uses MCP Nexus primitives, makes Keycloak credential ownership clear, and contains no pasted callback codes. |
+| Authorization context | /auth/mcp-nexus | pending | pending | Auth-context card uses MCP Nexus primitives, makes Keycloak credential ownership clear, and contains no pasted callback codes. |
 | Admin overview | /admin | pending | pending | Admin side navigation owns admin route links; access denied and authorized states use the shared actionable pattern. |
 | Admin registry | /admin/providers | pending | pending | Registry panels, chips, buttons, status controls, and metadata text remain readable in light and dark themes. |
 | Admin audit | /admin/audit | pending | pending | Audit metadata is masked, compact, wrapped, and does not expose raw secrets or third-party payloads. |

@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runLocalE2eSmoke } from './local-e2e-demo-smoke.mjs';
 
-export const demoReadinessSuccessMessage = 'Pine Connect demo readiness passed';
+export const demoReadinessSuccessMessage = 'MCP Nexus demo readiness passed';
 
 /**
  * Formats sanitized demo-readiness step events into operator-facing evidence.
@@ -10,7 +10,7 @@ export const demoReadinessSuccessMessage = 'Pine Connect demo readiness passed';
 export function formatDemoReadinessReport(steps) {
   const normalizedSteps = normalizeDemoSteps(steps);
   const lines = [
-    'Pine Connect Demo Readiness',
+    'MCP Nexus Demo Readiness',
     '',
     ...normalizedSteps.map(
       (step, index) => `${index + 1}. ${step.status.toUpperCase()} ${step.label}`,
@@ -77,7 +77,7 @@ function assertNoSensitiveDemoOutput(value) {
     'authorization',
     'bearer ',
     'cookie',
-    'pine_connect_session=',
+    'mcp_nexus_session=',
     'client_secret',
     'token',
     'secret',

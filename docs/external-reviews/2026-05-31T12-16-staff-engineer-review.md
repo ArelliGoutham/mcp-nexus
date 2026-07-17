@@ -1,4 +1,4 @@
-# Pine Connect — Staff Engineer Comprehensive Review
+# MCP Nexus — Staff Engineer Comprehensive Review
 
 **Date:** 2026-05-31  
 **Reviewer:** Staff Engineer (External Review)  
@@ -26,7 +26,7 @@
 
 ## Executive Summary
 
-Pine Connect is a **secure MCP (Model Context Protocol) gateway and registry platform**. It acts as a managed proxy between AI clients (ChatGPT, Claude) and external MCP providers (Swiggy, Zomato, etc.), handling authentication orchestration, token vaulting, permissions, auditing, data masking, and routing.
+MCP Nexus is a **secure MCP (Model Context Protocol) gateway and registry platform**. It acts as a managed proxy between AI clients (ChatGPT, Claude) and external MCP providers (Swiggy, Zomato, etc.), handling authentication orchestration, token vaulting, permissions, auditing, data masking, and routing.
 
 ### What's Working Well
 - Clean modular monolith with port/adapter patterns
@@ -49,9 +49,9 @@ Pine Connect is a **secure MCP (Model Context Protocol) gateway and registry pla
 
 ### Product Vision Assessment
 
-**Source:** `docs/product/2026-05-05-pine-connect-product.md`
+**Source:** `docs/product/2026-05-05-mcp-nexus-product.md`
 
-The product vision is clear and well-scoped: a secure gateway that users connect once from AI clients, with Pine Connect managing the complexity of multi-provider authentication, permissions, and routing.
+The product vision is clear and well-scoped: a secure gateway that users connect once from AI clients, with MCP Nexus managing the complexity of multi-provider authentication, permissions, and routing.
 
 ### Phase Coverage
 
@@ -102,13 +102,13 @@ The product vision is clear and well-scoped: a secure gateway that users connect
 
 ```
 ┌─────────────┐     ┌──────────────────────────────────────────────────────┐     ┌──────────────────┐
-│  AI Client  │────▶│               Pine Connect                           │────▶│  Provider MCPs   │
+│  AI Client  │────▶│               MCP Nexus                           │────▶│  Provider MCPs   │
 │  (ChatGPT,  │     │                                                      │     │  (Swiggy, etc.)  │
 │   Claude)   │◀────│  ┌─────┐  ┌──────┐  ┌──────┐  ┌───────┐  ┌──────┐ │◀────│                  │
 └─────────────┘     │  │ MCP │  │ Auth │  │Vault │  │Router │  │Audit │ │     └──────────────────┘
                     │  │Gate │  │      │  │      │  │       │  │      │ │
 ┌─────────────┐     │  └─────┘  └──────┘  └──────┘  └───────┘  └──────┘ │
-│  Pine Web   │────▶│                                                      │
+│ MCP Nexus Web│────▶│                                                      │
 │  Dashboard  │     │  ┌──────────┐  ┌──────────┐  ┌──────────────────┐  │
 └─────────────┘     │  │Registry  │  │Permissions│  │Runtime Safety    │  │
                     │  └──────────┘  └──────────┘  └──────────────────┘  │
@@ -359,7 +359,7 @@ The project correctly identifies itself as a modular monolith with split-ready d
 - **Note:** Runtime safety rate limits exist but only for authenticated tool calls, not HTTP endpoints
 
 **SEC-3: Secrets in Version Control** 🔴
-- **Location:** `.env` (working tree), `infra/keycloak/pine-connect-realm.json:45-195`
+- **Location:** `.env` (working tree), `infra/keycloak/mcp-nexus-realm.json:45-195`
 - **Issue:** Keycloak realm contains embedded client secrets, admin passwords, and user credentials committed to git
 - **Impact:** If repo is public or leaked, full auth infrastructure credentials are exposed
 
@@ -425,7 +425,7 @@ The project correctly identifies itself as a modular monolith with split-ready d
 
 ```
 Local Development:
-├── Postgres 16 (port 5432, user: pine, password: pinedev)
+├── Postgres 16 (port 5432, user: MCP Nexus, password: pinedev)
 ├── Redis 7 (port 6379, no auth)
 ├── Keycloak 26.2 (port 8080, admin/admin, dev mode)
 ├── API (port 4000, Fastify)
@@ -547,10 +547,10 @@ Local Development:
 
 ### Current State
 
-**Source:** `docs/design/mcp-nexus-interface-design-system.md`, `docs/design/pine-connect-design-system.md`
+**Source:** `docs/design/mcp-nexus-interface-design-system.md`, `docs/design/mcp-nexus-design-system.md`
 
 The design system has undergone a **deliberate transition**:
-- Old: Pine Connect green-heavy design → **deprecated** (`pine-connect-design-system.md:3-13`)
+- Old: MCP Nexus green-heavy design → **deprecated** (`mcp-nexus-design-system.md:3-13`)
 - New: MCP Nexus Interface Design System → **active source of truth**
 
 ### Design System Strengths
@@ -710,7 +710,7 @@ The configuration system is the project's **strongest engineering asset**. It us
 
 ## Conclusion
 
-Pine Connect demonstrates **exceptional engineering discipline** for a v1 product — the TypeScript strictness, schema validation, deny-by-default security model, and evidence-based testing culture are significantly above average.
+MCP Nexus demonstrates **exceptional engineering discipline** for a v1 product — the TypeScript strictness, schema validation, deny-by-default security model, and evidence-based testing culture are significantly above average.
 
 However, the project has a **critical gap between local proof-of-concept and production readiness**. The security vulnerabilities (SSRF, no rate limiting) combined with the absence of CI/CD, observability, and live validation mean the system is **not safe for public internet exposure** in its current state.
 

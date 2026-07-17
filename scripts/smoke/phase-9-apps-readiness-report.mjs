@@ -267,7 +267,7 @@ const phase9AppsReadinessSourceManifest = [
     label: 'Product doc distinguishes portable MCP from Apps SDK profile behavior',
     paths: [
       {
-        path: 'docs/product/2026-05-20-pine-connect-phase-9-ai-client-app-distribution-sdk-foundation.md',
+        path: 'docs/product/2026-05-20-mcp-nexus-phase-9-ai-client-app-distribution-sdk-foundation.md',
         markers: [
           'ChatGPT/OpenAI Apps SDK readiness',
           'Portable MCP versus ChatGPT/OpenAI Apps SDK',
@@ -299,7 +299,7 @@ const phase9AppsReadinessSourceManifest = [
     label: 'Phase tracker records Slice 74 app-readiness completion',
     paths: [
       {
-        path: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+        path: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
         markers: [
           'Complete Slice 74 ChatGPT And MCP Apps Distribution Readiness',
           'public submission remains blocked',

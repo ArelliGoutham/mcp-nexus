@@ -1,5 +1,5 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -36,7 +36,7 @@ function createServices(
         overrides.resolveSession ??
         vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date('2026-05-07T00:00:00.000Z');
@@ -51,8 +51,8 @@ function createServices(
             user: {
               id: '11111111-1111-4111-8111-111111111111',
               authProvider: 'dev' as const,
-              authSubject: 'local-user@pineconnect.local',
-              email: 'local-user@pineconnect.local',
+              authSubject: 'local-user@mcpnexus.local',
+              email: 'local-user@mcpnexus.local',
               displayName: 'Local Test User',
               roles: [...roles],
               status: 'active' as const,
@@ -184,7 +184,7 @@ describe('connector routes', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to manage connectors.',
+      message: 'Sign in to MCP Nexus to manage connectors.',
     });
     await app.close();
   });
@@ -203,7 +203,7 @@ describe('connector routes', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'insufficient_role',
-      message: 'Your Pine Connect account cannot access the user connector portal.',
+      message: 'Your MCP Nexus account cannot access the user connector portal.',
     });
     await app.close();
   });
@@ -309,7 +309,7 @@ describe('connector routes', () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({
       error: 'connector_not_found',
-      message: 'Pine Connect could not find that connector.',
+      message: 'MCP Nexus could not find that connector.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({

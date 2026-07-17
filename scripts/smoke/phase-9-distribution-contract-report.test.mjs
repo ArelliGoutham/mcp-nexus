@@ -120,7 +120,7 @@ test('rejects sensitive or unsafe Phase 9 distribution evidence', () => {
     'raw provider payload',
     'raw prompt',
     'raw tool arguments',
-    'postgres://user:pass@localhost:5432/pine',
+    'postgres://user:pass@localhost:5432/mcp_nexus',
     'redis://:pass@localhost:6379/0',
     '-----BEGIN PRIVATE KEY-----',
     'https://user:pass@api.example.com',

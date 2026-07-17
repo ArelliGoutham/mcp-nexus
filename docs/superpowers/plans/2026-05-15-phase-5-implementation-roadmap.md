@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development only for Phase 5 slice implementation. Inline execution is not allowed unless the user explicitly overrides this phase requirement for a specific slice. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build Pine Connect marketplace and commercialization foundations while preserving the controlled registry, security, audit, and review boundaries from Phases 1-4.
+**Goal:** Build MCP Nexus marketplace and commercialization foundations while preserving the controlled registry, security, audit, and review boundaries from Phases 1-4.
 
-**Architecture:** Phase 5 layers marketplace listing, organization policy, provider analytics, verification, and commercial readiness features on top of the approved registry and provider onboarding model. Provider developers can prepare marketplace and analytics-facing data, but Pine Connect admin/security review remains the publishing and production approval boundary.
+**Architecture:** Phase 5 layers marketplace listing, organization policy, provider analytics, verification, and commercial readiness features on top of the approved registry and provider onboarding model. Provider developers can prepare marketplace and analytics-facing data, but MCP Nexus admin/security review remains the publishing and production approval boundary.
 
 **Tech Stack:** TypeScript, Fastify, Next.js, Keycloak roles/groups, PostgreSQL/Kysely, Redis/BullMQ for async analytics/reporting where needed, Zod DTO validation, OpenAPI, Docusaurus, Vitest, Playwright where UI smoke coverage is useful, structured audit/logging/metrics with masking.
 
@@ -12,7 +12,7 @@
 
 ## Scope Decision
 
-Phase 5 is marketplace and commercialization readiness. It does not turn Pine Connect into an open self-publishing app store, payment processor, SDK platform, or embedded UI host.
+Phase 5 is marketplace and commercialization readiness. It does not turn MCP Nexus into an open self-publishing app store, payment processor, SDK platform, or embedded UI host.
 
 In scope:
 
@@ -62,15 +62,15 @@ Residual boundary:
 
 Status: Implemented, verified, and merged to local `main` at `1d698b5`.
 
-Goal: Add marketplace listing persistence and Pine admin/security review workflows.
+Goal: Add marketplace listing persistence and MCP Nexus admin/security review workflows.
 
 Deliverables:
 
 - [x] Marketplace listing and listing draft persistence.
 - [x] Listing review state machine: draft, submitted, changes_requested, approved, published, unpublished, rejected.
 - [x] Provider developer draft/list/update/submit APIs scoped to owned providers.
-- [x] Pine admin listing review APIs.
-- [x] Pine security admin gate for security-sensitive trust claims.
+- [x] MCP Nexus admin listing review APIs.
+- [x] MCP Nexus security admin gate for security-sensitive trust claims.
 - [x] Safe audit events for listing state changes.
 - [x] Generated OpenAPI docs.
 - [x] Admin review UI for marketplace listing drafts.
@@ -82,7 +82,7 @@ Verification:
 - [x] Listings cannot publish for unapproved provider/MCP records.
 - [x] Publish/unpublish decisions are audited with safe metadata.
 - [x] Listing reads never expose endpoint URLs, auth refs, tokens, secrets, raw review notes, or raw validation bodies.
-- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, focused package tests, and `pnpm --filter @pine-connect/docs build` passed locally.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, focused package tests, and `pnpm --filter @mcp-nexus/docs build` passed locally.
 
 Residual boundary:
 
@@ -92,7 +92,7 @@ Residual boundary:
 
 Status: Completed locally in `docs/superpowers/plans/2026-05-16-slice-47-user-marketplace-discovery.md` and merged to local main at `635045a`.
 
-Goal: Let end users browse policy-allowed approved marketplace listings and connect through existing Pine Connect flows.
+Goal: Let end users browse policy-allowed approved marketplace listings and connect through existing MCP Nexus flows.
 
 Deliverables:
 
@@ -200,7 +200,7 @@ Residual boundary:
 
 Status: Implemented, verified, and merged to local `main` at `73e7e26`.
 
-Goal: Prepare Pine Connect for billing and commercial operations without executing payments.
+Goal: Prepare MCP Nexus for billing and commercial operations without executing payments.
 
 Deliverables:
 

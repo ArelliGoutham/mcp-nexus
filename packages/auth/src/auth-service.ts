@@ -1,4 +1,4 @@
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import { randomUUID } from 'node:crypto';
 import type {
   AuthRepository,
@@ -19,7 +19,7 @@ import {
 import type { LocalDevAuthAdapter } from './local-dev-auth-adapter.js';
 import { createSessionBinding, type SessionCodec } from './session-codec.js';
 
-const invalidSessionMessage = 'Invalid Pine Connect session';
+const invalidSessionMessage = 'Invalid MCP Nexus session';
 const localDevAuthUnavailableMessage = 'Local dev-auth is available only in the local environment.';
 
 /**
@@ -51,19 +51,19 @@ export interface PineAuthServiceOptions {
 export interface ContinueAsLocalUserInput {
   /** Request correlation ID for audit events. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: AuthEnvironment;
   /** Optional AI-client connection details to record during sign-in. */
   readonly aiClient?: AiClientConnectionInput;
 }
 
 /**
- * Input for continuing auth after any trusted Pine Connect identity provider returns an identity.
+ * Input for continuing auth after any trusted MCP Nexus identity provider returns an identity.
  */
 export interface ContinueWithIdentityInput {
   /** Request correlation ID for audit events. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: AuthEnvironment;
   /** Trusted identity returned by a local or external identity provider. */
   readonly identity: AuthenticatedIdentity;
@@ -77,7 +77,7 @@ export interface ContinueWithIdentityInput {
  * Result returned after a successful auth continuation.
  */
 export interface ContinueAsLocalUserResult {
-  /** Safe Pine Connect user returned to callers. */
+  /** Safe MCP Nexus user returned to callers. */
   readonly user: PineUser;
   /** Server-side session record created for the user. */
   readonly session: PineSession;
@@ -88,24 +88,24 @@ export interface ContinueAsLocalUserResult {
 }
 
 /**
- * Input for resolving a Pine Connect session cookie value.
+ * Input for resolving a MCP Nexus session cookie value.
  */
 export interface ResolveSessionInput {
   /** Request correlation ID for audit events. */
   readonly requestId: string;
-  /** Pine Connect runtime environment. */
+  /** MCP Nexus runtime environment. */
   readonly environment: AuthEnvironment;
   /** Signed session cookie value to resolve. */
   readonly sessionCookieValue: string | null | undefined;
 }
 
 /**
- * Input for logging out a Pine Connect session.
+ * Input for logging out a MCP Nexus session.
  */
 export type LogoutInput = ResolveSessionInput;
 
 /**
- * Application service for Pine Connect auth orchestration.
+ * Application service for MCP Nexus auth orchestration.
  */
 export class PineAuthService {
   private readonly repository: AuthRepository;
@@ -116,7 +116,7 @@ export class PineAuthService {
   private readonly sessionTtlSeconds: number;
 
   /**
-   * Creates a Pine Connect auth service with injected persistence, audit, and codec ports.
+   * Creates a MCP Nexus auth service with injected persistence, audit, and codec ports.
    */
   constructor(options: PineAuthServiceOptions) {
     this.repository = options.repository;
@@ -155,7 +155,7 @@ export class PineAuthService {
   }
 
   /**
-   * Creates or refreshes a Pine user, creates a server session, and records safe audit events.
+   * Creates or refreshes a MCP Nexus user, creates a server session, and records safe audit events.
    */
   async continueWithIdentity(input: ContinueWithIdentityInput): Promise<ContinueAsLocalUserResult> {
     const environment = authEnvironmentSchema.parse(input.environment);
@@ -311,7 +311,7 @@ export class PineAuthService {
   }
 
   /**
-   * Revokes a Pine Connect session and writes a logout audit event.
+   * Revokes a MCP Nexus session and writes a logout audit event.
    */
   async logout(input: LogoutInput): Promise<void> {
     const session = await this.resolveSession(input);

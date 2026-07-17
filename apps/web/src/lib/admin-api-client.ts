@@ -1,66 +1,66 @@
 import { getPublicApiBaseUrl } from './public-runtime-config.js';
 
 const genericAdminApiErrorMessage =
-  'Pine Connect could not load admin registry data. Please try again.';
+  'MCP Nexus could not load admin registry data. Please try again.';
 
 const safeAdminApiErrorMessages = new Set([
-  'Sign in to Pine Connect to access admin management.',
-  'Your Pine Connect account cannot access admin management.',
-  'Your Pine Connect account cannot mutate admin registry objects.',
-  'Pine Connect could not verify your admin session. Try again shortly.',
-  'Pine Connect could not validate that registry mutation request.',
-  'Pine Connect could not find that provider.',
-  'Pine Connect could not find that MCP server.',
-  'Pine Connect could not find that MCP endpoint.',
-  'Pine Connect could not find that MCP tool.',
-  'Pine Connect could not find that provider category.',
-  'Pine Connect already has a registry object with that slug.',
+  'Sign in to MCP Nexus to access admin management.',
+  'Your MCP Nexus account cannot access admin management.',
+  'Your MCP Nexus account cannot mutate admin registry objects.',
+  'MCP Nexus could not verify your admin session. Try again shortly.',
+  'MCP Nexus could not validate that registry mutation request.',
+  'MCP Nexus could not find that provider.',
+  'MCP Nexus could not find that MCP server.',
+  'MCP Nexus could not find that MCP endpoint.',
+  'MCP Nexus could not find that MCP tool.',
+  'MCP Nexus could not find that provider category.',
+  'MCP Nexus already has a registry object with that slug.',
   'Provider MCP tool discovery failed.',
-  'Your Pine Connect account cannot view admin security events.',
-  'Pine Connect could not validate that audit event request.',
-  'Pine Connect could not load masked audit events. Try again shortly.',
-  'Pine Connect could not load operations summary. Try again shortly.',
-  'Your Pine Connect account cannot access runtime safety controls.',
-  'Pine Connect could not validate that runtime safety request.',
-  'Pine Connect could not find that runtime safety control.',
-  'Pine Connect could not apply runtime safety controls. Try again shortly.',
-  'Pine Connect could not load provider submissions. Try again shortly.',
-  'Pine Connect could not validate that provider submission review request.',
-  'Pine Connect could not find a submitted provider submission to review.',
-  'Pine Connect could not review that provider submission. Try again shortly.',
-  'Pine Connect could not load MCP server submissions. Try again shortly.',
-  'Pine Connect could not validate that MCP server submission review request.',
-  'Pine Connect could not find a submitted MCP server submission to review.',
-  'Pine Connect could not review that MCP server submission. Try again shortly.',
-  'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
-  'Your Pine Connect admin account cannot review that MCP server submission.',
-  'Pine Connect could not load MCP tool preview evidence. Try again shortly.',
-  'Your Pine Connect admin account cannot import that MCP tool preview.',
-  'Pine Connect could not import that MCP tool preview. Try again shortly.',
-  'Pine Connect could not find that MCP tool preview run.',
-  'Pine Connect could not load submission reviews. Try again shortly.',
-  'Pine Connect could not find that submission review.',
-  'Pine Connect could not load that submission review. Try again shortly.',
-  'Pine Connect rejected that review comment because it may contain unsafe material.',
-  'Pine Connect could not add that review comment. Try again shortly.',
-  'Pine Connect could not apply that review checklist update.',
-  'Pine Connect could not update that review checklist. Try again shortly.',
-  'Pine Connect denied that submission review decision.',
-  'Pine Connect could not apply that review decision. Try again shortly.',
-  'Pine Connect could not validate that marketplace listing request.',
-  'Pine Connect could not find that marketplace listing.',
-  'Your Pine Connect account cannot perform that marketplace listing action.',
+  'Your MCP Nexus account cannot view admin security events.',
+  'MCP Nexus could not validate that audit event request.',
+  'MCP Nexus could not load masked audit events. Try again shortly.',
+  'MCP Nexus could not load operations summary. Try again shortly.',
+  'Your MCP Nexus account cannot access runtime safety controls.',
+  'MCP Nexus could not validate that runtime safety request.',
+  'MCP Nexus could not find that runtime safety control.',
+  'MCP Nexus could not apply runtime safety controls. Try again shortly.',
+  'MCP Nexus could not load provider submissions. Try again shortly.',
+  'MCP Nexus could not validate that provider submission review request.',
+  'MCP Nexus could not find a submitted provider submission to review.',
+  'MCP Nexus could not review that provider submission. Try again shortly.',
+  'MCP Nexus could not load MCP server submissions. Try again shortly.',
+  'MCP Nexus could not validate that MCP server submission review request.',
+  'MCP Nexus could not find a submitted MCP server submission to review.',
+  'MCP Nexus could not review that MCP server submission. Try again shortly.',
+  'MCP Nexus could not load MCP endpoint validation evidence. Try again shortly.',
+  'Your MCP Nexus admin account cannot review that MCP server submission.',
+  'MCP Nexus could not load MCP tool preview evidence. Try again shortly.',
+  'Your MCP Nexus admin account cannot import that MCP tool preview.',
+  'MCP Nexus could not import that MCP tool preview. Try again shortly.',
+  'MCP Nexus could not find that MCP tool preview run.',
+  'MCP Nexus could not load submission reviews. Try again shortly.',
+  'MCP Nexus could not find that submission review.',
+  'MCP Nexus could not load that submission review. Try again shortly.',
+  'MCP Nexus rejected that review comment because it may contain unsafe material.',
+  'MCP Nexus could not add that review comment. Try again shortly.',
+  'MCP Nexus could not apply that review checklist update.',
+  'MCP Nexus could not update that review checklist. Try again shortly.',
+  'MCP Nexus denied that submission review decision.',
+  'MCP Nexus could not apply that review decision. Try again shortly.',
+  'MCP Nexus could not validate that marketplace listing request.',
+  'MCP Nexus could not find that marketplace listing.',
+  'Your MCP Nexus account cannot perform that marketplace listing action.',
   'Marketplace listing cannot transition from its current status.',
   'Marketplace listing is not eligible to publish.',
-  'Pine Connect could not complete that marketplace listing action right now.',
-  'Your Pine Connect account cannot access that organization policy.',
-  'Pine Connect could not validate that organization policy request.',
-  'Pine Connect could not complete that organization policy request right now.',
-  'Pine Connect could not validate that commercial request.',
-  'Your Pine Connect account cannot perform that commercial action.',
-  'Pine Connect could not complete that commercial request right now.',
-  'Pine Connect could not find that commercial profile.',
-  'Pine Connect could not find that commercial usage report.',
+  'MCP Nexus could not complete that marketplace listing action right now.',
+  'Your MCP Nexus account cannot access that organization policy.',
+  'MCP Nexus could not validate that organization policy request.',
+  'MCP Nexus could not complete that organization policy request right now.',
+  'MCP Nexus could not validate that commercial request.',
+  'Your MCP Nexus account cannot perform that commercial action.',
+  'MCP Nexus could not complete that commercial request right now.',
+  'MCP Nexus could not find that commercial profile.',
+  'MCP Nexus could not find that commercial usage report.',
 ]);
 
 const unsafeAdminResponseKeys = new Set([
@@ -605,7 +605,7 @@ export type AdminMcpToolPreviewRunStatus =
 /** Safe masking state for sanitized MCP tool preview metadata. */
 export type AdminMcpToolPreviewMaskingStatus = 'clean' | 'masked' | 'rejected';
 
-/** Advisory developer suggested risk levels shown to Pine admins only as review hints. */
+/** Advisory developer suggested risk levels shown to MCP Nexus admins only as review hints. */
 export type AdminMcpToolPreviewSuggestedRiskLevel =
   | 'low'
   | 'medium'
@@ -613,7 +613,7 @@ export type AdminMcpToolPreviewSuggestedRiskLevel =
   | 'restricted'
   | 'unknown';
 
-/** Advisory developer suggested default permissions shown to Pine admins only as review hints. */
+/** Advisory developer suggested default permissions shown to MCP Nexus admins only as review hints. */
 export type AdminMcpToolPreviewSuggestedDefaultPermission =
   | 'allow_after_connection'
   | 'ask_user'
@@ -1391,7 +1391,7 @@ export function getAdminApiErrorMessage(error: unknown): string {
   }
 
   if (error instanceof TypeError) {
-    return 'Pine Connect API is unavailable. Try again shortly.';
+    return 'MCP Nexus API is unavailable. Try again shortly.';
   }
 
   return genericAdminApiErrorMessage;
@@ -1435,7 +1435,7 @@ export async function listAdminAuditEvents(
   );
 }
 
-/** Lists safe provider profile submissions for Pine admin review. */
+/** Lists safe provider profile submissions for MCP Nexus admin review. */
 export async function listAdminProviderSubmissions(): Promise<AdminProviderSubmissionsResponse> {
   const body = await fetchAdminJson(
     '/admin/provider-submissions',
@@ -1445,7 +1445,7 @@ export async function listAdminProviderSubmissions(): Promise<AdminProviderSubmi
   return toSafeAdminProviderSubmissionsResponse(body);
 }
 
-/** Applies a Pine admin decision to a submitted provider profile draft. */
+/** Applies a MCP Nexus admin decision to a submitted provider profile draft. */
 export async function reviewAdminProviderSubmission(
   submissionId: string,
   input: AdminProviderSubmissionReviewInput,
@@ -1457,7 +1457,7 @@ export async function reviewAdminProviderSubmission(
   );
 }
 
-/** Lists safe MCP server submissions for Pine admin review. */
+/** Lists safe MCP server submissions for MCP Nexus admin review. */
 export async function listAdminMcpServerSubmissions(): Promise<AdminMcpServerSubmissionsResponse> {
   const body = await fetchAdminJson(
     '/admin/mcp-server-submissions',
@@ -1479,7 +1479,7 @@ export async function listAdminMcpEndpointValidationRuns(
   return toSafeAdminMcpEndpointValidationRunsResponse(body);
 }
 
-/** Lists sanitized MCP tools/list preview evidence for Pine admin review. */
+/** Lists sanitized MCP tools/list preview evidence for MCP Nexus admin review. */
 export async function listAdminMcpToolPreviewRuns(
   submissionId: string,
 ): Promise<AdminMcpToolPreviewRunsResponse> {
@@ -1503,7 +1503,7 @@ export async function importAdminMcpToolPreviewRun(
   return toSafeAdminMcpToolPreviewImportResponse(body);
 }
 
-/** Applies a Pine admin decision to a submitted MCP server draft. */
+/** Applies a MCP Nexus admin decision to a submitted MCP server draft. */
 export async function reviewAdminMcpServerSubmission(
   submissionId: string,
   input: AdminMcpServerSubmissionReviewInput,
@@ -1577,7 +1577,7 @@ export async function applyAdminSubmissionReviewDecision(
   return toSafeAdminSubmissionReviewDecisionResponse(body);
 }
 
-/** Lists safe marketplace listings for Pine admin review and operations. */
+/** Lists safe marketplace listings for MCP Nexus admin review and operations. */
 export async function listAdminMarketplaceListings(
   filters: AdminMarketplaceListingFilters = {},
 ): Promise<AdminMarketplaceListingsResponse> {
@@ -1619,7 +1619,7 @@ export async function listAdminMarketplaceListingBadges(
   return toSafeAdminMarketplaceVerificationBadgeListResponse(body);
 }
 
-/** Grants a Pine-reviewed marketplace verification badge. */
+/** Grants a MCP Nexus-reviewed marketplace verification badge. */
 export async function grantAdminMarketplaceListingBadge(
   listingId: string,
   input: AdminMarketplaceVerificationBadgeGrantInput,
@@ -1632,7 +1632,7 @@ export async function grantAdminMarketplaceListingBadge(
   return toSafeAdminMarketplaceVerificationBadgeMutationResponse(body);
 }
 
-/** Revokes an active Pine-reviewed marketplace verification badge. */
+/** Revokes an active MCP Nexus-reviewed marketplace verification badge. */
 export async function revokeAdminMarketplaceListingBadge(
   listingId: string,
   badgeId: string,

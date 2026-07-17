@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build Pine Connect Phase 3 production security and compliance controls on top of the Phase 1 gateway and Phase 2 admin dashboard.
+**Goal:** Build MCP Nexus Phase 3 production security and compliance controls on top of the Phase 1 gateway and Phase 2 admin dashboard.
 
 **Architecture:** Continue the modular monolith model and harden existing auth, vault, registry, router, audit, masking, and admin boundaries. Security controls must be enforced server-side and in runtime routing before external MCP calls, with local adapters for deterministic testing and production adapters that fail closed when required configuration is missing.
 
@@ -164,7 +164,7 @@ Completion boundary: local source/docs/OpenAPI evidence is automated; live provi
 
 ## Current Focus
 
-Start with Slice 28. The vault is the highest-risk production boundary because Pine Connect stores external provider credentials on behalf of users. KMS-backed encryption must be stable before adding revoke/delete, immutable audit, alerting, and confirmation controls.
+Start with Slice 28. The vault is the highest-risk production boundary because MCP Nexus stores external provider credentials on behalf of users. KMS-backed encryption must be stable before adding revoke/delete, immutable audit, alerting, and confirmation controls.
 
 ## Cross-Slice Requirements
 

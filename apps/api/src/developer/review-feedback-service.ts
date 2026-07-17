@@ -2,8 +2,8 @@ import {
   type AuditEventWriter,
   isSensitiveMetadataKey,
   isSensitiveMetadataStringValue,
-} from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import type {
   StoredSubmissionReviewChecklist,
   StoredSubmissionReviewDetail,
@@ -12,8 +12,8 @@ import type {
   SubmissionReviewResourceType,
   SubmissionReviewStandardChecklistStatus,
   SubmissionReviewValidationChecklistStatus,
-} from '@pine-connect/db';
-import type { JsonObject, JsonValue } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import type { JsonObject, JsonValue } from '@mcp-nexus/registry';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 
 export interface DeveloperReviewFeedbackRepository {

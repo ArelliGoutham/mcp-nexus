@@ -205,8 +205,8 @@ for (const sensitiveEvidence of [
 }
 
 for (const sensitiveEvidence of [
-  'postgres://:pass@db.example/pine',
-  'mysql://user:pass@db.example/pine',
+  'postgres://:pass@db.example/mcp_nexus',
+  'mysql://user:pass@db.example/mcp_nexus',
   'redis://:pass@cache.example/0',
   'rediss://:pass@cache.example/0',
 ]) {
@@ -362,7 +362,7 @@ test('runner rejects env command evidence containing credentialed DB URLs before
               id: 'unsafe_db_url',
               label: 'Unsafe DB URL evidence',
               status: 'pass',
-              evidence: 'mysql://user:pass@db.example/pine',
+              evidence: 'mysql://user:pass@db.example/mcp_nexus',
             },
           ]),
         },
@@ -427,7 +427,7 @@ test('reads insecure production endpoints without selecting sensitive endpoint c
   let ended = false;
   class FakeClient {
     constructor(options) {
-      assert.deepEqual(options, { connectionString: 'postgres://user:pass@db.example/pine' });
+      assert.deepEqual(options, { connectionString: 'postgres://user:pass@db.example/mcp_nexus' });
     }
 
     async connect() {
@@ -455,7 +455,7 @@ test('reads insecure production endpoints without selecting sensitive endpoint c
   }
 
   const rows = await readInsecureProductionEndpoints({
-    databaseUrl: 'postgres://user:pass@db.example/pine',
+    databaseUrl: 'postgres://user:pass@db.example/mcp_nexus',
     pgModule: { Client: FakeClient },
   });
 
@@ -506,7 +506,7 @@ for (const unsafeEndpointField of ['endpoint_url', 'auth_config_ref']) {
       () =>
         runPhase3ProductionGuardrailsReport({
           env: {
-            DATABASE_URL: 'postgres://user:pass@db.example/pine',
+            DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus',
             PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([
               {
                 id: 'runtime_policy_prod_no_auth',
@@ -604,7 +604,7 @@ test('runner scans the database and writes blocked sanitized evidence when unsaf
 
   const report = await runPhase3ProductionGuardrailsReport({
     env: {
-      DATABASE_URL: 'postgres://user:pass@db.example/pine',
+      DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus',
       PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([
         {
           id: 'runtime_policy_prod_no_auth',
@@ -648,7 +648,7 @@ test('runner blocks evidence when database scan passes but env command checks ar
 
   const report = await runPhase3ProductionGuardrailsReport({
     env: {
-      DATABASE_URL: 'postgres://user:pass@db.example/pine',
+      DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus',
       PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([]),
     },
     pgModule: { Client: FakeClient },
@@ -700,7 +700,7 @@ test('runner rejects sensitive DB safe-field values before writing evidence', as
     () =>
       runPhase3ProductionGuardrailsReport({
         env: {
-          DATABASE_URL: 'postgres://user:pass@db.example/pine',
+          DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus',
           PHASE3_GUARDRAIL_COMMAND_CHECKS_JSON: JSON.stringify([
             {
               id: 'runtime_policy_prod_no_auth',

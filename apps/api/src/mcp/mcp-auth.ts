@@ -1,4 +1,4 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import { resolveCurrentUser, type CurrentUserDetails } from '../auth/current-user.js';
 import type { ApiAuthService, ApiMcpOAuthService } from '../runtime/api-service-factory.js';
 
@@ -15,14 +15,14 @@ export type McpCurrentUser =
     };
 
 /**
- * Input required to resolve the current Pine Connect user for an MCP request.
+ * Input required to resolve the current MCP Nexus user for an MCP request.
  */
 export interface ResolveMcpCurrentUserInput {
   /** Runtime config used for environment-aware session resolution. */
   readonly config: PineConfig;
-  /** Auth service used to resolve Pine Connect sessions. */
+  /** Auth service used to resolve MCP Nexus sessions. */
   readonly authService: Pick<ApiAuthService, 'resolveSession'>;
-  /** MCP OAuth service used to verify Pine Connect MCP bearer tokens. */
+  /** MCP OAuth service used to verify MCP Nexus MCP bearer tokens. */
   readonly mcpOAuthService: Pick<ApiMcpOAuthService, 'verifyAccessToken'>;
   /** Request correlation ID used by auth services. */
   readonly requestId: string;
@@ -33,9 +33,9 @@ export interface ResolveMcpCurrentUserInput {
 }
 
 /**
- * Resolves the authenticated Pine Connect user for MCP requests.
+ * Resolves the authenticated MCP Nexus user for MCP requests.
  *
- * Supports Pine Connect MCP OAuth bearer tokens, the HTTP-only session cookie,
+ * Supports MCP Nexus MCP OAuth bearer tokens, the HTTP-only session cookie,
  * and a local-only bearer-session bridge for MCP Inspector style testing.
  */
 export async function resolveMcpCurrentUser(
@@ -53,7 +53,7 @@ export async function resolveMcpCurrentUser(
         authenticated: true,
         user: {
           id: claims.userId,
-          email: `${claims.userId}@mcp.pineconnect.local`,
+          email: `${claims.userId}@mcp.mcpnexus.local`,
           displayName: 'MCP OAuth User',
           roles: claims.roles,
         },

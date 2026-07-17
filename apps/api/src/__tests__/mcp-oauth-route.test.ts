@@ -1,4 +1,4 @@
-import type { PineRole } from '@pine-connect/auth';
+import type { PineRole } from '@mcp-nexus/auth';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
@@ -44,7 +44,7 @@ function createServices(
     Promise.resolve(createLocalAuthResult()),
   );
   const resolveSession: TestAuthService['resolveSession'] = vi.fn(() => {
-    throw new Error('Invalid Pine Connect session');
+    throw new Error('Invalid MCP Nexus session');
   });
   const logout: TestAuthService['logout'] = vi.fn(() => Promise.resolve(undefined));
   const authService = {
@@ -59,7 +59,7 @@ function createServices(
       Promise.resolve({
         clientId: 'pc_client_test',
         clientName: 'ChatGPT Developer Mode',
-        redirectUris: ['https://chat.openai.com/aip/pine-connect/callback'],
+        redirectUris: ['https://chat.openai.com/aip/mcp-nexus/callback'],
         scope: ['mcp:tools.read', 'mcp:tools.call'],
         createdAt: new Date('2026-05-07T00:00:00.000Z'),
       }),
@@ -69,7 +69,7 @@ function createServices(
     vi.fn((_input) =>
       Promise.resolve({
         redirectTo:
-          'https://chat.openai.com/aip/pine-connect/callback?code=opaque-code&state=state-value',
+          'https://chat.openai.com/aip/mcp-nexus/callback?code=opaque-code&state=state-value',
       }),
     );
   const exchangeAuthorizationCode: TestMcpOAuthService['exchangeAuthorizationCode'] =
@@ -319,7 +319,7 @@ describe('MCP OAuth routes', () => {
       url: '/oauth/register',
       payload: {
         client_name: 'ChatGPT Developer Mode',
-        redirect_uris: ['https://chat.openai.com/aip/pine-connect/callback'],
+        redirect_uris: ['https://chat.openai.com/aip/mcp-nexus/callback'],
         grant_types: ['authorization_code', 'refresh_token'],
         response_types: ['code'],
         token_endpoint_auth_method: 'none',
@@ -331,7 +331,7 @@ describe('MCP OAuth routes', () => {
     expect(response.json()).toMatchObject({
       client_id: 'pc_client_test',
       client_name: 'ChatGPT Developer Mode',
-      redirect_uris: ['https://chat.openai.com/aip/pine-connect/callback'],
+      redirect_uris: ['https://chat.openai.com/aip/mcp-nexus/callback'],
       token_endpoint_auth_method: 'none',
       scope: 'mcp:tools.read mcp:tools.call',
     });
@@ -357,7 +357,7 @@ describe('MCP OAuth routes', () => {
     authorizeUrl.searchParams.set('client_id', 'pc_client_test');
     authorizeUrl.searchParams.set(
       'redirect_uri',
-      'https://chat.openai.com/aip/pine-connect/callback',
+      'https://chat.openai.com/aip/mcp-nexus/callback',
     );
     authorizeUrl.searchParams.set('code_challenge', 'a'.repeat(43));
     authorizeUrl.searchParams.set('code_challenge_method', 'S256');
@@ -372,7 +372,7 @@ describe('MCP OAuth routes', () => {
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(
-      'https://chat.openai.com/aip/pine-connect/callback?code=opaque-code&state=state-value',
+      'https://chat.openai.com/aip/mcp-nexus/callback?code=opaque-code&state=state-value',
     );
     const localAuthCall = services.authService.continueAsLocalUser.mock.calls[0]?.[0];
     expect(localAuthCall).toMatchObject({ environment: 'local' });
@@ -380,7 +380,7 @@ describe('MCP OAuth routes', () => {
       clientName: 'pc_client_test',
       clientType: 'unknown',
       externalClientId: null,
-      redirectUri: 'https://chat.openai.com/aip/pine-connect/callback',
+      redirectUri: 'https://chat.openai.com/aip/mcp-nexus/callback',
       requestedScopes: ['mcp:tools.read'],
     });
     expect(services.mcpOAuthService.createAuthorizationCode).toHaveBeenCalledWith(
@@ -405,7 +405,7 @@ describe('MCP OAuth routes', () => {
     await app.close();
   });
 
-  it('redirects unauthenticated Keycloak-mode authorize requests into Pine Connect auth safely', async () => {
+  it('redirects unauthenticated Keycloak-mode authorize requests into MCP Nexus auth safely', async () => {
     const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
     const services = createServices();
     const app = await buildApiApp(keycloakConfig, {
@@ -425,11 +425,11 @@ describe('MCP OAuth routes', () => {
     const locationHeader = String(response.headers.location);
     const location = new URL(locationHeader);
     expect(location.origin).toBe(keycloakConfig.urls.apiPublicUrl);
-    expect(location.pathname).toBe('/auth/pine-connect/authorize');
+    expect(location.pathname).toBe('/auth/mcp-nexus/authorize');
     expect(location.searchParams.get('client_name')).toBe('pc_client_test');
     expect(location.searchParams.get('client_type')).toBe('unknown');
     expect(location.searchParams.get('redirect_uri')).toBe(
-      'https://chat.openai.com/aip/pine-connect/callback',
+      'https://chat.openai.com/aip/mcp-nexus/callback',
     );
     expect(location.searchParams.get('scope')).toBe('mcp:tools.read');
 
@@ -440,7 +440,7 @@ describe('MCP OAuth routes', () => {
     expect(returnToUrl.searchParams.get('response_type')).toBe('code');
     expect(returnToUrl.searchParams.get('client_id')).toBe('pc_client_test');
     expect(returnToUrl.searchParams.get('redirect_uri')).toBe(
-      'https://chat.openai.com/aip/pine-connect/callback',
+      'https://chat.openai.com/aip/mcp-nexus/callback',
     );
     expect(returnToUrl.searchParams.get('code_challenge')).toBe('a'.repeat(43));
     expect(returnToUrl.searchParams.get('code_challenge_method')).toBe('S256');
@@ -518,8 +518,8 @@ describe('MCP OAuth routes', () => {
     const keycloakConfig = createApiTestConfig({ auth: { mode: 'keycloak' } });
 
     for (const [field, unsafeValue] of [
-      ['redirect_uri', 'https://chat.openai.com/aip/pine-connect/callback?access_token=raw-token'],
-      ['resource', 'https://demo.pineconnect.example/mcp?access_token=raw-token'],
+      ['redirect_uri', 'https://chat.openai.com/aip/mcp-nexus/callback?access_token=raw-token'],
+      ['resource', 'https://demo.mcpnexus.example/mcp?access_token=raw-token'],
     ] as const) {
       const services = createServices();
       const app = await buildApiApp(keycloakConfig, {
@@ -568,10 +568,10 @@ describe('MCP OAuth routes', () => {
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(
-      'https://chat.openai.com/aip/pine-connect/callback?code=opaque-code&state=state-value',
+      'https://chat.openai.com/aip/mcp-nexus/callback?code=opaque-code&state=state-value',
     );
     expect(services.authService.continueAsLocalUser).toHaveBeenCalledOnce();
-    expect(response.headers.location).not.toContain('/auth/pine-connect/authorize');
+    expect(response.headers.location).not.toContain('/auth/mcp-nexus/authorize');
 
     await app.close();
   });
@@ -625,7 +625,7 @@ describe('MCP OAuth routes', () => {
         grant_type: 'authorization_code',
         code: 'opaque-code',
         client_id: 'pc_client_test',
-        redirect_uri: 'https://chat.openai.com/aip/pine-connect/callback',
+        redirect_uri: 'https://chat.openai.com/aip/mcp-nexus/callback',
         code_verifier: verifier,
         code_challenge: createPkceChallenge(verifier),
         resource: config.urls.mcpPublicUrl,
@@ -669,7 +669,7 @@ function createLocalAuthResult(): Awaited<
   return {
     user: {
       id: '11111111-1111-4111-8111-111111111111',
-      email: 'local-user@pineconnect.local',
+      email: 'local-user@mcpnexus.local',
       displayName: 'Local Test User',
       roles,
       authProvider: 'dev' as const,
@@ -706,7 +706,7 @@ function createAuthorizeUrl(
   authorizeUrl.searchParams.set('client_id', 'pc_client_test');
   authorizeUrl.searchParams.set(
     'redirect_uri',
-    'https://chat.openai.com/aip/pine-connect/callback',
+    'https://chat.openai.com/aip/mcp-nexus/callback',
   );
   authorizeUrl.searchParams.set('code_challenge', 'a'.repeat(43));
   authorizeUrl.searchParams.set('code_challenge_method', 'S256');

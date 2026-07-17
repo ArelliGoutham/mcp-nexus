@@ -6,7 +6,7 @@
 
 **Architecture:** Add one deterministic smoke-report module under `scripts/smoke/` that aggregates source-derived Phase 3 evidence, validates required evidence groups, rejects sensitive values before rendering, writes a Markdown artifact, and exposes a single `pnpm smoke:phase3:security-release` command. The slice does not add runtime product behavior; it adds release evidence and documentation that sit on top of Slices 28-33.
 
-**Tech Stack:** Node.js ESM scripts, `node:test`, workspace `package.json` scripts, Docusaurus docs, existing Pine Connect docs and smoke-report patterns.
+**Tech Stack:** Node.js ESM scripts, `node:test`, workspace `package.json` scripts, Docusaurus docs, existing MCP Nexus docs and smoke-report patterns.
 
 ---
 
@@ -16,8 +16,8 @@
 - `docs/engineering/module-boundaries.md`
 - `docs/superpowers/specs/2026-05-13-slice-34-phase-3-security-release-gate-design.md`
 - `docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md`
-- `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Scope
 
@@ -52,9 +52,9 @@ This slice must:
   Add the Phase 3 release-gate page after the Phase 2 admin release-gate page.
 - Modify: `apps/docs/docs/validation/overview.md`  
   Link Phase 1, Phase 2, and Phase 3 release gates in order.
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`  
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`  
   Mark Slice 34 complete after verification and record residual operator-owned live-provider evidence.
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`  
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`  
   Add the release-gate command and completion boundary.
 - Modify: `docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md`  
   Record Slice 34 completion and the command artifact.
@@ -257,7 +257,7 @@ test('writes the sanitized Markdown artifact through the CLI runner', async () =
   const fileSystem = {
     async mkdir() {},
     async readFile(filePath) {
-      const normalized = String(filePath).replace(/^.*pine-connect\//u, '');
+      const normalized = String(filePath).replace(/^.*mcp-nexus\//u, '');
       if (reads.has(normalized)) {
         return reads.get(normalized);
       }
@@ -271,7 +271,7 @@ test('writes the sanitized Markdown artifact through the CLI runner', async () =
   const report = await runPhase3SecurityReleaseReport({
     fileSystem,
     logger: { log() {} },
-    sourceRoot: '/tmp/pine-connect',
+    sourceRoot: '/tmp/mcp-nexus',
     outputPath: 'docs/templates/phase-3-security-release-evidence.md',
     now: () => new Date('2026-05-13T00:00:00.000Z'),
     sourceManifest: requiredPhase3SecurityEvidenceIds.map((id) => ({
@@ -384,7 +384,7 @@ export const defaultPhase3SecurityCommandChecks = [
   },
   {
     id: 'docs_build',
-    label: 'pnpm --filter @pine-connect/docs build',
+    label: 'pnpm --filter @mcp-nexus/docs build',
     status: 'pending',
     evidence: 'Operator has not supplied sanitized command evidence for this release gate run.',
   },
@@ -571,7 +571,7 @@ export const defaultPhase3SecuritySourceManifest = [
       'packages/vault/src/vault-token-service.ts',
       'packages/config/src/config-schema.ts',
       'packages/config/src/__tests__/config-schema.test.ts',
-      'docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md',
+      'docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md',
     ],
     markers: ['kms', 'key', 'vault', 'production'],
   },
@@ -658,10 +658,10 @@ export const defaultPhase3SecuritySourceManifest = [
     id: 'docs_openapi',
     label: 'Docs and OpenAPI evidence',
     paths: [
-      'apps/docs/static/openapi/pine-connect-api.json',
+      'apps/docs/static/openapi/mcp-nexus-api.json',
       'apps/docs/sidebars.ts',
       'apps/docs/docs/validation/overview.md',
-      'docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md',
+      'docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md',
     ],
     markers: ['openapi', 'validation', 'phase'],
   },
@@ -891,7 +891,7 @@ It checks committed source, tests, docs, generated OpenAPI output, and existing 
 
 Live Swiggy/provider validation, managed cloud KMS configuration, object-lock storage, SIEM/PagerDuty routing, and production credential provisioning remain operator-owned deployment evidence.
 
-The local release gate proves Pine Connect's code and docs are ready for those deployment-specific controls.
+The local release gate proves MCP Nexus's code and docs are ready for those deployment-specific controls.
 
 ## Sensitive Evidence Boundary
 
@@ -923,7 +923,7 @@ If the file already has a release-gate section, update that section instead of d
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected:
@@ -959,14 +959,14 @@ git commit -m "docs: add phase 3 security release gate"
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - Modify: `docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md`
 - Modify: `docs/superpowers/plans/2026-05-13-slice-34-phase-3-security-release-gate.md`
 
 - [ ] **Step 1: Update the phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add a Slice 34 completion line after the Slice 33 entry:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, add a Slice 34 completion line after the Slice 33 entry:
 
 ```md
 - [x] Complete Slice 34 Phase 3 Security Release Gate. Slice 34 added `pnpm smoke:phase3:security-release`, sanitized local release evidence at `docs/templates/phase-3-security-release-evidence.md`, Docusaurus validation guidance, docs/OpenAPI evidence checks, and explicit local-versus-operator-owned evidence boundaries. Residual risk: live Swiggy/provider evidence and managed production infrastructure evidence remain deployment/operator-owned.
@@ -974,7 +974,7 @@ In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add a Slice 34 compl
 
 - [ ] **Step 2: Update the Phase 3 product doc**
 
-In `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`, under Slice 34, add:
+In `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`, under Slice 34, add:
 
 ````md
 Implemented local release gate:
@@ -1028,7 +1028,7 @@ Run:
 
 ```bash
 pnpm smoke:phase3:security-release
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected:
@@ -1042,7 +1042,7 @@ both commands pass
 Run:
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md docs/superpowers/plans/2026-05-13-slice-34-phase-3-security-release-gate.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md docs/superpowers/plans/2026-05-13-slice-34-phase-3-security-release-gate.md
 git commit -m "docs: reconcile phase 3 release gate status"
 ```
 
@@ -1059,7 +1059,7 @@ Run:
 ```bash
 node --test scripts/smoke/phase-3-security-release-report.test.mjs
 pnpm smoke:phase3:security-release
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected:
@@ -1092,7 +1092,7 @@ If a workspace command fails for a pre-existing unrelated issue, capture the exa
 Run:
 
 ```bash
-rg -n "Bearer|refresh_token|access_token|client_secret|provider_token|api_key|password=|postgres://|postgresql://|redis://|\\?(token|code|state|session|client_secret)=" docs/templates/phase-3-security-release-evidence.md apps/docs/docs/validation/phase-3-security-release-gate.md docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md
+rg -n "Bearer|refresh_token|access_token|client_secret|provider_token|api_key|password=|postgres://|postgresql://|redis://|\\?(token|code|state|session|client_secret)=" docs/templates/phase-3-security-release-evidence.md apps/docs/docs/validation/phase-3-security-release-gate.md docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md
 ```
 
 Expected:
@@ -1124,7 +1124,7 @@ Verify:
 If verification required small fixes after earlier commits, run:
 
 ```bash
-git add scripts/smoke/phase-3-security-release-report.mjs scripts/smoke/phase-3-security-release-report.test.mjs package.json docs/templates/phase-3-security-release-evidence.md apps/docs/docs/validation/phase-3-security-release-gate.md apps/docs/sidebars.ts apps/docs/docs/validation/overview.md docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md docs/superpowers/plans/2026-05-13-slice-34-phase-3-security-release-gate.md
+git add scripts/smoke/phase-3-security-release-report.mjs scripts/smoke/phase-3-security-release-report.test.mjs package.json docs/templates/phase-3-security-release-evidence.md apps/docs/docs/validation/phase-3-security-release-gate.md apps/docs/sidebars.ts apps/docs/docs/validation/overview.md docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md docs/superpowers/plans/2026-05-11-phase-3-implementation-roadmap.md docs/superpowers/plans/2026-05-13-slice-34-phase-3-security-release-gate.md
 git commit -m "chore: finalize phase 3 security release gate"
 ```
 
@@ -1159,7 +1159,7 @@ Type and interface consistency:
 - Red test: `node --test scripts/smoke/phase-3-security-release-report.test.mjs` failed before implementation with `ERR_MODULE_NOT_FOUND` for `scripts/smoke/phase-3-security-release-report.mjs`.
 - Focused tests: `node --test scripts/smoke/phase-3-security-release-report.test.mjs` passed with 8/8 tests.
 - Smoke command: `pnpm smoke:phase3:security-release` passed and wrote `docs/templates/phase-3-security-release-evidence.md`.
-- Docs build: `pnpm --filter @pine-connect/docs build` passed and regenerated high-risk confirmation OpenAPI docs.
+- Docs build: `pnpm --filter @mcp-nexus/docs build` passed and regenerated high-risk confirmation OpenAPI docs.
 - Sensitive evidence scan: `rg -n "Bearer|refresh_token|access_token|client_secret|provider_token|api_key|password=|postgres://|postgresql://|redis://|\\?(token|code|state|session|client_secret)=" docs/templates/phase-3-security-release-evidence.md` returned no matches.
 - Full verification: pending final Task 6 workspace verification.
 - Residual risks: live Swiggy/provider evidence, managed cloud KMS configuration, object-lock storage, SIEM/PagerDuty routing, and production credential provisioning remain deployment/operator-owned.

@@ -13,7 +13,7 @@ operator-owned private client evidence blocked by default. No live ChatGPT, Clau
 directory integration is implemented in this slice.
 
 **Tech Stack:** Next.js/Markdoc docs, Node.js smoke scripts, package scripts, sanitized markdown
-evidence, `node:test`, `pnpm --filter @pine-connect/docs check`, and
+evidence, `node:test`, `pnpm --filter @mcp-nexus/docs check`, and
 `docs/engineering/agent-development-process.md`.
 
 ---
@@ -21,7 +21,7 @@ evidence, `node:test`, `pnpm --filter @pine-connect/docs check`, and
 ## Process References
 
 - Product doc:
-  `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+  `docs/product/2026-05-19-mcp-nexus-phase-8-production-deployment-public-connector-readiness.md`
 - Roadmap:
   `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
 - Required process: `docs/engineering/agent-development-process.md`
@@ -169,7 +169,7 @@ private keys, and session identifiers.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 ```
 
 Expected: PASS.
@@ -281,7 +281,7 @@ Run:
 ```bash
 node --test scripts/smoke/phase-8-private-remote-client-report.test.mjs
 pnpm smoke:phase8:private-remote-client
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 
@@ -336,4 +336,4 @@ Expected: focused Slice 71 commit.
 - Verification:
   - `node --test scripts/smoke/phase-8-private-remote-client-report.test.mjs`
   - `pnpm smoke:phase8:private-remote-client`
-  - `pnpm --filter @pine-connect/docs check`
+  - `pnpm --filter @mcp-nexus/docs check`

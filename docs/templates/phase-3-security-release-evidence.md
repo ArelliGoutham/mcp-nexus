@@ -26,7 +26,7 @@ Phase 3 command evidence status: pending
 - pass: packages/vault/src/vault-token-service.ts exists - packages/vault/src/vault-token-service.ts source artifact present
 - pass: packages/config/src/config-schema.ts exists - packages/config/src/config-schema.ts source artifact present
 - pass: packages/config/src/__tests__/config-schema.test.ts exists - packages/config/src/__tests__/config-schema.test.ts source artifact present
-- pass: docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md exists - docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md source artifact present
+- pass: docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md exists - docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md source artifact present
 - pass: kms_vault marker kms - kms_vault marker present: kms
 - pass: kms_vault marker key - kms_vault marker present: key
 - pass: kms_vault marker vault - kms_vault marker present: vault
@@ -49,7 +49,7 @@ Phase 3 command evidence status: pending
 
 - pass: scripts/smoke/phase-3-production-guardrails-report.mjs exists - scripts/smoke/phase-3-production-guardrails-report.mjs source artifact present
 - pass: scripts/smoke/phase-3-production-guardrails-report.test.mjs exists - scripts/smoke/phase-3-production-guardrails-report.test.mjs source artifact present
-- pass: docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md exists - docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md source artifact present
+- pass: docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md exists - docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md source artifact present
 - pass: production_guardrails marker production - production_guardrails marker present: production
 - pass: production_guardrails marker no-auth - production_guardrails marker present: no-auth
 - pass: production_guardrails marker guardrail - production_guardrails marker present: guardrail
@@ -107,11 +107,11 @@ Phase 3 command evidence status: pending
 
 ### Docs and OpenAPI evidence
 
-- pass: apps/docs/static/openapi/pine-connect-api.json exists - apps/docs/static/openapi/pine-connect-api.json source artifact present
+- pass: apps/docs/static/openapi/mcp-nexus-api.json exists - apps/docs/static/openapi/mcp-nexus-api.json source artifact present
 - pass: apps/docs/src/lib/docs-routes.json exists - apps/docs/src/lib/docs-routes.json source artifact present
 - pass: apps/docs/src/content/docs/changelog/overview.mdoc exists - apps/docs/src/content/docs/changelog/overview.mdoc source artifact present
 - pass: apps/docs/src/content/docs/changelog/phase-3-security-release-gate.mdoc exists - apps/docs/src/content/docs/changelog/phase-3-security-release-gate.mdoc source artifact present
-- pass: docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md exists - docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md source artifact present
+- pass: docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md exists - docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md source artifact present
 - pass: docs_openapi marker openapi - docs_openapi marker present: openapi
 - pass: docs_openapi marker validation - docs_openapi marker present: validation
 - pass: docs_openapi marker phase - docs_openapi marker present: phase
@@ -124,7 +124,7 @@ Phase 3 command evidence status: pending
 | pnpm smoke:phase3:runtime-safety | pending | Operator has not supplied sanitized command evidence for this release gate run. |
 | pnpm smoke:phase3:audit-alerting | pending | Operator has not supplied sanitized command evidence for this release gate run. |
 | pnpm smoke:phase3:high-risk-confirmation | pending | Operator has not supplied sanitized command evidence for this release gate run. |
-| pnpm --filter @pine-connect/docs build | pending | Operator has not supplied sanitized command evidence for this release gate run. |
+| pnpm --filter @mcp-nexus/docs build | pending | Operator has not supplied sanitized command evidence for this release gate run. |
 
 ## Evidence Boundary
 

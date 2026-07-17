@@ -15,7 +15,7 @@ import {
   type PlaygroundScenario,
   type PlaygroundScenarioExpectedDecision,
   type PlaygroundScenarioStep,
-} from '@pine-connect/playground';
+} from '@mcp-nexus/playground';
 
 import type {
   PlaygroundCreateStepRequest,

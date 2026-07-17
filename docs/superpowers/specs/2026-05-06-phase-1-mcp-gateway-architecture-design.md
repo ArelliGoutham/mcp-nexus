@@ -2,29 +2,29 @@
 
 **Status:** Draft for review  
 **Date:** 2026-05-06  
-**Product:** Pine Connect  
+**Product:** MCP Nexus  
 **Phase:** Phase 1 - Controlled Secure Gateway MVP
 
 ## Summary
 
-Pine Connect Phase 1 builds a secure MCP gateway and registry that lets an end user connect Pine Connect once from ChatGPT, Claude, or another MCP-capable client, then use approved tools from partner-hosted external MCP servers such as Swiggy Food, Swiggy Instamart, or Swiggy Dineout.
+MCP Nexus Phase 1 builds a secure MCP gateway and registry that lets an end user connect MCP Nexus once from ChatGPT, Claude, or another MCP-capable client, then use approved tools from partner-hosted external MCP servers such as Swiggy Food, Swiggy Instamart, or Swiggy Dineout.
 
-Pine Connect does not host third-party MCP servers in Phase 1. External providers host their own MCP endpoints. Pine Connect owns the remote MCP gateway, user auth, registry metadata, provider account connection flow, token vault, per-tool permissions, masking, logging, audit, and routing.
+MCP Nexus does not host third-party MCP servers in Phase 1. External providers host their own MCP endpoints. MCP Nexus owns the remote MCP gateway, user auth, registry metadata, provider account connection flow, token vault, per-tool permissions, masking, logging, audit, and routing.
 
 ## Approved Product Decisions
 
-- Pine Connect is the single remote MCP server the AI client connects to.
+- MCP Nexus is the single remote MCP server the AI client connects to.
 - Registered external MCPs are partner-hosted only in Phase 1.
 - One provider company can register multiple MCP servers.
 - Provider authentication can be company-level or MCP-server-level.
-- Pine Connect exposes external MCP tools only after checking user auth, connection state, provider token state, registry status, MCP server status, environment, and user-granted tool permissions.
-- Pine Connect has a public web app for connector management.
-- Users can enter connector management through three paths: AI client MCP setup, chat-triggered secure deep links, and direct Pine Connect web app access.
-- Chat can start a connector flow, but provider OAuth and permission grants complete in Pine Connect's web UI.
-- New users can register during the Pine Connect OAuth flow or through the direct Pine Connect web app.
-- Local ChatGPT or Claude integration testing must use a public HTTPS tunnel and dev-auth mode so the full Pine Connect OAuth flow can be tested before dev or UAT deployment.
-- Pine Connect user auth uses Keycloak as the default OAuth/OIDC identity provider.
-- Pine Connect dashboard authorization uses RBAC with Keycloak roles plus Pine Connect server-side policy checks.
+- MCP Nexus exposes external MCP tools only after checking user auth, connection state, provider token state, registry status, MCP server status, environment, and user-granted tool permissions.
+- MCP Nexus has a public web app for connector management.
+- Users can enter connector management through three paths: AI client MCP setup, chat-triggered secure deep links, and direct MCP Nexus web app access.
+- Chat can start a connector flow, but provider OAuth and permission grants complete in MCP Nexus's web UI.
+- New users can register during the MCP Nexus OAuth flow or through the direct MCP Nexus web app.
+- Local ChatGPT or Claude integration testing must use a public HTTPS tunnel and dev-auth mode so the full MCP Nexus OAuth flow can be tested before dev or UAT deployment.
+- MCP Nexus user auth uses Keycloak as the default OAuth/OIDC identity provider.
+- MCP Nexus dashboard authorization uses RBAC with Keycloak roles plus MCP Nexus server-side policy checks.
 - Runtime data access uses PostgreSQL with Kysely and explicit SQL-oriented migrations.
 - Redis is used for short-lived operational state, rate limiting, cache, deep-link sessions, and queue backing.
 - BullMQ is used for async jobs and horizontally scalable workers.
@@ -52,9 +52,9 @@ Pine Connect does not host third-party MCP servers in Phase 1. External provider
 
 Phase 1 includes:
 
-- Pine Connect remote MCP gateway.
-- Pine Connect user auth for AI client connection.
-- Public Pine Connect web app for end-user connector management.
+- MCP Nexus remote MCP gateway.
+- MCP Nexus user auth for AI client connection.
+- Public MCP Nexus web app for end-user connector management.
 - Admin-managed MCP registry.
 - Provider company and MCP server categories.
 - Multiple MCP servers under one provider company.
@@ -77,7 +77,7 @@ Phase 1 excludes:
 
 - Public marketplace.
 - External developer self-serve onboarding.
-- Pine Connect hosted third-party MCP runtime.
+- MCP Nexus hosted third-party MCP runtime.
 - Billing and revenue sharing.
 - Enterprise organization management.
 - Fully automated provider review.
@@ -88,9 +88,9 @@ Phase 1 excludes:
 ```text
 ChatGPT / Claude
    |
-   | OAuth to Pine Connect
+   | OAuth to MCP Nexus
    v
-Pine Connect Remote MCP Gateway
+MCP Nexus Remote MCP Gateway
    |
    +-- User Auth
    +-- Registry Resolver
@@ -107,7 +107,7 @@ Pine Connect Remote MCP Gateway
           +-- Local no-auth MCP for local/dev
           +-- Future partner-hosted MCPs
 
-Pine Connect Web App
+MCP Nexus Web App
    |
    +-- End-user connector catalog
    +-- Provider connection pages
@@ -125,7 +125,7 @@ gateway/
   Remote MCP endpoint, tools/list, tools/call, AI-client request handling.
 
 auth/
-  Pine Connect login, OAuth, AI-client session identity.
+  MCP Nexus login, OAuth, AI-client session identity.
 
 web/
   End-user connector catalog, provider connection screens, permission screens.
@@ -178,19 +178,19 @@ Local:               Docker Compose plus public HTTPS tunnel for AI-client integ
 
 ### Stack Rationale
 
-Fastify is used for the API and MCP gateway because Pine Connect's hot path is mostly I/O-bound: token verification, registry lookup, permission check, token vault access, external MCP call, audit enqueue, and response. Fastify has low overhead, schema-driven validation, and a plugin model that maps well to `auth`, `registry`, `permissions`, `vault`, `router`, and `observability` modules.
+Fastify is used for the API and MCP gateway because MCP Nexus's hot path is mostly I/O-bound: token verification, registry lookup, permission check, token vault access, external MCP call, audit enqueue, and response. Fastify has low overhead, schema-driven validation, and a plugin model that maps well to `auth`, `registry`, `permissions`, `vault`, `router`, and `observability` modules.
 
-The official MCP TypeScript SDK is used so Pine Connect follows the protocol instead of hand-rolling MCP message handling.
+The official MCP TypeScript SDK is used so MCP Nexus follows the protocol instead of hand-rolling MCP message handling.
 
 Next.js is used only for the user/admin web surfaces. The MCP gateway must not be implemented as Next.js API routes because the gateway is the high-throughput runtime path and should scale independently from UI rendering.
 
-PostgreSQL is the system of record for provider registry, MCP servers, tools, user connections, vault metadata, permissions, and audit records. Kysely is preferred over a heavy ORM for runtime access because Pine Connect needs predictable SQL, explicit query control, and low hidden abstraction in the request path.
+PostgreSQL is the system of record for provider registry, MCP servers, tools, user connections, vault metadata, permissions, and audit records. Kysely is preferred over a heavy ORM for runtime access because MCP Nexus needs predictable SQL, explicit query control, and low hidden abstraction in the request path.
 
 Redis is used only for short-lived operational state such as deep-link sessions, rate limits, registry cache, permission cache, JWKS cache metadata, and token-refresh locks. Redis must not store raw external provider tokens.
 
 BullMQ is used for work that should not block user-facing MCP calls, such as provider health checks, tool discovery refreshes, audit persistence fan-out, and scheduled token refresh attempts.
 
-Keycloak is the default identity provider because it gives Pine Connect production-grade OAuth/OIDC, local Docker support, and documented high-availability deployment options. Pine Connect must validate Keycloak-issued JWTs locally using cached JWKS in the hot path instead of calling Keycloak for every MCP request.
+Keycloak is the default identity provider because it gives MCP Nexus production-grade OAuth/OIDC, local Docker support, and documented high-availability deployment options. MCP Nexus must validate Keycloak-issued JWTs locally using cached JWKS in the hot path instead of calling Keycloak for every MCP request.
 
 Zod is the preferred validation library for TypeScript-facing schemas: environment config, DTOs, provider registry inputs, permission commands, and normalized MCP tool payloads. For high-throughput HTTP route validation, Fastify can use JSON Schema/AJV because Fastify compiles schemas into efficient validators and serializers. If Zod schemas are used for routes, they should be converted or integrated in a way that does not add avoidable overhead to hot paths.
 
@@ -227,7 +227,7 @@ Required config categories:
 
 ```text
 environment
-  PINE_ENV
+  MCP_NEXUS_ENV
   NODE_ENV
 
 public URLs
@@ -375,44 +375,44 @@ Implementation work must follow the agent workflow in `docs/engineering/agent-de
 
 ### Entry Point 1: AI Client MCP Setup
 
-The user adds Pine Connect as a remote MCP server inside ChatGPT, Claude, or another MCP-capable client. The AI client opens Pine Connect's OAuth and consent page in a browser.
+The user adds MCP Nexus as a remote MCP server inside ChatGPT, Claude, or another MCP-capable client. The AI client opens MCP Nexus's OAuth and consent page in a browser.
 
 Flow:
 
 ```text
-User adds Pine Connect MCP in AI client
-   -> AI client opens Pine Connect OAuth page
-   -> User logs into Pine Connect
-   -> User approves AI client access to Pine Connect MCP
-   -> Pine Connect issues/records AI-client connection state
-   -> AI client can call Pine Connect MCP for that user
+User adds MCP Nexus MCP in AI client
+   -> AI client opens MCP Nexus OAuth page
+   -> User logs into MCP Nexus
+   -> User approves AI client access to MCP Nexus MCP
+   -> MCP Nexus issues/records AI-client connection state
+   -> AI client can call MCP Nexus MCP for that user
 ```
 
-After setup, Pine Connect may show a post-auth onboarding page with available providers. The user can skip this and return later through chat or direct dashboard access.
+After setup, MCP Nexus may show a post-auth onboarding page with available providers. The user can skip this and return later through chat or direct dashboard access.
 
 ### New User Registration During MCP Setup
 
-If the AI client opens Pine Connect OAuth and the user does not already have a Pine Connect account, Pine Connect must offer registration from the same OAuth screen.
+If the AI client opens MCP Nexus OAuth and the user does not already have a MCP Nexus account, MCP Nexus must offer registration from the same OAuth screen.
 
 Flow:
 
 ```text
-User adds Pine Connect MCP in AI client
-   -> AI client opens Pine Connect OAuth page
-   -> Pine Connect detects no active user session
+User adds MCP Nexus MCP in AI client
+   -> AI client opens MCP Nexus OAuth page
+   -> MCP Nexus detects no active user session
    -> User selects create account or continue with a supported identity provider
-   -> Pine Connect creates the user account
-   -> Pine Connect verifies the user when required
-   -> Pine Connect shows AI-client consent
+   -> MCP Nexus creates the user account
+   -> MCP Nexus verifies the user when required
+   -> MCP Nexus shows AI-client consent
    -> User approves AI-client access
-   -> Pine Connect completes OAuth back to the AI client
+   -> MCP Nexus completes OAuth back to the AI client
 ```
 
-Pine Connect uses one user identity across the web app, AI-client connections, provider-company connections, MCP-server connections, permissions, vault records, and audit events. There is no separate dashboard user and MCP user.
+MCP Nexus uses one user identity across the web app, AI-client connections, provider-company connections, MCP-server connections, permissions, vault records, and audit events. There is no separate dashboard user and MCP user.
 
 ### Entry Point 2: Chat-Triggered Secure Deep Links
 
-After Pine Connect MCP is connected, the user can ask the AI client to list, connect, or manage providers. Pine Connect exposes MCP tools that return secure deep links into the Pine Connect web app.
+After MCP Nexus MCP is connected, the user can ask the AI client to list, connect, or manage providers. MCP Nexus exposes MCP tools that return secure deep links into the MCP Nexus web app.
 
 Example chat prompts:
 
@@ -436,23 +436,23 @@ get_connected_connectors
 These tools do not complete provider OAuth inside chat. They create a short-lived, user-scoped management session and return a link such as:
 
 ```text
-https://app.pineconnect.com/connectors/swiggy/connect?session=<opaque-token>
+https://app.mcpnexus.com/connectors/swiggy/connect?session=<opaque-token>
 ```
 
 The link must:
 
-- Be scoped to the authenticated Pine Connect user.
+- Be scoped to the authenticated MCP Nexus user.
 - Expire after a configured time.
 - Be single-use for sensitive actions where practical.
 - Not contain provider access tokens.
 - Not expose raw internal IDs where opaque IDs are reasonable.
 
-### Entry Point 3: Direct Pine Connect Web App
+### Entry Point 3: Direct MCP Nexus Web App
 
 The user can directly visit:
 
 ```text
-https://app.pineconnect.com
+https://app.mcpnexus.com
 ```
 
 The web app is the canonical surface for:
@@ -465,39 +465,39 @@ The web app is the canonical surface for:
 - Disconnecting provider accounts.
 - Reviewing connected AI clients.
 
-This keeps Pine Connect portable across ChatGPT, Claude, and future MCP clients.
+This keeps MCP Nexus portable across ChatGPT, Claude, and future MCP clients.
 
 ## Main User Flow
 
 ```text
-1. User adds Pine Connect MCP in ChatGPT or Claude.
-2. Pine Connect OAuth opens in a browser.
-3. User logs into Pine Connect.
+1. User adds MCP Nexus MCP in ChatGPT or Claude.
+2. MCP Nexus OAuth opens in a browser.
+3. User logs into MCP Nexus.
 4. User approves the AI client connection.
 5. User returns to the AI client.
-6. User asks "show available connectors" or visits app.pineconnect.com.
-7. Pine Connect shows provider companies and MCP servers by category.
+6. User asks "show available connectors" or visits app.mcpnexus.com.
+7. MCP Nexus shows provider companies and MCP servers by category.
 8. User selects a Swiggy MCP server such as Swiggy Food.
-9. Pine Connect starts the required Swiggy company-level or Swiggy MCP-server-level auth flow.
+9. MCP Nexus starts the required Swiggy company-level or Swiggy MCP-server-level auth flow.
 10. User completes Swiggy auth.
-11. Pine Connect stores Swiggy credentials in the vault.
-12. Pine Connect shows tool permissions for the selected Swiggy MCP server.
+11. MCP Nexus stores Swiggy credentials in the vault.
+12. MCP Nexus shows tool permissions for the selected Swiggy MCP server.
 13. User grants selected tools.
-14. AI client lists tools exposed by Pine Connect for that user.
+14. AI client lists tools exposed by MCP Nexus for that user.
 15. User asks the AI client to use an approved Swiggy capability.
-16. Pine Connect validates auth, registry status, token state, and tool permission.
-17. Pine Connect routes the allowed call to the correct partner-hosted Swiggy MCP server.
-18. Pine Connect masks and returns the result to the AI client.
+16. MCP Nexus validates auth, registry status, token state, and tool permission.
+17. MCP Nexus routes the allowed call to the correct partner-hosted Swiggy MCP server.
+18. MCP Nexus masks and returns the result to the AI client.
 ```
 
 ## Admin Flow
 
 ```text
-1. Pine Connect admin logs into management dashboard.
+1. MCP Nexus admin logs into management dashboard.
 2. Admin creates provider company registry entry.
 3. Admin creates one or more MCP server entries under the provider company.
 4. Admin sets MCP server display name, category, environment, endpoint URL, auth type, auth boundary, and status.
-5. Pine Connect discovers or imports the MCP server tool list.
+5. MCP Nexus discovers or imports the MCP server tool list.
 6. Admin reviews tool names, descriptions, schemas, and auth requirements.
 7. Admin assigns risk level and default visibility to each tool.
 8. Admin approves the MCP server and selected tools for the target environment.
@@ -522,7 +522,7 @@ Every tool call from ChatGPT or Claude must pass through this sequence:
 ```text
 MCP tools/call request
    -> Assign request ID
-   -> Authenticate Pine Connect user
+   -> Authenticate MCP Nexus user
    -> Resolve provider company, MCP server, and tool from registry
    -> Check provider company enabled in current environment
    -> Check MCP server enabled in current environment
@@ -558,16 +558,16 @@ Denial reasons include:
 
 ## Auth And Token Lifecycle
 
-Pine Connect has three separate auth layers. These layers must not be mixed.
+MCP Nexus has three separate auth layers. These layers must not be mixed.
 
-### Layer 1: Pine Connect User Auth
+### Layer 1: MCP Nexus User Auth
 
-This is the user's identity inside Pine Connect. A user can register or sign in through Pine Connect's OAuth screen during AI-client setup, or through the direct Pine Connect web app.
+This is the user's identity inside MCP Nexus. A user can register or sign in through MCP Nexus's OAuth screen during AI-client setup, or through the direct MCP Nexus web app.
 
 This layer answers:
 
 ```text
-Who is the Pine Connect user?
+Who is the MCP Nexus user?
 ```
 
 It creates or resolves:
@@ -576,14 +576,14 @@ It creates or resolves:
 User
 ```
 
-### Layer 2: AI Client To Pine Connect Auth
+### Layer 2: AI Client To MCP Nexus Auth
 
-This is the token ChatGPT, Claude, or another MCP-capable client uses to call Pine Connect's remote MCP gateway.
+This is the token ChatGPT, Claude, or another MCP-capable client uses to call MCP Nexus's remote MCP gateway.
 
 This layer answers:
 
 ```text
-Is this AI client allowed to call Pine Connect MCP for this Pine Connect user?
+Is this AI client allowed to call MCP Nexus MCP for this MCP Nexus user?
 ```
 
 It creates or resolves:
@@ -594,14 +594,14 @@ AiClientConnection
 
 This token must never contain external provider tokens such as Swiggy access tokens or refresh tokens.
 
-### Layer 3: Pine Connect To External Provider Auth
+### Layer 3: MCP Nexus To External Provider Auth
 
 This is the provider auth completed when the user connects a provider company or MCP server, such as Swiggy Instamart.
 
 This layer answers:
 
 ```text
-Can Pine Connect call this provider company or MCP server on behalf of this user?
+Can MCP Nexus call this provider company or MCP server on behalf of this user?
 ```
 
 It creates or updates:
@@ -611,11 +611,11 @@ UserConnection
 VaultToken
 ```
 
-Pine Connect stores provider access tokens and refresh tokens only in the backend token vault. Raw provider tokens must never be exposed to ChatGPT, Claude, browser JavaScript, logs, traces, audit metadata, or tool responses.
+MCP Nexus stores provider access tokens and refresh tokens only in the backend token vault. Raw provider tokens must never be exposed to ChatGPT, Claude, browser JavaScript, logs, traces, audit metadata, or tool responses.
 
 ## Dashboard Authentication And RBAC
 
-Pine Connect has two web portal responsibilities: an end-user connector portal and an admin management portal. They can be deployed as separate Next.js apps or separate web surfaces, but they share the same Pine Connect identity system. Users authenticate through Keycloak-backed OIDC in dev, UAT, and prod. Local development can use dev-auth mode or local Keycloak depending on the test scenario.
+MCP Nexus has two web portal responsibilities: an end-user connector portal and an admin management portal. They can be deployed as separate Next.js apps or separate web surfaces, but they share the same MCP Nexus identity system. Users authenticate through Keycloak-backed OIDC in dev, UAT, and prod. Local development can use dev-auth mode or local Keycloak depending on the test scenario.
 
 Dashboard authorization has two layers:
 
@@ -623,11 +623,11 @@ Dashboard authorization has two layers:
 Keycloak roles
   coarse-grained identity and role assignment
 
-Pine Connect policy checks
-  resource-level authorization inside Pine Connect
+MCP Nexus policy checks
+  resource-level authorization inside MCP Nexus
 ```
 
-Keycloak is responsible for login, session, token issuance, and coarse roles. Pine Connect is responsible for checking whether a user can access a specific provider company, MCP server, tool permission page, audit record, or admin action.
+Keycloak is responsible for login, session, token issuance, and coarse roles. MCP Nexus is responsible for checking whether a user can access a specific provider company, MCP server, tool permission page, audit record, or admin action.
 
 ### Initial Roles
 
@@ -653,7 +653,7 @@ The end-user portal accepts users with the `end_user` role for their own connect
 
 ### Resource-Level Rules
 
-Pine Connect must enforce:
+MCP Nexus must enforce:
 
 - End users can view and modify only their own provider connections and tool permissions.
 - End users cannot access registry admin routes.
@@ -671,7 +671,7 @@ Each protected API route or server action should:
 
 ```text
 1. Validate the session/JWT.
-2. Resolve the Pine Connect user.
+2. Resolve the MCP Nexus user.
 3. Resolve roles from verified token claims or server-side role lookup.
 4. Validate request input.
 5. Call an authorization policy.
@@ -692,11 +692,11 @@ EmergencyDisablePolicy
 
 Do not put RBAC checks directly in React components or route handlers as the only enforcement point.
 
-## Provider Scopes And Pine Connect Tool Permissions
+## Provider Scopes And MCP Nexus Tool Permissions
 
-Provider OAuth scopes and Pine Connect tool permissions are separate checks. Both must pass before Pine Connect routes a tool call.
+Provider OAuth scopes and MCP Nexus tool permissions are separate checks. Both must pass before MCP Nexus routes a tool call.
 
-Provider scopes are granted by the external provider OAuth flow. Pine Connect tool permissions are granted by the user inside Pine Connect.
+Provider scopes are granted by the external provider OAuth flow. MCP Nexus tool permissions are granted by the user inside MCP Nexus.
 
 Example allowed decision:
 
@@ -704,7 +704,7 @@ Example allowed decision:
 Tool: swiggy_instamart__search_products
 Required provider scope: products.read
 Provider token scopes: products.read
-Pine Connect permission: allowed
+MCP Nexus permission: allowed
 Decision: allow
 ```
 
@@ -714,7 +714,7 @@ Example blocked decision:
 Tool: swiggy_instamart__place_order
 Required provider scope: orders.write
 Provider token scopes: orders.write
-Pine Connect permission: denied
+MCP Nexus permission: denied
 Decision: block before calling Swiggy
 ```
 
@@ -724,11 +724,11 @@ Example missing-scope decision:
 Tool: swiggy_instamart__add_to_cart
 Required provider scope: cart.write
 Provider token scopes: products.read
-Pine Connect permission: allowed
+MCP Nexus permission: allowed
 Decision: block because provider scope is missing
 ```
 
-Pine Connect permissions are an extra safety layer above provider OAuth scopes. A provider token with a broad scope does not automatically allow every Pine Connect tool.
+MCP Nexus permissions are an extra safety layer above provider OAuth scopes. A provider token with a broad scope does not automatically allow every MCP Nexus tool.
 
 ## Default Tool Permission Policy
 
@@ -767,7 +767,7 @@ Payment, purchase, cancellation, destructive, or irreversible tools should not b
 
 ## Provider Token Expiry And Refresh
 
-Provider access tokens can expire. Pine Connect must handle expiry server-side.
+Provider access tokens can expire. MCP Nexus must handle expiry server-side.
 
 If the provider access token is still valid:
 
@@ -796,17 +796,17 @@ If refresh is missing, expired, revoked, or fails:
 1. Mark UserConnection as reconnect_required.
 2. Block the tool call.
 3. Write an audit event with decision = blocked and reason = provider_reconnect_required.
-4. Return a secure reconnect link to Pine Connect web UI.
+4. Return a secure reconnect link to MCP Nexus web UI.
 ```
 
 Example user-facing response:
 
 ```text
-Your Swiggy Instamart connection has expired. Reconnect it in Pine Connect:
-https://app.pineconnect.com/connectors/swiggy-instamart/reconnect?session=<opaque-token>
+Your Swiggy Instamart connection has expired. Reconnect it in MCP Nexus:
+https://app.mcpnexus.com/connectors/swiggy-instamart/reconnect?session=<opaque-token>
 ```
 
-Pine Connect should preserve existing tool permissions after reconnect. Runtime still must check the newly granted provider scopes before each tool call.
+MCP Nexus should preserve existing tool permissions after reconnect. Runtime still must check the newly granted provider scopes before each tool call.
 
 ## Connection States
 
@@ -828,24 +828,24 @@ State behavior:
 - `token_expired`: access token expired; refresh should be attempted before blocking.
 - `refresh_failed`: refresh attempt failed; connection should become `reconnect_required`.
 - `reconnect_required`: user must complete provider auth again.
-- `revoked_by_user`: user disconnected the provider or MCP server in Pine Connect.
+- `revoked_by_user`: user disconnected the provider or MCP server in MCP Nexus.
 - `revoked_by_provider`: provider rejected token refresh or revocation was detected.
-- `disabled_by_admin`: Pine Connect admin disabled the connection, provider company, MCP server, or tool.
+- `disabled_by_admin`: MCP Nexus admin disabled the connection, provider company, MCP server, or tool.
 
 ## Reconnect Behavior
 
-Reconnect should replace provider tokens but should not erase Pine Connect tool permissions by default.
+Reconnect should replace provider tokens but should not erase MCP Nexus tool permissions by default.
 
 Reconnect flow:
 
 ```text
 1. User opens reconnect link.
-2. Pine Connect starts provider OAuth again.
+2. MCP Nexus starts provider OAuth again.
 3. User completes provider auth.
-4. Pine Connect stores new provider tokens in vault.
-5. Pine Connect updates scopes and expires_at.
-6. Pine Connect sets connection status to active.
-7. Pine Connect keeps existing tool permissions.
+4. MCP Nexus stores new provider tokens in vault.
+5. MCP Nexus updates scopes and expires_at.
+6. MCP Nexus sets connection status to active.
+7. MCP Nexus keeps existing tool permissions.
 8. Runtime blocks any tools whose required provider scopes are missing from the new token.
 ```
 
@@ -853,7 +853,7 @@ If the provider auth boundary is company-level, reconnect updates the company-le
 
 ## Tool Exposure Model
 
-Pine Connect should expose tools to the AI client based on the authenticated user.
+MCP Nexus should expose tools to the AI client based on the authenticated user.
 
 Phase 1 should include two classes of tools:
 
@@ -867,7 +867,7 @@ These tools help the user discover and start connector management:
 - `start_connector_connection`
 - `manage_connector_permissions`
 
-These tools return connector metadata and secure Pine Connect web app links. They do not expose provider tokens.
+These tools return connector metadata and secure MCP Nexus web app links. They do not expose provider tokens.
 
 ### Provider Proxy Tools
 
@@ -888,7 +888,7 @@ swiggy_dineout.book_table
 local_test.echo
 ```
 
-Phase 1 uses double-underscore tool identifiers on the MCP wire to avoid client-specific issues with dotted tool names. Pine Connect still stores the provider and native tool name separately in the registry.
+Phase 1 uses double-underscore tool identifiers on the MCP wire to avoid client-specific issues with dotted tool names. MCP Nexus still stores the provider and native tool name separately in the registry.
 
 ```text
 swiggy_food__search_restaurants
@@ -978,7 +978,7 @@ shopify_checkout
 
 ### McpEndpoint
 
-Represents how this Pine Connect deployment reaches a specific MCP server for an environment.
+Represents how this MCP Nexus deployment reaches a specific MCP server for an environment.
 
 ```text
 id
@@ -1098,17 +1098,17 @@ created_at
 Example local integration configuration:
 
 ```text
-PINE_ENV=local
+MCP_NEXUS_ENV=local
 AUTH_MODE=dev
-APP_BASE_URL=https://pine-local.example-tunnel.dev
-MCP_PUBLIC_URL=https://pine-local.example-tunnel.dev/mcp
+APP_BASE_URL=https://mcp-nexus-local.example-tunnel.dev
+MCP_PUBLIC_URL=https://mcp-nexus-local.example-tunnel.dev/mcp
 LOGGING_ENABLED=false
 ```
 
 Example local provider callback:
 
 ```text
-https://pine-local.example-tunnel.dev/provider-auth/swiggy/callback
+https://mcp-nexus-local.example-tunnel.dev/provider-auth/swiggy/callback
 ```
 
 ### Dev
@@ -1164,7 +1164,7 @@ Fields to always mask:
 
 ## Error Handling
 
-Pine Connect should return user-actionable errors where possible.
+MCP Nexus should return user-actionable errors where possible.
 
 Examples:
 
@@ -1180,14 +1180,14 @@ Internal errors must include a request ID and must not expose secrets or raw pro
 
 Phase 1 verification should cover:
 
-- Pine Connect MCP auth flow.
-- New user registration from the Pine Connect OAuth screen.
+- MCP Nexus MCP auth flow.
+- New user registration from the MCP Nexus OAuth screen.
 - Local dev-auth flow through a public HTTPS tunnel.
 - External provider token storage never exposes raw provider tokens outside the backend vault path.
 - Expired provider access token refresh succeeds without user reconnect when a valid refresh token exists.
 - Failed provider token refresh marks the connection as `reconnect_required`.
-- Existing Pine Connect tool permissions survive provider reconnect.
-- Missing provider OAuth scope blocks a tool even when Pine Connect permission is allowed.
+- Existing MCP Nexus tool permissions survive provider reconnect.
+- Missing provider OAuth scope blocks a tool even when MCP Nexus permission is allowed.
 - `tools/list` returns management tools for authenticated users.
 - `tools/list` returns MCP server tools only after the required provider-company or MCP-server connection and permission grant.
 - `tools/call` blocks missing permissions.
@@ -1208,23 +1208,23 @@ Phase 1 verification should cover:
 
 Phase 1 is complete when:
 
-- A user can connect Pine Connect once from ChatGPT.
-- A new user can register during Pine Connect MCP OAuth setup.
-- A developer can test Pine Connect OAuth locally through a public HTTPS tunnel and dev-auth mode.
+- A user can connect MCP Nexus once from ChatGPT.
+- A new user can register during MCP Nexus MCP OAuth setup.
+- A developer can test MCP Nexus OAuth locally through a public HTTPS tunnel and dev-auth mode.
 - The user can open connector management through MCP setup, chat-triggered deep links, or direct dashboard URL.
 - The user can browse registered provider companies and MCP servers by category.
 - One provider company can expose multiple MCP servers.
-- The user can connect a Swiggy MCP server through Pine Connect.
-- Pine Connect stores Swiggy credentials in the vault.
-- Pine Connect refreshes expired Swiggy tokens when possible.
-- Pine Connect returns a reconnect link when Swiggy refresh fails.
+- The user can connect a Swiggy MCP server through MCP Nexus.
+- MCP Nexus stores Swiggy credentials in the vault.
+- MCP Nexus refreshes expired Swiggy tokens when possible.
+- MCP Nexus returns a reconnect link when Swiggy refresh fails.
 - The user can grant selected Swiggy tool permissions.
-- ChatGPT can call allowed Swiggy tools through Pine Connect.
-- Pine Connect blocks ungranted tools before they reach Swiggy.
+- ChatGPT can call allowed Swiggy tools through MCP Nexus.
+- MCP Nexus blocks ungranted tools before they reach Swiggy.
 - A local no-auth MCP can be registered and tested in local/dev.
 - A local no-auth MCP cannot be exposed in prod.
 - Structured logs, audit events, and masking are active according to environment policy.
 
 ## Spec Review Notes
 
-This spec is intentionally Phase 1 focused. It avoids public marketplace, provider self-serve onboarding, and Pine Connect hosted MCP runtimes so the first build can prove the secure gateway loop end to end.
+This spec is intentionally Phase 1 focused. It avoids public marketplace, provider self-serve onboarding, and MCP Nexus hosted MCP runtimes so the first build can prove the secure gateway loop end to end.

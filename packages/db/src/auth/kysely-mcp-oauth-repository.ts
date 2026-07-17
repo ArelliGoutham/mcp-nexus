@@ -3,7 +3,7 @@ import type {
   McpOAuthRepository,
   RegisteredMcpOAuthClient,
   StoredMcpAuthorizationCode,
-} from '@pine-connect/auth';
+} from '@mcp-nexus/auth';
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type {
   McpOAuthAuthorizationCodeTable,
@@ -112,7 +112,7 @@ export class KyselyMcpOAuthRepository implements McpOAuthRepository {
       .executeTakeFirst();
 
     if (!user) {
-      throw new Error(`Pine user not found: ${userId}`);
+      throw new Error(`MCP Nexus user not found: ${userId}`);
     }
 
     return user;

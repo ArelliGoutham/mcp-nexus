@@ -2,7 +2,7 @@
 
 ## Context
 
-Phase 6 replaces Pine Connect's product and documentation surfaces with the MCP Nexus UI/UX
+Phase 6 replaces MCP Nexus's product and documentation surfaces with the MCP Nexus UI/UX
 direction, Markdoc-authored docs, and Scalar-backed OpenAPI reference rendering. Slices 53 through
 58 own the design system, product shell, customer UI, admin UI, docs migration, and API reference.
 Slice 59 is the release gate that proves those surfaces are safe to ship without changing backend

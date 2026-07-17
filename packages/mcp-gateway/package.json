@@ -1,5 +1,5 @@
 {
-  "name": "@pine-connect/mcp-gateway",
+  "name": "@mcp-nexus/mcp-gateway",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
     "lint": "eslint src vitest.config.ts"
   },
   "dependencies": {
-    "@pine-connect/registry": "workspace:*",
+    "@mcp-nexus/registry": "workspace:*",
     "zod": "^3.25.0"
   }
 }

@@ -5,7 +5,7 @@ import {
   McpOAuthService,
   PineAuthService,
   type PineAuthServiceOptions,
-} from '@pine-connect/auth';
+} from '@mcp-nexus/auth';
 import {
   CompositeAuditEventWriter,
   FileAlertSink,
@@ -18,16 +18,16 @@ import {
   type ImmutableAuditSink,
   type MaskedAuditEventList,
   type OperationsSummary,
-} from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
-import { ConnectionService } from '@pine-connect/connections';
-import { DeepLinkService } from '@pine-connect/deep-links';
+} from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import { ConnectionService } from '@mcp-nexus/connections';
+import { DeepLinkService } from '@mcp-nexus/deep-links';
 import type {
   GatewayToolCallInput,
   GatewayToolCallResult,
   GatewayToolContext,
   GatewayToolDefinition,
-} from '@pine-connect/mcp-gateway';
+} from '@mcp-nexus/mcp-gateway';
 import {
   createDatabase,
   KyselyAuditEventReader,
@@ -49,16 +49,16 @@ import {
   KyselyRuntimeSafetyRepository,
   KyselySubmissionReviewRepository,
   KyselyVaultTokenRepository,
-} from '@pine-connect/db';
-import { PermissionService } from '@pine-connect/permissions';
-import type { RegistryRepository } from '@pine-connect/registry';
+} from '@mcp-nexus/db';
+import { PermissionService } from '@mcp-nexus/permissions';
+import type { RegistryRepository } from '@mcp-nexus/registry';
 import {
   defaultProviderMcpHostnameResolver,
   HttpJsonRpcProviderMcpClient,
   type ProviderMcpClient,
   RuntimePolicyService,
   RuntimeRouterService,
-} from '@pine-connect/router';
+} from '@mcp-nexus/router';
 import {
   HighRiskConfirmationService,
   InMemoryRateLimitCounterStore,
@@ -67,8 +67,8 @@ import {
   type HighRiskConfirmationStore,
   type RateLimitCounterStore,
   type RuntimeSafetyPolicyRepository,
-} from '@pine-connect/security';
-import { FakeKmsTokenCipher, LocalTokenCipher, VaultTokenService } from '@pine-connect/vault';
+} from '@mcp-nexus/security';
+import { FakeKmsTokenCipher, LocalTokenCipher, VaultTokenService } from '@mcp-nexus/vault';
 import { Redis } from 'ioredis';
 import {
   RedisKeycloakAuthStateStore,
@@ -382,7 +382,7 @@ export interface ApiAuditEventReader {
  * Shared API dependency bundle used by route handlers.
  */
 export interface ApiServiceBundle {
-  /** Pine Connect auth service used by route handlers. */
+  /** MCP Nexus auth service used by route handlers. */
   readonly authService: ApiAuthService;
   /** Registry repository used by management and gateway routes. */
   readonly registryRepository: RegistryRepository;
@@ -709,7 +709,7 @@ function createMcpEndpointValidationQueue(
   if (adapter === 'memory') {
     if (config.environment !== 'local' && config.environment !== 'dev') {
       throw new Error(
-        `The in-memory MCP endpoint validation queue is not allowed when PINE_ENV=${config.environment}.`,
+        `The in-memory MCP endpoint validation queue is not allowed when MCP_NEXUS_ENV=${config.environment}.`,
       );
     }
 
@@ -977,7 +977,7 @@ function createAuditWriter(
 }
 
 function createImmutableAuditSink(config: PineConfig): ImmutableAuditSink {
-  const sinkId = `pine-connect-api-${config.environment}`;
+  const sinkId = `mcp-nexus-api-${config.environment}`;
 
   if (config.audit.immutable.sink === 'memory') {
     return new LocalImmutableAuditSink({ sinkId });
@@ -1032,7 +1032,7 @@ function createRateLimitCounterStore(config: PineConfig, redis: Redis): RateLimi
   if (adapter === 'memory') {
     if (config.environment !== 'local' && config.environment !== 'dev') {
       throw new Error(
-        `The in-memory rate-limit counter adapter is not allowed when PINE_ENV=${config.environment}.`,
+        `The in-memory rate-limit counter adapter is not allowed when MCP_NEXUS_ENV=${config.environment}.`,
       );
     }
 

@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Subagents must also follow `docs/engineering/agent-development-process.md` and `docs/engineering/module-boundaries.md`.
 
-**Goal:** Add tamper-evident immutable audit evidence and safe operational alert hooks for security-critical Pine Connect events.
+**Goal:** Add tamper-evident immutable audit evidence and safe operational alert hooks for security-critical MCP Nexus events.
 
-**Architecture:** Extend `@pine-connect/audit` with immutable sink and alert sink ports, local deterministic adapters, safe schemas, and a composite writer that wraps the existing database audit writer. Wire the composite writer from API service factory using environment-driven configuration so local/dev remain testable and production fails closed for security-critical audit evidence.
+**Architecture:** Extend `@mcp-nexus/audit` with immutable sink and alert sink ports, local deterministic adapters, safe schemas, and a composite writer that wraps the existing database audit writer. Wire the composite writer from API service factory using environment-driven configuration so local/dev remain testable and production fails closed for security-critical audit evidence.
 
-**Tech Stack:** TypeScript, Zod, Node `crypto`, Fastify API service factory, existing Kysely audit writer, `@pine-connect/config`, Vitest, Docusaurus docs, Node smoke scripts.
+**Tech Stack:** TypeScript, Zod, Node `crypto`, Fastify API service factory, existing Kysely audit writer, `@mcp-nexus/config`, Vitest, Docusaurus docs, Node smoke scripts.
 
 ---
 
@@ -34,7 +34,7 @@ Out of scope:
 - Security critical: yes.
 - Audit eligibility: applicable. This slice changes audit write behavior and alert emission for security-sensitive actions.
 - Audit fail policy: immutable sink failures for security-critical events fail closed when `IMMUTABLE_AUDIT_FAIL_CLOSED=true`. Non-critical immutable failures publish a safe alert and do not block primary audit writes.
-- Production fail-closed behavior: `PINE_ENV=prod` requires `IMMUTABLE_AUDIT_SINK=file`, `IMMUTABLE_AUDIT_FAIL_CLOSED=true`, `IMMUTABLE_AUDIT_FILE_PATH`, `ALERT_SINK=file`, and `ALERT_FILE_PATH`.
+- Production fail-closed behavior: `MCP_NEXUS_ENV=prod` requires `IMMUTABLE_AUDIT_SINK=file`, `IMMUTABLE_AUDIT_FAIL_CLOSED=true`, `IMMUTABLE_AUDIT_FILE_PATH`, `ALERT_SINK=file`, and `ALERT_FILE_PATH`.
 - Lower-environment behavior: local/dev may use `memory` sinks for deterministic tests or `file` sinks for local evidence.
 - Sensitive fields: provider access tokens, refresh tokens, auth codes, callback state, cookies, API keys, endpoint URLs, auth config refs, provider response bodies, tool request payloads, raw prompts, database URLs, Redis URLs, and KMS material must not appear in immutable audit receipts, alerts, logs, smoke output, or docs.
 - Observability: applicable. The composite writer emits safe failure reasons through alerts; errors thrown for fail-closed paths must not contain secret values or raw event metadata.
@@ -58,8 +58,8 @@ Out of scope:
 - Create: `scripts/smoke/phase-3-audit-alerting-report.mjs`
 - Create: `scripts/smoke/phase-3-audit-alerting-report.test.mjs`
 - Modify: `package.json`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 
 ## Task 1: Add Immutable Audit Sink Domain
@@ -127,7 +127,7 @@ describe('LocalImmutableAuditSink', () => {
 
 - [ ] **Step 2: Run the failing tests**
 
-Run: `pnpm --filter @pine-connect/audit test -- immutable-audit-sink.test.ts`
+Run: `pnpm --filter @mcp-nexus/audit test -- immutable-audit-sink.test.ts`
 
 Expected: FAIL because `../immutable-audit-sink.js` does not exist.
 
@@ -146,7 +146,7 @@ Modify `packages/audit/src/audit-ports.ts` to export the port types if needed, a
 
 - [ ] **Step 4: Run focused audit tests**
 
-Run: `pnpm --filter @pine-connect/audit test -- immutable-audit-sink.test.ts`
+Run: `pnpm --filter @mcp-nexus/audit test -- immutable-audit-sink.test.ts`
 
 Expected: PASS.
 
@@ -181,7 +181,7 @@ Use `LocalAlertSink`, `SecurityAlertEvaluator`, and `securityAlertSchema` names.
 
 - [ ] **Step 2: Run failing alert tests**
 
-Run: `pnpm --filter @pine-connect/audit test -- alert-sink.test.ts`
+Run: `pnpm --filter @mcp-nexus/audit test -- alert-sink.test.ts`
 
 Expected: FAIL because alert module does not exist.
 
@@ -206,7 +206,7 @@ Use only safe event fields and already-validated metadata.
 
 - [ ] **Step 4: Run focused alert tests**
 
-Run: `pnpm --filter @pine-connect/audit test -- alert-sink.test.ts`
+Run: `pnpm --filter @mcp-nexus/audit test -- alert-sink.test.ts`
 
 Expected: PASS.
 
@@ -244,7 +244,7 @@ Non-critical event fixture: `connectorcatalog.access`.
 
 - [ ] **Step 2: Run failing composite tests**
 
-Run: `pnpm --filter @pine-connect/audit test -- composite-audit-event-writer.test.ts`
+Run: `pnpm --filter @mcp-nexus/audit test -- composite-audit-event-writer.test.ts`
 
 Expected: FAIL because composite writer does not exist.
 
@@ -263,7 +263,7 @@ Include `isSecurityCriticalAuditEventType(eventType)` with explicit event type a
 
 - [ ] **Step 4: Run focused composite tests**
 
-Run: `pnpm --filter @pine-connect/audit test -- composite-audit-event-writer.test.ts`
+Run: `pnpm --filter @mcp-nexus/audit test -- composite-audit-event-writer.test.ts`
 
 Expected: PASS.
 
@@ -272,9 +272,9 @@ Expected: PASS.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test
-pnpm --filter @pine-connect/audit typecheck
-pnpm --filter @pine-connect/audit lint
+pnpm --filter @mcp-nexus/audit test
+pnpm --filter @mcp-nexus/audit typecheck
+pnpm --filter @mcp-nexus/audit lint
 ```
 
 Expected: PASS.
@@ -311,7 +311,7 @@ Add tests that:
 
 - [ ] **Step 2: Run failing config tests**
 
-Run: `pnpm --filter @pine-connect/config test -- config-schema.test.ts`
+Run: `pnpm --filter @mcp-nexus/config test -- config-schema.test.ts`
 
 Expected: FAIL because config fields do not exist.
 
@@ -358,9 +358,9 @@ Include comments that production must use configured file paths or deployment-pr
 Run:
 
 ```bash
-pnpm --filter @pine-connect/config test -- config-schema.test.ts
-pnpm --filter @pine-connect/config typecheck
-pnpm --filter @pine-connect/config lint
+pnpm --filter @mcp-nexus/config test -- config-schema.test.ts
+pnpm --filter @mcp-nexus/config typecheck
+pnpm --filter @mcp-nexus/config lint
 ```
 
 Expected: PASS.
@@ -393,7 +393,7 @@ Add tests that:
 
 - [ ] **Step 2: Run failing API factory tests**
 
-Run: `pnpm --filter @pine-connect/api test -- api-service-factory.test.ts`
+Run: `pnpm --filter @mcp-nexus/api test -- api-service-factory.test.ts`
 
 Expected: FAIL because factory has no composite writer behavior.
 
@@ -411,7 +411,7 @@ File sink records must contain only validated safe receipts/alerts, one JSON rec
 
 - [ ] **Step 4: Run API factory tests**
 
-Run: `pnpm --filter @pine-connect/api test -- api-service-factory.test.ts`
+Run: `pnpm --filter @mcp-nexus/api test -- api-service-factory.test.ts`
 
 Expected: PASS.
 
@@ -433,8 +433,8 @@ Security critical: yes. This task adds sanitized evidence for release review.
 - Create: `scripts/smoke/phase-3-audit-alerting-report.mjs`
 - Create: `scripts/smoke/phase-3-audit-alerting-report.test.mjs`
 - Modify: `package.json`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
 
 - [x] **Step 1: Write failing smoke test**
@@ -484,7 +484,7 @@ Expected: PASS.
 Run:
 
 ```bash
-git add scripts/smoke/phase-3-audit-alerting-report.mjs scripts/smoke/phase-3-audit-alerting-report.test.mjs package.json docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md apps/docs/docs/operations/admin-dashboard.md
+git add scripts/smoke/phase-3-audit-alerting-report.mjs scripts/smoke/phase-3-audit-alerting-report.test.mjs package.json docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md apps/docs/docs/operations/admin-dashboard.md
 git commit -m "docs: add immutable audit alerting evidence"
 ```
 
@@ -501,11 +501,11 @@ Security critical: yes. This task proves the slice is ready to merge.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test
-pnpm --filter @pine-connect/audit typecheck
-pnpm --filter @pine-connect/audit lint
-pnpm --filter @pine-connect/config test
-pnpm --filter @pine-connect/api test -- api-service-factory.test.ts
+pnpm --filter @mcp-nexus/audit test
+pnpm --filter @mcp-nexus/audit typecheck
+pnpm --filter @mcp-nexus/audit lint
+pnpm --filter @mcp-nexus/config test
+pnpm --filter @mcp-nexus/api test -- api-service-factory.test.ts
 ```
 
 Expected: PASS.
@@ -538,7 +538,7 @@ Confirm:
 Merge only after all checks pass:
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
+cd /Users/arelligoutham/Desktop/mcp-nexus
 git merge --ff-only slice-32-immutable-audit-alerting
 git worktree remove .worktrees/slice-32-immutable-audit-alerting
 git branch -d slice-32-immutable-audit-alerting

@@ -1,4 +1,4 @@
-import type { PlaygroundRuntimeConfig } from '@pine-connect/playground';
+import type { PlaygroundRuntimeConfig } from '@mcp-nexus/playground';
 
 import type { PlaygroundEvidencePreviewResponse } from './playground-api-contracts.js';
 import { PlaygroundApiError } from './playground-api-errors.js';

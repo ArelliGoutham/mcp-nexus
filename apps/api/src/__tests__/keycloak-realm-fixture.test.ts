@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const realmPath = resolve(process.cwd(), '../../infra/keycloak/pine-connect-realm.json');
+const realmPath = resolve(process.cwd(), '../../infra/keycloak/mcp-nexus-realm.json');
 
 describe('local Keycloak realm fixture', () => {
   it('allows local HTTP OIDC discovery and worktree web origins', () => {
@@ -15,7 +15,7 @@ describe('local Keycloak realm fixture', () => {
       }[];
     };
 
-    const webClient = realm.clients?.find((client) => client.clientId === 'pine-connect-web');
+    const webClient = realm.clients?.find((client) => client.clientId === 'mcp-nexus-web');
 
     expect(realm.sslRequired).toBe('none');
     expect(webClient?.redirectUris).toContain('http://localhost:3001/*');

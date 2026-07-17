@@ -13,7 +13,7 @@ Reference mockups:
 
 This document is the visual and interaction source of truth for Phase 6: the complete MCP Nexus
 UI/UX and docs modernization.
-It replaces the earlier green-heavy Pine Connect direction with a quieter, documentation-grade
+It replaces the earlier green-heavy MCP Nexus direction with a quieter, documentation-grade
 product interface: white surfaces, near-black text, precise borders, restrained teal/blue accents,
 Stripe-like typography, compact components, and low visual noise.
 
@@ -78,7 +78,7 @@ expandable rows.
 
 ## Brand And Tone
 
-Use the product name `MCP Nexus` in UI copy, docs, and mockups. Avoid new Pine-branded text in new
+Use the product name `MCP Nexus` in UI copy, docs, and mockups. Avoid new legacy-branded text in new
 product surfaces unless a migration compatibility note requires it.
 
 Tone should be:

@@ -31,7 +31,7 @@ const sourceChecks = [
   {
     id: 'product_scope_contract',
     label: 'Product scope contract',
-    file: 'docs/product/2026-05-21-pine-connect-phase-10-automated-live-ai-client-validation.md',
+    file: 'docs/product/2026-05-21-mcp-nexus-phase-10-automated-live-ai-client-validation.md',
     markers: [
       'Automated Live AI Client Validation',
       'protocol boundary validation',
@@ -52,7 +52,7 @@ const sourceChecks = [
   {
     id: 'phase_tracker_entry',
     label: 'Phase tracker entry',
-    file: 'docs/product/2026-05-05-pine-connect-phase-tracker.md',
+    file: 'docs/product/2026-05-05-mcp-nexus-phase-tracker.md',
     markers: [
       'Plan Phase 10 Automated Live AI Client Validation',
       'AI-client UI remains not validated',

@@ -1,4 +1,4 @@
-import type { DeepLinkRecord } from '@pine-connect/deep-links';
+import type { DeepLinkRecord } from '@mcp-nexus/deep-links';
 import { describe, expect, it, vi } from 'vitest';
 import {
   RedisDeepLinkStore,
@@ -32,7 +32,7 @@ describe('RedisDeepLinkStore', () => {
     await store.save(record, 600);
 
     expect(redis.set).toHaveBeenCalledWith(
-      'pine-connect:deep-link:abc123hash',
+      'mcp-nexus:deep-link:abc123hash',
       expect.stringContaining('"providerSlug":"swiggy"'),
       'EX',
       600,

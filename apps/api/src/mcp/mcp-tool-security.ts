@@ -1,30 +1,30 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 
 /**
- * OAuth security scheme exposed in MCP tool metadata for Pine Connect tools.
+ * OAuth security scheme exposed in MCP tool metadata for MCP Nexus tools.
  */
 export interface McpToolOAuthSecurityScheme {
   /** Security scheme type understood by MCP clients that inspect tool metadata. */
   readonly type: 'oauth2';
-  /** Pine Connect authorization endpoint. */
+  /** MCP Nexus authorization endpoint. */
   readonly authorizationUrl: string;
-  /** Pine Connect token endpoint. */
+  /** MCP Nexus token endpoint. */
   readonly tokenUrl: string;
   /** MCP resource URI the access token must target. */
   readonly resource: string;
-  /** OAuth scopes accepted by Pine Connect MCP tools. */
+  /** OAuth scopes accepted by MCP Nexus MCP tools. */
   readonly scopes: readonly string[];
 }
 
 /**
- * Tool-level metadata attached to every Pine Connect management tool.
+ * Tool-level metadata attached to every MCP Nexus management tool.
  */
 export type McpToolSecurityMetadata = Readonly<Record<string, unknown>> & {
   readonly securitySchemes: readonly McpToolOAuthSecurityScheme[];
 };
 
 /**
- * Creates non-secret OAuth security metadata for Pine Connect MCP tool listings.
+ * Creates non-secret OAuth security metadata for MCP Nexus MCP tool listings.
  */
 export function createMcpToolSecurityMetadata(config: PineConfig): McpToolSecurityMetadata {
   return {

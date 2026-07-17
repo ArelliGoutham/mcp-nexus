@@ -1,8 +1,8 @@
-import type { JsonObject } from '@pine-connect/registry';
+import type { JsonObject } from '@mcp-nexus/registry';
 import {
   discoveredMcpToolInputSchema,
   type DiscoveredMcpToolInput,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 import { createHash } from 'node:crypto';
 
 /**

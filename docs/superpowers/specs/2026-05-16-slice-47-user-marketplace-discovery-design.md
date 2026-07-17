@@ -2,15 +2,15 @@
 
 ## Context
 
-Phase 5 adds a controlled Pine Connect marketplace on top of the reviewed registry and provider onboarding model. Slice 46 created safe marketplace listing persistence, provider-developer draft submission, and Pine admin review/publish workflows. Slice 47 is the first end-user read surface for that marketplace.
+Phase 5 adds a controlled MCP Nexus marketplace on top of the reviewed registry and provider onboarding model. Slice 46 created safe marketplace listing persistence, provider-developer draft submission, and MCP Nexus admin review/publish workflows. Slice 47 is the first end-user read surface for that marketplace.
 
 This slice does not replace the existing connector catalog, connector connection, or permission management flows. It adds a marketplace layer that helps authenticated end users discover published listings, understand safe provider-supplied marketplace copy, and then continue through the existing `/connectors/:providerSlug/:mcpServerSlug` connection and permissions pages.
 
 Implementation must follow:
 
-- `docs/product/2026-05-05-pine-connect-product.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- `docs/product/2026-05-15-pine-connect-phase-5-marketplace-commercialization.md`
+- `docs/product/2026-05-05-mcp-nexus-product.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- `docs/product/2026-05-15-mcp-nexus-phase-5-marketplace-commercialization.md`
 - `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
 - `docs/engineering/agent-development-process.md`
 
@@ -21,7 +21,7 @@ Phase 5 implementation remains subagent-driven only. Every implementation task m
 Let an authenticated `end_user` browse and inspect published, policy-allowed marketplace listings without exposing provider secrets or unsafe registry details. From each visible listing, the user can:
 
 - view safe listing copy and summary metadata;
-- understand whether the listing is currently available in the active Pine Connect environment;
+- understand whether the listing is currently available in the active MCP Nexus environment;
 - open the existing connector detail page;
 - start the existing connector connection flow;
 - manage existing connector permissions.
@@ -38,13 +38,13 @@ This slice does not add:
 - SDKs;
 - hosted provider UI, embedded provider UI, iframe rendering, or MCP app UI;
 - public unauthenticated marketplace browsing;
-- provider self-publishing or bypass of Pine admin review.
+- provider self-publishing or bypass of MCP Nexus admin review.
 
 ## Actors And Access
 
 ### End User
 
-An authenticated Pine Connect user with the `end_user` role can list and read marketplace listings that pass all server-side visibility gates. The UI may hide navigation for unauthenticated users, but the API is the security boundary.
+An authenticated MCP Nexus user with the `end_user` role can list and read marketplace listings that pass all server-side visibility gates. The UI may hide navigation for unauthenticated users, but the API is the security boundary.
 
 ### Non-End User
 
@@ -52,7 +52,7 @@ A signed-in user without `end_user` receives a safe `403 insufficient_role` resp
 
 ### Unauthenticated User
 
-Unauthenticated marketplace API requests receive `401 authentication_required`. The web UI renders the existing Pine Connect sign-in call to action.
+Unauthenticated marketplace API requests receive `401 authentication_required`. The web UI renders the existing MCP Nexus sign-in call to action.
 
 ## Visibility And Availability
 
@@ -72,7 +72,7 @@ Availability is evaluated after visibility:
 
 The marketplace must never present an unavailable listing as connectable. It may show a visible published listing as temporarily unavailable so users understand that the marketplace entry exists but cannot currently be connected.
 
-Slice 50 will add organization marketplace controls and reusable marketplace policy templates. Slice 47 still introduces a `MarketplaceVisibilityPolicy` boundary so later organization controls can plug in cleanly. The initial policy implementation must rely on existing Pine Connect facts: authenticated user, role, configured environment, registry status, active endpoint availability, visible tool availability, and emergency/runtime safety state. It must not hardcode provider-specific or environment-specific allowlists.
+Slice 50 will add organization marketplace controls and reusable marketplace policy templates. Slice 47 still introduces a `MarketplaceVisibilityPolicy` boundary so later organization controls can plug in cleanly. The initial policy implementation must rely on existing MCP Nexus facts: authenticated user, role, configured environment, registry status, active endpoint availability, visible tool availability, and emergency/runtime safety state. It must not hardcode provider-specific or environment-specific allowlists.
 
 If a direct detail request targets a listing that fails visibility because it is unpublished, inactive, blocked, disabled, or outside the current environment, the API returns a safe `404 marketplace_listing_not_found`. This avoids marketplace enumeration. Role and authentication failures remain `401` or `403`.
 
@@ -101,7 +101,7 @@ User-facing marketplace DTOs must never include:
 - endpoint URLs;
 - endpoint auth refs;
 - provider access tokens or refresh tokens;
-- Pine Connect access tokens;
+- MCP Nexus access tokens;
 - auth codes, callback state, session cookies, API keys, or passwords;
 - raw admin review notes;
 - raw validation evidence;

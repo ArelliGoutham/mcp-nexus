@@ -1,6 +1,6 @@
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
-import type { PineRole } from '@pine-connect/auth';
-import { HighRiskConfirmationService, type HighRiskConfirmationSessionRecord } from '@pine-connect/security';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { HighRiskConfirmationService, type HighRiskConfirmationSessionRecord } from '@mcp-nexus/security';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import { MemoryHighRiskConfirmationStore } from '../high-risk-confirmations/memory-high-risk-confirmation-store.js';
@@ -69,7 +69,7 @@ function createServices(
         readonly sessionCookieValue?: string | null | undefined;
       }) => {
         if (sessionCookieValue !== 'signed-session-cookie-value') {
-          throw new Error('Invalid Pine Connect session');
+          throw new Error('Invalid MCP Nexus session');
         }
 
         const now = new Date('2026-05-13T00:00:00.000Z');
@@ -84,8 +84,8 @@ function createServices(
           user: {
             id: userId,
             authProvider: 'dev' as const,
-            authSubject: `${userId}@pineconnect.local`,
-            email: `${userId}@pineconnect.local`,
+            authSubject: `${userId}@mcpnexus.local`,
+            email: `${userId}@mcpnexus.local`,
             displayName: 'Local Test User',
             roles: [...roles],
             status: 'active' as const,
@@ -157,7 +157,7 @@ describe('high-risk confirmation routes', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to manage high-risk confirmations.',
+      message: 'Sign in to MCP Nexus to manage high-risk confirmations.',
     });
     await app.close();
   });
@@ -319,7 +319,7 @@ describe('high-risk confirmation routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'confirmation_audit_unavailable',
-      message: 'Pine Connect could not safely record that confirmation decision. Try again shortly.',
+      message: 'MCP Nexus could not safely record that confirmation decision. Try again shortly.',
     });
     expect(response.body).not.toMatch(/raw-argument-secret|cart_123|confirmationToken|tokenHash/u);
     expect(stored.found).toBe(true);
@@ -401,7 +401,7 @@ describe('high-risk confirmation routes', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({
       error: 'confirmation_audit_unavailable',
-      message: 'Pine Connect could not safely record that confirmation decision. Try again shortly.',
+      message: 'MCP Nexus could not safely record that confirmation decision. Try again shortly.',
     });
     expect(response.body).not.toMatch(/raw-argument-secret|cart_123|confirmationToken|tokenHash/u);
     expect(stored.found).toBe(true);
@@ -439,7 +439,7 @@ describe('high-risk confirmation routes', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_confirmation_request',
-      message: 'Pine Connect could not validate that confirmation request.',
+      message: 'MCP Nexus could not validate that confirmation request.',
     });
     await app.close();
   });

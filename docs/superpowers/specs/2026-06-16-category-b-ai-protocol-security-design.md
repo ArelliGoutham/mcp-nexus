@@ -8,7 +8,7 @@
 
 ## Overview
 
-Pine Connect is an AI middleware platform — it sits between LLM agents and external MCP tool providers. This creates a specific attack surface not covered by traditional OWASP Top 10:
+MCP Nexus is an AI middleware platform — it sits between LLM agents and external MCP tool providers. This creates a specific attack surface not covered by traditional OWASP Top 10:
 
 1. **Prompt Injection via tool responses** (OWASP LLM01): A malicious provider can embed LLM control instructions in their tool response body. These instructions flow directly into the LLM's context window and may cause the agent to deviate from its intended behaviour.
 
@@ -67,7 +67,7 @@ type ScanResult =
 | `\[INST\]` | LLaMA instruction token |
 | `<<SYS>>` | LLaMA system token |
 
-**Response:** When detected, the scanner returns a safe replacement string: `[Pine Connect: tool response blocked — potential prompt injection detected]`. The original content is never logged.
+**Response:** When detected, the scanner returns a safe replacement string: `[MCP Nexus: tool response blocked — potential prompt injection detected]`. The original content is never logged.
 
 ### 2. PII Monitor (`packages/router/src/pii-monitor.ts`)
 

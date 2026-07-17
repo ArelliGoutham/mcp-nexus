@@ -1,4 +1,4 @@
-import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@pine-connect/audit';
+import { auditEventSchema, type AuditEvent, type AuditEventWriter } from '@mcp-nexus/audit';
 import { describe, expect, it } from 'vitest';
 import { PineAuthService } from '../auth-service.js';
 import type {
@@ -157,7 +157,7 @@ describe('PineAuthService', () => {
       },
     });
 
-    expect(result.user.email).toBe('local-user@pineconnect.local');
+    expect(result.user.email).toBe('local-user@mcpnexus.local');
     expect(result.sessionCookieValue).toMatch(/\./u);
     expect(repository.aiClientConnections).toHaveLength(1);
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
@@ -253,7 +253,7 @@ describe('PineAuthService', () => {
         },
         reason: 'identity_provider_auth',
       }),
-    ).rejects.toThrow('Invalid Pine Connect session');
+    ).rejects.toThrow('Invalid MCP Nexus session');
 
     expect(repository.sessions).toHaveLength(0);
     expect(auditWriter.events).toContainEqual(
@@ -275,7 +275,7 @@ describe('PineAuthService', () => {
         requestId: 'req-disabled',
         environment: 'local',
       }),
-    ).rejects.toThrow('Invalid Pine Connect session');
+    ).rejects.toThrow('Invalid MCP Nexus session');
 
     expect(repository.sessions).toHaveLength(0);
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
@@ -379,7 +379,7 @@ describe('PineAuthService', () => {
       sessionCookieValue: signIn.sessionCookieValue,
     });
 
-    expect(resolved.user.email).toBe('local-user@pineconnect.local');
+    expect(resolved.user.email).toBe('local-user@mcpnexus.local');
   });
 
   it('rejects sessions when the stored binding no longer matches token claims', async () => {
@@ -403,7 +403,7 @@ describe('PineAuthService', () => {
         environment: 'local',
         sessionCookieValue: signIn.sessionCookieValue,
       }),
-    ).rejects.toThrow('Invalid Pine Connect session');
+    ).rejects.toThrow('Invalid MCP Nexus session');
 
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
       'auth.session_rejected',
@@ -431,7 +431,7 @@ describe('PineAuthService', () => {
         environment: 'local',
         sessionCookieValue: signIn.sessionCookieValue,
       }),
-    ).rejects.toThrow('Invalid Pine Connect session');
+    ).rejects.toThrow('Invalid MCP Nexus session');
 
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
       'auth.session_rejected',
@@ -447,7 +447,7 @@ describe('PineAuthService', () => {
         environment: 'local',
         sessionCookieValue: null,
       }),
-    ).rejects.toThrow('Invalid Pine Connect session');
+    ).rejects.toThrow('Invalid MCP Nexus session');
 
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
       'auth.session_rejected',
@@ -475,7 +475,7 @@ describe('PineAuthService', () => {
         environment: 'local',
         sessionCookieValue: signIn.sessionCookieValue,
       }),
-    ).rejects.toThrow('Invalid Pine Connect session');
+    ).rejects.toThrow('Invalid MCP Nexus session');
 
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
       'auth.session_rejected',
@@ -522,7 +522,7 @@ describe('PineAuthService', () => {
         environment: 'local',
         sessionCookieValue: signIn.sessionCookieValue,
       }),
-    ).rejects.toThrow('Invalid Pine Connect session');
+    ).rejects.toThrow('Invalid MCP Nexus session');
 
     expect(auditWriter.events.map((event) => event.eventType)).toContain(
       'auth.session_rejected',

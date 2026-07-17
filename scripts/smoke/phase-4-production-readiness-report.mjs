@@ -209,7 +209,7 @@ function defaultPendingEvidenceGroups() {
           id: 'oauth_redirect_allow_list',
           label: 'OAuth callback and AI-client redirect allow-list',
           evidence:
-            'Pending sanitized approval reference for Pine Connect callback and AI-client redirect allow-listing.',
+            'Pending sanitized approval reference for MCP Nexus callback and AI-client redirect allow-listing.',
         },
       ],
     },

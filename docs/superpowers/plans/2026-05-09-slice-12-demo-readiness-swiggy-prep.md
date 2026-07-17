@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must also follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Make Pine Connect locally demoable with a clean scripted evidence path and prepare live Swiggy validation without storing or exposing real provider secrets.
+**Goal:** Make MCP Nexus locally demoable with a clean scripted evidence path and prepare live Swiggy validation without storing or exposing real provider secrets.
 
 **Architecture:** Keep this as a readiness slice, not a new product capability slice. Extend the existing local smoke with safe progress events, add a demo report wrapper around the deterministic local fixture path, and document the exact operator workflow for local demos and credential-gated Swiggy validation. Live Swiggy execution remains pending until approved credentials, callback allow-lists, active endpoints, and sanitized evidence are available.
 
@@ -23,7 +23,7 @@ Baseline checks before implementation:
 ```bash
 git status --short
 node --test scripts/smoke/local-e2e-demo-smoke.test.mjs
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 git diff --check
 ```
 
@@ -57,7 +57,7 @@ This slice prepares demo and validation workflows. It does not:
 - Modify: `apps/docs/sidebars.ts`
 - Create: `docs/templates/swiggy-live-validation-evidence.md`
 - Modify: `docs/development/local-runtime.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
@@ -113,7 +113,7 @@ test('local E2E smoke runner emits sanitized demo readiness events', async () =>
     assert.equal(typeof step.label, 'string');
     assert.equal(step.label.length > 0, true);
     assert.equal(JSON.stringify(step).includes('signed-session-cookie-value'), false);
-    assert.equal(JSON.stringify(step).includes('pine_connect_session='), false);
+    assert.equal(JSON.stringify(step).includes('mcp_nexus_session='), false);
     assert.equal(JSON.stringify(step).includes('authorization'), false);
     assert.equal(JSON.stringify(step).includes('ciphertext'), false);
   }
@@ -156,14 +156,14 @@ Then record only safe labels after each existing successful assertion:
 recordDemoStep(onStep, 'api_health', 'API health check responded');
 recordDemoStep(onStep, 'dev_auth_session', 'Local development session created');
 recordDemoStep(onStep, 'connector_catalog', 'Connector catalog includes local_test/echo');
-recordDemoStep(onStep, 'management_tools_visible', 'Pine Connect management MCP tools are visible');
+recordDemoStep(onStep, 'management_tools_visible', 'MCP Nexus management MCP tools are visible');
 recordDemoStep(onStep, 'external_tool_hidden_before_permission', 'External tool is hidden before connection and permission allow');
 recordDemoStep(onStep, 'connector_deep_link_created', 'Connector connection deep link was created and consumed');
 recordDemoStep(onStep, 'local_connection_active', 'Local connector connection is active');
 recordDemoStep(onStep, 'permission_deep_link_created', 'Connector permission deep link was created and consumed');
 recordDemoStep(onStep, 'permission_allow_saved', 'Allow permission was saved for local_test/echo');
 recordDemoStep(onStep, 'external_tool_visible_after_allow', 'External echo tool is visible after permission allow');
-recordDemoStep(onStep, 'allowed_external_call_routed', 'Allowed echo call routed through Pine Connect');
+recordDemoStep(onStep, 'allowed_external_call_routed', 'Allowed echo call routed through MCP Nexus');
 recordDemoStep(onStep, 'permission_deny_saved', 'Deny permission was saved for local_test/echo');
 recordDemoStep(onStep, 'denied_external_call_blocked', 'Denied echo call was blocked before downstream execution');
 recordDemoStep(onStep, 'permission_revoke_saved', 'Explicit permission was revoked');
@@ -202,13 +202,13 @@ test('demo readiness report formats safe pass steps', async () => {
 
   const report = formatDemoReadinessReport([
     { id: 'api_health', label: 'API health check responded', status: 'pass' },
-    { id: 'allowed_external_call_routed', label: 'Allowed echo call routed through Pine Connect', status: 'pass' },
+    { id: 'allowed_external_call_routed', label: 'Allowed echo call routed through MCP Nexus', status: 'pass' },
   ]);
 
-  assert.match(report, /Pine Connect Demo Readiness/u);
+  assert.match(report, /MCP Nexus Demo Readiness/u);
   assert.match(report, /1\. PASS API health check responded/u);
-  assert.match(report, /2\. PASS Allowed echo call routed through Pine Connect/u);
-  assert.match(report, /Pine Connect demo readiness passed/u);
+  assert.match(report, /2\. PASS Allowed echo call routed through MCP Nexus/u);
+  assert.match(report, /MCP Nexus demo readiness passed/u);
 });
 
 test('demo readiness report rejects sensitive output', async () => {
@@ -243,11 +243,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runLocalE2eSmoke } from './local-e2e-demo-smoke.mjs';
 
-export const demoReadinessSuccessMessage = 'Pine Connect demo readiness passed';
+export const demoReadinessSuccessMessage = 'MCP Nexus demo readiness passed';
 
 export function formatDemoReadinessReport(steps) {
   const lines = [
-    'Pine Connect Demo Readiness',
+    'MCP Nexus Demo Readiness',
     '',
     ...steps.map((step, index) => `${index + 1}. ${step.status.toUpperCase()} ${step.label}`),
     '',
@@ -285,7 +285,7 @@ function assertNoSensitiveDemoOutput(value) {
     'authorization',
     'bearer ',
     'cookie',
-    'pine_connect_session=',
+    'mcp_nexus_session=',
     'client_secret',
     'ciphertext',
     'deep-link session',
@@ -355,7 +355,7 @@ Create `apps/docs/docs/validation/demo-readiness.md`:
 title: Demo Readiness
 ---
 
-Use this page to run a local Pine Connect demo without live provider credentials.
+Use this page to run a local MCP Nexus demo without live provider credentials.
 
 ## Local Demo Command
 
@@ -369,22 +369,22 @@ set -a; . ./.env; set +a; pnpm smoke:demo:local
 Expected final line:
 
 ```text
-Pine Connect demo readiness passed
+MCP Nexus demo readiness passed
 ```
 
 ## Demo Narrative
 
 The demo proves:
 
-- Pine Connect API is healthy.
-- Local dev-auth creates a Pine Connect user session.
+- MCP Nexus API is healthy.
+- Local dev-auth creates a MCP Nexus user session.
 - Connector catalog includes `local_test/echo`.
-- Pine Connect management MCP tools are available.
+- MCP Nexus management MCP tools are available.
 - External provider tools are hidden before connection and permission allow.
 - Connector deep links can be created and consumed.
 - Local connection completion activates the connector.
 - Tool permission allow exposes `local_test_echo__echo`.
-- An allowed echo call routes through Pine Connect to the local downstream MCP fixture.
+- An allowed echo call routes through MCP Nexus to the local downstream MCP fixture.
 - Tool permission deny blocks a direct external tool call before downstream execution.
 - Permission revoke returns the connector to its default effective decision.
 
@@ -417,7 +417,7 @@ Do not capture:
 
 Use this after `pnpm smoke:demo:local` passes:
 
-1. Open `http://localhost:3000/auth/pine-connect`.
+1. Open `http://localhost:3000/auth/mcp-nexus`.
 2. Continue as local test user.
 3. Open `http://localhost:3000/connectors`.
 4. Select `local_test/echo`.
@@ -479,7 +479,7 @@ browser walkthrough.
 - [x] **Step 5: Verify docs typecheck**
 
 ```bash
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/docs typecheck
 ```
 
 Expected: exits 0.
@@ -501,8 +501,8 @@ Create `docs/templates/swiggy-live-validation-evidence.md`:
 ## Scope
 
 - Target environment:
-- Pine Connect API public URL:
-- Pine Connect web public URL:
+- MCP Nexus API public URL:
+- MCP Nexus web public URL:
 - Swiggy provider slug:
 - Swiggy MCP server slug:
 - Approved tool wire name:
@@ -514,19 +514,19 @@ Create `docs/templates/swiggy-live-validation-evidence.md`:
 
 - [ ] Swiggy OAuth client ID loaded from approved configuration.
 - [ ] Swiggy OAuth client secret loaded from approved secret manager.
-- [ ] Pine Connect callback URL allow-listed by Swiggy.
+- [ ] MCP Nexus callback URL allow-listed by Swiggy.
 - [ ] Swiggy MCP endpoint active for the target environment.
-- [ ] Pine Connect audit enabled.
-- [ ] Pine Connect log masking enabled.
+- [ ] MCP Nexus audit enabled.
+- [ ] MCP Nexus log masking enabled.
 - [ ] Emergency provider disable path known to operator.
 
 ## Validation Result
 
-- [ ] User completed Pine Connect login.
+- [ ] User completed MCP Nexus login.
 - [ ] User completed Swiggy OAuth.
-- [ ] Pine Connect connection status became active.
+- [ ] MCP Nexus connection status became active.
 - [ ] User allowed one low-risk Swiggy tool.
-- [ ] Pine Connect exposed the approved Swiggy tool.
+- [ ] MCP Nexus exposed the approved Swiggy tool.
 - [ ] Approved Swiggy tool call routed successfully.
 - [ ] Unapproved Swiggy tool call was blocked before downstream execution.
 - [ ] Audit events contain request IDs and safe provider/MCP/tool identifiers.
@@ -554,7 +554,7 @@ evidence in the approved internal evidence system, not in this repository.
 - [x] **Step 3: Verify template does not contain sensitive literals**
 
 ```bash
-rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|pine_connect_session=[A-Za-z0-9._-]+|ciphertext|postgres://|redis://" docs/templates apps/docs/docs/validation
+rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|mcp_nexus_session=[A-Za-z0-9._-]+|ciphertext|postgres://|redis://" docs/templates apps/docs/docs/validation
 ```
 
 Expected: no real credential values. Mentions of forbidden concepts in negative instructions are acceptable when they do not include concrete token material.
@@ -563,13 +563,13 @@ Expected: no real credential values. Mentions of forbidden concepts in negative 
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`
 - Modify: this plan file
 
 - [x] **Step 1: Update phase tracker**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add this implementation status note after the Slice 11 split note:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, add this implementation status note after the Slice 11 split note:
 
 ```md
 - Slice 12 prepares a presentable local demo and live Swiggy evidence workflow without marking live Swiggy validation complete.
@@ -597,7 +597,7 @@ In `docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md`, add:
 ```md
 ### Slice 12: Demo Readiness And Swiggy Validation Prep
 
-Goal: Make the local Pine Connect flow presentable and make the live Swiggy
+Goal: Make the local MCP Nexus flow presentable and make the live Swiggy
 validation path executable once credentials and callback allow-lists are
 available.
 
@@ -631,7 +631,7 @@ Slice 12 is tracked in `docs/superpowers/plans/2026-05-09-slice-12-demo-readines
 - [x] **Step 3: Verify tracker wording**
 
 ```bash
-rg -n "Slice 12|Validate live Swiggy|Complete Slice 11B" docs/product/2026-05-05-pine-connect-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
+rg -n "Slice 12|Validate live Swiggy|Complete Slice 11B" docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/superpowers/plans/2026-05-06-phase-1-implementation-roadmap.md
 ```
 
 Expected:
@@ -695,19 +695,19 @@ Run:
 ```bash
 node --test scripts/smoke/*.test.mjs
 set -a; . ./.env.example; set +a; pnpm smoke:demo:local
-pnpm --filter @pine-connect/config test -- src/__tests__/config-schema.test.ts
-pnpm --filter @pine-connect/router test -- src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
-pnpm --filter @pine-connect/docs typecheck
+pnpm --filter @mcp-nexus/config test -- src/__tests__/config-schema.test.ts
+pnpm --filter @mcp-nexus/router test -- src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/api test -- src/__tests__/mcp-route.test.ts src/__tests__/connector-permission-route.test.ts
+pnpm --filter @mcp-nexus/docs typecheck
 set -a; . ./.env.example; set +a; pnpm build:docs
 git diff --check
-rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|pine_connect_session=[A-Za-z0-9._-]+|ciphertext|local-development-session-secret|local-development-vault-secret|pinedev|postgres://|redis://" docs apps/docs scripts
+rg -n "access_token\"\\s*:\\s*\"|refresh_token\"\\s*:\\s*\"|client_secret\"\\s*:\\s*\"|authorization: Bearer [^$]|mcp_nexus_session=[A-Za-z0-9._-]+|ciphertext|local-development-session-secret|local-development-vault-secret|pinedev|postgres://|redis://" docs apps/docs scripts
 ```
 
 Expected:
 
 - Test/build commands exit 0.
-- `pnpm smoke:demo:local` prints `Pine Connect demo readiness passed`.
+- `pnpm smoke:demo:local` prints `MCP Nexus demo readiness passed`.
 - The final `rg` command returns no real secret values. Placeholder references and negative safety instructions are acceptable when they do not include literal token material.
 
 Result: passed. The final verification suite passed, including the fixture-backed `pnpm smoke:demo:local` command against a running local API. The local Docker startup reported a Keycloak port conflict on `8080`, but the demo path uses `AUTH_MODE=dev`; Postgres and Redis were healthy, migrations and registry seed completed, and the demo smoke passed. The secret-pattern scan returned only test sentinels, placeholders, older planning examples, and negative safety instructions; no new live secret values were introduced.

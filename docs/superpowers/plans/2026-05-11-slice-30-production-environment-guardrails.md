@@ -86,8 +86,8 @@ Out of scope:
   Test report pass/fail/sanitization behavior.
 - Modify: `package.json`  
   Add `smoke:phase3:guardrails`.
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - Modify: `apps/docs/docs/operations/admin-dashboard.md` or `apps/docs/docs/validation/demo-readiness.md` if an operations-facing runbook entry is needed.
 
 ## Task 1: Add Shared Production Endpoint Policy
@@ -178,7 +178,7 @@ describe('production endpoint policy', () => {
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry exec vitest run src/__tests__/production-endpoint-policy.test.ts
+pnpm --filter @mcp-nexus/registry exec vitest run src/__tests__/production-endpoint-policy.test.ts
 ```
 
 Expected: FAIL because `production-endpoint-policy.ts` does not exist.
@@ -269,7 +269,7 @@ export * from './production-endpoint-policy.js';
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry exec vitest run src/__tests__/production-endpoint-policy.test.ts src/__tests__/registry-schemas.test.ts
+pnpm --filter @mcp-nexus/registry exec vitest run src/__tests__/production-endpoint-policy.test.ts src/__tests__/registry-schemas.test.ts
 ```
 
 Expected: PASS.
@@ -350,7 +350,7 @@ it('rejects prod no-auth MCP endpoint update before repository or audit calls', 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
 ```
 
 Expected: FAIL because service currently delegates to repository and existing harness repository does not reject the unsafe write before calls.
@@ -365,13 +365,13 @@ import {
   writeAdminMcpEndpointAuditEvent,
   writeAdminMcpServerAuditEvent,
   writeAdminProviderAuditEvent,
-} from '@pine-connect/registry';
+} from '@mcp-nexus/registry';
 ```
 
 Because audit helpers are local, keep their existing local import and only add:
 
 ```ts
-import { assertProductionEndpointGuardrail } from '@pine-connect/registry';
+import { assertProductionEndpointGuardrail } from '@mcp-nexus/registry';
 ```
 
 At the top of `createMcpEndpoint()` before repository calls:
@@ -403,7 +403,7 @@ assertProductionEndpointGuardrail({
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts
 ```
 
 Expected: PASS.
@@ -467,7 +467,7 @@ If the harness does not currently expose `getAdminMcpEndpoint`, add it to the te
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-status-service.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-status-service.test.ts
 ```
 
 Expected: FAIL because status-only update currently calls `updateAdminMcpEndpointStatus()` directly.
@@ -505,7 +505,7 @@ Implement it in `packages/db/src/registry/kysely-registry-repository.ts` by reus
 In `apps/api/src/admin/admin-status-service.ts`, import:
 
 ```ts
-import { assertProductionEndpointGuardrail } from '@pine-connect/registry';
+import { assertProductionEndpointGuardrail } from '@mcp-nexus/registry';
 ```
 
 Before calling `updateAdminMcpEndpointStatus()`, add:
@@ -538,8 +538,8 @@ Then keep the existing update call. This means the service performs a safe read 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-status-service.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/pine_connect pnpm --filter @pine-connect/db exec vitest run src/__tests__/registry-repository.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-status-service.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/registry-repository.test.ts
 ```
 
 Expected: PASS.
@@ -637,7 +637,7 @@ it('still allows local no-auth MCP endpoints when explicitly enabled for control
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router exec vitest run src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/router exec vitest run src/__tests__/runtime-policy-service.test.ts
 ```
 
 Expected: first new test FAILS because prod no-auth is currently allowed when `allowNoAuthMcp: true`.
@@ -647,7 +647,7 @@ Expected: first new test FAILS because prod no-auth is currently allowed when `a
 Modify `packages/router/src/runtime-policy-service.ts`:
 
 ```ts
-import { evaluateProductionEndpointGuardrail } from '@pine-connect/registry';
+import { evaluateProductionEndpointGuardrail } from '@mcp-nexus/registry';
 ```
 
 Replace the existing no-auth block:
@@ -683,7 +683,7 @@ if (
 Run:
 
 ```bash
-pnpm --filter @pine-connect/router exec vitest run src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/router exec vitest run src/__tests__/runtime-policy-service.test.ts
 ```
 
 Expected: PASS.
@@ -748,8 +748,8 @@ expect(result.rows[0]?.conname).toBe('mcp_endpoints_no_prod_no_auth_check');
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/pine_connect pnpm --filter @pine-connect/db exec vitest run src/__tests__/migration-smoke.test.ts
+pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/migration-smoke.test.ts
 ```
 
 Expected: FAIL because migration `0010_backfill_prod_no_auth_endpoint_constraint` is not registered.
@@ -811,8 +811,8 @@ and add it to the migration map after `0009`.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/pine_connect pnpm --filter @pine-connect/db exec vitest run src/__tests__/migration-smoke.test.ts
+pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/migration-smoke.test.ts
 ```
 
 Expected: PASS.
@@ -1009,20 +1009,20 @@ Security critical: yes. The policy must be easy to operate and verify without le
 
 **Files:**
 
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
-- Modify: `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
+- Modify: `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`
 - Optional Modify: `apps/docs/docs/operations/admin-dashboard.md`
 
 - [ ] **Step 1: Update product docs**
 
-In `docs/product/2026-05-05-pine-connect-phase-tracker.md`, add:
+In `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`, add:
 
 ```markdown
 - [x] Create Slice 30 Production Environment Guardrails implementation plan.
 - [x] Complete Slice 30 Production Environment Guardrails. Slice 30 added shared production endpoint guardrails, admin write protection before repository calls, runtime production no-auth denial even with unsafe database records, and sanitized release-gate evidence for production registry state.
 ```
 
-In `docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md`, under **Block No-Auth MCPs In Production**, add:
+In `docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md`, under **Block No-Auth MCPs In Production**, add:
 
 ```markdown
 Slice 30 enforces this boundary in three places:
@@ -1040,11 +1040,11 @@ Release evidence must not include endpoint URLs, auth config refs, tokens, auth 
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry exec vitest run src/__tests__/production-endpoint-policy.test.ts src/__tests__/registry-schemas.test.ts
-pnpm --filter @pine-connect/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts src/admin/__tests__/admin-status-service.test.ts src/__tests__/admin-route.test.ts
-pnpm --filter @pine-connect/router exec vitest run src/__tests__/runtime-policy-service.test.ts
-pnpm --filter @pine-connect/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
-RUN_DB_TESTS=true DATABASE_URL=postgres://pine:pinedev@localhost:55432/pine_connect pnpm --filter @pine-connect/db exec vitest run src/__tests__/registry-repository.test.ts src/__tests__/migration-smoke.test.ts
+pnpm --filter @mcp-nexus/registry exec vitest run src/__tests__/production-endpoint-policy.test.ts src/__tests__/registry-schemas.test.ts
+pnpm --filter @mcp-nexus/api exec vitest run src/admin/__tests__/admin-registry-mutation-service.test.ts src/admin/__tests__/admin-status-service.test.ts src/__tests__/admin-route.test.ts
+pnpm --filter @mcp-nexus/router exec vitest run src/__tests__/runtime-policy-service.test.ts
+pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/auth-migration-provider.test.ts src/__tests__/mcp-oauth-migration-provider.test.ts src/__tests__/registry-migration-provider.test.ts
+RUN_DB_TESTS=true DATABASE_URL=postgres://MCP Nexus:pinedev@localhost:55432/mcp_nexus pnpm --filter @mcp-nexus/db exec vitest run src/__tests__/registry-repository.test.ts src/__tests__/migration-smoke.test.ts
 node --test scripts/smoke/phase-3-production-guardrails-report.test.mjs
 pnpm typecheck
 git diff --check
@@ -1057,12 +1057,12 @@ Expected: all pass.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/registry lint
-pnpm --filter @pine-connect/router lint
-pnpm --filter @pine-connect/api lint
+pnpm --filter @mcp-nexus/registry lint
+pnpm --filter @mcp-nexus/router lint
+pnpm --filter @mcp-nexus/api lint
 ```
 
-Expected: changed files are lint-clean. If `@pine-connect/api lint` still reports unrelated historical failures, document the residual baseline and run ESLint directly on changed API files if available.
+Expected: changed files are lint-clean. If `@mcp-nexus/api lint` still reports unrelated historical failures, document the residual baseline and run ESLint directly on changed API files if available.
 
 - [ ] **Step 4: Spec compliance review**
 
@@ -1093,7 +1093,7 @@ Dispatch a fresh code-quality reviewer for the full Slice 30 diff. Fix any findi
 - [ ] **Step 7: Commit docs and verification notes**
 
 ```bash
-git add docs/product/2026-05-05-pine-connect-phase-tracker.md docs/product/2026-05-11-pine-connect-phase-3-production-security-compliance.md apps/docs/docs/operations/admin-dashboard.md
+git add docs/product/2026-05-05-mcp-nexus-phase-tracker.md docs/product/2026-05-11-mcp-nexus-phase-3-production-security-compliance.md apps/docs/docs/operations/admin-dashboard.md
 git commit -m "docs: document production environment guardrails"
 ```
 

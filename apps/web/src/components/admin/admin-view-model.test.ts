@@ -118,7 +118,7 @@ describe('admin view-model helpers', () => {
     expect(() => assertSafeAdminDisplayText(['endpoint', 'Url'].join(''))).toThrow(
       'Unsafe admin display text',
     );
-    expect(assertSafeAdminDisplayText('Pine Commerce')).toBe('Pine Commerce');
+    expect(assertSafeAdminDisplayText('MCP Commerce')).toBe('MCP Commerce');
 
     const rows = buildAdminResponsiveRows({
       kind: 'mcp-server',
@@ -224,7 +224,7 @@ function marketplaceListing(overrides: Partial<AdminMarketplaceListing>): AdminM
     id: 'listing-1',
     providerId: 'provider_abc123abc123',
     providerSlug: 'pinecommerce',
-    providerDisplayName: 'Pine Commerce',
+    providerDisplayName: 'MCP Commerce',
     mcpServerId: 'mcp_abc123abc123',
     mcpServerSlug: 'checkout',
     mcpServerDisplayName: 'Checkout MCP',

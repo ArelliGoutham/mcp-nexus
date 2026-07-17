@@ -1,5 +1,5 @@
-import type { PineRole } from '@pine-connect/auth';
-import { auditEventSchema, type AuditEventWriter } from '@pine-connect/audit';
+import type { PineRole } from '@mcp-nexus/auth';
+import { auditEventSchema, type AuditEventWriter } from '@mcp-nexus/audit';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApiApp } from '../app.js';
 import type { ApiLegacyServiceBundle, ApiServiceBundle } from '../runtime/api-service-factory.js';
@@ -35,7 +35,7 @@ function createServices(
       continueWithIdentity: vi.fn(),
       resolveSession: vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null }) => {
         if (sessionCookieValue !== 'signed-session-cookie-value') {
-          throw new Error('Invalid Pine Connect session');
+          throw new Error('Invalid MCP Nexus session');
         }
 
         const now = new Date('2026-05-07T00:00:00.000Z');
@@ -50,8 +50,8 @@ function createServices(
           user: {
             id: '11111111-1111-4111-8111-111111111111',
             authProvider: 'dev' as const,
-            authSubject: 'local-user@pineconnect.local',
-            email: 'local-user@pineconnect.local',
+            authSubject: 'local-user@mcpnexus.local',
+            email: 'local-user@mcpnexus.local',
             displayName: 'Local Test User',
             roles: [...roles],
             status: 'active' as const,
@@ -318,7 +318,7 @@ describe('connector deep-link consume route', () => {
       valid: false,
       error: 'deep_link_unavailable',
       message:
-        'This Pine Connect link is no longer available. Start the action again from your AI client or dashboard.',
+        'This MCP Nexus link is no longer available. Start the action again from your AI client or dashboard.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith({
       eventType: 'deeplink.manage_permissions',
@@ -357,7 +357,7 @@ describe('connector deep-link consume route', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({
       error: 'authentication_required',
-      message: 'Sign in to Pine Connect to continue.',
+      message: 'Sign in to MCP Nexus to continue.',
     });
     expect(response.body).not.toContain('opaque-session-token');
     await app.close();
@@ -387,7 +387,7 @@ describe('connector deep-link consume route', () => {
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({
       error: 'insufficient_role',
-      message: 'Your Pine Connect account cannot access the user connector portal.',
+      message: 'Your MCP Nexus account cannot access the user connector portal.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith({
       eventType: 'deeplink.connect_connector',
@@ -433,7 +433,7 @@ describe('connector deep-link consume route', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: 'invalid_deep_link_request',
-      message: 'Pine Connect could not validate this connector link.',
+      message: 'MCP Nexus could not validate this connector link.',
     });
     expect(auditWriter.write).toHaveBeenCalledWith({
       eventType: 'deeplink.consume',

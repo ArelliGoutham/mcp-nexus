@@ -51,7 +51,7 @@ export const phase13PlaygroundForbiddenRuntimeImportRoots = [
   ...collectPackageRuntimeRoots(),
 ].sort();
 
-const playgroundPackageName = '@pine-connect/playground';
+const playgroundPackageName = '@mcp-nexus/playground';
 const playgroundPackageRoot = 'packages/playground';
 const playgroundPackageRootPath = path.resolve(playgroundPackageRoot);
 

@@ -87,7 +87,7 @@ const onboardingChecklist = [
   'MCP server submission',
   'Endpoint validation',
   'Tool discovery review',
-  'Pine review',
+  'MCP Nexus review',
 ] as const;
 
 /** Developer onboarding portal view backed by the developer session API. */
@@ -124,7 +124,7 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
         <McpNexusAccessStateCard
           actions={[
             {
-              href: '/auth/pine-connect',
+              href: '/auth/mcp-nexus',
               label: 'Sign in to developer portal',
               variant: 'primary',
             },
@@ -142,7 +142,7 @@ export function DeveloperPortalView({ activeSection = 'overview' }: DeveloperPor
   if (loadState.status === 'denied') {
     const nextStep =
       loadState.reason === 'active_provider_membership_required'
-        ? 'Ask a Pine Connect admin to activate your provider membership before continuing.'
+        ? 'Ask a MCP Nexus admin to activate your provider membership before continuing.'
         : 'Sign in with a provider developer account or ask an admin to grant developer access.';
 
     return (
@@ -223,7 +223,7 @@ function DeveloperOverviewSection({ session }: { readonly session: DeveloperSess
         <h2>Build and validate provider MCP integrations</h2>
         <p>
           Use this workspace to prepare provider metadata, MCP server submissions, endpoint
-          validation, and review handoff for Pine Connect approval.
+          validation, and review handoff for MCP Nexus approval.
         </p>
         <div className="connector-actions">
           <a className="auth-primary-action" href="/developer/submissions">
@@ -381,7 +381,7 @@ function DeveloperAnalyticsSection({ session }: { readonly session: DeveloperSes
         <section className="pc-card-section" aria-label="Provider analytics empty state">
           <h3>No active provider memberships</h3>
           <p className="pc-card-description">
-            Ask a Pine Connect admin to activate a provider membership before analytics can be
+            Ask a MCP Nexus admin to activate a provider membership before analytics can be
             loaded.
           </p>
         </section>
@@ -732,7 +732,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
 
     try {
       await submitProviderSubmissionDraft(submissionId);
-      setMutationMessage('Provider submission sent for Pine review.');
+      setMutationMessage('Provider submission sent for MCP Nexus review.');
       await loadSubmissions();
     } catch (error) {
       setMutationError(getDeveloperApiErrorMessage(error));
@@ -784,7 +784,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
 
     try {
       await submitMcpServerSubmissionDraft(submissionId);
-      setMutationMessage('MCP server submission sent for Pine review.');
+      setMutationMessage('MCP server submission sent for MCP Nexus review.');
       await loadSubmissions();
     } catch (error) {
       setMutationError(getDeveloperApiErrorMessage(error));
@@ -826,7 +826,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
         <p className="eyebrow">Developer portal</p>
         <h2>Provider submissions</h2>
         <p>
-          Draft provider profile changes and send them to Pine review. Approved submissions update
+          Draft provider profile changes and send them to MCP Nexus review. Approved submissions update
           the controlled registry through admin policy.
         </p>
       </header>
@@ -930,7 +930,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
                     <span className="pc-badge">{submission.categorySlug}</span>
                   )}
                   {submission.reviewComment === null && reviewFeedback === undefined ? null : (
-                    <span className="pc-badge pc-badge-warning">Pine feedback available</span>
+                    <span className="pc-badge pc-badge-warning">MCP Nexus feedback available</span>
                   )}
                 </span>
                 <DeveloperReviewFeedbackPanel reviewFeedback={reviewFeedback} />
@@ -957,7 +957,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
                       }}
                       type="button"
                     >
-                      {submittingId === submission.id ? 'Submitting' : 'Submit for Pine review'}
+                      {submittingId === submission.id ? 'Submitting' : 'Submit for MCP Nexus review'}
                     </button>
                   ) : null}
                 </div>
@@ -971,7 +971,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
           <div className="section-head">
             <div>
               <h3>MCP server submissions</h3>
-              <p>Submit MCP server metadata and endpoint drafts for Pine review.</p>
+              <p>Submit MCP server metadata and endpoint drafts for MCP Nexus review.</p>
             </div>
           </div>
           {mcpServerSubmissions.length === 0 ? (
@@ -1128,7 +1128,7 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
 
     try {
       await submitDeveloperMarketplaceListingDraft(listing.id);
-      setMutationMessage('Marketplace listing submitted for Pine review.');
+      setMutationMessage('Marketplace listing submitted for MCP Nexus review.');
       await loadMarketplaceListings();
     } catch (error) {
       setMutationError(getDeveloperApiErrorMessage(error));
@@ -1150,7 +1150,7 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
         <p className="eyebrow">Developer portal</p>
         <h2>Marketplace listings</h2>
         <p>
-          Prepare safe marketplace copy for provider-owned MCP servers and submit drafts for Pine
+          Prepare safe marketplace copy for provider-owned MCP servers and submit drafts for MCP Nexus
           review.
         </p>
       </header>
@@ -1499,7 +1499,7 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
         <h2>Validation</h2>
         <p>
           Request endpoint validation for owned MCP server submissions and review sanitized evidence
-          before Pine review.
+          before MCP Nexus review.
         </p>
       </header>
       <div className="connector-actions" aria-label="Provider validation filters">
@@ -1765,7 +1765,7 @@ function DeveloperAccountSection({ session }: { readonly session: DeveloperSessi
 
     try {
       await logoutSession();
-      window.location.assign('/auth/pine-connect');
+      window.location.assign('/auth/mcp-nexus');
     } catch (error) {
       setIsLoggingOut(false);
       setErrorMessage(getConnectorApiErrorMessage(error));
@@ -2294,9 +2294,9 @@ function DeveloperReviewFeedbackPanel({
   return (
     <section
       className="pc-inline-detail"
-      aria-label={`${reviewFeedback.item.title} Pine review feedback`}
+      aria-label={`${reviewFeedback.item.title} MCP Nexus review feedback`}
     >
-      <strong>Latest Pine feedback</strong>
+      <strong>Latest MCP Nexus feedback</strong>
       <span>Review status: {formatSubmissionStatus(reviewFeedback.item.status)}</span>
       <span>Validation: {reviewFeedback.validationSummary.status}</span>
       <span>Tool preview: {reviewFeedback.toolPreviewSummary.status}</span>
@@ -2399,7 +2399,7 @@ function McpServerSubmissionCard({
         })}
       </section>
       {submission.reviewComment === null ? null : (
-        <span className="pc-badge pc-badge-warning">Pine feedback available</span>
+        <span className="pc-badge pc-badge-warning">MCP Nexus feedback available</span>
       )}
       <DeveloperReviewFeedbackPanel reviewFeedback={reviewFeedback} />
       <div className="connector-actions">
@@ -2415,7 +2415,7 @@ function McpServerSubmissionCard({
             onClick={onSubmit}
             type="button"
           >
-            {submitting ? 'Submitting MCP' : 'Submit MCP for Pine review'}
+            {submitting ? 'Submitting MCP' : 'Submit MCP for MCP Nexus review'}
           </button>
         ) : null}
       </div>

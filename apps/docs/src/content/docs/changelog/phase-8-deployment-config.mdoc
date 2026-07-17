@@ -16,7 +16,7 @@ The local defaults in `.env.example` are for developer machines only. Production
 
 Production config validation expects:
 
-- `PINE_ENV=prod` and `NODE_ENV=production`.
+- `MCP_NEXUS_ENV=prod` and `NODE_ENV=production`.
 - Keycloak-backed authentication with `AUTH_MODE=keycloak`.
 - HTTPS public origins for the API and app.
 - `MCP_PUBLIC_URL` on the public API host with the `/mcp` path.
@@ -36,7 +36,7 @@ Unsafe local defaults, plaintext production hosts, non-HTTPS production public U
 
 | Area | Local default | Production requirement |
 | --- | --- | --- |
-| Environment | `PINE_ENV=local` | `PINE_ENV=prod` and `NODE_ENV=production` |
+| Environment | `MCP_NEXUS_ENV=local` | `MCP_NEXUS_ENV=prod` and `NODE_ENV=production` |
 | Auth | `AUTH_MODE=dev` | `AUTH_MODE=keycloak` |
 | Public URLs | Loopback HTTP origins | HTTPS operator-owned hosts only |
 | MCP URL | Local `/mcp` URL | HTTPS API public host plus `/mcp` |

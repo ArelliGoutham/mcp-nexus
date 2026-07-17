@@ -81,7 +81,7 @@ function createServices(
         overrides.resolveSession ??
         vi.fn(({ sessionCookieValue }: { readonly sessionCookieValue?: string | null | undefined }) => {
           if (sessionCookieValue !== 'signed-session-cookie-value') {
-            throw new Error('Invalid Pine Connect session');
+            throw new Error('Invalid MCP Nexus session');
           }
 
           const now = new Date(0);
@@ -96,8 +96,8 @@ function createServices(
             user: {
               id: '11111111-1111-4111-8111-111111111111',
               authProvider: 'dev' as const,
-              authSubject: 'local-user@pineconnect.local',
-              email: 'local-user@pineconnect.local',
+              authSubject: 'local-user@mcpnexus.local',
+              email: 'local-user@mcpnexus.local',
               displayName: 'Local Test User',
               roles: ['end_user' as const],
               status: 'active' as const,
@@ -260,7 +260,7 @@ function createRuntimeRouterService(input: {
       return {
         isError: true,
         content: [
-          { type: 'text' as const, text: 'Pine Connect external tool call is not allowed.' },
+          { type: 'text' as const, text: 'MCP Nexus external tool call is not allowed.' },
         ],
         structuredContent: {
           error: {
@@ -364,7 +364,7 @@ describe('/mcp route', () => {
       id: 1,
       error: {
         code: -32001,
-        message: 'Pine Connect MCP authentication is required.',
+        message: 'MCP Nexus MCP authentication is required.',
       },
     });
     expect(response.body).not.toContain('signed-session-cookie-value');
@@ -493,7 +493,7 @@ describe('/mcp route', () => {
       id: 'bad-bearer',
       error: {
         code: -32001,
-        message: 'Pine Connect MCP authentication is required.',
+        message: 'MCP Nexus MCP authentication is required.',
       },
     });
     expect(bearerResponse.body).not.toContain(invalidBearer);
@@ -516,7 +516,7 @@ describe('/mcp route', () => {
       id: 'bad-cookie',
       error: {
         code: -32001,
-        message: 'Pine Connect MCP authentication is required.',
+        message: 'MCP Nexus MCP authentication is required.',
       },
     });
     expect(cookieResponse.body).not.toContain(invalidCookie);
@@ -525,10 +525,10 @@ describe('/mcp route', () => {
     await app.close();
   });
 
-  it('authenticates MCP read requests with Pine Connect MCP OAuth bearer tokens', async () => {
+  it('authenticates MCP read requests with MCP Nexus MCP OAuth bearer tokens', async () => {
     const mcpOAuthService = createVerifiedMcpOAuthService(['mcp:tools.read']);
     const resolveSession = vi.fn(() => {
-      throw new Error('Invalid Pine Connect session');
+      throw new Error('Invalid MCP Nexus session');
     });
     const app = await buildApiApp(config, {
       serviceFactory: () =>
@@ -576,7 +576,7 @@ describe('/mcp route', () => {
       id: 'read-scope-required',
       error: {
         code: -32003,
-        message: 'Pine Connect MCP token does not include the required scope.',
+        message: 'MCP Nexus MCP token does not include the required scope.',
       },
     });
     expect(response.headers['www-authenticate']).toBe(
@@ -615,7 +615,7 @@ describe('/mcp route', () => {
       id: 'call-scope-required',
       error: {
         code: -32003,
-        message: 'Pine Connect MCP token does not include the required scope.',
+        message: 'MCP Nexus MCP token does not include the required scope.',
       },
     });
     expect(response.headers['www-authenticate']).toBe(
@@ -649,7 +649,7 @@ describe('/mcp route', () => {
       id: 'bad-origin',
       error: {
         code: -32004,
-        message: 'Pine Connect MCP origin is not allowed.',
+        message: 'MCP Nexus MCP origin is not allowed.',
       },
     });
 
@@ -680,7 +680,7 @@ describe('/mcp route', () => {
   });
 
   it('returns a safe auth lookup error when session resolution fails operationally', async () => {
-    const rawFailureMessage = 'postgres://pine:pinedev@db auth-header-secret';
+    const rawFailureMessage = 'postgres://nexus:pinedev@db auth-header-secret';
     const app = await buildApiApp(config, {
       serviceFactory: () =>
         createServices({
@@ -706,10 +706,10 @@ describe('/mcp route', () => {
       id: 'auth-operational-failure',
       error: {
         code: -32002,
-        message: 'Pine Connect MCP authentication could not be checked.',
+        message: 'MCP Nexus MCP authentication could not be checked.',
       },
     });
-    expect(response.body).not.toContain('postgres://pine:pinedev@db');
+    expect(response.body).not.toContain('postgres://nexus:pinedev@db');
     expect(response.body).not.toContain('auth-header-secret');
 
     await app.close();
@@ -786,7 +786,7 @@ describe('/mcp route', () => {
     await app.close();
   });
 
-  it('rejects MCP requests that only provide the Pine Connect browser session cookie', async () => {
+  it('rejects MCP requests that only provide the MCP Nexus browser session cookie', async () => {
     const app = await buildApiApp(config, {
       serviceFactory: () => createServices(),
     });
@@ -807,7 +807,7 @@ describe('/mcp route', () => {
       id: 'cookie-auth',
       error: {
         code: -32001,
-        message: 'Pine Connect MCP authentication is required.',
+        message: 'MCP Nexus MCP authentication is required.',
       },
     });
 
@@ -1055,7 +1055,7 @@ describe('/mcp route', () => {
   });
 
   it('returns a generic safe MCP tool error when the gateway fails', async () => {
-    const rawFailureMessage = 'postgres://pine:pinedev@db provider-token-secret';
+    const rawFailureMessage = 'postgres://nexus:pinedev@db provider-token-secret';
     const app = await buildApiApp(config, {
       serviceFactory: () =>
         createServices({
@@ -1090,11 +1090,11 @@ describe('/mcp route', () => {
       content: [
         {
           type: 'text',
-          text: 'Pine Connect could not complete the requested tool call.',
+          text: 'MCP Nexus could not complete the requested tool call.',
         },
       ],
     });
-    expect(response.body).not.toContain('postgres://pine:pinedev@db');
+    expect(response.body).not.toContain('postgres://nexus:pinedev@db');
     expect(response.body).not.toContain('provider-token-secret');
     expect(response.body).not.toContain(rawFailureMessage);
 

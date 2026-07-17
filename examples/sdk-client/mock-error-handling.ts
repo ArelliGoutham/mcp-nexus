@@ -1,4 +1,4 @@
-import { McpNexusClient, McpNexusError, serializeMcpNexusError } from '@pine-connect/client';
+import { McpNexusClient, McpNexusError, serializeMcpNexusError } from '@mcp-nexus/client';
 import { createMockFetch, exampleClientOptions } from './mock-support.js';
 
 async function demonstrateError(status: number, error: string, retryAfter?: string) {

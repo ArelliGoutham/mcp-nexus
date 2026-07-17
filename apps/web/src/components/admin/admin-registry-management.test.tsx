@@ -63,7 +63,7 @@ function mockFetch({
           authenticated: true,
           user: {
             id: 'admin-user-id',
-            email: 'admin@pineconnect.local',
+            email: 'admin@mcpnexus.local',
             roles: canMutateRegistry ? ['pine_admin'] : ['pine_readonly_admin'],
           },
           adminAccess: {
@@ -128,7 +128,7 @@ function mockFetch({
           provider: {
             id: 'provider-id',
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Commerce provider registry row.',
             status: 'disabled',
             previousStatus: 'active',
@@ -375,7 +375,7 @@ function getRequestUrl(input: RequestInfo | URL): string {
 describe('AdminRegistryOverview management controls', () => {
   const pineCommerceProvider = {
     providerSlug: 'pinecommerce',
-    providerDisplayName: 'Pine Commerce',
+    providerDisplayName: 'MCP Commerce',
     description: 'Commerce provider registry row.',
     status: 'active',
     mcpServerCount: 1,
@@ -505,10 +505,10 @@ describe('AdminRegistryOverview management controls', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /checkout mcp/i }));
     expect(
-      await screen.findByText('Pine Connect could not load endpoint data for this MCP server.'),
+      await screen.findByText('MCP Nexus could not load endpoint data for this MCP server.'),
     ).toBeTruthy();
     expect(
-      screen.getByText('Pine Connect could not load tool data for this MCP server.'),
+      screen.getByText('MCP Nexus could not load tool data for this MCP server.'),
     ).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/raw-token|raw-secret|provider_http_error/iu);
   });
@@ -621,9 +621,9 @@ describe('AdminRegistryOverview management controls', () => {
   });
 
   it.each([
-    'Pine Connect could not validate that registry mutation request.',
-    'Pine Connect could not find that MCP endpoint.',
-    'Your Pine Connect account cannot mutate admin registry objects.',
+    'MCP Nexus could not validate that registry mutation request.',
+    'MCP Nexus could not find that MCP endpoint.',
+    'Your MCP Nexus account cannot mutate admin registry objects.',
   ])('renders safe status mutation failure "%s" without raw response details', async (message) => {
     mockFetch({
       canMutateRegistry: true,
@@ -778,7 +778,7 @@ describe('AdminRegistryOverview management controls', () => {
       providers: [
         {
           providerSlug: 'pinecommerce',
-          providerDisplayName: 'Pine Commerce',
+          providerDisplayName: 'MCP Commerce',
           description: 'Commerce provider registry row.',
           status: 'active',
           mcpServerCount: 0,
@@ -978,7 +978,7 @@ describe('AdminRegistryOverview management controls', () => {
     expect(document.body.textContent).not.toContain('Bearer raw-provider-token');
     expect(document.body.textContent).not.toContain('authorization');
     expect(
-      await screen.findByText('Pine Connect could not load tool data for this MCP server.'),
+      await screen.findByText('MCP Nexus could not load tool data for this MCP server.'),
     ).toBeTruthy();
   });
 });

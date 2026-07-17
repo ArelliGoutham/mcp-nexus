@@ -1,4 +1,4 @@
-import type { PlaygroundRuntimeConfig } from '@pine-connect/playground';
+import type { PlaygroundRuntimeConfig } from '@mcp-nexus/playground';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -19,7 +19,7 @@ const enabledConfig: PlaygroundRuntimeConfig = {
   maxEvidenceBytes: 262_144,
   sandboxDefaultTimeoutMs: 250,
   sandboxTargets: [],
-  serviceAudience: 'pine-connect-playground-test',
+  serviceAudience: 'mcp-nexus-playground-test',
 };
 
 describe('playground route runtime', () => {

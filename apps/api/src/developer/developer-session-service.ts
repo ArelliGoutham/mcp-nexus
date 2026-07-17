@@ -3,9 +3,9 @@ import {
   resolveDeveloperSessionCapabilities,
   type PineRole,
   type ProviderDeveloperMembership,
-} from '@pine-connect/auth';
-import type { AuditEventWriter } from '@pine-connect/audit';
-import type { PineConfig } from '@pine-connect/config';
+} from '@mcp-nexus/auth';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { CurrentUserDetails } from '../auth/current-user.js';
 
 /**
@@ -13,7 +13,7 @@ import type { CurrentUserDetails } from '../auth/current-user.js';
  */
 export interface DeveloperMembershipRepository {
   /**
-   * Lists active provider memberships for a Pine user.
+   * Lists active provider memberships for an MCP Nexus user.
    */
   listActiveMembershipsForUser(
     userId: string,

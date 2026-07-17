@@ -98,29 +98,29 @@ describe('OpenAPI generation', () => {
         API_PUBLIC_URL: 'https://api.example.test',
       },
       {
-        DATABASE_URL: 'postgres://fallback.example.test/pine',
+        DATABASE_URL: 'postgres://fallback.example.test/mcp_nexus',
         SESSION_SECRET: 'fallback-session-secret',
       },
     );
 
     expect(env.API_PUBLIC_URL).toBe('https://api.example.test');
-    expect(env.DATABASE_URL).toBe('postgres://fallback.example.test/pine');
+    expect(env.DATABASE_URL).toBe('postgres://fallback.example.test/mcp_nexus');
     expect(env.SESSION_SECRET).toBe('fallback-session-secret');
   });
 
   it('lets caller-provided OpenAPI generation env values override fallbacks', () => {
     const env = buildOpenApiGenerationEnv(
       {
-        DATABASE_URL: 'postgres://runtime.example.test/pine',
+        DATABASE_URL: 'postgres://runtime.example.test/mcp_nexus',
         SESSION_SECRET: 'runtime-session-secret',
       },
       {
-        DATABASE_URL: 'postgres://fallback.example.test/pine',
+        DATABASE_URL: 'postgres://fallback.example.test/mcp_nexus',
         SESSION_SECRET: 'fallback-session-secret',
       },
     );
 
-    expect(env.DATABASE_URL).toBe('postgres://runtime.example.test/pine');
+    expect(env.DATABASE_URL).toBe('postgres://runtime.example.test/mcp_nexus');
     expect(env.SESSION_SECRET).toBe('runtime-session-secret');
   });
 
@@ -139,10 +139,10 @@ describe('OpenAPI generation', () => {
       const document = app.swagger() as OpenApiTestDocument;
 
       expect(document.openapi).toBe('3.1.0');
-      expect(document.info.title).toBe('Pine Connect API');
+      expect(document.info.title).toBe('MCP Nexus API');
       expect(Object.keys(document.components?.securitySchemes ?? {}).sort()).toEqual([
-        'PineConnectMcpBearer',
-        'PineConnectSession',
+        'MCPNexusMcpBearer',
+        'MCPNexusSession',
       ]);
       expect(document['x-tagGroups']).toEqual([
         { name: 'Start and auth', tags: ['Health', 'Auth', 'OAuth'] },
@@ -517,8 +517,8 @@ describe('OpenAPI generation', () => {
           'message',
         ),
       ).toEqual([
-        'Pine Connect could not verify marketplace listing access. Try again shortly.',
-        'Pine Connect could not verify your session. Try again shortly.',
+        'MCP Nexus could not verify marketplace listing access. Try again shortly.',
+        'MCP Nexus could not verify your session. Try again shortly.',
       ]);
       expect(
         responsePropertyConstValues(document, '/admin/marketplace-listings', 'get', '503', 'error'),
@@ -591,8 +591,8 @@ describe('OpenAPI generation', () => {
           'message',
         ),
       ).toEqual([
-        'Pine Connect could not complete that marketplace listing action right now.',
-        'Pine Connect could not verify your admin session. Try again shortly.',
+        'MCP Nexus could not complete that marketplace listing action right now.',
+        'MCP Nexus could not verify your admin session. Try again shortly.',
       ]);
       const runtimeSafetyProperties = responseSchema(
         document,
@@ -716,8 +716,8 @@ describe('OpenAPI generation', () => {
   });
 
   it('writes the OpenAPI artifact through generateOpenApiDocument', async () => {
-    const temporaryDirectory = mkdtempSync(join(tmpdir(), 'pine-connect-openapi-'));
-    const targetPath = join(temporaryDirectory, 'pine-connect-api.json');
+    const temporaryDirectory = mkdtempSync(join(tmpdir(), 'mcp-nexus-openapi-'));
+    const targetPath = join(temporaryDirectory, 'mcp-nexus-api.json');
     const config = createApiTestConfig({
       urls: {
         apiPublicUrl: 'http://localhost:4000',
@@ -759,7 +759,7 @@ describe('OpenAPI generation', () => {
       await app.ready();
       const document = app.swagger() as OpenApiTestDocument;
 
-      expect(responseCodes(document, '/auth/pine-connect/authorize', 'get')).toEqual([
+      expect(responseCodes(document, '/auth/mcp-nexus/authorize', 'get')).toEqual([
         '302',
         '400',
       ]);
@@ -825,7 +825,7 @@ describe('OpenAPI generation', () => {
       const document = app.swagger() as OpenApiTestDocument;
       const committedArtifact = JSON.parse(
         readFileSync(
-          new URL('../../../docs/static/openapi/pine-connect-api.json', import.meta.url),
+          new URL('../../../docs/static/openapi/mcp-nexus-api.json', import.meta.url),
           'utf8',
         ),
       ) as OpenApiTestDocument;
@@ -840,7 +840,7 @@ describe('OpenAPI generation', () => {
     expect(
       Object.keys(
         readGeneratedJson<GeneratedStatusCodesDocument>(
-          'start-pine-connect-browser-authorization.StatusCodes.json',
+          'start-mcp-nexus-browser-authorization.StatusCodes.json',
         ).responses,
       ).sort(),
     ).toEqual(['302', '400']);
@@ -894,19 +894,19 @@ describe('OpenAPI generation', () => {
     ).toEqual(['200', '400', '401', '403', '404', '503']);
 
     const authorizeScopeParameter = readGeneratedJson<GeneratedParamsDocument>(
-      'authorize-mcp-client-access-to-pine-connect.ParamsDetails.json',
+      'authorize-mcp-client-access-to-mcp-nexus.ParamsDetails.json',
     ).parameters.find((parameter) => parameter.name === 'scope');
     expect(authorizeScopeParameter?.required).toBe(false);
 
     const keycloakLogoutGeneratedRequest = readGeneratedJson<GeneratedRequestSchemaDocument>(
-      'logout-pine-connect-and-keycloak-browser-sessions.RequestSchema.json',
+      'logout-mcp-nexus-and-keycloak-browser-sessions.RequestSchema.json',
     );
     expect(
       keycloakLogoutGeneratedRequest.body?.content?.['application/json']?.schema?.properties,
     ).toHaveProperty('returnTo');
     expect(keycloakLogoutGeneratedRequest.body?.required).toBe(false);
     const keycloakLogoutGeneratedSchema = readGeneratedJson<GeneratedStatusCodesDocument>(
-      'logout-pine-connect-and-keycloak-browser-sessions.StatusCodes.json',
+      'logout-mcp-nexus-and-keycloak-browser-sessions.StatusCodes.json',
     ).responses['200']?.content?.['application/json']?.schema;
     expect(keycloakLogoutGeneratedSchema?.required).toEqual(['authenticated', 'keycloakLogoutUrl']);
   });

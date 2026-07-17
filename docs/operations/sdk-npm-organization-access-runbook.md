@@ -2,28 +2,28 @@
 
 **Status:** Ready for operator use
 **Phase:** Phase 12 - SDK Publishing Operator Handoff
-**Scope:** `@pine-connect` SDK package publication access only
+**Scope:** `@mcp-nexus` SDK package publication access only
 
 ## Purpose
 
 This runbook defines the npm organization access, release roles, pre-publish account requirements,
 manual access checks, and sanitized evidence rules required before a human operator can publish the
-Pine Connect SDK packages.
+MCP Nexus SDK packages.
 
 Phase 12 does not publish packages. Actual npm publication remains a separate operator-owned action
 and must not be performed by repository automation, smoke tests, CI readiness checks, or Codex.
 
 ## npm Scope Ownership
 
-The npm scope is `@pine-connect`.
+The npm scope is `@mcp-nexus`.
 
 The first public SDK packages under this scope are:
 
-- `@pine-connect/client`
-- `@pine-connect/provider`
-- `@pine-connect/sdk-safety`
+- `@mcp-nexus/client`
+- `@mcp-nexus/provider`
+- `@mcp-nexus/sdk-safety`
 
-Each package must be owned by the `@pine-connect` npm organization before publication. The expected
+Each package must be owned by the `@mcp-nexus` npm organization before publication. The expected
 publisher access is one of:
 
 - a human npm account with publish-capable maintainer access to the package or organization;
@@ -55,9 +55,9 @@ was reviewed and accepted for the release.
 Before publication, the release owner must confirm that the publishing identity has:
 
 - npm account access with 2FA enabled according to the organization's release policy;
-- approved access to the `@pine-connect` npm organization;
+- approved access to the `@mcp-nexus` npm organization;
 - package-level access, org-level access, or trusted publisher access sufficient for
-  `@pine-connect/client`, `@pine-connect/provider`, and `@pine-connect/sdk-safety`;
+  `@mcp-nexus/client`, `@mcp-nexus/provider`, and `@mcp-nexus/sdk-safety`;
 - recovery-code ownership and storage outside the repository, tickets, logs, screenshots, shell
   history, and evidence artifacts;
 - no npm token committed, pasted into documentation, copied into tickets, written to logs, or stored
@@ -75,8 +75,8 @@ only and must not be required by automation, smoke tests, CI checks, or release-
 
 ```bash
 npm whoami
-npm org ls @pine-connect
-npm access ls-packages @pine-connect
+npm org ls @mcp-nexus
+npm access ls-packages @mcp-nexus
 ```
 
 Operators must not paste full command output into committed files if the output includes personal
@@ -94,11 +94,11 @@ Sanitized Slice 90 access evidence may include:
 - docs reviewer role or approved alias;
 - rollback owner role or approved alias;
 - npm username reduced to an approved alias or redacted form;
-- npm organization scope: `@pine-connect`;
+- npm organization scope: `@mcp-nexus`;
 - package names:
-  - `@pine-connect/client`
-  - `@pine-connect/provider`
-  - `@pine-connect/sdk-safety`
+  - `@mcp-nexus/client`
+  - `@mcp-nexus/provider`
+  - `@mcp-nexus/sdk-safety`
 - access verification command names only, without raw sensitive output;
 - verification status: `passed`, `blocked_missing_org_access`, `blocked_missing_package_access`,
   `blocked_missing_2fa`, `blocked_missing_reviewer`, or `blocked_operator_owned`;

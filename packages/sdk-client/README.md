@@ -1,6 +1,6 @@
-# @pine-connect/client
+# @mcp-nexus/client
 
-TypeScript client SDK for consumer applications that call Pine Connect MCP Nexus APIs.
+TypeScript client SDK for consumer applications that call MCP Nexus MCP Nexus APIs.
 
 ## Publication Status
 
@@ -10,7 +10,7 @@ Actual npm publication has not been performed by this repository change.
 ## Install
 
 ```bash
-npm install @pine-connect/client
+npm install @mcp-nexus/client
 ```
 
 This install command documents the intended public package name. The repository-local readiness
@@ -19,7 +19,7 @@ evidence is not public registry availability evidence.
 ## Usage
 
 ```ts
-import { McpNexusClient } from '@pine-connect/client';
+import { McpNexusClient } from '@mcp-nexus/client';
 
 const client = new McpNexusClient({
   baseUrl: 'https://api.example.com',
@@ -37,17 +37,17 @@ vault, or log credentials.
 Never log tokens, authorization headers, cookies, OAuth codes, or credential-bearing URLs from SDK
 configuration, errors, or diagnostics.
 
-Report SDK security issues and suspected vulnerabilities through the existing Pine Connect issue
-tracker: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues. Do not paste tokens,
+Report SDK security issues and suspected vulnerabilities through the existing MCP Nexus issue
+tracker: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues. Do not paste tokens,
 authorization headers, cookies, OAuth codes, provider secrets, private keys, credential-bearing URLs,
 raw provider payloads, raw MCP tool arguments, or other secrets into issues, logs, screenshots, or
 evidence attachments.
 
 ## Docs And Support
 
-- Public docs: https://github.com/Arelli-Goutham_pinegit/pine-connect/tree/main/apps/docs/src/content/sdks
-- Installation handoff: https://github.com/Arelli-Goutham_pinegit/pine-connect/blob/main/apps/docs/src/content/sdks/installation.mdoc
-- Support and issues: https://github.com/Arelli-Goutham_pinegit/pine-connect/issues
+- Public docs: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/tree/main/apps/docs/src/content/sdks
+- Installation handoff: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/blob/main/apps/docs/src/content/sdks/installation.mdoc
+- Support and issues: https://github.com/Arelli-Goutham_pinegit/mcp-nexus/issues
 
 Package tarballs include build output from `dist`. Source files and tests are intentionally excluded
 from the package allowlist.

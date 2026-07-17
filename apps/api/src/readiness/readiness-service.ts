@@ -1,4 +1,4 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 
 export type ReadinessStatus = 'ready' | 'degraded' | 'blocked';
 
@@ -31,7 +31,7 @@ export interface ReadinessProbe {
 
 export interface ReadinessResponse {
   readonly status: ReadinessStatus;
-  readonly service: 'pine-connect-api';
+  readonly service: 'mcp-nexus-api';
   readonly environment: PineConfig['environment'];
   readonly checks: readonly ReadinessCheck[];
 }
@@ -56,7 +56,7 @@ export async function buildReadinessResponse(
 
   return {
     status: summarizeReadinessStatus(checks),
-    service: 'pine-connect-api',
+    service: 'mcp-nexus-api',
     environment: config.environment,
     checks,
   };

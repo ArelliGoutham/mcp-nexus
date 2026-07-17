@@ -44,7 +44,7 @@ Out of scope:
 - `apps/playground/src/server/playground-route-runtime.test.ts`
 - `apps/playground/src/app/globals.css`
 - `docs/superpowers/plans/2026-05-23-slice-103-playground-interactive-workbench.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 
 ## Tasks
 
@@ -81,8 +81,8 @@ audit events.
 ## Verification
 
 ```bash
-pnpm --filter @pine-connect/playground-app test
-pnpm --filter @pine-connect/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app test
+pnpm --filter @mcp-nexus/playground-app typecheck
 pnpm smoke:phase13:playground-release
 git diff --check
 git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'
@@ -91,10 +91,10 @@ git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'
 Completed verification:
 
 ```bash
-pnpm --filter @pine-connect/playground-app typecheck
-pnpm --filter @pine-connect/playground-app test -- playground-route-runtime.test.ts
-pnpm --filter @pine-connect/playground-app test -- page.test.tsx
-pnpm --filter @pine-connect/playground-app lint
+pnpm --filter @mcp-nexus/playground-app typecheck
+pnpm --filter @mcp-nexus/playground-app test -- playground-route-runtime.test.ts
+pnpm --filter @mcp-nexus/playground-app test -- page.test.tsx
+pnpm --filter @mcp-nexus/playground-app lint
 pnpm smoke:phase13:playground-release
 git diff --check
 git ls-files '.tmp/**' 'outputs/**' '*.tgz' '*.tar.gz'

@@ -25,7 +25,7 @@ const securityCriticalAuditEventTypes = new Set<AuditEventType>([
   'auth.keycloak_start_denied',
   'auth.login_succeeded',
   'auth.logout_succeeded',
-  'auth.pine_connect_authorize_denied',
+  'auth.mcp_nexus_authorize_denied',
   'auth.session_created',
   'auth.session_rejected',
   'developer.access_denied',

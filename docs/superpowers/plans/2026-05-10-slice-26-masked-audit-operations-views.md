@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. All workers must follow `docs/engineering/agent-development-process.md`, including TDD, spec compliance review, audit compliance review, observability compliance review, code-quality review, and final verification.
 
-**Goal:** Give Pine Connect admins safe visibility into masked audit events and operational provider health without exposing secrets or raw provider data.
+**Goal:** Give MCP Nexus admins safe visibility into masked audit events and operational provider health without exposing secrets or raw provider data.
 
 **Architecture:** Add a masked audit read model in `packages/audit` and a Kysely-backed read adapter in `packages/db`. Expose read-only admin endpoints through the existing admin route/RBAC boundary and render audit/operations sections inside the existing admin portal shell. Keep all masking logic server-side and repeat safe-response validation in the web client.
 
@@ -14,8 +14,8 @@
 
 Source requirements:
 
-- `docs/product/2026-05-10-pine-connect-phase-2-management-dashboard.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-10-mcp-nexus-phase-2-management-dashboard.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `docs/engineering/agent-development-process.md`
 
 Slice 26 deliverables:
@@ -50,7 +50,7 @@ Out of scope:
 - `apps/web/src/components/admin/admin-shell.tsx`: Mark Audit/Operations as visible sections in the existing shell.
 - `apps/web/src/components/admin/admin-registry-overview.test.tsx`: UI tests for security visibility, masking, and safe error display.
 - `apps/docs/docs/operations/admin-dashboard.md`: Document Slice 26 operational behavior.
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`: Track Slice 26 plan/completion.
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`: Track Slice 26 plan/completion.
 - Generated OpenAPI files under `apps/docs/docs/api-reference/generated/**` and `apps/docs/static/openapi.json`.
 
 ## Task 1: Audit Read Schemas And Masking
@@ -72,7 +72,7 @@ Add tests that prove:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test -- audit-read-schemas.test.ts
+pnpm --filter @mcp-nexus/audit test -- audit-read-schemas.test.ts
 ```
 
 Expected: fail because `audit-read-schemas.ts` does not exist.
@@ -101,8 +101,8 @@ Rules:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test -- audit-read-schemas.test.ts
-pnpm --filter @pine-connect/audit test
+pnpm --filter @mcp-nexus/audit test -- audit-read-schemas.test.ts
+pnpm --filter @mcp-nexus/audit test
 ```
 
 Expected: pass.
@@ -135,7 +135,7 @@ Cover:
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- audit-event-reader.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- audit-event-reader.test.ts
 ```
 
 Expected: fail because the reader is missing.
@@ -166,8 +166,8 @@ Implementation requirements:
 Run:
 
 ```bash
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- audit-event-reader.test.ts
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- audit-event-writer.test.ts registry-repository.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- audit-event-reader.test.ts
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- audit-event-writer.test.ts registry-repository.test.ts
 ```
 
 Expected: pass.
@@ -203,7 +203,7 @@ Add tests proving:
 Run:
 
 ```bash
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test -- admin-route.test.ts
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/api test -- admin-route.test.ts
 ```
 
 Expected: fail because routes and service bundle field are missing.
@@ -238,7 +238,7 @@ Policies:
 Run:
 
 ```bash
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test -- admin-route.test.ts
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/api test -- admin-route.test.ts
 ```
 
 Expected: pass.
@@ -273,7 +273,7 @@ Cover:
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
 ```
 
 Expected: fail because client helpers and UI sections are missing.
@@ -303,8 +303,8 @@ Do not add hard-coded provider examples. Use API data only.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
-pnpm --filter @pine-connect/web test
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
+pnpm --filter @mcp-nexus/web test
 ```
 
 Expected: pass.
@@ -323,7 +323,7 @@ Task 4 notes: Added defensive web DTOs and fetch helpers for operations summary 
 **Files:**
 
 - Modify: `apps/docs/docs/operations/admin-dashboard.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Generated: `apps/docs/static/openapi.json`
 - Generated: `apps/docs/docs/api-reference/generated/**`
 
@@ -342,8 +342,8 @@ Document:
 Run the repo’s existing OpenAPI generation workflow:
 
 ```bash
-pnpm --filter @pine-connect/api openapi:generate
-pnpm --filter @pine-connect/docs openapi:generate
+pnpm --filter @mcp-nexus/api openapi:generate
+pnpm --filter @mcp-nexus/docs openapi:generate
 ```
 
 If the exact script names differ, inspect `package.json` and use the existing script used by Slice 25.
@@ -353,11 +353,11 @@ If the exact script names differ, inspect `package.json` and use the existing sc
 Run:
 
 ```bash
-pnpm --filter @pine-connect/audit test
-RUN_DB_TESTS=true pnpm --filter @pine-connect/db test -- audit-event-reader.test.ts audit-event-writer.test.ts registry-repository.test.ts
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/api test -- admin-route.test.ts
-pnpm --filter @pine-connect/web test -- admin-registry-overview.test.tsx
-set -a; source /Users/arelligoutham/Desktop/pine-connect/.env; set +a; pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/audit test
+RUN_DB_TESTS=true pnpm --filter @mcp-nexus/db test -- audit-event-reader.test.ts audit-event-writer.test.ts registry-repository.test.ts
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/api test -- admin-route.test.ts
+pnpm --filter @mcp-nexus/web test -- admin-registry-overview.test.tsx
+set -a; source /Users/arelligoutham/Desktop/mcp-nexus/.env; set +a; pnpm --filter @mcp-nexus/docs build
 pnpm typecheck
 git diff --check
 ```

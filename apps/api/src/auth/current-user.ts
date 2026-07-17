@@ -1,11 +1,11 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import type { ApiAuthService } from './auth-service-factory.js';
 
 /**
  * Safe user details returned by current-user APIs.
  */
 export interface CurrentUserDetails {
-  /** Pine Connect user ID. */
+  /** MCP Nexus user ID. */
   readonly id: string;
   /** User email address. */
   readonly email: string;
@@ -44,7 +44,7 @@ export type CurrentUser = AuthenticatedCurrentUser | UnauthenticatedCurrentUser;
 export interface ResolveCurrentUserInput {
   /** Runtime config used for environment-aware auth service calls. */
   readonly config: PineConfig;
-  /** Auth service used to resolve Pine Connect sessions. */
+  /** Auth service used to resolve MCP Nexus sessions. */
   readonly authService: Pick<ApiAuthService, 'resolveSession'>;
   /** Request correlation ID used by auth/audit services. */
   readonly requestId: string;
@@ -66,7 +66,7 @@ export class CurrentUserResolutionError extends Error {
 }
 
 /**
- * Resolves a safe current-user shape from a Pine Connect session cookie.
+ * Resolves a safe current-user shape from a MCP Nexus session cookie.
  */
 export async function resolveCurrentUser(input: ResolveCurrentUserInput): Promise<CurrentUser> {
   if (!input.sessionCookieValue) {
@@ -99,5 +99,5 @@ export async function resolveCurrentUser(input: ResolveCurrentUserInput): Promis
 }
 
 function isInvalidSessionError(error: unknown): boolean {
-  return error instanceof Error && error.message === 'Invalid Pine Connect session';
+  return error instanceof Error && error.message === 'Invalid MCP Nexus session';
 }

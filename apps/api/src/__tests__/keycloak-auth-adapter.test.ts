@@ -79,7 +79,7 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
     );
   });
 
-  it('requests the Keycloak roles scope for Pine Connect RBAC claims', async () => {
+  it('requests the Keycloak roles scope for MCP Nexus RBAC claims', async () => {
     const adapter = new OpenIdClientKeycloakAuthAdapter(baseConfig);
 
     await adapter.buildAuthorizationUrl({
@@ -102,18 +102,18 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
       environment: 'dev',
       keycloak: {
         ...baseConfig.keycloak,
-        issuerUrl: 'https://keycloak.dev.pineconnect.example/realms/pine-connect',
+        issuerUrl: 'https://keycloak.dev.mcpnexus.example/realms/mcp-nexus',
       },
     });
 
     await adapter.buildAuthorizationUrl({
       mode: 'login',
       state: 'state',
-      redirectUri: 'https://api.dev.pineconnect.example/auth/keycloak/callback',
+      redirectUri: 'https://api.dev.mcpnexus.example/auth/keycloak/callback',
     });
 
     expect(openIdClient.discovery).toHaveBeenCalledWith(
-      new URL('https://keycloak.dev.pineconnect.example/realms/pine-connect'),
+      new URL('https://keycloak.dev.mcpnexus.example/realms/mcp-nexus'),
       baseConfig.keycloak.clientId,
       undefined,
       expect.any(Function),
@@ -125,7 +125,7 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
     openIdClient.authorizationCodeGrant.mockResolvedValueOnce({
       claims: () => ({
         sub: 'keycloak-subject',
-        email: 'local-user@pineconnect.local',
+        email: 'local-user@mcpnexus.local',
         name: 'Local User',
       }),
     });
@@ -136,22 +136,22 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
       state: 'stored-state',
       expectedState: 'stored-state',
       redirectUri: 'http://127.0.0.1:4000/auth/keycloak/callback',
-      issuer: 'http://localhost:8080/realms/pine-connect',
+      issuer: 'http://localhost:8080/realms/mcp-nexus',
       sessionState: 'keycloak-session',
     });
 
     const callbackUrl = openIdClient.authorizationCodeGrant.mock.calls[0]?.[1] as URL | undefined;
     expect(callbackUrl?.searchParams.get('code')).toBe('opaque-code');
     expect(callbackUrl?.searchParams.get('state')).toBe('stored-state');
-    expect(callbackUrl?.searchParams.get('iss')).toBe('http://localhost:8080/realms/pine-connect');
+    expect(callbackUrl?.searchParams.get('iss')).toBe('http://localhost:8080/realms/mcp-nexus');
     expect(callbackUrl?.searchParams.get('session_state')).toBe('keycloak-session');
   });
 
-  it('maps Pine Connect admin roles from Keycloak access token realm roles', async () => {
+  it('maps MCP Nexus admin roles from Keycloak access token realm roles', async () => {
     openIdClient.authorizationCodeGrant.mockResolvedValueOnce({
       claims: () => ({
         sub: 'local-admin-subject',
-        email: 'local-admin@pineconnect.local',
+        email: 'local-admin@mcpnexus.local',
         name: 'Local Admin',
       }),
       access_token: createUnsignedJwt({
@@ -177,7 +177,7 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
     openIdClient.authorizationCodeGrant.mockResolvedValueOnce({
       claims: () => ({
         sub: 'local-developer-subject',
-        email: 'local-developer@pineconnect.local',
+        email: 'local-developer@mcpnexus.local',
         name: 'Local Developer',
       }),
       access_token: createUnsignedJwt({
@@ -203,7 +203,7 @@ describe('OpenIdClientKeycloakAuthAdapter', () => {
     openIdClient.authorizationCodeGrant.mockResolvedValueOnce({
       claims: () => ({
         sub: 'local-organization-admin-subject',
-        email: 'local-organization-admin@pineconnect.local',
+        email: 'local-organization-admin@mcpnexus.local',
         name: 'Local Organization Admin',
       }),
       access_token: createUnsignedJwt({

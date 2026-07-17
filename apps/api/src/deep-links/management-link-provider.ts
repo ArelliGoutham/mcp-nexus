@@ -1,9 +1,9 @@
-import type { PineConfig } from '@pine-connect/config';
+import type { PineConfig } from '@mcp-nexus/config';
 import type {
   ManagementLinkInput,
   ManagementLinkPort,
   ManagementLinkResult,
-} from '@pine-connect/mcp-gateway';
+} from '@mcp-nexus/mcp-gateway';
 import type { ApiServiceBundle } from '../runtime/api-service-factory.js';
 import { writeDeepLinkAuditEvent } from './deep-link-audit.js';
 

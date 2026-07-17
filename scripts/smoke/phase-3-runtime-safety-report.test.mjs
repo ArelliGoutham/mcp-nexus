@@ -46,7 +46,7 @@ test('simulated rate-limit denial happens before fake provider client call', asy
 
 test('builds deterministic local runtime safety release-gate JSON evidence', async () => {
   const report = await buildPhase3RuntimeSafetyReport({
-    env: { PINE_ENV: 'local' },
+    env: { MCP_NEXUS_ENV: 'local' },
   });
 
   assert.deepEqual(report, {
@@ -82,7 +82,7 @@ test('builds deterministic local runtime safety release-gate JSON evidence', asy
 
 test('report fails if production runtime safety config is missing', async () => {
   const report = await buildPhase3RuntimeSafetyReport({
-    env: { PINE_ENV: 'prod' },
+    env: { MCP_NEXUS_ENV: 'prod' },
   });
 
   assert.equal(report.status, 'fail');
@@ -110,7 +110,7 @@ test('explicit PostgreSQL scan fails when required production runtime safety row
       status: 'fail',
       reason: 'postgres_scan_failed',
     });
-    assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/pine/u);
+    assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/mcp_nexus/u);
   }
 });
 
@@ -129,13 +129,13 @@ test('explicit PostgreSQL scan passes when required production runtime safety ro
     status: 'pass',
     reason: 'postgres_scan_passed',
   });
-  assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/pine/u);
+  assert.doesNotMatch(JSON.stringify(report), /postgres:\/\/user:pass@db\.example\/mcp_nexus/u);
 });
 
 test('explicit PostgreSQL scan connection and query errors fail with sanitized evidence', async () => {
   for (const pgModule of [
-    buildFakePgModule([], { connectError: new Error('postgres://user:pass@db.example/pine') }),
-    buildFakePgModule([], { queryError: new Error('DATABASE_URL=postgres://user:pass@db.example/pine') }),
+    buildFakePgModule([], { connectError: new Error('postgres://user:pass@db.example/mcp_nexus') }),
+    buildFakePgModule([], { queryError: new Error('DATABASE_URL=postgres://user:pass@db.example/mcp_nexus') }),
   ]) {
     const report = await buildPhase3RuntimeSafetyReport({
       env: buildProductionPostgresScanEnv(),
@@ -148,7 +148,7 @@ test('explicit PostgreSQL scan connection and query errors fail with sanitized e
       status: 'fail',
       reason: 'postgres_scan_failed',
     });
-    assert.doesNotMatch(JSON.stringify(report), /DATABASE_URL|postgres:\/\/user:pass@db\.example\/pine/u);
+    assert.doesNotMatch(JSON.stringify(report), /DATABASE_URL|postgres:\/\/user:pass@db\.example\/mcp_nexus/u);
   }
 });
 
@@ -157,8 +157,8 @@ test('report output excludes sensitive runtime values and unsafe references', as
 
   const report = await runPhase3RuntimeSafetyReport({
     env: {
-      PINE_ENV: 'local',
-      DATABASE_URL: 'postgres://user:pass@db.example/pine?sslmode=require',
+      MCP_NEXUS_ENV: 'local',
+      DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus?sslmode=require',
       REDIS_URL: 'redis://:pass@cache.example:6379/0',
       AUTH_CONFIG_REF: 'provider-auth-config:unsafe',
       PROVIDER_ENDPOINT_URL: 'https://mcp.example.test/tool?token=unsafe',
@@ -205,11 +205,11 @@ test('package.json exposes the phase 3 runtime safety smoke script', async () =>
 
 function buildProductionPostgresScanEnv() {
   return {
-    PINE_ENV: 'prod',
+    MCP_NEXUS_ENV: 'prod',
     RUNTIME_SAFETY_POLICY_SOURCE: 'database',
     RUNTIME_SAFETY_COUNTER_ADAPTER: 'redis',
     RUNTIME_SAFETY_REPORT_POSTGRES_SCAN: '1',
-    DATABASE_URL: 'postgres://user:pass@db.example/pine',
+    DATABASE_URL: 'postgres://user:pass@db.example/mcp_nexus',
     REDIS_URL: 'redis://cache.example:6379/0',
   };
 }

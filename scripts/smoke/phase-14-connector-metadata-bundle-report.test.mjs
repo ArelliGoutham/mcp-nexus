@@ -258,7 +258,7 @@ test('phase 14 connector metadata bundle blocks public submission when source ch
   const report = await buildPhase14ConnectorMetadataBundleReport({
     generatedAt: '2026-05-24T00:00:00.000Z',
     manualEvidenceJson,
-    rootDir: '/tmp/pine-connect-missing-phase-14-source',
+    rootDir: '/tmp/mcp-nexus-missing-phase-14-source',
   });
 
   assert.equal(report.sourceStatus, 'blocked');

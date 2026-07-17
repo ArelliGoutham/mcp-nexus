@@ -44,8 +44,8 @@ Nexus owns credentials.
 
 ## Verification
 
-- `pnpm --filter @pine-connect/web exec vitest run src/components/admin/admin-access-state.test.tsx src/components/developer/developer-portal-view.test.tsx src/components/__tests__/connector-catalog-view.test.tsx`
-- `pnpm --filter @pine-connect/web typecheck`
+- `pnpm --filter @mcp-nexus/web exec vitest run src/components/admin/admin-access-state.test.tsx src/components/developer/developer-portal-view.test.tsx src/components/__tests__/connector-catalog-view.test.tsx`
+- `pnpm --filter @mcp-nexus/web typecheck`
 - `git diff --check`
 
 ## Acceptance Criteria

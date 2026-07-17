@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
-**Goal:** Make Pine Connect's MCP OAuth/resource-server behavior closer to the MCP authorization and Streamable HTTP security standards before Keycloak validation.
+**Goal:** Make MCP Nexus's MCP OAuth/resource-server behavior closer to the MCP authorization and Streamable HTTP security standards before Keycloak validation.
 
-**Architecture:** Keep Pine Connect as the MCP authorization server and protected resource server. Harden the `/mcp` resource boundary by requiring MCP bearer tokens, enforcing token scopes by JSON-RPC method, validating request origins, and tightening production URL configuration.
+**Architecture:** Keep MCP Nexus as the MCP authorization server and protected resource server. Harden the `/mcp` resource boundary by requiring MCP bearer tokens, enforcing token scopes by JSON-RPC method, validating request origins, and tightening production URL configuration.
 
-**Tech Stack:** Fastify, `@modelcontextprotocol/sdk`, Zod, Vitest, JOSE JWT validation, existing Pine Connect config/auth modules.
+**Tech Stack:** Fastify, `@modelcontextprotocol/sdk`, Zod, Vitest, JOSE JWT validation, existing MCP Nexus config/auth modules.
 
 **Status:** Implemented and verified on 2026-05-09.
 
@@ -26,7 +26,7 @@
   - Assert `refresh_token` DCR metadata remains accepted for `mcp-remote`.
 
 - [x] **Step 2: Run schema tests and verify RED**
-  - Run: `pnpm --filter @pine-connect/auth test -- mcp-oauth-schemas`
+  - Run: `pnpm --filter @mcp-nexus/auth test -- mcp-oauth-schemas`
   - Expected: failures showing the old `mcp:tools` default.
 
 - [x] **Step 3: Update OAuth scope defaults**
@@ -34,8 +34,8 @@
   - Keep supported scopes aligned with OAuth metadata.
 
 - [x] **Step 4: Run schema and route tests and verify GREEN**
-  - Run: `pnpm --filter @pine-connect/auth test -- mcp-oauth-schemas`
-  - Run: `pnpm --filter @pine-connect/api test -- mcp-oauth-route`
+  - Run: `pnpm --filter @mcp-nexus/auth test -- mcp-oauth-schemas`
+  - Run: `pnpm --filter @mcp-nexus/api test -- mcp-oauth-route`
 
 ### Task 2: Require Bearer Tokens and Enforce Scopes on `/mcp`
 
@@ -51,7 +51,7 @@
   - Valid read/call scoped bearer tokens still work.
 
 - [x] **Step 2: Run MCP route tests and verify RED**
-  - Run: `pnpm --filter @pine-connect/api test -- mcp-route`
+  - Run: `pnpm --filter @mcp-nexus/api test -- mcp-route`
   - Expected: failures showing cookie fallback and missing scope enforcement.
 
 - [x] **Step 3: Update MCP auth result and route policy**
@@ -61,7 +61,7 @@
   - Enforce `mcp:tools.read` for read-style JSON-RPC methods and `mcp:tools.call` for `tools/call`.
 
 - [x] **Step 4: Run MCP route tests and verify GREEN**
-  - Run: `pnpm --filter @pine-connect/api test -- mcp-route`
+  - Run: `pnpm --filter @mcp-nexus/api test -- mcp-route`
 
 ### Task 3: Add MCP Origin and Challenge Hardening
 
@@ -76,7 +76,7 @@
   - `WWW-Authenticate` includes `resource_metadata` and requested scope guidance.
 
 - [x] **Step 2: Run MCP route tests and verify RED**
-  - Run: `pnpm --filter @pine-connect/api test -- mcp-route`
+  - Run: `pnpm --filter @mcp-nexus/api test -- mcp-route`
 
 - [x] **Step 3: Implement origin and challenge policy**
   - Allow no `Origin`, configured app origin, configured API origin, and local loopback origins in local env.
@@ -84,7 +84,7 @@
   - Add scope to the bearer challenge.
 
 - [x] **Step 4: Run MCP route tests and verify GREEN**
-  - Run: `pnpm --filter @pine-connect/api test -- mcp-route`
+  - Run: `pnpm --filter @mcp-nexus/api test -- mcp-route`
 
 ### Task 4: Tighten Production URL Configuration
 
@@ -97,13 +97,13 @@
   - Non-local `KEYCLOAK_ISSUER_URL=http://...` is rejected.
 
 - [x] **Step 2: Run config tests and verify RED**
-  - Run: `pnpm --filter @pine-connect/config test -- config-schema`
+  - Run: `pnpm --filter @mcp-nexus/config test -- config-schema`
 
 - [x] **Step 3: Add config validation**
   - Require HTTPS for `MCP_PUBLIC_URL` and `KEYCLOAK_ISSUER_URL` outside local.
 
 - [x] **Step 4: Run config tests and verify GREEN**
-  - Run: `pnpm --filter @pine-connect/config test -- config-schema`
+  - Run: `pnpm --filter @mcp-nexus/config test -- config-schema`
 
 ### Task 5: Final Verification
 
@@ -111,24 +111,24 @@
 - Validate changed packages only.
 
 - [x] **Step 1: Run focused unit tests**
-  - Run: `pnpm --filter @pine-connect/auth test -- mcp-oauth-schemas`
-  - Run: `pnpm --filter @pine-connect/api test -- mcp-route mcp-oauth-route`
-  - Run: `pnpm --filter @pine-connect/config test -- config-schema`
+  - Run: `pnpm --filter @mcp-nexus/auth test -- mcp-oauth-schemas`
+  - Run: `pnpm --filter @mcp-nexus/api test -- mcp-route mcp-oauth-route`
+  - Run: `pnpm --filter @mcp-nexus/config test -- config-schema`
 
 - [x] **Step 2: Run focused static checks**
-  - Run: `pnpm --filter @pine-connect/auth typecheck`
-  - Run: `pnpm --filter @pine-connect/api typecheck`
-  - Run: `pnpm --filter @pine-connect/config typecheck`
-  - Run: `pnpm --filter @pine-connect/auth lint`
-  - Run: `pnpm --filter @pine-connect/api lint`
-  - Run: `pnpm --filter @pine-connect/config lint`
+  - Run: `pnpm --filter @mcp-nexus/auth typecheck`
+  - Run: `pnpm --filter @mcp-nexus/api typecheck`
+  - Run: `pnpm --filter @mcp-nexus/config typecheck`
+  - Run: `pnpm --filter @mcp-nexus/auth lint`
+  - Run: `pnpm --filter @mcp-nexus/api lint`
+  - Run: `pnpm --filter @mcp-nexus/config lint`
 
 **Additional local validation performed:**
 - `POST /oauth/register` returned a public MCP OAuth client.
-- `GET /oauth/authorize` redirected unauthenticated users to Pine Connect browser auth.
-- Pine Connect browser auth redirected to Keycloak.
-- Keycloak login with the seeded `local-user` returned to Pine Connect callback.
-- Pine Connect callback set `pine_connect_session` and redirected to the stored return URL.
+- `GET /oauth/authorize` redirected unauthenticated users to MCP Nexus browser auth.
+- MCP Nexus browser auth redirected to Keycloak.
+- Keycloak login with the seeded `local-user` returned to MCP Nexus callback.
+- MCP Nexus callback set `mcp_nexus_session` and redirected to the stored return URL.
 - MCP OAuth authorization issued an authorization code bound to the registered client.
 - `POST /oauth/token` exchanged the code with PKCE for a bearer token with `mcp:tools.read mcp:tools.call`.
 - `POST /mcp` accepted that bearer token for `tools/list`.

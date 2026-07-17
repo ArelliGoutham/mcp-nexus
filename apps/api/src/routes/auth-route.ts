@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { ApiAuthService } from '../auth/auth-service-factory.js';
@@ -33,7 +33,7 @@ const keycloakLogoutRequestBodyJsonSchema = {
   properties: {
     returnTo: {
       type: 'string',
-      description: 'Optional Pine Connect app URL to return to after Keycloak logout.',
+      description: 'Optional MCP Nexus app URL to return to after Keycloak logout.',
     },
   },
 } as const;
@@ -53,7 +53,7 @@ const keycloakLogoutResponseSchema = {
 } as const;
 
 /**
- * Dependencies required to register Pine Connect auth routes.
+ * Dependencies required to register MCP Nexus auth routes.
  */
 export interface AuthRouteDependencies {
   /** Auth service used for session creation, resolution, and logout. */
@@ -77,14 +77,14 @@ interface ParsedKeycloakStartQuery {
 }
 
 /**
- * Registers Pine Connect auth and current-session routes.
+ * Registers MCP Nexus auth and current-session routes.
  */
 export function registerAuthRoute(
   app: FastifyInstance,
   config: PineConfig,
   dependencies: AuthRouteDependencies,
 ): Promise<void> {
-  app.get('/auth/pine-connect/authorize', {
+  app.get('/auth/mcp-nexus/authorize', {
     config: {
       swaggerTransform: openApiResponses({
         302: redirectResponseSchema,
@@ -93,7 +93,7 @@ export function registerAuthRoute(
     },
     schema: {
       tags: ['Auth'],
-      summary: 'Start Pine Connect browser authorization',
+      summary: 'Start MCP Nexus browser authorization',
     },
   }, async (request, reply) => {
     const parsed = parseAuthorizeQuery(config, request.query);
@@ -103,7 +103,7 @@ export function registerAuthRoute(
         logger: request.log,
         requestId: request.id,
         environment: config.environment,
-        eventType: 'auth.pine_connect_authorize_denied',
+        eventType: 'auth.mcp_nexus_authorize_denied',
         targetType: 'auth_redirect',
         reason: 'invalid_authorize_request',
       });
@@ -113,7 +113,7 @@ export function registerAuthRoute(
       });
     }
 
-    const redirectUrl = new URL('/auth/pine-connect', config.urls.appBaseUrl);
+    const redirectUrl = new URL('/auth/mcp-nexus', config.urls.appBaseUrl);
     for (const key of safeAuthorizeKeys) {
       const value = parsed.values[key];
       if (value) {
@@ -381,7 +381,7 @@ export function registerAuthRoute(
         });
         return reply.code(403).send({
           error: 'keycloak_user_disabled',
-          message: 'This Pine Connect user is disabled.',
+          message: 'This MCP Nexus user is disabled.',
         });
       }
 
@@ -413,7 +413,7 @@ export function registerAuthRoute(
     },
     schema: {
       tags: ['Auth'],
-      summary: 'Read Pine Connect browser session',
+      summary: 'Read MCP Nexus browser session',
     },
   }, async (request, reply) => {
     const sessionCookieValue = readSessionCookie(request, config);
@@ -453,7 +453,7 @@ export function registerAuthRoute(
     },
     schema: {
       tags: ['Auth'],
-      summary: 'Logout Pine Connect browser session',
+      summary: 'Logout MCP Nexus browser session',
     },
   }, async (request, reply) => {
     const sessionCookieValue = readSessionCookie(request, config);
@@ -510,7 +510,7 @@ export function registerAuthRoute(
     },
     schema: {
       tags: ['Auth'],
-      summary: 'Logout Pine Connect and Keycloak browser sessions',
+      summary: 'Logout MCP Nexus and Keycloak browser sessions',
     },
   }, async (request, reply) => {
     const parsed = parseKeycloakLogoutBody(config, request.body);
@@ -555,7 +555,7 @@ export function registerAuthRoute(
 }
 
 function isInvalidSessionError(error: unknown): boolean {
-  return error instanceof Error && error.message === 'Invalid Pine Connect session';
+  return error instanceof Error && error.message === 'Invalid MCP Nexus session';
 }
 
 async function writeKeycloakCallbackDenied(input: {
@@ -600,7 +600,7 @@ async function writeAuthRouteDenied(input: {
   readonly logger?: Pick<FastifyRequest['log'], 'warn'>;
   readonly requestId: string;
   readonly environment: PineConfig['environment'];
-  readonly eventType: 'auth.pine_connect_authorize_denied' | 'auth.keycloak_start_denied';
+  readonly eventType: 'auth.mcp_nexus_authorize_denied' | 'auth.keycloak_start_denied';
   readonly targetType: 'auth_redirect' | 'keycloak_auth_state';
   readonly reason: 'invalid_authorize_request' | 'invalid_keycloak_start_request';
 }): Promise<void> {
@@ -828,7 +828,7 @@ function parseKeycloakLogoutBody(
 ):
   | { readonly valid: true; readonly returnTo: string }
   | { readonly valid: false } {
-  const defaultReturnTo = new URL('/auth/pine-connect?force_login=true', config.urls.appBaseUrl).toString();
+  const defaultReturnTo = new URL('/auth/mcp-nexus?force_login=true', config.urls.appBaseUrl).toString();
   if (body === undefined || body === null) {
     return { valid: true, returnTo: defaultReturnTo };
   }

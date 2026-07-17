@@ -13,7 +13,7 @@ Phase 8 smoke report that proves the source artifacts exist and keeps operator-o
 evidence blocked by default. No runtime telemetry adapter is introduced in this slice.
 
 **Tech Stack:** Next.js/Markdoc docs, Node.js smoke scripts, package scripts, sanitized markdown
-evidence, repository no-secrets scanners, `node:test`, `pnpm --filter @pine-connect/docs check`,
+evidence, repository no-secrets scanners, `node:test`, `pnpm --filter @mcp-nexus/docs check`,
 and `docs/engineering/agent-development-process.md`.
 
 ---
@@ -21,7 +21,7 @@ and `docs/engineering/agent-development-process.md`.
 ## Process References
 
 - Product doc:
-  `docs/product/2026-05-19-pine-connect-phase-8-production-deployment-public-connector-readiness.md`
+  `docs/product/2026-05-19-mcp-nexus-phase-8-production-deployment-public-connector-readiness.md`
 - Roadmap:
   `docs/superpowers/plans/2026-05-19-phase-8-production-deployment-public-connector-readiness-roadmap.md`
 - Required process: `docs/engineering/agent-development-process.md`
@@ -202,7 +202,7 @@ Place it after `Deployment readiness`.
 Run:
 
 ```bash
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 ```
 
 Expected: PASS.
@@ -313,7 +313,7 @@ Run:
 ```bash
 node --test scripts/smoke/phase-8-observability-report.test.mjs
 pnpm smoke:phase8:observability
-pnpm --filter @pine-connect/docs check
+pnpm --filter @mcp-nexus/docs check
 git diff --check
 ```
 

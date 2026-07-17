@@ -263,7 +263,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         session.adminAccess.canReadOrganizationMarketplacePolicy === true
           ? await loadSafeAdminSection(
               listOrganizationMarketplacePolicyTemplates,
-              'Pine Connect could not complete that organization policy request right now.',
+              'MCP Nexus could not complete that organization policy request right now.',
             )
           : { data: null, error: null };
 
@@ -317,7 +317,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                 return {
                   key,
                   endpoints: [],
-                  error: 'Pine Connect could not load endpoint data for this MCP server.',
+                  error: 'MCP Nexus could not load endpoint data for this MCP server.',
                 } as const;
               }
             }),
@@ -336,7 +336,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
                 return {
                   key,
                   tools: [],
-                  error: 'Pine Connect could not load tool data for this MCP server.',
+                  error: 'MCP Nexus could not load tool data for this MCP server.',
                 } as const;
               }
             }),
@@ -347,7 +347,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       activeSection === 'registry' || activeSection === 'operations'
         ? await loadSafeAdminSection(
             getAdminOperationsSummary,
-            'Pine Connect could not load operations summary. Try again shortly.',
+            'MCP Nexus could not load operations summary. Try again shortly.',
           )
         : { data: null, error: null };
     const auditResult =
@@ -355,19 +355,19 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       session.adminAccess.canViewSecurity
         ? await loadSafeAdminSection(
             () => listAdminAuditEvents({ limit: 25 }),
-            'Pine Connect could not load masked audit events. Try again shortly.',
+            'MCP Nexus could not load masked audit events. Try again shortly.',
           )
         : null;
     const providerSubmissionResult = shouldLoadDashboardQueues
       ? await loadSafeAdminSection(
           listAdminProviderSubmissions,
-          'Pine Connect could not load provider submissions. Try again shortly.',
+          'MCP Nexus could not load provider submissions. Try again shortly.',
         )
       : { data: null, error: null };
     const mcpServerSubmissionResult = shouldLoadDashboardQueues
       ? await loadSafeAdminSection(
           listAdminMcpServerSubmissions,
-          'Pine Connect could not load MCP server submissions. Try again shortly.',
+          'MCP Nexus could not load MCP server submissions. Try again shortly.',
         )
       : { data: null, error: null };
     const validationRunResults = await Promise.all(
@@ -384,7 +384,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
             submissionId: submission.id,
             validationRuns: [],
             error:
-              'Pine Connect could not load MCP endpoint validation evidence. Try again shortly.',
+              'MCP Nexus could not load MCP endpoint validation evidence. Try again shortly.',
           } as const;
         }
       }),
@@ -402,7 +402,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           return {
             submissionId: submission.id,
             previewRuns: [],
-            error: 'Pine Connect could not load MCP tool preview evidence. Try again shortly.',
+            error: 'MCP Nexus could not load MCP tool preview evidence. Try again shortly.',
           } as const;
         }
       }),
@@ -410,7 +410,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     const submissionReviewResult = shouldLoadDashboardQueues
       ? await loadSafeAdminSection(
           listAdminSubmissionReviews,
-          'Pine Connect could not load submission reviews. Try again shortly.',
+          'MCP Nexus could not load submission reviews. Try again shortly.',
         )
       : { data: null, error: null };
     const submissionReviewDetailResults = await Promise.all(
@@ -423,7 +423,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
           return {
             key,
             review: null,
-            error: 'Pine Connect could not load that submission review. Try again shortly.',
+            error: 'MCP Nexus could not load that submission review. Try again shortly.',
           } as const;
         }
       }),
@@ -434,7 +434,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
     const marketplaceListingResult = shouldLoadMarketplaceListings
       ? await loadSafeAdminSection(
           listAdminMarketplaceListings,
-          'Pine Connect could not complete that marketplace listing action right now.',
+          'MCP Nexus could not complete that marketplace listing action right now.',
         )
       : { data: null, error: null };
     const marketplaceListingDetailResults = await Promise.all(
@@ -447,7 +447,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
               return {
                 listingId: listing.id,
                 detail: null,
-                error: 'Pine Connect could not complete that marketplace listing action right now.',
+                error: 'MCP Nexus could not complete that marketplace listing action right now.',
               } as const;
             }
           })
@@ -463,7 +463,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
               return {
                 listingId: listing.id,
                 badges: { badges: [], catalog: [] },
-                error: 'Pine Connect could not complete that marketplace listing action right now.',
+                error: 'MCP Nexus could not complete that marketplace listing action right now.',
               } as const;
             }
           })
@@ -473,7 +473,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
       activeSection === 'commercial' && session.adminAccess.canReadCommercial === true
         ? await loadSafeAdminSection(
             () => listAdminCommercialProfiles({ environment: summaryResponse.summary.environment }),
-            'Pine Connect could not complete that commercial request right now.',
+            'MCP Nexus could not complete that commercial request right now.',
           )
         : { data: null, error: null };
     const loadErrorEntries = [...endpointResults, ...toolResults].reduce<
@@ -955,7 +955,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
         message:
           visibility === 'developer_visible'
             ? 'Please provide production evidence.'
-            : 'Internal Pine review note.',
+            : 'Internal MCP Nexus review note.',
       });
       setMutationMessage('Submission review comment added.');
       await refreshRegistryData();
@@ -1043,7 +1043,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
 
     try {
       await unpublishAdminMarketplaceListing(listing.id, {
-        summary: 'Unpublished by Pine admin.',
+        summary: 'Unpublished by MCP Nexus admin.',
       });
       setMutationMessage('Marketplace listing unpublished.');
       await refreshRegistryData();
@@ -2152,7 +2152,7 @@ export function AdminRegistryOverview({ activeSection = 'registry' }: AdminRegis
               {showProviderRegistry ? null : (() => {
                 const servers = (registry.mcpServersByProvider.get(provider.providerSlug) ?? [])
                   .filter(
-                    (server) =>
+                    (_server) =>
                       selectedProviderSlug === null ||
                       selectedProviderSlug === provider.providerSlug,
                   );
@@ -2716,8 +2716,8 @@ function getReviewResourceKey(
 function getSubmissionReviewDecisionMessage(
   decision: 'approve' | 'reject' | 'request_changes',
 ): string {
-  if (decision === 'approve') return 'Approved by Pine admin.';
-  if (decision === 'reject') return 'Rejected by Pine admin.';
+  if (decision === 'approve') return 'Approved by MCP Nexus admin.';
+  if (decision === 'reject') return 'Rejected by MCP Nexus admin.';
 
   return 'Please address review feedback and resubmit.';
 }
@@ -2920,7 +2920,7 @@ function OrganizationMarketplacePolicySection({
             { label: 'Current surface', value: 'Marketplace policy controls' },
           ]}
           eyebrow="Policy controls"
-          message="Your Pine Connect account cannot access that organization policy."
+          message="Your MCP Nexus account cannot access that organization policy."
           statusLabel="Restricted"
           title="Organization policy access required"
         />
@@ -4571,7 +4571,7 @@ function CommercialReadinessSection({
             { label: 'Current surface', value: 'Commercial reporting' },
           ]}
           eyebrow="Commercial"
-          message="Your Pine Connect account cannot access commercial readiness data."
+          message="Your MCP Nexus account cannot access commercial readiness data."
           statusLabel="Restricted"
           title="Commercial access required"
         />

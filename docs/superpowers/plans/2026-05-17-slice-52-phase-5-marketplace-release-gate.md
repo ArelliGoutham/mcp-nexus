@@ -15,7 +15,7 @@
 - `docs/engineering/agent-development-process.md`
 - `docs/superpowers/specs/2026-05-17-slice-52-phase-5-marketplace-release-gate-design.md`
 - `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
-- `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - `scripts/smoke/phase-4-developer-release-report.mjs`
 - `scripts/smoke/phase-4-production-readiness-report.mjs`
 
@@ -222,7 +222,7 @@ Run:
 
 ```bash
 node --test scripts/smoke/phase-5-marketplace-release-report.test.mjs
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Expected: pass. Existing unrelated Docusaurus warnings may remain, but the build must exit 0.
@@ -234,7 +234,7 @@ Record spec, code-quality, audit, observability, and security/masking review res
 Task 3 review:
 
 - `node --test scripts/smoke/phase-5-marketplace-release-report.test.mjs` passed with 10/10 tests.
-- `pnpm --filter @pine-connect/docs build` completed successfully; existing unrelated Docusaurus warnings remained for `SchemaTabs` export and CSS minifier font size.
+- `pnpm --filter @mcp-nexus/docs build` completed successfully; existing unrelated Docusaurus warnings remained for `SchemaTabs` export and CSS minifier font size.
 - `git diff --check -- apps/docs/docs/validation/phase-5-marketplace-release-gate.md apps/docs/docs/validation/overview.md apps/docs/sidebars.ts scripts/smoke/phase-5-marketplace-release-report.test.mjs` passed with no output.
 - Spec compliance: passed.
 - Code quality: passed.
@@ -248,7 +248,7 @@ Task 3 review:
 **Files:**
 
 - Modify: `docs/superpowers/plans/2026-05-15-phase-5-implementation-roadmap.md`
-- Modify: `docs/product/2026-05-05-pine-connect-phase-tracker.md`
+- Modify: `docs/product/2026-05-05-mcp-nexus-phase-tracker.md`
 - Modify: `docs/superpowers/plans/2026-05-17-slice-52-phase-5-marketplace-release-gate.md`
 
 - [x] **Step 1: Update roadmap and tracker**
@@ -262,14 +262,14 @@ Run:
 ```bash
 node --test scripts/smoke/phase-5-marketplace-release-report.test.mjs
 pnpm smoke:phase5:marketplace-release
-pnpm --filter @pine-connect/docs build
+pnpm --filter @mcp-nexus/docs build
 ```
 
 Focused verification results:
 
 - `node --test scripts/smoke/phase-5-marketplace-release-report.test.mjs` passed with 10/10 tests.
 - `pnpm smoke:phase5:marketplace-release` exited 0 and wrote `docs/templates/phase-5-marketplace-release-evidence.md`.
-- `pnpm --filter @pine-connect/docs build` exited 0. Existing unrelated Docusaurus warnings remained for `SchemaTabs` export and CSS minifier font size.
+- `pnpm --filter @mcp-nexus/docs build` exited 0. Existing unrelated Docusaurus warnings remained for `SchemaTabs` export and CSS minifier font size.
 
 - [x] **Step 3: Run broad verification**
 

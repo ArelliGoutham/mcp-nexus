@@ -10,7 +10,7 @@ import {
   type RuntimeSafetyPolicyRepositoryInput,
   type RateLimitScopeKind,
   type RiskClass,
-} from '@pine-connect/security';
+} from '@mcp-nexus/security';
 import { sql, type Kysely } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import type { PineDatabase } from '../database.js';

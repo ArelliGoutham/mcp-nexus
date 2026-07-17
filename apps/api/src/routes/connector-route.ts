@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import type { ConnectorCatalogItem } from '@pine-connect/mcp-gateway';
+import type { PineConfig } from '@mcp-nexus/config';
+import type { ConnectorCatalogItem } from '@mcp-nexus/mcp-gateway';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   CurrentUserResolutionError,
@@ -60,7 +60,7 @@ export function registerConnectorRoute(
     schema: {
       tags: ['Connectors'],
       summary: 'List connector catalog for the authenticated end user',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
     },
   }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services);
@@ -100,7 +100,7 @@ export function registerConnectorRoute(
     schema: {
       tags: ['Connectors'],
       summary: 'Read connector details and tools',
-      security: [{ PineConnectSession: [] }],
+      security: [{ MCPNexusSession: [] }],
       params: connectorParamsJsonSchema,
     },
   }, async (request, reply) => {
@@ -134,7 +134,7 @@ export function registerConnectorRoute(
       });
       return reply.code(404).send({
         error: 'connector_not_found',
-        message: 'Pine Connect could not find that connector.',
+        message: 'MCP Nexus could not find that connector.',
       });
     }
 
@@ -212,7 +212,7 @@ async function requireEndUser(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to manage connectors.',
+          message: 'Sign in to MCP Nexus to manage connectors.',
         },
       };
     }
@@ -231,7 +231,7 @@ async function requireEndUser(
         statusCode: 403,
         body: {
           error: 'insufficient_role',
-          message: 'Your Pine Connect account cannot access the user connector portal.',
+          message: 'Your MCP Nexus account cannot access the user connector portal.',
         },
       };
     }
@@ -244,7 +244,7 @@ async function requireEndUser(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your session. Try again shortly.',
+          message: 'MCP Nexus could not verify your session. Try again shortly.',
         },
       };
     }

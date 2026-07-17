@@ -1,5 +1,5 @@
-import type { PineConfig } from '@pine-connect/config';
-import { ConnectionServiceError, type UserConnection } from '@pine-connect/connections';
+import type { PineConfig } from '@mcp-nexus/config';
+import { ConnectionServiceError, type UserConnection } from '@mcp-nexus/connections';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -70,7 +70,7 @@ export function registerConnectorConnectionRoute(
       schema: {
         tags: ['Connectors'],
         summary: 'Read connector connection status',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: connectorParamsJsonSchema,
       },
     },
@@ -125,7 +125,7 @@ export function registerConnectorConnectionRoute(
       schema: {
         tags: ['Connectors'],
         summary: 'Complete a local development connector connection',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: connectorParamsJsonSchema,
       },
     },
@@ -210,7 +210,7 @@ export function registerConnectorConnectionRoute(
       schema: {
         tags: ['Connectors'],
         summary: 'Disconnect a connector',
-        security: [{ PineConnectSession: [] }],
+        security: [{ MCPNexusSession: [] }],
         params: connectorParamsJsonSchema,
       },
     },
@@ -335,7 +335,7 @@ async function resolveConnectorRequestContext(
       statusCode: 400,
       body: {
         error: 'invalid_connector_request',
-        message: 'Pine Connect could not validate that connector request.',
+        message: 'MCP Nexus could not validate that connector request.',
       },
     };
   }
@@ -351,7 +351,7 @@ async function resolveConnectorRequestContext(
       statusCode: 404,
       body: {
         error: 'connector_not_found',
-        message: 'Pine Connect could not find that connector.',
+        message: 'MCP Nexus could not find that connector.',
       },
     };
   }
@@ -378,7 +378,7 @@ async function requireEndUser(
         statusCode: 401,
         body: {
           error: 'authentication_required',
-          message: 'Sign in to Pine Connect to manage connectors.',
+          message: 'Sign in to MCP Nexus to manage connectors.',
         },
       };
     }
@@ -389,7 +389,7 @@ async function requireEndUser(
         statusCode: 403,
         body: {
           error: 'insufficient_role',
-          message: 'Your Pine Connect account cannot access the user connector portal.',
+          message: 'Your MCP Nexus account cannot access the user connector portal.',
         },
       };
     }
@@ -402,7 +402,7 @@ async function requireEndUser(
         statusCode: 503,
         body: {
           error: 'authentication_unavailable',
-          message: 'Pine Connect could not verify your session. Try again shortly.',
+          message: 'MCP Nexus could not verify your session. Try again shortly.',
         },
       };
     }
@@ -441,12 +441,12 @@ function sendConnectionServiceError(error: unknown, reply: FastifyReply) {
   if (error instanceof ConnectionServiceError) {
     return reply.code(503).send({
       error: 'connection_service_unavailable',
-      message: 'Pine Connect could not update connector connection state. Try again shortly.',
+      message: 'MCP Nexus could not update connector connection state. Try again shortly.',
     });
   }
 
   return reply.code(503).send({
     error: 'connection_service_unavailable',
-    message: 'Pine Connect could not update connector connection state. Try again shortly.',
+    message: 'MCP Nexus could not update connector connection state. Try again shortly.',
   });
 }

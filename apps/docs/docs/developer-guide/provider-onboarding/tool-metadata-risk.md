@@ -6,11 +6,11 @@ sidebar_label: Tool metadata and risk
 
 # Tool metadata and risk
 
-Tool preview is advisory. It helps provider developers and Pine reviewers see
+Tool preview is advisory. It helps provider developers and MCP Nexus reviewers see
 the tools that a submitted MCP endpoint exposes, but it does not classify,
 publish, enable, or grant access to those tools.
 
-Pine Connect discovers tool names, descriptions, input schemas, output schema
+MCP Nexus discovers tool names, descriptions, input schemas, output schema
 shapes, masking status, warning codes, and safe counts through validation and
 tool preview flows. Preview data is review evidence. It is not a registry
 write, a customer permission grant, or proof that a tool is safe for runtime
@@ -28,14 +28,14 @@ Provider developers can improve the review packet by suggesting:
 Suggestions should explain what the tool does, what user action it represents,
 what data it reads or changes, and whether the schema has constraints that are
 not obvious from the discovered shape. Keep the notes concrete and short enough
-for Pine reviewers to compare against the actual MCP tool behavior.
+for MCP Nexus reviewers to compare against the actual MCP tool behavior.
 
 Developer suggestions are advisory only. Do not describe a suggestion as
 approved, enabled, customer-visible, production-ready, or safe by default.
 
-## Pine review ownership
+## MCP Nexus review ownership
 
-Pine Connect owns final:
+MCP Nexus owns final:
 
 - category assignment.
 - risk level.
@@ -43,7 +43,7 @@ Pine Connect owns final:
 - high-risk/restricted classification.
 - runtime enablement.
 
-Pine admins and security admins can accept, revise, or reject developer
+MCP Nexus admins and security admins can accept, revise, or reject developer
 suggestions during review. Final decisions can account for Phase 3 controls,
 provider risk review, endpoint validation, security policy, production
 readiness, and customer permission boundaries. Provider developers cannot enable
@@ -51,7 +51,7 @@ tools for users, set final default permissions, bypass high-risk confirmation,
 or publish reviewed metadata directly to the runtime registry.
 
 Final review decisions that classify tools, change default permission, or
-enable runtime exposure are Pine-controlled and audit-eligible in the
+enable runtime exposure are MCP Nexus-controlled and audit-eligible in the
 implementation paths that perform those decisions. Provider developers do not
 need audit log access to submit useful metadata suggestions.
 
@@ -74,7 +74,7 @@ third parties, or perform an action that a user cannot easily undo.
 
 ## Metadata quality expectations
 
-Good tool metadata helps Pine reviewers understand the user-visible action and
+Good tool metadata helps MCP Nexus reviewers understand the user-visible action and
 apply the right permission boundary.
 
 Use clear descriptions:
@@ -125,7 +125,7 @@ Developer tool preview and advisory suggestions:
 - [`GET /developer/mcp-server-submissions/:submissionId/tool-previews`](/api-reference/generated/list-safe-mcp-tool-preview-runs-for-a-developer-submission)
 - [`PATCH /developer/tool-preview-items/:previewItemId/suggestion`](/api-reference/generated/update-advisory-metadata-for-a-developer-owned-mcp-tool-preview-item)
 
-Pine admin review handoff:
+MCP Nexus admin review handoff:
 
 - [`GET /admin/mcp-server-submissions/:submissionId/tool-previews`](/api-reference/generated/list-safe-mcp-tool-preview-evidence-for-admin-review)
 - [`POST /admin/tool-preview-runs/:previewRunId/import`](/api-reference/generated/import-safe-mcp-tool-preview-evidence-into-admin-tool-review)

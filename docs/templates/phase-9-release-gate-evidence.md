@@ -14,7 +14,7 @@ Deferred evidence status: blocked
 | consumer_sdk_docs | pass | docs/templates/phase-9-sdk-docs-evidence.md contains required markers. |
 | sdk_safety | pass | docs/templates/phase-9-sdk-safety-evidence.md contains required markers. |
 | client_sdk_conformance | pass | docs/templates/phase-9-client-sdk-conformance-evidence.md contains required markers. |
-| phase_tracker_closure | pass | docs/product/2026-05-05-pine-connect-phase-tracker.md contains required markers. |
+| phase_tracker_closure | pass | docs/product/2026-05-05-mcp-nexus-phase-tracker.md contains required markers. |
 | release_notes | pass | docs/release-notes/phase-9-ai-client-app-distribution-sdk-foundation.md contains required markers. |
 
 ## Deferred evidence

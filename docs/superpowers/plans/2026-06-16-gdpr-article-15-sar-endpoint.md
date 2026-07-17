@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement `GET /user/data` that returns a GDPR Article 15-compliant JSON export of all personal data Pine Connect holds about the authenticated user.
+**Goal:** Implement `GET /user/data` that returns a GDPR Article 15-compliant JSON export of all personal data MCP Nexus holds about the authenticated user.
 
 **Architecture:** A new route handler (`user-sar-route.ts`) calls a `UserSarService` that fetches data from four existing repositories in parallel, then a `UserSarAssembler` shapes the raw data into the GDPR response envelope. The SAR request itself is written as an audit event for compliance traceability.
 
@@ -90,7 +90,7 @@ describe('UserSarAssembler', () => {
     });
 
     expect(result.gdpr.article).toBe('15');
-    expect(result.gdpr.dataController).toBe('Pine Connect');
+    expect(result.gdpr.dataController).toBe('MCP Nexus');
     expect(result.gdpr.purposeOfProcessing).toBeInstanceOf(Array);
     expect(result.gdpr.categoriesOfData).toBeInstanceOf(Array);
     expect(result.gdpr.recipients).toBeTypeOf('string');
@@ -158,8 +158,8 @@ describe('UserSarAssembler', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarAssembler"
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarAssembler"
 ```
 
 Expected: FAIL — `UserSarAssembler` not found.
@@ -221,7 +221,7 @@ export class UserSarAssembler {
       gdpr: {
         article: '15',
         generatedAt: input.generatedAt.toISOString(),
-        dataController: 'Pine Connect',
+        dataController: 'MCP Nexus',
         purposeOfProcessing: [
           'Providing authenticated access to registered MCP tool providers',
           'Maintaining security audit logs for compliance and incident response',
@@ -293,7 +293,7 @@ export class UserSarAssembler {
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarAssembler"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarAssembler"
 ```
 
 Expected: All 4 tests PASS.
@@ -428,7 +428,7 @@ describe('UserSarService', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarService"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A5 "UserSarService"
 ```
 
 Expected: FAIL — `UserSarService` not found.
@@ -595,7 +595,7 @@ export type SarPermission = SarToolPermission;
 - [ ] **Step 6: Run test to verify it passes**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarService"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A10 "UserSarService"
 ```
 
 Expected: All 3 tests PASS.
@@ -623,7 +623,7 @@ A thin function that writes the `user.subject_access_request_fulfilled` audit ev
 Create `apps/api/src/user-sar/user-sar-audit.ts`:
 
 ```typescript
-import type { AuditEventWriter } from '@pine-connect/audit';
+import type { AuditEventWriter } from '@mcp-nexus/audit';
 
 export interface UserSarAuditInput {
   readonly writer: AuditEventWriter;
@@ -650,8 +650,8 @@ export async function writeUserSarAuditEvent(input: UserSarAuditInput): Promise<
 - [ ] **Step 2: Verify it compiles**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-pnpm --filter @pine-connect/api exec tsc --noEmit 2>&1 | head -20
+cd /Users/arelligoutham/Desktop/mcp-nexus
+pnpm --filter @mcp-nexus/api exec tsc --noEmit 2>&1 | head -20
 ```
 
 Expected: No errors related to `user-sar-audit.ts`.
@@ -685,7 +685,7 @@ import { registerUserSarRoute } from '../../routes/user-sar-route.js';
 // Minimal mocks
 const mockConfig = {
   environment: 'local' as const,
-  session: { cookieName: 'pine-session' },
+  session: { cookieName: 'mcp-nexus-session' },
 };
 
 const fakeUser = {
@@ -734,7 +734,7 @@ describe('GET /user/data', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/user/data',
-      headers: { cookie: 'pine-session=valid-token' },
+      headers: { cookie: 'MCP Nexus-session=valid-token' },
     });
 
     expect(res.statusCode).toBe(200);
@@ -756,7 +756,7 @@ describe('GET /user/data', () => {
     await app.inject({
       method: 'GET',
       url: '/user/data',
-      headers: { cookie: 'pine-session=valid-token' },
+      headers: { cookie: 'MCP Nexus-session=valid-token' },
     });
 
     expect(mockServices.auditWriter.write).toHaveBeenCalledWith(
@@ -772,7 +772,7 @@ describe('GET /user/data', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A5 "GET /user/data"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A5 "GET /user/data"
 ```
 
 Expected: FAIL — `registerUserSarRoute` not found.
@@ -814,8 +814,8 @@ export function registerUserSarRoute(
       tags: ['User'],
       summary: 'GDPR Article 15 — Subject Access Request',
       description:
-        'Returns a complete export of all personal data Pine Connect holds about the authenticated user.',
-      security: [{ PineConnectSession: [] }],
+        'Returns a complete export of all personal data MCP Nexus holds about the authenticated user.',
+      security: [{ MCPNexusSession: [] }],
     },
   }, async (request, reply) => {
     const currentUser = await requireEndUser(request, config, services.authService);
@@ -874,7 +874,7 @@ Update the route to match the actual signature (typically `requireEndUser(reques
 - [ ] **Step 5: Run tests to verify they pass**
 
 ```bash
-pnpm --filter @pine-connect/api test -- --reporter=verbose 2>&1 | grep -A10 "GET /user/data"
+pnpm --filter @mcp-nexus/api test -- --reporter=verbose 2>&1 | grep -A10 "GET /user/data"
 ```
 
 Expected: All 3 tests PASS.
@@ -927,7 +927,7 @@ If `userRepository`, `connectionRepository`, `auditEventReader`, or `toolPermiss
 - [ ] **Step 4: Verify TypeScript compiles**
 
 ```bash
-pnpm --filter @pine-connect/api exec tsc --noEmit 2>&1 | head -30
+pnpm --filter @mcp-nexus/api exec tsc --noEmit 2>&1 | head -30
 ```
 
 Expected: No errors.
@@ -948,7 +948,7 @@ Verify all tests pass and the endpoint responds correctly.
 - [ ] **Step 1: Run full api test suite**
 
 ```bash
-pnpm --filter @pine-connect/api test 2>&1 | tail -20
+pnpm --filter @mcp-nexus/api test 2>&1 | tail -20
 ```
 
 Expected: All tests pass, no regressions.
@@ -956,8 +956,8 @@ Expected: All tests pass, no regressions.
 - [ ] **Step 2: Restart services and smoke test**
 
 ```bash
-cd /Users/arelligoutham/Desktop/pine-connect
-docker compose restart web && sleep 4 && docker logs pine-connect-web 2>&1 | grep -E "Ready|Error" | tail -6
+cd /Users/arelligoutham/Desktop/mcp-nexus
+docker compose restart web && sleep 4 && docker logs mcp-nexus-web 2>&1 | grep -E "Ready|Error" | tail -6
 ```
 
 - [ ] **Step 3: Test unauthenticated returns 401**
@@ -973,7 +973,7 @@ Expected: `401`
 Get a valid session cookie by logging in via the UI, then:
 
 ```bash
-curl -s -H "Cookie: pine-connect-session=<your-session-token>" \
+curl -s -H "Cookie: mcp-nexus-session=<your-session-token>" \
   http://localhost:3000/user/data | jq '.gdpr.article'
 ```
 

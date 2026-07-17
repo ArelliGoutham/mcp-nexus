@@ -10,7 +10,7 @@ describe('createScalarApiReferenceConfig', () => {
   it('uses the generated OpenAPI artifact and safe read-only defaults', () => {
     const config = createScalarApiReferenceConfig();
 
-    expect(config.url).toBe('/openapi/pine-connect-api.json');
+    expect(config.url).toBe('/openapi/mcp-nexus-api.json');
     expect(config.url).toBe(OPENAPI_ARTIFACT_URL);
     expect(config.hideTestRequestButton).toBe(true);
     expect(config.hideClientButton).toBe(true);
@@ -76,7 +76,7 @@ describe('createScalarApiReferenceConfig', () => {
 describe('rejectUnsafeLocalTryItRequest', () => {
   it.each([
     ['health', 'GET', 'http://localhost:4000/health'],
-    ['OpenAPI artifact', 'GET', 'http://127.0.0.1:4000/openapi/pine-connect-api.json'],
+    ['OpenAPI artifact', 'GET', 'http://127.0.0.1:4000/openapi/mcp-nexus-api.json'],
     ['connector catalog', 'HEAD', 'http://localhost:4000/connectors'],
     ['protected resource metadata', 'OPTIONS', 'http://localhost:4000/.well-known/oauth-protected-resource'],
   ])('allows read-only local %s requests', (_label, method, url) => {

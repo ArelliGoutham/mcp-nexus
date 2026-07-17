@@ -1,4 +1,4 @@
-import type { JsonObject } from '@pine-connect/registry';
+import type { JsonObject } from '@mcp-nexus/registry';
 
 export type McpEndpointValidationClientFetch = (
   input: string | URL | Request,
@@ -255,7 +255,7 @@ function buildInitializeRequest(requestId: string): JsonObject {
       protocolVersion: '2025-11-25',
       capabilities: {},
       clientInfo: {
-        name: 'pine-connect-validation',
+        name: 'mcp-nexus-validation',
         version: '0.0.0',
       },
     },

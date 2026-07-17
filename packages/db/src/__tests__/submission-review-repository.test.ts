@@ -11,7 +11,7 @@ import { KyselyRegistryRepository } from '../registry/kysely-registry-repository
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === 'true';
 const databaseUrl =
-  process.env.DATABASE_URL ?? 'postgres://pine:pinedev@localhost:5432/pine_connect';
+  process.env.DATABASE_URL ?? 'postgres://nexus:pinedev@localhost:5432/mcp_nexus';
 
 describe.skipIf(!runDatabaseTests)('KyselySubmissionReviewRepository', () => {
   let db: Kysely<PineDatabase>;
@@ -221,7 +221,7 @@ describe.skipIf(!runDatabaseTests)('KyselySubmissionReviewRepository', () => {
       eventType: 'admin.review_comment_added',
       decision: 'none',
       visibility: 'internal',
-      safeMessage: 'Internal note for Pine reviewers.',
+      safeMessage: 'Internal note for MCP Nexus reviewers.',
       safeReasonCode: 'internal_note',
       metadata: {},
       requestId: 'req-internal-note',
@@ -250,7 +250,7 @@ describe.skipIf(!runDatabaseTests)('KyselySubmissionReviewRepository', () => {
       'internal',
     ]);
     expect(detail?.events.map((event) => event.safeMessage)).toContain(
-      'Internal note for Pine reviewers.',
+      'Internal note for MCP Nexus reviewers.',
     );
   });
 
