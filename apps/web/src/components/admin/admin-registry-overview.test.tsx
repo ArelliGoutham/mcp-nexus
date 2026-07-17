@@ -115,7 +115,7 @@ describe('AdminRegistryOverview', () => {
               providers: [
                 {
                   providerSlug: 'pinecommerce',
-                  providerDisplayName: 'Pine Commerce',
+                  providerDisplayName: 'MCP Commerce',
                   description: 'Commerce provider registry row.',
                   status: 'active',
                   mcpServerCount: 2,
@@ -189,7 +189,7 @@ describe('AdminRegistryOverview', () => {
     expect(screen.getByRole('region', { name: 'Approval queue' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Connector posture' })).toBeTruthy();
 
-    expect(screen.getByRole('heading', { name: 'Pine Commerce' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'MCP Commerce' })).toBeTruthy();
     expect(screen.getByText('2 MCP servers')).toBeTruthy();
     expect(screen.getByText('1 active')).toBeTruthy();
     expect(screen.getByText('8 tools')).toBeTruthy();
@@ -285,7 +285,7 @@ describe('AdminRegistryOverview', () => {
     expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
     expect(
       screen.getByRole('region', { name: 'Provider operations summary' }).textContent,
-    ).toContain('Pine Commerce');
+    ).toContain('MCP Commerce');
     expect(screen.getByText('degraded')).toBeTruthy();
     expect(screen.getAllByText('runtime.tool_call_denied').length).toBeGreaterThan(0);
     expect(screen.getAllByText('policy_denied').length).toBeGreaterThan(0);
@@ -919,7 +919,7 @@ describe('AdminRegistryOverview', () => {
                   badgeKey: 'security_reviewed',
                   label: 'Security reviewed',
                   environment: 'prod',
-                  evidenceSummary: 'Pine security reviewed production listing evidence.',
+                  evidenceSummary: 'MCP Nexus security reviewed production listing evidence.',
                   status: 'active',
                   grantedByUserId: 'admin-1',
                   revokedByUserId: null,
@@ -934,7 +934,7 @@ describe('AdminRegistryOverview', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
@@ -942,7 +942,7 @@ describe('AdminRegistryOverview', () => {
                 {
                   key: 'security_reviewed',
                   label: 'Security reviewed',
-                  description: 'Pine security reviewed the listing for the scoped environment.',
+                  description: 'MCP Nexus security reviewed the listing for the scoped environment.',
                   sensitivity: 'security_sensitive',
                   eligibleListingStatuses: ['published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
@@ -961,7 +961,7 @@ describe('AdminRegistryOverview', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
@@ -1161,7 +1161,7 @@ describe('AdminRegistryOverview', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
@@ -1256,7 +1256,7 @@ describe('AdminRegistryOverview', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['dev', 'uat'],
@@ -1364,7 +1364,7 @@ describe('AdminRegistryOverview', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['dev', 'uat'],
@@ -1970,7 +1970,7 @@ describe('AdminRegistryOverview', () => {
     expect(document.body.textContent).not.toContain('clientSecret');
   });
 
-  it('renders unified submission review queue detail and applies Pine admin decisions', async () => {
+  it('renders unified submission review queue detail and applies MCP Nexus admin decisions', async () => {
     const decisionCalls: unknown[] = [];
     vi.stubGlobal(
       'fetch',
@@ -2064,7 +2064,7 @@ describe('AdminRegistryOverview', () => {
     await waitFor(() =>
       expect(decisionCalls).toContainEqual({
         decision: 'approve',
-        message: 'Approved by Pine admin.',
+        message: 'Approved by MCP Nexus admin.',
       }),
     );
     expect(document.body.textContent).not.toContain('https://provider.example.test');
@@ -2527,7 +2527,7 @@ describe('AdminRegistryOverview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Operations summary' })).toBeTruthy();
     expect(screen.getAllByText('Security audit access required').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Pine Commerce').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('MCP Commerce').length).toBeGreaterThan(0);
     expect(screen.queryByRole('region', { name: 'Masked audit log' })).toBeNull();
     expect(fetch).not.toHaveBeenCalledWith(
       'http://localhost:4000/admin/audit-events?limit=25',
@@ -2883,7 +2883,7 @@ function adminProvidersResponse() {
         providers: [
           {
             providerSlug: 'pinecommerce',
-            providerDisplayName: 'Pine Commerce',
+            providerDisplayName: 'MCP Commerce',
             description: 'Commerce provider registry row.',
             status: 'active',
             mcpServerCount: 1,
@@ -2992,7 +2992,7 @@ function adminOperationsSummaryResponse() {
           {
             providerId: 'provider_abc123def456',
             providerSlug: 'pinecommerce',
-            displayName: 'Pine Commerce',
+            displayName: 'MCP Commerce',
             environment: 'local',
             status: 'degraded',
             enabled: true,
@@ -3172,7 +3172,7 @@ function adminSubmissionReviewDecisionResponse() {
     submission: {
       id: '22222222-2222-4222-8222-222222222222',
       status: 'approved',
-      reviewComment: 'Approved by Pine admin.',
+      reviewComment: 'Approved by MCP Nexus admin.',
       endpointUrl: 'https://provider.example.test/mcp?token=raw',
     },
     event: {
@@ -3184,7 +3184,7 @@ function adminSubmissionReviewDecisionResponse() {
       eventType: 'admin.review_decision_applied',
       decision: 'allow',
       visibility: 'developer_visible',
-      safeMessage: 'Approved by Pine admin.',
+      safeMessage: 'Approved by MCP Nexus admin.',
       safeReasonCode: 'approved',
       metadata: { decision: 'approve', providerResponseBody: '{"token":"raw"}' },
       requestId: 'request-decision',

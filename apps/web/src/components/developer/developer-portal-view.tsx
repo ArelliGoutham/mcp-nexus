@@ -87,7 +87,7 @@ const onboardingChecklist = [
   'MCP server submission',
   'Endpoint validation',
   'Tool discovery review',
-  'Pine review',
+  'MCP Nexus review',
 ] as const;
 
 /** Developer onboarding portal view backed by the developer session API. */
@@ -732,7 +732,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
 
     try {
       await submitProviderSubmissionDraft(submissionId);
-      setMutationMessage('Provider submission sent for Pine review.');
+      setMutationMessage('Provider submission sent for MCP Nexus review.');
       await loadSubmissions();
     } catch (error) {
       setMutationError(getDeveloperApiErrorMessage(error));
@@ -784,7 +784,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
 
     try {
       await submitMcpServerSubmissionDraft(submissionId);
-      setMutationMessage('MCP server submission sent for Pine review.');
+      setMutationMessage('MCP server submission sent for MCP Nexus review.');
       await loadSubmissions();
     } catch (error) {
       setMutationError(getDeveloperApiErrorMessage(error));
@@ -826,7 +826,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
         <p className="eyebrow">Developer portal</p>
         <h2>Provider submissions</h2>
         <p>
-          Draft provider profile changes and send them to Pine review. Approved submissions update
+          Draft provider profile changes and send them to MCP Nexus review. Approved submissions update
           the controlled registry through admin policy.
         </p>
       </header>
@@ -957,7 +957,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
                       }}
                       type="button"
                     >
-                      {submittingId === submission.id ? 'Submitting' : 'Submit for Pine review'}
+                      {submittingId === submission.id ? 'Submitting' : 'Submit for MCP Nexus review'}
                     </button>
                   ) : null}
                 </div>
@@ -971,7 +971,7 @@ function DeveloperSubmissionsSection({ session }: { readonly session: DeveloperS
           <div className="section-head">
             <div>
               <h3>MCP server submissions</h3>
-              <p>Submit MCP server metadata and endpoint drafts for Pine review.</p>
+              <p>Submit MCP server metadata and endpoint drafts for MCP Nexus review.</p>
             </div>
           </div>
           {mcpServerSubmissions.length === 0 ? (
@@ -1128,7 +1128,7 @@ function DeveloperMarketplaceSection({ session }: { readonly session: DeveloperS
 
     try {
       await submitDeveloperMarketplaceListingDraft(listing.id);
-      setMutationMessage('Marketplace listing submitted for Pine review.');
+      setMutationMessage('Marketplace listing submitted for MCP Nexus review.');
       await loadMarketplaceListings();
     } catch (error) {
       setMutationError(getDeveloperApiErrorMessage(error));
@@ -1499,7 +1499,7 @@ function DeveloperValidationSection({ session }: { readonly session: DeveloperSe
         <h2>Validation</h2>
         <p>
           Request endpoint validation for owned MCP server submissions and review sanitized evidence
-          before Pine review.
+          before MCP Nexus review.
         </p>
       </header>
       <div className="connector-actions" aria-label="Provider validation filters">
@@ -2294,7 +2294,7 @@ function DeveloperReviewFeedbackPanel({
   return (
     <section
       className="pc-inline-detail"
-      aria-label={`${reviewFeedback.item.title} Pine review feedback`}
+      aria-label={`${reviewFeedback.item.title} MCP Nexus review feedback`}
     >
       <strong>Latest Pine feedback</strong>
       <span>Review status: {formatSubmissionStatus(reviewFeedback.item.status)}</span>
@@ -2415,7 +2415,7 @@ function McpServerSubmissionCard({
             onClick={onSubmit}
             type="button"
           >
-            {submitting ? 'Submitting MCP' : 'Submit MCP for Pine review'}
+            {submitting ? 'Submitting MCP' : 'Submit MCP for MCP Nexus review'}
           </button>
         ) : null}
       </div>

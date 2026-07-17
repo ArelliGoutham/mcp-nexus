@@ -6,7 +6,7 @@ import type { PineRole } from './auth-schemas.js';
 export type ProviderDeveloperMembershipStatus = 'active' | 'inactive';
 
 /**
- * Provider-scoped developer roles. These are not Pine admin roles.
+ * Provider-scoped developer roles. These are not MCP Nexus admin roles.
  */
 export type ProviderDeveloperMembershipRole = 'developer' | 'owner';
 

@@ -199,7 +199,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
         createdAt: new Date('2026-05-06T00:00:00.000Z'),
         expiresAt: new Date('2026-05-06T01:00:00.000Z'),
       }),
-    ).rejects.toThrow(`Pine user not found: ${missingUserId}`);
+    ).rejects.toThrow(`MCP Nexus user not found: ${missingUserId}`);
   });
 
   it('throws a safe repository error before creating AI-client connections for missing users', async () => {
@@ -217,7 +217,7 @@ describe.skipIf(!runDatabaseTests)('KyselyAuthRepository', () => {
         grantedScopes: [],
         status: 'active',
       }),
-    ).rejects.toThrow(`Pine user not found: ${missingUserId}`);
+    ).rejects.toThrow(`MCP Nexus user not found: ${missingUserId}`);
   });
 });
 

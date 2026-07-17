@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 
 /**
  * Creates internal marketplace listing state for provider-developer submissions
- * and Pine admin review. Listing rows intentionally store only safe marketplace
+ * and MCP Nexus admin review. Listing rows intentionally store only safe marketplace
  * content and safe review summaries; endpoint URLs, auth refs, provider secrets,
  * and raw validation payloads stay in their owning tables.
  */

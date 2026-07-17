@@ -302,7 +302,7 @@ describe('DeveloperPortalView', () => {
         {
           badgeKey: 'identity_verified',
           label: 'Identity verified',
-          description: 'Pine verified the provider identity for the scoped environment.',
+          description: 'MCP Nexus verified the provider identity for the scoped environment.',
           environment: 'local',
           environmentLabel: 'Local',
           status: 'active',
@@ -314,7 +314,7 @@ describe('DeveloperPortalView', () => {
         {
           badgeKey: 'oauth_verified',
           label: 'OAuth verified',
-          description: 'Pine verified the provider OAuth setup for the scoped environment.',
+          description: 'MCP Nexus verified the provider OAuth setup for the scoped environment.',
           environment: 'local',
           environmentLabel: 'Local',
           status: 'missing',
@@ -469,7 +469,7 @@ describe('DeveloperPortalView', () => {
     expect(within(checklist).getByText('MCP server submission')).toBeTruthy();
     expect(within(checklist).getByText('Endpoint validation')).toBeTruthy();
     expect(within(checklist).getByText('Tool discovery review')).toBeTruthy();
-    expect(within(checklist).getByText('Pine review')).toBeTruthy();
+    expect(within(checklist).getByText('MCP Nexus review')).toBeTruthy();
 
     const submissionStatus = screen.getByRole('region', { name: 'Submission status overview' });
     expect(within(submissionStatus).getByText('Draft submissions')).toBeTruthy();
@@ -805,7 +805,7 @@ describe('DeveloperPortalView', () => {
     expect(within(draftCard).getByText('draft')).toBeTruthy();
     expect(within(draftCard).getByText('support@swiggy.example')).toBeTruthy();
     expect(within(draftCard).getByRole('button', { name: 'Edit submission' })).toBeTruthy();
-    expect(within(draftCard).getByRole('button', { name: 'Submit for Pine review' })).toBeTruthy();
+    expect(within(draftCard).getByRole('button', { name: 'Submit for MCP Nexus review' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('provider-secret');
   });
 
@@ -825,7 +825,7 @@ describe('DeveloperPortalView', () => {
     expect(within(mcpCard).getAllByText('Validation: failed').length).toBeGreaterThanOrEqual(1);
     expect(within(mcpCard).getByRole('button', { name: 'Run endpoint validation' })).toBeTruthy();
     expect(within(mcpCard).getByRole('button', { name: 'Edit MCP submission' })).toBeTruthy();
-    expect(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' })).toBeTruthy();
+    expect(within(mcpCard).getByRole('button', { name: 'Submit MCP for MCP Nexus review' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('https://mcp.swiggy.example/food');
     expect(document.body.textContent).not.toContain('provider-auth-config:swiggy');
     expect(document.body.textContent).not.toContain('oauth-secret');
@@ -1134,7 +1134,7 @@ describe('DeveloperPortalView', () => {
       ),
     );
 
-    fireEvent.click(within(mcpCard).getByRole('button', { name: 'Submit MCP for Pine review' }));
+    fireEvent.click(within(mcpCard).getByRole('button', { name: 'Submit MCP for MCP Nexus review' }));
     await waitFor(() =>
       expect(submitMcpServerSubmissionDraft).toHaveBeenCalledWith('mcp-submission-1'),
     );
@@ -1206,7 +1206,7 @@ describe('DeveloperPortalView', () => {
       ),
     );
 
-    fireEvent.click(within(draftCard).getByRole('button', { name: 'Submit for Pine review' }));
+    fireEvent.click(within(draftCard).getByRole('button', { name: 'Submit for MCP Nexus review' }));
     await waitFor(() =>
       expect(submitProviderSubmissionDraft).toHaveBeenCalledWith('submission-1'),
     );
@@ -1317,7 +1317,7 @@ describe('DeveloperPortalView', () => {
       expect(submitDeveloperMarketplaceListingDraft).toHaveBeenCalledWith('listing-1');
     });
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Marketplace listing submitted for Pine review.',
+      'Marketplace listing submitted for MCP Nexus review.',
     );
   });
 
@@ -1337,7 +1337,7 @@ describe('DeveloperPortalView', () => {
                 {
                   badgeKey: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   environment: 'local',
                   environmentLabel: 'Local',
                   status: 'active',
@@ -1352,7 +1352,7 @@ describe('DeveloperPortalView', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],
@@ -1384,7 +1384,7 @@ describe('DeveloperPortalView', () => {
                 {
                   badgeKey: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   environment: 'local',
                   environmentLabel: 'Local token=raw',
                   status: 'active',
@@ -1398,7 +1398,7 @@ describe('DeveloperPortalView', () => {
                 {
                   key: 'identity_verified',
                   label: 'Identity verified',
-                  description: 'Pine verified the provider identity for the scoped environment.',
+                  description: 'MCP Nexus verified the provider identity for the scoped environment.',
                   sensitivity: 'standard',
                   eligibleListingStatuses: ['approved', 'published'],
                   allowedEnvironments: ['local', 'dev', 'uat', 'prod'],

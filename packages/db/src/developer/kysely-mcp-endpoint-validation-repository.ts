@@ -232,7 +232,7 @@ export class KyselyMcpEndpointValidationRepository {
   }
 
   /**
-   * Lists safe validation evidence for Pine admin review.
+   * Lists safe validation evidence for MCP Nexus admin review.
    */
   async listForAdminSubmission(
     submissionId: string,

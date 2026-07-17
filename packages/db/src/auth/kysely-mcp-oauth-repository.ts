@@ -112,7 +112,7 @@ export class KyselyMcpOAuthRepository implements McpOAuthRepository {
       .executeTakeFirst();
 
     if (!user) {
-      throw new Error(`Pine user not found: ${userId}`);
+      throw new Error(`MCP Nexus user not found: ${userId}`);
     }
 
     return user;

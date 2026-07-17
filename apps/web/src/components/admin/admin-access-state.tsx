@@ -72,7 +72,7 @@ export function AdminAccessState({
           details={[
             {
               label: 'Required access',
-              value: 'Pine admin, security admin, or read-only admin role',
+              value: 'MCP Nexus admin, security admin, or read-only admin role',
             },
             { label: 'Current surface', value: 'Admin management' },
           ]}
