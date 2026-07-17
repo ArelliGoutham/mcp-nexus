@@ -27,8 +27,8 @@ Applied in this specific order (longest/most-specific patterns first to avoid pa
 | `MCP_NEXUS_ENV` | `MCP_NEXUS_ENV` | Standalone environment variable (186 occurrences) |
 | `POSTGRES_USER: pine` | `POSTGRES_USER: nexus` | Docker Compose DB credentials |
 | `POSTGRES_PASSWORD: pinedev` | `POSTGRES_PASSWORD: nexusdev` | Docker Compose DB credentials |
-| `pg_isready -U pine` | `pg_isready -U nexus` | Docker Compose healthcheck command |
-| `pine connect` | `mcp nexus` | Lowercase display string (1 occurrence) |
+| `pg_isready -U nexus` | `pg_isready -U nexus` | Docker Compose healthcheck command |
+| `mcp nexus` | `mcp nexus` | Lowercase display string (1 occurrence) |
 
 ---
 

@@ -611,7 +611,7 @@ services:
     volumes:
       - mcp-nexus-postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U pine -d mcp_nexus']
+      test: ['CMD-SHELL', 'pg_isready -U nexus -d mcp_nexus']
       interval: 10s
       timeout: 5s
       retries: 5
