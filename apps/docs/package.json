@@ -20,7 +20,7 @@
     "check:headings": "node scripts/check-docs-heading-anchors.mjs"
   },
   "dependencies": {
-    "@markdoc/markdoc": "0.5.0",
+    "@markdoc/markdoc": "0.5.8",
     "@markdoc/next.js": "0.5.0",
     "@scalar/api-reference-react": "^0.9.38",
     "next": "^15.5.18",

@@ -25,6 +25,6 @@
     "@mcp-nexus/registry": "workspace:*",
     "@mcp-nexus/security": "workspace:*",
     "@mcp-nexus/vault": "workspace:*",
-    "zod": "^3.25.0"
+    "zod": "^4.4.3"
   }
 }
